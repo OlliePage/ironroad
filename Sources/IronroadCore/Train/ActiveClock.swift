@@ -44,6 +44,26 @@ public struct ActiveClock: Codable, Sendable, Equatable {
         (runningSince, self.pausedAt) = (latest, nil)
     }
 
+    /// The time since then was no pause after all, as far as the pause it is in goes.
+    public mutating func countAfterAll(from: Date) {
+        if let pausedAt, from >= pausedAt {
+            reach(from)
+            if from > pausedAt { ended.append(DateInterval(start: pausedAt, end: from)) }
+            (runningSince, self.pausedAt) = (from, nil)
+        } else if let index = ended.lastIndex(where: { $0.start <= from && from < $0.end }) {
+            let pause = ended.remove(at: index)
+            before += pause.end.timeIntervalSince(from)
+            if from > pause.start { ended.insert(DateInterval(start: pause.start, end: from), at: index) }
+        }
+    }
+
+    /// This pause ended then, and another began: Finish was pressed over it.
+    public mutating func pauseAfresh(from: Date) {
+        guard let pausedAt, from > pausedAt else { return }
+        ended.append(DateInterval(start: pausedAt, end: from))
+        self.pausedAt = from
+    }
+
     /// Every pause up to an instant, for Apple Health to leave out.
     public func pauses(until end: Date) -> [DateInterval] {
         let all = ended + (pausedAt.map { $0 < end ? [DateInterval(start: $0, end: end)] : [] } ?? [])

@@ -1,0 +1,36 @@
+{
+ "board": "e900371cea0e49292121d8741adc5d9ff05b2c169a792d2b61783f1c6596aa32",
+ "source": null,
+ "photo": "638fb39d52c5dc8f1c3d02632335d22d8396afe13b13074adb8994c924746fe7",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 4",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "counted-tile": {
+   "verdict": "match",
+   "note": "\"4 records\" in yellow with nothing under it. One alone keeps the other tile. WorkoutPourPlanTests has both.",
+   "asked": "The first prize is the rosette over '4 records' in yellow at 20 points, with nothing under it. One record alone keeps the tile of RushDone."
+  },
+  "by-lift": {
+   "verdict": "match",
+   "note": "Each lift's name by itself in cream, and its records under it, one to a line, words left and figure right.",
+   "asked": "Under the prizes each lift's name stands by itself in cream, whole, on two lines if it needs them. Its records are under it, one to a line: the words muted at the left, the figure yellow at the right."
+  },
+  "longer-scrolls": {
+   "verdict": "match",
+   "note": "All above the button is one list that scrolls when it is longer than its room. The button is outside it.",
+   "asked": "With more records than there is room for, the part above the button scrolls and the button stays."
+  },
+  "rest-as-finish": {
+   "verdict": "match",
+   "note": "Heading, skill rows, prizes and button within a point of the board. The muscles are at the app's own sizes, as on the finish already accepted.",
+   "asked": "The heading, the skill rows, the prizes and the button stand where they stand on RushDone."
+  },
+  "chest-beside": {
+   "verdict": "match",
+   "note": "The chest is 124 wide at the right of the list and clear of the list, the prizes and the button. All four records are in sight.",
+   "asked": "The chest, its wood about 124 wide as on RushDone, stands at the right of the list and touches neither the list, the prizes nor the button. All four records and the chest are on the page at once."
+  }
+ }
+}

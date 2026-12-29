@@ -1,0 +1,52 @@
+{
+ "board": "6dd6b07fc6a53d83c282862f073622728ffa7173fccc64298311a3c251423515",
+ "source": "180d22600e7aa821b8b69e3783cd44fcc990686a1d8402564633a8276eb061d0",
+ "photo": "f02017c33dd463255d4c6b59ddda0b423a0e3540de28078961b894c79bc35a4b",
+ "commit": "eea754530",
+ "builtBy": "the builders of the treadmill and the bicycle",
+ "checkedBy": "independent checker of the rides, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "title": {
+   "verdict": "match",
+   "note": "Code: \"Gym bike\" (RunFinish.name; test \"A swim is told in metres and for 100 m, and a ride in kilometres an hour\").",
+   "asked": "The gold title under the picture reads \"Gym bike\". (The picture says 'Stationary bike'; changed on 28 December 2026.)"
+  },
+  "riding-figures": {
+   "verdict": "match",
+   "note": "Code: 20.0 km in yellow, 39:32 Time and 30.4 km/h (test \"A bike that told nothing is asked for its distance, and may be told its average watts\").",
+   "asked": "The figures are 20.0 km, 39:32 Time and 30.4 \"km/h\", the distance in yellow."
+  },
+  "riding-skills": {
+   "verdict": "match",
+   "note": "Code: Endurance, Quads and Glutes by the server's own rules, never Calves, and Conditioning for a ride too short for Endurance (RunFinish.skills). The three pictures need the photograph.",
+   "asked": "The skills paid are Endurance 61 +13,036, Quads 55 +4,302 and Glutes 51 +4,302: three rows, each with its drawn picture, and no Calves row. A ride too short for Endurance shows Conditioning in its place."
+  },
+  "last-time-metres": {
+   "verdict": "match",
+   "note": "Code: metres with a sign over \"Last time\", green with a plus, never seconds (tests \"Four figures, and nothing about sets\", \"With no run before it there is no Last time\").",
+   "asked": "The fourth figure is \"+232 m\" over \"Last time\", green with a plus because this one was quicker. The gap is always in metres, never in seconds."
+  },
+  "typed-if-no-machine": {
+   "verdict": "agreed",
+   "note": "Code: the page asks how far it was and shows what is typed in the figures, and SAVE WORKOUT does not wait for it, because a gym bike's XP never depends on the distance. Not in this picture, whose bike told its distance.",
+   "ollieSaid": "Save either way (28 December 2026)",
+   "asked": "With no distance from the bike the page asks for it before it can be saved, and what is typed shows in the figures."
+  },
+  "pour": {
+   "verdict": "match",
+   "note": "Code: one plan for every finish: one skill at a time from the top, and a banner for each that rose, here Endurance 62 alone (WorkoutPourPlanTests: theRowsPourFromTheTopDown). Not filmed.",
+   "asked": "SAVE WORKOUT plays the same pour as PadRunDone (\"save-pours\"): one skill at a time from the top, with one banner, for Endurance 62, the only one that rose."
+  },
+  "matches-run-done": {
+   "verdict": "match",
+   "note": "Picture: the picture and figures at the left and the XP at the right, \"XP waiting\" under 21,640, and SAVE WORKOUT over Keep going and Discard. The buttons stand lower than drawn, as on PadRunDone.",
+   "asked": "The page matches PadRunDone by its ids \"picture-left-xp-right\", \"xp-waiting\", \"three-buttons\" and \"keep-going-returns\"."
+  },
+  "bicycle-picture": {
+   "verdict": "match",
+   "note": "Picture: you on the red bicycle, whole and in the middle of the open road, about a sixth smaller than drawn as every figure on an iPad is. No ghost, badge or map.",
+   "asked": "The picture is you on the bicycle on the open road, whole and in the middle of it, with no ghost, no badge and no map."
+  }
+ }
+}

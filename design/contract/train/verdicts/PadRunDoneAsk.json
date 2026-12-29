@@ -1,0 +1,21 @@
+{
+ "board": "b50232b0e3c7d5d36ccbe2034af57a0825be5f2e4519fbceaf0e8b5b4801b7b4",
+ "source": "5e64301b41b73ce9280bfe3165072f9b88ade6ef25bfa7c24dc5098e53de3cfb",
+ "photo": "501abc9fdc414f15196e89292280f419fb7e1b480ad746ca146908f862764f7b",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "asks": {
+   "verdict": "match",
+   "note": "Picture: \"How far did you go?\" under the figures at the left, with a field that reads \"5.00 km\" at its right.",
+   "asked": "Under the figures at the left: 'How far did you go?' with a field that reads '5.00' km."
+  },
+  "follows": {
+   "verdict": "match",
+   "note": "Code: every letter typed is scored again at once, and until Save only (TrainRunFinish.swift, LiveRun; test \"What nothing measured is asked for, beginning at the distance that was set\"; testARunOnAnIPadHasItsDistanceTyped sees the XP change). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "What is typed changes the pace, the XP and the skills at once."
+  }
+ }
+}

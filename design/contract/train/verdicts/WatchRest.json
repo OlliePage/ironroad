@@ -1,0 +1,56 @@
+{
+ "board": "dee7e9773cac262af1f77652e4b7e954ff3b9e92afce5cc25f5def481d4e074d",
+ "source": "de34910fd099cab5e81ce299e6b09ce795f5d45faa8c793882edee8bd1712e3a",
+ "photo": "75b368a813b617d0eec2a84142b1315888b6e8a6609e674ee330e7efce74b7bf",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "clock-biggest": {
+   "verdict": "match",
+   "note": "Picture: \"1:36\" yellow with a dark edge across the upper middle, the biggest thing.",
+   "asked": "The time left, \"1:36\", is the biggest thing: yellow with a dark outline (80-point letters), across the upper middle."
+  },
+  "road-behind": {
+   "verdict": "match",
+   "note": "Picture: the painted road fills the screen, with the app's own figure on the rock at the lower right.",
+   "asked": "Behind it, filling the whole screen, is the painted road before dawn: hills, pine trees, stone wall and track, with the app's own figure sitting on a rock at the lower right. Not a plain background and not a stand-in figure."
+  },
+  "time-round-edge": {
+   "verdict": "match",
+   "note": "Picture: the amber line runs clockwise round the edge from the top centre, about two-thirds of the way.",
+   "asked": "The time left is also an amber line (#E8A33D) round the very edge of the screen, starting at the top centre. At 1:36 of 2:30 it covers about two-thirds of the way round, and it shortens as rest runs down."
+  },
+  "heart-top-left": {
+   "verdict": "match",
+   "note": "Picture: heart and 121 at the top left, level with the clock. The heart was 18 of its 20 points; mended in WatchRestScreen.swift (1c4f258d8), so a new photograph is due. From the code: with no reading both are absent.",
+   "asked": "The heart picture and \"121\" are at the top left, level with the clock at the right. With no reading they are absent, not zero."
+  },
+  "heart-turns-green": {
+   "verdict": "match",
+   "note": "Cream until it is back to the heart rate read as the last set began, and green from there. That reading is taken as the set's page opens. WatchTrainTests has it.",
+   "asked": "The heart rate is cream while high and turns green (#4CE887) once it is back to where the last set began, here 114 or less."
+  },
+  "next-set": {
+   "verdict": "match",
+   "note": "\"80 kg\" and \"× 8\" on two lines at the lower left, with no sentence, tip or button.",
+   "asked": "The next set is at the lower left on two lines, \"80 kg\" and \"× 8\", outlined in dark. No sentence, no tip and no button on this screen."
+  },
+  "light-rises": {
+   "verdict": "match",
+   "note": "Nine paintings of one scene from night to daylight, blended by the share of the rest that has gone and drawn again every second, the figure with them.",
+   "asked": "Photograph at 2:30, 1:36, 0:45 and 0:00. The same scene goes from night blue, through first light, to full daylight, on the figure as well as the hills, in soft steps with no jump or flash."
+  },
+  "ready-then-next-set": {
+   "verdict": "match",
+   "note": "One tap on the wrist, \"Ready\" for two seconds, then the set's page comes up from below in 0.4 s. WatchTrainTests has it.",
+   "asked": "Photograph at 0, 1, 2 and 2.5 s after the rest ends. 0: one tap on the wrist and the clock is replaced by \"Ready\", a little smaller, in daylight. 1: still \"Ready\". 2: the next set's screen slides up from below. 2.5: it is still, whole, and its tick can be pressed."
+  },
+  "never-stuck": {
+   "verdict": "match",
+   "note": "A tap leaves the rest at once. With the wrist down when it ended, the set's page is what the app opens on.",
+   "asked": "A tap anywhere during rest or on \"Ready\" opens the next set at once. If the wrist was down when rest ended, the set screen is what shows when it is raised."
+  }
+ }
+}

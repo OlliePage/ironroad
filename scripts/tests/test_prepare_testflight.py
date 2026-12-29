@@ -42,7 +42,7 @@ class PreparationTests(unittest.TestCase):
                             UIBackgroundModes=['remote-notification', 'location', 'bluetooth-central', 'bluetooth-peripheral'])
             if relative == 'Watch/Ironroad.app':
                 info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True, WKBackgroundModes=['workout-processing'],
-                            NSLocationWhenInUseUsageDescription='Draws a route.', UIBackgroundModes=['remote-notification', 'location'])
+                            NSLocationWhenInUseUsageDescription='Draws a route.', UIBackgroundModes=['remote-notification', 'location', 'audio'])
             (bundle / 'Info.plist').write_bytes(plistlib.dumps(info))
         return app
 
@@ -53,10 +53,9 @@ class PreparationTests(unittest.TestCase):
         if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.watch'):
             ent['aps-environment'] = 'production'
         if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.watch'):
-            ent['com.apple.developer.healthkit'] = True
+            ent.update({'com.apple.developer.healthkit': True, 'com.apple.developer.applesignin': ['Default']})
         if identifier == tf.MAIN_ID:
-            ent.update({'com.apple.developer.healthkit.background-delivery': True,
-                        'com.apple.developer.applesignin': ['Default']})
+            ent['com.apple.developer.healthkit.background-delivery'] = True
         if identifier in (tf.MAIN_ID, tf.MAIN_ID + '.skillswidget'):
             ent['com.apple.security.application-groups'] = [tf.APP_GROUP]
         if identifier in (tf.MAIN_ID + '.watch', tf.MAIN_ID + '.watch.complications'):
@@ -252,6 +251,13 @@ class PreparationTests(unittest.TestCase):
             path.write_bytes(plistlib.dumps(plistlib.loads(original) | change))
             with self.subTest(change=change), self.assertRaisesRegex(tf.UpdateError, 'not switched on in the Watch app: location'):
                 tf.audit(app, SHA, '3000', signed=self.entitlements)
+
+    def test_the_watch_may_tap_the_wrist_during_a_workout(self):
+        app = self.package()
+        path = app / 'Watch/Ironroad.app/Info.plist'
+        path.write_bytes(plistlib.dumps(plistlib.loads(path.read_bytes()) | {'UIBackgroundModes': ['remote-notification', 'location']}))
+        with self.assertRaisesRegex(tf.UpdateError, 'not switched on in the Watch app: audio'):
+            tf.audit(app, SHA, '3000', signed=self.entitlements)
 
     def test_the_iphone_and_the_watch_each_need_their_health_entitlement(self):
         app = self.package()

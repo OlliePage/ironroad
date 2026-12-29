@@ -1,0 +1,41 @@
+{
+ "board": "c7530f7498f8f44f98dd767ed4b6190a3a1ba17ed3d49fa4e7a8ef204c50ef36",
+ "source": "f1114462fc50b0523140e222f4dd766db81ab09d9b0d98663525f5d27b3b41cf",
+ "photo": "a515516ed259065951f96abada33b852fce836b8c99a106106e3c5f0f820e39e",
+ "commit": "eea754530",
+ "builtBy": "the builders of the treadmill and the bicycle",
+ "checkedBy": "independent checker of the rides, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "title": {
+   "verdict": "match",
+   "note": "Code: \"Gym bike\" (RunNumbers.title; TrainRunTests: testARideOnAGymsBikeHasItsDistanceAndWattsTyped looks for it). That it clears the switch needs the photograph.",
+   "asked": "The gold title at the top left reads \"Gym bike\", on one line, and does not run under the switch. (The picture says 'Stationary bike'; changed on 28 December 2026.)"
+  },
+  "figures": {
+   "verdict": "match",
+   "note": "Code: 27:45 Time, 35.4 km/h and \"+54 m\" over \"Last time\", the last two green when quicker and in front (test \"A ride is told in tenths of a kilometre and km/h, with a split every five\").",
+   "asked": "The row beneath the zones reads 27:45 \"Time\", 35.4 \"km/h\" and \"+54 m\" \"Last time\", with the last two green."
+  },
+  "distance": {
+   "verdict": "differs",
+   "note": "\"13.9\" is the biggest thing on the screen, over the zone columns, with a small \"km\". It is at 148 points where the board has 132, so it reaches down over the second column. Mended after this photograph (a6286b088).",
+   "asked": "\"13.9\" with a small \"km\" is the biggest thing on the screen, over the zone columns, with one figure after the point."
+  },
+  "five-km-splits": {
+   "verdict": "match",
+   "note": "Picture: 5 and 10, each with a bar, 29.5 and 29.6. The bars are 57 and 58 hundredths of their track where the board has 47 and 51.",
+   "asked": "There is one split for every 5 km, labelled 5 and 10, each with a bar and a speed: 29.5 and 29.6. There is not a row for every kilometre."
+  },
+  "split-colours": {
+   "verdict": "match",
+   "note": "Picture: both amber, and the bar of 29.6 is the longer.",
+   "asked": "Both splits are amber because they are slower than the ghost's 30.0 km/h. A higher speed has the longer bar."
+  },
+  "rest-as-runplain": {
+   "verdict": "differs",
+   "note": "Picture: \"62 in 0.8 km\", one tenth too far, because the tenths were always rounded up. Mended after this photograph (f05abeac5): to the nearest tenth. And the heart beside the beats is about a quarter smaller than drawn (mended after this photograph, 93c61c5d0). The zones, the strip with the winged shoe and no calf, and the buttons are as drawn.",
+   "asked": "Everything else matches RunPlain: no-picture, zones-backdrop, zones-grow, heart-large, strip-here-too and buttons. The strip carries \"62 in 0.7 km\" and the winged shoe, and no calf."
+  }
+ }
+}

@@ -36,6 +36,17 @@ public enum MedalWords {
         }
     }
 
+    /// The story in one line with the distance, for a wrist: "6 km, up from bronze".
+    public static func short(_ win: MedalWin, kind: MedalKind) -> String {
+        let story = switch win.story {
+        case .first: "your first medal"
+        case .upFrom(let place, let medal): "up from \(medal?.rawValue ?? ordinal(place))"
+        // "Second of 10", for "fastest" would not fit.
+        case .fastest: (win.medal == .gold ? "fastest" : ordinal(win.medal.place)) + " of \(win.workouts)"
+        }
+        return "\(distance(win.distance, kind: kind)), \(story)"
+    }
+
     /// "Second fastest of 10".
     public static func rank(_ win: MedalWin) -> String {
         let place = win.medal == .gold ? "Fastest" : ordinal(win.medal.place).capitalized + " fastest"

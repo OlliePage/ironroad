@@ -1,0 +1,21 @@
+{
+ "board": "6874f401ef8800aa96d0e1b403eaf4cd0ab98cead6b55d506a66d7fbb09a46d1",
+ "source": "fc02d882f11d00a5b0d153400a2e2febce6f05c17a140ab968a5ae97942ef748",
+ "photo": "2d716ab1c68feb74a290a1186a6d0656fb29ad2e831b9a8c9d0cb8f467fa71c4",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "two-seconds": {
+   "verdict": "match",
+   "note": "\"Ready\" for two seconds after the end, then the set's page. WatchBesideScreenTests has it.",
+   "asked": "'Ready' stands for two seconds, and then the page of the next set."
+  },
+  "daylight": {
+   "verdict": "match",
+   "note": "Picture: daylight on the road and on the figure, and nothing left of the line.",
+   "asked": "It is day on the road and nothing is left of the line round the edge."
+  }
+ }
+}

@@ -64,6 +64,10 @@ Where this section and a task below differ, this section wins.
   the Watch go. The trial or a real workout may show that to be too soon.
 - **The trial record** is one file with one writer on each device (`TrialRecordFile.shared`). The Watch's goes to its iPhone
   (`sh-train-watch-record`). Link changes are written on each device, each under the workout they are about, with no heart rate.
+- **Checked against Apple's own pages, 28 December 2026** (`docs/operations/2026-12-28-watch-link-against-apple.md`). The Watch asks for
+  Health as its app opens, before any workout. The Watch app names the `audio` background mode, which its taps need. The iPhone's notice
+  of a rest is silent on the Watch only where the Watch taps for that rest itself. A request to mirror, or a message, that Apple never
+  answers holds nothing up: the Watch looks every 15 seconds until it hears the iPhone, and the iPhone sends again after 5.
 - **The trial** on paired simulators had not been held when this was written. What it must settle is in the pull request of
   `sh-train-beside-link`. Apple's part stands behind `WatchCalling` on the iPhone and `WatchWorkoutKeeping` on the Watch.
 

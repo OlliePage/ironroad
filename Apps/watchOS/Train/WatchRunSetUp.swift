@@ -153,13 +153,13 @@ private struct WatchRunWith: View {
 
 /// RUN and WALK, above the routines.
 struct WatchRunButtons: View {
-    let run: WatchRun
+    let open: (ActivityType) -> Void
     let scale: WatchBoardScale
 
     var body: some View {
         HStack(spacing: scale(8)) {
-            Button(RunCopy.runGold) { run.open(.running) }.accessibilityIdentifier("watch.run.open.run")
-            Button(RunCopy.walkGold) { run.open(.walking) }.accessibilityIdentifier("watch.run.open.walk")
+            Button(RunCopy.runGold) { open(.running) }.accessibilityIdentifier("watch.run.open.run")
+            Button(RunCopy.walkGold) { open(.walking) }.accessibilityIdentifier("watch.run.open.walk")
         }
         .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 93, height: 46))
         .padding(.bottom, scale(2))

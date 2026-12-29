@@ -154,6 +154,9 @@ public protocol LiftRecordsStore: Sendable {
     func newBests(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutNewBestPayload]]
     /// What a set of each exercise has to beat, by template ID.
     func recordMarks(templateIDs: Set<String>, historyEnabled: Bool, for user: UserID) async throws -> [String: LiftRecordMarks]
+    /// Every workout that had a working set of the exercise itself, by template
+    /// ID and in no order. Empty until all of the older history is read.
+    func pastSets(templateIDs: Set<String>, historyEnabled: Bool, for user: UserID) async throws -> [String: [LiftSessionPayload]]
     /// The records of all four kinds each workout set, by workout ID.
     func workoutRecords(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutRecordPayload]]
     func skillLifts(_ skill: Skill, historyEnabled: Bool, for user: UserID) async throws -> SkillLiftsPayload
@@ -170,6 +173,7 @@ public protocol LiftRecordsStore: Sendable {
 public extension LiftRecordsStore {
     func newBests(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutNewBestPayload]] { [:] }
     func recordMarks(templateIDs: Set<String>, historyEnabled: Bool, for user: UserID) async throws -> [String: LiftRecordMarks] { [:] }
+    func pastSets(templateIDs: Set<String>, historyEnabled: Bool, for user: UserID) async throws -> [String: [LiftSessionPayload]] { [:] }
     func workoutRecords(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutRecordPayload]] { [:] }
 }
 

@@ -4,14 +4,16 @@ import Testing
 
 @testable import Ironroad
 
-/// A row on a machine whose every message is written here: what counts is what
-/// the player rowed on it since START, whatever the link and the screen do.
-@Suite("A row on a joined machine")
+/// A workout on a machine whose every message is written here: what counts is what
+/// the player did on it since START, whatever the link and the screen do.
+@Suite("A workout on a joined machine")
 @MainActor
 struct MachineSessionTests {
     nonisolated private static let start = Date(timeIntervalSince1970: 1_798_394_400)
     private static let rowing = WorkoutRecordingKind(activity: .rowing, isIndoor: true)
-    /// Exactly as quick as everybody here rows.
+    private static let treadmill = WorkoutRecordingKind(activity: .running, isIndoor: true)
+    private static let bike = WorkoutRecordingKind(activity: .cycling, isIndoor: true)
+    /// Exactly as quick as everybody here goes.
     private static let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 1_250, distanceMetres: 5_000, headStartMetres: 0)
     private static let machine = ScriptedMachineLink.machine
 
@@ -19,11 +21,15 @@ struct MachineSessionTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("row-\(UUID().uuidString)", isDirectory: true)
         let defaults = UserDefaults(suiteName: "row-\(UUID().uuidString)")!
         var now = MachineSessionTests.start
-        /// On the machine's own screen.
+        /// What the machine is, and so what it says.
+        let kind: MachineKind
+        /// On its own screen.
         var metres = 0.0, seconds = 0.0, beats: Int?
         private(set) var link = ScriptedMachineLink()
         private(set) var session: MachineSession!
         private(set) var script = ScriptedRun()
+
+        init(_ kind: MachineKind = .rowing) { self.kind = kind }
 
         /// The app, opened. The machine goes on without it.
         func open(heart: [ScriptedRun.Heart] = []) -> LiveRun {
@@ -35,15 +41,17 @@ struct MachineSessionTests {
                     SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "one", appWriteKey: "key",
                                     transport: { _ in throw URLError(.notConnectedToInternet) })
                 }, scope: { "one" }, now: { self.now }, defaults: defaults, files: LiveWorkoutFiles(directory: folder), recorder: script.recorder,
-                distance: { _, _ in session.isHeld ? session : nil }, rejoin: { session.resume($0) }, heart: { script.heart },
+                distance: { kind, _ in session.isHeld(for: kind.machine) ? session : nil }, rejoin: { session.resume($0, for: $1) },
+                heart: { script.heart },
                 recorded: RecordedRuns(defaults: defaults), followsTime: false))
         }
 
         func look() {
-            session.open(for: .rowing)
+            session.open(for: kind)
             link.onInput?(.ready)
             link.hear(ScriptedMachineLink.other, "PM5 430500042 Row", signal: -40)
-            link.hear(ScriptedMachineLink.machine, "PM5 430501610 Row", signal: -70)
+            let isRower = kind == .rowing
+            link.hear(ScriptedMachineLink.machine, isRower ? "PM5 430501610 Row" : "Machine 7", isConcept2: isRower, signal: -70)
         }
 
         func join() {
@@ -52,7 +60,14 @@ struct MachineSessionTests {
             link.onInput?(.linked(ScriptedMachineLink.machine))
         }
 
-        func say(isMoving: Bool = true) { link.say(metres: metres, seconds: seconds, isMoving: isMoving, beats: beats) }
+        func say(isMoving: Bool = true) {
+            let speed = isMoving ? 4.0 : 0, turns = isMoving ? 90 : 0, watts = isMoving ? 200 : 0
+            switch kind {
+            case .running: link.onPacket?(ScriptedMachineLink.treadmill(speed: speed, metres: metres, seconds: seconds))
+            case .cycling: link.onPacket?(ScriptedMachineLink.bike(speed: speed, metres: metres, seconds: seconds, cadence: turns, watts: watts))
+            case .rowing, .skiing: link.say(metres: metres, seconds: seconds, isMoving: isMoving, beats: beats)
+            }
+        }
 
         /// The readings are heard through a stream, which takes a turn or two.
         func settle() async { for _ in 0..<50 { await Task.yield() } }
@@ -67,13 +82,24 @@ struct MachineSessionTests {
                 run.tick()
             }
         }
+
+        /// Five minutes and ten seconds in which nobody presses anything or touches the machine.
+        func standAlone(_ run: LiveRun) async {
+            for _ in 0..<31 {
+                now = now.addingTimeInterval(10)
+                say(isMoving: false)
+                await settle()
+                session.tick()
+                run.tick()
+            }
+        }
     }
 
-    /// Joined, and a minute rowed.
-    private func aMinute(_ gym: Gym) async -> LiveRun {
+    /// Joined, and a minute done on it.
+    private func aMinute(_ gym: Gym, _ kind: WorkoutRecordingKind = Self.rowing) async -> LiveRun {
         let run = gym.open()
         gym.join()
-        #expect(await run.start(Self.rowing, target: .metres(5_000), against: Self.ghost))
+        #expect(await run.start(kind, target: .metres(5_000), against: Self.ghost))
         await gym.row(run, for: 60)
         return run
     }
@@ -164,7 +190,7 @@ struct MachineSessionTests {
         await again.load()
         #expect(again.body?.metres == 240 && again.signal == .lost)
         gym.link.onInput?(.ready)
-        #expect(gym.link.asked == [.startRadio, .rejoin(Self.machine), .look])
+        #expect(gym.link.asked == [.startRadio, .rejoin(Self.machine), .lookAgain])
         gym.link.onInput?(.linked(Self.machine))
         await gym.row(again, for: 1)
         #expect(again.body?.metres == 324 && again.body?.distanceSource == .machine)
@@ -182,14 +208,135 @@ struct MachineSessionTests {
         #expect(again.body?.metres == 268)
     }
 
-    @Test("A machine that never says how far is let go of, with nobody to race, and the player is asked at the end")
-    func noDistance() async throws {
+    // MARK: - A treadmill and a bike
+
+    @Test("A treadmill drives the run, and a belt that runs on in a pause adds nothing and ends nothing")
+    func aTreadmillDrivesTheRun() async throws {
+        let gym = Gym(.running), run = await aMinute(gym, Self.treadmill), body = try #require(run.body)
+        #expect(body.isIndoor && body.distanceSource == .machine && body.metres == 240 && body.track == [40, 80, 120, 160, 200, 240])
+        #expect(run.cadence == nil && abs(body.race?.gap(at: 60) ?? 99) < 1)
+        run.pause()
+        await gym.row(run, for: 30)
+        #expect(run.body?.clock.isPaused == true && run.body?.metres == 240)
+        run.resume()
+        await gym.row(run, for: 1)
+        #expect(run.body?.metres == 244 && run.body?.clock.activeSeconds(at: gym.now) == 61)
+    }
+
+    @Test("A bike's watts and turns are the ride's, and a pause has none")
+    func aBikeDrivesTheRide() async throws {
+        let gym = Gym(.cycling), run = await aMinute(gym, Self.bike), body = try #require(run.body)
+        #expect(body.metres == 240 && abs((body.power?.averageWatts ?? 0) - 200) < 0.01)
+        // From the first that was heard, a second after START.
+        #expect(abs((body.turns?.count(at: gym.now) ?? 0) - 88.5) < 0.1)
+        run.pause()
+        gym.now = gym.now.addingTimeInterval(1)
+        gym.say()
+        #expect(run.body?.power?.averageWatts == body.power?.averageWatts && run.body?.turns?.perMinute(at: gym.now) == 0)
+    }
+
+    @Test("A bike that tells only its watts is kept for them, and the player says how far")
+    func aBikeWithNoDistance() async throws {
+        let gym = Gym(.cycling), run = gym.open()
+        gym.join()
+        #expect(await run.start(Self.bike, target: .metres(5_000), against: Self.ghost))
+        for _ in 0..<10 {
+            gym.now = gym.now.addingTimeInterval(1)
+            gym.link.onPacket?(ScriptedMachineLink.wattsOnly(cadence: 90, watts: 200))
+            gym.session.tick()
+            await gym.settle()
+            run.tick()
+        }
+        let body = try #require(run.body)
+        #expect(body.metres == nil && body.distanceSource == .typed && body.race?.race.ghost == nil && gym.session.isHeld)
+        #expect(abs((body.power?.averageWatts ?? 0) - 200) < 0.01)
+        await run.finish()
+        #expect(run.asksHowFar && !run.asksWatts)
+    }
+
+    @Test("One that will not be joined says why, and the list is still open", arguments: [MachineMiss.noAnswer, .otherKind, .noFigures])
+    func notJoined(why: MachineMiss) {
+        let gym = Gym(.running)
+        _ = gym.open()
+        gym.look()
+        gym.session.pick(Self.machine)
+        gym.link.onInput?(.failed(Self.machine, why))
+        #expect(!gym.session.isHeld && gym.session.note == why)
+        guard case .looking = gym.session.state else { Issue.record("\(gym.session.state)"); return }
+    }
+
+    // MARK: - Somebody else by now
+
+    @Test("After five minutes with nobody there the workout stands still for whoever goes on, until the player has said", arguments: [true, false])
+    func walkedAway(isOurs: Bool) async {
+        let gym = Gym(), run = await aMinute(gym)
+        await gym.standAlone(run)
+        #expect(run.unclaimed == nil && run.body?.clock.isPaused == false)
+        await gym.row(run, for: 5)
+        #expect(run.unclaimed == 20 && run.body?.metres == 240 && run.body?.clock.isPaused == true)
+        run.say(isOurs: isOurs)
+        #expect(run.unclaimed == nil && run.body?.metres == (isOurs ? 260 : 240) && run.body?.clock.isPaused == !isOurs)
+        await gym.row(run, for: 5)
+        #expect(run.body?.metres == (isOurs ? 280 : 240) && run.unclaimed == nil)
+        if !isOurs { run.resume() }
+        await gym.row(run, for: 1)
+        // It stood still from the first stroke that might be somebody else's.
+        #expect(run.body?.metres == (isOurs ? 284 : 244) && run.body?.clock.activeSeconds(at: gym.now) == (isOurs ? 381 : 372))
+    }
+
+    @Test("Asked over the finish, and saved without an answer, somebody's metres are not in it", arguments: [true, nil])
+    func askedAtTheFinish(isOurs: Bool?) async {
+        let gym = Gym(), run = await aMinute(gym)
+        await gym.standAlone(run)
+        await gym.row(run, for: 5)
+        await run.finish()
+        #expect(run.unclaimed == 20 && run.body?.metres == 240)
+        if let isOurs { run.say(isOurs: isOurs) }
+        await run.save()
+        #expect(run.ending?.metres == (isOurs == true ? 260 : 240) && run.ending?.unclaimed == nil && !gym.session.isHeld)
+        #expect(run.ending?.clock.activeSeconds(at: gym.now) == (isOurs == true ? 375 : 371))
+    }
+
+    @Test("Metres that prove to be the player's stand before the distance that was only filled in")
+    func theMachinesOwnBeforeTheField() async {
         let gym = Gym(), run = gym.open()
         gym.join()
         #expect(await run.start(Self.rowing, target: .metres(5_000), against: Self.ghost))
-        for _ in 0..<7 {
+        // Two strokes, which is no distance yet.
+        await gym.row(run, for: 2)
+        await gym.standAlone(run)
+        await gym.row(run, for: 5)
+        await run.finish()
+        #expect(run.unclaimed == 20 && run.body?.metres == 8 && run.asksHowFar)
+        // As the page does when it opens.
+        run.type(metres: 5_000)
+        run.say(isOurs: true)
+        #expect(run.body?.distance == 28 && run.body?.distanceSource == .machine && !run.asksHowFar)
+    }
+
+    @Test("RESUME over the question goes on, and what came before it is still asked about")
+    func resumedOverTheQuestion() async {
+        let gym = Gym(), run = await aMinute(gym)
+        await gym.standAlone(run)
+        await gym.row(run, for: 5)
+        run.resume()
+        await gym.row(run, for: 2)
+        #expect(run.body?.metres == 248 && run.unclaimed == 20 && run.body?.clock.isPaused == false)
+        run.say(isOurs: true)
+        await gym.row(run, for: 1)
+        #expect(run.body?.metres == 272 && run.unclaimed == nil && run.body?.clock.activeSeconds(at: gym.now) == 378)
+    }
+
+    @Test("A machine that never says how far is let go of, with nobody to race, and the player is asked at the end",
+          arguments: [MachineKind.rowing, .running])
+    func noDistance(on kind: MachineKind) async throws {
+        let gym = Gym(kind), run = gym.open()
+        gym.join()
+        #expect(await run.start(kind == .rowing ? Self.rowing : Self.treadmill, target: .metres(5_000), against: Self.ghost))
+        for second in 1...7 {
             gym.now = gym.now.addingTimeInterval(1)
-            gym.link.onPacket?(ScriptedMachineLink.common(speed: 4))
+            gym.link.onPacket?(kind == .rowing ? ScriptedMachineLink.common(speed: 4)
+                : ScriptedMachineLink.treadmill(speed: 4, metres: nil, seconds: Double(second)))
             gym.session.tick()
             await gym.settle()
             run.tick()
@@ -198,6 +345,26 @@ struct MachineSessionTests {
         #expect(body.metres == nil && body.distanceSource == .typed && body.race?.race.ghost == nil && !gym.session.isHeld)
         await run.finish()
         #expect(run.asksHowFar)
+    }
+
+    /// Board `PadRun`, nothing-made-up: "the road still moves, at the set pace or else at 6:00 a kilometre".
+    @Test("On a treadmill that never says how far, the road goes on at the pace that was set, with nobody on it")
+    func theRoadKeepsASetPace() async throws {
+        let gym = Gym(.running), run = gym.open()
+        gym.join()
+        #expect(await run.start(Self.treadmill, target: .metres(5_000), against: .pace(300, kit: .running)))
+        for second in 1...20 {
+            gym.now = gym.now.addingTimeInterval(1)
+            gym.link.onPacket?(ScriptedMachineLink.treadmill(speed: 4, metres: nil, seconds: Double(second)))
+            gym.session.tick()
+            await gym.settle()
+            run.tick()
+        }
+        let body = try #require(run.body), race = try #require(body.race), road = race.instant(atRaceSeconds: 20)
+        // 5:00 a kilometre, and not the belt's own 4 m a second.
+        #expect(abs(road.you - 20 / 0.3) < 1 && !road.isStanding)
+        #expect(body.metres == nil && road.ghosts.isEmpty && road.name == nil && race.gap(at: 20) == nil)
+        await run.discard()
     }
 
     @Test("What the player wears is believed before the machine's own heart rate")
@@ -223,12 +390,23 @@ struct MachineSessionTests {
         await run.load()
         #expect(gym.link.asked.isEmpty)
         gym.join()
+        // Known once it has shown what it is.
+        gym.say()
         _ = gym.open()
         gym.look()
         // Heard second, it waits at the end for two seconds, so that no row moves from under a finger.
         gym.now = gym.now.addingTimeInterval(2)
         gym.session.tick()
         #expect(gym.session.rows.map(\.digits) == ["1610", "0042"] && gym.session.rows.map(\.isKnown) == [true, false])
+    }
+
+    /// Concept2 makes none.
+    @Test("A treadmill's list has no rowing monitor in it")
+    func aTreadmillsList() {
+        let gym = Gym(.running)
+        _ = gym.open()
+        gym.look()
+        #expect(gym.session.rows.map(\.id) == [Self.machine])
     }
 
     @Test("With Bluetooth off, refused or missing, or no machine about, the row still starts and is typed",
@@ -245,6 +423,16 @@ struct MachineSessionTests {
         #expect(gym.session.state == .idle)
         #expect(await run.start(Self.rowing, target: .metres(5_000)))
         #expect(run.body?.distanceSource == .typed)
+    }
+
+    @Test("An old monitor, which does not say what it is, is joined and the list can close")
+    func oldMonitor() {
+        let gym = Gym()
+        _ = gym.open()
+        gym.join()
+        let message = ScriptedMachineLink.status(speed: 0, cadence: 0, beats: nil, type: 0)
+        gym.link.onPacket?(MachinePacket(from: message.from, bytes: Array(message.bytes.dropLast())))
+        #expect(gym.session.isRight && gym.session.isJoined && gym.session.note == nil)
     }
 
     @Test("A ski machine is let go of, and the list says why")

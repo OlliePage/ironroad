@@ -1,10 +1,10 @@
 {
  "board": "cac4a6ca1fc8e91fefd9aa9df4e55748fac179abe9afad2aabc0f1a555abf330",
  "source": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
- "photo": "0e7eb9603b49e1b2d0d0f7116d683c98d0ec992add8d0f0b2839998c43475c3d",
- "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
- "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
- "checkedBy": "the lead alone, who changed nothing on this screen",
+ "photo": "7de8079a636e85e2ce672083f5bc6090eca033bc6a455fd61834e0c9171fa5d5",
+ "commit": "eea754530",
+ "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height, and the builder of records for the rosette",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "clear-road": {
@@ -31,6 +31,11 @@
    "verdict": "match",
    "note": "As drawn.",
    "asked": "Everything else matches the board RestRoadMid, with the strip centred on 12 and no 'Last set'."
+  },
+  "rosette-on-fourteen": {
+   "verdict": "match",
+   "note": "Picture: whole over the top edge of 14, 30 points, and over no other cell. As drawn.",
+   "asked": "The record rosette hangs over 14 in the strip."
   }
  }
 }

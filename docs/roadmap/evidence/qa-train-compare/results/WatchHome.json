@@ -1,0 +1,42 @@
+{
+ "train-centre": {
+  "verdict": "match",
+  "note": "Picture: TRAIN in the middle of the screen, SKILLS at its left and LOG at its right."
+ },
+ "train-stands-out": {
+  "verdict": "match",
+  "note": "Picture: TRAIN alone is #6B4A1C, the rest near-black green (#1D1D17) with one bronze edge. Its dumbbell and its word are larger than the others'."
+ },
+ "ten-places": {
+  "verdict": "match",
+  "note": "Seven places, TRAIN, RESULTS and ENERGY are in the one list (WatchWorkoutDashboardDestination). The picture has seven whole and the tops of EQUIPMENT and ENERGY; RESULTS is above and comes with the first turn. HoneycombMouldTests has that the list turns until its first and last rows are whole."
+ },
+ "name-top-left": {
+  "verdict": "match",
+  "note": "\"IRONROAD\" in the heading gold at the top left, with no button beside it."
+ },
+ "neighbours": {
+  "verdict": "match",
+  "note": "Picture: INVENTORY, CHALLENGES, SKILLS, LOG, HOME and SETTINGS each where drawn."
+ },
+ "home-plain": {
+  "verdict": "match",
+  "note": "HOME has its picture and its word, and the number that stood beneath it is gone."
+ },
+ "same-size": {
+  "verdict": "match",
+  "note": "Picture: every cell is one size, TRAIN's too. It is 78 by 90 points on a 46 mm Watch, a little over the board's 74 by 84, which is the size the app had before this slice."
+ },
+ "dumbbell-art": {
+  "verdict": "match",
+  "note": "Picture: the drawn dumbbell, grey six-sided heads, brown handle, tilted."
+ },
+ "vitals-strip": {
+  "verdict": "match",
+  "note": "Picture: heart, sword, boot and K coin, each beside its number, over the cells at the foot. The example's sword and boot read 12 and 88 for 55 and 100; mended in 940843f30."
+ },
+ "train-opens": {
+  "verdict": "match",
+  "note": "TRAIN opens the routine list, or whichever page the workout in progress is on."
+ }
+}

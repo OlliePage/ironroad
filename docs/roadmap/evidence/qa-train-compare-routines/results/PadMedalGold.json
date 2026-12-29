@@ -1,0 +1,22 @@
+{
+  "turned": {
+    "verdict": "match",
+    "note": "Read. One climb lies over both ways to stand and follows the picture, so a turn goes on with it. No test turns one."
+  },
+  "in-the-picture": {
+    "verdict": "match",
+    "note": "Seen. All inside the picture at the left, in its middle, with the hills and the grass to both edges, and over none of the figures."
+  },
+  "steps": {
+    "verdict": "match",
+    "note": "Seen beside the board. The steps, coins, paces, rays and fireworks of MedalGold, half as large again."
+  },
+  "sharp": {
+    "verdict": "match",
+    "note": "Measured in the photograph: each pixel of the medal is 9 of the screen's, across and down, which is half as large again as on an iPhone. Hard edges."
+  },
+  "page-dimmed": {
+    "verdict": "match",
+    "note": "Seen. The figures under it and the whole right side, with \"XP waiting\", are dark but there. The example's total is 36,426, as on RunSavedRun."
+  }
+}

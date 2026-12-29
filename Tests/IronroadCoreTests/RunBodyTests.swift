@@ -54,6 +54,21 @@ struct ActiveClockTests {
         clock.resume(at: at(130))
         #expect(clock.activeSeconds(at: at(310)) == 310)
     }
+
+    @Test("Part of a pause can turn out to be none, while it lasts and after it")
+    func noPauseAfterAll() {
+        var clock = ActiveClock(startedAt: start)
+        clock.pause(at: at(100))
+        clock.countAfterAll(from: at(110))
+        #expect(!clock.isPaused && clock.activeSeconds(at: at(200)) == 190)
+        // Finish, twenty seconds of reading its page, and Keep going: only the page is a pause.
+        clock.pause(at: at(200))
+        clock.pauseAfresh(from: at(260))
+        clock.resume(at: at(280))
+        clock.countAfterAll(from: at(200))
+        #expect(clock.activeSeconds(at: at(300)) == 270)
+        #expect(clock.pauses(until: at(300)) == [DateInterval(start: at(100), end: at(110)), DateInterval(start: at(260), end: at(280))])
+    }
 }
 
 @Suite("A run on the disk")
@@ -78,6 +93,21 @@ struct RunBodyTests {
         #expect(again == body)
         back = try JSONDecoder().decode(RunDraft.self, from: try changed(data) { $0["later"] = 1 })
         #expect(back.body.figures == nil)
+    }
+
+    /// 400 m, five minutes and more with nobody there, and 640 m by the time Finish was pressed.
+    @Test("Metres that were asked about count with the time they took, or not at all", arguments: [true, false])
+    func whoseTheyWere(isOurs: Bool) {
+        var body = Self.body()
+        body.reach(400, at: at(100))
+        body.clock.pause(at: at(100))
+        body.unclaimed = Unclaimed(metres: 640, since: [at(100)])
+        body.reach(400, at: at(300))
+        body.finishPressedAt = at(300)
+        body.settle(isOurs: isOurs, total: 1_040, at: at(900))
+        #expect(body.metres == (isOurs ? 1_040 : 400) && body.clock.activeSeconds(at: at(900)) == (isOurs ? 300 : 100))
+        #expect(body.clock.isPaused && body.unclaimed == nil && body.track.count == 30)
+        #expect(body.track[9] == 400 && body.track[19] == (isOurs ? 720 : 400) && body.track.last == body.metres)
     }
 
     @Test("A key of a newer app is passed over")

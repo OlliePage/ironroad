@@ -1,0 +1,26 @@
+{
+ "board": "1f430fd089374522650796878b31574247e6571f579fdd06e390ea6a552b8a15",
+ "source": "81f45af0529f9a22510459f89aa7293c111ba4e40d8afa4b3d8a34670e537cb7",
+ "photo": "e844a7adada22b0dcd1df2ce1e5be666766792c6a5a97858108fe1bc65a1cf4b",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "heart-place": {
+   "verdict": "match",
+   "note": "Picture: the dark pill with the red heart and 142 between \"Last time 11,571\" and the total, which is as large as drawn.",
+   "asked": "A small dark pill with the red heart and '142' in cream stands between 'Last time 11,571' and the total, on their line. The total keeps its size."
+  },
+  "heart-absent": {
+   "verdict": "match",
+   "note": "A reading older than ten seconds is none, and the line is laid out as if the pill were never there. PhoneBesideScreensTests compares the pictures dot for dot.",
+   "asked": "With no reading from the last ten seconds there is no pill, and the page is SetsBody exactly."
+  },
+  "heart-elsewhere": {
+   "verdict": "match",
+   "note": "The iPad has the same line of totals, with the pill in the same place and as much larger as the figures are.",
+   "asked": "The same pill stands in the same place on an iPad."
+  }
+ }
+}

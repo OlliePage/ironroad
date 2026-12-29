@@ -30,6 +30,13 @@ public enum RunCopy {
     /// Of a run that nobody kept the steps of.
     public static let evenPace = "At an even pace"
     public static let ghost = "Ghost", eachKilometre = "/km", each500 = "/500", towardsFaster = "faster"
+    /// Beside a pace on the wrist, where there is no room for "/500 m".
+    static func mark(_ unit: PaceUnit) -> String {
+        switch unit {
+        case .per500Metres: each500
+        case .perKilometre, .per100Metres, .kilometresPerHour: unit.unit
+        }
+    }
     /// Of the heart, 1 to 5.
     public static func zone(_ number: Int) -> String { "Zone \(number)" }
     /// The clock with the wrist down, when the screen is drawn once a minute.
@@ -56,10 +63,11 @@ public enum RunCopy {
     public static func done(_ time: String) -> String { "\(time) done" }
     public static let keepGoing = "Keep going, or press FINISH."
     public static func xp(_ figure: String) -> String { "\(figure) XP" }
-    /// "62 in 820 m": the next level, and how much further it is. In metres however far, so that it counts down. A ride is told "62 in 0.7 km".
+    /// "62 in 820 m": the next level, and how much further it is. In metres however far, so that it counts down.
+    /// A ride is told "62 in 0.7 km", to the nearest tenth as its boards are, and never 0.0.
     public static func next(level: Int, metres: Double, _ activity: ActivityType = .running) -> String {
         if activity == .cycling {
-            let tenths = Int(max(1, (metres / 100 - 1e-6).rounded(.up)))
+            let tenths = Int(max(1, (metres / 100).rounded()))
             return "\(level) in \(tenths / 10).\(tenths % 10) km"
         }
         // Clocks and places are a hair out, and 820 m is not 830.

@@ -1,0 +1,21 @@
+{
+ "board": "93cc9b44569ee80476db30b98a1afffb909cf7eba288482fadc4ea585e62f0f7",
+ "source": "01bfdbf771aa4c199c546a6f58c9dbf575dfe500be9971267eae3af15df5a8b5",
+ "photo": "64f06b39190019dae7cd19b82e6af775493d68315afc4f54203a2d0092a63bd8",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "waiting": {
+   "verdict": "match",
+   "note": "\"Waiting for iPhone\" in amber in the place of the next exercise, while the time and the heart go on.",
+   "asked": "'Waiting for iPhone' in amber in the place of the next exercise. The time and the heart rate go on."
+  },
+  "not-from-silence": {
+   "verdict": "match",
+   "note": "It comes from Apple's word that the link has gone and from nothing else. A long set with nothing said leaves the page as it is.",
+   "asked": "It shows only when Apple says that the iPhone is gone. An iPhone with nothing to say is not gone."
+  }
+ }
+}

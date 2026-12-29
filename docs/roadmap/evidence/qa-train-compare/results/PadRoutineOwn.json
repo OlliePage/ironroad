@@ -1,0 +1,22 @@
+{
+ "three-questions": {
+  "verdict": "match",
+  "note": "The name, \"What does it work?\", \"What do you count?\", in that order."
+ },
+ "main-and-second": {
+  "verdict": "match",
+  "note": "The first tapped is the main one, and when it is tapped out the next in order is. OwnExerciseFormTests has it. The first has the bright yellow border and the others the bronze, with the line under them as asked."
+ },
+ "count-choices": {
+  "verdict": "match",
+  "note": "\"kg and reps\", \"Reps\" and \"Time\", the one chosen on brown."
+ },
+ "add-waits": {
+  "verdict": "match",
+  "note": "Faded, and it takes no tap until there is a name and a muscle. OwnExerciseFormTests has it."
+ },
+ "add-puts-it-in": {
+  "verdict": "match",
+  "note": "It joins the routine at the end, and its card has the tick. It is first in the list, as the newest made."
+ }
+}

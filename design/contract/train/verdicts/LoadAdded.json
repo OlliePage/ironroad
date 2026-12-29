@@ -1,10 +1,10 @@
 {
  "board": "1cbdf7a6ebceb33c5933b9825271d68f15f9d5b2077b82dc7de36bfc7ef44946",
  "source": "e24458b7211a7ae062745384ec4d9a25f91c257d52c8443ec9dc321f031044a7",
- "photo": "7d504fcf103ecd1574a6af1f89624e8a8de486b79dccf66c306a3cf8bb61ec97",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "052a81985ac17f821d4618356f93d7e486c13d4297b4828c4f05a5c856aeb4bc",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of records for the rosette, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "added-words": {
@@ -31,6 +31,16 @@
    "verdict": "match",
    "note": "The same panel as Load, whose figure was tapped and typed in the running app.",
    "asked": "Tapping the big figure opens the number keys."
+  },
+  "record-rosette": {
+   "verdict": "match",
+   "note": "Picture: whole over the top edge of 7, 30 points, and over no other cell. As drawn.",
+   "asked": "The rosette hangs over 7."
+  },
+  "swap-button": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right, 40 high, level with the middle of the two-line name, as drawn.",
+   "asked": "'Swap' is at the right of the name."
   }
  }
 }

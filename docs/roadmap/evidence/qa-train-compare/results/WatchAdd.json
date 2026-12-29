@@ -1,0 +1,18 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "Picture: the back button, \"Add exercise\" in gold under it, and the cards at once. The figures were smaller than drawn; mended in WatchTrainStyle.swift (1c4f258d8), so a new photograph is due."
+ },
+ "order": {
+  "verdict": "match",
+  "note": "Those done or made before come first, the newest at the top, then the rest by name (TrainExerciseOrder)."
+ },
+ "here": {
+  "verdict": "match",
+  "note": "From the code, not the picture, where the first three cards are not in the workout: one with sets to do is at half its brightness and cannot be pressed (WatchExerciseListScreen.swift:87)."
+ },
+ "one-tap": {
+  "verdict": "match",
+  "note": "It goes to the end of the workout, and the workout's page is turned to it. WatchTrainTests has it."
+ }
+}

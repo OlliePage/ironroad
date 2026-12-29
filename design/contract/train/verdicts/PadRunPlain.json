@@ -1,0 +1,36 @@
+{
+ "board": "4591e1f72185a0e0319b6700146bd37b419c84937aa85e1a82a48b16280b9f1d",
+ "source": "88c5b2e7475297760fa780344962957579d080ba3f77105586a007bcd19b601e",
+ "photo": "d7731523d75872df4924f98495a891e07c89489f79291867e7b5c0537a776ecf",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "nothing-moving": {
+   "verdict": "match",
+   "note": "Measured: ground #141109; picture: large figures only.",
+   "asked": "There is no road, no runner, no map square and no picture. The page is near-black (#141109) with large figures only."
+  },
+  "clock-and-buttons": {
+   "verdict": "match",
+   "note": "Measured: 23:28 is 825 wide with 'Time' under it; Pause and FINISH side by side, 66 high.",
+   "asked": "The time has \"Time\" under it and can be read from arm's length. Pause and FINISH stand side by side at the foot, 66 high."
+  },
+  "no-reading": {
+   "verdict": "match",
+   "note": "Picture: no heart, number or zone and nothing in their place.",
+   "asked": "With no reading there is no heart, number or zone column, and no 0 or dash in their place: the plain large figures stand alone on the near-black page."
+  },
+  "nothing-made-up": {
+   "verdict": "match",
+   "note": "Code: with no distance there is no pace, XP, ghost or gap at all, so none can be 0 or a dash (tests \"With nothing to measure it there is a clock, and no figure that is 0 or a dash\", \"With no distance there is nobody to race\"). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "With no live distance there is no distance, pace or split on the page, and none shows as 0 or a dash."
+  },
+  "switch-top-right": {
+   "verdict": "match",
+   "note": "Picture: the faint switch at the top right with \"12\" lit in cream on grey, as drawn. The map's part comes with slice 16, and \"Run\" stands at the left. Code: the app opens on the view used last.",
+   "asked": "The same quiet switch sits at the top right with \"12\" lit. The app opens on this view next time if it was the last one used."
+  }
+ }
+}

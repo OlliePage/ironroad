@@ -26,6 +26,8 @@ final class WatchTrain {
         var obstacle: () -> WatchNotSent? = { nil }
         /// Has the iPhone bring a key, where that is what is missing.
         var askForKey: () async -> Void = {}
+        /// How long Apple Health is given to begin a lift, or to give back the session of one.
+        var healthWait: Duration = .seconds(10)
     }
 
     /// The figures on the drums, before they are logged.
@@ -98,11 +100,15 @@ final class WatchTrain {
     private(set) var pulseAtSet: Int?
     /// The set it was read for.
     private var pulseRow: LiveWorkout.RowReference?
+    /// Both as they were before a set was looked at in this rest, for when the road is back.
+    private var pulseBefore: (rest: Date, pulse: Int?, row: LiveWorkout.RowReference?)?
     private(set) var result: ProgressionInboxItem?
     private(set) var resultAt: Date?
     private(set) var hasWaited = false
     private(set) var isSaving = false
     private(set) var isStarting = false
+    /// START's wait for Health, which ends with a lift that is thrown away.
+    @ObservationIgnored private var asking: Task<Void, Never>?
     private(set) var refresh = Refresh.still
     /// What the last reading of the list brought.
     private var marked: Set<String> = []
@@ -127,6 +133,7 @@ final class WatchTrain {
     @ObservationIgnored private var skillsBefore: [Skill: Double] = [:]
     @ObservationIgnored private var hasLoggedAll = false
     @ObservationIgnored private var homeReadAt: Date?
+    @ObservationIgnored private var hasAskedHealth = false
 
     init(store: LiveWorkoutStore, session: any WatchWorkoutKeeping, restAlert: WatchRestAlert? = nil, services: Services) {
         self.store = store
@@ -194,6 +201,15 @@ final class WatchTrain {
         await sendKept()
         // The launcher's own cells depend on it, but it need not be asked at every raise of the wrist.
         if homeReadAt.map({ now.timeIntervalSince($0) > 900 }) ?? true { await readHome() }
+        await askHealth()
+    }
+
+    /// Before the first workout, as Apple has it, and with the app in front. Left until START on the iPhone, Health's
+    /// question would open on a wrist that nobody is looking at. Apple shows it only for what it has not asked.
+    private func askHealth() async {
+        guard !hasAskedHealth, store.isAway != true, offersLifts || offersRuns, !isBusy, !isStarting, beside?.isHelping != true else { return }
+        hasAskedHealth = true
+        await session.ask(for: nil)
     }
 
     func wentAway() {
@@ -233,9 +249,16 @@ final class WatchTrain {
 
     private func takeUpSession(_ workout: LiveWorkout) async {
         let id = LiveWorkoutStore.sentID(workout)
-        if await session.recover(workoutID: id) { return }
-        guard store.workout?.id == workout.id, session.state == .idle else { return }
-        await session.start(workoutID: id, at: now)
+        await giveHealthTime { [self] in
+            if await session.recover(workoutID: id) { return }
+            guard store.workout?.id == workout.id, session.state == .idle else { return }
+            await session.start(workoutID: id, at: now)
+        }
+    }
+
+    /// Nothing here waits longer for Health than this. The session knows whose it is, whenever the answer comes.
+    private func giveHealthTime(_ work: @escaping @MainActor () async -> Void) async {
+        _ = await RunSender.first(within: services.healthWait, work)
     }
 
     /// Sends what waits, and tries again by itself for as long as the app is awake.
@@ -270,7 +293,7 @@ final class WatchTrain {
         if offersRuns { Task { await run?.readRuns() } }
         // The first few are kept whole, so that a basement has them.
         for card in listed.prefix(5) where !Task.isCancelled && store.homeProblem == nil && store.workout == nil {
-            await store.read(routineID: card.routineID)
+            await store.read(beginning(card.routineID))
         }
     }
 
@@ -295,13 +318,20 @@ final class WatchTrain {
         return marked.union(RoutineListChange.new(before: listRead, now: home.routines.map(\.routineID)))
     }
 
-    /// The suggested one first, as on the iPhone, and what is new straight beneath it.
-    var listed: [TrainRoutineCard] {
-        guard let home = store.home else { return [] }
-        let newRoutines = newRoutines
-        let first = home.suggested ?? home.routines.first
-        let others = home.routines.filter { $0.routineID != first?.routineID }
-        return (first.map { [$0] } ?? []) + others.filter { newRoutines.contains($0.routineID) } + others.filter { !newRoutines.contains($0.routineID) }
+    /// What is planned for today first, as on the iPhone, and what is new straight beneath it.
+    var listed: [TrainRoutineCard] { store.home?.listed(new: newRoutines, now: store.now, calendar: .current) ?? [] }
+
+    func isPlannedToday(_ routineID: String) -> Bool { plan(of: routineID) != nil }
+
+    private func plan(of routineID: String) -> TrainPlannedToday? { store.home?.plan(of: routineID, now: store.now, calendar: .current) }
+
+    /// Today's plan has the changes made for the day, and is ticked off when it is done.
+    private func beginning(_ routineID: String) -> LiveWorkoutStore.Start { plan(of: routineID).map { .plan($0.planID) } ?? .routine(routineID) }
+
+    /// The page before a run or a walk. The others that can be planned are not recorded here.
+    func openRun(_ activity: ActivityType) {
+        let today = store.home?.plannedToday(now: store.now, calendar: .current).compactMap(\.exercise) ?? []
+        run?.open(activity, planned: today.first { $0.kind.activity == activity })
     }
 
     var homeWords: String {
@@ -325,7 +355,7 @@ final class WatchTrain {
         isStarting = true
         defer { isStarting = false }
         startProblem = nil
-        do { try await store.start(routineID: routineID) } catch {
+        do { try await store.start(beginning(routineID)) } catch {
             startProblem = switch store.problem {
             case .fromANewerApp?: WorkoutLogCopy.updateToFinish(on: "Watch")
             case .couldNotOpen?: WorkoutLogCopy.couldNotOpen(on: "Watch")
@@ -339,8 +369,16 @@ final class WatchTrain {
         skillsBefore = store.reading?.xpBySkill ?? [:]
         marked.remove(routineID)
         Task { await store.exerciseList.refresh() }
-        // On the disk already. Health may ask its question now, and nothing waits for the answer.
-        if session.state != .running { await session.start(workoutID: LiveWorkoutStore.sentID(workout), at: workout.startedAt) }
+        // On the disk already. Health may ask its question now, and the lift goes on without the answer.
+        guard session.state != .running else { return }
+        let asking = Task {
+            await giveHealthTime { [store, session] in
+                guard store.workout?.id == workout.id else { return }
+                await session.start(workoutID: LiveWorkoutStore.sentID(workout), at: workout.startedAt)
+            }
+        }
+        self.asking = asking
+        await asking.value
     }
 
     // MARK: - Moving about
@@ -379,6 +417,7 @@ final class WatchTrain {
     /// A set begins as its page opens, not as the one before it ends: the rest between them is what brings the heart down.
     private func notePulse() {
         guard case .set(let row) = page, row != pulseRow, workout?.row(row)?.loggedAt == nil else { return }
+        if let rest = restBehind(at: now), pulseBefore?.rest != rest.startedAt { pulseBefore = (rest.startedAt, pulseAtSet, pulseRow) }
         pulseRow = row
         pulseAtSet = session.pulse(at: now) ?? pulseAtSet
     }
@@ -697,6 +736,30 @@ final class WatchTrain {
         follow()
     }
 
+    /// The sets, while the rest runs on behind them: its time is on their page, and the wrist is still tapped as it ends.
+    func lookAtSet() {
+        guard case .rest(let rest) = page else { return }
+        restLeft = rest.startedAt
+        notePulse()
+        follow()
+    }
+
+    /// The rest that runs on while a set is on the page in place of its road. Nil once it is over, and while a distance is timed.
+    func restBehind(at now: Date) -> LiveWorkout.Rest? {
+        guard case .set = page, let workout, workout.distanceClock == nil, let rest = workout.rest, RestRoad.phase(rest, now: now) != .over else { return nil }
+        return rest
+    }
+
+    /// The road again. A set that was being put right is left as it was.
+    func backToRest() {
+        guard let rest = restBehind(at: now) else { return }
+        closeReopened()
+        if let workout, let next = workout.current, shown.flatMap({ workout.row($0) })?.loggedAt != nil { show(next) }
+        if let before = pulseBefore, before.rest == rest.startedAt { (pulseAtSet, pulseRow) = (before.pulse, before.row) }
+        restLeft = nil
+        follow()
+    }
+
     /// Everything that is over by now. It may be asked at any moment, and late:
     /// the Watch may have slept through it.
     func settle() {
@@ -710,6 +773,8 @@ final class WatchTrain {
             if restTapped != rest.startedAt {
                 restTapped = rest.startedAt
                 if RestTap.isDue(at: now, endsAt: rest.endsAt) {
+                    // A set that was open before now begins now.
+                    pulseRow = nil
                     services.haptic(.restOver)
                     store.note(.restIsOver(by: .tap, endsAt: rest.endsAt, now: now), ofRest: rest.endsAt)
                 }
@@ -775,6 +840,7 @@ final class WatchTrain {
         if store.isSaved { return await answer(saveBoth: false) }
         store.discard()
         guard store.workout == nil else { return }
+        asking?.cancel()
         run?.sendRecord()
         forgetPages()
         follow()

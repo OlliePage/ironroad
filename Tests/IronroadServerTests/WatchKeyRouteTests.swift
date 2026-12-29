@@ -32,7 +32,7 @@ struct WatchKeyRouteTests {
     private static let day: TimeInterval = 24 * hour
 
     private static let openToAWatch: Set<String> = [
-        "POST /drops/{workoutID}/open", "POST /bag/lamps/spend", "PUT /bag/worn/{slot}", "PUT /equipment/slots/{slot}",
+        "POST /auth/sign-out", "POST /drops/{workoutID}/open", "POST /bag/lamps/spend", "PUT /bag/worn/{slot}", "PUT /equipment/slots/{slot}",
         "POST /equipment-discoveries/{id}/action", "POST /bag/drink", "POST /activities/questions/{recordID}/answer",
         "POST /activities/health", "POST /events/{eventID}/complete", "POST /diaries/outings", "POST /diaries/seen",
         "POST /diaries/{diary}/{tier}/claim", "POST /body-mass", "PUT /notification-preferences",
@@ -133,7 +133,7 @@ struct WatchKeyRouteTests {
 
     // MARK: The list
 
-    @Test("A live Watch key opens these seventeen routes, is told that every other player's route is not for it, and is no key at all anywhere else",
+    @Test("A live Watch key opens these eighteen routes, is told that every other player's route is not for it, and is no key at all anywhere else",
           arguments: [true, false])
     func exactlyTheList(bySignIn: Bool) async throws {
         let home = try await Home()
@@ -154,7 +154,7 @@ struct WatchKeyRouteTests {
                 }
             }
             #expect(opened == Self.openToAWatch)
-            #expect(opened.count == 17)
+            #expect(opened.count == 18)
 
             #expect(Set(server.routes.map(\.description)).isSuperset(of: Self.otherRoutes))
             for route in server.routes where Self.otherRoutes.contains(route.description) {
@@ -168,7 +168,7 @@ struct WatchKeyRouteTests {
         }
     }
 
-    @Test("The shared app-write key still opens the seventeen, and on a server without one they say 503 to it, not 401")
+    @Test("The shared app-write key still opens the eighteen, and on a server without one they say 503 to it, not 401")
     func theIPhonesKeyIsAsItWas() async throws {
         let home = try await Home()
         try await withServer(home) { server in
@@ -296,7 +296,7 @@ struct WatchKeyRouteTests {
                 #expect(answer.status == .notFound)
                 #expect(!answer.isStored)
             }
-            #expect(server.playerRoutes.count == 109)
+            #expect(server.playerRoutes.count == 112)
         }
         try await withServer(home) { server in
             let works = try await server.opens(await given.key)

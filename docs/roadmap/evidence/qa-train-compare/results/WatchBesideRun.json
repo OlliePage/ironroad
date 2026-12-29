@@ -1,0 +1,14 @@
+{
+ "zone": {
+  "verdict": "match",
+  "note": "Picture: five small bars, only the fourth bright, and \"Zone 4\" beneath in its orange."
+ },
+ "distance": {
+  "verdict": "match",
+  "note": "Picture: 4.18 km in yellow and 23:28 beneath in cream. From the code: with no distance the time has its place."
+ },
+ "no-maximum": {
+  "verdict": "match",
+  "note": "The zone is worked out from the maximum the iPhone sends. Without one there are no bars and no word."
+ }
+}

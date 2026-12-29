@@ -27,8 +27,8 @@ struct WatchWorkoutsRootScreen: View {
                         if settings.configuration == nil {
                             WatchWorkoutPanel(title: "YOUR TRAINING", seed: 3_721) {
                                 Text(settings.isSignedOut || settings.signInHasEnded ? ConnectionCopy.signInEndedOnWatch
-                                     : "Set up Ironroad on your iPhone. Your settings sync to this Watch automatically.")
-                                Button("Check setup", action: onConnect)
+                                     : "Sign in with Apple here, or on your iPhone. Your progress follows you.")
+                                Button("Sign in", action: onConnect)
                                     .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
                                     .accessibilityIdentifier("watch.workouts.connect")
                                 if let message = settings.persistenceErrorMessage {

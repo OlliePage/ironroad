@@ -65,12 +65,18 @@ public struct TrainPlayerFigures: Codable, Sendable, Equatable {
     }
 }
 
-/// The records a set could beat.
+/// The records a set could beat, and what a rest may say of the lift's past.
 public struct TrainRecordMarks: Codable, Sendable, Equatable {
     /// Nil from a server that did not know them yet.
     public let standing: LiftRecordMarks?
+    /// Of this exercise alone, in the order to say them (`LiftHistoryFacts`), and
+    /// true on the day of the player's `instant`. Nil from an older server.
+    public let history: [LiftHistoryFact]?
 
-    public init(standing: LiftRecordMarks?) { self.standing = standing }
+    public init(standing: LiftRecordMarks?, history: [LiftHistoryFact]? = nil) {
+        self.standing = standing
+        self.history = history
+    }
 }
 
 public struct TrainExerciseFigures: Codable, Sendable, Equatable {
@@ -173,6 +179,8 @@ public struct TrainStartPayload: Codable, Sendable, Equatable {
     }
 
     public let schemaVersion: Int
+    /// Empty for a workout that counts as no routine of the library's: a plan
+    /// whose routine has been deleted, or a past workout of none.
     public let routineID: String
     public let title: String
     public let exercises: [Exercise]
@@ -183,9 +191,14 @@ public struct TrainStartPayload: Codable, Sendable, Equatable {
     public let document: RoutineDocument?
     /// How long it took, newest first, three times at most.
     public let recentSeconds: [Double]?
+    /// The plan this begins, which the finished workout names (`GET
+    /// /train/plans/:planID`). Its changes for the day are in `exercises` and
+    /// never in `document`, or saving the routine's page would keep them for good.
+    public let planID: String?
 
     public init(schemaVersion: Int, routineID: String, title: String, exercises: [Exercise], figures: TrainFiguresPayload,
-                lastXP: Double?, document: RoutineDocument? = nil, recentSeconds: [Double]? = nil) {
+                lastXP: Double?, document: RoutineDocument? = nil, recentSeconds: [Double]? = nil, planID: String? = nil) {
+        self.planID = planID
         self.document = document
         self.recentSeconds = recentSeconds
         self.schemaVersion = schemaVersion
@@ -268,6 +281,44 @@ public struct TrainRoutineCard: Codable, Sendable, Equatable {
     }
 }
 
+/// A plan still waiting today, as TRAIN shows and starts it.
+public struct TrainPlannedToday: Codable, Sendable, Equatable {
+    public let planID: String
+    /// The library's, which may stand under another ID now. Nil when it has been
+    /// deleted, and for a past session.
+    public let routineID: String?
+    public let title: String
+    /// In the week, with the changes made for the day. Nil when nothing in it
+    /// can be estimated.
+    public let xp: Double?
+    /// So that a list kept since yesterday is not taken for today's.
+    public let plannedAt: Date
+    /// The past session it repeats, as the list of those names it. An exercise
+    /// has one that is in no list, by which an older app knows it for an
+    /// activity: look at `exercise` first.
+    public let pastSessionID: String?
+    /// Set for an exercise planned by itself. Nil from an older server.
+    public let exercise: PlannedExercisePayload?
+
+    public init(planID: String, routineID: String?, title: String, xp: Double?, plannedAt: Date, pastSessionID: String? = nil,
+                exercise: PlannedExercisePayload? = nil) {
+        self.exercise = exercise
+        self.planID = planID
+        self.routineID = routineID
+        self.title = title
+        self.xp = xp
+        self.plannedAt = plannedAt
+        self.pastSessionID = pastSessionID
+    }
+
+    /// The same plan of a routine that goes by another name on this device, or
+    /// that has been deleted here (nil).
+    public func standing(under routineID: String?, title: String? = nil) -> TrainPlannedToday {
+        TrainPlannedToday(planID: planID, routineID: routineID, title: title ?? self.title, xp: xp, plannedAt: plannedAt, pastSessionID: pastSessionID,
+                          exercise: exercise)
+    }
+}
+
 /// `GET /train`. Always answered: with every part off there is nothing in it.
 public struct TrainHomePayload: Codable, Sendable, Equatable {
     public let schemaVersion: Int
@@ -281,9 +332,12 @@ public struct TrainHomePayload: Codable, Sendable, Equatable {
     public let fetchedAt: Date?
     /// Those with a routine in them, in their order. Nil from an older server.
     public let folders: [RoutineFolder]?
+    /// The plans still waiting today, the first first. Nil from an older server.
+    public let planned: [TrainPlannedToday]?
 
     public init(schemaVersion: Int, parts: TrainParts, suggested: TrainRoutineCard? = nil, routines: [TrainRoutineCard] = [],
-                problem: String? = nil, fetchedAt: Date? = nil, folders: [RoutineFolder]? = nil) {
+                problem: String? = nil, fetchedAt: Date? = nil, folders: [RoutineFolder]? = nil, planned: [TrainPlannedToday]? = nil) {
+        self.planned = planned
         self.folders = folders
         self.schemaVersion = schemaVersion
         self.parts = parts
@@ -291,5 +345,29 @@ public struct TrainHomePayload: Codable, Sendable, Equatable {
         self.routines = routines
         self.problem = problem
         self.fetchedAt = fetchedAt
+    }
+}
+
+extension TrainHomePayload {
+    /// Today's plans that are still to be done. A list kept since yesterday may name others.
+    public func plannedToday(now: Date, calendar: Calendar) -> [TrainPlannedToday] {
+        (planned ?? []).filter { calendar.isDate($0.plannedAt, inSameDayAs: now) }
+    }
+
+    /// The first of today's plans that is of this routine.
+    public func plan(of routineID: String, now: Date, calendar: Calendar) -> TrainPlannedToday? {
+        plannedToday(now: now, calendar: calendar).first { $0.routineID == routineID }
+    }
+
+    /// The routines for a list with nothing above it: today's plans or else the
+    /// suggested one, then what is `new`, then the others as they come.
+    public func listed(new: Set<String>, now: Date, calendar: Calendar) -> [TrainRoutineCard] {
+        var first: [TrainRoutineCard] = []
+        for plan in plannedToday(now: now, calendar: calendar) where !first.contains(where: { $0.routineID == plan.routineID }) {
+            if let card = routines.first(where: { $0.routineID == plan.routineID }) { first.append(card) }
+        }
+        if first.isEmpty, let card = suggested ?? routines.first { first = [card] }
+        let ahead = Set(first.map(\.routineID)), others = routines.filter { !ahead.contains($0.routineID) }
+        return first + others.filter { new.contains($0.routineID) } + others.filter { !new.contains($0.routineID) }
     }
 }

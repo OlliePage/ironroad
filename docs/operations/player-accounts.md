@@ -14,11 +14,14 @@ again before it changes anything. The test server is for
 [made-up people](dev-server.md#playing-as-somebody-made-up), and has to be deployed
 once more before it can do this.
 
-**None of this is in use yet.** Signing in is switched off on the live server, so
-nobody can ask to be let in. It is switched on in two stages, first for you alone
-and later for friends, as the
+**Only you can play so far.** The live server lets you sign in and nobody else
+(`IRONROAD_SIGN_IN` is `owner`). Anybody else who tries waits on the list. Friends
+come later, as the
 [sign-in design](../superpowers/specs/2026-12-22-sign-in-design.md) (section 12)
 sets out.
+
+An iPhone, an iPad and a Watch each sign in by themselves and stay signed in
+together. A second iPhone takes over from the first, and so on for each kind.
 
 ## Somebody new wants to play
 
@@ -56,7 +59,7 @@ sign in again, and link them to the old one.
 
 | What happened | Choose | What it does |
 |---|---|---|
-| A lost phone or Watch | `sign-out` | It stops working at once. They sign in again on their new one. |
+| A lost phone, iPad or Watch | `sign-out` | All their devices stop working at once. They sign in again on the ones they still have. |
 | Somebody should not play any more | `close` | They are signed out and cannot sign in again. Their record is kept. |
 | Somebody wants their data gone | `close`, then [erase it](account-data.md#erase) | Nothing is left but backups, for up to 30 days. |
 

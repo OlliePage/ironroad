@@ -52,16 +52,18 @@ struct WatchStrikeScreen: View {
 /// The warm light on the stone behind what was just won.
 struct WatchTrainGlow: View {
     let scale: WatchBoardScale
+    var colour = Color(hex: 0xC8853A)
 
     var body: some View {
-        RadialGradient(stops: [.init(color: Color(hex: 0xC8853A).opacity(0.53), location: 0), .init(color: Color(hex: 0xC8853A).opacity(0.13), location: 0.38),
+        RadialGradient(stops: [.init(color: colour.opacity(0.53), location: 0), .init(color: colour.opacity(0.13), location: 0.38),
                                .init(color: .clear, location: 0.62)],
                        center: .init(x: 0.5, y: 0.38), startRadius: 0, endRadius: scale(186))
     }
 }
 
 /// The road at rest, from night to day, with nothing on it to press. A touch
-/// anywhere opens the next set.
+/// anywhere opens the next set and ends the rest. A swipe up only looks at the
+/// sets, and the rest runs on.
 struct WatchRestScreen: View {
     let train: WatchTrain
     let rest: LiveWorkout.Rest
@@ -72,9 +74,16 @@ struct WatchRestScreen: View {
             TimelineView(.periodic(from: rest.endsAt.addingTimeInterval(-3_600), by: 1)) { moment in
                 road(train.time(moment.date), scale)
             }
+            // Clear of the line round the edge.
+            WatchRunDots(isLower: false, x: 191, scale: scale)
         }
         .contentShape(Rectangle())
         .onTapGesture { train.leaveRest() }
+        // Not the crown: its turn would run on into the drums of the set.
+        .gesture(DragGesture(minimumDistance: 20).onEnded { drag in
+            guard drag.translation.height < 0, abs(drag.translation.height) > abs(drag.translation.width) else { return }
+            train.lookAtSet()
+        })
         .containerIdentifier("watch.train.rest")
     }
 
@@ -86,7 +95,7 @@ struct WatchRestScreen: View {
                            startPoint: .top, endPoint: .bottom)
             WatchEdgeRing(share: 1 - light, colour: WatchTrainColour.amber, scale: scale)
             heart(now, scale)
-            Text(left > 0 ? clock(left) : WorkoutLogCopy.ready)
+            Text(left > 0 ? Self.clock(left, isWristDown: isWristDown) : WorkoutLogCopy.ready)
                 .font(IronroadStyle.gameFont(size: scale(left > 0 ? 80 : 62)))
                 .foregroundStyle(WatchTrainColour.figure).outlined(scale(2))
                 .lineLimit(1).minimumScaleFactor(0.6)
@@ -98,7 +107,7 @@ struct WatchRestScreen: View {
     }
 
     /// With the wrist down the screen is drawn once a minute, so it has no seconds.
-    private func clock(_ left: TimeInterval) -> String {
+    static func clock(_ left: TimeInterval, isWristDown: Bool) -> String {
         isWristDown ? "\(max(1, Int((left / 60).rounded(.up)))) min" : WorkoutLogCopy.clock(left)
     }
 
@@ -106,7 +115,7 @@ struct WatchRestScreen: View {
     private func heart(_ now: Date, _ scale: WatchBoardScale) -> some View {
         if let pulse = train.session.pulse(at: now) {
             HStack(spacing: scale(5)) {
-                SkillIcon(skill: .conditioning).frame(width: scale(20), height: scale(20))
+                WatchRunHeart(size: scale(20))
                 Text(String(pulse)).font(IronroadStyle.gameFont(size: scale(22)))
                     .foregroundStyle(train.pulseAtSet.map { pulse <= $0 } == true ? WatchTrainColour.done : WatchTrainColour.cream)
                     .outlined(scale(1))

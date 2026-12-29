@@ -1,0 +1,51 @@
+{
+ "board": "ea32e25b264f355f2537c032a41693951f59155a563926d923af2fb8e399d190",
+ "source": null,
+ "photo": "79920967a8b4245445e989df9f0c3c6450bd59dfe5e87ba7f41979f3f9c5e5ee",
+ "commit": "eea754530",
+ "builtBy": "the builders of the treadmill and the bicycle",
+ "checkedBy": "independent checker of the rides, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "words": {
+   "verdict": "match",
+   "note": "Code: \"Ride with\", \"Last five rides\" and \"All 5 rides\" (RaceWords; GhostRaceTests: ridesToRace).",
+   "asked": "The heading over the rows is 'Ride with'. The rows say 'Last five rides' and 'All 5 rides', never runs."
+  },
+  "speeds": {
+   "verdict": "match",
+   "note": "Code: every pace of a ride is a speed to one place (GhostRaceTests: \"A ride is offered its best at a ride's own distances, and a pace by its speed\").",
+   "asked": "Every figure at the right is a speed with one decimal, 30.0 or 29.0, and never minutes to a kilometre."
+  },
+  "half-a-step": {
+   "verdict": "match",
+   "note": "Code: half a kilometre an hour a press, \"Half a km/h at a time\", and + is quicker (GhostRaceTests: \"A ride is told and pressed in half kilometres an hour\").",
+   "asked": "With 'Set a pace' chosen, one press changes it by half a kilometre an hour and the line between its buttons reads 'Half a km/h at a time'. '+' is always faster."
+  },
+  "own-kind": {
+   "verdict": "match",
+   "note": "Code: rides outdoors before one outdoors, gym rides before a gym bike, and their medals apart (RunsToRaceTests: \"A run on a treadmill is nobody to race outdoors, and counts for the medals still. A ride's medals are apart as well\").",
+   "asked": "Only rides outdoors are listed here, and only rides on a gym bike before one of those. The medals are kept apart in the same way."
+  },
+  "first-ride": {
+   "verdict": "match",
+   "note": "Code: \"No rides to race yet. This one will be here next time.\" (RaceWords.noRides; TrainRunTests: testARideOutdoorsAgainstASpeed looks for it, not run today).",
+   "asked": "Before the first ride of its kind a line under the heading reads 'No rides to race yet. This one will be here next time.'"
+  },
+  "as-a-run": {
+   "verdict": "differs",
+   "note": "Picture: \"About 41 min at your usual pace\" stands in the middle under the distance, not at the right end of the \"Ride with\" line, and so all below it is lower than drawn. Mended after this photograph (36613ef49). The headings, the three choices, 20 km between its buttons, the six rows of one size and the one gold START are as drawn.",
+   "asked": "The page is the one before a run: 'TRAIN NOW' over 'Outdoor cycle' in gold, the three choices with 'Distance' chosen, '20 km' between its two buttons, six rows of one size and one gold START. 'About 41 min at your usual pace' stands at the right end of the 'Ride with' line, in grey."
+  },
+  "rider": {
+   "verdict": "match",
+   "note": "Picture: the pale rider on the bicycle in the rows for a past ride, the usual, the best and a set pace, and the brown book for History.",
+   "asked": "The rows for a past ride, the usual and a set pace show the pale rider on the bicycle, on whole pixels, and not the runner. History shows the brown book."
+  },
+  "medals": {
+   "verdict": "differs",
+   "note": "Picture: the lower half of the three places is under START, because the rows stand lower than drawn (mended after this photograph, 36613ef49). Silver says \"To win\" where the board has 28.9 on 12 Dec: the example had only two rides of 20 km, and the slowest never has a medal (its rides mended after this photograph, c896443d1).",
+   "asked": "Under the rows is 'Also on the road' with the three places of MedalPick. The gold one is last time's own, so it reads 'With you'. They stand just over START, and all of it is on the screen without scrolling. The space above them is what the open pace takes, so opening it does not move them."
+  }
+ }
+}

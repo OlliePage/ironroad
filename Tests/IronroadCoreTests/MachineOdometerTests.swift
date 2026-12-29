@@ -89,15 +89,87 @@ struct MachineOdometerTests {
         #expect(total.metres == 0 && total.events == [.leftover(metres)])
     }
 
-    @Test("After twenty minutes out of reach, a row that went on is ours, and what somebody else did meanwhile is not", arguments: [
-        (4_600.0, 1_320.0, 4_600.0), (1_600, 400, 1_000), (900, 230, 1_000)
+    @Test("After twenty minutes out of reach, a row that went on is ours, and what may be somebody else's waits to be asked about", arguments: [
+        (4_600.0, 1_320.0, 4_600.0, 0.0), (1_600, 400, 1_000, 600), (900, 230, 1_000, 900)
     ])
-    func outOfReach(metres: Double, machine: Double, expected: Double) {
+    func outOfReach(metres: Double, machine: Double, counted: Double, held: Double) {
         var total = Self.joined()
         total.take(Self.moving(metres, machine: machine), at: Self.start + 1_200)
-        #expect(total.metres == expected)
+        #expect(total.metres == counted && total.held == held && total.isInDoubt == (held > 0))
         total.take(Self.moving(metres + 5, machine: machine + 1), at: Self.start + 1_201)
-        #expect(total.metres == expected + 5)
+        #expect(total.metres + total.held == counted + held + 5)
+    }
+
+    // MARK: - A player who walks away still joined
+
+    /// The machine as it stands, once a second.
+    private static func stand(_ total: inout MachineOdometer, _ reading: MachineReading, _ seconds: Range<Int>) {
+        for second in seconds { total.take(reading, at: start + Double(second)) }
+    }
+
+    /// Twelve metres in three seconds, on a piece that goes on or on a new one.
+    private static func rowOn(_ total: inout MachineOdometer, from metres: Double, _ machine: Double, at second: Int) {
+        for step in 1...3 { total.take(moving(metres + Double(4 * step), machine: machine + Double(step)), at: start + Double(second + step - 1)) }
+    }
+
+    @Test("Within five minutes whoever goes on is the player, and after them it waits for their word",
+          arguments: [290, 310], [MachinePhase.finished, .moving])
+    func fiveMinutesAlone(seconds: Int, phase: MachinePhase) {
+        var total = Self.joined()
+        Self.stand(&total, MachineReading(phase: phase, metres: 1_000, machineSeconds: 240), 1..<seconds)
+        let isNew = phase == .finished
+        Self.rowOn(&total, from: isNew ? 0 : 1_000, isNew ? 0 : 240, at: seconds)
+        #expect(total.metres == (seconds > 300 ? 1_000 : 1_012) && total.held == (seconds > 300 ? 12 : 0))
+    }
+
+    @Test("A press says that the player is there")
+    func aPressIsThePlayer() {
+        var total = Self.joined()
+        let over = MachineReading(phase: .finished, metres: 1_000, machineSeconds: 240)
+        Self.stand(&total, over, 1..<200)
+        total.press(at: Self.start + 200)
+        Self.stand(&total, over, 200..<400)
+        Self.rowOn(&total, from: 0, 0, at: 400)
+        #expect(total.metres == 1_012 && total.held == 0)
+    }
+
+    /// The machine begins again from 0 at each of them, and says that it is still the same piece.
+    @Test("Forty minutes of the monitor's own intervals never ask")
+    func itsOwnIntervals() {
+        var total = MachineOdometer(kind: .rowing)
+        for second in 0..<2_400 {
+            let part = second % 240, isResting = part >= 180
+            total.take(MachineReading(phase: isResting ? .resting : .moving, metres: Double(min(part, 180) * 4), machineSeconds: Double(part)),
+                       at: Self.start + Double(second))
+        }
+        #expect(!total.isInDoubt && total.held == 0 && total.metres > 7_000)
+    }
+
+    @Test("Theirs, it all counts and goes on; not theirs, nothing does until they are back", arguments: [true, false])
+    func theAnswer(isOurs: Bool) {
+        var total = Self.joined()
+        Self.stand(&total, Self.moving(1_000, machine: 240), 1..<400)
+        Self.rowOn(&total, from: 1_000, 240, at: 400)
+        total.settle(isOurs: isOurs, at: Self.start + 403)
+        total.take(Self.moving(1_020, machine: 245), at: Self.start + 405)
+        #expect(total.metres == (isOurs ? 1_020 : 1_000) && total.held == 0 && !total.isInDoubt)
+        guard !isOurs else { return }
+        total.press(at: Self.start + 406)
+        total.setAside(false)
+        total.take(Self.moving(1_024, machine: 246), at: Self.start + 407)
+        #expect(total.metres == 1_004)
+    }
+
+    @Test("A bike that tells only its watts is asked about too")
+    func aBikeWithNoTotal() {
+        var total = MachineOdometer(kind: .cycling)
+        let ridden = MachineReading(metresPerSecond: 0, cadence: 90, watts: 200), still = MachineReading(metresPerSecond: 0, cadence: 0, watts: 0)
+        Self.stand(&total, ridden, 0..<20)
+        #expect(total.hasNoTotal && !total.isInDoubt)
+        Self.stand(&total, still, 20..<340)
+        #expect(!total.isInDoubt)
+        total.take(ridden, at: Self.start + 340)
+        #expect(total.isInDoubt && total.held == 0)
     }
 
     @Test("The player is asked only about a piece under way that could be theirs and was not saved before")

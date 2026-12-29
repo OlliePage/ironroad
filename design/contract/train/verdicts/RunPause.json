@@ -1,0 +1,56 @@
+{
+ "board": "2d72bbdea49e150f4001821bf8a1f04d05e2e55a333664f8e91203d9d7afd16f",
+ "source": "497bf0b082f0bda7f0ab7fc04813bf726585ca709e2b5f55a6d87907c2445a8b",
+ "photo": "ddfb4a318cc2f58fb3499fe5edc16969d641bdf698d768ed75fefa5e67a420c0",
+ "commit": "eea754530",
+ "builtBy": "race builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "headline": {
+   "verdict": "match",
+   "note": "Photographed as it begins, at 0:00. It counts up: MedalPause shows 1:04. RunPresentationTests.pause.",
+   "asked": "\"Paused 0:46\" is at the top left of the scene in gold 34-point letters, and the time beside the word counts up each second."
+  },
+  "time-word": {
+   "verdict": "match",
+   "note": "As asked.",
+   "asked": "Under 23:28 the small word is now \"Paused\" instead of \"Time\", and 23:28 does not change."
+  },
+  "four-choices": {
+   "verdict": "match",
+   "note": "As asked.",
+   "asked": "Beneath is one row of four equal choices, \"Last time\", \"Usual\", \"Best\", \"Just ahead\", each on one line. Only \"Last time\" has the brown fill and gold letters."
+  },
+  "resume": {
+   "verdict": "match",
+   "note": "By the code the same page goes on and nothing is asked. TrainRunTests.testARunFromTheTileToTheChest presses it.",
+   "asked": "RESUME brings back the daylight, the running figures and the chart. Nothing asks \"are you sure\"."
+  },
+  "dusk": {
+   "verdict": "match",
+   "note": "As asked.",
+   "asked": "The scene has turned dusky blue and darker, and the road, hills and distance have all stopped. The controls below are at full brightness."
+  },
+  "stretching": {
+   "verdict": "match",
+   "note": "You stretch, and the ghost runs on: +12 m less than half a second after +14 m.",
+   "asked": "Your runner has stopped and stands stretching one arm across the chest, a different drawing from the running one, not a frozen stride. The ghost runs on: its badge starts at \"Last time +14 m\" and the gap falls as it passes you and leaves at the right, where the badge stays at the edge and goes on counting."
+  },
+  "ghost-control": {
+   "verdict": "match",
+   "note": "As asked. It stands higher than on the board, because the medal switches under the choices take the room.",
+   "asked": "The chart's place is taken by \"Slower\" at the left and \"Faster\" at the right, each about 92 by 54, with the small drawn picture of the ghost running and \"5:38 /km\", in 34-point letters, between them."
+  },
+  "buttons": {
+   "verdict": "match",
+   "note": "As asked, at the height of Pause and FINISH.",
+   "asked": "At the foot, \"RESUME\" with the gold edge takes the left place where Pause was, and plain \"Finish\" is at the right. The two are the same size."
+  },
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "As on Run.",
+   "asked": "Everything between the scene and the controls matches Run: xp-line, strip, distance and heart are in the same places and sizes."
+  }
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "board": "6a21e8e3e9a51dc2fc8f374dd22459899bb3b1bde397588785202432393ed537",
+ "source": "6f7548d9a7e3cfd9037c8485482f98e3bb4a3d59cb7a9714ed4439ae76731493",
+ "photo": "9ddddd0d0ec6a0ea6ec53491152cc4dabb1e23e64c2268a98c2d3e7ed4553093",
+ "commit": "eea754530",
+ "builtBy": "the medals' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "words": {
+   "verdict": "match",
+   "note": "Read. \"Gold, 6 km\" is in MedalClimbTests. \"Up from silver last time\" comes from the line of code that makes \"Up from bronze last time\", which is tested there.",
+   "asked": "\"Gold, 6 km\" in gold, and under it \"Up from silver last time\"."
+  },
+  "feel": {
+   "verdict": "match",
+   "note": "Read, not photographed in motion. 4.89 s, with three jumps and the fireworks. MedalClimbTests.",
+   "asked": "It lasts 4.9 seconds, with three jumps for joy and three fireworks."
+  },
+  "steps": {
+   "verdict": "match",
+   "note": "Seen beside the board. Three steps in that order, each with its coin and the board's own pace, before the hills at dusk, the wall and the grass.",
+   "asked": "Three stone steps in the top of the screen, bronze lowest at the left, silver, then gold at the right, before the road's own hills at dusk, wall and grass. Each has its small medal and its pace."
+  },
+  "page-dimmed": {
+   "verdict": "match",
+   "note": "Seen. Dark but there: the total, \"XP waiting\" and the five skills, none paid, and no button. The example's total is 36,426, as on RunSavedRun, and the board's 36,420.",
+   "asked": "Under the steps the rest of the page is dark but still there: the total, \"XP waiting\" and the five skills, none of them paid yet. No button shows."
+  },
+  "sharp": {
+   "verdict": "match",
+   "note": "Measured in the photograph: each pixel of the medal is 9 of the screen's, across and down. The figures and coins have hard edges.",
+   "asked": "The medal, its number and every figure stand on whole pixels of the screen, none blurred or uneven."
+  },
+  "you-stand": {
+   "verdict": "match",
+   "note": "Seen. You on the highest step with the rays behind and fireworks at both sides, silver and bronze each a step lower.",
+   "asked": "You are on the highest step, with sun rays turning behind you and fireworks on either side. The two you passed stand one step lower than before."
+  }
+ }
+}

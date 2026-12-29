@@ -1,0 +1,36 @@
+{
+ "board": "b2c72a865bb9ba853de5eaaf86c24ea6ea1f5c8d18f71ccc4839414ac3b9dc7c",
+ "source": "0c5e2af453a5ac42614434d56f50dba717acd9d6f52670b2dcdb8aa61be84992",
+ "photo": "de4160c965528ddac7e1ff05165f3a4ee2acf98d6be44f25bb32b9cdf3f8b81d",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-routines": {
+   "verdict": "match",
+   "note": "Picture: heading, cards, stone, edges and button are WatchRoutines' own. Its pictures and arrows are mended with that page's.",
+   "asked": "Everything else matches WatchRoutines (heading, card-order, card-art, stone-and-bronze, names-wrap, refresh-button)."
+  },
+  "says-new": {
+   "verdict": "match",
+   "note": "\"New\" in yellow where the XP stands, only on a routine that has just come into the list (WatchTrain.newRoutines). One that was there before and was never done has no third line. WatchTrainTests has it.",
+   "asked": "The routine that has just come says \"New\" in yellow on its third line, where the XP stands on the first card. No other card says it."
+  },
+  "slides-in": {
+   "verdict": "match",
+   "note": "A new card comes in from above while it fades in, and the cards beneath move down, in one spring of 0.45 s.",
+   "asked": "Photograph at 0, 200 and 500 ms after the answer. 0: the old list, arrows stopping. 200: the new card is part faded in and sliding down into its place while the cards below move down one place. 500: everything still, new card solid, no overlap."
+  },
+  "place-in-list": {
+   "verdict": "match",
+   "note": "Picture: Pull A is second, beneath Push A, which has the brighter edge.",
+   "asked": "The new card is second, straight beneath Push A, which stays first and keeps its brighter edge."
+  },
+  "nothing-new": {
+   "verdict": "match",
+   "note": "A refresh that brings nothing marks no card, and the arrows stop. WatchTrainTests has it.",
+   "asked": "When a refresh finds nothing new, the arrows stop and no card moves or says \"New\"."
+  }
+ }
+}

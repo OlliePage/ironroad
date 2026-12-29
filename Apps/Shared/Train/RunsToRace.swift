@@ -19,9 +19,12 @@ final class RunsToRace {
             .appendingPathComponent("Ironroad/RunsToRace", isDirectory: true)
         var defaults = UserDefaults.standard
         var now: () -> Date = Date.init
-        /// The Watch keeps fewer.
-        var mostRuns = 1_000
+        /// The medals were switched here, which the iPhone's Watch goes by as well.
+        var switched: () -> Void = {}
     }
+
+    /// Enough for the medals to be right: the quickest may be years old.
+    private static let mostRuns = 1_000
 
     private struct Kept: Codable {
         var version = 1
@@ -92,7 +95,9 @@ final class RunsToRace {
     var ghost: Ghost? { offers.first { $0.row == chosen }.flatMap(ghost(for:)) }
 
     func ghost(for offer: GhostOffer) -> Ghost? {
-        GhostChoices.ghost(for: offer, track: offer.item.flatMap { kept.tracks[$0.id] }, activity: activity)
+        guard var ghost = GhostChoices.ghost(for: offer, track: offer.item.flatMap { kept.tracks[$0.id] }, activity: activity) else { return nil }
+        ghost.medal = MedalGhosts.withYou(medals?.holders ?? [], ghost: ghost)
+        return ghost
     }
 
     // MARK: - Medals
@@ -113,7 +118,16 @@ final class RunsToRace {
     func set(medals: Set<Medal>) {
         medalsOn = medals
         services.defaults.set(Medal.allCases.filter(medals.contains).map(\.rawValue), forKey: Self.medalsKey(activity, services.scope()))
+        services.switched()
         Task { await readTracks() }
+    }
+
+    /// The switches of every kind of outing, as this device keeps them for one player.
+    static func switches(in defaults: UserDefaults, scope: String) -> WatchMedalSwitches? {
+        let kept: [(ActivityType, Set<Medal>)] = ActivityType.allCases.compactMap { activity in
+            defaults.stringArray(forKey: medalsKey(activity, scope)).map { (activity, Set($0.compactMap(Medal.init(rawValue:)))) }
+        }
+        return WatchMedalSwitches(Dictionary(uniqueKeysWithValues: kept))
     }
 
     // MARK: - Who
@@ -137,7 +151,7 @@ final class RunsToRace {
             guard let page = try? await client.activityHistory(kind: activity, limit: RunHistoryPayload.limits.upperBound, before: next) else { return }
             runs += page.items
             next = page.next
-        } while next != nil && runs.count < services.mostRuns
+        } while next != nil && runs.count < Self.mostRuns
         kept.runs = runs
         let known = Set(runs.map(\.id))
         kept.tracks = kept.tracks.filter { known.contains($0.key) }

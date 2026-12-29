@@ -4,21 +4,36 @@ import SwiftUI
 /// "Run with": who runs beside you, chosen before START.
 struct TrainGhostPicker: View {
     @Bindable var runs: RunsToRace
+    /// How long it will take, at the end of the heading's line. Nil where that stands under the target.
+    var about: String?
+    /// On an iPhone, where all of it is on the screen at once.
+    var isClose = false
+    /// The medals stand where they do with the pace open, so that opening it does not move them.
+    var keepsPlace = true
     let openHistory: () -> Void
 
     private var unit: PaceUnit { JourneyKit.kit(for: runs.activity).pace }
+    private var stepperHeight: CGFloat { isClose ? 52 : 58 }
+    private var overMedals: CGFloat {
+        guard isClose else { return 8 }
+        return keepsPlace && runs.chosen != .setPace ? 2 + stepperHeight : 2
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(RaceWords.with(runs.activity))
-                .font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
+        VStack(alignment: .leading, spacing: isClose ? 4 : 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(RaceWords.with(runs.activity))
+                    .font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
+                Spacer(minLength: 0)
+                if let about { TargetAbout(words: about) }
+            }
             if runs.activity == .cycling, runs.alike.isEmpty {
                 IronroadStyle.wordsText(RaceWords.noRides, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("train.run.with.no-rides")
             }
             ForEach(runs.offers) { row($0) }
-            TrainAlsoOnTheRoad(runs: runs).padding(.top, 8)
+            TrainAlsoOnTheRoad(runs: runs, spacing: isClose ? 4 : 6).padding(.top, overMedals)
         }
         .containerIdentifier("train.run.with")
     }
@@ -89,7 +104,8 @@ struct TrainGhostPicker: View {
                 .buttonStyle(TrainQuietButtonStyle(width: 74, height: 46, text: 28))
                 .accessibilityIdentifier(isSpeed ? "train.run.pace.faster" : "train.run.pace.slower")
         }
-        .padding(.horizontal, 12).padding(.bottom, 12)
+        .padding(.horizontal, 12)
+        .frame(height: stepperHeight, alignment: .top)
     }
 }
 

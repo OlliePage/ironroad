@@ -76,6 +76,11 @@ enum MapGeometry {
         return total
     }
 
+    /// How a steady hand strays along a line, between about -1 and 1.
+    static func wander(_ index: Int, _ start: Double) -> Double {
+        0.55 * sin(Double(index) * 0.55 + start) + 0.35 * sin(Double(index) * 0.23 + 2 * start)
+    }
+
     static func isInside(_ point: PagePoint, _ polygon: [PagePoint]) -> Bool {
         guard var from = polygon.last else { return false }
         var isInside = false

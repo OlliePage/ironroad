@@ -1,0 +1,16 @@
+{
+ "board": "8f35737d481dad2378d917c10c6003291c9c79521ea559827f14d23c813199f3",
+ "source": "95a8cd9a72e3f5c62c2c8b4ab779f2000e60cfcc3d24abf732cfb3696967829a",
+ "photo": "2f6de423870941d2fb4180bfa6c37d320c4303db2703054002b42af78d86b74c",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "question": {
+   "verdict": "match",
+   "note": "Picture: \"Same activity?\", its sentence, \"Same run\", \"Two runs\" and a quiet \"Later\", on a sheet about 520 wide at the foot, as drawn.",
+   "asked": "'Same activity?', the server's own sentence, two plain buttons and 'Later', on a sheet 520 wide in the middle of the foot."
+  }
+ }
+}

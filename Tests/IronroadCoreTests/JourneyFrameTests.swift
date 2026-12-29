@@ -42,6 +42,19 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(race.edges.map(\.ghost.medal) == [.silver, .bronze] && race.edges.map(\.side) == [.ahead, .behind])
     }
 
+    /// Art pixels up from whoever you run with: boards `MedalRun` and `MedalRow`.
+    @Test func onTheRiverTheQuickestBoatIsTheFurthestOff() {
+        func further(_ kit: JourneyKit) -> [Medal: Double] {
+            var instant = RaceInstant(you: 1_000)
+            instant.ghosts = Medal.allCases.map { JourneyGhost(metres: 1_000, isMain: false, medal: $0, isStanding: true) }
+            instant.ghosts.append(JourneyGhost(metres: 1_000, isMain: true, isStanding: true))
+            let ghosts = JourneyFrame(instant, kit: kit, width: 402, height: 318).ghosts, main = ghosts.last?.top ?? 0
+            return Dictionary(uniqueKeysWithValues: ghosts.compactMap { ghost in ghost.ghost.medal.map { ($0, ghost.top - main) } })
+        }
+        #expect(further(.rowing) == [.gold: 16, .silver: 9, .bronze: 5])
+        #expect(further(.running) == [.gold: 4, .silver: 7.5, .bronze: 11])
+    }
+
     @Test func aStoneSlidesInFromTheRightAndOutAtTheLeft() {
         func middle(_ away: Double) -> Double? { frame(1_000) { $0.stones = [.init(skill: .endurance, level: 62, atMetres: 1_000 + away)] }.stones.first?.middle }
         #expect(middle(300) == nil && middle(-300) == nil && middle(0) == 201)
@@ -73,6 +86,29 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(river(0.3).ghosts.first?.pose != river(0.3).you)
     }
 
+    /// The figures of board `MedalWatch` are 4, 6 and 8 points over the ghost's, and those on the iPhone up to 11.
+    @Test func theMedalsRunALittleFurtherUpTheRoad() {
+        let ghosts = [JourneyGhost(metres: 90, isMain: true)] + Medal.allCases.map { JourneyGhost(metres: 100, isMain: false, medal: $0) }
+        func further(_ width: Double, _ height: Double) -> [Double] {
+            let frame = frame(100, ghosts: ghosts, width: width, height: height), ghost = frame.ghosts.last?.top ?? 0
+            return Medal.allCases.map { medal in (frame.ghosts.first { $0.ghost.medal == medal }?.top ?? 0) - ghost }
+        }
+        #expect(further(208, 143) == [4, 6, 8])
+        #expect(further(402, 318) == [4, 7.5, 11])
+    }
+
+    /// The bar of the figures cuts the river off, and whoever is behind needs room at the left.
+    @Test func onTheWristABoatStandsRightOfTheMiddleAndClearOfTheBar() {
+        // At rest, for each pull moves a boat on and back.
+        var instant = RaceInstant(you: 0)
+        instant.isStanding = true
+        func frame(_ kit: JourneyKit, width: Double, height: Double) -> JourneyFrame { JourneyFrame(instant, kit: kit, width: width, height: height) }
+        #expect(frame(.rowing, width: 208, height: 143).yourMiddle == 122 && frame(.cycling, width: 208, height: 143).yourMiddle == 122)
+        #expect(frame(.running, width: 208, height: 143).yourMiddle == 104)
+        #expect(frame(.rowing, width: 208, height: 143).yourTop == frame(.rowing, width: 402, height: 318).yourTop + 16)
+        #expect(frame(.rowing, width: 402, height: 318).yourMiddle == 212 && frame(.cycling, width: 402, height: 318).yourMiddle == 201)
+    }
+
     @Test func aRowsPaceIsForFiveHundredMetres() {
         #expect(PaceUnit.per500Metres.words(274) == "2:17 /500 m")
         #expect(PaceUnit.per500Metres.stepped(274, isFaster: true) == 272 && PaceUnit.per500Metres.stepped(150, isFaster: true) == 150)
@@ -85,8 +121,12 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(near(turns.count(at: Date(timeIntervalSince1970: 60)), 90, 1e-6) && turns.perMinute(at: Date(timeIntervalSince1970: 61)) == 90)
         // Three seconds without a word, and they stop. A pause stops them at once.
         #expect(near(turns.count(at: Date(timeIntervalSince1970: 300)), 93, 1e-6) && turns.perMinute(at: Date(timeIntervalSince1970: 300)) == nil)
-        turns.take(0, at: Date(timeIntervalSince1970: 60))
+        for second in 60..<70 { turns.pause(at: Date(timeIntervalSince1970: Double(second))) }
         #expect(near(turns.count(at: Date(timeIntervalSince1970: 300)), 90, 1e-6))
+        // What was last heard stays to be read until the pedals go round again.
+        #expect(turns.held == 90 && turns.perMinute(at: Date(timeIntervalSince1970: 70)) == 0)
+        turns.take(84, at: Date(timeIntervalSince1970: 71))
+        #expect(turns.held == nil && turns.perMinute(at: Date(timeIntervalSince1970: 71)) == 84)
 
         func ride(_ metres: Double, turns: Double? = nil, standing: Bool = false) -> JourneyFrame {
             var instant = RaceInstant(you: metres)
@@ -96,9 +136,24 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         }
         #expect(ride(60).you == .stride(0) && ride(63).you == .stride(4) && ride(60, turns: 0.5).you == .stride(4))
         #expect(ride(60, turns: 0.5).ground == ride(60).ground && ride(61).ground != ride(60).ground)
+        // Boards `Ride` and `Run`, at 35.4 km/h and at 5:38: about twice as fast.
+        #expect(near(ride(35.4 / 3.6).ground / frame(1_000 / 338).ground, 2, 0.1))
         // At rest nobody gets off, no feet kick up dust, and 54 m is as near as 13.5 on foot.
         #expect(ride(63, standing: true).you == .stride(4) && ride(63).dust.isEmpty)
         #expect(near(ride(60).ghosts.first?.middle, 201 + GhostScale.offset(gap: 13.5, width: 402)))
+    }
+
+    /// Boards `Ride`, `RideGhost`, `RideBehind` and `RideLevel`; and `PadRide`, whose road holds more.
+    @Test func aBicycleOffTheRoadIsAMarkerAtItsSide() {
+        func ride(_ gap: Double, width: Double = 402, height: Double = 318) -> JourneyFrame {
+            var instant = RaceInstant(you: 11_000)
+            instant.ghosts = [.init(metres: 11_000 - gap, isMain: true)]
+            return JourneyFrame(instant, kit: .cycling, width: width, height: height)
+        }
+        for gap in [54.0, -40, 100] { #expect(ride(gap).ghosts.count == 1 && ride(gap).edges.isEmpty) }
+        #expect(ride(-124).ghosts.isEmpty && ride(-124).edges.first?.side == .ahead)
+        #expect(ride(184).ghosts.isEmpty && ride(184).edges.first?.side == .behind)
+        #expect(ride(184, width: 1_194, height: 417).ghosts.count == 1 && ride(200, width: 1_194, height: 417).edges.count == 1)
     }
 
     @Test func dustIsOnlyKickedUpByFeet() {

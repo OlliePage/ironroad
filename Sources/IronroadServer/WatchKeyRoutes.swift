@@ -46,7 +46,7 @@ public struct WatchKeyRoutes: Sendable {
         }
         players.delete("/watch/key", .appWrite) { _, _, caller in
             await answer(caller) { store in
-                try await store.endWatchKey(for: caller.user)
+                try await store.endWatchKey(for: caller.user, at: now())
                 logger.info("Ended the key of a Watch, if there was one", metadata: ["account": .string(caller.user.rawValue)])
                 return Response(status: .noContent)
             }

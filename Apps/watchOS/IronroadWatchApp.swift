@@ -195,6 +195,7 @@ struct IronroadWatchApp: App {
                     .toolbar(destination == .tab(.train) ? .hidden : .visible, for: .navigationBar)
                 }
             }
+            .modifier(WatchSignInUpkeep(settings: settings))
             .sheet(item: $notifications.presentedOutcome) { presentation in
                 NavigationStack {
                     WatchWorkoutOutcomeScreen(

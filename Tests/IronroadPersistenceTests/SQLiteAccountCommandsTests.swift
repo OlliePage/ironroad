@@ -26,7 +26,7 @@ struct SQLiteAccountCommandsTests {
         }
 
         func signIn(_ person: String, onlyOwner: Bool = false) async throws -> SignInOutcome {
-            try await signIns.signIn(with: try #require(AppleSubject(person)), onlyOwner: onlyOwner, at: now)
+            try await signIns.signIn(with: try #require(AppleSubject(person)), on: .iPhone, onlyOwner: onlyOwner, at: now)
         }
 
         func words(_ person: String) async throws -> String {
@@ -43,6 +43,11 @@ struct SQLiteAccountCommandsTests {
         func admit(_ person: String, as label: String) async throws -> UserID {
             _ = try commands.admit(words: try await words(person), label: label, at: now)
             return try #require(try await user(person))
+        }
+
+        func opens(_ keys: DeviceKeys) async throws -> Bool {
+            guard case .phone(let keys) = keys else { return false }
+            return try await opens(keys)
         }
 
         func opens(_ keys: SignInKeys) async throws -> Bool {
@@ -288,8 +293,8 @@ struct SQLiteAccountCommandsTests {
 
     // MARK: -
 
-    @Test("A database from before sign-in, or before the Watch's keys, is refused, and nothing is made in it",
-          arguments: ["v86-accounts", "v91-account-usage"])
+    @Test("A database from before sign-in, or from before each device had its own, is refused, and nothing is made in it",
+          arguments: ["v86-accounts", "v100-own-exercise"])
     func olderDatabase(last: String) async throws {
         try await AccountDataFixture.inFolder { folder in
             let path = folder.appendingPathComponent("old.sqlite").path

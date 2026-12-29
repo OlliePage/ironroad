@@ -70,9 +70,13 @@ final class IronroadJourneyTests: XCTestCase {
         check(!button("phone.navigation.map").isEnabled, "The Map is open before the road is")
         tap("phone.connect-prompt.action")
         see(Self.connection)
-        // One code is all it asks for: the addresses and keys are folded away.
+        // Apple's button is all it asks for: codes, addresses and keys are folded away.
+        see("phone.settings.sign-in")
         check(!element("phone.settings.server-url").exists && !element("phone.settings.keys-disclosure").exists
+              && !element("phone.settings.setup-code").exists
               && !app.segmentedControls["phone.settings.world"].exists, "The developer's settings are open")
+        tap("phone.settings.developer-disclosure")
+        bring("phone.settings.setup-code", on: Self.connection)
         // The keyboard covers the page and moves neither its panel nor the tabs.
         let still = ["phone.shell.overlay", "phone.navigation.skills", "phone.navigation.settings"]
         let frames = still.map { element($0).frame }
@@ -85,9 +89,9 @@ final class IronroadJourneyTests: XCTestCase {
         bring("phone.settings.setup-code.message", on: Self.connection)
         see(Self.connection)
         // Each world has its own address: a practice workout must never reach the real one.
-        bring("phone.settings.developer-disclosure", on: Self.connection)
-        tap("phone.settings.developer-disclosure")
         bring("phone.settings.server-url", on: Self.connection)
+        // Just above it, and the page has come up from the code below them both.
+        bring("phone.settings.world", on: Self.connection)
         let world = app.segmentedControls["phone.settings.world"].firstMatch
         check(world.exists, "There is no choice of world")
         if !isLost { world.buttons["Dev"].tap() }
@@ -107,7 +111,10 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.settings.sign-out")
         tap("phone.settings.sign-out.confirm")
         gone("phone.settings.signed-in")
-        // A good code is the only step: it connects and opens Home.
+        // A good code still connects, and opens Home.
+        bring("phone.settings.developer-disclosure", on: Self.connection)
+        tap("phone.settings.developer-disclosure")
+        bring("phone.settings.setup-code", on: Self.connection)
         type(Self.setupCode + "\n", into: "phone.settings.setup-code")
         see("phone.home.screen")
         gone(Self.connection)
@@ -136,9 +143,8 @@ final class IronroadJourneyTests: XCTestCase {
         open("--ironroad-home-first")
         try server.connect(app)
         tap("phone.navigation.train")
-        see("train.start", 20)
-        // On an iPhone the routine that was chosen is in the card and no longer in the list.
-        if !words("train.card.title").hasPrefix("Legs A") { tapInView("train.routine.r-legs-a") }
+        see("chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
         startWorkout()
         read("train.exercise.name", "== 'Squat'")
         log(8, rows: 1)
@@ -399,8 +405,8 @@ final class IronroadJourneyTests: XCTestCase {
         open("--ironroad-home-first")
         try server.connect(app)
         tap("phone.navigation.train")
-        see("train.start", 20)
-        if !words("train.card.title").hasPrefix("Legs A") { tapInView("train.routine.r-legs-a") }
+        see("chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
         startWorkout()
         log(8, rows: 1)
         allowAlerts()
@@ -508,16 +514,17 @@ final class IronroadJourneyTests: XCTestCase {
         tapInView("phone.home.forecast.set-up")
         see("phone.forecast.plan")
         tapInView("phone.forecast.plan.add")
-        see("phone.forecast.picker")
-        let search = app.textFields["Search routines and past sessions"].firstMatch
+        see("chooser")
+        photograph("The routines while planning")
+        let search = app.textFields["chooser.search"].firstMatch
         check(search.waitForExistence(timeout: 10), "There is no search")
         if !isLost {
             search.tap()
             search.typeText("swim")
+            photograph("The search with the keyboard up")
         }
-        tap("phone.forecast.picker.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b")
-        // The sheet's own identifier overrides the button's.
-        tap(app.buttons["Add"].firstMatch, "Add")
+        tap("chooser.row.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b")
+        tap("chooser.press")
         see("phone.forecast.plan.repeats")
         tap("phone.panel.back")
         see("phone.home.forecast.session.plan-swim")
@@ -569,10 +576,9 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.panel.back")
         tapInView("phone.home.forecast.edit")
         tapInView("phone.forecast.plan.add-another")
-        see("phone.forecast.picker")
-        if !isLost, !element("phone.forecast.picker.routine.r-hills").exists { tap("phone.forecast.picker.folder.f2") }
-        tap("phone.forecast.picker.routine.r-hills")
-        tap(app.buttons["Add"].firstMatch, "Add")
+        see("chooser")
+        if !isLost { app.routineRow("r-hills").tap() }
+        tap("chooser.press")
         dismissAlert("A routine that was not added")
     }
 
@@ -949,7 +955,14 @@ final class IronroadJourneyTests: XCTestCase {
         bring(identifier, on: Self.connection, line: line)
         guard !isLost else { return }
         let field = app.textFields[identifier].firstMatch
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        // Letters sent before the keyboard is up count as typed on a real one, and then it
+        // never comes. A busy Mac can be that slow, so the keyboard is waited for first.
+        for _ in 0..<3 {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            if comes(app.keyboards.firstMatch) { break }
+        }
+        check(app.keyboards.firstMatch.exists, "No keyboard came up", line: line)
+        guard !isLost else { return }
         let old = field.value as? String ?? ""
         let rubbedOut = old == field.placeholderValue ? "" : String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)
         field.typeText(rubbedOut + text)
@@ -1020,7 +1033,7 @@ final class IronroadJourneyTests: XCTestCase {
     }
 
     private func startWorkout(line: UInt = #line) {
-        tapInView("train.start", line: line)
+        tap("chooser.press", line: line)
         see("train.workout", 20, line: line)
         allowHealth()
     }

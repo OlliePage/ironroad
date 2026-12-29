@@ -79,7 +79,7 @@ struct SQLiteSignInStoreTests {
     }
 
     @Test("Each rule in the tables refuses the row that breaks it", arguments: [
-        ("two open sign-ins for one player", "INSERT INTO sign_in (sign_in_id, user_id, created_at, last_used_at) VALUES (id(2), 'owner', 1, 1)"),
+        ("two open sign-ins on one kind of device", "INSERT INTO sign_in (sign_in_id, user_id, created_at, last_used_at) VALUES (id(2), 'owner', 1, 1)"),
         ("a sign-in for nobody", "INSERT INTO sign_in (sign_in_id, user_id, created_at, last_used_at) VALUES (id(2), 'stranger', 1, 1)"),
         ("a sign-in that ended for no reason", "INSERT INTO sign_in (sign_in_id, user_id, created_at, last_used_at, ended_at) VALUES (id(2), 'friend', 1, 1, 2)"),
         ("a reason, and no end", "INSERT INTO sign_in (sign_in_id, user_id, created_at, last_used_at, ended_reason) VALUES (id(2), 'friend', 1, 1, 'unused')"),
@@ -262,6 +262,115 @@ struct SQLiteSignInStoreTests {
         #expect(try await held(phone, .ios, for: .owner)?.enabled == true)
         #expect(try await !server.store.end("a sign-in that ended long ago", for: .owner, because: .signedOut, at: Self.day(2)))
         #expect(try await held(phone, .ios, for: .owner)?.enabled == true, "a late sign-out must not reach it")
+    }
+
+    /// Ollie, 28 December 2026: an iPhone, an iPad and a Watch, each signed in.
+    @Test("One of each device is signed in side by side, and each ends by itself, with its own notices", arguments: SignInDevice.allCases)
+    func sideBySide(device: SignInDevice) async throws {
+        let server = try server()
+        let devices = SQLiteDevicePushRegistrationStore(database: server.database)
+        var reads: [SignInDevice: PersonalKey] = [:]
+        for each in SignInDevice.allCases {
+            if each == .watch, case .watch(let read, _, _) = try await server.store.beginOnWatch(for: .owner, at: Self.now) {
+                reads[each] = read
+            } else {
+                reads[each] = try await server.store.begin(for: .owner, on: each, at: Self.now).read
+            }
+            let read = try #require(reads[each])
+            let id = try #require(try await server.open(read)).id
+            _ = try await devices.register(installationID: UUID().uuidString.lowercased(),
+                platform: .ios, environment: .production, token: PushToken(bytes: Data(each.rawValue.utf8)),
+                expectedRevision: nil, appVersion: "1", at: Self.now, for: .owner, signInID: id)
+        }
+        func open() async throws -> Set<SignInDevice> {
+            var open: Set<SignInDevice> = []
+            for (each, key) in reads where try await server.open(key) != nil { open.insert(each) }
+            return open
+        }
+        func noticed() async throws -> Int? { try await server.count("SELECT COUNT(*) FROM device_push_registration WHERE enabled") }
+        #expect(try await open() == Set(SignInDevice.allCases))
+        #expect(try await noticed() == 3)
+
+        let read = try #require(reads[device])
+        let id = try #require(try await server.open(read)).id
+        #expect(try await server.store.end(id, for: .owner, because: .signedOut, at: Self.now))
+        #expect(try await open() == Set(SignInDevice.allCases).subtracting([device]))
+        #expect(try await noticed() == 2)
+
+        #expect(try await server.store.end(for: .owner, because: .operator, at: Self.now), "a command ends them all")
+        #expect(try await open().isEmpty)
+        #expect(try await noticed() == 0)
+        #expect(try await server.count("SELECT COUNT(*) FROM access_key") == 0)
+        #expect(try await server.count("SELECT COUNT(*) FROM watch_key") == 0)
+    }
+
+    @Test("An iPad's sign-in leaves alone the iPhone that is still on a setup code, and its Watch")
+    func iPadBesideASetupCode() async throws {
+        let server = try server()
+        _ = try await SQLiteDevicePushRegistrationStore(database: server.database).register(
+            installationID: "11111111-1111-1111-1111-111111111111", platform: .ios, environment: .production,
+            token: PushToken(hexadecimal: "01"), expectedRevision: nil, appVersion: "1", at: Self.now, for: .owner)
+        let key = try #require(try await SQLiteWatchKeyStore(database: server.database)
+            .makeWatchKey(for: Caller(user: .owner, signInID: nil), madeBy: Data(repeating: 1, count: 32), at: Self.now))
+        func works() async throws -> Bool {
+            try await SQLiteWatchKeyStore(database: server.database).watchKey(fingerprint: WatchKey.fingerprint(of: key.text), at: Self.now) != nil
+        }
+        _ = try await server.store.begin(for: .owner, on: .iPad, at: Self.now)
+        #expect(try await works())
+        #expect(try await server.count("SELECT COUNT(*) FROM device_push_registration WHERE enabled") == 1)
+        _ = try await server.store.begin(for: .owner, on: .iPhone, at: Self.now)
+        #expect(try await !works())
+        #expect(try await server.count("SELECT COUNT(*) FROM device_push_registration WHERE enabled") == 0)
+    }
+
+    @Test("A Watch's own key and the one its iPhone asks for stand side by side, and turning changes off ends both")
+    func twoWatchKeys() async throws {
+        let server = try server()
+        let watchKeys = SQLiteWatchKeyStore(database: server.database)
+        func works(_ key: WatchKey) async throws -> Bool {
+            try await watchKeys.watchKey(fingerprint: WatchKey.fingerprint(of: key.text), at: Self.now) != nil
+        }
+        guard case .watch(let read, _, let own) = try await server.store.beginOnWatch(for: .owner, at: Self.now) else {
+            Issue.record("not a Watch's keys"); return
+        }
+        let phone = try #require(try await server.open(server.store.begin(for: .owner, at: Self.now).read))
+        let asked = try #require(try await watchKeys.makeWatchKey(for: Caller(user: .owner, signInID: phone.id),
+                                                                 madeBy: Data(repeating: 1, count: 32), at: Self.now))
+        #expect(try await works(own))
+        #expect(try await works(asked))
+        #expect(try await !server.store.endWatch(phone.id, for: .owner, because: .signedOut, at: Self.now), "a Watch signed its iPhone out")
+        #expect(try await works(asked))
+        #expect(try await server.store.end(phone.id, for: .owner, because: .signedOut, at: Self.now))
+        #expect(try await works(own))
+        #expect(try await !works(asked))
+        try await watchKeys.endWatchKey(for: .owner, at: Self.now)
+        #expect(try await !works(own))
+        #expect(try await server.open(read) == nil, "a sign-in was left half open")
+    }
+
+    @Test("Everyone signed in, registered or holding a Watch key before the change keeps what they had")
+    func migrationKeepsWhatWasThere() throws {
+        let queue = try DatabaseQueue()
+        try IronroadDatabase.migrator.migrate(queue, upTo: "v100-own-exercise")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO account (user_id, local_tag, joined_at) VALUES ('owner', '\(String(repeating: "a", count: 64))', 1);
+                INSERT INTO sign_in (sign_in_id, user_id, created_at, last_used_at) VALUES ('00000000-0000-4000-8000-000000000001', 'owner', 1, 2);
+                INSERT INTO watch_key (user_id, key_hash, made_by, sign_in_id, created_at, last_used_at)
+                VALUES ('owner', zeroblob(32), zeroblob(32), '00000000-0000-4000-8000-000000000001', 3, 4);
+                """)
+        }
+        try IronroadDatabase.migrator.migrate(queue)
+        try queue.read { db in
+            #expect(try String.fetchAll(db, sql: "SELECT device FROM sign_in") == ["iphone"])
+            let key = try #require(try Row.fetchOne(db, sql: "SELECT * FROM watch_key"))
+            #expect((key["user_id"] as String) == "owner")
+            #expect((key["is_own"] as Int) == 0)
+            #expect((key["created_at"] as Double) == 3)
+            #expect((key["last_used_at"] as Double) == 4)
+            #expect((key["key_hash"] as Data) == Data(count: 32))
+            #expect((key["sign_in_id"] as String) == "00000000-0000-4000-8000-000000000001")
+        }
     }
 
     /// The phone may send its sign-out again long after, or after its player

@@ -135,7 +135,7 @@ public struct RaceState: Codable, Sendable, Equatable {
     /// The medals that are switched on, gold first.
     public var medals: [MedalGhost] { (pacers ?? []).map(\.runs) }
     /// The one that whoever you run with holds. They are one figure.
-    public var medalWithYou: Medal? { medals.first(where: isWithYou)?.medal }
+    public var medalWithYou: Medal? { race.ghost?.medal ?? medals.first(where: isWithYou)?.medal }
 
     private func isWithYou(_ medal: MedalGhost) -> Bool { race.ghost?.runID.map { $0 == medal.ghost.runID } ?? false }
 

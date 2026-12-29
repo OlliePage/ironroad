@@ -238,6 +238,21 @@ struct XPForecastNudgeServiceTests {
         #expect(try await fixture.tick() == 0)
     }
 
+    @Test("The evening's session is still nudged after the morning's workout, and one already done is not")
+    func trainedOnceStillHasTheEvening() async throws {
+        func sent(planned: [(String, String)]) async throws -> [String] {
+            let fixture = try await fixture()
+            for (routine, time) in planned { try await fixture.plan(routine, at: time) }
+            try await score(fixture.database, id: "early", template: "BENCH", weight: 80, at: instant("2026-10-10T06:15:00Z"))
+            fixture.clock.set(instant("2026-10-10T06:35:00Z"))
+            _ = try await fixture.tick()
+            return try await fixture.nudges().map(\.title)
+        }
+        #expect(try await sent(planned: [("push", "2026-10-10T06:00:00Z"), ("light", "2026-10-10T09:00:00Z")]) == ["Light bench today"])
+        // Done before its time: nothing is left to say.
+        #expect(try await sent(planned: [("light", "2026-10-10T09:00:00Z")]).isEmpty)
+    }
+
     @Test("A workout that earned nothing changes no nudge", arguments: [
         // Before a morning nudge, before Power's evening, and either side of a slipped session's.
         (at: "2026-10-08T06:35:00Z", workoutEnd: "2026-10-08T05:30:00Z"),

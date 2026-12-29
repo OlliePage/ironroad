@@ -90,12 +90,14 @@ public enum XPForecastNudges {
     // MARK: A training day, or the day Power rises
 
     /// Today's nudge from a forecast covering today. Nil when nothing is
-    /// planned for the rest of today or today is already trained.
-    public static func sessionDay(today: XPForecastPayload, at now: Date, calendar: XPForecastCalendar) -> XPForecastNudge? {
+    /// planned for the rest of today, or when today is already trained and none
+    /// of its plans is among those `waiting` for a workout of their own.
+    public static func sessionDay(today: XPForecastPayload, waiting: Set<String> = [], at now: Date,
+                                  calendar: XPForecastCalendar) -> XPForecastNudge? {
         let day = calendar.day(containing: now)
         let key = dayString(day)
-        guard !today.actualDays.contains(where: { $0.day == key }) else { return nil }
-        let sessions = today.sessions.filter { $0.day == key && $0.plannedAt >= now }
+        let isTrained = today.actualDays.contains { $0.day == key }
+        let sessions = today.sessions.filter { $0.day == key && $0.plannedAt >= now && (!isTrained || waiting.contains($0.planID)) }
         guard let first = sessions.first else { return nil }
         let morning = earlyEnough(trainingDayTime, before: first.plannedAt, on: day, calendar: calendar)
 

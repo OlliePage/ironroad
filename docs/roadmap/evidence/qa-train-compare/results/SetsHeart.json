@@ -1,0 +1,14 @@
+{
+ "heart-place": {
+  "verdict": "match",
+  "note": "Picture: the dark pill with the red heart and 142 between \"Last time 11,571\" and the total, which is as large as drawn."
+ },
+ "heart-absent": {
+  "verdict": "match",
+  "note": "A reading older than ten seconds is none, and the line is laid out as if the pill were never there. PhoneBesideScreensTests compares the pictures dot for dot."
+ },
+ "heart-elsewhere": {
+  "verdict": "match",
+  "note": "The iPad has the same line of totals, with the pill in the same place and as much larger as the figures are."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "board": "4463a7a01d842f0f80b664bea0570203cdd1115eaa3eb5aa63067de186c10204",
+ "source": "4218ad40646cd830fdea5de7f8888f57c431cd622f948c6643b9884b2e0876eb",
+ "photo": "61e560594a166d60084d17d33e81031fd222f8181b7b2b40a12e01791f53bce6",
+ "commit": "eea754530",
+ "builtBy": "the own-exercise builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "one-column": {
+   "verdict": "match",
+   "note": "Seen. One column in the place of the sets, the muscles six across, ADD at its foot.",
+   "asked": "The page takes the place of the sets in one column, with the muscles six across and ADD at its foot."
+  },
+  "rest-stays": {
+   "verdict": "match",
+   "note": "Seen. 1:36 between −15 and +15 under it.",
+   "asked": "The rest clock with its two buttons stays under it."
+  }
+ }
+}

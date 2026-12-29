@@ -113,8 +113,8 @@ iCloud gives both devices the same records, usually with the same ID, but not al
 
 ## Signing in
 
-One sign-in for each kind of device is a separate card. As sign-in was first designed, signing in on an iPad would sign
-the iPhone out. That must change before sign-in opens to players.
+One sign-in for each kind of device, side by side, since 28 December 2026 (`pl-sign-in-every-device`). Signing in or out
+on an iPad leaves the iPhone and the Watch as they were.
 
 ## What stays on one device, on purpose
 

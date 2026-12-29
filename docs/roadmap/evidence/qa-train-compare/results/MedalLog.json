@@ -1,0 +1,10 @@
+{
+ "no-words": {
+  "verdict": "match",
+  "note": "The row gains the coin and nothing else."
+ },
+ "best-one": {
+  "verdict": "match",
+  "note": "The first of the workout's medals, which come best first. MedalsTests has the order."
+ }
+}

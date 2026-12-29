@@ -1,0 +1,21 @@
+{
+ "board": "1b8a9d6ca59accf90f86a131c3667da7523b4a212912da0ea17943764479f853",
+ "source": null,
+ "photo": "4e88e5795e6c34376ab26ef3ae0e720ebb8885b06de8b5dd92879683f50f35a5",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 4",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "sentence": {
+   "verdict": "match",
+   "note": "\"Records start the second time you do this.\" in cream at 17.",
+   "asked": "Under 'RECORDS' one box says 'Records start the second time you do this.' in cream at 17 points, whole."
+  },
+  "no-tiles": {
+   "verdict": "match",
+   "note": "No rosette, no tile and no BEST E1RM. LIFETIME COUNT comes next, then LIFETIME VOLUME.",
+   "asked": "There is no rosette, no empty tile and no BEST E1RM. LIFETIME COUNT and LIFETIME VOLUME follow at once."
+  }
+ }
+}

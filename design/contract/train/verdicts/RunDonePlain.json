@@ -1,0 +1,21 @@
+{
+ "board": "9d04f54f2e00f549abf3213e2db025b2df3c3deae3760bc9998856a058d4b475",
+ "source": "07c16607eb09276730e48a559918b57368701692eabd0b6033af671fa4f33388",
+ "photo": "d1419d9c77b4b017dfe6e4ddb2c8b6f8b22455cd91d1d5e14652702b951215c7",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "only-done": {
+   "verdict": "match",
+   "note": "Picture: no card, no chest, only DONE.",
+   "asked": "With no receipt of Kinetics there is no card and no forge, and with no chest there is only 'DONE'."
+  },
+  "poured": {
+   "verdict": "match",
+   "note": "Picture: Endurance 62 and Calves 48 green, all gains gold.",
+   "asked": "Endurance 62 and Calves 48 are green because they rose, and all the gains are gold."
+  }
+ }
+}

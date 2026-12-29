@@ -123,6 +123,21 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
         }
     }
 
+    public func pastSets(templateIDs: Set<String>, historyEnabled: Bool, for user: UserID) async throws -> [String: [LiftSessionPayload]] {
+        guard !templateIDs.isEmpty, historyEnabled else { return [:] }
+        let observations = try await database.writer.read { db -> [LiftObservation] in
+            guard try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user).state == .complete else { return [] }
+            return try Self.readObservations(of: templateIDs, historyEnabled: historyEnabled, from: db, for: user)
+        }
+        return Dictionary(grouping: observations.filter { $0.setType != "warmup" }) { $0.templateID ?? "" }.mapValues { sets in
+            Dictionary(grouping: sets, by: \.workoutID).map { workoutID, sets in
+                LiftSessionPayload(workoutID: workoutID, endedAt: sets[0].endedAt, sets: sets
+                    .sorted { ($0.exerciseIndex, $0.setIndex) < ($1.exerciseIndex, $1.setIndex) }
+                    .map { LiftSessionSetPayload(mark: nil, loadKind: .load, weightKilograms: $0.weightKilograms, repetitions: $0.repetitions) })
+            }
+        }
+    }
+
     private static func readPersonalBestHistoryStatus(historyEnabled: Bool, from db: Database, for user: UserID) throws -> LiftHistoryStatusPayload {
         let status = try readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
         guard status.state == .complete else { return status }
@@ -168,9 +183,11 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
         }
     }
 
+    /// Of every exercise, or of `templateIDs` alone.
     private static func readObservations(
-        historyEnabled: Bool, from db: Database, for user: UserID
+        of templateIDs: Set<String>? = nil, historyEnabled: Bool, from db: Database, for user: UserID
     ) throws -> [LiftObservation] {
+        let asked = templateIDs.map { ids in "AND e.template_id IN (\(ids.map { _ in "?" }.joined(separator: ", ")))" } ?? ""
         let scoredSQL = """
             SELECT e.workout_id AS workout_id, l.ended_at AS ended_at, e.exercise_index AS exercise_index,
                    e.title AS title, e.template_id AS template_id,
@@ -178,7 +195,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             FROM workout_exercise e
             JOIN workout_log l ON l.workout_id = e.workout_id AND l.user_id = e.user_id AND l.deleted_at IS NULL
             JOIN workout_set s ON s.workout_id = e.workout_id AND s.exercise_index = e.exercise_index AND s.user_id = e.user_id
-            WHERE e.user_id = ? AND e.template_id IS NOT NULL
+            WHERE e.user_id = ? AND e.template_id IS NOT NULL \(asked)
             """
         let historySQL = """
             UNION ALL
@@ -188,11 +205,12 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             FROM lift_history_workout w
             JOIN lift_history_exercise e ON e.user_id = w.user_id AND e.workout_id = w.workout_id
             JOIN lift_history_set s ON s.user_id = e.user_id AND s.workout_id = e.workout_id AND s.exercise_index = e.exercise_index
-            WHERE w.user_id = ? AND e.template_id IS NOT NULL
+            WHERE w.user_id = ? AND e.template_id IS NOT NULL \(asked)
               AND NOT EXISTS (SELECT 1 FROM workout_log l WHERE l.user_id = w.user_id AND l.workout_id = w.workout_id)
             """
         let sql = historyEnabled ? scoredSQL + "\n" + historySQL : scoredSQL
-        let arguments: StatementArguments = historyEnabled ? [user.rawValue, user.rawValue] : [user.rawValue]
+        let one = [user.rawValue] + Array(templateIDs ?? [])
+        let arguments = StatementArguments(historyEnabled ? one + one : one)
         let rows = try Row.fetchAll(db, sql: sql, arguments: arguments)
         return rows.map { row in
             LiftObservation(
