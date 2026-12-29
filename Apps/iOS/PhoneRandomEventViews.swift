@@ -342,8 +342,6 @@ struct RandomEventFailure: View {
 struct RandomEventRecordList: View {
     let record: RandomEventRecordPage
     var isPad = false
-    /// The most visits shown, where the page does not scroll.
-    var most = Int.max
 
     var body: some View {
         VStack(alignment: .leading, spacing: isPad ? 12 : 10) {
@@ -352,7 +350,7 @@ struct RandomEventRecordList: View {
                 pair(tally.name, tally.words)
             }
             Divider().overlay(IronroadStyle.phoneBronze)
-            ForEach(record.visits.prefix(most)) { visit in
+            ForEach(record.visits) { visit in
                 VStack(alignment: .leading, spacing: 3) {
                     pair(visit.name, visit.mark, ink: visit.isMet ? ParchmentInk.doneGreen : ParchmentInk.struckRed)
                     HStack(alignment: .firstTextBaseline, spacing: 12) {

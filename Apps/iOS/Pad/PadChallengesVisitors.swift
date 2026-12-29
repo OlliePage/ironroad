@@ -55,10 +55,13 @@ struct PadVisitorsBoard: View {
             }
         } else {
             VStack(spacing: 18) {
+                // A long record scrolls, and leaves the road its third of the page.
+                let hasRecord = notice == nil && !record.isEmpty
                 painting
-                    .frame(minHeight: 200, maxHeight: notice == nil ? room.height * 0.68 : room.height * 0.5)
+                    .frame(minHeight: hasRecord ? max(200, room.height * 0.34) : 200,
+                           maxHeight: notice == nil ? room.height * 0.68 : room.height * 0.5)
                 words(widest: Self.widestPainting, picture: 130, spread: 0, isShort: false)
-                    .fixedSize(horizontal: false, vertical: notice == nil)
+                    .fixedSize(horizontal: false, vertical: notice == nil && !hasRecord)
                     .layoutPriority(1)
             }
             .frame(maxWidth: Self.widestPainting)
@@ -104,9 +107,8 @@ struct PadVisitorsBoard: View {
                 } else {
                     PadNoticePaper(isShort: true) {
                         ViewThatFits(in: .vertical) {
-                            RandomEventRecordList(record: record, isPad: true, most: 5)
+                            RandomEventRecordList(record: record, isPad: true)
                             ScrollView { RandomEventRecordList(record: record, isPad: true) }
-                                .contentMargins(.bottom, 0, for: .scrollContent)
                         }
                     }
                 }
@@ -180,6 +182,9 @@ struct PadVisitorsBoard: View {
             line(notice.status(at: Date()), size: PadPanes.Size.body)
                 .accessibilityIdentifier("event.proof-status")
                 .padding(.top, 16)
+            if let tally = record.tallies.first(where: { $0.visitorID == notice.visitorID }) {
+                line(tally.line, size: PadPanes.Size.body).padding(.top, 6)
+            }
             rule
             HStack(alignment: .bottom, spacing: 12) {
                 prize(notice.lampName, RandomEventPresentationCopy.guaranteedReward, picture: picture) {

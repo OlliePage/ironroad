@@ -161,6 +161,7 @@ extension RandomEventPresentationTests {
                  "params": {"skill": "core", "skills": [], "target": 60, "limitMinutes": 0, "reps": 0}}]}]
             """.utf8)))
         #expect(page.tallies.map(\.words) == ["Met 2 of 5", "Met 0 of 1"])
+        #expect(page.tallies.first?.line == "Your record: met 2 of 5")
         #expect(page.visits.map(\.id) == [41, 30, 12])
         // Too slow is told in minutes, nothing done is a nought, and what nobody knows has no figure.
         #expect(page.visits.map(\.reached) == ["31 / 25 minutes", "0 / 60 seconds", nil])

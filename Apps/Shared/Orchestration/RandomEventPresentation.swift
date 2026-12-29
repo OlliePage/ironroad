@@ -83,6 +83,7 @@ public enum RandomEventPresentationCopy {
     public static let metMark = "Met"
     public static let failedMark = "Failed"
     public static func tally(met: Int, failed: Int) -> String { "Met \(met) of \(met + failed)" }
+    public static func record(met: Int, failed: Int) -> String { "Your record: met \(met) of \(met + failed)" }
     public static func leaves(days: Int) -> String { "Leaves in \(days) \(days == 1 ? "day" : "days")" }
     /// How much longer a visitor stays.
     public static func stay(until departsAt: Date?, at now: Date) -> String {
@@ -91,7 +92,7 @@ public enum RandomEventPresentationCopy {
         return days < 1 ? leavesToday : leaves(days: days)
     }
     public static let all = [failed, lost(["Greater lamp", "Roadwarden's Boots"]), recordHeading, metMark, failedMark,
-        tally(met: 2, failed: 3), casketOnPhone, progressUnknown, visitorsTab, leavesToday, leaves(days: 1), leaves(days: 3), visitor, arrival, greeting, checking, verified, recorded, bag,
+        tally(met: 2, failed: 3), record(met: 2, failed: 3), casketOnPhone, progressUnknown, visitorsTab, leavesToday, leaves(days: 1), leaves(days: 3), visitor, arrival, greeting, checking, verified, recorded, bag,
         quiet, quietDetail, "Continue", "Skip", "Return", "Open casket", bestOuting,
         guaranteedReward, possibleKeepsake, keepsakeCollected, complete,
         "A promise kept", "Your reward awaits.", "A rare keepsake", "Cosmetic",
@@ -182,6 +183,13 @@ public struct RandomEventRecordPage: Equatable, Sendable {
             self.reached = reached
             self.endedAt = endedAt
         }
+        init(_ visit: RandomEventPastVisit) {
+            let reached: RandomEventChallengeProgress? = visit.reached.map {
+                .init(templateID: visit.templateID, progress: $0, target: visit.params.target, repetitions: visit.params.reps,
+                      quickestMinutes: visit.reachedMinutes, limitMinutes: visit.params.limitMinutes)
+            }
+            self.init(id: visit.id, visitorID: visit.visitorID, isMet: visit.isMet, reached: reached?.label, endedAt: visit.endedAt)
+        }
         public var name: String { RandomEventVisitors.visitor(for: visitorID).name }
         public var mark: String { isMet ? RandomEventPresentationCopy.metMark : RandomEventPresentationCopy.failedMark }
     }
@@ -197,6 +205,8 @@ public struct RandomEventRecordPage: Equatable, Sendable {
         public var id: RandomEventVisitorID { visitorID }
         public var name: String { RandomEventVisitors.visitor(for: visitorID).name }
         public var words: String { RandomEventPresentationCopy.tally(met: met, failed: failed) }
+        /// The same on one line, for the notice of a visitor who has come before.
+        public var line: String { RandomEventPresentationCopy.record(met: met, failed: failed) }
     }
     /// Newest first, as the server sends them.
     public let visits: [Visit]
@@ -209,17 +219,7 @@ public struct RandomEventRecordPage: Equatable, Sendable {
 
     /// The server's own record, one entry for each visitor who has come and gone, put in one list for the board.
     public init(_ records: [RandomEventVisitorRecord]) {
-        visits = records.flatMap { visitor in
-            visitor.visits.map { visit in
-                Visit(id: visit.id, visitorID: visitor.visitorID, isMet: visit.isMet,
-                    reached: visit.reached.map {
-                        RandomEventChallengeProgress(templateID: visit.templateID, progress: $0, target: visit.params.target,
-                            repetitions: visit.params.reps, quickestMinutes: visit.reachedMinutes,
-                            limitMinutes: visit.params.limitMinutes).label
-                    }, endedAt: visit.endedAt)
-            }
-        }
-        .sorted { ($0.endedAt, $0.id) > ($1.endedAt, $1.id) }
+        visits = records.flatMap(\.visits).map(Visit.init).sorted { ($0.endedAt, $0.id) > ($1.endedAt, $1.id) }
         tallies = records.map { Tally(visitorID: $0.visitorID, met: $0.met, failed: $0.failed) }
     }
 }
