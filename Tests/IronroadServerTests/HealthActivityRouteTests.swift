@@ -121,6 +121,20 @@ struct HealthActivityRouteTests {
         #expect(await store.calls == 0)
     }
 
+    @Test("An outing says beside its summary which plan it was, and one that says it badly is recorded all the same",
+          arguments: [("a-plan", "a-plan"), ("", nil), (String(repeating: "a", count: 65), nil)] as [(String, String?)])
+    func plan(header: String, kept: String?) async throws {
+        let store = RecordingHealthActivityStore()
+        try await makeApplication(healthActivities: store, activityScoringEnabled: true).test(.router) { client in
+            try await client.execute(uri: "/activities/health", method: .post,
+                                     headers: [.authorization: Self.writeKey, .contentType: "application/json",
+                                               .init(HealthActivities.planHeader)!: header],
+                                     body: ByteBuffer(data: try APIJSONCoding.encode(Self.validSubmission))) { #expect($0.status == .ok) }
+        }
+        let records = await store.records
+        #expect(records.count == 1 && records.first?.planID == kept)
+    }
+
     @Test("A valid submission is recorded")
     func validSubmissionIsRecorded() async throws {
         let store = RecordingHealthActivityStore()

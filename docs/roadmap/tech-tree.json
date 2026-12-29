@@ -5453,8 +5453,8 @@
       ],
       "updated": "2026-12-28",
       "releaseRequired": true,
-      "branch": "claude/qa-session-recovery",
-      "session": "claude/qa-session-recovery — proving every interruption: app closed, no signal, server away, repeated send, two devices, a day change, an update in the middle"
+      "branch": "claude/qa-session-recovery-2",
+      "session": "claude/qa-session-recovery-2 — an outing left going is capped; a run carries its plan; stretches; a reinstall"
     },
     {
       "id": "qa-short-checks",

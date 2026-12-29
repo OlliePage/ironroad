@@ -32,7 +32,7 @@ struct WatchRunFinish: View {
             WatchTrainPage { scale in
                 if run.live.ending != nil { saved(finish, scale) } else { ask(finish, scale) }
             }
-            .modifier(WatchCrown(isOn: run.live.asksHowFar) { run.turnTyped(by: $0) })
+            .modifier(WatchCrown(isOn: run.live.asksHowFar || run.live.asksHowLong) { run.turnTyped(by: $0) })
             .containerIdentifier("watch.run.finish.page")
         }
     }
@@ -48,7 +48,26 @@ struct WatchRunFinish: View {
 
     @ViewBuilder
     private func ask(_ finish: RunFinish, _ scale: WatchBoardScale) -> some View {
-        if run.live.asksHowFar {
+        if run.turnsTime {
+            // It was left going. What it says ended it can be put right.
+            Text(finish.leftGoingOnWatch ?? RunCopy.howLongWasIt).font(IronroadStyle.gameFont(size: scale(16))).foregroundStyle(WatchTrainColour.cream)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .placed(scale, 12, 28, 184, 18, alignment: .leading)
+                .accessibilityIdentifier("watch.run.left-going")
+            WatchDrum(drum: run.minutesDrum, isLit: true, scale: scale) { value, isChosen in
+                "\(Int(value))" + (isChosen ? " \(RunCopy.minutesHead)" : "")
+            }
+            .placed(scale, 12, 48, 118, 82)
+            .accessibilityIdentifier("watch.run.typed-minutes")
+            VStack(alignment: .leading, spacing: scale(4)) {
+                if run.live.asksHowFar {
+                    cell(.distance(RunCopy.distance(run.live.body?.distance ?? 0)), finish, scale).contentShape(Rectangle()).onTapGesture { run.choose(time: false) }
+                } else {
+                    ForEach(Array(finish.figures.filter { if case .time = $0 { false } else { true } }.prefix(2).enumerated()), id: \.offset) { cell($1, finish, scale) }
+                }
+            }
+            .placed(scale, 138, 50, 62, 80, alignment: .topLeading)
+        } else if run.live.asksHowFar {
             Text(RunCopy.howFarDidYouGo).font(IronroadStyle.gameFont(size: scale(16))).foregroundStyle(WatchTrainColour.cream)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .placed(scale, 12, 28, 184, 18, alignment: .leading)
@@ -58,7 +77,10 @@ struct WatchRunFinish: View {
             .placed(scale, 12, 48, 118, 82)
             .accessibilityIdentifier("watch.run.typed")
             VStack(alignment: .leading, spacing: scale(4)) {
-                ForEach(Array(finish.figures.filter { if case .distance = $0 { false } else { true } }.prefix(2).enumerated()), id: \.offset) { cell($1, finish, scale) }
+                ForEach(Array(finish.figures.filter { if case .distance = $0 { false } else { true } }.prefix(2).enumerated()), id: \.offset) { _, figure in
+                    let isTime = if case .time = figure { run.live.asksHowLong } else { false }
+                    cell(figure, finish, scale).contentShape(Rectangle()).onTapGesture { if isTime { run.choose(time: true) } }
+                }
             }
             .placed(scale, 138, 50, 62, 80, alignment: .topLeading)
         } else {

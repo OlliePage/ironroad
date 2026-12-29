@@ -124,6 +124,20 @@ struct StretchSessionTests {
         #expect(try JSONDecoder().decode(RunDraft.self, from: old).body.stretches == nil)
     }
 
+    /// As the first build with stretches writes it. A name changed here loses the stretch that is in hand at an update.
+    @Test("A stretch begun before an update is there after it, with what was held")
+    func begunBeforeTheUpdate() throws {
+        let kept = #"""
+        {"holds":[{"stretch":"shoulder","side":"left","seconds":45,"held":20},{"stretch":"shoulder","side":"right","seconds":60},
+        {"stretch":"catCow","seconds":45},{"stretch":"hamstring","side":"left","seconds":45},{"stretch":"downwardDog","seconds":45},
+        {"stretch":"chest","side":"right","seconds":45}],"index":1,"countsFrom":40,"turnedAt":25,"banked":10}
+        """#
+        var session = try JSONDecoder().decode(StretchSession.self, from: Data(kept.utf8))
+        #expect(session.current?.side == .right && session.endsAt == 90 && session.heldSeconds(at: 45) == 35)
+        session.settle(at: 90)
+        #expect(session.current?.stretch == .catCow && session.heldSeconds(at: 90) == 80)
+    }
+
     // MARK: - Its XP
 
     private func total(_ body: RunBody, at seconds: Double) -> Double? {

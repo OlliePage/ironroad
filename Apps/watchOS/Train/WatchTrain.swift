@@ -334,8 +334,8 @@ final class WatchTrain {
 
     /// The page before a run or a walk. The others that can be planned are not recorded here.
     func openRun(_ activity: ActivityType) {
-        let today = store.home?.plannedToday(now: store.now, calendar: .current).compactMap(\.exercise) ?? []
-        run?.open(activity, planned: today.first { $0.kind.activity == activity })
+        let today = store.home?.plannedToday(now: store.now, calendar: .current) ?? []
+        run?.open(activity, plan: today.first { $0.exercise?.kind.activity == activity })
     }
 
     var homeWords: String {

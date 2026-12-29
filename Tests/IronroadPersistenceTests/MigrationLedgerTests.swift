@@ -119,6 +119,7 @@ struct MigrationLedgerTests {
         "v102-sign-in-devices",
         "v103-player-name",
         "v109-fight-leg",
+        "v112-planned-outing",
         "v117-outing-target"
     ]
 

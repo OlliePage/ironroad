@@ -91,6 +91,19 @@ public enum RunCopy {
         if short.isTime { return of(WorkoutLogCopy.clock(short.target)) }
         return of(short.activity == .rowing ? metres(short.target) : kilometres(short.target / 1_000))
     }
+    /// Of one that was left going. `last` and `end` are times of the day.
+    public static func leftGoing(after last: String, until end: String) -> String { "Nothing was measured after \(last), so it ended at \(end)." }
+    public static func leftForADay(_ activity: ActivityType, until end: String) -> String { "No \(outing(activity)) is longer than a day, so it ended at \(end)." }
+    public static func neverMeasured(_ activity: ActivityType) -> String { "Nothing measured this \(outing(activity)), so put the time right if you left it going." }
+    public static let howLongWasIt = "How long was it?"
+    /// On the wrist, where there is room for no more.
+    public static func ended(at time: String) -> String { "Ended at \(time)" }
+    /// "21:42", as this device tells the time.
+    static func timeOfDay(_ instant: Date, calendar: Calendar = .current) -> String {
+        var clock = Date.FormatStyle.dateTime.hour().minute()
+        clock.timeZone = calendar.timeZone
+        return instant.formatted(clock)
+    }
     /// Both times of a run that was paused.
     public static func bothTimes(_ activity: ActivityType, active: String, all: String) -> String {
         "\(active) \(doing(activity)), \(all) in all"
@@ -150,6 +163,7 @@ public enum RunCopy {
             bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), discard(.cycling), discard(.swimming), bothTimes(.rowing, active: "33:48", all: "35:48"),
             StoppedShort(.running, target: .metres(5_000), metres: 3_200, activeSeconds: 1_100).map(stopped) ?? "",
             StoppedShort(.rowing, target: .seconds(1_800), metres: 3_200, activeSeconds: 1_100).map(stopped) ?? "",
+            leftGoing(after: "21:12", until: "21:42"), leftForADay(.running, until: "07:00"), neverMeasured(.cycling), howLongWasIt, ended(at: "21:42"),
             bothTimes(.cycling, active: "33:48", all: "35:48"), bothTimes(.swimming, active: "33:48", all: "35:48"), swimPace, PaceUnit.kilometresPerHour.unit,
             rpm, next(level: 62, metres: 700, .cycling), distance(13_900, .cycling), distance(3_483, .rowing), averageWatts, wattsHead,
             runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, each500, towardsFaster, zone(4), minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), distance(4_180)]

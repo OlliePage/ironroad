@@ -15,7 +15,7 @@ struct LiveRunTests {
     private final class Server: @unchecked Sendable {
         enum Answer { case ok, pending, another, conflict, invalid, noSignal, lost }
         private let lock = NSLock()
-        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = []
+        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = [], _plans: [String?] = []
 
         private func with<Value>(_ body: () -> Value) -> Value { lock.withLock(body) }
         var answer: Answer { get { with { _answer } } set { with { _answer = newValue } } }
@@ -30,6 +30,8 @@ struct LiveRunTests {
         var tracks: [Data] { with { _tracks } }
         var outings: [Data] { with { _outings } }
         var keys: [String] { with { _keys } }
+        /// The plan each run said it was.
+        var plans: [String?] { with { _plans } }
         func submissions() throws -> [HealthActivitySubmission] { try runs.map { try APIJSONCoding.decode(HealthActivitySubmission.self, from: $0) } }
 
         func respond(_ request: URLRequest) async throws -> (Data, URLResponse) {
@@ -43,7 +45,11 @@ struct LiveRunTests {
                 guard hasFigures else { return reply(500) }
                 return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: LiveRunTests.player, exercises: [])))
             case "/activities/health":
-                with { _runs.append(body); _keys.append(request.value(forHTTPHeaderField: "Authorization") ?? "") }
+                with {
+                    _runs.append(body)
+                    _keys.append(request.value(forHTTPHeaderField: "Authorization") ?? "")
+                    _plans.append(request.value(forHTTPHeaderField: HealthActivities.planHeader))
+                }
                 let sent = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
                 switch answer {
                 case .lost: throw URLError(.networkConnectionLost)
@@ -594,6 +600,80 @@ struct LiveRunTests {
         #expect(run.body?.save == .running && run.body?.finishPressedAt == nil)
     }
 
+    @Test("Left going all night it ended half an hour after the last metre, and the player can say better, or go on", arguments: [false, true])
+    func leftGoing(isPaused: Bool) async throws {
+        let device = Device(), run = device.open(Self.steady(100))
+        #expect(await run.start(Self.outdoors, target: .none))
+        await device.pass(run, through: 100)
+        device.now += 9 * 3_600
+        // The app was away all night, or the first thing pressed in the morning is PAUSE.
+        run.tick()
+        if isPaused { run.pause() }
+        await run.finish()
+        #expect(run.asksHowLong && run.body?.clock.activeSeconds(at: device.now) == 1_900)
+        run.keepGoing()
+        #expect(!run.asksHowLong && run.body?.clock.activeSeconds(at: device.now) == 32_500)
+
+        await run.finish()
+        #expect(!run.asksHowLong)
+        run.type(seconds: 60)
+        #expect(run.body?.clock.activeSeconds(at: device.now) == 32_500, "they said they were at it all along")
+        await run.discard()
+    }
+
+    @Test("What is sent of one left going is as long as the player said, and so are its track and its place in Health")
+    func leftGoingIsSent() async throws {
+        let device = Device(), run = device.open(Self.steady(100))
+        #expect(await run.start(Self.outdoors, target: .none))
+        await device.pass(run, through: 100)
+        device.now += 9 * 3_600
+        await run.finish()
+
+        // The app is closed on the page, and opened.
+        let again = device.open()
+        await again.load()
+        #expect(again.asksHowLong)
+        again.type(seconds: 120)
+        await again.save()
+        let sent = try #require(try device.server.submissions().first)
+        let track = try APIJSONCoding.decode(ActivityTrackSubmission.self, from: try #require(device.server.tracks.first))
+        #expect(sent.activeSeconds == 120 && track.activeSeconds == 120 && track.metres.count == 12 && track.validate() == nil)
+        #expect(track.endedAt == Self.start + 120 && sent.distanceMetres == 300)
+    }
+
+    @Test("A run says which plan it was started from, with the app closed on the way and an answer lost, and any other says nothing")
+    func plan() async throws {
+        let device = Device(), run = device.open(Self.steady(60))
+        #expect(await run.start(Self.outdoors, target: .none, planID: "last-night"))
+        await device.pass(run, through: 60)
+        let again = device.open()
+        await again.load()
+        await again.finish()
+        device.server.answer = .lost
+        await again.save()
+        device.server.answer = .ok
+        await again.sendUnsent()
+        #expect(device.server.plans == ["last-night", "last-night"])
+        #expect(await again.start(Self.outdoors, target: .none))
+        device.now += 60
+        await again.finish()
+        again.type(metres: 300)
+        await again.save()
+        #expect(device.server.plans == ["last-night", "last-night", nil])
+    }
+
+    @Test("A heart at work is a sign that it goes on, and one at rest is none")
+    func heartAtWork() async {
+        let device = Device()
+        device.isMeasured = false
+        device.reference = .init(maximumHeartRate: 190, restingHeartRate: 60)
+        let run = device.open(heart: [.init(second: 10, beats: 150), .init(second: 60, beats: 62)])
+        _ = await run.start(.init(activity: .cycling, isIndoor: true), target: .none)
+        await device.pass(run, through: 70)
+        #expect((run.body?.signs?.last).map { $0 >= Self.start + 10 && $0 < Self.start + 60 } == true)
+        await run.discard()
+    }
+
     @Test("Finish pressed and never saved is offered again, and never sent by itself")
     func leftOnTheFinish() async {
         let device = Device()
@@ -985,6 +1065,59 @@ struct LiveRunTests {
         #expect(late.isFinishing && late.body?.finishPressedAt == Self.start + 400 && device.rings == 0)
         #expect(late.body?.paidSeconds(at: device.now) == 360)
         await late.discard()
+    }
+
+    @Test("Left in a pause all night it ended half an hour into it, for what was held, and can still go on to its end")
+    func stretchLeftInAPause() async throws {
+        let device = Device(), run = await stretching(device)
+        pass(device, run, to: 25)
+        run.pause()
+        device.now += 10 * 3_600
+        let again = device.open()
+        await again.load()
+        await again.finish()
+        #expect(again.body?.finishPressedAt == Self.start + 1_825 && !again.asksHowLong && again.body?.paidSeconds(at: device.now) == 20)
+        again.keepGoing()
+        #expect(again.body?.stretches?.index == 0 && device.notice.endsAt == device.now + 30)
+        // 25 seconds of this hold are left, and the seven after it.
+        device.now += 380
+        again.tick()
+        #expect(again.isFinishing && again.body?.finishPressedAt == device.now)
+        await again.save()
+        #expect(try device.server.submissions().map(\.activeSeconds) == [360])
+    }
+
+    @Test("Finished while still getting into the first pose, there is nothing to save, and it can go on")
+    func nothingHeldYet() async throws {
+        let device = Device(), run = await stretching(device)
+        pass(device, run, to: 4)
+        await run.finish()
+        await run.save()
+        #expect(run.isFinishing && run.unsent.isEmpty && device.server.runs.isEmpty && device.kept("run-").isEmpty)
+        run.keepGoing()
+        #expect(run.body?.stretches?.index == 0 && !run.isFinishing)
+        await run.discard()
+        #expect(device.kept("draft").isEmpty)
+    }
+
+    @Test("With no signal from START on, and closed before Save and after it, a stretch is sent once when there is one")
+    func stretchWithNoSignal() async throws {
+        let device = Device()
+        device.server.answer = .noSignal
+        let run = await stretching(device)
+        pass(device, run, to: 400)
+        let again = device.open()
+        await again.load()
+        #expect(again.isFinishing && again.body?.figures == nil)
+        await again.save()
+        #expect(again.saved == .waitingForSignal && again.unsent.count == 1)
+        let last = device.open()
+        await last.load()
+        device.server.answer = .ok
+        await last.sendUnsent()
+        await last.sendUnsent()
+        #expect(last.unsent.isEmpty && device.server.tracks.isEmpty)
+        #expect(try device.server.submissions().map(\.activeSeconds) == [360])
     }
 
     @Test("Pause gives the hold back after five seconds, Skip keeps what was held, and Finish pays that")
