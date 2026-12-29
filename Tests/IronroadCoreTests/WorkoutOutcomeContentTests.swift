@@ -33,21 +33,6 @@ struct WorkoutOutcomeContentTests {
         }
     }
 
-    @Test("Several levels lost are counted, the two that fell furthest named, and nothing earned is no reason to be quiet")
-    func fallsAreCounted() throws {
-        let after: [Skill: Int] = [.chest: 9, .back: 7, .triceps: 9]
-        let progression = WorkoutOutcomeProgressionSnapshot(asOf: Date(timeIntervalSince1970: 100), skills: Skill.allCases.map {
-            let level = after[$0] ?? 10
-            return .init(skill: $0, totalXPBefore: Double(LevelCurve.xp(forLevel: 10)), totalXPAfter: Double(LevelCurve.xp(forLevel: level)),
-                         levelBefore: 10, levelAfter: level)
-        })
-        let result = try WorkoutOutcomePresenter.make(
-            facts: .init(workoutTitle: "Workout", totalXP: 0, skillAwards: [], reward: nil, progression: progression),
-            preferences: .defaults, content: EnglishWorkoutOutcomeContentV3())
-        #expect(result.presentation.title == "5 levels lost" && result.presentation.category == .workoutSummary && result.isPushEligible)
-        #expect(result.presentation.body.hasSuffix(" Back fell from level 10 to 7. Chest fell from level 10 to 9. 1 more fell."))
-    }
-
     @Test("More than two levelled skills are truncated with canonical ties")
     func truncation() throws {
         let awards: [WorkoutOutcomeSkillAward] = [
@@ -88,6 +73,21 @@ struct WorkoutOutcomeContentTests {
                 actionTitle: "View"
             ).validated()
         }
+    }
+
+    @Test("Several levels lost are counted, the two that fell furthest named, and nothing earned is no reason to be quiet")
+    func fallsAreCounted() throws {
+        let after: [Skill: Int] = [.chest: 9, .back: 7, .triceps: 9]
+        let progression = WorkoutOutcomeProgressionSnapshot(asOf: Date(timeIntervalSince1970: 100), skills: Skill.allCases.map {
+            let level = after[$0] ?? 10
+            return .init(skill: $0, totalXPBefore: Double(LevelCurve.xp(forLevel: 10)), totalXPAfter: Double(LevelCurve.xp(forLevel: level)),
+                         levelBefore: 10, levelAfter: level)
+        })
+        let result = try WorkoutOutcomePresenter.make(
+            facts: .init(workoutTitle: "Workout", totalXP: 0, skillAwards: [], reward: nil, progression: progression),
+            preferences: .defaults, content: EnglishWorkoutOutcomeContentV3())
+        #expect(result.presentation.title == "5 levels lost" && result.presentation.category == .workoutSummary && result.isPushEligible)
+        #expect(result.presentation.body.hasSuffix(" Back fell from level 10 to 7. Chest fell from level 10 to 9. 1 more fell."))
     }
 
     @Test("Preference decoding requires exactly the six version-one keys")
