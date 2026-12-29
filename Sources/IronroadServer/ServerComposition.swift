@@ -263,6 +263,9 @@ public struct ServerComposition {
         // library has no HTTP client. Nil (no `HEALTH_HEARTBEAT_URL`, and
         // always the QA server) runs no heartbeat.
         sendHealthHeartbeat: HealthHeartbeatService.Send? = nil,
+        // `pl-dev-forwarder`. Nil (either of its two secrets missing, and
+        // always the QA server) copies nothing anywhere.
+        devServer: DevServer? = nil,
         logger: Logger
     ) async throws -> ServerComposition {
         // `ShopRules.validate()` had no caller anywhere in production before
@@ -338,9 +341,13 @@ public struct ServerComposition {
         let player = try currentUser.user(origin: .webhookDelivery)
         let assembly = HevyAssembly(stores: stores, settings: settings, ownPlayer: player, judgesDiaries: judgesDiaries,
                                     mixingEnabled: mixingEnabled, outfits: outfits, meter: meter, now: now, logger: logger)
+        // The one place that says whose workouts are copied: the owner's. All
+        // that comes from Hevy is `player`'s, whose key it is. What others lift,
+        // and what their own keys bring, stays here.
         let scoring = assembly.scoring(
             for: player, with: PlayerHevyStores(ingestLedger: stores.ingestLedger, workoutScores: stores.workoutScores),
-            templates: stores.playerTemplates.provider(for: player), runner: runner, fetchWorkout: fetchWorkout)
+            templates: stores.playerTemplates.provider(for: player), runner: runner, fetchWorkout: fetchWorkout,
+            copyingTo: player == .owner ? devServer : nil)
         let (processor, ingest) = (scoring.processor, scoring.ingest)
         let failedRetryService = assembly.retry(scoring)
         let energyXPTimeoutService = RecoveryEnergyXPTimeoutService(

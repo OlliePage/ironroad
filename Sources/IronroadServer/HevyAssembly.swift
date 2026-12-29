@@ -38,12 +38,23 @@ struct HevyAssembly: Sendable {
 
     func scoring(
         for player: UserID, with own: PlayerHevyStores, templates: any ExerciseTemplateProviding, runner: any BackgroundRunner,
-        fetchWorkout: @escaping WorkoutImportService.FetchWorkout
+        fetchWorkout: @escaping WorkoutImportService.FetchWorkout, copyingTo devServer: DevServer? = nil
     ) -> HevyScoring {
-        let (stores, settings, ownPlayer, now) = (stores, settings, ownPlayer, now)
+        let (stores, settings, ownPlayer, now) = (self.stores, self.settings, self.ownPlayer, self.now)
+        let handOff = devServer.map { _ in WorkoutHandOff() }
+        let dev: any DevForwarding
+        if let devServer, let handOff {
+            dev = DevServerClient(
+                configuration: devServer.configuration, webhookPath: DevServerConfiguration.webhookPath,
+                transport: devServer.transport, workoutSource: { try await handOff.take($0) }, logger: logger)
+        } else {
+            dev = NoDevServer()
+        }
+        // Without a dev server this is the fetch it was given, and nothing is held.
+        let fetchFromHevy = handOff?.keeping(fetchWorkout) ?? fetchWorkout
         // Scoring alone reads both. The importers below ask Hevy what Hevy has.
         let fetchToScore: @Sendable (String) async throws -> HevyWorkout = { workoutID in
-            guard LoggedWorkouts.isLoggedHere(workoutID: workoutID) else { return try await fetchWorkout(workoutID) }
+            guard LoggedWorkouts.isLoggedHere(workoutID: workoutID) else { return try await fetchFromHevy(workoutID) }
             guard let kept = try await stores.loggedWorkouts?.stored(workoutID: workoutID, for: player) else {
                 throw LoggedWorkoutNotStored(workoutID: workoutID)
             }
@@ -77,12 +88,17 @@ struct HevyAssembly: Sendable {
                 return reading.kilograms
             },
             isRepeat: { workoutID, interval, sets in
-                try await stores.loggedWorkouts?.markRepeat(
+                let isRepeat = try await stores.loggedWorkouts?.markRepeat(
                     workoutID: workoutID, sharing: interval, sets: sets, at: now(), for: player) ?? false
+                // Not scored, so there is nothing to copy.
+                if isRepeat { await handOff?.drop(workoutID) }
+                return isRepeat
             },
             leavesOut: { workoutID, endedAt in
                 guard let sources = stores.workoutSources, try await !sources.hevy(for: player).wasOn(at: endedAt) else { return false }
                 try await sources.leaveOut(workoutID: workoutID, endedAt: endedAt, at: now(), for: player)
+                // Nor here.
+                await handOff?.drop(workoutID)
                 return true
             },
             clueScrollRules: settings.clueScrollRules,
@@ -94,9 +110,12 @@ struct HevyAssembly: Sendable {
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: settings.webhookSecret),
             ledger: own.ingestLedger,
-            processor: MeteredWorkoutProcessor(processor: processor, meter: meter, user: player),
+            processor: MeteredWorkoutProcessor(
+                processor: handOff.map { HandingOffProcessor(processor: processor, handOff: $0) } ?? processor,
+                meter: meter, user: player),
             archive: FileRawBodyArchive(directory: settings.archiveDirectory, now: now),
             runner: runner,
+            dev: dev,
             logger: logger,
             now: now
         )
