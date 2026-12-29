@@ -176,7 +176,8 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
             try db.execute(sql: "UPDATE activity_record SET plan_id = ? WHERE user_id = ? AND record_id = ? AND plan_id IS NULL",
                            arguments: [planID, user.rawValue, firstID])
         }
-        if let anchor = try raiseToFullerReading(firstID, with: record, at: receivedAt, in: db, for: user) {
+        let told = try noteSetTime(record.plannedSeconds, on: firstID, at: receivedAt, in: db, for: user)
+        if let anchor = try raiseToFullerReading(firstID, with: record, at: receivedAt, in: db, for: user) ?? told {
             try performReplay(anchor: anchor, reason: .activityRevision, now: receivedAt,
                               in: db, for: user, bodyMassResolver: bodyMassResolver)
         }

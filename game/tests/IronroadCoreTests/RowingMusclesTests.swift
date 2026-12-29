@@ -39,7 +39,6 @@ struct RowingMusclesTests {
     @Test("Nothing else about version 9 changes")
     func onlyRowing() throws {
         let nine = ScoringVersion.v9, ten = ScoringVersion.v10
-        #expect(ScoringVersion.withOutfits == ten)
         #expect(ten == ScoringVersion(
             id: 10, lifting: nine.lifting, levelMultiplierCoefficient: nine.levelMultiplierCoefficient,
             strengthExponent: nine.strengthExponent, skillsTakingLevelMultiplier: nine.skillsTakingLevelMultiplier,

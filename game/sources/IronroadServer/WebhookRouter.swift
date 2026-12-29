@@ -3077,6 +3077,8 @@ public enum WebhookRouter {
                 do {
                     record = try HealthActivities.validate(submission, now: receivedAt)
                     record.planID = HealthActivities.planID(request.headers[.init(HealthActivities.planHeader)!])
+                    // The track says it as well, but comes after the outing has been paid.
+                    record.plannedSeconds = ActivityTrackSubmission.target(request.headers[.init(ActivityTrackSubmission.targetHeader)!]).seconds
                 } catch let reason as HealthActivityValidationError {
                     return apiError(.badRequest, code: "health_activity_invalid",
                         message: healthActivityInvalidMessage(reason),

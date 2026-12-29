@@ -16,7 +16,7 @@ struct LiveRunTests {
     private final class Server: @unchecked Sendable {
         enum Answer { case ok, pending, another, conflict, invalid, noSignal, lost }
         private let lock = NSLock()
-        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = [], _plans: [String?] = [], _winners: [String?] = []
+        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = [], _plans: [String?] = [], _targets: [String?] = [], _winners: [String?] = []
 
         private func with<Value>(_ body: () -> Value) -> Value { lock.withLock(body) }
         var answer: Answer { get { with { _answer } } set { with { _answer = newValue } } }
@@ -33,6 +33,8 @@ struct LiveRunTests {
         var keys: [String] { with { _keys } }
         /// The plan each run said it was.
         var plans: [String?] { with { _plans } }
+        /// What each run said was set for it, which it is paid by.
+        var targets: [String?] { with { _targets } }
         /// Who each track was said to have been won by.
         var winners: [String?] { with { _winners } }
         func submissions() throws -> [HealthActivitySubmission] { try runs.map { try APIJSONCoding.decode(HealthActivitySubmission.self, from: $0) } }
@@ -54,6 +56,7 @@ struct LiveRunTests {
                     _runs.append(body)
                     _keys.append(request.value(forHTTPHeaderField: "Authorization") ?? "")
                     _plans.append(request.value(forHTTPHeaderField: HealthActivities.planHeader))
+                    _targets.append(request.value(forHTTPHeaderField: ActivityTrackSubmission.targetHeader))
                 }
                 let sent = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
                 switch answer {
@@ -732,10 +735,10 @@ struct LiveRunTests {
         #expect(track.endedAt == Self.start + 120 && sent.distanceMetres == 300)
     }
 
-    @Test("A run says which plan it was started from, with the app closed on the way and an answer lost, and any other says nothing")
+    @Test("A run says which plan it was started from and the time that was set, with the app closed on the way and an answer lost, and any other says nothing")
     func plan() async throws {
         let device = Device(), run = device.open(Self.steady(60))
-        #expect(await run.start(Self.outdoors, target: .none, planID: "last-night"))
+        #expect(await run.start(Self.outdoors, target: .seconds(600), planID: "last-night"))
         await device.pass(run, through: 60)
         let again = device.open()
         await again.load()
@@ -750,7 +753,7 @@ struct LiveRunTests {
         await again.finish()
         again.type(metres: 300)
         await again.save()
-        #expect(device.server.plans == ["last-night", "last-night", nil])
+        #expect(device.server.plans == ["last-night", "last-night", nil] && device.server.targets == ["600.0 s", "600.0 s", nil])
     }
 
     @Test("A heart at work is a sign that it goes on, and one at rest is none")
