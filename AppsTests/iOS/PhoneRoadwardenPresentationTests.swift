@@ -183,7 +183,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
 extension PhoneRoadwardenPresentationTests {
     /// A visitor the server may send is never met as bare paper, nor with a keepsake in the bronze box.
     func testEveryVisitorWhoMayComeHasAPaintingAndAKeepsakePicture() {
-        for visitor in RandomEventVisitors.all where visitor.path == .serverTrace {
+        for visitor in RandomEventVisitors.all where visitor.id != .roadwarden {
             XCTAssertTrue(RandomEventArtwork(visitorID: visitor.id).hasScene, visitor.name)
             let asset = ItemCatalog.item(visitor.cosmeticItemID)?.assetName ?? ""
             XCTAssertNotNil(UIImage(named: asset), visitor.name)
