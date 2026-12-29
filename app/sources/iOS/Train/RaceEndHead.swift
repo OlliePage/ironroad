@@ -50,12 +50,16 @@ struct RaceEndWords: View {
 
     var body: some View {
         VStack(spacing: sizes.figureGap + 2) {
-            Text(page.words.title).font(IronroadStyle.gameFont(size: sizes.head))
-                .foregroundStyle(hasWon ? IronroadStyle.figure : IronroadStyle.cream)
-                .shadow(color: .black, radius: 0, x: 3, y: 3)
-                .lineLimit(1).minimumScaleFactor(0.6)
-                .frame(height: (sizes.head * 0.9).rounded())
-                .accessibilityIdentifier("train.run.race.title")
+            // Set smaller where it is too wide, never scaled: a drawn comma would stay as large as it was.
+            ViewThatFits(in: .horizontal) {
+                ForEach([1, 0.8, 0.6] as [CGFloat], id: \.self) { part in
+                    IronroadStyle.wordsText(page.words.title, size: (sizes.head * part).rounded()).lineLimit(1)
+                }
+            }
+            .foregroundStyle(hasWon ? IronroadStyle.figure : IronroadStyle.cream)
+            .shadow(color: .black, radius: 0, x: 3, y: 3)
+            .frame(height: (sizes.head * 0.9).rounded())
+            .accessibilityIdentifier("train.run.race.title")
             line(page.words.line, sizes.under).foregroundStyle(IronroadStyle.cream).accessibilityIdentifier("train.run.race.line")
             if let also = page.words.also { line(also, sizes.score).foregroundStyle(TrainPalette.rest) }
             line(page.words.score, sizes.score).foregroundStyle(IronroadStyle.muted).accessibilityIdentifier("train.run.race.score")

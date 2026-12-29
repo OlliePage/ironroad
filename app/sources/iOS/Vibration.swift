@@ -20,14 +20,8 @@ struct VibrationRow: View {
 
     var body: some View {
         Toggle(isOn: $isOn) {
-            HStack(spacing: 13) {
-                Image(systemName: "iphone.radiowaves.left.and.right").font(.system(size: 21, weight: .regular))
-                    .foregroundStyle(IronroadStyle.header).frame(width: 29)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(SettingsCopy.vibrationTitle).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                    Text(isOn ? SettingsCopy.vibrationOn : SettingsCopy.vibrationOff).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.muted)
-                }
-            }
+            SettingsPreferenceLabel(title: SettingsCopy.vibrationTitle, detail: isOn ? SettingsCopy.vibrationOn : SettingsCopy.vibrationOff,
+                                    icon: "iphone.radiowaves.left.and.right")
         }
         .padding(.horizontal, 14).padding(.vertical, 15)
         .tint(IronroadStyle.phoneBronze)
