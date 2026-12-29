@@ -150,6 +150,20 @@ def parts(p: np.ndarray, faces: np.ndarray, flesh: list[Flesh]) -> np.ndarray:
     return near.argmin(axis=1)
 
 
+def lie(at: np.ndarray, flesh: list[Flesh]) -> np.ndarray:
+    """Where a point is in its own hair: along the lock, and across it. Hair lies
+    back along the body and the tail, and down the legs."""
+    near, best = np.full(len(at), np.inf), np.zeros((len(at), 3))
+    for one in flesh:
+        d = one.far(at)
+        way = np.asarray(one.end, float) - np.asarray(one.start, float)
+        way /= max(np.linalg.norm(way), 1e-9)
+        lies = at - (at @ way)[:, None] * way * 0.80
+        best = np.where((d < near)[:, None], lies, best)
+        near = np.minimum(near, d)
+    return best
+
+
 def smooth(p: np.ndarray, faces: np.ndarray) -> np.ndarray:
     area = np.cross(p[faces[:, 1]] - p[faces[:, 0]], p[faces[:, 2]] - p[faces[:, 0]])
     out = np.zeros_like(p)

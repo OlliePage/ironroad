@@ -3,13 +3,21 @@ import IronroadCore
 import Testing
 @testable import IronroadAppOrchestration
 
-/// The first pet, as its file has it, on the first region's own road.
+/// The pets, as their files have them, on the first region's own road.
 @Suite("The pet on the road")
 struct PetMotionTests {
-    private static let fox = Result {
-        try PetBody(Data(contentsOf: TravellerModels.root.appendingPathComponent("assets/pets/fox.glb")))
+    enum Animal: String, CaseIterable { case fox, deer }
+
+    private static let rigs = Result {
+        try Dictionary(uniqueKeysWithValues: Animal.allCases.map { animal -> (Animal, PetRig) in
+            let file = TravellerModels.root.appendingPathComponent("assets/pets/\(animal.rawValue).glb")
+            let manner = PetModels.manners[animal.rawValue] ?? PetManner()
+            return (animal, try PetBody(Data(contentsOf: file), manner: manner).rig)
+        })
     }
     private static let world = Result { try VistaWorld(region: .lowlands) }
+
+    private func rig(_ animal: Animal) throws -> PetRig { try #require(try Self.rigs.get()[animal]) }
 
     private func place(_ alongMM: Int) throws -> VistaLie {
         try #require(try Self.world.get().pet(behindMM: alongMM))
@@ -28,9 +36,9 @@ struct PetMotionTests {
         }
     }
 
-    @Test("A paw stays where it is put down, through a stop, uphill and to a stand", arguments: [1, 4, 8])
-    func steps(past stop: Int) throws {
-        let rig = try Self.fox.get().rig
+    @Test("A paw stays where it is put down, through a stop, uphill and to a stand", arguments: Animal.allCases, [1, 4, 8])
+    func steps(_ animal: Animal, past stop: Int) throws {
+        let rig = try self.rig(animal)
         let from = try Self.world.get().route.alongMM(stop: stop) - 4_500
         let walk = try #require(VistaWalk(fromMM: from, toMM: from + 9_000))
         var motion = PetMotion()
@@ -62,7 +70,7 @@ struct PetMotionTests {
     @Test("It settles as they do, and on the player's return begins to rise 0.4 s before them",
           arguments: [CampState.seated, .unpacked, .camped])
     func camp(_ camp: CampState) throws {
-        let (rig, lie) = (try Self.fox.get().rig, try place(60_000))
+        let (rig, lie) = (try self.rig(.fox), try place(60_000))
         let theirs = try TravellerModels.wardrobe.get().rig
         let build = TravellerBuild(AvatarChannels(levels: [:]))
         for hasPet in [true, false] {
@@ -83,9 +91,42 @@ struct PetMotionTests {
         }
     }
 
-    @Test("At rest nothing of it is under the ground", arguments: PetPosture.allCases)
-    func postures(_ posture: PetPosture) throws {
-        let rig = try Self.fox.get().rig
+    @Test("A deer never sits. Up again, it draws out each hind leg in turn, unless a walk cuts that short",
+          arguments: [false, true])
+    func stretch(isCutShort: Bool) throws {
+        let rig = try self.rig(.deer)
+        let hind = rig.legs.indices.filter { !rig.legs[$0].corner.isFront }
+        let walk = try #require(VistaWalk(fromMM: 60_000, toMM: 69_000))
+        var motion = PetMotion()
+        var furthest = [0.0, 0.0]
+        for frame in -30..<360 {
+            // The walk is asked for two seconds after the player is back.
+            let hasLeft = isCutShort && frame > 120
+            let lie = try place(hasLeft ? walk.moment(at: Double(frame - 120) / 60).alongMM : 60_000)
+            let pose = motion.advance(
+                .init(seconds: 1.0 / 60, place: lie, camp: frame < 0 ? .seated : .standing), rig: rig)
+            #expect(motion.posture == (frame < 0 ? .lying : .standing))
+            guard motion.isUp else { continue }
+            let stance = rig.stance(pose)
+            for (leg, print) in zip(rig.legs, motion.prints) where print.isDown {
+                let drawn = lie.point(rig.sole(of: leg, in: stance))
+                #expect((drawn - print.at).long < 0.005, "\(leg.corner) at frame \(frame)")
+            }
+            guard !hasLeft else { continue }
+            let out = hind.map { rig.legs[$0].paw.z - lie.local(motion.prints[$0].at).z }
+            #expect(out.filter { $0 > 0.01 }.count <= 1)
+            furthest = zip(furthest, out).map { max($0, $1) }
+        }
+        #expect(abs(furthest[0] - 0.4 * rig.height) < 0.001)
+        #expect(abs(furthest[1] - (isCutShort ? 0 : 0.4 * rig.height)) < 0.001)
+        #expect(motion.isGoing == isCutShort)
+    }
+
+    @Test("At rest nothing of it is under the ground", arguments: Animal.allCases, PetPosture.allCases)
+    func postures(_ animal: Animal, _ posture: PetPosture) throws {
+        let rig = try self.rig(animal)
+        // No animal with hooves sits.
+        guard !rig.manner.isHoofed || posture != .sitting else { return }
         let shape = posture.shape(rig)
         let paws = rig.legs.map { leg -> PetRig.Paw in
             var paw = shape.paw(leg.corner)

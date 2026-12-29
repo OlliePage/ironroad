@@ -162,7 +162,7 @@ Asked on 28 December 2026 by the session that built it (`en-polish`). Nothing wa
 ## Pets
 
 60. Which creature is each skill's pet? None had one, and no pet's look has ever been approved. Claude gave
-    Endurance a fox for the closed 3D road (AD-063), as a first version. The old concept sheet draws a golem for Core,
-    a turtle for Conditioning and a deer for Flexibility. *Suggested:* keep the fox, and those three. (`ch-pet-rig`)
+    Endurance a fox (AD-063) and Flexibility a young deer (AD-064) for the closed 3D road, as first versions. The old
+    concept sheet draws a golem for Core and a turtle for Conditioning. *Suggested:* keep all four. (`ch-pet-rig`)
 
 And question 50 above (audit finding F18). *Suggested:* draw the dark track behind the bar on each tile.
