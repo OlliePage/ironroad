@@ -4067,15 +4067,17 @@
       "id": "qa-quick-release-check",
       "area": "quality",
       "title": "A release's tests fit in its 20 minutes",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A release waits only for the tests that protect a player's history or would stop a broken app. The ones that draw a page to read its words or its sizes, and the ones that search the code for style, wait for the day's full run.",
-      "session": "claude/qa-quick-release-check — cutting the tests that a release waits for",
       "depends": [
         "qa-short-checks"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "docs/operations/production-runbook.md"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/qa-quick-release-check"
     },
     {
       "id": "go-server-current",
