@@ -165,6 +165,20 @@ asked whether to delete the old screen tests and the rule against it: "yes".
   fault it would find. Judge each one; never prune to a number. What protects Ollie's
   history (scoring, saving, migrations, two players kept apart) stays.
 
+## One version number
+
+Ollie, 29 December 2026: one number everywhere, and "just 60". The version is the release number that
+Fly gives the server. TestFlight, Settings and What's new all show it.
+
+- **Say "version 60" to Ollie and in every note.** Never "Server v60", "0.60" or "app 0.2.0". Give the
+  build number only when somebody needs to find that exact build.
+- **Set it in one place:** the `"label"` of the day's entry in `Apps/Shared/releases.json`, as
+  `"Version 60"`. Take the number from `fly releases -a ironroad`: the newest one, plus one. Fly also uses
+  a number up on a settings change or a failed deploy, so numbers can be skipped.
+- **Never type an app version.** `scripts/release_version.py` takes it from that label. When TestFlight
+  already has 60, an app sent with the same server is 60.1, then 60.2. It never goes down, so there is no 1.0.
+- Release pages, notes and roadmap cards from before this rule keep the words they had.
+
 ## Release log (What's new)
 
 `Apps/Shared/releases.json` is what players read in Settings → What's new on iPhone and
@@ -177,14 +191,14 @@ moves, and anything still behind an off flag (the PR that turns the flag on adds
 line). Never rewrite a past entry except to fix a mistake in it.
 
 **After release** (the receipt step), move what it carried to live, so the public page is true:
-`python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --label "Server vN, TestFlight build N"`.
+`python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --label "Version N, TestFlight build N"`.
 Give the commit each half runs now, even if only one was released. Look at `--dry-run` first:
 name anything still hidden with `--switched-off ID "why"`, and anything players have that it
 leaves out with `--also ID`.
 
 **At release** (the receipt step, before `make update`): compare the PRs merged since the
 previous release receipt against `releases.json` and add any lines that are missing. When
-the release includes a Fly deploy, set that day's entry's `"label"` to `"Server vN"`.
+the release includes a Fly deploy, set that day's entry's `"label"` to `"Version N"` before the apps are built.
 
 `./scripts/test.sh` validates the file's shape and content (version, non-empty, dates
 unique and newest-first, notes short and PR/node-reference-free). `make update` warns,

@@ -28,6 +28,7 @@ import time
 import uuid
 
 from release_progress import stage_active
+from release_version import VersionError, release_number
 from slow_mac import time_limit
 
 from update_push import PushError, send as send_update_push
@@ -845,6 +846,10 @@ class Updater:
         source = self.prepare_checkout(revision)
         self.execute([source / "scripts/regenerate-project.sh", "--check"], cwd=source)
         self.release_log_notice(source, revision)
+        try:
+            app_version = str(release_number(source))
+        except VersionError as error:
+            raise UpdateError(str(error)) from error
         self.phase("building")
         logger.info("Devices can stay locked while the apps build; any unlock request comes just before installation.")
         derived = self.directory / "build"
@@ -860,6 +865,7 @@ class Updater:
                       "-derivedDataPath", derived, "-clonedSourcePackagesDirPath", self.directory / "packages",
                       "-allowProvisioningUpdates", "-allowProvisioningDeviceRegistration",
                       "-disableAutomaticPackageResolution", "-onlyUsePackageVersionsFromResolvedFile",
+                      f"MARKETING_VERSION={app_version}",
                       f"CURRENT_PROJECT_VERSION={build_number}", f"IRONROAD_SOURCE_REVISION={revision}",
                       "build"], cwd=source, timeout=3600, build=True)
         self.phase("verifying")
