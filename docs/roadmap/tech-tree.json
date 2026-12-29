@@ -3714,6 +3714,22 @@
       "session": "claude/pl-data-deletion-kinds — Deleting or putting right one kind of data: Ironroad's own runs, rides and rows never go with Apple Health's"
     },
     {
+      "id": "pl-delete-one-workout",
+      "area": "platform",
+      "title": "Delete one workout for good",
+      "status": "designed",
+      "size": "M",
+      "summary": "Delete in the Log only hides a workout: every set stays on the server, while the policy promises that any part of a player's data can be deleted. One Delete that deletes, and first says exactly what is lost: XP, levels, loot, Kinetics, medals, a pet and achievements. Wear is given back, and Energy stays spent.",
+      "depends": [
+        "pl-data-deletion"
+      ],
+      "evidence": [
+        "docs/product/2026-12-29-deleting-one-workout.md"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "The first friend does not wait for it. A request for one workout by letter has to be met within a month, so it is built before a friend is a month in."
+    },
+    {
       "id": "pl-auth",
       "area": "platform",
       "title": "Authentication and registration",
