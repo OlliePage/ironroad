@@ -55,12 +55,6 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
     public func delete(_ target: PlayerDataTarget, stamp: String, at date: Date, for user: UserID) async throws -> PlayerDataDeletionPayload {
         try validate(occurredAt: date)
         let deleted = try await database.writer.writeWithoutTransaction { db in
-            // SQLite otherwise leaves what was deleted in the page it was on.
-            // `account-erase` rebuilds the file instead, and holds the server up
-            // while it does.
-            let before = try Int.fetchOne(db, sql: "PRAGMA secure_delete") ?? 0
-            _ = try Int.fetchOne(db, sql: "PRAGMA secure_delete = 1")
-            defer { _ = try? Int.fetchOne(db, sql: "PRAGMA secure_delete = \(before)") }
             var payload: PlayerDataDeletionPayload?
             try db.inTransaction(.immediate) {
                 let removed = try remove(target, at: date, in: db, for: user)
@@ -71,7 +65,8 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
             guard let payload else { throw PlayerDataRefusal.nothingThere }
             return payload
         }
-        // The log still holds the pages as they were until it is written back.
+        // `secure_delete` has written zeros over it in the file. The log still
+        // holds the pages as they were until it is written back.
         // A reader can hold that up, and the next checkpoint then does it.
         _ = try? await database.writer.writeWithoutTransaction { db in _ = try db.checkpoint(.truncate) }
         return deleted

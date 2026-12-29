@@ -3063,7 +3063,7 @@
       "title": "Onboarding",
       "status": "designed",
       "size": "M",
-      "summary": "Everyone starts at level 1: sign in with Apple, capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. The screens are written (sh-welcome-frames) and switched off by FirstRunLaunchPolicy.isOpen until sign-in works end to end. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
+      "summary": "Everyone starts at level 1: sign in with Apple, capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. The screens are written (sh-welcome-frames), and sh-first-run-on opens new installs on them. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
       "depends": [
         "sh-iphone",
         "pl-auth",
@@ -3073,7 +3073,7 @@
         "HANDOVER.md#still-open",
         "docs/superpowers/specs/2026-10-04-welcome-frames-design.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-one-routine-screen",
@@ -3195,16 +3195,16 @@
       "title": "Friends see the grid",
       "status": "active",
       "size": "M",
-      "summary": "A friend graph (invite, accept, remove) and a read of a friend's total level and fifteen-tile grid, nothing else. Decision 26.",
+      "summary": "Everybody with an account sees everybody else's name, total level and fifteen skill levels, and nothing else, from the moment they are let in. No codes, invitations or switch. Ollie, 28 December 2026.",
       "depends": [
         "pl-auth"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
-        "docs/superpowers/plans/2026-12-22-next-features/friends.md"
+        "docs/product/2026-12-28-friends-everybody.md"
       ],
-      "updated": "2026-12-28",
-      "session": "claude/sh-friends — inviting, accepting and removing a friend, and reading their levels"
+      "updated": "2026-12-29",
+      "session": "claude/sh-friends — the name each player chooses, and everybody's levels, on iPhone and iPad"
     },
     {
       "id": "sh-leaderboard",
@@ -3212,16 +3212,16 @@
       "title": "Ranked on total level",
       "status": "active",
       "size": "S",
-      "summary": "Leaderboards among friends ranked on current total level, the number each player sees on their own Skills page. It can fall when a skill fades or a workout is corrected. Accepted risk, carried forward. Decision 26.",
+      "summary": "Everybody with an account in one list, ranked on current total level, the number each player sees on their own Skills page. It can fall when a skill fades or a workout is corrected. Accepted risk, carried forward. Ollie, 28 December 2026.",
       "depends": [
         "sh-friends"
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#26-accounts-friends-see-the-grid-and-are-ranked-on-total-level",
-        "docs/superpowers/plans/2026-12-22-next-features/friends.md"
+        "docs/product/2026-12-28-friends-everybody.md"
       ],
-      "updated": "2026-12-28",
-      "session": "claude/sh-friends — friends ranked on their current total level"
+      "updated": "2026-12-29",
+      "session": "claude/sh-friends — everybody ranked on their current total level"
     },
     {
       "id": "sh-connection-ux",
@@ -3502,9 +3502,9 @@
       "id": "pl-auth",
       "area": "platform",
       "title": "Authentication and registration",
-      "status": "paused",
+      "status": "active",
       "size": "L",
-      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and 17 are built, the first 14 and three more of the server's: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other; that has worked on the real test server since 27 December. Notifications follow whoever is signed in on a phone, the owner's weight, made-up exercises and Hevy routines stay the owner's, and the server's timed work, its health report and its repair commands reach everyone. Sign-in is still switched off on the live server. The iPhone and the iPad have Apple's button in Developer settings, signing out, and what they and the Watch do when the server ends a sign-in; that passed its app, screen and Watch tests on the Mac on 27 December and still waits for a real Apple Account on a real iPhone. Next: a different person on the same iPhone (step 21). Nothing changes for the installed apps until step 15. Decision 26.",
+      "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and all but the last act of one are built: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other; that has worked on the real test server since 27 December. Notifications follow whoever is signed in on a phone, the owner's weight, made-up exercises and Hevy routines stay the owner's, and the server's timed work, its health report and its repair commands reach everyone. Sign-in is still switched off on the live server. The iPhone and the iPad have Apple's button in Developer settings, signing out, and what they and the Watch do when the server ends a sign-in; that passed its app, screen and Watch tests on the Mac on 27 December and still waits for a real Apple Account on a real iPhone. On 28 December the rest was written, and none of it has been compiled or tested yet: a different person who signs in on the same iPhone starts clean and gets the welcome (step 21), and a player can delete their own account from Settings, Connection, which clears the server, the phone and the Watch (steps 22 to 25). The owner is never offered that button. Retiring the shared keys (step 17) is prepared and switched off: it waits for the day Ollie picks. Nobody new is let in. Decision 26.",
       "depends": [
         "pl-user-seams",
         "pl-notification-scoping"
@@ -3524,11 +3524,15 @@
         "docs/superpowers/plans/2026-12-22-next-features/second.md",
         "AppsTests/Shared/PhoneSignInTests.swift",
         "Tests/IronroadAppOrchestrationTests/SignInExchangeTests.swift",
-        "Tests/IronroadServerTests/MonitoringPlayersTests.swift"
+        "Tests/IronroadServerTests/MonitoringPlayersTests.swift",
+        "Tests/IronroadAppOrchestrationTests/PlayerTracesTests.swift",
+        "Tests/IronroadServerTests/AccountDeletionRouteTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteAccountDeletionStoreTests.swift",
+        "docs/operations/production-runbook.md#retiring-the-three-shared-keys"
       ],
-      "updated": "2026-12-27",
-      "branch": "claude/festive-babbage-29houx",
-      "pauseReason": "The welcome is joined to signing in on the test server (Settings, Dev, Play as a new player). Next: a TestFlight build so Ollie can go through it on a phone; then a clean start when a different person signs in on the same iPhone, and turning sign-in on for the live server."
+      "updated": "2026-12-28",
+      "branch": "claude/pl-auth-rest",
+      "session": "claude/pl-auth-rest — a second person on one phone, deleting an account, and the shared keys made ready to retire (steps 21 to 25 and 17)"
     },
     {
       "id": "pl-hevy-per-user",
@@ -5500,7 +5504,7 @@
       "id": "qa-two-user-isolation",
       "area": "quality",
       "title": "Two-account isolation across the whole game",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Two independent users: ingest/history/XP, journey/spends, fights, bag/pile, drops, pets, outbox/tokens, export and deletion. Cross-user ids/credentials cannot read or mutate another account. Signing out clears what the phone and Watch hold, except unsent progress, which waits for the same person; the friends page is the one deliberate read across accounts, of levels only; dev fixtures/reset cannot expose or mutate production.",
       "depends": [
@@ -5516,7 +5520,8 @@
         "docs/superpowers/plans/2026-12-22-next-features/isolation.md"
       ],
       "updated": "2026-12-28",
-      "releaseRequired": true
+      "releaseRequired": true,
+      "session": "claude/qa-two-user-isolation — Proof that two players on one server never see or change each other's data: every route, every table, and the phone's kept data"
     },
     {
       "id": "pl-friend-build",
@@ -10984,7 +10989,7 @@
       "title": "A welcome that shows rather than tells",
       "status": "dark",
       "size": "M",
-      "summary": "The first run a new player taps through, in few words and the game's own art: lift and level up, loot, rest, sign in with Apple, weight, Hevy, Apple Health, alerts and the first session. Ollie approved every screen on 26 December and they are written. Settings can replay the first four. Switched off for new installs until friends can sign in, and the Hevy key screen stays off until Apple has said whether Hevy counts as a social network. Its walk-through, both Hevy detours and the replay from Settings pass on a simulated iPhone 17 Pro and iPhone SE, and the photographs show nothing cut off.",
+      "summary": "The first run a new player taps through, in few words and the game's own art: lift and level up, loot, rest, sign in with Apple, weight, Hevy, Apple Health, alerts and the first session. Ollie approved every screen on 26 December and they are written. Settings can replay the first four. sh-first-run-on switches it on for new installs. The Hevy key screen stays off until Apple has said whether Hevy counts as a social network. Its walk-through, both Hevy detours and the replay from Settings pass on a simulated iPhone 17 Pro and iPhone SE, and the photographs show nothing cut off.",
       "depends": [
         "sh-iphone"
       ],
@@ -10994,8 +10999,8 @@
         "docs/superpowers/specs/2026-10-04-welcome-frames-design.md",
         "teardown 2026-12-26: kept resources — Nothing is kept: the worktree and scratch were removed on the Mac mini on 26 December 2026 and checked gone. This cloud session cannot see that drive to confirm it itself."
       ],
-      "updated": "2026-12-27",
-      "switchedOffBy": "New installs skip the welcome until friends can sign in. Settings can replay its first four screens."
+      "updated": "2026-12-28",
+      "switchedOffBy": "New installs skip the welcome until sh-first-run-on is merged. Settings can replay its first four screens."
     },
     {
       "id": "sh-first-run-truth-core",
@@ -11481,8 +11486,8 @@
         "https://github.com/OlliePage/ironroad/commit/bd72912e72d21d4d501a0852122f56988207ba0b",
         "teardown 2026-10-15: kept resources — Root controller retains accepted first-run-policy-20261015 worktree and sh-first-run-policy Scratch with source hashes and raw native evidence; reconcile active users, archive unique results and teardown owned rebuildable output after the merge batch. Resolved diagnostic retention is 14 days."
       ],
-      "updated": "2026-12-27",
-      "switchedOffBy": "New installs skip the welcome until friends can sign in. Settings can replay its first four screens."
+      "updated": "2026-12-28",
+      "switchedOffBy": "New installs skip the welcome until sh-first-run-on is merged. Settings can replay its first four screens."
     },
     {
       "id": "sh-energy-truth-core",
@@ -13356,6 +13361,23 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-first-run-on",
+      "area": "shell",
+      "title": "The welcome opens on a new install",
+      "status": "active",
+      "size": "S",
+      "summary": "A new iPhone or iPad opens on the welcome and signs in with Apple in it. One that has ever been connected never sees it, not even when its saved connection cannot be read. Somebody the server will not let in is told so and taken to Settings, Connection, with the setup code open. Whoever has a setup code can go straight there. A journey opens the app as a new install does, with nothing told to it.",
+      "session": "claude/sh-first-run-on — Written and handed in; it waits to be compiled and for its tests",
+      "depends": [
+        "sh-welcome-frames",
+        "sh-first-run-policy",
+        "pl-sign-in-every-device"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "Follows Ollie's ruling of 28 December 2026 that whatever is merged is switched on; the iPhone game does not wait for it."
     },
     {
       "id": "sh-fading-home",

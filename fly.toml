@@ -18,6 +18,11 @@ kill_timeout = 300
   # to be able to sign in with Apple, and it just works"). Anybody else who tries
   # waits, and gets in nowhere. "off" is the way back: setup codes go on working.
   IRONROAD_SIGN_IN = "owner"
+  # The three keys that every device used before signing in, and that setup codes
+  # carry. "false" retires them, on a day that Ollie picks: any device of theirs
+  # still connected by key is shut out from then on. The production runbook's
+  # section 10 says what to check first. "true" brings them back.
+  IRONROAD_SHARED_KEYS = "true"
   # A Watch can have a key of its own, which opens boxes, wears gear, sends
   # finished outings and a short list of other changes with the iPhone away
   # (docs/superpowers/specs/2026-12-26-watch-key-design.md). "false" is the way

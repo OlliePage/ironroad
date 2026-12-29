@@ -22,7 +22,8 @@ extension FirstRunSignInPage {
                             .opacity(0).allowsHitTesting(false)
                     }
             }
-            privacy(size: arrangement.size(29, atLeast: 24)).padding(.top, 12)
+            setupCode.padding(.top, 12)
+            privacy(size: arrangement.size(29, atLeast: 24))
         }
     }
 }
@@ -40,7 +41,28 @@ extension FirstRunWaitingPage {
             FirstRunPadLine(FirstRunCopy.waitingLine, size: arrangement.size(29, atLeast: 22))
                 .shadow(color: .black, radius: 4)
                 .padding(.top, 16)
-            retry.padding(.top, 8)
+            VStack(spacing: 0) { waysOn }
+                .padding(.top, 8)
+        }
+    }
+}
+
+extension FirstRunNamePage {
+    func pad(_ arrangement: FirstRunArrangement) -> some View {
+        FirstRunPadPage(step: .name, hanging: .init(picture: .road)) { _ in
+            EmptyView()
+        } words: {
+            FirstRunPadHeading(FirstRunCopy.welcomeIn)
+                .padding(.bottom, 8)
+            FirstRunPadLine(FirstRunCopy.nameLine, size: arrangement.size(38, atLeast: 28))
+                .padding(.bottom, arrangement.size(32, atLeast: 14))
+            field(text: arrangement.size(44, atLeast: 32), height: arrangement.size(104, atLeast: 72))
+                .padding(.bottom, arrangement.size(30, atLeast: 14))
+            FirstRunPadLine(FirstRunCopy.nameWhy, size: arrangement.size(29, atLeast: 22), colour: FirstRunPalette.line)
+            FirstRunPadProblem(message: problem)
+        } foot: {
+            FirstRunPadFoot { primary }
+            later.padding(.top, 12)
         }
     }
 }
@@ -50,10 +72,12 @@ extension FirstRunWeightPage {
         FirstRunPadPage(step: .weight, hanging: .init(picture: .road), gap: 0) { _ in
             EmptyView()
         } words: {
-            FirstRunPadHeading(FirstRunCopy.weightTitle)
-                .padding(.bottom, 8)
-            FirstRunPadLine(FirstRunCopy.weightLine, size: arrangement.size(38, atLeast: 28))
-                .padding(.bottom, arrangement.size(32, atLeast: 14))
+            FirstRunPadHeading(isFirst ? FirstRunCopy.welcomeIn : FirstRunCopy.weightLine)
+                .padding(.bottom, isFirst ? 8 : arrangement.size(32, atLeast: 14))
+            if isFirst {
+                FirstRunPadLine(FirstRunCopy.weightLine, size: arrangement.size(38, atLeast: 28))
+                    .padding(.bottom, arrangement.size(32, atLeast: 14))
+            }
             card(spacing: arrangement.size(18, atLeast: 10), figure: arrangement.size(128, atLeast: 80),
                  unit: arrangement.size(44, atLeast: 32), sign: arrangement.size(50, atLeast: 44),
                  button: arrangement.size(84, atLeast: 60), sides: 24, ends: arrangement.size(25, atLeast: 14),

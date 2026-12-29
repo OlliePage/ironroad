@@ -12,8 +12,17 @@ This page describes two tools. It is not a privacy policy and promises players
 nothing. One kind of information (weigh-ins, Apple Health's workouts, mindful
 minutes, Energy readings or Hevy's data) needs neither: the player deletes it in
 the app's Settings, and the [privacy audit](../product/2026-12-22-privacy-audit.md#deleting-one-kind-of-data)
-says what goes and what stays. Still missing are the app's own button for a whole
-account and an answer to the question at the end.
+says what goes and what stays. Still missing is an answer to the question at the
+end.
+
+A player who signs in with Apple can also delete their own account, in Settings,
+Connection. The server then closes it at once, erases every row straight after, and
+looks again within a day for anything that arrived late
+([design](../superpowers/specs/2026-12-22-sign-in-design.md), section 8). It needs
+none of the steps below, except these two: put the account in the erase record
+(step 6), whose id is in the server's log beside "Closed an account to delete it",
+and work through [what neither command reaches](#what-neither-command-reaches). The
+app never offers it to `owner`, and the server refuses it.
 
 ## Before either command
 
@@ -202,13 +211,6 @@ erase therefore deletes those records too. The dry run and the result say how
 many there are, and whose. The other account loses nothing else: the final check
 allows for exactly those records.
 
-### A player who has friends
-
-Being friends is two rows, one for each of them, and each names the other. An
-erase deletes both, with what the other player called this one. The dry run and
-the result say how many friends there were, and not who. They lose nothing else,
-and nobody is told.
-
 ### Custom exercises
 
 The server's copy of Hevy's exercise list includes custom exercises, whose names
@@ -300,7 +302,7 @@ them by its number in the
   every later one, and copies older ones for counting only, so the XP they had
   does not come back.
 - **D9, who runs these.** Ollie, by command at first. AI assistants never see
-  friends' records, or a copy of the live database once a friend is on it. The
-  button in the app comes with sign-in.
+  friends' records, or a copy of the live database once a friend is on it. A player
+  who signs in with Apple deletes their own account with the button in the app.
 
 Still a question for Ollie: what disconnecting Hevy should do without an erase.

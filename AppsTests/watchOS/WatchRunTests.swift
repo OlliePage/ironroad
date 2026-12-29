@@ -452,6 +452,35 @@ struct WatchRunTests {
         #expect(watch.settings.medalSwitches == nil)
     }
 
+    @Test("On its own sign-in the Watch keeps nothing that the iPhone still sends for somebody else")
+    func switchesForSomebodyElse() async throws {
+        let watch = ActionFixture(connected: false, holdsKey: false), settings = watch.settings
+        let switches = WatchMedalSwitches([.running: [.gold]]), heart = try #require(WatchHeartReference(maximum: 190, resting: 50))
+        func hear(revision: Int64) throws -> Bool {
+            let figures = RecoveryEnergyDeviceSnapshot(storeInstanceID: "a", revision: revision, balance: 65, band: RecoveryEnergyCalculator.band(for: 65),
+                                                       entries: [], sleepState: .notEnabled, refreshedAt: Date(timeIntervalSince1970: 0))
+            let context = ConnectionSettings.watchApplicationContext(serverURL: "https://a.invalid/api", readKey: "irk1_a", notificationWriteKey: "irk1_a-alerts",
+                                                                     connectivityGeneration: 1, recoveryEnergySnapshot: figures,
+                                                                     accountTag: String(repeating: "a1", count: 32))
+            var heard = try #require(WatchConnectionTransfer.parse(context))
+            (heard.medals, heard.heart, heard.inventory) = (switches, heart, InventoryArrangementTransfer(revision: 90))
+            return settings.applyTransferredContext(heard)
+        }
+        #expect(try hear(revision: 1))
+        #expect(settings.medalSwitches == switches && settings.heartReference == heart && settings.inventoryTransfer.revision == 90)
+
+        // B has signed in on the Watch, and the server ends A's sign-in. The iPhone has not heard yet.
+        #expect(settings.watchSignInHolder.keep(.init(serverURL: "https://a.invalid/api", accountTag: String(repeating: "b2", count: 32),
+                                                      readKey: "irk1_b", notificationWriteKey: "irk1_b-alerts", watchKey: "irw1_b", appleUser: "b")))
+        NotificationCenter.default.post(name: .serverRefusedKey, object: "irk1_a")
+        await watch.finishAsking()
+        #expect(settings.configuration?.key == "irk1_b")
+        // It is noted, for when the iPhone's keys are good again, and nothing of A's becomes B's.
+        #expect(try hear(revision: 2))
+        #expect(settings.configuration?.key == "irk1_b")
+        #expect(settings.medalSwitches == nil && settings.heartReference == nil && settings.inventoryTransfer.revision == 0)
+    }
+
     private func finished(_ practice: WatchTrainPractice, hasResult: Bool) async throws -> WatchRun {
         let (_, run) = try await started(practice)
         practice.runs.medal = WatchRunBoards.win(1_950, after: WatchRunServer.beforeSilver)
