@@ -309,6 +309,7 @@ struct PadHomePage: View {
 
     @ViewBuilder
     private var banner: some View {
+        if home.needsWeight { PhoneWeightPrompt() }
         if let weekend { PhoneBonusWeekendBanner(weekend: weekend) }
     }
 

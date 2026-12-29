@@ -952,7 +952,12 @@ struct PhoneRootScreen: View {
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
                                     openConnection: openConnection(to:saying:), mayAskForAlerts: hasShownSession))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
-        // Not on the game itself: a player can sign in on the welcome before there is one.
+        // Not on the game itself, which is not there yet behind a new install's
+        // welcome. A result that comes in then is held, or closing one of Apple's
+        // sheets would mark it as seen, and the welcome would pass over its page of
+        // the first session. The game lets it go (`TrainLifecycle`).
+        .onChange(of: firstRunHidesGame) { _, hides in if hides { outcomeInbox.isHeldByWorkout = true } }
+        // Nor this: a player can sign in on the welcome before there is a game.
         .onChange(of: settings.configurationVersion) {
             place.clear()
             liveWorkout.accountChanged()
@@ -1800,7 +1805,8 @@ struct PhoneRootScreen: View {
                             return train.routines.first { $0.routineID == id } ?? train.suggested.flatMap { $0.routineID == id ? $0 : nil }
                         },
                         isGoing: { liveWorkout.workout != nil },
-                        start: startFromHome)
+                        start: startFromHome),
+                    needsWeight: bodyMass.hasNoneRecorded
                 ),
                 place: place.home, plan: place.plan, isOpen: shell.openDestination == .home,
                 openLog: { id in

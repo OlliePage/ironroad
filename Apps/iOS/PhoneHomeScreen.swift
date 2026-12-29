@@ -27,6 +27,8 @@ struct PhoneHomeScreen: View {
     let workoutRequest: @Sendable (URL, String, String) async throws -> WorkoutDetailPayload
     /// TRAIN, for a workout opened from Home that can be started there.
     let training: HomeTraining
+    /// The server holds no weight for the player, so it can score no lift.
+    let needsWeight: Bool
 
     init(
         viewModel: SkillGridViewModel,
@@ -43,7 +45,8 @@ struct PhoneHomeScreen: View {
         openFitnessWiki: @escaping () -> Void = {},
         forecast: XPForecastPhoneStore? = nil,
         workoutRequest: (@Sendable (URL, String, String) async throws -> WorkoutDetailPayload)? = nil,
-        training: HomeTraining = .init()
+        training: HomeTraining = .init(),
+        needsWeight: Bool = false
     ) {
         self.viewModel = viewModel
         self.settings = settings
@@ -60,6 +63,7 @@ struct PhoneHomeScreen: View {
         self.forecast = forecast
         self.workoutRequest = workoutRequest ?? PhoneActivityAPI.detail
         self.training = training
+        self.needsWeight = needsWeight
     }
 
     /// The read of a workout that is open on Home, which `place` keeps.
@@ -78,6 +82,7 @@ struct PhoneHomeScreen: View {
                     if settings.configuration == nil {
                         PhoneConnectPrompt()
                     }
+                    if needsWeight { PhoneWeightPrompt() }
                     if let weekend = viewModel.bonusWeekend {
                         PhoneBonusWeekendBanner(weekend: weekend)
                     }
@@ -352,6 +357,10 @@ struct PhoneHomeScreen: View {
             // Unconnected, there is no log to wait for; the prompt at
             // the top of Home already says what is missing.
             ("NO WORKOUTS YET", "Once Ironroad is connected, your latest workout appears here.", false)
+        } else if let sync = readSync, sync.isBringingFirstSession {
+            (HevyConnectionCopy.reading, HevyConnectionCopy.readingWhy, true)
+        } else if let sync = readSync, sync.configured, let failure = sync.failureCode {
+            (HevyConnectionCopy.silent, failure.message, false)
         } else if history.isLoading || (history.lastSuccessfulUpdate == nil && history.errorMessage == nil) {
             ("CHECKING THE LOG...", "Waiting for the latest scored workout.", true)
         } else if let errorMessage = history.errorMessage {
@@ -359,6 +368,11 @@ struct PhoneHomeScreen: View {
         } else {
             ("TRAIN, THEN COME BACK", "Your next session shows up here by itself.", false)
         }
+    }
+
+    /// What the server says of the player's Hevy, once the log has been read.
+    private var readSync: WorkoutSyncPayload? {
+        history.lastSuccessfulUpdate != nil && history.errorMessage == nil ? syncStatus.snapshot : nil
     }
 
     var latestWorkout: WorkoutSummaryPayload? {

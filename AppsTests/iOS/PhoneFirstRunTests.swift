@@ -95,7 +95,7 @@ struct PhoneFirstRunTests {
     }
 
     private static let nothing = FirstRunServices(
-        facts: { FirstRunFacts() }, waitingWords: { nil }, signIn: { .cancelled }, privacyPolicy: nil,
+        facts: { FirstRunFacts() }, waitingWords: { nil }, signIn: { .cancelled }, suggestedName: { nil }, saveName: { _ in nil },
         saveWeight: { _ in nil }, connectHevy: { _ in .refused }, copiedKey: { nil },
         turnOnHealth: { _ in }, turnOnAlerts: {}, session: { nil })
 
@@ -176,6 +176,30 @@ struct PhoneFirstRunTests {
         await fixture.api.setReadState(massStateFixture(latestKg: 82.4))
         await fixture.model.refresh()
         #expect(!fixture.model.hasNoneRecorded)
+    }
+
+    @Test("Home tells a new player that their last session is being read, that Hevy is silent, or to train")
+    func homeBeforeTheFirstSession() async {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let history = fixture.history(api: ControlledWorkoutRead(.init(workouts: [])))
+        await history.refresh()
+        let day = Date(timeIntervalSince1970: 1_800_000_000)
+        let answers = [
+            (WorkoutSyncPayload(configured: true, connectedAt: day), HevyConnectionCopy.reading),
+            (WorkoutSyncPayload(configured: true, connectedAt: day, failureCode: .sourceUnavailable), HevyConnectionCopy.silent),
+            (WorkoutSyncPayload(configured: true, connectedAt: day, bootstrapCompletedAt: day), "TRAIN, THEN COME BACK"),
+            (WorkoutSyncPayload(configured: false), "TRAIN, THEN COME BACK")
+        ]
+        for (answer, title) in answers {
+            let sync = PhoneWorkoutSyncStatusViewModel(settings: fixture.settings, cache: .syncStatus(rootURL: fixture.directory),
+                                                       request: { _, _ in answer })
+            await sync.refresh()
+            let home = PhoneHomeScreen(viewModel: .preview(), settings: fixture.settings, energyStore: .preview(snapshot: .initial()),
+                                       history: history, syncStatus: sync, unseenOutcomeCount: 0, openOutcomeInbox: {},
+                                       refreshWorkoutProgress: {})
+            #expect(home.workoutWait.title == title)
+        }
     }
 
     @Test("A weight the server takes moves on")

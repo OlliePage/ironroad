@@ -3090,9 +3090,9 @@
       "id": "sh-onboarding",
       "area": "shell",
       "title": "Onboarding",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "Everyone starts at level 1: sign in with Apple, capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. The screens are written (sh-welcome-frames), and sh-first-run-on opens new installs on them. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
+      "summary": "Everyone starts at level 1: sign in with Apple, give a weight, connect Hevy or say you have none, and one recent session is brought in and scored; a first session lands near level 17 under decision 27. There is no prologue: Ollie said the welcome is enough. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. The screens are written (sh-welcome-frames), and sh-first-run-on opens new installs on them. A new player's Hevy is read in one go and not over half an hour; a page whose answer was lost is asked for again; the first session keeps its page behind Apple's sheets; Home says when a weight is missing, Hevy is being read or Hevy is silent; and a session from before joining earns no weekend or comeback bonus. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
       "depends": [
         "sh-iphone",
         "pl-auth",
@@ -3102,7 +3102,8 @@
         "HANDOVER.md#still-open",
         "docs/superpowers/specs/2026-10-04-welcome-frames-design.md"
       ],
-      "updated": "2026-12-28"
+      "updated": "2026-12-29",
+      "session": "claude/sh-onboarding — Walking the app as a friend who has just been let in, and mending where they stand still"
     },
     {
       "id": "sh-one-routine-screen",

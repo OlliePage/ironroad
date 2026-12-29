@@ -760,6 +760,26 @@ private func answer(_ recordID: String, _ answer: ActivityAnswer, _ database: Ir
         for id in ["back", "other-back"] { #expect(try await xp(id, on) == xp(id, off) * 2, "\(id)") }
     }
 
+    @Test("Coming back before a player joined pays no bonus, and coming back after does. The owner played before there were accounts")
+    func beforeJoining() async throws {
+        let friend = try UserID("friend")
+        for user in [friend, .owner] {
+            let database = try await scored { database in
+                try await database.writer.write { db in
+                    try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES (?, ?, ?)",
+                                   arguments: [user.rawValue, String(repeating: "a", count: 64), day(-10).timeIntervalSince1970])
+                    if user != .owner { try provisionDefaultNotificationPreferences(for: user, at: day(-10), in: db) }
+                }
+                try await score(gym("older", ends: day(-30)), database, receivedAt: day(-10), user: user)
+                try await score(gym("before", ends: day(-12)), database, receivedAt: day(-10), user: user)
+                try await score(gym("since", ends: day(1)), database, user: user)
+            }
+            let kept = try await stamps(database, for: user)
+            #expect(kept["before"]?.factor == (user == .owner ? 2 : 1), "\(user.rawValue)")
+            #expect(kept["since"] == Stamp(factor: 2, previousEnd: day(-12)), "\(user.rawValue)")
+        }
+    }
+
     // MARK: Storage
 
     @Test func aStampCannotBeChangedOrInvented() async throws {
