@@ -7,7 +7,8 @@ ranked list, one player's levels, and the name asked for once. The players in it
 "everyone who has an account should immediately show up in that friends list or the leaderboard" (as passed on by the session
 that leads the work; the whole of it is in [the decision](../../../docs/product/2026-12-28-friends-everybody.md)). The
 lead approved the first drawing on Ollie's "you can decide and ship". This one is that drawing without the
-invitations and codes, and with the page for the name. **Ollie has not seen this one yet.**
+invitations and codes, and with the page for the name. **It was sent to Ollie at 00:08
+on 29 December 2026; no answer to it yet.**
 
 ## What must be there
 
