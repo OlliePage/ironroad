@@ -13579,7 +13579,7 @@
       "id": "ch-train-own-body",
       "area": "character",
       "title": "Your own character on the training screens",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "The figure on the running, riding, rowing, lifting and rest screens becomes the player's own: each muscle as big as its skill's level today, wearing what is equipped. Until then those screens show one stand-in that never changes. Ollie, 29 December 2026: \"Your avatar grows as you grow.\"",
       "depends": [
@@ -13590,7 +13590,8 @@
         "docs/ironroad-app-spec.md#the-character",
         "design/concepts/character/2026-10-04-pixel-traveller/README.md"
       ],
-      "updated": "2026-12-29"
+      "updated": "2026-12-29",
+      "session": "claude/ch-train-own-body — Mock-ups and design ready; waiting for Ollie before any screen changes"
     },
     {
       "id": "nt-workout-xp-toast",
