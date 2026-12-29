@@ -166,6 +166,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     func testActualLogRowAndDetailUseApprovedArtAndKeepXP() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         let model = fixture.history(api: ControlledWorkoutRead(.init(workouts: [Self.summary(best: true)])))
         let log = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.settings,
@@ -228,6 +229,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     /// lift in small print far down the exercise list; for a custom exercise it
     /// never said at all (TestFlight, October 2026).
     func testAWorkoutNamesItsBestLiftAndTheGainBeforeAnyScrolling() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         func firstScreen(_ detail: WorkoutDetailPayload, _ name: String) async throws -> String {
             let host = try WorkoutViewHost(ShellPage(content: PhoneWorkoutDetailScreen(
@@ -253,6 +255,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     /// line, so a big day does not push the XP out of reach, and the heading
     /// says what the kilograms are.
     func testManyBestsTakeOneLineEachAndLeaveTheXPOnTheFirstScreen() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         func firstScreen(bests count: Int) async throws -> String {
             var workout = Self.longWorkout(best: false)
@@ -280,6 +283,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     func testTheExerciseAndTheExactSetCarryTheBest() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let detail = Self.longWorkout()
         let exercise = try XCTUnwrap(detail.exercises.first { $0.index == 5 })
         let host = try WorkoutViewHost(NavigationStack { PhoneExerciseDetailScreen(exercise: exercise, workout: detail) })
@@ -320,6 +324,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     func testASkillPageMarksTheExerciseThatSetTheBest() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let host = try WorkoutViewHost(NavigationStack {
             PhoneWorkoutSkillSourcesScreen(detail: Self.longWorkout(), skill: .chest, depth: PhoneShellNavigationDepth.secondPush)
         })
@@ -334,6 +339,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     func testTheLiftRecordMarksTheEntryThatSetTheBest() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         let set = LiftSessionSetPayload(mark: nil, loadKind: .load, weightKilograms: 100, repetitions: 5)
         let newer = Date(timeIntervalSince1970: 1_789_405_200), older = Date(timeIntervalSince1970: 1_701_266_400)
@@ -358,6 +364,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     func testTheLiftPageHasItsRecordsInPlaceOfItsOneBest() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         for (lift, has, hasNot) in [
             (LiftPageBoards.pushdown, ["records", "52 kg", "42.5 kg", "most reps", "360 kg", "reverse grip", "pushdown"], ["best e1rm", "second time"]),
@@ -398,6 +405,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     func testActualCachedRowGainsOneSheenThenDoesNotReplayAfterRemount() async throws {
+        try ReleaseCheck.leavesOut("waits for a sheen to cross a row")
         let (defaults, _) = try isolatedDefaults()
         let store = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
         let state = RosetteRowState()

@@ -7,6 +7,7 @@ import XCTest
 @MainActor
 final class PhoneSkillHistoryRenderTests: XCTestCase {
     func testStandingAndTwelveWeeksRenderAtSmallAndReferenceWidths() throws {
+        try ReleaseCheck.leavesOut("draws a skill's history at two widths")
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         for width: CGFloat in [323, 350] {
             for state in ["trained", "decaying", "paused", "new"] {

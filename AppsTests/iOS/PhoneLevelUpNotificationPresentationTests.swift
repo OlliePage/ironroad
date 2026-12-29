@@ -29,6 +29,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testCanonicalGainedLevelTrayShowsRecordedTransitions() async throws {
+        try ReleaseCheck.leavesOut("reads the words and sizes of the list of notices")
         let outcome = try phoneLevelUpFixture(multiple: true)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
@@ -54,6 +55,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testEightSkillInboxFitsOverTheRealHomeShell() async throws {
+        try ReleaseCheck.leavesOut("reads the words and sizes of the list of notices")
         let outcome = try phoneInboxTileFixture([
             .chest: (41, 42), .back: (47, 51), .shoulders: (35, 36), .biceps: (26, 27),
             .triceps: (33, 34), .forearms: (27, 28), .quads: (33, 34), .hamstrings: (30, 31)])
@@ -106,6 +108,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testAllSkillsRemainReachableInShortPanelAndMixedHistory() async throws {
+        try ReleaseCheck.leavesOut("reads the words and sizes of the list of notices")
         let outcome = try phoneInboxTileFixture(Dictionary(uniqueKeysWithValues:
             Skill.allCases.map { ($0, (9, 12)) }))
         let neutral = try phoneLevelUpFixture(noLevel: true, id: phoneEventID(902))
@@ -140,6 +143,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testSingleLegacySkillAndPowerOnlyUseCompactTransitions() async throws {
+        try ReleaseCheck.leavesOut("reads the words and sizes of the list of notices")
         let outcome = try phoneInboxTileFixture([.conditioning: (9, 12)], legacy: true)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
         let inbox = PhoneOutcomeInbox(clientProvider: { api })
@@ -167,6 +171,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testLongRetainedHistoryScrollsToTheOldestReceipt() async throws {
+        try ReleaseCheck.leavesOut("reads the words and sizes of the list of notices")
         let entries = try (0..<300).map { index in
             ProgressionInboxItem.outcome(try phoneInboxTileFixture(
                 index == 299 ? [.prayer: (9, 99)] : [.chest: (41, 42)], id: phoneEventID(1000 + index)))
@@ -205,6 +210,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testLevelUpWithoutStructuredGainsKeepsStoredCopy() async throws {
+        try ReleaseCheck.leavesOut("reads the words and sizes of the list of notices")
         // Current wire validation rejects this combination. Keep the defensive
         // rendering path covered with an in-memory historical item.
         let outcome = try phoneInboxTileFixture([:], validates: false)
@@ -228,6 +234,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testNoLevelAndCorrectionBannersKeepNeutralSurfaces() async throws {
+        try ReleaseCheck.leavesOut("measures the colour behind a notice")
         let contents: [PhoneOutcomeBannerContent] = [
             .canonical(try phoneLevelUpFixture(noLevel: true)),
             .correction(try phoneCorrectionFixture())
@@ -245,6 +252,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testNoLevelAndCorrectionInboxRowsKeepNeutralSurfaces() async throws {
+        try ReleaseCheck.leavesOut("measures the colour behind a notice")
         let items: [ProgressionInboxItem] = [
             .outcome(try phoneLevelUpFixture(noLevel: true)), .correction(try phoneCorrectionFixture())
         ]
@@ -279,6 +287,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testConnectionFallbackBannerKeepsTheStrictPreviewSkillIcon() async throws {
+        try ReleaseCheck.leavesOut("compares pictures of one small icon")
         for skill in [Skill.chest, .triceps] {
             let payload = try phoneLevelUpPreviewPayload(skill: skill, finalLevel: skill == .chest ? 30 : 2)
             var invalid = payload
@@ -292,6 +301,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testOfflineAndUnavailableDetailsKeepTheStrictPreviewSkillIcon() async throws {
+        try ReleaseCheck.leavesOut("compares pictures of one small icon")
         for (failure, label) in [(WorkoutOutcomeClientError.transport, "offline"), (.notFound, "unavailable")] {
             for skill in [Skill.chest, .triceps] {
                 let payload = try phoneLevelUpPreviewPayload(skill: skill, finalLevel: skill == .chest ? 30 : 2)
@@ -307,6 +317,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testLargeJumpShowsOneChestThirtyMessage() async throws {
+        try ReleaseCheck.leavesOut("reads the words of one notice")
         let outcome = try phoneLevelUpFixture(chestLevel: 30)
         let sequence = PhoneLevelUpSequence()
         let host = try WorkoutViewHost(PhoneOutcomeBanner(content: .canonical(outcome),
@@ -345,6 +356,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testBannerSequenceEndsWithTheFitnessCongratulations() async throws {
+        try ReleaseCheck.leavesOut("reads the words of two notices")
         // Chest alone to level 60 lifts weighted Power from 1 to 7.
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
         let sequence = PhoneLevelUpSequence()
@@ -401,6 +413,7 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
     }
 
     func testTrayRowNamesTheFitnessLevelLast() async throws {
+        try ReleaseCheck.leavesOut("reads the words and sizes of the list of notices")
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1))
         let inbox = PhoneOutcomeInbox(clientProvider: { api })

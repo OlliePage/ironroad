@@ -352,6 +352,7 @@ final class CommonDropPresentationTests: XCTestCase {
 
     /// The answer to the tap was lost, and then the Log's listing says that the chest is open.
     func testAChestFoundOpenAfterAFailedTapIsDrawnOpen() async throws {
+        try ReleaseCheck.leavesOut("compares two pictures of a chest")
         let drop = try Self.validatedDrop(items: Self.commonItems + [.init(itemID: "lamp_standard", quantity: 1)])
         let arrived = try WorkoutViewHost(ShownChest.Page(chest: ShownChest(SealedRewardReveal(opened: drop))))
         defer { arrived.close() }

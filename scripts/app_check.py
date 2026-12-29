@@ -2,13 +2,17 @@
 """The app's own tests, on simulators.
 
     python3 scripts/app_check.py          # what a release waits for (minutes)
-    python3 scripts/app_check.py --full   # every screen test as well (an hour or more)
+    python3 scripts/app_check.py --full   # every test there is (an hour or more)
 
-A release waits only for the first: every iPhone and Watch unit test, and the
-few screen tests in SCREENS. Ollie set the limit on 23 December 2026: a release
-takes 20 minutes at most. The other screen tests drive the app by hand one after
-another, so they run after a change or a release, never in front of one. A
-failure there is fixed in the next build.
+A release waits only for the first: the iPhone and Watch unit tests that protect
+a player's history or would stop a broken app, and the few screen tests in
+SCREENS. Ollie set the limit on 23 December 2026: a release takes 20 minutes at
+most. The unit tests that draw a page to read its words, its sizes or a rare
+moment leave themselves out, each with its reason (ReleaseCheck in
+AppsTests/iOS/PhoneWorkoutPresentationTests.swift), and the other screen tests
+drive the app by hand one after another. The full run has them all, after a
+change or a release and never in front of one. A failure there is fixed in the
+next build.
 
 The tests use an iPhone and a Watch simulator of their own, made here the first
 time, so they never open one that is signed in to the live server. The full run
@@ -56,6 +60,8 @@ APP = 'uk.co.ollie.ironroad'
 JOURNEYS = 'IronroadUITests/IronroadJourneyTests/'
 # What opens an iPad: tests that skip themselves on an iPhone. The others were written for one.
 PAD_SCREENS = ('IronroadUITests/IronroadPadTests', 'IronroadUITests/IronroadTrainTests')
+# Xcode hands a test every setting with this beginning, and takes the beginning off.
+FOR_A_RELEASE = {'TEST_RUNNER_RELEASE_CHECK': '1'}
 # The app opens for a new player, connects, moves between its screens and starts a fight.
 SCREENS = (
     JOURNEYS + 'testANewInstallOpensOnTheWelcome',
@@ -197,7 +203,7 @@ def fresh_output(root):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--full', action='store_true', help='every screen test as well; never in front of a release')
+    parser.add_argument('--full', action='store_true', help='every test there is; never in front of a release')
     parser.add_argument('--output', type=Path, default=ROOT / '.build/app-check',
                         help='builds and results; a release gives its own run folder')
     parser.add_argument('--package-cache', type=Path, help='shared package downloads')
@@ -223,7 +229,7 @@ def main(argv=None):
                                       package_cache=options.package_cache, build=Path(build) if build else None):
             started = time.monotonic()
             with running({'iPhone': phone, 'iPad': pad}.get(name, watch)):
-                told = as_new(phone) if name == 'iPhone' else {}
+                told = {**({} if options.full else FOR_A_RELEASE), **(as_new(phone) if name == 'iPhone' else {})}
                 code = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL, env={**os.environ, **told}).returncode
             minutes = (time.monotonic() - started) / 60
             print(f'App check, {name}: {"passed" if code == 0 else "FAILED"} in {minutes:.1f} minutes.', flush=True)
