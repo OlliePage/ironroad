@@ -29,6 +29,12 @@ public struct FormerSelf: Codable, Sendable, Equatable {
         self.totalLevelNow = totalLevelNow
     }
 
+    /// How wild the winner's party is, from 0 to 1, as `RaceResult.joy` is for a
+    /// race. All of it from three levels a skill between them, either way.
+    public var joy: Double {
+        min(1, 0.25 + 0.75 * Double(abs(totalLevel - totalLevelNow)) / Double(3 * Skill.allCases.count))
+    }
+
     /// How far back it stands.
     public static let daysBack = 90
 

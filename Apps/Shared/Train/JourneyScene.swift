@@ -45,7 +45,7 @@ struct JourneyArt: Sendable {
         }.value
     }
 
-    private static func picture(_ name: String) -> UIImage {
+    static func picture(_ name: String) -> UIImage {
         #if os(watchOS)
         UIImage(named: name) ?? UIImage()
         #else
@@ -53,7 +53,7 @@ struct JourneyArt: Sendable {
         #endif
     }
 
-    private static func strip(_ name: String, of count: Int) -> [UIImage] {
+    static func strip(_ name: String, of count: Int) -> [UIImage] {
         let row = picture(name), width = row.size.width / CGFloat(count)
         return (0..<count).map { cut(row, CGRect(x: CGFloat($0) * width, y: 0, width: width, height: row.size.height)) }
     }
@@ -178,7 +178,7 @@ struct JourneyScene: View {
     /// How large it is all written.
     private struct Sizes {
         let text: CGFloat
-        /// "You're in front", and how far up the middle of it is.
+        /// "You are past it", and how far up the middle of it is.
         let front: CGFloat, up: CGFloat
         /// Round a name: in from its side and its top, how much higher it is than its letters, and its corners.
         let inset: CGSize, taller: CGFloat, corner: CGFloat
@@ -203,9 +203,9 @@ struct JourneyScene: View {
     private func words(_ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
         let sizes = Sizes.of(size), head = kit.figure.head * frame.scale
         let colour = instant.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress
-        let front = instant.inFrontFor.map(FrontWords.init)
+        let front = (instant.inFrontFor ?? instant.behindFor).map(FrontWords.init), isPast = instant.inFrontFor != nil
         var taken: [CGRect] = []
-        // Not while "You're in front" is up, for they share the place.
+        // Not while "You are past it" is up, for they share the place.
         if let name = instant.name, front == nil, let runner = frame.ghosts.last(where: \.ghost.isMain) {
             let gap = IronroadStyle.numberText(RaceWords.gap(instant.gap), size: sizes.text).foregroundStyle(colour)
             let badge = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(Self.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: sizes.text)))
@@ -238,9 +238,9 @@ struct JourneyScene: View {
             pop.opacity = front.opacity
             pop.translateBy(x: frame.middle, y: size.height - min(sizes.up, size.height * 0.625) - front.lift)
             pop.scaleBy(x: front.scale, y: front.scale)
-            let words = Text(RaceWords.inFront).font(IronroadStyle.gameFont(size: sizes.front))
+            let words = Text(isPast ? RaceWords.inFront : RaceWords.behind).font(IronroadStyle.gameFont(size: sizes.front))
             pop.draw(words.foregroundStyle(.black), at: CGPoint(x: 3, y: 3))
-            pop.draw(words.foregroundStyle(IronroadStyle.figure), at: .zero)
+            pop.draw(words.foregroundStyle(isPast ? IronroadStyle.figure : IronroadStyle.lagging), at: .zero)
         }
     }
 

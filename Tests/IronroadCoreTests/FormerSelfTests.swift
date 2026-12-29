@@ -206,6 +206,17 @@ struct FormerSelfTests {
 
     // MARK: What it changes for every other fight
 
+    @Test("The further apart the two stood, the bigger the winner's party, whichever of them it was")
+    func joy() {
+        func joy(_ then: Int, _ now: Int) -> Double {
+            FormerSelf(character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil, armourDefence: 0,
+                       totalLevel: then, totalLevelNow: now).joy
+        }
+        #expect(joy(512, 512) == 0.25)
+        #expect(abs(joy(530, 512) - 0.55) < 1e-9 && joy(530, 512) == joy(512, 530))
+        #expect(joy(557, 512) == 1 && joy(900, 512) == 1)
+    }
+
     @Test("Every other fight's input and creature are written exactly as before")
     func otherFightsUnchanged() throws {
         let input = String(decoding: try APIJSONCoding.encode(

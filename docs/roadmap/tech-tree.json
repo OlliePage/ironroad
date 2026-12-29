@@ -4434,7 +4434,8 @@
         "fi-former-self",
         "fi-former-self-art",
         "wd-any-region-road",
-        "it-ladder-pictures"
+        "it-ladder-pictures",
+        "fi-former-self-party"
       ],
       "evidence": [],
       "updated": "2026-12-29"
@@ -6010,6 +6011,22 @@
       "updated": "2026-09-13"
     },
     {
+      "id": "nt-ghost-wins",
+      "area": "outcomes",
+      "title": "Your ghost can beat you, and enjoys it",
+      "status": "active",
+      "size": "M",
+      "summary": "When your ghost finishes in front of you, its win is a moment as large as a medal: it cheers, says by how much, keeps the score, and a rematch is one press away. Beating it back is said as loudly.",
+      "session": "claude/nt-ghost-wins — The page of a race lost, a race won back, the score and RACE IT AGAIN",
+      "depends": [
+        "sh-train-ghost",
+        "sh-train-medals"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "nt-level-up-feedback",
       "area": "outcomes",
       "title": "Fitness level notices, no level-count summaries",
@@ -6470,6 +6487,23 @@
         "docs/superpowers/specs/2026-12-28-former-self-design.md"
       ],
       "updated": "2026-12-28"
+    },
+    {
+      "id": "fi-former-self-party",
+      "area": "fights",
+      "title": "A former self's party",
+      "status": "active",
+      "size": "S",
+      "summary": "When you and who you were meet on the road, whoever wins gets the fanfare, the crowd and the confetti a ghost gets for a race, and the further apart you stood the bigger it is.",
+      "session": "claude/fi-former-self-party — sharing the race's sound and confetti with the fight's ending",
+      "depends": [
+        "fi-former-self",
+        "nt-ghost-wins"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-28-former-self-design.md"
+      ],
+      "updated": "2026-12-29"
     },
     {
       "id": "fi-worn-gear-record",

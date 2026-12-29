@@ -17,8 +17,14 @@ struct FightEndingView: View {
     let retry: () -> Void
     let dismiss: () -> Void
     @Environment(\.celebrationFeedback) private var feedback
+    @Environment(\.scenePhase) private var scenePhase
     /// Counts up once, when the former self that won begins to cheer.
     @State private var cheers = 0
+    /// The party of a race against a ghost, for whichever of you and your former
+    /// self has won. It goes on for as long as this is open.
+    @State private var party = GhostPartyFeedback()
+    @State private var partyBegan: Date?
+    @AppStorage(AppSoundPreferenceStore.enabledKey) private var soundsEnabled = false
 
     /// An ending the server has recorded that somebody celebrates: a win, or a
     /// loss to a former self, which celebrates its own. Not while submitting,
@@ -87,14 +93,27 @@ struct FightEndingView: View {
         }
         .padding(14)
         .frame(maxWidth: 320)
+        // Behind the words, which stay easy to read.
+        .background {
+            if let partyBegan, let former = session.formerSelf {
+                GhostPartyConfetti(winner: winner, joy: former.joy, began: partyBegan)
+            }
+        }
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 6, seed: 7_902, shadow: true)
         .containerIdentifier("phone.fight.ending")
         .onChange(of: isCelebrated, initial: true) { _, isCelebrated in
             guard isCelebrated else { return }
+            guard let former = session.formerSelf else { return feedback.celebrate(.medium) }
             if victor != nil { cheers += 1 }
-            feedback.celebrate(session.formerSelf == nil ? .medium : .large)
+            partyBegan = .now
+            party.start(winner, joy: former.joy, sounds: soundsEnabled)
+            party.play(.arrive, joy: former.joy)
         }
+        .onDisappear { party.stop() }
+        .onChange(of: scenePhase) { _, phase in if phase == .background { party.stop() } }
     }
+
+    private var winner: GhostParty.Winner { victor == nil ? .you : .ghost }
 
     private var banner: String {
         switch session.outcome {
