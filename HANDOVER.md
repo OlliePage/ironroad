@@ -4,6 +4,32 @@
 > [the handover of 28 December 2026](docs/handover/2026-12-28-train/README.md): what is designed and not built, the
 > plans, the designs and the worktrees. Players have **build 3640 and Server v54** ([the record](docs/operations/2026-12-28-train-v54-release.md)).
 
+**SIGN IN WITH APPLE ON EVERY DEVICE, 2026-12-28 (`pl-sign-in-every-device`).** Ollie: "I just want to be able to
+sign in with Apple, and it just works", and the Watch is to be "a first-class citizen". `IRONROAD_SIGN_IN` is `owner`
+in `fly.toml`. Rules a later change must keep:
+- **One sign-in for each kind of device** (`SignInDevice`), side by side. A new iPhone still ends the old iPhone's,
+  and nothing else. Each device's notices go with its own sign-in (`device_push_registration.sign_in_id`).
+- **An app that does not say what it is counts as an iPhone.** That is every build before this one, on an iPad too.
+- **Apple's button stands first in Settings › Connection.** Setup codes, addresses and keys are under Developer settings.
+- **A Watch follows its iPhone's connection while there is one, and its own sign-in when there is none**
+  (`WatchConnectionOwnershipModel`, `WatchSignIn`). It never gets the iPhone's full key: its sign-in gives a Watch key
+  of its own, which stands beside the one the iPhone asks for. "Watch can make changes" off ends both.
+- The Health switches, Sound and notification permission are still each device's own, because Apple asks on each one.
+
+**THE WELCOME OPENS ON A NEW INSTALL, 2026-12-28 (`sh-first-run-on`).** Ollie: whatever is merged is switched on. A new
+iPhone or iPad opens on the welcome and signs in with Apple in it. Rules a later change must keep:
+- **A device that has ever been connected never sees it.** `PhoneFirstRunHost.opensOnLaunch(on:)` asks what is saved, not
+  whether it works, and a saved connection that cannot be read is left for a later launch to judge.
+- **Nobody is left at a door that does not open.** While `IRONROAD_SIGN_IN` is `owner`, a stranger gets the two words, and
+  anybody the server turns away goes to Settings, Connection, with the reason and the setup code field open.
+- **"I have a setup code"** stands under Apple's button and under "Ollie let me in", and goes to the same place. It was
+  not on the approved drawings: it was added that night, in the style of "I don't have Hevy Pro".
+- **`testANewInstallOpensOnTheWelcome` opens the app with no launch argument**, on a simulator as new. Every other screen
+  test gives an argument, which skips the welcome. `scripts/app_check.py` empties its own simulator for it; anywhere else
+  it is skipped unless `TEST_RUNNER_NEW_PHONE=1` says that somebody has.
+- **A weight is asked for only when the server has said it holds none** (`hasNoneRecorded`), never because it could not be
+  asked: the ruler's starting weight must not get into somebody's real history.
+
 **HOW FAST SKILLS FADE IS A CHOICE, 2026-12-27 (`pr-fading-speed`).** Ollie wanted fading he could
 see and choose the speed of. Settings has Easy (two weeks), Normal (one week, where everyone starts)
 and Hard (one week, twice as fast, three levels deeper). Rules a later change must keep
@@ -139,8 +165,7 @@ to choose. Live since Server v41 and build 3610, that day. Rules a later change 
 - The server goes out before the app. After a rollback to v40 or older, first make the
   "which device keeps a player's Energy" check in the runbook. `POST /activities/health` answers 409, not 503, for an outing another account
   has, or the app would send it for ever.
-- Signing in on an iPad would still sign the iPhone out. That is its own card, and must
-  come before sign-in opens to players.
+- Signing in on an iPad leaves the iPhone signed in (`pl-sign-in-every-device`, 28 December).
 
 **BUILD PLANS FOR WHAT COMES NEXT, 2026-12-25.** Eighteen plans, none built yet, are in
 `docs/superpowers/plans/2026-12-22-next-features/`: sign-in, friends, each player's
@@ -1719,9 +1744,9 @@ owner's weight, made-up exercises and Hevy routines from other players, and
 refuses a Health sample that another player has sent (`anotherPlayerSent`).
 Step 19 does the timed work for every open account (`EveryPlayer`).
 
-Steps 10, 11, 13 and 14 are the app. Apple's button is in Settings › Connection ›
-Developer settings, on the iPhone and the iPad, and signs in to the world chosen
-there (`Apps/iOS/SignIn`, over `SignInExchange`). A player's own keys are never
+Steps 10, 11, 13, 14 and 16 are the app. Apple's button is first in Settings › Connection,
+and signs in to the real server unless Developer settings picks the test world
+(`Apps/iOS/SignIn`, over `SignInExchange`). A player's own keys are never
 shown, and signing in forgets the shared keys for that server, those inside the
 build too. Signing out empties the iPhone and its Watch at once; the server is told
 then or when the app next opens (`OwedSignOut`). A personal key the server refuses

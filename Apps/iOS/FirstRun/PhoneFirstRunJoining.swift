@@ -6,6 +6,8 @@ enum FirstRunSignInResult: Equatable {
     case waiting([String])
     /// The player closed Apple's sheet; nothing is said.
     case cancelled
+    /// The server is letting nobody new in.
+    case turnedAway(String)
     case failed(String)
 }
 
@@ -33,6 +35,7 @@ struct FirstRunJoining {
         case .signedIn: return .letIn
         case .waiting(let words): return .waiting(words)
         case .cancelled, .replacesSomebody: return .cancelled
+        case .shut(let message): return .turnedAway(message)
         case .failed(let message): return .failed(message)
         }
     }

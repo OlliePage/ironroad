@@ -41,7 +41,7 @@
     },
     {
       "date": "2026-12-28",
-      "label": "Server v55",
+      "label": "Server v56",
       "notes": [
         "Pick your rowing machine in Train and its distance, pace and time come straight from it.",
         "Ride in Train: outdoors by GPS, or on a gym bike with your distance and watts typed at the end.",
@@ -103,7 +103,9 @@
         "A workout saved in Train now pours its XP into your skills. Train is still being tried out.",
         "Train can now log your sets and save the workout. It is being tried out before everyone gets it.",
         "A first look at Train, the new place for routines, is being tried out. Logging sets comes next.",
-        "Your three fastest at each distance now wear gold, silver and bronze."
+        "Your three fastest at each distance now wear gold, silver and bronze.",
+        "Sign in with Apple in Settings, Connection: no codes, and your iPhone and iPad both stay signed in.",
+        "Your Apple Watch can sign in with Apple by itself, so it no longer needs your iPhone to be set up."
       ]
     },
     {
