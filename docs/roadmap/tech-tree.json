@@ -3633,13 +3633,14 @@
       "id": "pl-share-source",
       "area": "platform",
       "title": "The source can be shared with friends",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The repository has a licence that lets friends change and share it and not sell it, the test workouts carry nobody's name, and master is protected once GitHub's plan allows it.",
       "depends": [
         "pl-one-version"
       ],
       "evidence": [
+        ".github/CODEOWNERS",
         "LICENSE.md",
         "PR #762 merged; waits for master to be protected, which needs a paid GitHub plan",
         "README.md",
@@ -3647,8 +3648,7 @@
       ],
       "updated": "2026-12-29",
       "releaseExemption": "Ollie asked for it on 29 December 2026 for friends who want the source; the iPhone game does not wait for it.",
-      "branch": "claude/pl-readme-names",
-      "session": "claude/pl-readme-names — The front page names no other game"
+      "branch": "claude/pl-readme-names"
     },
     {
       "id": "pl-sign-in-every-device",
