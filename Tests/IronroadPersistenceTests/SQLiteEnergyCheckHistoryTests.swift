@@ -229,6 +229,9 @@ struct SQLiteEnergyCheckHistoryTests {
         #expect(first.entries.first?.xp == 0)
         #expect(first.entries.first?.energyCheck?.levelKept == true)
         let cursor = try #require(first.nextCursor)
+        for _ in 0..<10 {
+            #expect(try await ledger.entries(for: .chest, awardLimit: 1, after: nil, user: .owner).nextCursor == cursor, "one place, one cursor")
+        }
         let second = try await ledger.entries(for: .chest, awardLimit: 1, after: cursor, user: .owner)
         #expect(second.entries.first?.xp == 83 && !second.hasMore)
         #expect(try await ledger.entries(for: .back, awardLimit: 1, user: .owner).entries.isEmpty)
