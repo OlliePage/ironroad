@@ -1067,6 +1067,14 @@ for each step:
 Steps 8, 9 and 10 are each tried even when another fails. For step 10 and for `phone` the
 server pays by Energy, as the live one does, after a made-up reading of how much there is.
 
+### Every kind of workout, on every page
+
+`swift test --filter WorkoutToRewardTests` sends a lift, a run, a ride, a gym bike, a row, a swim and, once they are paid, a
+stretch to a real server in its memory, with the iPhone's key and with a Watch's own. After each it reads what the pages read: the
+Log, the workout's own page, its result, Skills, the chests, the bag and the pets must all say the same, the same workout sent
+again by either device must change nothing, and a chest is opened once. It needs no practice server and no Simulator.
+A new kind of workout belongs in its `Kind`.
+
 ### One journey, by hand
 
 ```sh
@@ -1086,8 +1094,8 @@ The eight weeks' results and celebrations are marked as read, or they would cove
 first screen. Through a second listener on this Mac, with a key of its own, the test can stop
 and start the server, have Hevy send its own copy of the
 routine (`/hevy/copy`), and ask that the server is right (`/check`): how many workouts have
-come into the Log from Ironroad and from Hevy, that the health report says `ok`, and that
-the skills gained the XP the app showed, to 1 XP.
+come into the Log from Ironroad and from Hevy, and how many outings, that the health report says `ok`, that
+the skills gained the XP the app showed, to 1 XP, and that they stand at the total level it shows.
 
 `--routines qa/practice/short-rests.json` sends that file's routines in place of the eight, whose rests last a
 minute or more. `IronroadJourneyTests/testRestsOnTheRoad` needs it, and `testAHoldLogsItself` needs `qa/practice/holds.json`.
@@ -1106,10 +1114,14 @@ A real run has `TrainRunTests/testARealRunIsKeptAndPaid`, with `--walking`: the 
 It answers Apple's questions, holds and resumes the run, closes the app on the way, saves with the server stopped, and is
 paid once it is back.
 
+The run, the row and the ride go on from their XP to the forge, to the chest if it won one, to Home, the Log and Skills: each must
+be there once, with the XP that was poured.
+
 A row on a machine has two, `TrainRunTests/testARowOnAMachineIsKeptAndPaid` and `…/testTheLastPersonsMetresAreNotMine`. No
 machine and no Bluetooth are needed: `--ironroad-machine=drop30` or `=leftover` plays one that rows itself. The other scripts, to
 look at the list by hand, are `good`, `noDistance`, `off`, `refused`, `nothing` and `ski`. A treadmill has one test,
 `TrainRunTests/testATreadmillRunIsKeptAndPaid`, and the scripts `treadmill`, `lfTreadmill` (known by its name alone) and `lfSilent` (shares nothing).
+`TrainRunTests/testARideOnAGymsBikeIsKeptAndPaid` rides for a minute on a bike that says nothing, and types its watts.
 A bike's are `bike`, `wattsBike` (no distance) and `concept2Bike`. Each answers only in the list of its own sort of exercise.
 
 Success means exactly that one test ran and passed. Xcode records the setup code as it is typed, so its log is

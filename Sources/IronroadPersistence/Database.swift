@@ -2762,6 +2762,14 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v103-player-name") { db in
             try migratePlayerNames(in: db)
         }
+        // `fi-wild-encounters`: the leg a fight is on. A walk stops for a wild
+        // encounter short of where it was paid to, so the walk log alone cannot
+        // say where a lost fight left the pile. NULL on every fight from before
+        // this: `fightLeg` works those out from the log. Additive column, no
+        // CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v109-fight-leg") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
+        }
         // `sh-finish-truth`: the distance or the time set before a recorded
         // outing, so that the Log can say it stopped short. Tracks from before
         // this, from an app that does not say, and with no target keep NULL.

@@ -12,6 +12,19 @@ python3 tools/share/export_friends_copy.py /path/to/new-folder
 `overlay/` holds the files written for friends: their README, `SETUP.md`, agent
 instructions (`CLAUDE.md`, copied to `AGENTS.md`) and three scripts.
 
+Before it is given to anybody, prove that it stands on its own:
+
+```sh
+python3 tools/share/try_friends_copy.py /path/to/another-new-folder
+```
+
+That writes a second copy, gives it a friend's names, and fails if anything in it
+needs a file that stayed here or still carries the owner's names. It builds nothing,
+and ends by printing the two trial runs that do. Delete the folder afterwards.
+
+Friends who only want to play don't need any of this. They join by TestFlight (Ollie,
+26 December 2026). The copy is for a friend who wants to work on the code.
+
 To refresh the friends' repository, export again and replace the contents of a
 checkout of it, keeping its `.git` folder, then commit and push.
 

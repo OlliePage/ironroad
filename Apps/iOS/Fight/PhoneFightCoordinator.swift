@@ -31,6 +31,14 @@ enum FightEncounter: Equatable {
         }
     }
 
+    /// Whose card it is, when it is the player's own former self.
+    var formerSelf: FormerSelf? {
+        switch self {
+        case .preview(let preview): preview.formerSelf
+        case .resuming(let ticket): ticket.input.formerSelf
+        }
+    }
+
     /// What `open` would snapshot right now, or already did. Lets the card's
     /// Flee lock line read the rules a real fight would, before one opens.
     var rulesVersion: Int {
@@ -84,9 +92,20 @@ final class PhoneFightCoordinator: ObservableObject {
         /// A nil result is the demo: the fight was local and nothing was recorded.
         case ended(FightSession, FightResultPayload?)
         case failed(String)
+
+        /// A fight the traveller lost, whether or not the server has heard:
+        /// they are on their way back to a campfire, so no walk goes on.
+        var isKnockOut: Bool {
+            switch self {
+            case .ended(let session, _), .submitFailed(let session, _): session.outcome == .knockedOut
+            default: false
+            }
+        }
     }
 
     @Published private(set) var phase: Phase = .idle
+    /// The leg the card now open is on.
+    private var leg: Int?
 
     private let makeClient: (() throws -> SkillsAPIClient)?
     private let finished: FinishedFightFile?
@@ -139,10 +158,12 @@ final class PhoneFightCoordinator: ObservableObject {
 
     // MARK: Opening
 
-    /// A den was tapped. An encounter already open on the server comes first,
-    /// whichever den it was: nothing else may begin until it ends.
-    func beginEncounter(speciesID: String) async {
+    /// A den was tapped, or a walk met something. An encounter already open on
+    /// the server comes first, wherever it was: nothing else may begin until
+    /// it ends.
+    func beginEncounter(speciesID: String, leg: Int? = nil) async {
         guard case .idle = phase else { return }
+        self.leg = leg
         phase = .opening(speciesID: speciesID)
         do {
             let client = try client()
@@ -183,7 +204,7 @@ final class PhoneFightCoordinator: ObservableObject {
             phase = .opening(speciesID: speciesID)
             do {
                 let client = try client()
-                switch try await client.openFight(speciesID: speciesID) {
+                switch try await client.openFight(speciesID: speciesID, leg: leg) {
                 case .opened(let ticket):
                     guard case .opening = phase else { return }
                     start(ticket, reveal: reveal)
@@ -222,8 +243,10 @@ final class PhoneFightCoordinator: ObservableObject {
         }
     }
 
+    /// Nothing is hidden about a former self: the player was it.
     private func revealState(of speciesID: SpeciesID, client: SkillsAPIClient) async -> RevealState {
-        (try? await client.fightRecords())?
+        if speciesID == FormerSelf.speciesID { return .killedRepeatedly }
+        return (try? await client.fightRecords())?
             .records.first { $0.speciesID == speciesID.rawValue }?.revealState ?? .undiscovered
     }
 

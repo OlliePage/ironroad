@@ -99,7 +99,7 @@ enum AccountTableManifest {
         .account("equipment_pilot_roll"),
         .account("event_receipt"),
         .special("exercise_template", """
-            A copy of Hevy's exercise list. It includes custom exercises, whose names somebody typed, and it does not \
+            Ironroad's own list of exercises, kept up to date from Hevy's. It includes custom exercises, whose names somebody typed, and it does not \
             record who. An export copies the custom exercises the account's own rows use. An erase removes every custom \
             exercise that no other account's rows use: one of them could be this account's, and the server fetches the \
             list again when it needs it, with whichever Hevy key it then has.

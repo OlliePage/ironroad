@@ -120,3 +120,7 @@ of its own. Those pages are drawn in `design/concepts/2026-12-28-one-routine-scr
 
 Slice 24 is the guided list that `Stretch` was drawn for. Its three lines marked `later` (`guided-title`, `guided-next` and `tile-bar-clear`) are
 asked of `StretchHold`, which has Flexibility's own icon and a way to pause. `Stretch` itself stays the board of a single hold (slice 3).
+
+`RoutinePick` has one row more than its picture since 28 December 2026: equipment ("Barbell", "Dumbbell") under the muscles, in their boxes and
+colours, and both rows work together. The lead asked for it on Ollie's "you can decide and ship", and Ollie has not seen it drawn. It is not on the
+canvas yet, so `top` differs by that row alone, and the exercises begin 64 points lower.

@@ -249,10 +249,11 @@ final class WatchBesideSession: BesideHelping {
 
     // MARK: - What the heart says
 
-    /// The time up to now belongs to the zone before it, as in a run of the Watch's own.
+    /// The time up to this beat belongs to the zone before it, as in a run of the Watch's own.
+    /// It goes by the beat's own second: a busy Watch may hand it over late.
     private func count(_ reading: HeartRateReading) {
         guard isHelping, reader.state != nil else { return }
-        zones = counted(to: now)
+        zones = counted(to: min(now, reading.at))
         zones.add(0, zone: services.zone(reading.beats))
     }
 
