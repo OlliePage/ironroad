@@ -99,7 +99,8 @@ struct SkillDecayForecastRouteTests {
             try await client.execute(uri: "/skills", method: .get,
                                      headers: [.authorization: Self.key, .init("X-Ironroad-Decay-Forecast")!: "1"]) { response in
                 #expect(response.status == .ok)
-                #expect(try JSONDecoder().decode(SkillsPayload.self, from: Data(buffer: response.body)).skills.first?.totalXP == 100)
+                let sent = try JSONDecoder().decode(SkillsPayload.self, from: Data(buffer: response.body))
+                #expect(sent.skills.first?.totalXP == 100)
             }
         }
         var asked = logs.asked.makeAsyncIterator()
