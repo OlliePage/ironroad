@@ -7587,6 +7587,24 @@
       "updated": "2026-09-11"
     },
     {
+      "id": "pr-late-finish-conditioning",
+      "area": "progression",
+      "title": "A ten-minute target finished late keeps Conditioning",
+      "status": "branch",
+      "size": "S",
+      "summary": "A run, row, ride or swim set for ten minutes or less still trains Conditioning when it is finished up to a minute after its time. Scoring version 11; what was already paid stays.",
+      "depends": [
+        "pr-activity-scorer",
+        "sh-row-report-fixes"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/TenMinuteRowTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie approved it on 29 December 2026 after a row; the game's release does not wait for it.",
+      "branch": "claude/friendly-franklin-636c51"
+    },
+    {
       "id": "pr-timed-holds",
       "area": "progression",
       "title": "Timed holds score as bodyweight work",
