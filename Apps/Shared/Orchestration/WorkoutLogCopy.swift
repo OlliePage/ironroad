@@ -99,12 +99,15 @@ public enum WorkoutLogCopy {
         case .yearAgo: return set.map { "A year ago \(fact.count == 0 ? "today" : "this week") your best here was \($0)." }
         case .longGap: return fact.count.map { "It is \($0) days since you last logged this." }
         case .risingRun: return fact.count.map { "Before today, your best here had gone up \($0) times running." }
+        case .fallingRun: return fact.count.map { "Before today, your best here had gone down \($0) times running." }
         case .lastTime: return set.map { "Last time your best here was \($0)." }
         case .bestSet:
             guard let set, let day else { return nil }
             return "Before today, your best here was \(set), on \(day)."
         case .addedSinceFirst:
             return fact.weightKilograms.map { "Before today, you had added \(KilogramCopy.liftedKilograms($0)) since you first logged this." }
+        case .lostSinceFirst:
+            return fact.weightKilograms.map { "Last time you lifted \(KilogramCopy.liftedKilograms($0)) less than when you first logged this." }
         case .firstTime:
             guard let set, let day else { return nil }
             return "You first logged this on \(day), with \(set)."
