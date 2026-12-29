@@ -1,7 +1,7 @@
 # Gym machines that share their distance, and how a locked iPhone can say rest is over
 
 Read on 27 December 2026 from public pages, then checked a second time by somebody who tried to prove the first answer wrong. This is
-the checked version. "Proven", "likely" and "unknown" mean what they say. No machine has been touched yet: slice 17 does that.
+the checked version. "Proven", "likely" and "unknown" mean what they say. The first machines were tried on 29 December 2026: see Precor.
 
 **What the plans take from it.** Slice 14 speaks Concept2's own format first. Slice 15 speaks the common standard, looks for machines
 whose Bluetooth name starts "LF" as well, reads distance where it is sent, and never depends on the make of a treadmill. Typed distance
@@ -39,6 +39,17 @@ Sources: https://github.com/cagnulein/qdomyos-zwift/pull/4818 ; https://github.c
 3. Precor: ASSUME NO, likely.
 - In one July 2024 gym test of a P94 treadmill, a scanner saw no signal from it. The P84/P94 guide mentions Bluetooth only for headphones and heart-rate devices. That is one test and one guide, so it is not proof for every Precor or for newer software.
 Sources: https://github.com/cagnulein/qdomyos-zwift/discussions/2432 ; https://broadcastvision.com/wp-content/uploads/2025/09/P84-P94-Consoles-Getting-Started-Guide-2.pdf
+
+- **Tried on 29 December 2026** (version 63, iPhone 17 Pro, iOS 27.2.1), on a Precor treadmill and a Precor bike with touchscreens. Neither came up in
+  Ironroad's list, which hears everything about that says it is a gym machine. Their own Bluetooth page showed headphones, heart rate straps and bands:
+  the console looks for those, and did not say that it is a machine. A Concept2 in the same gym joined. In the photographs both consoles stood at
+  their menus, so one that calls out only during a workout is not ruled out. With the guide and the scan above: NO, very likely.
+- The one row that did come up was "New HIIT Display b5cd0a", which did not answer. No Precor has that name. It is most likely the console
+  of a StairMaster HIIT machine elsewhere in the room. That is why only a near machine is offered now (`NearbyMachines.Doubt`).
+- **The way in that Precor does have is Apple's and Samsung's tap** (its "Smart Watch Connector"). It gives distance and speed to Apple's own Workout
+  app, and from iOS 27 to Fitness on an iPhone, by reports only with AirPods Pro 3 for the heart rate. No page of Apple's shows a way for another app to have it live. The
+  finished workout is in Apple Health, which Ironroad reads. Not tried: whether Health has the distance while the workout is still going.
+Sources: https://www.precor.com/en-US/p94-p84-touchscreen-console ; https://support.apple.com/en-gb/guide/iphone/ajr140mppfx5/27/ios/27 ; https://www.engadget.com/2252843/ios-27-iphone-airpods-gymkit-compatibility-explained/
 
 4. Technogym: VARIES.
 - Skillbike: live power, pedalling rate and resistance worked in one gym test. Distance was not confirmed.

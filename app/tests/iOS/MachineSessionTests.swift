@@ -455,6 +455,38 @@ struct MachineSessionTests {
         #expect(page.starts == 2 && !desk.asksMachine)
     }
 
+    /// As in a real gym on 29 December 2026: a Precor, which calls out nothing, and somebody else's bike far behind it.
+    @Test("One across the gym or of another sort is in the list, and START does not ask about it")
+    func startDoesNotAskAboutAStrangers() async {
+        let gym = Gym(.running), kept = RunAim.kept(in: .standard)
+        defer { kept.keep(in: .standard) }
+        _ = gym.open()
+        let page = Page(gym.session), desk = RunDesk(), far = UUID(), bike = UUID()
+        (desk.source, desk.offersMachines) = (page, true)
+        desk.setUp(Self.treadmill)
+        gym.session.look(for: .running)
+        gym.link.onInput?(.ready)
+        gym.link.hear(far, "New HIIT Display b5cd0a", isConcept2: false, signal: -92)
+        gym.link.hear(bike, "Bike 12", isConcept2: false, signal: -50, kinds: [.cycling])
+        gym.now = gym.now.addingTimeInterval(5)
+        gym.link.hear(far, nil, isConcept2: false, signal: -92)
+        gym.link.hear(bike, nil, isConcept2: false, signal: -50)
+        gym.session.tick()
+        #expect(gym.session.rows.map(\.doubt) == [.isFar, .isOtherSort] && !gym.session.isOneNear)
+        #expect(gym.session.nearWords == MachineCopy.lookingNear && !gym.session.hasFoundNothing)
+        gym.now = gym.now.addingTimeInterval(5)
+        gym.link.hear(far, nil, isConcept2: false, signal: -92)
+        gym.session.tick()
+        #expect(gym.session.hasFoundNothing && gym.session.nearWords == nil)
+        // It can still be tried, and then the words say what is likely.
+        gym.session.pick(far)
+        gym.link.onInput?(.failed(far, .noAnswer))
+        #expect(gym.session.note == .noAnswerFromAfar)
+        desk.press()
+        await gym.settle()
+        #expect(page.starts == 1 && !desk.asksMachine)
+    }
+
     @Test("It stops when the player carries on without one, and after two minutes with nothing pressed", arguments: [true, false])
     func thePageStops(isLetGo: Bool) {
         let gym = Gym(.cycling)

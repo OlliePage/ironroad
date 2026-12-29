@@ -118,6 +118,39 @@ struct NearbyMachinesTests {
         for name in ["Elf lamp", "lf", nil] { #expect(!NearbyMachines.belongs(name: name, services: ["180D"])) }
     }
 
+    @Test("What a machine says it is, by the standard's own bits, and nothing where it says nothing", arguments: [
+        ([0x01, 0x01, 0x00], [.running]), ([0x01, 0x20, 0x00], [.cycling]), ([0x00, 0x10, 0x00], [.rowing]), ([0x01, 0x21, 0x00], [.running, .cycling]),
+        // A cross trainer and a stair climber: known, and nothing for them here.
+        ([0x01, 0x0A, 0x00], []), ([0x01, 0x00, 0x00], nil), ([0x01, 0x00, 0x01], nil), ([0x01, 0x01], nil), ([], nil),
+    ] as [([UInt8], Set<MachineKind>?)])
+    func whatItSaysItIs(bytes: [UInt8], kinds: Set<MachineKind>?) {
+        #expect(NearbyMachines.kinds(called: bytes) == kinds)
+    }
+
+    @Test("One across the gym, or of another sort, stays in the list, last, and is not offered")
+    func onlyTheNearestIsOffered() {
+        var machines = NearbyMachines()
+        let climber = UUID()
+        machines.heard(id: climber, name: "Climber", isConcept2: false, signal: -40, isOtherSort: true, at: Self.start)
+        machines.heard(id: far, name: "New HIIT Display b5cd0a", isConcept2: false, signal: -90, at: Self.start)
+        machines.heard(id: near, name: "Bike", isConcept2: false, signal: -60, isOtherSort: false, at: Self.start)
+        let rows = machines.rows(known: [], now: Self.start)
+        #expect(rows.map(\.id) == [near, far, climber] && rows.map(\.doubt) == [nil, .isFar, .isOtherSort])
+        #expect(machines.rows(known: [far], now: Self.start + 2).first?.doubt == nil, "one used before is offered however faint")
+    }
+
+    @Test("One at the edge stays what it was, and one whose signal is not known is offered")
+    func theEdgeDoesNotFlicker() {
+        var machines = NearbyMachines()
+        func doubt(_ signal: Int) -> NearbyMachines.Doubt? {
+            // Often enough for the smoothed signal to be this one.
+            for _ in 0..<40 { machines.heard(id: near, name: nil, isConcept2: false, signal: signal, at: Self.start) }
+            return machines.rows(known: [], now: Self.start).first?.doubt
+        }
+        #expect(doubt(127) == nil)
+        #expect(doubt(-79) == .isFar && doubt(-70) == nil && doubt(-79) == nil && doubt(-88) == .isFar && doubt(-79) == .isFar)
+    }
+
     @Test("One strong moment does not put a machine first")
     func signalsAreSmoothed() {
         var machines = NearbyMachines()

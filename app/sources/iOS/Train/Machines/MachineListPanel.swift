@@ -59,7 +59,8 @@ struct MachineListPanel: View {
         } else if session.rows.isEmpty {
             line(session.hasFoundNothing ? MachineCopy.nothingYet(session.wanted) : MachineCopy.looking, IronroadStyle.cream, id: "train.machines.looking")
         } else {
-            MachineRows(session: session).frame(maxHeight: isCard ? .infinity : 280)
+            MachineRows(session: session, rows: session.rows, below: session.hasFoundNothing ? MachineCopy.nothingYet(session.wanted) : nil)
+                .frame(maxHeight: isCard ? .infinity : 280)
         }
     }
 
@@ -73,10 +74,21 @@ struct MachineListPanel: View {
 /// Those nearby. A tap joins one.
 struct MachineRows: View {
     let session: MachineSession
+    let rows: [NearbyMachines.Row]
+    /// In the space under them, so that no row moves from under a finger when it comes.
+    var below: String?
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 8) { ForEach(session.rows) { row($0) } }
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(rows) { row($0) }
+                if let below {
+                    IronroadStyle.wordsText(below, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 6)
+                        .accessibilityIdentifier("train.machines.none-near")
+                }
+            }
         }
         .scrollBounceBehavior(.basedOnSize)
     }
@@ -88,8 +100,8 @@ struct MachineRows: View {
                 VStack(alignment: .leading, spacing: 0) {
                     IronroadStyle.wordsText(machine.title, size: 25).font(IronroadStyle.gameFont(size: 25))
                         .foregroundStyle(isPicked ? IronroadStyle.figure : IronroadStyle.cream).lineLimit(1)
-                    if isPicked || machine.isKnown {
-                        Text(isPicked ? MachineCopy.joining : MachineCopy.usedBefore).font(IronroadStyle.gameFont(size: 20))
+                    if let below = isPicked ? MachineCopy.joining : machine.isKnown ? MachineCopy.usedBefore : machine.doubt.map(MachineCopy.words) {
+                        Text(below).font(IronroadStyle.gameFont(size: 20))
                             .foregroundStyle(IronroadStyle.muted)
                     }
                 }

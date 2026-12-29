@@ -1,19 +1,25 @@
 import Foundation
 
-/// The machines to choose from: any used before, then the nearest.
+/// The machines to choose from: any used before, then the nearest. A gym is full of them, so only one beside the player
+/// and of the right sort is offered by itself. The others stay in the list, because a signal can be wrong.
 public struct NearbyMachines: Sendable {
+    /// Why a machine is not offered by itself.
+    public enum Doubt: Equatable, Sendable { case isFar, isOtherSort }
+
     public struct Row: Identifiable, Equatable, Sendable {
         public let id: UUID
         public let title: String
         /// The end of a Concept2's serial number, which its own screen shows.
         public let digits: String?
         public let isKnown: Bool
+        public let doubt: Doubt?
 
-        public init(id: UUID, title: String, digits: String?, isKnown: Bool) {
+        public init(id: UUID, title: String, digits: String?, isKnown: Bool, doubt: Doubt? = nil) {
             self.id = id
             self.title = title
             self.digits = digits
             self.isKnown = isKnown
+            self.doubt = doubt
         }
     }
 
@@ -26,11 +32,24 @@ public struct NearbyMachines: Sendable {
         name?.hasPrefix("LF") == true || services.contains { Self.services.contains($0.uppercased()) }
     }
 
+    /// What a machine of the common standard says it is as it calls out: a byte of flags, then two with a bit for each sort
+    /// (Fitness Machine Service 1.0, section 3.1). Nil where it does not say. Empty for a sort that is not here, as a stair climber.
+    public static func kinds(called bytes: [UInt8]) -> Set<MachineKind>? {
+        guard bytes.count >= 3 else { return nil }
+        let bits = bytes.number(1..<3), sorts: [(bit: Int, kind: MachineKind)] = [(0, .running), (4, .rowing), (5, .cycling)]
+        // Six sorts have a bit. With none of them set it has said nothing.
+        guard bits & 0b11_1111 != 0 else { return nil }
+        return Set(sorts.filter { bits >> $0.bit & 1 == 1 }.map(\.kind))
+    }
+
     private struct Heard {
         var name: String?
         var isConcept2 = false
         /// Smoothed, in dBm. Nil until the phone has said how strong it was.
         var signal: Double?
+        /// Until a signal says otherwise.
+        var isNear = true
+        var isOtherSort = false
         var at: Date
     }
 
@@ -38,6 +57,9 @@ public struct NearbyMachines: Sendable {
     /// A row must not move from under a finger.
     private static let sortSeconds = 2.0
     private static let newest = 0.3
+    /// In dBm. Within about two metres, and well beyond that: between them it stays what it was, so that nothing flickers.
+    /// Worked out and not measured. No gym has been measured yet.
+    private static let nearSignal = -75.0, farSignal = -82.0
     private static let longestName = 24
 
     private var machines: [UUID: Heard] = [:]
@@ -47,14 +69,18 @@ public struct NearbyMachines: Sendable {
     public init() {}
 
     /// - Parameter signal: in dBm, below 0. Apple's 127 means that it is not known.
-    public mutating func heard(id: UUID, name: String?, isConcept2: Bool, signal: Int, at now: Date) {
+    /// - Parameter isOtherSort: what it says of itself is not for this exercise. Nil where it does not say.
+    public mutating func heard(id: UUID, name: String?, isConcept2: Bool, signal: Int, isOtherSort: Bool? = nil, at now: Date) {
         var machine = machines[id] ?? Heard(at: now)
         // Not every call carries the name.
         machine.name = name ?? machine.name
         machine.isConcept2 = machine.isConcept2 || isConcept2 || name?.hasPrefix("PM5") == true
+        machine.isOtherSort = isOtherSort ?? machine.isOtherSort
         machine.at = now
         if signal < 0 {
-            machine.signal = machine.signal.map { Self.newest * Double(signal) + (1 - Self.newest) * $0 } ?? Double(signal)
+            let first = machine.signal == nil, smooth = machine.signal.map { Self.newest * Double(signal) + (1 - Self.newest) * $0 } ?? Double(signal)
+            machine.signal = smooth
+            machine.isNear = smooth >= (first || !machine.isNear ? Self.nearSignal : Self.farSignal)
         }
         machines[id] = machine
     }
@@ -63,7 +89,7 @@ public struct NearbyMachines: Sendable {
         machines = machines.filter { now.timeIntervalSince($0.value.at) < Self.goneSeconds }
         func isBefore(_ one: UUID, _ other: UUID) -> Bool {
             let ranks = [one, other].map { id in
-                (known.contains(id) ? 0 : 1, -(machines[id]?.signal ?? -.greatestFiniteMagnitude), id.uuidString)
+                (known.contains(id) ? 0 : machines[id]?.isOtherSort == true ? 2 : 1, -(machines[id]?.signal ?? -.greatestFiniteMagnitude), id.uuidString)
             }
             return ranks[0] < ranks[1]
         }
@@ -76,9 +102,14 @@ public struct NearbyMachines: Sendable {
             sortedAt = now
         }
         return order.compactMap { id in
-            machines[id].map { Row(id: id, title: Self.title($0), digits: Self.digits($0), isKnown: known.contains(id)) }
+            machines[id].map {
+                let isKnown = known.contains(id)
+                return Row(id: id, title: Self.title($0), digits: Self.digits($0), isKnown: isKnown, doubt: isKnown ? nil : Self.doubt($0))
+            }
         }
     }
+
+    private static func doubt(_ machine: Heard) -> Doubt? { machine.isOtherSort ? .isOtherSort : machine.isNear ? nil : .isFar }
 
     private static func title(_ machine: Heard) -> String {
         guard !machine.isConcept2 else { return "Concept2" }
