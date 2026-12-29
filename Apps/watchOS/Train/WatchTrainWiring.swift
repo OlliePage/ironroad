@@ -14,7 +14,7 @@ extension WatchTrain {
             scope: { settings.accountScope },
             energy: {
                 let energy = settings.recoveryEnergySnapshot
-                return energy.storeInstanceID == "uninitialised" ? nil : RecoveryEnergyXPCalculator.tier(for: energy.balance)
+                return energy.isFromAStore ? RecoveryEnergyXPCalculator.tier(for: energy.balance) : nil
             },
             restAlert: alert,
             // Lifting asks for no permission of its own. It uses what the player has allowed.
@@ -37,7 +37,7 @@ extension WatchTrain {
             askForKey: { await keys.ask() }))
         train.run = WatchRun.live(settings: settings, notifications: notifications, hub: hub, session: session, keys: keys,
                                   isLifting: { [weak store] in store?.workout != nil })
-        train.lend(WatchWorkoutSession(), .init(haptic: haptics.play, trial: .shared))
+        train.lend(WatchWorkoutSession(), .init(isThisPlayers: { settings.phoneIsThisPlayers(saying: $0) }, haptic: haptics.play, trial: .shared))
         notifications.isWorkoutOnScreen = { [weak train] in train?.isOnScreen == true && train?.isBusy == true }
         // A new connection is announced before it is in place.
         train.following = settings.objectWillChange.receive(on: DispatchQueue.main)
