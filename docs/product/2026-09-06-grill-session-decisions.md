@@ -205,6 +205,8 @@ At endurance 40 that is 70 per cent against a tier-one bandit and 20 per cent ag
 
 **Amended (v6, stage 5, applied 28 September 2026).** The map applies to the activity whatever its source, Hevy or Health; running's 33 per cent to the other cardio skill follows the new Conditioning/Endurance split by activity and length (see decision 39's amendment). See `docs/product/2026-09-22-activity-scoring-amendment.md`.
 
+**Amended (version 10, 29 December 2026).** A new row shares the same muscle XP by weight: quads 30 per cent, back 25, glutes 20, hamstrings 10, and biceps, core and calves 5 each. See `docs/research/2026-12-29-rowing-muscles.md`.
+
 **Note against §5.1.** The claim of no hand-maintained mapping needs qualifying: lifting attribution stays automatic from Hevy's data; the cardio modality map is authored, though at perhaps ten modalities it is small enough to maintain.
 
 ## 18. Damage comes from the weapon's named lifting skills

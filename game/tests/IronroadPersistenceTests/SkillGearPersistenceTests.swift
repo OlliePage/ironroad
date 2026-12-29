@@ -378,7 +378,7 @@ struct SkillGearPersistenceTests {
         let version = try await player.database.writer.read { db in
             try Int.fetchOne(db, sql: "SELECT scoring_version FROM derived_award WHERE award_id = ?", arguments: [id])
         }
-        #expect(version == (engine ? 9 : ScoringVersion.current.id))
+        #expect(version == (engine ? ScoringVersion.withOutfits.id : ScoringVersion.current.id))
         let bare = try await Player()
         try await bare.sit(id, at: now)
         expectRatio(engine ? abbey : 1, try await player.xp(id), over: try await bare.xp(id), in: .prayer)

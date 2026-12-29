@@ -58,9 +58,9 @@ private func workout(_ id: String, _ lifts: [Lift] = [Lift()], at date: Date = t
 private enum Run {
     static let uuid = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
     static let id = "activity-health-\(uuid)"
-    static func submission(at date: Date) -> HealthActivitySubmission {
+    static func submission(at date: Date, activity: ActivityType = .running) -> HealthActivitySubmission {
         HealthActivitySubmission(
-            submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: .running,
+            submissionID: "health-\(uuid)", workoutUUID: uuid, sourceRevision: 1, activity: activity,
             startedAt: date.addingTimeInterval(-1860), endedAt: date.addingTimeInterval(-60), activeSeconds: 1800,
             distanceMetres: 5000, averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil,
             formulaVersion: ScoringVersion.current.id)
@@ -130,8 +130,8 @@ private struct Player {
     }
 
     @discardableResult
-    func run(ladder: OutfitLadder? = outfits, at date: Date = today) async throws -> HealthActivityRecordResult {
-        let submission = Run.submission(at: date)
+    func run(_ activity: ActivityType = .running, ladder: OutfitLadder? = outfits, at date: Date = today) async throws -> HealthActivityRecordResult {
+        let submission = Run.submission(at: date, activity: activity)
         return try await SQLiteHealthActivityStore(database: database, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 }, outfits: ladder)
             .record(submission, record: HealthActivities.validate(submission, now: date), receivedAt: date, for: .owner)
     }
@@ -277,7 +277,7 @@ struct GearEngineTests {
         let off = try await Player(), on = try await Player()
         try await off.finish(workout("w"), ladder: nil)
         try await on.finish(workout("w"))
-        #expect(try await on.saved("w").version == 9)
+        #expect(try await on.saved("w").version == ScoringVersion.withOutfits.id)
         let bonus = ScoringVersion.v9.levelMultiplier(for: .chest, atLevel: 1) / ScoringVersion.v7.levelMultiplier(forLevel: 1)
         expectRatio(0.25 * bonus, try await on.xp("w"), over: try await off.xp("w"))
     }
@@ -526,7 +526,7 @@ struct GearEngineTests {
         try await player.edit(longer, ladder: engineStillOn ? outfits : nil, find: 0.999)
 
         let edited = try await player.saved("w")
-        #expect(edited.version == 9 && edited.input.outfit == arrived)
+        #expect(edited.version == ScoringVersion.withOutfits.id && edited.input.outfit == arrived)
         #expect(try await player.chest("w") == ["late_head"])
         expectRatio(2.5, try await player.xp("w"), over: try await bare.xp("w"))
     }
@@ -694,6 +694,20 @@ struct GearEngineTests {
         #expect(try await before.rows("SELECT scoring_version FROM activity").first?["scoring_version"] == ScoringVersion.current.id)
     }
 
+    @Test("A row saved before keeps its XP through a replay, and a new one pays the muscles that rowing uses")
+    func rows() async throws {
+        let before = try await Player(), player = try await Player()
+        try await before.run(.rowing, ladder: nil)
+        let paid = try await before.xp(Run.id)
+        try await before.replay()
+        #expect(try await before.xp(Run.id) == paid)
+        #expect(Set(paid.keys) == ["endurance", "back", "hamstrings", "core"])
+        try await player.run(.rowing)
+        #expect(try await Set(player.xp(Run.id).keys) == ["endurance", "quads", "back", "glutes", "hamstrings", "biceps", "core", "calves"])
+        let receipt = try await player.database.writer.read { try readActivityReceipt(activityID: Run.id, in: $0, for: .owner) }
+        #expect(receipt?.basis != nil, "The receipt must still say how the XP was worked out")
+    }
+
     @Test("So does a run logged in a Hevy workout")
     func hevyRun() async throws {
         var session = workout("w")
@@ -750,7 +764,7 @@ struct GearEngineTests {
             outfits: engine ? outfits : nil, logger: .init(label: "test.gear-engine"))
         try await composition.scoringProcessor.process(workoutID: "w")
         let saved = try await player.saved("w")
-        #expect(saved.version == (engine ? 9 : ScoringVersion.current.id))
+        #expect(saved.version == (engine ? ScoringVersion.withOutfits.id : ScoringVersion.current.id))
         #expect((saved.input.outfit != nil) == engine)
         let run = Run.submission(at: today)
         _ = try await stores.healthActivities.record(
