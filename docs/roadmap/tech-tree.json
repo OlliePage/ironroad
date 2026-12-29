@@ -13759,10 +13759,11 @@
       ],
       "evidence": [
         "Apps/Shared/Orchestration/ServerRefusedKey.swift",
+        "Tests/IronroadPersistenceTests/OwnRoutineLibraryTests.swift",
         "docs/operations/2026-12-29-train-next-note.md"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-v57-closed-door"
+      "branch": "claude/pl-v57-two-plans"
     },
     {
       "id": "pl-train-release-route",
