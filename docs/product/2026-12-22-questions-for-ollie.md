@@ -159,4 +159,10 @@ Asked on 28 December 2026 by the session that built it (`en-polish`). Nothing wa
 59. Should a night be measured against how long you usually sleep, instead of eight hours for everyone? It would
     change how much Energy a night gives, and so the XP that follows. *Suggested:* not yet.
 
+## Pets
+
+60. Which creature is each skill's pet? None had one, and no pet's look has ever been approved. Claude gave
+    Endurance a fox for the closed 3D road (AD-063), as a first version. The old concept sheet draws a golem for Core,
+    a turtle for Conditioning and a deer for Flexibility. *Suggested:* keep the fox, and those three. (`ch-pet-rig`)
+
 And question 50 above (audit finding F18). *Suggested:* draw the dark track behind the bar on each tile.

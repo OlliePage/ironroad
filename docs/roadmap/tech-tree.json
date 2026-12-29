@@ -2464,7 +2464,7 @@
       "id": "ch-pet-rig",
       "area": "character",
       "title": "The pet on the road",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The active pet with its own rig, following 0.9 m behind on the road and rising 0.4 s before the character at the camp.",
       "depends": [
@@ -2475,7 +2475,8 @@
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md"
       ],
-      "updated": "2026-12-24"
+      "updated": "2026-12-29",
+      "session": "claude/ch-pet-rig — The pet's steps, camp and rig are written, with the fox as Endurance's first version; the other fourteen pets wait for their art"
     },
     {
       "id": "ch-realitykit",

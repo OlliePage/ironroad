@@ -2088,6 +2088,7 @@ struct PhoneRootScreen: View {
                 bossDefeated: journey.state?.bossDefeated == true, pile: journey.pile?.leg,
                 openGates: Set(journey.region.shortcuts.filter(\.isOpen).map(\.id))),
             dress: VistaReview.dress(levels: liveSkillLevels, worn: liveWornItems.compactMapValues { $0 }),
+            camp: CampState(idleDays: idleDays), pet: petStore.collection?.active,
             isActive: shell.isShowingJourney && !shellOverlayVisible && !chartIsOpen && scenePhase == .active,
             onTapRoad: { touched in
                 guard journey.phase == .idle, fight.phase == .idle else { return }

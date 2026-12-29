@@ -17,6 +17,10 @@ struct VistaView: View {
     let stops: VistaStops
     /// What the player's levels and kit have made of the traveller.
     let dress: TravellerDress
+    /// How long the player has been away, as the camp shows it.
+    let camp: CampState
+    /// The pet the player shows off, by its skill; nil with none.
+    let pet: Skill?
     /// Off the screen or behind a page, nothing moves.
     let isActive: Bool
     /// A tap on the road when the traveller is standing still, with the stop
@@ -29,7 +33,7 @@ struct VistaView: View {
 
     init(
         region: WorldRegion, music: WorldMusicMix, stop: Int, purse: VistaPurse?, stops: VistaStops, dress: TravellerDress,
-        isActive: Bool, onTapRoad: @escaping (Int?) -> Void, onOpen: @escaping (@escaping @MainActor (Int) -> Bool) -> Void
+        camp: CampState, pet: Skill?, isActive: Bool, onTapRoad: @escaping (Int?) -> Void, onOpen: @escaping (@escaping @MainActor (Int) -> Bool) -> Void
     ) {
         self.region = region
         self.music = music
@@ -37,6 +41,8 @@ struct VistaView: View {
         self.purse = purse
         self.stops = stops
         self.dress = dress
+        self.camp = camp
+        self.pet = pet
         self.isActive = isActive
         self.onTapRoad = onTapRoad
         self.onOpen = onOpen
@@ -85,12 +91,14 @@ struct VistaView: View {
         .onChange(of: isActive, initial: true) { stage.isActive = $1 }
         .onChange(of: purse, initial: true) { stage.show(purse: $1) }
         .onChange(of: stops, initial: true) { stage.show(stops: $1) }
+        .onChange(of: camp, initial: true) { stage.show(camp: $1) }
         .onChange(of: stop) { stage.show(stop: $1) }
         .onAppear { onOpen { [stage] in stage.hasArrived(at: $0) } }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             stage.letGo()
         }
         .task(id: dress) { await stage.show(dress: dress) }
+        .task(id: pet) { await stage.show(pet: pet) }
         .task { await stage.open(region) }
         .accessibilityIdentifier("phone.vista")
     }
@@ -149,6 +157,17 @@ enum VistaReview {
             }
         #endif
         return TravellerDress(channels: AvatarChannels(levels: levels), worn: worn)
+    }
+
+    /// `--ironroad-journey-pet=/path/to/fox.glb` has a pet follow that is not in
+    /// the app yet, to be judged on the road beside the traveller.
+    static var petFile: URL? {
+        #if DEBUG
+            let name = "--ironroad-journey-pet="
+            return CommandLine.arguments.first { $0.hasPrefix(name) }.map { URL(filePath: String($0.dropFirst(name.count))) }
+        #else
+            return nil
+        #endif
     }
 
     /// `--ironroad-journey-hour=21` and `--ironroad-journey-day=20450` hold the
