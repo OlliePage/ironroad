@@ -13828,15 +13828,17 @@
       "id": "qa-train-small-points",
       "area": "quality",
       "title": "Six smaller points the photographs found",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "All of a medal run's skills in sight, a milestone's level clear of the ghost's tab, the week's title in the middle, and three smaller mends on iPad and the gym bike.",
-      "session": "claude/qa-train-small-points — Mending the smaller points found in batch 6's photographs",
       "depends": [
         "qa-train-last-faults"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "Tests/IronroadCoreTests/JourneyFrameTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/qa-train-small-points"
     },
     {
       "id": "qa-train-stone",
