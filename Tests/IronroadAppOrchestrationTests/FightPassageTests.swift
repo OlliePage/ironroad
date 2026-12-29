@@ -251,7 +251,7 @@ struct FightPassageTests {
 
         // Drawn all the way back, and through to the traveller as the bar drops.
         let bears = try Self.first("its blow, and nothing else") {
-            $0.passage.splashes.map(\.over) == [.character] && $0.passage.splashes[0].hit && !$0.after.isOver
+            $0.passage.splashes.map(\.over) == [.character] && $0.passage.splashes[0].tone != .miss && !$0.after.isOver
         }.passage
         let strikes = try #require(bears.opponentPosture.steps.first { $0.value == .struck })
         #expect(abs(strikes.ends - bears.splashes[0].at) < 1e-9)
