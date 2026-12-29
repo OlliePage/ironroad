@@ -140,6 +140,9 @@ def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTUR
         sheet = np.full(len(kinds), -1)
         sheet[holes] = np.arange(len(holes))
         flat, far = seen(points)
+        # Of what gives light only the walls that face the eye are drawn, as on the phone (`VistaMaterials`).
+        turned = np.cross(points[:, 1] - points[:, 0], points[:, 2] - points[:, 0])
+        flat[glows & ((turned * (EYE - points[:, 0])).sum(axis=1) <= 0)] = -1
 
         layers = np.zeros(H * W, np.int32)
 

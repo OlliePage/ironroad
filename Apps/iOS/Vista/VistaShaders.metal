@@ -150,7 +150,8 @@ static float3 vista_stones(float2 at, float chance, float2 sun) {
 }
 
 // An approved model, in its own colours. A flame or a lit window gives off light
-// of its own, by day and by night (`VistaMaterials.glowing`).
+// of its own, by day and by night (`VistaMaterials.glowing`), and is seen by that
+// alone: with the sun's light on top of it a flame is white all through.
 [[stitchable]] void vista_model(realitykit::surface_parameters params, constant VistaHaze &air) {
     constexpr sampler textures(address::repeat, filter::linear, mip_filter::linear);
     float2 uv = params.geometry().uv0();
@@ -161,12 +162,15 @@ static float3 vista_stones(float2 at, float chance, float2 sun) {
     // How strong its glow is, and whether a picture says where.
     float4 own = params.uniforms().custom_parameter();
     half3 glow = half3(params.material_constants().emissive_color());
-    if (own.y > 0.5) glow = params.textures().emissive_color().sample(textures, uv).rgb;
+    if (own.y > 0.5) {
+        glow = params.textures().emissive_color().sample(textures, uv).rgb;
+        base = half3(0);
+    }
     vista_finish(params, base, half(params.material_constants().roughness_scale()), air,
                  glow * half(own.x) + vista_edge(params, base, air));
 }
 
-// A plant, or a flame, on see-through cards. Every pixel the mask leaves out is
+// A plant on see-through cards. Every pixel the mask leaves out is
 // thrown away, so nothing is blended and nothing need be sorted.
 [[stitchable]] void vista_leaf(realitykit::surface_parameters params, constant VistaHaze &air) {
     constexpr sampler textures(address::clamp_to_edge, filter::linear, mip_filter::linear);

@@ -9,8 +9,10 @@ extension VistaLook {
     /// down and the brights let off gently, as in the approved picture. Without
     /// it the picture hangs on a curve RealityKit does not describe. It goes on
     /// the camera. `tools/world/ironroad_props/light.py` reads these lines.
-    static let film = ToneMappingComponent(
-        exposure: 0.30, toeStrength: 0.55, toeLength: 0.42, shoulderStrength: 1.0, shoulderLength: 0.65, shoulderAngle: 0.5)
+    static var film: ToneMappingComponent {
+        ToneMappingComponent(
+            exposure: 0.30, toeStrength: 0.55, toeLength: 0.42, shoulderStrength: 1.0, shoulderLength: 0.65, shoulderAngle: 0.5)
+    }
 }
 
 extension VistaLook {
