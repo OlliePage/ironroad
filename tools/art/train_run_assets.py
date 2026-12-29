@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-ART, OUT = ROOT / "design/concepts/train/art", ROOT / "Apps/Shared/TrainRunAssets.xcassets"
+ART, OUT = ROOT / "design/concepts/train/art", ROOT / "app/sources/Shared/TrainRunAssets.xcassets"
 PICTURES = {
     "TrainRunFar": "far", "TrainRunGround": "ground", "TrainRunPaused": "run-paused", "TrainRunStride": "stride",
     "TrainRunFireworks": "fireworks", "TrainRunStone": "stone", "TrainMedalGold": "medal-gold", "TrainMedalSilver": "medal-silver",

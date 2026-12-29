@@ -198,6 +198,6 @@ The structured catalogue lists each item's `requires_mechanics`; its `mechanics`
 
 ## Source and verification
 
-Runtime baseline inspected: `origin/master` at `1c72017d`, merged into this worktree before authoring. Source anchors: `Sources/IronroadCore/Item.swift`, `ItemCatalog.swift`, `Equipment.swift`, `CombatStatistics.swift`, `DamageArithmetic.swift`, `CombatRules.swift`, `Tests/IronroadCoreTests/ItemCatalogTests.swift`, and `docs/product/2026-09-10-equipment-led-progression-and-loot.md` (especially EP13 and uncapped stacking).
+Runtime baseline inspected: `origin/master` at `1c72017d`, merged into this worktree before authoring. Source anchors: `game/sources/IronroadCore/Item.swift`, `ItemCatalog.swift`, `Equipment.swift`, `CombatStatistics.swift`, `DamageArithmetic.swift`, `CombatRules.swift`, `game/tests/IronroadCoreTests/ItemCatalogTests.swift`, and `docs/product/2026-09-10-equipment-led-progression-and-loot.md` (especially EP13 and uncapped stacking).
 
 See [verification.md](verification.md) for coverage, numerical and naming checks. No live database, scoring rule, drop table, runtime item definition or approved artwork bytes were changed.

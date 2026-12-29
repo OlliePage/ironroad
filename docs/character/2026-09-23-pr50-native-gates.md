@@ -19,7 +19,7 @@ they fail the same way on master, so they are not caused by this branch (see
 - Every xcodebuild command used the shared, explicit
   `-derivedDataPath <session scratchpad>/xcode-dd`. The logs are in the
   session scratchpad and are not committed.
-- `scripts/regenerate-project.sh --check` passed on the merged tree ("committed
+- `tools/scripts/regenerate-project.sh --check` passed on the merged tree ("committed
   project is current").
 
 ## Gate A: Debug build, unit tests and UI tests — pass
@@ -86,7 +86,7 @@ launch, a script:
 3. launched the app;
 4. after 20 seconds, while the app was in the foreground, sent an
    app-update push with `xcrun simctl push`. The payload used category
-   `IRONROAD_APP_UPDATE_V1`, the same category `scripts/SendUpdatePush.swift`
+   `IRONROAD_APP_UPDATE_V1`, the same category `tools/scripts/SendUpdatePush.swift`
    sends;
 5. took screenshots, terminated the app and recorded the container again.
 

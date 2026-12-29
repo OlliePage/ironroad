@@ -30,7 +30,7 @@ class InventoryTests(unittest.TestCase):
 
     def test_a_shipped_file_nobody_spoke_for_is_refused(self):
         ledger = json.loads(inventory.text(inventory.RIGHTS))
-        problems, _ = inventory.file_problems(inventory.shipped() + ["Apps/iOS/Resources/Found.mp3"], ledger)
+        problems, _ = inventory.file_problems(inventory.shipped() + ["app/sources/iOS/Resources/Found.mp3"], ledger)
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("Found.mp3", problems[0])
 
@@ -80,7 +80,7 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(after["stew"][0], "Somebody wrote this since.")
 
     def test_the_compiled_copy_says_the_same_words(self):
-        built = inventory.text("Sources/IronroadCore/Content/BuiltInContent.swift")
+        built = inventory.text("game/sources/IronroadCore/Content/BuiltInContent.swift")
         body = built.split('##"""\n', 1)[1].rsplit('\n    """##', 1)[0]
         compiled = {i["id"]: (i.get("examine"), i.get("rarity")) for i in json.loads(body)["items"]}
         self.assertEqual(compiled, {r["id"]: (r["examine"], r["rarity"]) for r in inventory.rows("SELECT id, examine, rarity FROM item")})

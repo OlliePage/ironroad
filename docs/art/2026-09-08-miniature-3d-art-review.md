@@ -89,8 +89,8 @@ an exact measurement or runtime camera constant.
 
 The saved shell reference predates the Map button. These proposals therefore
 use the current navigation from
-[PhoneRootScreen](../../Apps/iOS/PhoneRootScreen.swift) and
-[ShellDestination](../../Apps/Shared/Orchestration/ShellDestination.swift):
+[PhoneRootScreen](../../app/sources/iOS/PhoneRootScreen.swift) and
+[ShellDestination](../../app/sources/Shared/Orchestration/ShellDestination.swift):
 Skills / Quests / Inventory / Equipment above, Map / Home / Log / Settings
 below, with Map selected. No Home cards or invented gameplay HUD are included.
 The reference's existing frame is the first image input; the respective A,
@@ -150,16 +150,16 @@ comparison links both the movement versions and their camera-only bases.
 
 ### What the app actually models
 
-- [Journey](../../Sources/IronroadCore/Journey.swift) derives Move Points
+- [Journey](../../game/sources/IronroadCore/Journey.swift) derives Move Points
   from base session XP and the Energy multiplier, before the skill-level
   multiplier, and folds awards and recorded spends into a balance and
   position. Current defaults are 1,000 base XP per point and one point per
   leg; these are configuration, not permanent visual rules.
 - A **leg** joins two route nodes. The
-  [spend transaction](../../Sources/IronroadPersistence/SQLiteJourneyStore.swift)
+  [spend transaction](../../game/sources/IronroadPersistence/SQLiteJourneyStore.swift)
   charges `(toLeg - position) × movePointsPerLeg` and processes each
   intermediate arrival. The
-  [journey payload](../../Sources/IronroadCore/JourneyPayloads.swift) exposes
+  [journey payload](../../game/sources/IronroadCore/JourneyPayloads.swift) exposes
   balance, position and affordable legs. An orb should therefore mark a
   landing point; the interval between neighbouring markers is the paid leg.
   It is not a fixed number of physical metres or a dot per animation step.
@@ -168,12 +168,12 @@ comparison links both the movement versions and their camera-only bases.
   with fractional prices. They supersede the older "movement is the only
   sink" paragraph. Display the actual region cost rather than assuming one
   point forever, and never label this resource Energy or coins.
-- The current [node marker](../../Apps/iOS/WorldMap/WorldMapNodeMarker.swift)
+- The current [node marker](../../app/sources/iOS/WorldMap/WorldMapNodeMarker.swift)
   already distinguishes reached and ahead using fill/outline/opacity; the
   previous art mockups omitted that useful game information. The current
-  [map view](../../Apps/iOS/WorldMap/WorldMapView.swift) does not yet show the
+  [map view](../../app/sources/iOS/WorldMap/WorldMapView.swift) does not yet show the
   proposed movement plaque or use arbitrary node taps to spend movement.
-- [Reveal logic](../../Apps/Shared/Orchestration/WorldMapReveal.swift) defaults
+- [Reveal logic](../../app/sources/Shared/Orchestration/WorldMapReveal.swift) defaults
   to three legs ahead and requires the reveal horizon to exceed a permitted
   spend. A closer camera must not turn spending into a blind choice. Keep
   the next stops and relevant branch choices available to inspect before
@@ -222,8 +222,8 @@ or proven by these stills.
 | Area | Evidence | Implication |
 |---|---|---|
 | Live 3D is already decided | [Character contract §13.24](../character/character-contract.md), [AD-011](decision-log.md), grill decisions 13 and 37 | RealityKit is the intended phone renderer. This is an implementation gap, not a missing decision to adopt 3D. |
-| The production body does not exist in this checkout | [Body spec](../../assets/character/specs/body/base_body.spec.json) has `generator: procedural` and `source: null`; `BODY_SHA256` is unset in `contract.py`; the committed demo contact sheet shows the mannequin | More detailed prompts or a shader cannot substitute for a sculpted and properly skinned body. |
-| The app still draws images | [Map avatar](../../Apps/iOS/WorldMap/WorldMapAvatarMarker.swift) selects a baked sprite or image fallback; [AvatarSpriteView](../../Apps/Shared/Avatar/AvatarSpriteView.swift) crops the atlas; [WorldMapView](../../Apps/iOS/WorldMap/WorldMapView.swift) draws `WorldMapRegion01` as an image | The current app does not yet exercise a live mesh, continuously changing view or common character/terrain lighting. A good bake can look dimensional, but the implemented image path does not deliver the intended live rendering. |
+| The production body does not exist in this checkout | [Body spec](../../design/assets/character/specs/body/base_body.spec.json) has `generator: procedural` and `source: null`; `BODY_SHA256` is unset in `contract.py`; the committed demo contact sheet shows the mannequin | More detailed prompts or a shader cannot substitute for a sculpted and properly skinned body. |
+| The app still draws images | [Map avatar](../../app/sources/iOS/WorldMap/WorldMapAvatarMarker.swift) selects a baked sprite or image fallback; [AvatarSpriteView](../../app/sources/Shared/Avatar/AvatarSpriteView.swift) crops the atlas; [WorldMapView](../../app/sources/iOS/WorldMap/WorldMapView.swift) draws `WorldMapRegion01` as an image | The current app does not yet exercise a live mesh, continuously changing view or common character/terrain lighting. A good bake can look dimensional, but the implemented image path does not deliver the intended live rendering. |
 | Camera direction conflicts with this brief | [Journey design](../product/2026-09-03-journey-view-and-living-world.md) explicitly favours a close character and separate parchment chart; [world contract §1.4](../world/world-contract.md) fixes a low camera at about 19.5° elevation | The clarified goal needs an elevated, zoomed-out gameplay camera with the avatar small enough to expose the map. The boards explore roughly 45° down; that value is a proposal, not an approved runtime constant. |
 | Visual acceptance still assumes the old bake | [Art contract §§2.4 and 4](art-pipeline-contract.md) and [critique rubric](critique-rubric.md) use 64 px/m journey and 160 px/m equipment bakes and the painted world anchor | Runtime acceptance should judge the real mesh on the phone at gameplay size. The older pixels-per-metre values remain useful for still outputs, not as the definition of live 3D quality. |
 | Animation checks mostly prove structural validity | Character contract §8 checks loop closure, poses, contacts and intersections; §8.2 even permits a hand within 0.45 m of a camp prop | Passing these checks does not prove convincing breathing, weight shifts, foot planting or object handling. Add motion evidence to the visual gate rather than treating a conforming clip as finished art. |

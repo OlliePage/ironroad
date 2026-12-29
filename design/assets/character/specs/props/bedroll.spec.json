@@ -1,0 +1,13 @@
+{
+  "camp_prop": "bedroll",
+  "contract": "1.0.0",
+  "id": "bedroll",
+  "kind": "prop",
+  "occludes": [],
+  "outputs": {
+    "glb": "design/assets/character/props/bedroll/bedroll.glb",
+    "manifest": "design/assets/character/props/bedroll/bedroll.manifest.json",
+    "previews": "design/assets/character/previews/bedroll"
+  },
+  "source": "design/assets/character/props/bedroll/bedroll.source.glb"
+}

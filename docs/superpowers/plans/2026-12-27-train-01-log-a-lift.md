@@ -73,22 +73,22 @@ its own branch and node, `sh-train-log-badge`, and never holds the lift back: TR
   timings from `source/`. A fresh agent who built none of it compares each screen; the builder never records a verdict.
 - One builder owns this slice's app files at a time.
 - **From slice 0, not built again:** the saved exercise list used when Hevy is down;
-  `decodeExactJSON(_:from:keys:optionalKeys:repeatedKeys:)` with `.betweenObjects` (the programme's item 12); `qa/practice/`;
-  `tools/qa/check_train.py`; `Tests/iOSUITests/PracticeServer.swift`.
+  `decodeExactJSON(_:from:keys:optionalKeys:repeatedKeys:)` with `.betweenObjects` (the programme's item 12); `tools/qa/practice/`;
+  `tools/qa/check_train.py`; `app/tests/iOSUITests/PracticeServer.swift`.
 
 Commands used below. `N` is the node, `S` is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`.
 
 ```
-PKG <Suite>  = ./scripts/test.sh --scratch-path "$S/spm" --cache-path "$S/cache" --filter <Suite>    # no match exits 0: read the count
+PKG <Suite>  = ./tools/scripts/test.sh --scratch-path "$S/spm" --cache-path "$S/cache" --filter <Suite>    # no match exits 0: read the count
 APP <Suite>  = xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -destination "platform=iOS Simulator,name=$N iPhone" \
   -derivedDataPath "$HOME/Library/Caches/ironroad-$N" -clonedSourcePackagesDirPath "$S/packages" -packageCachePath "$S/package-cache" \
   -resultBundlePath "$S/<Suite>-$(date +%H%M%S).xcresult" -parallel-testing-enabled NO -only-testing:IronroadTests/<Suite> test
 UI <Test>    = the same with -only-testing:IronroadUITests/<Test>, and "$N iPad" for an iPad test
 WATCH        = the same project, -scheme IronroadWatch -destination "generic/platform=watchOS Simulator" build
 ```
-New Swift files: `scripts/regenerate-project.sh`, then commit the project with them. Use the `storage-and-test-runs` skill first.
+New Swift files: `tools/scripts/regenerate-project.sh`, then commit the project with them. Use the `storage-and-test-runs` skill first.
 
-**Reading the Swift below.** To stay short, fields are written `name: Type`. Unless shown otherwise: types in `Sources/` are
+**Reading the Swift below.** To stay short, fields are written `name: Type`. Unless shown otherwise: types in `game/sources/` are
 `public`, with public members and a public memberwise initialiser; structs and enums are `Codable, Sendable, Equatable`; fields
 are `let`.
 
@@ -146,29 +146,29 @@ in `boards/`.
 
 ## Files
 
-New, `Sources/IronroadCore/Train/`: `LoggedWorkout.swift`, `LiftLoad.swift`, `TrainPayloads.swift`, `LastTime.swift`,
+New, `game/sources/IronroadCore/Train/`: `LoggedWorkout.swift`, `LiftLoad.swift`, `TrainPayloads.swift`, `LastTime.swift`,
 `LiveWorkout.swift`,
 `LiveWorkoutDraft.swift`, `LiveWorkoutScorer.swift`, `SetComparison.swift`.
-New, server: `Sources/HevyKit/LoggedWorkoutAdapter.swift`; `Sources/IronroadPersistence/SQLiteLoggedWorkoutStore.swift`;
-`Sources/IronroadServer/`: `LoggedWorkoutStore.swift`, `PlayerExerciseTemplates.swift`, `TrainService.swift`,
+New, server: `game/sources/HevyKit/LoggedWorkoutAdapter.swift`; `game/sources/IronroadPersistence/SQLiteLoggedWorkoutStore.swift`;
+`game/sources/IronroadServer/`: `LoggedWorkoutStore.swift`, `PlayerExerciseTemplates.swift`, `TrainService.swift`,
 `XPForecastService+Train.swift`, `TrainRoutes.swift`.
-New, `Apps/Shared/Train/`: `SkillsAPIClient+Train.swift`, `LiveWorkoutFiles.swift`, `LiveWorkoutStore.swift`,
+New, `app/sources/Shared/Train/`: `SkillsAPIClient+Train.swift`, `LiveWorkoutFiles.swift`, `LiveWorkoutStore.swift`,
 `RestAlerting.swift`.
-New, `Apps/Shared/Orchestration/`: `TrainPageLayout.swift`, `WorkoutCoverPolicy.swift`, `WorkoutLogCopy.swift`.
-New, `Apps/iOS/Train/`: `TrainPage.swift`, `TrainScreen.swift`, `TrainRoutineList.swift`, `LiveWorkoutHost.swift`,
+New, `app/sources/Shared/Orchestration/`: `TrainPageLayout.swift`, `WorkoutCoverPolicy.swift`, `WorkoutLogCopy.swift`.
+New, `app/sources/iOS/Train/`: `TrainPage.swift`, `TrainScreen.swift`, `TrainRoutineList.swift`, `LiveWorkoutHost.swift`,
 `LiveWorkoutBar.swift`, `LiveWorkoutScreen.swift`, `SessionRoad.swift`, `LiveSetTable.swift`, `RepStrip.swift`,
 `WeightPanel.swift`, `SetKindPanel.swift`, `TypedEntryPanel.swift`, `RestClockBar.swift`, `FinishWorkoutScreen.swift`,
-`LocalRestAlert.swift`, `TrainFixture.swift` (DEBUG). `Apps/iOS/Pad/`: `PadTrainPage.swift`, `PadTrainWorkout.swift`,
+`LocalRestAlert.swift`, `TrainFixture.swift` (DEBUG). `app/sources/iOS/Pad/`: `PadTrainPage.swift`, `PadTrainWorkout.swift`,
 `TrainPlace.swift`.
-Art: `NavTrain.imageset` in `Apps/Shared/SkillAssets.xcassets/Navigation`, from `design/concepts/train/art/nav-train.png` (150 ×
+Art: `NavTrain.imageset` in `app/sources/Shared/SkillAssets.xcassets/Navigation`, from `design/concepts/train/art/nav-train.png` (150 ×
 150).
 Changed: named in each task.
 
 # 1a. The server, switched off
 
 ### Task 1: The shape of a logged workout
-**Files:** `LoggedWorkout.swift`, `LiftLoad.swift`, `Sources/HevyKit/HevyExerciseType.swift` (75-120),
-`Tests/IronroadCoreTests/LoggedWorkoutTests.swift`, `LiftLoadTests.swift`.
+**Files:** `LoggedWorkout.swift`, `LiftLoad.swift`, `game/sources/HevyKit/HevyExerciseType.swift` (75-120),
+`game/tests/IronroadCoreTests/LoggedWorkoutTests.swift`, `LiftLoadTests.swift`.
 **Produces:**
 ```swift
 struct LoggedSet { kind: String; weightKilograms: Double?; repetitions: Int?; durationSeconds: Double?; distanceMetres: Double? }
@@ -208,7 +208,7 @@ enum LiftLoad { static func kilograms(_ kind: LiftEntryKind, entered: Double?, b
 ### Task 2: Where it is stored
 **Files:** `LoggedWorkoutStore.swift`, `SQLiteLoggedWorkoutStore.swift`, `LoggedWorkoutAdapter.swift`, `Database.swift` (after
 2715), `AccountTableManifest.swift` (after `lifting_reattribution_operation`, 134), `ServerStores.swift`, `SQLiteStoreSet.swift`,
-`Tests/IronroadPersistenceTests/SQLiteLoggedWorkoutStoreTests.swift`, `Tests/HevyKitTests/LoggedWorkoutAdapterTests.swift`,
+`game/tests/IronroadPersistenceTests/SQLiteLoggedWorkoutStoreTests.swift`, `game/tests/HevyKitTests/LoggedWorkoutAdapterTests.swift`,
 `MigrationLedgerTests` (after line 111), `AccountTableManifestTests`.
 **Produces:** migration `v95-logged-workout` (or the next free number on the day it merges):
 ```sql
@@ -249,12 +249,12 @@ enum LoggedWorkoutAdapter {                                                     
   row keeps 400 m and 95 s.
 - [ ] `PKG SQLiteLoggedWorkoutStoreTests` fails to compile. Implement. Run it with `LoggedWorkoutAdapterTests`,
   `MigrationLedgerTests`, `MigrationPortabilityTests`, `AccountTableManifestTests`, `SQLiteAccountErasureTests`,
-  `SQLiteAccountExportTests`, then `./scripts/linux-migration-gate.sh --work-dir "$S/linux"`. Commit.
+  `SQLiteAccountExportTests`, then `./tools/scripts/linux-migration-gate.sh --work-dir "$S/linux"`. Commit.
 
 ### Task 3: Exercises looked up for a player
 **Files:** `PlayerExerciseTemplates.swift`, `ServerStores.swift`, `ServerComposition.swift` (335-337), `XPForecastService.swift`
 (init 190; `templatesFor` 865), the `Entrypoint.swift` of `ironroad-server` (543) and of `ironroad-qa-server` (337),
-`Tests/IronroadServerTests/PlayerExerciseTemplatesTests.swift` (new).
+`game/tests/IronroadServerTests/PlayerExerciseTemplatesTests.swift` (new).
 
 `ExerciseTemplateProviding` has about thirty test doubles, so the protocol does not change. **Produces:**
 ```swift
@@ -277,7 +277,7 @@ extension ServerStores { var playerTemplates: PlayerExerciseTemplates { get } } 
 (`complete`, 286, and `submitLogged`), `ServerComposition.swift` (336, 383), `SQLiteReconciliationStore.swift`
 (`scoringFacts`), `SQLiteMonitoringStore.swift` (99 and the unscored query), `SQLiteWorkoutImportStore.swift` (`last_completed`),
 `SQLiteLiftHistoryImportStore.swift`, `WorkoutReconciliation.swift` (106-115, 233-318),
-`Tests/IronroadPersistenceTests/LoggedWorkoutScoringTests.swift` (new; a real store, as `XPForecastServiceTests` has).
+`game/tests/IronroadPersistenceTests/LoggedWorkoutScoringTests.swift` (new; a real store, as `XPForecastServiceTests` has).
 **Produces:**
 ```swift
 // ScoringWorkoutProcessor.init gains, defaulted nil:
@@ -316,8 +316,8 @@ func submitLogged(workoutID: String) async -> LoggedWorkoutReceipt.State
 ### Task 5: What the phone needs to price a set
 **Files:** `TrainPayloads.swift`, `LastTime.swift`, `XPForecastPayloads.swift` (257-395), `XPForecastService.swift` (loosen `store`, `now`,
 `scoringVersion`, `bonusWeekends`, `templatesFor`, `currentLibrary` to internal), `XPForecastService+Train.swift`,
-`TrainService.swift`, `Tests/IronroadCoreTests/TrainPayloadTests.swift`, `LastTimeTests.swift`,
-`Tests/IronroadPersistenceTests/TrainServiceTests.swift`.
+`TrainService.swift`, `game/tests/IronroadCoreTests/TrainPayloadTests.swift`, `LastTimeTests.swift`,
+`game/tests/IronroadPersistenceTests/TrainServiceTests.swift`.
 **Produces:**
 ```swift
 enum LastTime {                                                                  // warm-ups pair with warm-ups, every other kind together
@@ -403,7 +403,7 @@ func credited(exercises: [Exercise]? = nil, at instant: Date? = nil) throws -> C
 ### Task 6: Four routes and a switch
 **Files:** `TrainRoutes.swift`, `WebhookRouter.swift` (register after 234; `writeStores` 1097-1103), `ServerConfiguration.swift`
 (698), `QAServerConfiguration.swift` (431), both `Entrypoint.swift` files, `fly.toml` (after 95),
-`Tests/IronroadServerTests/TrainRouteTests.swift` (new), `PlayerRouteAccessTests` (107, and the replay set), `WatchKeyRouteTests`
+`game/tests/IronroadServerTests/TrainRouteTests.swift` (new), `PlayerRouteAccessTests` (107, and the replay set), `WatchKeyRouteTests`
 (299), `UnconfiguredWriteRouteTests`, `OperatorSummaryTests`, `ServerConfigurationTests`, `QAServerConfigurationTests`,
 `TwoPlayersTests`.
 ```
@@ -431,7 +431,7 @@ then 403 logging_unavailable if not the owner
   403 and stores nothing; figures with no `ids` is 200 with an empty list, 200 too with `run` alone on, and 503 with both off.
 - [ ] Change the pinned counts 87 to **91** in both files; the replay test's set gains `POST /train/workouts` and its title says
   three; `openToAWatch` stays at fifteen.
-- [ ] `PKG TrainRouteTests` fails. Implement. Run the named suites, then the whole of `./scripts/test.sh --scratch-path "$S/spm"
+- [ ] `PKG TrainRouteTests` fails. Implement. Run the named suites, then the whole of `./tools/scripts/test.sh --scratch-path "$S/spm"
   --cache-path "$S/cache"`. Commit.
 - [ ] Update `docs/product/2026-12-22-privacy-audit.md` and `-privacy-policy.md` (lifts typed in Ironroad are kept as sent),
   HANDOVER.md, and mark lines 35 and 149-152 of `docs/superpowers/specs/2026-12-26-watch-key-design.md` as replaced. Ship 1a;
@@ -441,7 +441,7 @@ then 403 logging_unavailable if not the owner
 
 ### Task 7: A copy rule, a tab, and the Watch as it was
 **Files:** `DisplayCopyPolicy.swift` (219-311, 372-395), `ShellDestination.swift`, `WorkoutLogCopy.swift`,
-`Apps/watchOS/IronroadWatchApp.swift` (164), `Apps/watchOS/WatchWorkoutDashboard.swift` (62), `NavTrain.imageset`,
+`app/sources/watchOS/IronroadWatchApp.swift` (164), `app/sources/watchOS/WatchWorkoutDashboard.swift` (62), `NavTrain.imageset`,
 `DisplayCopyPolicyTests`, `ShellDestinationTests`, `ShellOverlayPresentationTests`.
 **Produces:** `ContextTier.workoutLog` with context set `["workoutLog"]`: exempt from `exercises`, `loads` and `counts`, and bound
 by `Banned.schedules` less workout, workouts, train and routine, written as that subtraction so a word added later is banned here
@@ -459,8 +459,8 @@ it is no top row and today's four at the foot. `watchDestinations` leaves `.trai
   switches. Run it, `DisplayCopyPolicyTests`, `DisplayCopyRegistryTests`, then `WATCH`. Commit.
 
 ### Task 8: The frame
-**Files:** `ShellLayout.swift`, `TrainPageLayout.swift`, `Apps/iOS/Pad/PadWindow.swift` (48-52), `ShellLayoutTests`,
-`Tests/IronroadAppOrchestrationTests/TrainPageLayoutTests.swift`, `AppsTests/iOS/PhoneShellLayoutTests.swift`.
+**Files:** `ShellLayout.swift`, `TrainPageLayout.swift`, `app/sources/iOS/Pad/PadWindow.swift` (48-52), `ShellLayoutTests`,
+`game/tests/IronroadAppOrchestrationTests/TrainPageLayoutTests.swift`, `app/tests/iOS/PhoneShellLayoutTests.swift`.
 **Produces:**
 ```swift
 static func make(size: CGSize, inFight: Bool, previous: Style? = nil, showsTrain: Bool = false, liveBarHeight: CGFloat = 0)
@@ -496,7 +496,7 @@ Settings keeps Command-comma.
   runs over nine and ten). Commit.
 
 ### Task 9: The workout as a value
-**Files:** `LiveWorkout.swift`, `LiveWorkoutDraft.swift`, `SetComparison.swift`, `Tests/IronroadCoreTests/LiveWorkoutTests.swift`,
+**Files:** `LiveWorkout.swift`, `LiveWorkoutDraft.swift`, `SetComparison.swift`, `game/tests/IronroadCoreTests/LiveWorkoutTests.swift`,
 `LiveWorkoutDraftTests.swift`, `SetComparisonTests.swift`.
 ```swift
 struct LiveWorkout {
@@ -562,10 +562,10 @@ enum SetComparison { static func line(_ set: LoggedSet, last: LoggedSet?, kind: 
 ### Task 10: The client, the store's shell, and what is open
 **Files:** `SkillsAPIClient.swift` (677 `sendAPI`, the two request builders and `transport` become internal),
 `SkillsAPIClient+Train.swift`, `LiveWorkoutStore.swift` (home and parts only), `TrainPlace.swift`, `ShellPlace.swift`,
-`IronroadApp.swift` (beside `_lampSpends`, 198), `AppsTests/iOS/TrainClientTests.swift`.
+`IronroadApp.swift` (beside `_lampSpends`, 198), `app/tests/iOS/TrainClientTests.swift`.
 **Produces:**
 ```swift
-// Apps/Shared/Train: the Watch complication compiles only the base file and is not touched
+// app/sources/Shared/Train: the Watch complication compiles only the base file and is not touched
 extension SkillsAPIClient {
     func trainHome(energy: RecoveryEnergyXPTier?, timeZone: String) async throws -> TrainHomePayload
     func trainStart(routineID: String, energy: RecoveryEnergyXPTier?) async throws -> TrainStartPayload
@@ -610,8 +610,8 @@ too late.
 `LiveWorkoutBar.swift`, `WorkoutCoverPolicy.swift`, `TrainFixture.swift`, `PhoneRootScreen.swift` (318, 384-452, 491-498, 519-543,
 581-584, 604, 623-650, 881, 1009, 1022, 1069, 1186, 1203-1255, 1303, 1356), `ShellPlace.swift` (`--ironroad-open=train`),
 `PhoneShellOverlay.swift` (221, 258-287), `PhoneOutcomeInbox.swift` (588, 1132), `PhoneShellTabs.swift`,
-`Tests/IronroadAppOrchestrationTests/WorkoutCoverPolicyTests.swift`, `PadPlacesTests`, `PhoneOutcomeInboxTests`,
-`Tests/iOSUITests/IronroadTrainTests.swift` (new).
+`game/tests/IronroadAppOrchestrationTests/WorkoutCoverPolicyTests.swift`, `PadPlacesTests`, `PhoneOutcomeInboxTests`,
+`app/tests/iOSUITests/IronroadTrainTests.swift` (new).
 **Produces:**
 ```swift
 enum WorkoutInterruption: CaseIterable { case visitor, diary, foundItem, launchResult, resultBanner, waitingBanner, equipmentToast,
@@ -662,8 +662,8 @@ var shownElsewhere: String?                     // another screen shows it: no b
 # 1c. Logging
 
 ### Task 12: What each set pays
-**Files:** `LiveWorkoutScorer.swift`, `Tests/IronroadCoreTests/LiveWorkoutScorerTests.swift`,
-`Tests/IronroadPersistenceTests/PreviewMatchesServerTests.swift`.
+**Files:** `LiveWorkoutScorer.swift`, `game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift`,
+`game/tests/IronroadPersistenceTests/PreviewMatchesServerTests.swift`.
 ```swift
 enum SetXP { case xp(Double), waiting }
 struct LiveWorkoutScorer {
@@ -717,7 +717,7 @@ struct LiveWorkoutScorer {
   for 30 logged sets takes under 16 ms: measure in a release build and write the figure in the pull request. Commit.
 
 ### Task 13: Nothing is ever lost
-**Files:** `LiveWorkoutFiles.swift`, `LiveWorkoutStore.swift`, `AppsTests/iOS/LiveWorkoutStoreTests.swift`.
+**Files:** `LiveWorkoutFiles.swift`, `LiveWorkoutStore.swift`, `app/tests/iOS/LiveWorkoutStoreTests.swift`.
 ```swift
 @MainActor struct LiveWorkoutFiles {                       // Application Support/Ironroad/Train/<SHA-256 of accountScope>/
     init(directory: URL? = nil)
@@ -760,7 +760,7 @@ func log(_ entry: LiveWorkout.Entry); func undoLast(in block: UUID); func discar
 
 ### Task 14: The set table and the rep strip
 **Files:** `LiveWorkoutScreen.swift`, `SessionRoad.swift`, `LiveSetTable.swift`, `RepStrip.swift`, `WeightPanel.swift`,
-`SetKindPanel.swift`, `TypedEntryPanel.swift`, `PadTrainWorkout.swift`, `AppsTests/iOS/LiveWorkoutPresentationTests.swift`,
+`SetKindPanel.swift`, `TypedEntryPanel.swift`, `PadTrainWorkout.swift`, `app/tests/iOS/LiveWorkoutPresentationTests.swift`,
 `IronroadTrainTests`.
 
 - Match `01-lifting.png` (iPhone) and `05-ipad.png` (iPad: exercises left with Finish beneath, table right), without Swap. Header:
@@ -797,7 +797,7 @@ func log(_ entry: LiveWorkout.Entry); func undoLast(in block: UUID); func discar
 - [x] Failing presentation tests: the strip's opening rep for target 8, for none with last 11, for neither (8); it ends at 100 for
   body-weight reps; "82,5" and "82.5" both give 82.5, "82.6" gives 82.5; captions for each kind; a step from 28 is 30 for `DB` and
   30.5 without; the longest title in
-  `qa/fixtures/exercise-templates.json` is whole in two lines at 375 and 402 points; a first-time row says "First time" and draws
+  `tools/qa/fixtures/exercise-templates.json` is whole in two lines at 375 and 402 points; a first-time row says "First time" and draws
   no figure.
 - [x] `APP LiveWorkoutPresentationTests` fails. Implement.
 - [x] Failing `IronroadTrainTests/testASetIsOneTap` on the fixture: START; tap rep 8 three times; undo one; change one to Failure;
@@ -808,8 +808,8 @@ func log(_ entry: LiveWorkout.Entry); func undoLast(in block: UUID); func discar
   photograph 3 to 7, 20 and 22 and mend against the pictures. Commit.
 
 ### Task 15: Rest, and the one alert
-**Files:** `RestClockBar.swift`, `RestAlerting.swift`, `LocalRestAlert.swift`, `Apps/Shared/RemoteNotificationRouting.swift`
-(73-116), `IronroadAppDelegate.swift` (107, 141), `docs/operations/push-notifications.md`, `AppsTests/iOS/RestAlertTests.swift`,
+**Files:** `RestClockBar.swift`, `RestAlerting.swift`, `LocalRestAlert.swift`, `app/sources/Shared/RemoteNotificationRouting.swift`
+(73-116), `IronroadAppDelegate.swift` (107, 141), `docs/operations/push-notifications.md`, `app/tests/iOS/RestAlertTests.swift`,
 `RemoteNotificationRoutingTests`.
 **Produces:** `@MainActor protocol RestAlerting { func set(endsAt: Date, title: String, body: String); func cancel() }`;
 `LocalRestAlert` over `UNUserNotificationCenter`, one request `train.rest` in category `TRAIN_REST_OVER`;
@@ -835,14 +835,14 @@ func log(_ entry: LiveWorkout.Entry); func undoLast(in block: UUID); func discar
 ### Task 16: 1c as a whole
 - [x] On the iPad, turn it and drag the window 1210, 834, 744, 600, 375 × 667 in the middle of a set with the weight panel open.
   Row, panel, typed figure and rest stay. Photograph each. (Turned for real; the sizes are windows made by `TrainShellTests`, not dragged.)
-- [ ] `./scripts/test.sh --scratch-path "$S/spm" --cache-path "$S/cache"`, `make app-check`, `UI IronroadTrainTests` on both
+- [ ] `./tools/scripts/test.sh --scratch-path "$S/spm" --cache-path "$S/cache"`, `make app-check`, `UI IronroadTrainTests` on both
   devices, `WATCH`. One review. Merge 1c: `canLog` is false, so START still opens the first look.
 
 # 1d. Save, the result, the badge, switched on
 
 ### Task 17: Finish, Save, and every way it can go
 **Files:** `FinishWorkoutScreen.swift`, `LiveWorkoutStore.swift`, `LiveWorkoutHost.swift`, `PhoneRootScreen.swift`,
-`WorkoutLogCopy.swift`, `AppsTests/iOS/FinishWorkoutTests.swift`, `LiveWorkoutStoreTests`.
+`WorkoutLogCopy.swift`, `app/tests/iOS/FinishWorkoutTests.swift`, `LiveWorkoutStoreTests`.
 ```swift
 enum Saved { case scored(workoutID: String, resultID: String?), pending(workoutID: String), waitingForSignal
     case alreadyInLog(AlreadyInLogPayload), setAside(String) }
@@ -886,9 +886,9 @@ func answer(_ id: String, saveBoth: Bool) async -> Saved?
   between them. The server's `already_in_log` also says when the one in the Log ended, which the board shows.
 
 ### Task 18: In the Log, marked
-**Files:** `Sources/IronroadCore/WorkoutPayloads.swift`, `SQLiteWorkoutHistoryStore.swift` (210, 230, 366),
-`PhoneAdventureLogScreen.swift` (556-655), `PhoneHomeScreen.swift` (746), `Apps/iOS/Pad/PadLogParts.swift`,
-`Tests/IronroadPersistenceTests/SQLiteWorkoutHistoryStoreTests.swift`, `AppsTests/iOS/PhoneWorkoutPresentationTests.swift`.
+**Files:** `game/sources/IronroadCore/WorkoutPayloads.swift`, `SQLiteWorkoutHistoryStore.swift` (210, 230, 366),
+`PhoneAdventureLogScreen.swift` (556-655), `PhoneHomeScreen.swift` (746), `app/sources/iOS/Pad/PadLogParts.swift`,
+`game/tests/IronroadPersistenceTests/SQLiteWorkoutHistoryStoreTests.swift`, `app/tests/iOS/PhoneWorkoutPresentationTests.swift`.
 **Produces:** `public enum LogBadge: String, Codable, Sendable { case ironroad, hevy, health }`; `badge: String?` on
 `WorkoutSummaryPayload` and `WorkoutDetailPayload`, last and defaulted nil (the summary lists its `CodingKeys`, so add it
 there), sent by the server on every row, those read from a frozen original too, and drawn only if the app knows it. Server rule:
@@ -904,7 +904,7 @@ there), sent by the server on every row, those read from a frozen original too, 
   Commit.
 
 ### Task 19: The whole of it, on the practice server
-**Files:** `Tests/iOSUITests/IronroadTrainTests.swift`, `tools/qa/check_train.py` (its `play` gains a lift sent to `POST
+**Files:** `app/tests/iOSUITests/IronroadTrainTests.swift`, `tools/qa/check_train.py` (its `play` gains a lift sent to `POST
 /train/workouts`; its worlds pass `IRONROAD_TRAIN_PARTS=lift`).
 - [x] `check_train.py phone --test IronroadTrainTests/testAWholeWorkout`, on an iPhone 17 Pro: START, every set, Finish, Save,
   result, Log row with its badge, Remove. Then again with the app closed half-way, the server stopped before Save, "Saved on
@@ -912,21 +912,21 @@ there), sent by the server on every row, those read from a frozen original too, 
   Save, then Hevy's copy: one award, and `GET /health/report` (the operator's key) says `ok`. **As built:** three tests, since each
   run is one test on a new server, listed in `docs/operations/qa-rig.md`. The practice server pays by Energy, as the live one does.
 - [x] iPad Pro 11-inch: the first run in landscape, the finish in portrait.
-- [ ] `python3 scripts/snapshot_rehearsal.py all --preapprove-rehearsal`, then on that copy: `GET /train` lists the real routines,
+- [ ] `python3 tools/scripts/snapshot_rehearsal.py all --preapprove-rehearsal`, then on that copy: `GET /train` lists the real routines,
   one workout is saved, and its result equals the preview to 1 XP. The copy uses a made-up body weight, so take the preview from
   the same copy.
 - [x] Do the steps in "The contract for this slice", on iPhone and iPad, the new states included; differences mended. Parts of a board
   that belong to a later slice (rosettes, Swap, the drawn bar, tiles) are listed under that slice, never called a match here. **As
   built:** every line of slice 1 has its verdict. Five screens still differ and wait for Ollie: the iPad's own frame (PadPlan,
   PadTrainHome, PadTrainPortrait, PadTrainNarrow) and which runner SetsSprint draws. `gate --slice 1` refuses until Ollie has said.
-- [x] `python3 tools/art/validate_art.py`, `./scripts/test.sh`, `make app-check-full` once, on the branch. **As built:** the full
+- [x] `python3 tools/art/validate_art.py`, `./tools/scripts/test.sh`, `make app-check-full` once, on the branch. **As built:** the full
   check's parts were run on the node's own simulators. What failed is not Train's: `testRegisteredRetryRestoresLostServerRegistration`
   ends on "Registering", and five Watch screen tests refuse the 46 mm Watch that the full check picks.
 - [ ] One review of the branch.
 
 ### Task 20: Switch it on
 Done with the first look, after 1b:
-- [x] `project.yml` line 20: `MARKETING_VERSION: 0.2.0`, regenerate, and put right the comment at `Apps/Shared/ReleaseLog.swift`
+- [x] `project.yml` line 20: `MARKETING_VERSION: 0.2.0`, regenerate, and put right the comment at `app/sources/Shared/ReleaseLog.swift`
   line 5, which says it never changes. `fly.toml`: `IRONROAD_TRAIN_PARTS = "lift"`, with the date and why. `TrainBuild.isReady =
   true`. The line for `releases.json`. HANDOVER and the runbook's switch table.
 - [x] Before that switch: with `canLog` false no path from START writes a draft, sends anything or changes XP, tested.

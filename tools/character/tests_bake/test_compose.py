@@ -17,7 +17,7 @@ from ironroad_character import contract, geometry, gltf
 from ironroad_bake import compose
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-ASSETS_ROOT = REPO_ROOT / "assets" / "character"
+ASSETS_ROOT = REPO_ROOT / "design" / "assets" / "character"
 BODY_PATH = ASSETS_ROOT / "body" / "base_body.glb"
 TUNIC_PATH = ASSETS_ROOT / "garments" / "tunic_linen" / "tunic_linen.glb"
 SPEAR_PATH = ASSETS_ROOT / "props" / "spear_ash" / "spear_ash.glb"

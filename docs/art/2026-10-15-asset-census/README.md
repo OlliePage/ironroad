@@ -57,7 +57,7 @@ source/date arguments reuse the values saved in `census.json`. The date is
 fixed input, not the wall clock. Existing manual documentation is outside the
 generated-output set; extra or mismatched generated rows fail the check.
 
-Root explicitly authorised only `content/ironroad-content.sqlite` at that
+Root explicitly authorised only `game/content/ironroad-content.sqlite` at that
 source commit as the catalogue database input. Its 1,081,344 bytes were
 deserialised into an isolated in-memory connection, with `query_only=ON`,
 `trusted_schema=OFF` and an authoriser restricting SELECT to the static item

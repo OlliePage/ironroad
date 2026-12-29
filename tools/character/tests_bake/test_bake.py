@@ -1,7 +1,7 @@
 """Tests for ironroad_bake.bake: the T-DET-05 bake id golden vector,
 determinism, atlas schema validation, sprite sizing, props-layer presence
 and a worn-item pixel difference -- all against small, fast profiles so the
-suite stays quick; assets/character/scripts/bake_demo_set.py (Task 7)
+suite stays quick; design/assets/character/scripts/bake_demo_set.py (Task 7)
 exercises the real journey/equipment profiles.
 """
 
@@ -19,7 +19,7 @@ from ironroad_character import contract, render
 from ironroad_bake import aura, bake, compose, profile as profile_mod, raster
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-ASSETS_ROOT = REPO_ROOT / "assets" / "character"
+ASSETS_ROOT = REPO_ROOT / "design" / "assets" / "character"
 BODY_PATH = ASSETS_ROOT / "body" / "base_body.glb"
 APPENDIX_A_PATH = ASSETS_ROOT / "appearances" / "appendix_a.json"
 JOURNEY_PROFILE_PATH = ASSETS_ROOT / "profiles" / "journey.json"
@@ -71,7 +71,7 @@ def test_bake_id_golden_vector_for_appendix_a_and_journey():
     # the appearance key, the profile bytes, or any input's manifest
     # fingerprint changes this -- which is exactly what happened, twice, to
     # this pin during this fix round: a concurrent process has been rebuilding
-    # assets under assets/character/{body,garments,props} in this SHARED
+    # assets under design/assets/character/{body,garments,props} in this SHARED
     # worktree while this implementer worked (uncommitted each time; first
     # just base_body/clips, then every garment and prop manifest too). This
     # implementer never touched, rebuilt, or ran anything under those

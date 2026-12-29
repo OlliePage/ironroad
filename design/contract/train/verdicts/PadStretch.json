@@ -24,7 +24,7 @@
   },
   "upright": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Train/StretchScreen.swift:18; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Train/StretchScreen.swift:18; not seen moving.",
    "asked": "Upright, and in a narrow window, it is the iPhone's page in the middle."
   }
  }

@@ -19,7 +19,7 @@
   },
   "switched-off": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Train/TrainPage.swift:86, Apps/iOS/Chooser/TrainChooser.swift:73; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Train/TrainPage.swift:86, app/sources/iOS/Chooser/TrainChooser.swift:73; not seen moving.",
    "asked": "Without the part 'stretch' from the server there is no such row, and nothing else on the page moves."
   }
  }

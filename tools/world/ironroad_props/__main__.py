@@ -71,7 +71,7 @@ def stretch(models: Path, quick: bool) -> bytes:
 
 
 #: Where the phone finds its models, and the list it reads them from.
-APP = Path(__file__).resolve().parents[3] / "Apps/iOS/Resources/WorldMeshes"
+APP = Path(__file__).resolve().parents[3] / "app/sources/iOS/Resources/WorldMeshes"
 
 
 def install(models: Path, approved: str, names: list[str]) -> None:

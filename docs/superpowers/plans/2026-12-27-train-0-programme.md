@@ -127,7 +127,7 @@ come through that panel.
 
 Pairs that may run together, and how far. 3 with 6's server and Core work (Tasks 3 to 5, 7, 8 and 13): 6's changes to the draft, the store
 and the host wait until 3b has merged. 4 with 7. 9's server beside 8: 8's first pull request (the route and the sender) merges before 9
-starts on the store or the router, and after that 8 stays in `Apps/watchOS`. 10 with 11b. 13 with 14a only: 14b and 14c start once 13 has
+starts on the store or the router, and after that 8 stays in `app/sources/watchOS`. 10 with 11b. 13 with 14a only: 14b and 14c start once 13 has
 merged. 11a runs alone but for 4's record rules in Core. 16 with nothing. 2 runs alone, because it rewrites how a result opens.
 4 and 5 never overlap: both change the set row and what an exercise's figures carry.
 
@@ -275,10 +275,10 @@ Not slice 1: the distance track and its table, the route, and the race-distance 
 
 ## What every slice shares
 
-**Folders.** Payloads and rules with no screen in `Sources/IronroadCore/Train/`, tested by the package tests. The live workout, its
-store and files in `Apps/Shared/Train/`, because the Watch cannot see `Apps/iOS`. The client is a file there that extends
+**Folders.** Payloads and rules with no screen in `game/sources/IronroadCore/Train/`, tested by the package tests. The live workout, its
+store and files in `app/sources/Shared/Train/`, because the Watch cannot see `app/sources/iOS`. The client is a file there that extends
 `SkillsAPIClient`; it is not in the Watch complication, which compiles `SkillsAPIClient.swift` but not that folder. Screens in
-`Apps/iOS/Train/`, the iPad's arrangement in `Apps/iOS/Pad/PadTrain*.swift`, the Watch's in `Apps/watchOS/Train/`.
+`app/sources/iOS/Train/`, the iPad's arrangement in `app/sources/iOS/Pad/PadTrain*.swift`, the Watch's in `app/sources/watchOS/Train/`.
 
 **One live workout, outside the page state,** so that an account change, a turned iPad or a lost tab cannot drop it. It loads,
 changes and saves with no screen, because the Lock Screen button and the Watch need that. Every set, and a run's track every ten

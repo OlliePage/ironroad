@@ -178,7 +178,7 @@ This belongs to slice 6 and does not wait for medals. The lifting finish shows a
 
 ## How it fits the code
 
-- **One rule, one place.** `Medals` in `Sources/IronroadCore/Train/`: from a list of efforts, the distance each belongs to and its
+- **One rule, one place.** `Medals` in `game/sources/IronroadCore/Train/`: from a list of efforts, the distance each belongs to and its
   place. The server and the app both use it. Pure, no clock, no storage.
 - **Server.** History and Log rows gain an optional `medal` (place and distance), worked out when read. The saved-workout reply also carries the
   three holders before and after, and the place taken last time, which is all the finish needs. No migration, no new route.

@@ -1,0 +1,13 @@
+{
+  "contract": "1.0.0",
+  "id": "spear_ash",
+  "kind": "prop",
+  "occludes": [],
+  "outputs": {
+    "glb": "design/assets/character/props/spear_ash/spear_ash.glb",
+    "manifest": "design/assets/character/props/spear_ash/spear_ash.manifest.json",
+    "previews": "design/assets/character/previews/spear_ash"
+  },
+  "slot": "weapon",
+  "source": "design/assets/character/props/spear_ash/spear_ash.source.glb"
+}

@@ -34,7 +34,7 @@
   },
   "passing": {
    "verdict": "match",
-   "note": "Read in the code at Sources/IronroadCore/Train/MedalGhosts.swift:38, Apps/watchOS/Train/WatchRunMedals.swift:35; not seen moving.",
+   "note": "Read in the code at game/sources/IronroadCore/Train/MedalGhosts.swift:38, app/sources/watchOS/Train/WatchRunMedals.swift:35; not seen moving.",
    "asked": "Photograph at 0, 175, 350 and 700 ms after passing one. Its coin turns over once. There are no words, no sound and no buzz."
   },
   "nothing-else-moved": {

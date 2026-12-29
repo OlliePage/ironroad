@@ -29,7 +29,7 @@
   },
   "no-chest": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Train/TrainRunFinish.swift:604, Apps/iOS/Train/TrainRunFinish.swift:680; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Train/TrainRunFinish.swift:604, app/sources/iOS/Train/TrainRunFinish.swift:680; not seen moving.",
    "asked": "With no chest to open the card keeps the full width, and the button is DONE."
   },
   "button": {

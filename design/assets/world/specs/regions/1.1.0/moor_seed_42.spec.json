@@ -1,0 +1,12 @@
+{
+  "contract": "1.1.0",
+  "kind": "region",
+  "id": "moor_seed_42",
+  "seed": "000000000000002a",
+  "levels": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  "params": {"region_index": 0, "forks_max": 0, "shortcuts_max": 0},
+  "outputs": {
+    "region": "design/assets/world/regions/1.1.0/moor_seed_42.region.json",
+    "manifest": "design/assets/world/regions/1.1.0/moor_seed_42.manifest.json"
+  }
+}

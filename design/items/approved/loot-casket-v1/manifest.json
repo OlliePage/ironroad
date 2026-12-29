@@ -114,7 +114,7 @@
       {
         "asset_name": "RoadwardenCasketOpenLit",
         "scale": "1x",
-        "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-384.png",
+        "path": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-384.png",
         "pixels": 384,
         "package_export": "exports/384/RoadwardenCasketOpenLit.png",
         "sha256": "919afe7ca70e98ea3ba028e61a08fef9abc1395d1dd909ac48eb37aa99736a35"
@@ -122,7 +122,7 @@
       {
         "asset_name": "RoadwardenCasketOpenLit",
         "scale": "2x",
-        "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-768.png",
+        "path": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-768.png",
         "pixels": 768,
         "package_export": "exports/768/RoadwardenCasketOpenLit.png",
         "sha256": "9c697f50f9868aadf0e78844b8c7d11c4030dd8a28e7d8a250d1aa0dda944229"
@@ -130,7 +130,7 @@
       {
         "asset_name": "RoadwardenCasketOpenLit",
         "scale": "3x",
-        "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-1024.png",
+        "path": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-1024.png",
         "pixels": 1024,
         "package_export": "exports/1024/RoadwardenCasketOpenLit.png",
         "sha256": "96218f72af707aed10fb091de21e67608bebb1996db15081975b21afe83398df"
@@ -138,7 +138,7 @@
       {
         "asset_name": "RoadwardenCasketBaseLit",
         "scale": "1x",
-        "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-64.png",
+        "path": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-64.png",
         "pixels": 64,
         "package_export": "exports/64/RoadwardenCasketBaseLit.png",
         "sha256": "47a40e6ab5b35b919a1a95dc87f0cc473a6cfc395345b4cca1c84e53abf8bc4a"
@@ -146,7 +146,7 @@
       {
         "asset_name": "RoadwardenCasketBaseLit",
         "scale": "2x",
-        "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-128.png",
+        "path": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-128.png",
         "pixels": 128,
         "package_export": "exports/128/RoadwardenCasketBaseLit.png",
         "sha256": "7649b2f2d598fdbcc19d907c9954ab9e018739e011a84528a02a1dc4407661ad"
@@ -154,7 +154,7 @@
       {
         "asset_name": "RoadwardenCasketBaseLit",
         "scale": "3x",
-        "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-192.png",
+        "path": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-192.png",
         "pixels": 192,
         "package_export": "exports/192/RoadwardenCasketBaseLit.png",
         "sha256": "2c59306bb140b18d9efc30847adaea3e9b5f117d29f2b859cbb95b6f6381c0ce"

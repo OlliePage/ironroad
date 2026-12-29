@@ -11,7 +11,7 @@ and (unless `--no-preview`) a chart preview PNG, per the region spec's own
 `outputs` block (§11.2's region spec schema). `validate` runs the full §12
 suite this reference can check from a document alone (`validate.run`) on any
 region document, hand-authored included. `verify` recomputes every manifest
-under `assets/world` (or a given root) and fails on any mismatch. `compose`
+under `design/assets/world` (or a given root) and fails on any mismatch. `compose`
 is `compose(region, leg_id, s_mm, weather, light, node_state, gates) -> vista
 document`; the contract's own line names no output path, so writing the
 result anywhere beyond stdout is this module's own addition, gated behind
@@ -138,7 +138,7 @@ def cmd_verify(args: argparse.Namespace) -> int:
     root = args.root if args.root else None
     findings = manifest_mod.verify_all(root)
     if not findings:
-        print(f"verify: no manifests found under {root or (manifest_mod.REPO_ROOT / 'assets' / 'world')}")
+        print(f"verify: no manifests found under {root or (manifest_mod.REPO_ROOT / 'design' / 'assets' / 'world')}")
         return 0
     ok = _print_findings(findings)
     return 0 if ok else 1
@@ -210,7 +210,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_validate.add_argument("region")
     p_validate.set_defaults(func=cmd_validate)
 
-    p_verify = sub.add_parser("verify", help="recompute every manifest under assets/world (or a given root)")
+    p_verify = sub.add_parser("verify", help="recompute every manifest under design/assets/world (or a given root)")
     p_verify.add_argument("root", nargs="?")
     p_verify.set_defaults(func=cmd_verify)
 

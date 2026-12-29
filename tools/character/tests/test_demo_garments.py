@@ -18,7 +18,7 @@ from ironroad_character import contract, demo_garments, garment, gltf, validate
 
 # Matches tests/test_conformance.py's own derivation of the worktree root.
 REPO_ROOT = Path(__file__).resolve().parents[3]
-_BODY_GLB = REPO_ROOT / "assets" / "character" / "body" / "base_body.glb"
+_BODY_GLB = REPO_ROOT / "design" / "assets" / "character" / "body" / "base_body.glb"
 
 
 @pytest.fixture(scope="module")

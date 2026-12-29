@@ -71,27 +71,27 @@
           "sha256": "82c7031604d9c9d5e2ad662169ae009b35c366f5ce5e42dcef6ba4761e6e2599"
         },
         {
-          "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-384.png",
+          "path": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-384.png",
           "sha256": "919afe7ca70e98ea3ba028e61a08fef9abc1395d1dd909ac48eb37aa99736a35"
         },
         {
-          "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-768.png",
+          "path": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-768.png",
           "sha256": "9c697f50f9868aadf0e78844b8c7d11c4030dd8a28e7d8a250d1aa0dda944229"
         },
         {
-          "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-1024.png",
+          "path": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenCasketOpenLit.imageset/RoadwardenCasketOpenLit-1024.png",
           "sha256": "96218f72af707aed10fb091de21e67608bebb1996db15081975b21afe83398df"
         },
         {
-          "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-64.png",
+          "path": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-64.png",
           "sha256": "47a40e6ab5b35b919a1a95dc87f0cc473a6cfc395345b4cca1c84e53abf8bc4a"
         },
         {
-          "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-128.png",
+          "path": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-128.png",
           "sha256": "7649b2f2d598fdbcc19d907c9954ab9e018739e011a84528a02a1dc4407661ad"
         },
         {
-          "path": "Apps/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-192.png",
+          "path": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenCasketBaseLit.imageset/RoadwardenCasketBaseLit-192.png",
           "sha256": "2c59306bb140b18d9efc30847adaea3e9b5f117d29f2b859cbb95b6f6381c0ce"
         }
       ]
@@ -171,15 +171,15 @@
           "sha256": "d2f36c2f68901a49857bb843d3ea3dddb48ff7e28697821701a8e53f915f78d8"
         },
         {
-          "path": "Apps/iOS/PersonalBestAssets.xcassets/PersonalBestRosette.imageset/PersonalBestRosette.png",
+          "path": "app/sources/iOS/PersonalBestAssets.xcassets/PersonalBestRosette.imageset/PersonalBestRosette.png",
           "sha256": "454cb85fdae5d802fb29c3cb365016a1aa324541f52e88a8ac66ad71225df904"
         },
         {
-          "path": "Apps/iOS/PersonalBestAssets.xcassets/PersonalBestRosette.imageset/Contents.json",
+          "path": "app/sources/iOS/PersonalBestAssets.xcassets/PersonalBestRosette.imageset/Contents.json",
           "sha256": "a741b6f9ef098216d1304edba5806a14f8b2b94adeb5b64afde706920f430ae6"
         },
         {
-          "path": "Apps/iOS/PersonalBestAssets.xcassets/Contents.json",
+          "path": "app/sources/iOS/PersonalBestAssets.xcassets/Contents.json",
           "sha256": "f5fb0e1f3a8142892ed092efb5955c1c2cc537003a89ad7bbdb9dade7fe8985f"
         },
         {

@@ -53,11 +53,11 @@ References below are at the inspected commit.
 
 | Source | Finding and change |
 |---|---|
-| [PhoneNotificationOverlay.swift](../../../Apps/iOS/PhoneNotificationOverlay.swift), lines 105–151 | `rowCopy` and `notificationRow` render `HistoryCopy`, including a two-line `others` string. Route structured level-up outcomes to the new compact tile row; preserve the stored-copy fallback for other kinds and level-up items with no structured gains. |
-| [PhoneNotificationOverlay.swift](../../../Apps/iOS/PhoneNotificationOverlay.swift), lines 18–20, 45–99 | Panel height assumes 130 points per notification. Replace that estimate with layout driven by the visible content and a bounded scrolling region; retain controls, errors and Undo. |
-| [PhoneLevelUpSequence.swift](../../../Apps/iOS/PhoneLevelUpSequence.swift), lines 10–24, 55–70 | `Gain` already supplies subject, before and after; `gains(in:)` filters increases, orders skills by `Skill.allCases`, then appends Power from a complete progression snapshot. Reuse these facts without recomputing XP or levels. |
-| [PhoneLevelUpSequence.swift](../../../Apps/iOS/PhoneLevelUpSequence.swift), lines 74–118 | `historyCopy` deliberately leads with the biggest gain and flattens the rest. The new inbox view must not use this ordering/text for its skill tiles. Inspect callers before altering or removing this helper; preserve unrelated banners and pushes. |
-| [SkillIcon.swift](../../../Apps/Shared/SkillIcon.swift) | Reuse canonical per-skill artwork and sizing behaviour. Do not replace art or globally resize icons to fit this one view. |
+| [PhoneNotificationOverlay.swift](../../../app/sources/iOS/PhoneNotificationOverlay.swift), lines 105–151 | `rowCopy` and `notificationRow` render `HistoryCopy`, including a two-line `others` string. Route structured level-up outcomes to the new compact tile row; preserve the stored-copy fallback for other kinds and level-up items with no structured gains. |
+| [PhoneNotificationOverlay.swift](../../../app/sources/iOS/PhoneNotificationOverlay.swift), lines 18–20, 45–99 | Panel height assumes 130 points per notification. Replace that estimate with layout driven by the visible content and a bounded scrolling region; retain controls, errors and Undo. |
+| [PhoneLevelUpSequence.swift](../../../app/sources/iOS/PhoneLevelUpSequence.swift), lines 10–24, 55–70 | `Gain` already supplies subject, before and after; `gains(in:)` filters increases, orders skills by `Skill.allCases`, then appends Power from a complete progression snapshot. Reuse these facts without recomputing XP or levels. |
+| [PhoneLevelUpSequence.swift](../../../app/sources/iOS/PhoneLevelUpSequence.swift), lines 74–118 | `historyCopy` deliberately leads with the biggest gain and flattens the rest. The new inbox view must not use this ordering/text for its skill tiles. Inspect callers before altering or removing this helper; preserve unrelated banners and pushes. |
+| [SkillIcon.swift](../../../app/sources/Shared/SkillIcon.swift) | Reuse canonical per-skill artwork and sizing behaviour. Do not replace art or globally resize icons to fit this one view. |
 
 ### Layout and interaction
 
@@ -95,7 +95,7 @@ References below are at the inspected commit.
 The owner selected option 2 (implementation) on 7 October 2026. The branch
 continues as a draft PR; merge, release and feedback deletion remain separate.
 
-- Extend [PhoneLevelUpSequenceTests.swift](../../../AppsTests/iOS/PhoneLevelUpSequenceTests.swift)
+- Extend [PhoneLevelUpSequenceTests.swift](../../../app/tests/iOS/PhoneLevelUpSequenceTests.swift)
   and relevant presentation tests to prove exact before/after facts, Stats
   ordering, equal treatment of tied/unequal jumps, Power-only and legacy
   receipt behaviour. Change expectations for the inbox deliberately without

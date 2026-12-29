@@ -96,7 +96,7 @@
       "promptPath": "design/reviews/2026-10-16-lift-support-corrections/calves/calf-press.prompt.txt",
       "promptSHA256": "1f22653238facd1e47d386bb8f38ac4a26305236a155dac75dfe6c7b76c53ee9",
       "promptBytes": 2812,
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseCalfPress.imageset/ExerciseCalfPress.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseCalfPress.imageset/ExerciseCalfPress.png",
       "runtimeSHA256": "3c80d804ca606d241f9f0006369dbe7e6c29d26f3ba14afa5955942b5632b6c9",
       "runtimeBytes": 5450,
       "size": [
@@ -127,7 +127,7 @@
       "promptPath": "design/reviews/2026-10-16-lift-support-corrections/pulls/deadlift-high-pull.generation-prompt.txt",
       "promptSHA256": "9fe080f629535c7dbbc39f49923f24e6a8d047eface1d7f7a041c18c9d66e404",
       "promptBytes": 3409,
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseDeadliftHighPull.imageset/ExerciseDeadliftHighPull.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDeadliftHighPull.imageset/ExerciseDeadliftHighPull.png",
       "runtimeSHA256": "5ee5357c6755e045da58fa26fa07c9dca17ac89ac6481c69ffd2f14965b3d6ad",
       "runtimeBytes": 4481,
       "size": [

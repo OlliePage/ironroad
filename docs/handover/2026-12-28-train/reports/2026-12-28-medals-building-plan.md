@@ -11,7 +11,7 @@ tags: [agent-output]
 
 **Goal:** gold, silver and bronze for the three fastest efforts at each distance, a climb at the finish when one is won, and each medal a ghost on the road.
 
-**Architecture:** one pure rule, `Medals`, in `Sources/IronroadCore/Train/` ranks efforts. The server and the app both ask it, so they cannot
+**Architecture:** one pure rule, `Medals`, in `game/sources/IronroadCore/Train/` ranks efforts. The server and the app both ask it, so they cannot
 disagree. The server works medals out when it is asked and stores nothing. On the road each medal is an ordinary `Ghost` from slice 7.
 
 **Tech stack:** Swift 6, SwiftUI `Canvas`, Hummingbird, GRDB, Swift Testing.
@@ -57,7 +57,7 @@ Slice 7 is changed before it is built, in [its own plan](2026-12-27-train-07-rac
 
 ### Task 1: The rule
 
-**Files:** create `Sources/IronroadCore/Train/Medals.swift`; test `Tests/IronroadCoreTests/MedalsTests.swift`.
+**Files:** create `game/sources/IronroadCore/Train/Medals.swift`; test `game/tests/IronroadCoreTests/MedalsTests.swift`.
 
 **Produces:**
 ```swift
@@ -100,7 +100,7 @@ Rules the spec leaves open, decided here:
 
 ### Task 2: What was won, and where markers stand
 
-**Files:** create `Sources/IronroadCore/Train/MedalWin.swift`, `Sources/IronroadCore/Train/MarkerStack.swift`; tests `MedalWinTests.swift`, `MarkerStackTests.swift`.
+**Files:** create `game/sources/IronroadCore/Train/MedalWin.swift`, `game/sources/IronroadCore/Train/MarkerStack.swift`; tests `MedalWinTests.swift`, `MarkerStackTests.swift`.
 
 **Produces:**
 ```swift
@@ -149,9 +149,9 @@ app sends the older ones there: runs, walks, rides, rows and swims with a distan
 
 ### Task 3: The server says which
 
-**Files:** create `Sources/IronroadPersistence/SQLiteMedals.swift`; modify `Sources/IronroadCore/WorkoutPayloads.swift`, `ActivityTrack.swift`, `HealthActivities.swift`,
-`SQLiteActivityTrackStore.swift`, `Sources/IronroadServer/ActivityTrackStore.swift`, `WebhookRouter.swift`, the route that answers `POST /activities/health`; tests
-`Tests/IronroadPersistenceTests/SQLiteMedalsTests.swift`, `Tests/IronroadServerTests/TrainRouteTests.swift`.
+**Files:** create `game/sources/IronroadPersistence/SQLiteMedals.swift`; modify `game/sources/IronroadCore/WorkoutPayloads.swift`, `ActivityTrack.swift`, `HealthActivities.swift`,
+`SQLiteActivityTrackStore.swift`, `game/sources/IronroadServer/ActivityTrackStore.swift`, `WebhookRouter.swift`, the route that answers `POST /activities/health`; tests
+`game/tests/IronroadPersistenceTests/SQLiteMedalsTests.swift`, `game/tests/IronroadServerTests/TrainRouteTests.swift`.
 
 **Consumes:** slice 7's `readActivityEfforts(kind:in:for:) throws -> [MedalEffort]`, the one read of past efforts from Ironroad, Hevy and Health.
 **Produces:**
@@ -170,7 +170,7 @@ protocol MedalReading { func medals(among entryIDs: [String], for user: UserID) 
 
 ### Task 4: Pictures
 
-**Files:** create `tools/art/train_medals.py`, `design/concepts/train/art/medals/`; add to `Apps/iOS/TrainRunAssets.xcassets`: `TrainMedalGold`, `TrainMedalSilver`, `TrainMedalBronze` (overhead),
+**Files:** create `tools/art/train_medals.py`, `design/concepts/train/art/medals/`; add to `app/sources/iOS/TrainRunAssets.xcassets`: `TrainMedalGold`, `TrainMedalSilver`, `TrainMedalBronze` (overhead),
 `TrainCoinGold`, `TrainCoinSilver`, `TrainCoinBronze`, `TrainMedalSteps`.
 
 - [ ] Take the seven from the boards' own drawings, clean them to the art checklist, pass `python3 tools/art/validate_art.py`, look at each at its real size on the road's and the Log's
@@ -179,8 +179,8 @@ protocol MedalReading { func medals(among entryIDs: [String], for user: UserID) 
 
 ### Task 5: The Log and History
 
-**Files:** create `Apps/iOS/Train/MedalMark.swift`, `Apps/Shared/Train/MedalWords.swift`; modify `Apps/iOS/PhoneAdventureLogScreen.swift`, `Apps/iOS/Pad/PadLogParts.swift`, `Apps/iOS/Train/TrainRunHistory.swift`,
-`Apps/iOS/Train/TrainGhostPicker.swift`, `Apps/Shared/Orchestration/RunCopy.swift`; test `AppsTests/iOS/MedalWordsTests.swift`.
+**Files:** create `app/sources/iOS/Train/MedalMark.swift`, `app/sources/Shared/Train/MedalWords.swift`; modify `app/sources/iOS/PhoneAdventureLogScreen.swift`, `app/sources/iOS/Pad/PadLogParts.swift`, `app/sources/iOS/Train/TrainRunHistory.swift`,
+`app/sources/iOS/Train/TrainGhostPicker.swift`, `app/sources/Shared/Orchestration/RunCopy.swift`; test `app/tests/iOS/MedalWordsTests.swift`.
 
 **Produces:** `MedalMark(medal:size:)`; `MedalWords.name(_ distance: Double, kind: MedalKind) -> String` ("6 km", "6.5 km", "Half marathon", "Marathon", "2,000 m", "750 m"),
 `.title(_ holder:, kind:)` ("Silver, 6 km"), `.story(_ win:, kind:)` ("Up from bronze last time", "Up from fourth last time", "Second fastest of 10", "Fastest of 10", "Your first medal at 6 km").
@@ -192,8 +192,8 @@ protocol MedalReading { func medals(among entryIDs: [String], for user: UserID) 
 
 ### Task 6: The climb
 
-**Files:** create `Sources/IronroadCore/Train/MedalClimb.swift`, `Apps/iOS/Train/MedalClimbView.swift`; modify `Apps/iOS/Train/TrainRunFinish.swift`, slice 6's `RunSaveStep.swift`; tests
-`Tests/IronroadCoreTests/MedalClimbTests.swift`, `AppsTests/iOS/LiveRunTests.swift`.
+**Files:** create `game/sources/IronroadCore/Train/MedalClimb.swift`, `app/sources/iOS/Train/MedalClimbView.swift`; modify `app/sources/iOS/Train/TrainRunFinish.swift`, slice 6's `RunSaveStep.swift`; tests
+`game/tests/IronroadCoreTests/MedalClimbTests.swift`, `app/tests/iOS/LiveRunTests.swift`.
 
 **Produces:** `MedalClimb(win:)` with `seconds: Double` (bronze 3.3, silver 4.0, gold 4.9) and `frame(at: Double) -> Frame`: where each figure stands, the glow, sparks, rays and the medal's
 flight, all from the time alone, so any moment can be photographed. Times and places come from the boards' own script.
@@ -210,8 +210,8 @@ flight, all from the time alone, so any moment can be photographed. Times and pl
 
 ### Task 7: Switching them on
 
-**Files:** create `Sources/IronroadCore/Train/MedalGhosts.swift`, `Apps/iOS/Train/MedalSwitches.swift`; modify `Apps/iOS/Train/TrainGhostPicker.swift`, `TrainRunSetUp.swift`, `Apps/Shared/Train/LiveRun.swift`,
-slice 6's `RunBody.swift`; tests `Tests/IronroadCoreTests/MedalGhostsTests.swift`, `AppsTests/iOS/LiveRunTests.swift`.
+**Files:** create `game/sources/IronroadCore/Train/MedalGhosts.swift`, `app/sources/iOS/Train/MedalSwitches.swift`; modify `app/sources/iOS/Train/TrainGhostPicker.swift`, `TrainRunSetUp.swift`, `app/sources/Shared/Train/LiveRun.swift`,
+slice 6's `RunBody.swift`; tests `game/tests/IronroadCoreTests/MedalGhostsTests.swift`, `app/tests/iOS/LiveRunTests.swift`.
 
 **Consumes:** `Medals.offer(planned:)`, slice 7's `Ghost`. **Produces:** `RunBody.medals: [MedalGhost]?` (`medal`, `ghost`), missing in an older envelope;
 `MedalGhosts.make(_ holders: [MedalHolder], on: Set<Medal>, main: Ghost?) -> [MedalGhost]`, which leaves out an effort the main ghost already is and gives the main ghost that medal's mark.
@@ -222,7 +222,7 @@ slice 6's `RunBody.swift`; tests `Tests/IronroadCoreTests/MedalGhostsTests.swift
 
 ### Task 8: On the road
 
-**Files:** modify `Sources/IronroadCore/Train/JourneyFrame.swift`, `GhostGap.swift`; `Apps/Shared/Train/JourneyScene.swift`; `Apps/iOS/Train/TrainRunRoad.swift`, `TrainRunStrip.swift`, `TrainGapChart.swift`,
+**Files:** modify `game/sources/IronroadCore/Train/JourneyFrame.swift`, `GhostGap.swift`; `app/sources/Shared/Train/JourneyScene.swift`; `app/sources/iOS/Train/TrainRunRoad.swift`, `TrainRunStrip.swift`, `TrainGapChart.swift`,
 `TrainRunNumbers.swift`, `TrainRunPaused.swift`; tests `JourneyFrameTests.swift`, `RunStripTests.swift`.
 
 **Consumes:** slice 7's `JourneyGhost` list and `GhostScale`; `MarkerStack.place`.

@@ -9,8 +9,8 @@
 finish, and watch the XP land. On an iPad, or indoors, they do the same with a clock and type the distance at the end. Lifts
 logged on the iPhone or iPad now reach Apple Health too.
 
-**Architecture:** a pure run (clock, distance filter, splits, preview, save steps) in `Sources/IronroadCore/Train/`. A live run in
-`Apps/Shared/Train/` drives it and writes it to disk. Apple's session, GPS and heart rate sit behind three protocols, each with a
+**Architecture:** a pure run (clock, distance filter, splits, preview, save steps) in `game/sources/IronroadCore/Train/`. A live run in
+`app/sources/Shared/Train/` drives it and writes it to disk. Apple's session, GPS and heart rate sit behind three protocols, each with a
 scripted version. The finished run goes through today's `POST /activities/health`; a separate route then keeps its distance track.
 
 **Spec and programme links:** [design](../specs/2026-12-27-train-in-ironroad-design.md), Running, Finishing and Saving.
@@ -59,7 +59,7 @@ for is made when it comes.
 | Both | The finish when Ironroad's own run must wait for "Same activity?". Settings row "Send trial record" |
 
 Art pieces: `far.png` 536×180, `ground.png` 268×66 and `run-paused.png` 72×56 from `design/concepts/train/art/`, cleaned to the
-checklist, for the finish picture only. They go in a new catalogue, `Apps/iOS/TrainRunAssets.xcassets`, as `TrainRunFar`,
+checklist, for the finish picture only. They go in a new catalogue, `app/sources/iOS/TrainRunAssets.xcassets`, as `TrainRunFar`,
 `TrainRunGround` and `TrainRunPaused`. Slice 7 adds the rest there. Slice 3's `TrainAssets.xcassets` is not touched.
 
 ## Review focus
@@ -88,30 +88,30 @@ in `boards/`.
 
 ## Files
 
-- New in `Sources/IronroadCore/Train/`: `ActivityTrack.swift`, `ActiveClock.swift`, `RunBody.swift`, `RunDistanceFilter.swift`,
+- New in `game/sources/IronroadCore/Train/`: `ActivityTrack.swift`, `ActiveClock.swift`, `RunBody.swift`, `RunDistanceFilter.swift`,
   `RunSplits.swift`, `RunPreview.swift`, `HeartZones.swift`, `RunSaveStep.swift`, `TrialRecord.swift`, and `WorkoutRecording.swift`
   (`DistanceReading`, `HeartRateReading`, `WorkoutRecordingKind`, `WorkoutRecorderState`, `RecordedFigures`, `SavedWorkout`,
   `WorkoutRecorderSave`). `RunHistoryItem` and `RunHistoryPayload` are in `ActivityTrack.swift`.
-- New in `Sources/IronroadPersistence/`: `SQLiteActivityTrackStore.swift`.
-- New in `Sources/IronroadServer/`: `ActivityTrackRoutes.swift`, `ActivityTrackStore.swift` (protocol).
-- New in `Apps/Shared/Train/` (the Watch builds these too): `WorkoutRecorder.swift`, `RaceDistanceSource.swift`,
+- New in `game/sources/IronroadPersistence/`: `SQLiteActivityTrackStore.swift`.
+- New in `game/sources/IronroadServer/`: `ActivityTrackRoutes.swift`, `ActivityTrackStore.swift` (protocol).
+- New in `app/sources/Shared/Train/` (the Watch builds these too): `WorkoutRecorder.swift`, `RaceDistanceSource.swift`,
   `HeartRateSource.swift` (protocols), `ScriptedRun.swift` (all three scripted), `LiveRun.swift`, `RunSender.swift`,
   `RecordedRuns.swift`, `RouteFile.swift`, `TrialRecordFile.swift`, `ActivityTrackClient.swift`.
-- New in `Apps/iOS/Train/`: `AppleWorkoutRecorder.swift`, `GPSDistanceSource.swift`, `SessionHeartRateSource.swift`,
+- New in `app/sources/iOS/Train/`: `AppleWorkoutRecorder.swift`, `GPSDistanceSource.swift`, `SessionHeartRateSource.swift`,
   `LiftHealthWriter.swift`, `TrainRunSetUp.swift`, `TrainRunNumbers.swift`, `TrainRunPaused.swift`, `TrainRunFinish.swift`,
   `TrainRunProof.swift` (DEBUG: the figures behind each state name of `--ironroad-train-state`).
-- New in `Apps/iOS/Pad/`: `PadTrainRun.swift`. New in `Apps/Shared/Orchestration/`: `RunCopy.swift`. New: `TrainRunAssets.xcassets`.
-- Changed in 6a: `Sources/IronroadCore/ActivityMatching.swift`, `ActivityReceipts.swift`;
-  `Sources/IronroadPersistence/SQLiteActivityIdentity.swift`, `SQLiteHealthActivityStore.swift`, `SQLiteActivityReceipts.swift`,
+- New in `app/sources/iOS/Pad/`: `PadTrainRun.swift`. New in `app/sources/Shared/Orchestration/`: `RunCopy.swift`. New: `TrainRunAssets.xcassets`.
+- Changed in 6a: `game/sources/IronroadCore/ActivityMatching.swift`, `ActivityReceipts.swift`;
+  `game/sources/IronroadPersistence/SQLiteActivityIdentity.swift`, `SQLiteHealthActivityStore.swift`, `SQLiteActivityReceipts.swift`,
   `SQLiteWorkoutHistoryStore.swift` (the badge of a recorded run), `Database.swift`, `AccountTableManifest.swift`;
-  `Sources/IronroadServer/WebhookRouter.swift`, `ServerStores.swift`, `ServerComposition.swift`;
+  `game/sources/IronroadServer/WebhookRouter.swift`, `ServerStores.swift`, `ServerComposition.swift`;
   `docs/product/2026-09-06-grill-session-decisions.md` (decision 16).
 - Changed in 6b: slice 1's `LiveWorkoutDraft.swift`, `LiveWorkoutFiles.swift`, `LiveWorkoutStore.swift`, `LiveWorkoutHost.swift`;
-  `Apps/iOS/PhoneOutcomeInbox.swift` (what it is given), `Apps/iOS/Pad/PadWindow.swift` (recovery), `Apps/iOS/SettingsScreen.swift`,
-  `Apps/iOS/Pad/PadSettingsDetail.swift`; `project.yml`; `scripts/prepare_testflight.py`; `scripts/verify-push-build-metadata.py`;
-  `Tests/IronroadCoreTests/HeartRateQueryScanTests.swift`; `docs/product/2026-12-22-privacy-policy.md`,
+  `app/sources/iOS/PhoneOutcomeInbox.swift` (what it is given), `app/sources/iOS/Pad/PadWindow.swift` (recovery), `app/sources/iOS/SettingsScreen.swift`,
+  `app/sources/iOS/Pad/PadSettingsDetail.swift`; `project.yml`; `tools/scripts/prepare_testflight.py`; `tools/scripts/verify-push-build-metadata.py`;
+  `game/tests/IronroadCoreTests/HeartRateQueryScanTests.swift`; `docs/product/2026-12-22-privacy-policy.md`,
   `2026-12-22-privacy-audit.md`.
-- Changed in 6c: slice 1's `TrainPage.swift`, `TrainScreen.swift`, `Apps/iOS/Pad/PadTrainPage.swift`, `TrainPlace.swift` (the Run
+- Changed in 6c: slice 1's `TrainPage.swift`, `TrainScreen.swift`, `app/sources/iOS/Pad/PadTrainPage.swift`, `TrainPlace.swift` (the Run
   tile and set-up) and `WorkoutLogCopy.swift` (the tile's word), `LiveWorkoutStore.swift` (a lift accepted goes to
   `LiftHealthWriter`); `DisplayCopyPolicy.swift` and `DisplayCopyRegistryTests.swift`; `QAServerConfiguration.swift`,
   `tools/qa/practice_world.py` and `fly.toml` (the switch); `releases.json`.
@@ -141,8 +141,8 @@ in `boards/`.
 ### Task 3: Two Apple Health recordings of one run ask first
 
 **Files:** `ActivityMatching.swift`, `SQLiteActivityIdentity.swift`, `SQLiteHealthActivityStore.swift`, `ActivityReceipts.swift`,
-`SQLiteActivityReceipts.swift`; tests `Tests/IronroadCoreTests/ActivityMatchingTests.swift`,
-`Tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift`.
+`SQLiteActivityReceipts.swift`; tests `game/tests/IronroadCoreTests/ActivityMatchingTests.swift`,
+`game/tests/IronroadPersistenceTests/SQLiteHealthActivityStoreTests.swift`.
 
 **Produces:**
 ```swift
@@ -259,7 +259,7 @@ here. A stored track also sets slice 1's source badge to Ironroad.
 - [x] Add a dated line under decision 16 in the decisions file: Ollie, 27 December 2026, the distance every ten seconds too.
 - [x] Run `swift test --filter 'ActivityTrack|TrainRoute|MigrationLedger|MigrationPortability|PlayerRouteAccess|WatchKeyRoute'`,
   expect no such table and 404. Implement in the shape of `XPForecastRoutes.swift` (`registerActivityTrackRoutes`). Pass, then
-  `./scripts/linux-migration-gate.sh --work-dir <scratch>`, `./scripts/test.sh`, commit, merge 6a, release the server, release
+  `./tools/scripts/linux-migration-gate.sh --work-dir <scratch>`, `./tools/scripts/test.sh`, commit, merge 6a, release the server, release
   `in-train-track` as `dark`.
 
 ### Task 6: The run on disk, and the three protocols
@@ -297,7 +297,7 @@ public struct DistanceReading: Sendable, Equatable {
     public let metres: Double, at: Date, signal: Signal                // metres: the total since START
 }
 public struct HeartRateReading: Sendable, Equatable { public let beats: Double, at: Date; public func isFresh(at: Date) -> Bool } // 10 s
-// Apps/Shared/Train
+// app/sources/Shared/Train
 @MainActor protocol WorkoutRecorder: AnyObject {
     var state: WorkoutRecorderState { get }
     func start(kind: WorkoutRecordingKind, workoutID: String, at: Date) async      // never throws
@@ -428,7 +428,7 @@ answered `refused`. After `noAnswer` nothing is posted, because Health's own cop
 works with "Recorded workouts" off. Ironroad's own workout is skipped by `HealthWorkoutMapping`, on every device: the run is paid
 only as it was sent here, and its copy in Health is never paid or asked about. The diaries still read the copy.
 
-- [ ] Failing tests in `AppsTests/iOS/LiveRunTests.swift` with `ScriptedRun` and a fake client: a 6 km run writes 200 points for
+- [ ] Failing tests in `app/tests/iOS/LiveRunTests.swift` with `ScriptedRun` and a fake client: a 6 km run writes 200 points for
   2,000 s; `resumesFromEveryStep` stops after each step, rebuilds from disk and ends with one accepted submission of identical
   bytes; Health refused sends `health-<runID>`; Health answering at 11 s still sends `runID` once; no signal keeps the unsent file
   and shows "XP waiting"; `anUnsentRunHoldsNothingUp`: a run saved with the server stopped, then START of a lift works and a
@@ -469,8 +469,8 @@ energy) plus read of heart rate and of our own route (slice 16 draws it), by a r
 - [ ] Failing tests: `prepare_testflight.py` refuses a build without the `location` mode or string, with `workout-processing` on
   the iPhone, or with "never changes your records" (that sentence stops being true). `HeartRateQueryScanTests` takes a named list:
   the workout client and `SessionHeartRateSource.swift`. New scan `LocationScanTests`: `CoreLocation` is imported only in
-  `GPSDistanceSource.swift` and `AppleWorkoutRecorder.swift`, and no file under `Sources/` names latitude.
-- [ ] Implement, `scripts/regenerate-project.sh`, `./scripts/test.sh`, `make app-check`. Update both privacy documents: Ironroad
+  `GPSDistanceSource.swift` and `AppleWorkoutRecorder.swift`, and no file under `game/sources/` names latitude.
+- [ ] Implement, `tools/scripts/regenerate-project.sh`, `./tools/scripts/test.sh`, `make app-check`. Update both privacy documents: Ironroad
   now writes workouts it recorded, and the track goes to the server. `PrivacyInfo.xcprivacy` needs no location entry, since none
   is collected.
 
@@ -563,7 +563,7 @@ The forge's builder left these notes. They come from reading the code; none of i
 
 ### Task 16: A whole run, driven
 
-- [ ] `Tests/iOSUITests/TrainRunTests.swift` on the practice server, by slice 0's whole-workout runner; the QA default of
+- [ ] `app/tests/iOSUITests/TrainRunTests.swift` on the practice server, by slice 0's whole-workout runner; the QA default of
   `IRONROAD_TRAIN_PARTS`, and `practice_world.py`'s, become `lift,run`. Scripted: start 5 km, pause, resume, stop the server,
   Finish, Save, see "XP waiting", start the server, see the pour; the Log has one run with Ironroad's badge. Once more with the
   app closed at 1 km. On iPad: type 3.00 km. Then real GPS code: `xcrun simctl location <device> start --speed=3 …` round an

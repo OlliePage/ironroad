@@ -89,7 +89,7 @@ func run() throws {
                 "Unexpected export settings; review the asset contract before changing them")
     try require(manifest.assets.count == 6 && Set(manifest.assets.map(\.asset_name)).count == 6,
                 "The approved pilot must contain six distinct assets")
-    let catalog = root.appendingPathComponent("Apps/Shared/SkillAssets.xcassets/Items")
+    let catalog = root.appendingPathComponent("app/sources/Shared/SkillAssets.xcassets/Items")
     let fm = FileManager.default
     let info: [String: Any] = ["author": "xcode", "version": 1]
     var receipt: [[String: Any]] = []

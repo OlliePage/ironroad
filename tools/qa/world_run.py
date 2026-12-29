@@ -2,8 +2,8 @@
 
     python3 tools/qa/world_run.py world-run-iPhone18,1-20261229-0915.json [another.json ...]
 
-The limits and the reason for each are in Apps/iOS/Resources/WorldRun/world-run-limits.json, and nowhere else:
-the app's own page (WorldRunLimits.swift) reads the same file, and both are held to the runs in Tests/Fixtures/world-run.
+The limits and the reason for each are in app/sources/iOS/Resources/WorldRun/world-run-limits.json, and nowhere else:
+the app's own page (WorldRunLimits.swift) reads the same file, and both are held to the runs in game/tests/Fixtures/world-run.
 A run from a Simulator never counts. The answer is 0 only when every machine that is needed has a run that holds.
 """
 import argparse
@@ -12,7 +12,7 @@ from pathlib import Path
 import sys
 
 REPOSITORY = Path(__file__).resolve().parents[2]
-LIMITS = REPOSITORY / 'Apps/iOS/Resources/WorldRun/world-run-limits.json'
+LIMITS = REPOSITORY / 'app/sources/iOS/Resources/WorldRun/world-run-limits.json'
 VERSION = 1
 
 

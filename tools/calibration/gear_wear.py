@@ -57,7 +57,7 @@ HARD = "Hard hour-plus, most days"
 
 
 def content():
-    db = sqlite3.connect(f"file:{ROOT / 'content/ironroad-content.sqlite'}?mode=ro", uri=True)
+    db = sqlite3.connect(f"file:{ROOT / 'game/content/ironroad-content.sqlite'}?mode=ro", uri=True)
     shares = {}
     for lift, skill, role in db.execute("SELECT template_id, skill, role FROM exercise_attribution_skill"):
         shares.setdefault(lift, []).append((skill, 1.0 if role == "main" else 0.33))
@@ -318,7 +318,7 @@ def forged(careers, workouts=100):
 
 
 def check():
-    """Against `qa/calibration/economy/report.md`. Every line should agree."""
+    """Against `tools/qa/calibration/economy/report.md`. Every line should agree."""
     wrong = 0
 
     def compare(name, got, want):
@@ -336,7 +336,7 @@ def check():
     compare("Kinetics, the next 100 from level 99", spread(forged(careers(50, goal=100, **existing(99)))), "8,194 (6,101–10,117)")
     compare("From level 70 to the first 99", spread([c["best"][99] for c in careers(50, **existing(70))]), "248 (227–269)")
     # The rule this copies, and a piece worn for twenty workouts.
-    rule = (ROOT / "Sources/IronroadCore/GearWear.swift").read_text()
+    rule = (ROOT / "game/sources/IronroadCore/GearWear.swift").read_text()
     compare("Workouts to 0", LIFETIME, int(re.search(r"case \.workout: (\d+)", rule)[1]))
     prices = re.search(r"repairPrices.*?= \[(.*?)\]", rule, re.S)[1]
     compare("Repairs from 0, by the level a piece asks for", list(zip(OPENS, REPAIR)),

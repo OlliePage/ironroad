@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PIECES = ROOT / "design/concepts/train/map-proof/pieces.json"
-SWIFT = ROOT / "Sources/IronroadCore/Train/MapDrawingShapes.swift"
+SWIFT = ROOT / "game/sources/IronroadCore/Train/MapDrawingShapes.swift"
 
 
 def _numbers(points) -> str:

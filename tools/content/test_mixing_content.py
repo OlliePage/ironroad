@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class MixingContentTests(unittest.TestCase):
     def test_approved_recipe_rows_and_registered_items(self):
-        with sqlite3.connect(f'file:{ROOT / "content/ironroad-content.sqlite"}?mode=ro', uri=True) as db:
+        with sqlite3.connect(f'file:{ROOT / "game/content/ironroad-content.sqlite"}?mode=ro', uri=True) as db:
             ids = {r[0] for r in db.execute('SELECT id FROM item')}
             expected = {'whey_shake', 'creatine_shake', 'whey_lump', 'creatine_salts',
                         'fortified_whey_shake', 'fortified_creatine_shake'}

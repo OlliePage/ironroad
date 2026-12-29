@@ -12,8 +12,8 @@ On 2 Oct 2026 I installed the tidy-ups with `make update-phone`. The phone was l
 
 **Why:** since 1 Oct (PR for the default TestFlight update) `make` / `make update` tests the app, uploads iPhone and Watch together to App Store Connect, and waits until the build is available to the automatic internal group. Testers update from TestFlight with no cable, unlock or presence.
 
-Run it with stdin closed (`make update < /dev/null`, e.g. from Bash in the background, writing a log with an end line). From a Terminal tab, the script tests' fake `swift` in scripts/tests/test_rehearse_sqlite_migrations.py reads stdin on its `-e` path and hangs to the 20 s timeout. On 2 Oct that failed two uploads with "FAILED (errors=9)"; it is not a load problem.
+Run it with stdin closed (`make update < /dev/null`, e.g. from Bash in the background, writing a log with an end line). From a Terminal tab, the script tests' fake `swift` in tools/scripts/tests/test_rehearse_sqlite_migrations.py reads stdin on its `-e` path and hangs to the 20 s timeout. On 2 Oct that failed two uploads with "FAILED (errors=9)"; it is not a load problem.
 
 **How to apply:** for any app release, run `make update` from the release checkout (`make update-check` is the read-only preflight), and watch its log for the end-of-run line. Use `make update-local` only when Ollie asks for a direct install. Never ask Ollie to unlock or connect his phone for a release. Related: [[release-from-m5-mac]], [[ship-small-and-often]].
 
-After changing anything under `scripts/`, run the whole suite as the gate does: `TMPDIR=<SSD scratch> python3 -B -m unittest discover -s scripts/tests` (a /var TMPDIR gives false failures). Only another Ironroad release blocks a release.
+After changing anything under `tools/scripts/`, run the whole suite as the gate does: `TMPDIR=<SSD scratch> python3 -B -m unittest discover -s tools/scripts/tests` (a /var TMPDIR gives false failures). Only another Ironroad release blocks a release.

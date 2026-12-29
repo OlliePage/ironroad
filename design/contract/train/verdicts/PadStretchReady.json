@@ -9,7 +9,7 @@
  "results": {
   "beside": {
    "verdict": "match",
-   "note": "Seen on the 400714e3a photograph. Read in the code at Apps/iOS/Chooser/TrainChooser.swift:73; not seen moving.",
+   "note": "Seen on the 400714e3a photograph. Read in the code at app/sources/iOS/Chooser/TrainChooser.swift:73; not seen moving.",
    "asked": "The five stretches stand at the left where a run's target does, and the list and START at the right do not move when it is chosen."
   },
   "chosen": {

@@ -14,7 +14,7 @@ Approval and audit receipts: `/Volumes/2TB_SSD_Storage/MacOffload/Development/Sc
 
 ## Technical verification
 
-On source commit `8a5324c6985b2f145d4d2bf642c6996650afd983`: full `scripts/test.sh` passed 2,870 tests in 340 suites (exit 0); generic iOS Simulator compilation succeeded (exit 0), including the shared exercise asset catalogue in IronroadWatch. `scripts/regenerate-project.sh --check` and its five unit tests passed; art validation and diff hygiene passed. Independent review found no mapping, source, exclusion or resource-wiring blockers. The preservation audit confirmed all 100 prior mappings and 194 prior runtime files unchanged, with the bench PNG as the sole prior file replacement. All 198 selected group icons match their reviewed canonical reductions. Exact commands, logs and result JSON are in the task scratch directory below.
+On source commit `8a5324c6985b2f145d4d2bf642c6996650afd983`: full `tools/scripts/test.sh` passed 2,870 tests in 340 suites (exit 0); generic iOS Simulator compilation succeeded (exit 0), including the shared exercise asset catalogue in IronroadWatch. `tools/scripts/regenerate-project.sh --check` and its five unit tests passed; art validation and diff hygiene passed. Independent review found no mapping, source, exclusion or resource-wiring blockers. The preservation audit confirmed all 100 prior mappings and 194 prior runtime files unchanged, with the bench PNG as the sole prior file replacement. All 198 selected group icons match their reviewed canonical reductions. Exact commands, logs and result JSON are in the task scratch directory below.
 
 These are source, test and compile results. No physical-device installation, executed UIKit asset-loading test or runtime visual acceptance is claimed.
 

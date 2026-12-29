@@ -21,7 +21,7 @@
         there; skips and reports any directory a running process has open;
         removes the worktree with `git worktree remove` when it has no
         uncommitted, untracked or non-regenerable ignored files (a stray
-        .env, qa/data/, Secrets/, a nested worktree, ...) and is merged into
+        .env, tools/qa/data/, Secrets/, a nested worktree, ...) and is merged into
         origin/master; appends a `teardown YYYY-MM-DD: freed N.N GB; worktree
         removed|kept (<reason>)` evidence line. Cannot be combined with
         --release on the same call. See tools/roadmap/teardown.py.

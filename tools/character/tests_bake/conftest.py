@@ -2,7 +2,7 @@
 `import ironroad_character` work with no installed package, exactly as
 `tests/conftest.py` does for the conformance suite. This file has exactly
 that one responsibility; each test module reads the committed assets under
-`assets/character` itself (`REPO_ROOT = Path(__file__).resolve().parents[3]`)
+`design/assets/character` itself (`REPO_ROOT = Path(__file__).resolve().parents[3]`)
 and skips when they are absent.
 """
 

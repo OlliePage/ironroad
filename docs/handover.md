@@ -6,7 +6,7 @@
 
 **ONE VERSION NUMBER, 2026-12-29 (`pl-one-version`).** Ollie saw three numbers for one release: 0.2.0 in TestFlight, a
 build number, and "Server v60" in What's new. Now it is version 60 in all of them. Rules in "One version number" in
-`AGENTS.md`; the sum is in `scripts/release_version.py`.
+`AGENTS.md`; the sum is in `tools/scripts/release_version.py`.
 
 **SIGN IN WITH APPLE ON EVERY DEVICE, 2026-12-28 (`pl-sign-in-every-device`).** Ollie: "I just want to be able to
 sign in with Apple, and it just works", and the Watch is to be "a first-class citizen". `IRONROAD_SIGN_IN` is `owner`
@@ -36,7 +36,7 @@ iPhone or iPad opens on the welcome and signs in with Apple in it. Rules a later
 - **"I have a setup code"** stands under Apple's button and under "Ollie let me in", and goes to the same place. It was
   not on the approved drawings: it was added that night, in the style of "I don't have Hevy Pro".
 - **`testANewInstallOpensOnTheWelcome` opens the app with no launch argument**, on a simulator as new. Every other screen
-  test gives an argument, which skips the welcome. `scripts/app_check.py` empties its own simulator for it; anywhere else
+  test gives an argument, which skips the welcome. `tools/scripts/app_check.py` empties its own simulator for it; anywhere else
   it is skipped unless `TEST_RUNNER_NEW_PHONE=1` says that somebody has.
 - **A weight is asked for only when the server has said it holds none** (`hasNoneRecorded`), never because it could not be
   asked: the ruler's starting weight must not get into somebody's real history.
@@ -56,7 +56,7 @@ and Hard (one week, twice as fast, three levels deeper). Rules a later change mu
 **A FADING SKILL SHOWS RUST, 2026-12-27 (`sh-fading-look`).** `SkillFading` in `IronroadCore` decides
 once for every screen: plain rust at a skill's best, one crack from one level lost, heavy cracks from
 four, and a strip with the day when the next drop is two days away or less. `skillGround` in
-`Apps/Shared/FadingMarks.swift` draws it on Skills, the skill page, the widgets and the Watch. To see it
+`app/sources/Shared/FadingMarks.swift` draws it on Skills, the skill page, the widgets and the Watch. To see it
 on a Watch simulator: `--watch-master-proof skills --watch-proof-fading`.
 
 **HOME SAYS WHAT IS FADING, 2026-12-27 (`sh-fading-home`).** `HomeFadingPanel` lists the fading skills and up
@@ -200,7 +200,7 @@ Ollie: "That's Insane that it takes 2hrs to release a hobby project with 1 user.
 That needs reducing to no more than 20 minutes". The path is "A release in 20
 minutes" in `docs/operations/production-runbook.md`: two commands side by side.
 - The full set of tests never stands in front of a release. The app's unit tests that protect a
-  player's history or would stop a broken app do, with three screen tests (`scripts/app_check.py`);
+  player's history or would stop a broken app do, with three screen tests (`tools/scripts/app_check.py`);
   the rest is `make app-check-full`, at most once a day in the background (28 December 2026). A new test
   that draws a page to read its words or its sizes says so in its first line (`ReleaseCheck.leavesOut`,
   or `.notBeforeARelease` on a `@Test`), and a release leaves it out.
@@ -265,7 +265,7 @@ Known behaviour:
 Numbering: 8 and 9 are both taken. 10 is the next free number.
 
 **CYCLING AND PRAYER DIARIES BUILT, WAITING FOR A PUBLISH, 2026-12-22 (`it-diaries-cycling-prayer`).**
-The 33 tasks written down on 28 September are in `content/ironroad-content.sqlite`,
+The 33 tasks written down on 28 September are in `game/content/ironroad-content.sqlite`,
 with a lamp for every tier. Players see neither diary until the list is published,
 and the order matters: server, then app build, then `content.py publish`
 (`docs/operations/content.md`, *The Cycling and Prayer diaries: rollout order*).
@@ -360,7 +360,7 @@ Three faults had been live since the iPhone began sending activities on
    takes its outings too.
 2. With no maximum heart rate the iPhone sent nothing, and a Watch workout
    read before its heart rate was paid half for good. `HealthActivityAdapter`
-   (`Apps/Shared/Orchestration`) now decides: a maximum is needed only when
+   (`app/sources/Shared/Orchestration`) now decides: a maximum is needed only when
    heart rate is the measure, and a Watch workout known by its length alone
    waits up to an hour.
 3. No outing could finish the Roadwarden's errand: outings are filed as
@@ -590,7 +590,7 @@ no new model, runtime or image-specific acceptance is claimed.
 
 **XP FORECAST, NUDGES AND THE WATCH CARD, 2026-10-04 (`pr-xp-forecast-nudges`,
 branch `claude/xp-forecast-nudges`, stacked on `claude/xp-forecast-screens`).
-Board 8.** `Sources/IronroadCore/XPForecastNudges.swift` holds the rules and
+Board 8.** `game/sources/IronroadCore/XPForecastNudges.swift` holds the rules and
 wording: the week ahead (Sunday 19:00), a training day (07:30, or an hour
 before an earlier session, never before 06:00), a slipped session (08:00 the
 next day, same week only, not when today has its own session) and the Power
@@ -614,20 +614,20 @@ Xcode build.
 on Linux without Xcode: the SwiftUI has not been compiled yet.** Behind
 `XPForecastFeature` (launch argument `--ironroad-xp-forecast` or the
 `ironroad.xpForecastEnabled` default; the server also needs
-`IRONROAD_XP_FORECAST=true`). The screens are in `Apps/iOS/XPForecast/`: the
+`IRONROAD_XP_FORECAST=true`). The screens are in `app/sources/iOS/XPForecast/`: the
 Home block (`XPForecastHomeBlock`, between Your progress and Energy; Your
 progress changes once a plan exists and drops the routes' caption and wiki
 link while the flag is on), Plan your week with the routine picker, routine
 detail, the first-save reveal, plan against rest, the XP breakdown, set by
 set (what-ifs re-scored on the phone by `WorkoutScoring.calculate` from the
 forecast's scoring context) and the Month view. Their logic is in
-`Sources/IronroadCore/XPForecastPresentation.swift` and the phone store
+`game/sources/IronroadCore/XPForecastPresentation.swift` and the phone store
 `XPForecastPhoneStore`, both compiled and tested on Linux. **Next step, on a
 Mac:** build the Ironroad scheme and fix any compile errors in
-`Apps/iOS/XPForecast/*.swift`, then run
+`app/sources/iOS/XPForecast/*.swift`, then run
 `-only-testing:IronroadUITests/IronroadJourneyTests/testPlanningAWeek`; it plans
 a week on the server-free demo (`--ironroad-xp-forecast-demo=new|start|mid|missed`,
-payloads in `Apps/iOS/XPForecast/DemoFixtures/` computed by
+payloads in `app/sources/iOS/XPForecast/DemoFixtures/` computed by
 `XPForecastDemoFixtureTests`).
 Compare them with the canvas, adjust, then release the node. Notifications
 (board 8) are `pr-xp-forecast-nudges`, not started.
@@ -635,7 +635,7 @@ Compare them with the canvas, adjust, then release the node. Notifications
 **XP FORECAST, SERVER API, 2026-10-04 (`pr-xp-forecast-api`, branch
 `claude/xp-forecast-api`, stacked on `claude/xp-forecast-engine`).** Off by
 default: every `/forecast` route answers 503 until `IRONROAD_XP_FORECAST=true`.
-`XPForecastService` (`Sources/IronroadServer/XPForecastService.swift`) serves
+`XPForecastService` (`game/sources/IronroadServer/XPForecastService.swift`) serves
 `GET /forecast` (a period's plan beside no training, its sessions with set
 rows and an on-phone scoring context, done days as actuals, the next Power
 level and the next round Power milestone), `GET /forecast/routines` (the
@@ -655,7 +655,7 @@ as a labelled assumption; nothing is written for it.
 **XP FORECAST, ENGINE AND ROUTINE READS, 2026-10-04 (`pr-xp-forecast`,
 branch `claude/xp-forecast-engine`, stacked on PR #290).** The planner's
 maths and its Hevy input exist; nothing a player sees has changed yet.
-`Sources/IronroadCore/XPForecast.swift` forecasts planned sessions by
+`game/sources/IronroadCore/XPForecast.swift` forecasts planned sessions by
 appending them to a copy of the player's replayed `Projection.Accumulator`,
 so lifting, the level multiplier, muscle memory, Atrophy, the Energy
 multiplier and Kinetics all come from the code that scores real workouts;
@@ -664,7 +664,7 @@ returns both scenarios (the plan, and no training to the same instant), each
 session's levels, Power, credited XP and set rows, the first session that
 raises Power, repeats to each next level and the date a repeated plan
 reaches a Power milestone. `XPForecastCalendar.swift` holds the week and
-month rules for the screens. `Sources/HevyKit/HevyRoutines.swift` reads
+month rules for the screens. `game/sources/HevyKit/HevyRoutines.swift` reads
 routines and folders with strict pages (an unreadable page throws, so a
 partial fetch never reads as an empty library) and
 `RoutinePlanAdapter.swift` turns a routine into a planned session through
@@ -712,7 +712,7 @@ second, worse defect the "reaches the bag" half depended on:
 activity's own id never gets, so every *real* win on that path threw
 `corruptStoredDiscovery` and rolled back the whole settlement, not merely
 the push — both fixed together
-(`Sources/IronroadPersistence/SQLiteEquipmentDiscoveryStore.swift`).
+(`game/sources/IronroadPersistence/SQLiteEquipmentDiscoveryStore.swift`).
 **Finding 10**, a repeated Separate answer returned a different
 `activityIDs` shape than the first answer — fixed by capturing the left-
 behind pending activity's id on the revision row itself (migration
@@ -736,7 +736,7 @@ blockers: (1) the correction tool built its body-mass resolver from the raw
 configured constant instead of `SQLiteBodyMassProvider`'s dated wrapper (the
 same one `rescore` and the live server get via `SQLiteStoreSet`), so its
 replay regraded unrelated later bodyweight workouts at today's configured
-mass — fixed in `Sources/ironroad-server/Entrypoint.swift`; preview also
+mass — fixed in `game/sources/ironroad-server/Entrypoint.swift`; preview also
 now runs the real mutation in a savepoint it always rolls back, so
 `creditedXPBySkill` is the correction's real historical figure and a new
 `knockOnXPBySkill` discloses every other workout's own level-multiplier
@@ -779,15 +779,15 @@ didn't, because the receipt lookup matched only Hevy-shaped activity ids.
 Fixed by carrying the Hevy exercise index on the wire payload itself
 (`ActivityReceiptPayload.hevyExerciseIndex`, computed server-side from the
 record's own `source_workout_id`), so lookup no longer depends on the
-activity id's shape (`Apps/Shared/ActivityReceiptLookup.swift`,
-`Sources/IronroadPersistence/SQLiteActivityReceipts.swift`). Deleting a
+activity id's shape (`app/sources/Shared/ActivityReceiptLookup.swift`,
+`game/sources/IronroadPersistence/SQLiteActivityReceipts.swift`). Deleting a
 Hevy workout after switch-on left its cardio activity's XP in the skill
 totals but hidden from every Adventure Log row — per plan decision D4
 (Hevy edits/deletions stay detection-only), the fix keeps the XP and
 restores the activity's own row once its only Hevy touch's parent workout
 is soft-deleted (`SQLiteActivityReceipts.swift`,
 `SQLiteWorkoutHistoryStore.swift`). The correction CLI's body-mass wiring
-in `Sources/ironroad-server/Entrypoint.swift` — deliberately untested, per
+in `game/sources/ironroad-server/Entrypoint.swift` — deliberately untested, per
 `Package.swift`'s own comment on that thin executable target — is now
 covered by extracting `SQLiteActivityCorrectionStore.datedBodyMassResolver`
 into the tested library. `operationTargetMismatch`, `settlementNotWaived`,
@@ -801,7 +801,7 @@ this stage's two migrations from `v63`/`v64` to `v64-activity-revision-related-i
 took the `v63` slot first; no rehearsal had applied the old names, so the
 rename was safe. A new migration-ledger test proves a database already at
 `v63-diary-tier-push` upgrades cleanly through both
-(`Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`).
+(`game/tests/IronroadPersistenceTests/MigrationLedgerTests.swift`).
 
 Plan: `docs/superpowers/plans/2026-09-27-activity-stage5-receipts-and-switch-on.md`.
 Independent review: PR #228 (28 Sep).
@@ -908,7 +908,7 @@ path):
 **ACTIVITY SCORING, STAGE 4 — 2026-09-27.** A Hevy row and a Health workout
 that are the same effort now settle as one activity, one award, whichever
 app's record arrives first. `ActivityMatching.decide`
-(`Sources/IronroadCore/ActivityMatching.swift`) is the pure D4 rule: same
+(`game/sources/IronroadCore/ActivityMatching.swift`) is the pure D4 rule: same
 `ActivityType`, the Health window inside the enclosing Hevy window widened
 by a five-minute grace (owner decision, 27 Sep), and — when at least one of
 distance or active duration is present on both sides and every present
@@ -917,7 +917,7 @@ type still match, a *doubtful* one that asks "Same activity?" and pays
 nothing until answered. The richer record pays: power beats distance beats
 heart rate beats duration-only, ties going to Health (owner decision 5).
 `resolveActivity` and `linkRecord`
-(`Sources/IronroadPersistence/SQLiteActivityIdentity.swift`) found, link or
+(`game/sources/IronroadPersistence/SQLiteActivityIdentity.swift`) found, link or
 hold a newcomer pending inside the ingest's own write transaction; a link
 re-prices the activity under its originally stamped rules version and
 writes an audited `activity_revision` row even when the figure does not
@@ -927,7 +927,7 @@ move again (`reconcileKinetics` now skips every `activity-` id).
 
 Loot (owner decision 2) is the hard part that isn't Task 3/4: nothing is
 rolled at founding or at a link. Each activity **settles once**
-(`Sources/IronroadPersistence/SQLiteActivitySettlement.swift`,
+(`game/sources/IronroadPersistence/SQLiteActivitySettlement.swift`,
 `settleActivity`/`settleDueActivities`) — when it holds a paying record
 from both sources with no record still pending, or six hours after it
 began [ASSUMPTION — owner question 10, the settlement window is not yet
@@ -949,10 +949,10 @@ immediately, since a split answer leaves both single-source.
 **ACTIVITY SCORING, STAGE 4 FINISHED — 2026-09-28.** The two items the first
 stage-4 pass flagged as not built are now wired: `POST
 /activities/questions/:recordID/answer` (`SQLiteActivityAnswerStore`,
-`ActivityAnswerStore` in `Sources/IronroadServer/Stores.swift`,
+`ActivityAnswerStore` in `game/sources/IronroadServer/Stores.swift`,
 `WebhookRouter.swift`) answers "Same activity?" behind
 `ACTIVITY_SCORING_ENABLED`, and `ActivitySettlementService`
-(`Sources/IronroadServer/ActivitySettlementService.swift`) sweeps due
+(`game/sources/IronroadServer/ActivitySettlementService.swift`) sweeps due
 activities every `ACTIVITY_SETTLEMENT_INTERVAL_SECONDS` (default 300, 0
 disables), built only while `activityScoringEnabled` is also true. Both
 reuse the persistence layer (`answerActivityQuestion`,
@@ -973,9 +973,9 @@ the same indirection before forging.
 Owner decision 1 binds every place that joins a workout's Energy outcome to
 its XP rows, not only `SQLiteSkillXPStore.totals`. The join condition is now
 one shared function, `activityAwareEnergyOutcomeJoinSQL(eventAlias:)`
-(`Sources/IronroadPersistence/SQLiteActivityAwards.swift`), used everywhere
+(`game/sources/IronroadPersistence/SQLiteActivityAwards.swift`), used everywhere
 such a join exists, so the sites cannot drift back apart. Audited every
-`recovery_energy_xp_outcome` reference in `Sources/IronroadPersistence`:
+`recovery_energy_xp_outcome` reference in `game/sources/IronroadPersistence`:
 - **Fixed** (previously read a Hevy-founded activity as the neutral
   multiplier regardless of its workout's real tier): `SQLiteStores.swift`
   `readTotals` (`SQLiteSkillXPStore.totals`, two joins); `SQLiteSkillLedgerStore.swift`
@@ -1020,14 +1020,14 @@ such a join exists, so the sites cannot drift back apart. Audited every
   1 speaks to, and this pass did not extend it.
 
 Pinned by `everyEnergyReadSiteCreditsTheSameFigureForAHevyFoundedActivity`
-(`Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift`): seeds a
+(`game/tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift`): seeds a
 Hevy-founded activity resolved at 3/4 alongside one still pending, and
 asserts `SQLiteSkillXPStore.totals`, the skill ledger, Atrophy's legacy
 evaluator and the decay digest's snapshot all credit the identical figure —
 the resolved activity's share, nothing from the pending one.
 
 Also finished: `roadwardenArrivesAtSettlementWhicheverOrder`
-(`Tests/IronroadPersistenceTests/ActivitySettlementTests.swift`), moved from
+(`game/tests/IronroadPersistenceTests/ActivitySettlementTests.swift`), moved from
 stage 3 as the stage-4 plan named it. Writing it surfaced a real bug in
 `settleActivity`: the Roadwarden's proof id was built from the paying Health
 record's own `recordID` (e.g. `"derived-health-a"`) rather than its
@@ -1063,7 +1063,7 @@ stage 5 turns either one on. Plan:
 running, walking, hiking, swimming, cycling, elliptical, stairs, HIIT, skipping,
 yoga, Pilates, plus 14 previously-unmapped templates now scored as general
 cardio per the owner's 27 Sep answer; table in
-`Sources/HevyKit/HevyActivityAdapter.swift`) found their own activity award
+`game/sources/HevyKit/HevyActivityAdapter.swift`) found their own activity award
 inside the Hevy score commit, but only under a scoring version with activity
 rules. `ScoringVersion.current` is still v5, so live ingest is unchanged.
 Replay grades stored base XP and never re-scores evidence. One owner
@@ -1097,7 +1097,7 @@ signed-off activity rules as `ActivityScoring` and scoring version 6, which
 is registered but not current: nothing ingests under it until stage 5 of
 `docs/superpowers/plans/2026-09-22-activity-scoring-stage1-shared-scorer.md`
 switches it on. `ActivityScoringMatchesSignOffTests` fails if Core ever
-drifts from `qa/calibration/activity-scoring/report.md`.
+drifts from `tools/qa/calibration/activity-scoring/report.md`.
 
 **OLLIE'S 24 SEPTEMBER ANSWERS RECORDED — 2026-09-24.** Ollie answered a consolidated question
 list across decay warnings, achievement diaries, random events, personal records, items and
@@ -1109,11 +1109,11 @@ also folded into `docs/product/2026-09-23-item-concepts-and-drop-table.md`'s "De
 Ollie" section. Nothing in this entry is built here — read the record for where each answer's
 work actually lands, and read it before re-asking any of its "Postponed" questions.
 
-**WORLD GENERATOR IN SWIFT — 2026-09-22.** `Sources/IronroadCore/World/` is a
+**WORLD GENERATOR IN SWIFT — 2026-09-22.** `game/sources/IronroadCore/World/` is a
 port of the Python reference world generator (`tools/world`), so the app can
 build a region from its seed and levels on device. It reproduces the three
 golden regions byte for byte and all 630 regions of the parity sweep
-(`assets/world/parity/1.0.0/`, regenerated by `tools/world/parity_sweep.py`),
+(`design/assets/world/parity/1.0.0/`, regenerated by `tools/world/parity_sweep.py`),
 including the ones the reference refuses. Change the reference, rerun the
 sweep, and the Swift suite tells you whether the port still agrees. The sweep
 found that the reference refused about one region in two hundred (no place left
@@ -1165,7 +1165,7 @@ sharing, not shipping to the App Store.
 `Codex/migration-rehearsal-portability`, node `qa-migration-rehearsal-portability`,
 repairs explicit external build/cache paths, compiler module-map discovery,
 closed-WAL validation and fail-closed migration execution. The snapshot caller
-forwards the new required work directory; `scripts/rehearse_sqlite.py` prompts
+forwards the new required work directory; `tools/scripts/rehearse_sqlite.py` prompts
 for paths safely. Local evidence: 13 command tests, 7 caller tests, 6 ledger
 tests, 22 database tests, and a synthetic v40-to-v43 upgrade plus repeat with
 all seeded records unchanged. Independent review has no remaining findings.
@@ -1177,7 +1177,7 @@ upgrade to the latest migration, plus a closed-WAL repeat, passed. The `Row`
 fix is [PR #159](https://github.com/OlliePage/ironroad/pull/159)'s (node
 `qa-test-row-sendable`): this branch carries byte-identical copies of its two
 test files, so either PR can merge first and the other still merges cleanly. The laptop command was
-`python3 scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"`,
+`python3 tools/scripts/snapshot_rehearsal.py all --build-work-root "$PWD/.git/snapshot-rehearsal-build"`,
 run from `~/Developer/ironroad` (since 23 December the build needs `--local-build`). Its local checks refuse a missing SSD before
 anything is created on Fly.
 The 24 September SSD follow-up removes the snapshot caller’s obsolete space-in-path
@@ -1357,14 +1357,14 @@ award as recorded in Health. Read the [S5 plan](superpowers/plans/2026-09-07-car
 for the design; Tasks 1 and 6 of it are what this branch delivers, without the
 ascent deletion (Task 1's) or the modality map, migration and widened route
 (Tasks 2 to 4, `pr-cardio-attribution`). **Verified on a Mac, 14 to 15
-September.** `./scripts/test.sh` passed with 2,127 tests in 244 suites, the
+September.** `./tools/scripts/test.sh` passed with 2,127 tests in 244 suites, the
 five cardio suites among them, and `xcodebuild test` on the Ironroad scheme
 against an iPhone 17 Pro simulator passed on a clean bundle re-run:
 IronroadTests 75 XCTest cases and 306 swift-testing tests, 0 failures;
 IronroadUITests 36 tests, 5 skipped, 0 failures. The one failure seen on the
 way was an unrelated timing flake, `PhoneCorrectionPresentationTests.testCorrectionOnlyInboxRendersItsCanonicalRow`
 (a fixed sleep), which then passed three runs out of three in isolation.
-`scripts/regenerate-project.sh` regenerated `Ironroad.xcodeproj`, changing only
+`tools/scripts/regenerate-project.sh` regenerated `Ironroad.xcodeproj`, changing only
 the ids of the four hand-registered cardio files (commit `9542a818`).
 [PR #94](https://github.com/OlliePage/ironroad/pull/94) merged on 14 September
 at 22:56 UTC (merge commit `aaa9ef86`). `make update-phone` installed 0.1.0
@@ -1392,7 +1392,7 @@ rather than the per-session feel, and only he can move that rate, give cardio
 `P`, or switch the bands to heart-rate reserve — which he did on 15 September; see the paragraph above. The Watch's own live figure
 (`sh-watch-live-cardio`) is untouched. **Gates on this branch, 15 September:** the
 Mac mini session that finished it has no full Xcode (only the command-line
-tools), so `./scripts/test.sh` ran and passed (2,140 tests in 245 suites,
+tools), so `./tools/scripts/test.sh` ran and passed (2,140 tests in 245 suites,
 the six new `CardioMaximumHeartRateTests` among them, and the test that pins
 1,517.50 XP against a held 190 beside 1,011.67 against a 205 spike), but
 `CardioAwardStoreTests` and the Settings › Workouts from Health check on a
@@ -1631,7 +1631,7 @@ the final phone and Watch builds are installed; physical behavior remains
 recorded separately in the release record.
 
 Rows, stores and routes are scoped by a `UserID`. Every player's route is
-registered through `PlayerRoutes` (`Sources/IronroadServer/PlayerRoutes.swift`),
+registered through `PlayerRoutes` (`game/sources/IronroadServer/PlayerRoutes.swift`),
 which asks `CallerIdentifying` once who is calling and hands the route a
 `Caller`. Add a new route with `players.get`, `.post`, `.put` or `.delete` and
 the scope of its key; it cannot check a key itself or pick an account.
@@ -1665,13 +1665,13 @@ Two mechanical checks keep the seam honest, and both now pass:
 #   lifts, and only the owner is asked for the runs of years ago until the
 #   privacy policy says so;
 # - the v9 backfill, comments, and the defaults of tests and in-memory stores.
-grep -rn "\.owner\b" Sources/ --include="*.swift" \
+grep -rn "\.owner\b" game/sources/ --include="*.swift" \
     | grep -v CurrentUser.swift | grep -v UserID.swift
 
 # Exactly four files: SQLiteContentStore.swift, shared by design, and
 # SQLiteMedals.swift, SQLiteStoreSet.swift and
 # SQLiteProgressionNotificationOutbox.swift, which hold no queries at all.
-grep -L "user_id" Sources/IronroadPersistence/SQLite*.swift
+grep -L "user_id" game/sources/IronroadPersistence/SQLite*.swift
 ```
 
 `WorkoutEnergyXPTimeoutStore` and `NotificationOutbox.claimDue`/`.complete`
@@ -1737,7 +1737,7 @@ to 20 are built, and sign-in is still off on the live server: `PlayerRoutes` ask
 player's route, and `OPERATOR_API_KEY` opens the health report, the
 reconciliation list and `GET /operator/summary`, which the release checks use.
 So is step 5, checking Apple's signed note, in `SignInTickets.swift`,
-`ApplePublicKeys.swift` and `AppleNoteCheck.swift` in `Sources/IronroadServer`.
+`ApplePublicKeys.swift` and `AppleNoteCheck.swift` in `game/sources/IronroadServer`.
 Steps 3 and 4 came with nothing for a player to see.
 Migration `v86-accounts` adds `account` and `join_request`. The running server
 makes the `owner` row as it starts, from `READ_API_KEY`, and refuses to start if
@@ -1749,9 +1749,9 @@ with limits for each player (`PlayerRequestLimiter`) and a daily pass that ends
 what has run out (`AccountUpkeepService`). `IRONROAD_SIGN_IN` is `off` and
 `IRONROAD_SHARED_KEYS` is `true` by default, so nothing hands out a key.
 Step 6 is the routes, in `SignInRoutes.swift`, with the call to Apple in
-`Sources/AppleSignInKit`; they answer 503 until sign-in is on. Step 7 is the
+`game/sources/AppleSignInKit`; they answer 503 until sign-in is on. Step 7 is the
 commands that let people in (`SQLiteAccountCommands`), Ollie's script for them,
-`scripts/player_accounts.py`, and [how to use
+`tools/scripts/player_accounts.py`, and [how to use
 it](operations/player-accounts.md). Step 8 is the test server:
 a stand-in for Apple (`StandInApple`) signs in made-up people there and nowhere
 else, both programs offer the account commands (`AccountCommandRunner`), and
@@ -1767,7 +1767,7 @@ Step 19 does the timed work for every open account (`EveryPlayer`).
 
 Steps 10, 11, 13, 14 and 16 are the app. Apple's button is first in Settings › Connection,
 and signs in to the real server unless Developer settings picks the test world
-(`Apps/iOS/SignIn`, over `SignInExchange`). A player's own keys are never
+(`app/sources/iOS/SignIn`, over `SignInExchange`). A player's own keys are never
 shown, and signing in forgets the shared keys for that server, those inside the
 build too. Signing out empties the iPhone and its Watch at once; the server is told
 then or when the app next opens (`OwedSignOut`). A personal key the server refuses
@@ -2050,16 +2050,16 @@ Two mechanical checks keep the isolation honest:
 
 ```sh
 # Nothing in the rig can construct a Hevy client or name the real host.
-grep -rnE "HevyClient\(|api\.hevyapp\.com" Sources/IronroadQA Sources/ironroad-qa-server
+grep -rnE "HevyClient\(|api\.hevyapp\.com" game/sources/IronroadQA game/sources/ironroad-qa-server
 
 # The production router serves no /dev route, because ironroad-server never
 # links the target that defines them.
-./scripts/test.sh --filter ProductionRouterDevRoutesTests
+./tools/scripts/test.sh --filter ProductionRouterDevRoutesTests
 ```
 
-Fixtures under `qa/fixtures/` (other than `README.md`) are the owner's own
+Fixtures under `tools/qa/fixtures/` (other than `README.md`) are the owner's own
 captured training sessions, committed on purpose - never authored by an
-implementer. `qa/data/` and `qa/certs/` are gitignored and must never appear
+implementer. `tools/qa/data/` and `tools/qa/certs/` are gitignored and must never appear
 in `git status --porcelain`.
 
 No state poke, Fly QA app, second app target or generic state-writing route
@@ -2097,10 +2097,10 @@ renamed submit route; a v1 row answers `410 fight_rules_retired`), `GET /bag`,
 and for open encounters `GET /fights/open` and `GET /fights/preview/:speciesID`.
 The QA server's one fight affordance is `POST /dev/fights/replay`. The map has
 the `den` node kind with a species. The app has typed client methods for all
-of it, and the fight screen under `Apps/iOS/Fight`: the encounter card, the
+of it, and the fight screen under `app/sources/iOS/Fight`: the encounter card, the
 fight drawn in the map well with the top tile row folded and the Map tile
 become Bag, the Bag tile's panel of food and potion cards, and the three
-endings. `FightSession` (`Apps/Shared/Orchestration`) derives every row the
+endings. `FightSession` (`app/sources/Shared/Orchestration`) derives every row the
 screen draws and is tested under `swift test`; views hold no fight logic.
 
 **Deliberately absent.** Gathering nodes; the shop; the walk to the pile;
@@ -2286,7 +2286,7 @@ The rule is proved by `AuraSightTests`, `MaxHitTests`, `FightSessionTests` and
 `FightCopyTests`.
 
 **The bestiary (`fi-compendium`).** `BestiaryPresentation` in
-`Apps/Shared/Orchestration` turns `GET /fights/records` into what the bestiary
+`app/sources/Shared/Orchestration` turns `GET /fights/records` into what the bestiary
 shows, from that answer alone and never from `SpeciesRegistry`. A creature is a
 bare silhouette until it is met. Its card then gives its name, kind, tier,
 trait line, hit points, accuracy, defence, Max Hit, moves by name and record; a
@@ -2322,12 +2322,12 @@ from Linux (PR #11) with nothing built or run on a simulator. The four gates
 that session owed were then run here, on Xcode 26.6, in its order:
 
 1. **Builds.** The `Ironroad` scheme in Release with the embedded Watch app,
-   and `IronroadWatch` for watchOS, both built. `scripts/regenerate-project.sh
+   and `IronroadWatch` for watchOS, both built. `tools/scripts/regenerate-project.sh
    --check` reproduces the committed project from any folder name: XcodeGen
    names the package group after the checkout's folder, and the script restores
    the committed name and id, so the two-line drift every worktree used to
    produce is gone. (This also clears the build gate owed from c66df5b.)
-2. **Tests.** `./scripts/test.sh` first; then on the iPhone 17 Pro simulator
+2. **Tests.** `./tools/scripts/test.sh` first; then on the iPhone 17 Pro simulator
    35 unit tests and 8 UI tests, including `testDemoFightShowsTheHandAndSwapsMapForBag`
    and the new `testTappingTheDenUnderTheAvatarReachesTheFight`; on the Apple
    Watch Series 11 (46mm) simulator, 12 unit tests. All passed.
@@ -2359,7 +2359,7 @@ pipeline contract, the world tools) was merged into master on the Mac
 following `docs/superpowers/plans/2026-09-05-avatar-branch-merge-rehearsal.md`
 exactly: the same four conflicts, resolved as that record says, the
 `project.yml` excludes fix applied, and `project.pbxproj` regenerated with
-`scripts/regenerate-project.sh` rather than merged. Gates on the merged tree,
+`tools/scripts/regenerate-project.sh` rather than merged. Gates on the merged tree,
 all green: the Swift suite (1,787 tests in 199 suites), the Release iOS build
 with the embedded Watch app, 78 iPhone unit and 8 UI tests, 12 Watch unit
 tests, `tools/world` (273) and `tools/character/tests_bake` (153). The
@@ -2490,11 +2490,11 @@ and the 1,250-XP cap point are not. `FragmentSets.fragmentsToUnlock == 5`
 `sellPrice` of 0 (Decision 4): "a lamp is XP, not coins".
 
 **Xcode note.** `ItemKind` gained `.lamp` and `.fragment`. Grepping
-`Apps/Shared` and `Apps/iOS` for an exhaustive `switch` over `ItemKind` at the
+`app/sources/Shared` and `app/sources/iOS` for an exhaustive `switch` over `ItemKind` at the
 time this was built found none — `FightHand.cards`'s own switch already falls
 through a `default: continue` for unhandled kinds — so nothing there needed a
 new case, and nothing here could be compiled or proven on this Linux session
-regardless. If a future switch over `ItemKind` is added under `Apps/iOS`, it
+regardless. If a future switch over `ItemKind` is added under `app/sources/iOS`, it
 cannot be exhaustive without the two new cases, and cannot be built on this
 toolchain — treat it the same as every other Xcode-gated change in this file.
 
@@ -2579,7 +2579,7 @@ pushes like a level-up" needs a new content version and a phone-side
 presentation change, both left to whoever next touches outcome content. The
 Quests tab itself — reading `GET /quests`, showing condition text and
 countable progress, and a casket-opening flow for a completed
-scroll — is unbuilt; nothing here touches `Apps/`.
+scroll — is unbuilt; nothing here touches `app/sources/`.
 
 **Seam for the event node (Decision 7) — wired.** `SQLiteClueScrollStore
 .grant(db:user:at:source:sourceRef:)` is `static`, so `wd-nodes` (or any
@@ -2648,13 +2648,13 @@ UI tests without a journey server launch with
 `--ironroad-demo-journey-leg=<n>`, a DEBUG-only local journey that records
 nothing. The map itself is still reached only in a DEBUG
 `--ironroad-demo-world` launch. The decisions live in
-`Apps/Shared/Orchestration/JourneyWalk.swift` and are tested by
+`app/sources/Shared/Orchestration/JourneyWalk.swift` and are tested by
 `JourneyWalkTests`.
 
 **The phone after a knock-out (`wd-region-lifecycle`, 2026-12-22).** Every walk
 goes out with the leg its card was priced from, and the journey is read again
 when a fight ends or its result gets no answer (`PhoneJourneyWalkBridge` in
-`Apps/iOS/PhoneRootScreen.swift`).
+`app/sources/iOS/PhoneRootScreen.swift`).
 A knock-out ends the walk it interrupted, the traveller is simply at the
 campfire rather than seen sliding back, and the fight's last screen says where
 that is, how many legs were lost and what they cost to walk again. The chart
@@ -2812,9 +2812,9 @@ pays coins, pinned the same shape as the species-drop-table test
 (`GatherTablesTests.disjointFromLedger`). The arrival outcome adds one more
 shape to `JourneyArrivalOutcomePayload`: `{gather: {tableID, items:
 [{itemID, quantity}]}}`, optional on the wire like every other outcome
-field. **Xcode note**: `Apps/iOS/WorldMap/WorldMapNodeMarker.swift`'s
+field. **Xcode note**: `app/sources/iOS/WorldMap/WorldMapNodeMarker.swift`'s
 exhaustive node-glyph switch gained `case .gather: "leaf.fill"` by text edit
-only — this Linux session cannot compile `Apps/iOS`, so it was not built or
+only — this Linux session cannot compile `app/sources/iOS`, so it was not built or
 proven here, the same as every other Xcode-gated change in this file (see
 *Items*' own Xcode note on `ItemKind`, above).
 
@@ -2892,7 +2892,7 @@ the first made for it.
 
 - **The width decides the layout, not the device.** From 700 points wide the shell is an iPad's: a rail of tabs, and
   each page in panes side by side. Below 690 it is the iPhone's. `ShellLayout` holds the rule, `PhoneRootScreen` picks
-  the page, and the iPad's pages are in `Apps/iOS/Pad/`. For what to call the machine, use `DeviceWords`.
+  the page, and the iPad's pages are in `app/sources/iOS/Pad/`. For what to call the machine, use `DeviceWords`.
 - **What is open outlives the layout.** Turning the iPad or narrowing its window lays a page out afresh, so anything
   opened, chosen or half typed is kept in `ShellPlace` and never in a view's own state. The two layouts read one path.
 - **Pages stay alive while hidden.** A page takes keys only through `padPageKeys`, which lets go when another page or
@@ -3015,7 +3015,7 @@ for signed Apple, exact-image and remaining physical evidence. The following
 paragraph records the **September 5 historical checkpoint**, not current tool
 availability or qualification.
 
-**1775 Swift tests passed across 198 suites** (Linux toolchain, `./scripts/test.sh`,
+**1775 Swift tests passed across 198 suites** (Linux toolchain, `./tools/scripts/test.sh`,
 2026-09-05), plus 35 iPhone unit tests, seven iPhone UI smoke tests, and 12
 Watch unit tests — the Apple-side counts are unchanged from the last Xcode
 run recorded below and were not re-run in this Linux session. The
@@ -3028,10 +3028,10 @@ toolchain on the host" in Running it. **Hosted CI is off by decision**
 (`.github/workflows/ci.yml` runs on manual dispatch only): Actions minutes
 cost money on a private repository and this hobby project must cost nothing
 (Ollie, 2026-09-06), so the push/pull_request triggers are off and the file is
-reference material, not a gate. `./scripts/test.sh` on the
+reference material, not a gate. `./tools/scripts/test.sh` on the
 Dockerfile's pinned Swift 6.2.4 toolchain is the Linux gate a contributor
 actually runs. On four cores its 5,483 tests take about two minutes
-(2026-12-23). If that creeps back to five, look at `Tests/QuietSQLite` first.
+(2026-12-23). If that creeps back to five, look at `game/tests/QuietSQLite` first.
 
 A crash there ("Bad pointer dereference") just after adding a stored property to a
 shared struct is probably a stale build, not a bug: the incremental build can leave
@@ -3051,7 +3051,7 @@ written:
 
 - **`worktree-fights-and-loot-wip`** — superseded. Its single commit, "WIP rescued from an
   abandoned worktree: surface the server's error envelope", touched
-  `Apps/Shared/SkillsAPIClient.swift` and `Apps/iOS/RecoveryEnergyStore.swift` to surface
+  `app/sources/Shared/SkillsAPIClient.swift` and `app/sources/iOS/RecoveryEnergyStore.swift` to surface
   the server's error envelope in the phone client. That change alters Energy retry
   semantics — the client would stop treating an enveloped failure as retryable — and the
   fight-hand plan settled the surface differently. The work is not wanted in that shape.
@@ -3145,7 +3145,7 @@ The canonical GitHub remote is the private repository
 | `IronroadServer` | Authenticated webhook ingest, durable recovery, scoring processor, scoped app auth, outcome/preference/registration APIs, Energy finalisation/deadline service, push outbox worker and redacted APNs adapter boundary. |
 | `IronroadPersistence` | GRDB-backed SQLite ingest ledger; atomic base-XP/history/Energy pending shells and terminal outcome/content/receipt/delivery writes; revisioned preferences/registrations; recoverable push leases. |
 | `ironroad-server` | Thin deployable executable wiring scoring, terminalisation, APIs and the optional lifecycle-managed APNs worker. |
-| `Apps/` | Live iPhone + Watch skill/log/Energy surfaces, optional iPhone-only HealthKit sleep, protected settings/notification installations, bounded WatchConnectivity, push routing, outcome reveals, inbox/badges and foreground stone banner. |
+| `app/sources/` | Live iPhone + Watch skill/log/Energy surfaces, optional iPhone-only HealthKit sleep, protected settings/notification installations, bounded WatchConnectivity, push routing, outcome reveals, inbox/badges and foreground stone banner. |
 
 Both generic app-target builds succeed for iOS and watchOS Simulator. Xcode may
 emit a benign AppIntents metadata message because the targets do not use
@@ -3264,7 +3264,7 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    you've previously held pays 2× until you're back at peak" — is built as a
    bonus appended beside the session's earned XP, never as a rewrite of it.
    The rule is pure and dependency-free in
-   `Sources/IronroadCore/MuscleMemory.swift`: `MuscleMemory.Rules.multiplier`
+   `game/sources/IronroadCore/MuscleMemory.swift`: `MuscleMemory.Rules.multiplier`
    (default 2, validated finite and at least 1; exactly 1 switches the
    mechanic off) is the only number. For a skill whose total (earned + granted
    + earlier bonuses − decayed) sits below the XP threshold of its `peakLevel`
@@ -3434,8 +3434,8 @@ groups are surfaced per-ingest via `Attribution.unmapped` rather than dropped
 silently, so the decision can be revisited on evidence.
 
 The iPhone and Watch grids share the supplied artwork in
-`Apps/Shared/SkillIcons.xcassets`; `Apps/Shared/SkillAssets.md` records the
-one-to-one source mapping and `scripts/extract-skill-logos.swift` regenerates
+`app/sources/Shared/SkillIcons.xcassets`; `app/sources/Shared/SkillAssets.md` records the
+one-to-one source mapping and `tools/scripts/extract-skill-logos.swift` regenerates
 the transparent, label-free assets. The screenshot composite at
 `design/SKILL LOGOS/Screenshot 2026-09-01 at 22.39.30.png` is the cell-lattice
 reference, not the authority for the three later revised concepts: Forearms is
@@ -3590,7 +3590,7 @@ spec wants each pet to be its own creature and no names or drawings exist yet
 (open question 5 of the live-outcomes design). *Still to do:* the active pet on
 the Watch complication (the choice lives on the phone and would need syncing), on
 the Worn Equipment avatar's PET slot, and the reveal moment. Pure rules and copy
-live in `Apps/Shared/Orchestration/PetCollection.swift`; the plan is
+live in `app/sources/Shared/Orchestration/PetCollection.swift`; the plan is
 `docs/superpowers/plans/2026-09-23-it-pets.md`.
 
 The iPhone Skill Detail reads `GET /skills/{skill}/ledger` when it opens. Its
@@ -3761,7 +3761,7 @@ notion of a "visit" beyond the UTC-day rotation; and reforging itself.
 
 **Platform monitoring.** `GET /health/report` (`pl-monitoring`) evaluates
 eleven signals against named thresholds
-(`Sources/IronroadServer/Monitoring.swift`'s `MonitoringThresholds`), a silent
+(`game/sources/IronroadServer/Monitoring.swift`'s `MonitoringThresholds`), a silent
 Hevy feed first among them, and answers `503` when the worst of them is
 `critical`. `docs/operations/production-runbook.md` §9 says what each one means.
 A store error itself makes the report `critical` with the error's kind noted
@@ -3938,7 +3938,7 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Current baseline: 1775 Swift tests in 198 suites (Linux, `./scripts/test.sh`,
+Current baseline: 1775 Swift tests in 198 suites (Linux, `./tools/scripts/test.sh`,
 2026-09-05), 35 iPhone unit tests plus seven iPhone UI smoke tests, 12 Watch
 unit tests, and both generic simulator builds — the Apple-side figures are
 carried over from the last Xcode run recorded above, not re-run here.
@@ -3946,7 +3946,7 @@ carried over from the last Xcode run recorded above, not re-run here.
 Simulator/device build whenever testing Keychain or WatchConnectivity, and a
 normally signed physical build when testing APNs entitlements/delivery.
 
-Swift 6.1 or later, with Xcode installed. `./scripts/test.sh` is a fallback for
+Swift 6.1 or later, with Xcode installed. `./tools/scripts/test.sh` is a fallback for
 machines with only the Command Line Tools, where swift-testing ships incomplete
 (`_Testing_Foundation.framework` has a binary but no `.swiftmodule`) and every
 test file fails with `no such module '_Testing_Foundation'`. It detects that
@@ -3967,12 +3967,12 @@ The app targets need the iOS platform SDK, which Xcode does not install by
 default: `xcodebuild -downloadPlatform iOS`.
 
 The character, world and art Python suites are not part of `swift test` and
-ran only by hand until now; `scripts/test-python.sh` gates them locally
+ran only by hand until now; `tools/scripts/test-python.sh` gates them locally
 (`qa-python-toolchain`, hosted CI stays off by decision):
 
 ```sh
-./scripts/test-python.sh        # character, bake, world, art -- ~7 min with IRONROAD_FAST=1
-./scripts/test.sh --python      # the Swift suite, then the line above
+./tools/scripts/test-python.sh        # character, bake, world, art -- ~7 min with IRONROAD_FAST=1
+./tools/scripts/test.sh --python      # the Swift suite, then the line above
 ```
 
 It creates `.venv` (gitignored) on first run from a Python 3.11 interpreter
@@ -3986,10 +3986,10 @@ file's content changed since the last install (a checksum stamp at
 `.venv/.requirements-stamp` tracks that), so a repeat run with nothing
 changed stays offline; each suite runs from inside its own directory
 because `tools/character/tests` and `tools/world/tests` both define a
-`tests` package. Plain `./scripts/test.sh` is unchanged -- `--python` is
-opt in. `--full` on `scripts/test-python.sh`, or on `scripts/test.sh`
+`tests` package. Plain `./tools/scripts/test.sh` is unchanged -- `--python` is
+opt in. `--full` on `tools/scripts/test-python.sh`, or on `tools/scripts/test.sh`
 combined with `--python` (`--full` alone has nothing to run it against, so
-`scripts/test.sh` drops it with a note), additionally runs the character
+`tools/scripts/test.sh` drops it with a note), additionally runs the character
 conformance suite (`test_conformance.py`, `test_validate_smoke.py`), about
 30 minutes.
 
@@ -4031,7 +4031,7 @@ variable table.
 
 ### The Linux gate with no toolchain on the host
 
-The Linux gate is `./scripts/test.sh` on the Dockerfile's pinned Swift 6.2.4,
+The Linux gate is `./tools/scripts/test.sh` on the Dockerfile's pinned Swift 6.2.4,
 and it can be run from a machine that has none of the tooling installed. This
 was proven on 2026-09-05 in a Claude Code cloud session (Ubuntu 24.04 x86_64,
 four cores, 15 GB RAM) that had no Swift, no `xcodebuild`, and a Docker client
@@ -4069,7 +4069,7 @@ docker exec ironroad-swift update-ca-certificates
 docker exec ironroad-swift sed -i 's#http://#https://#g' /etc/apt/sources.list
 docker exec ironroad-swift apt-get update
 docker exec ironroad-swift apt-get install -y --no-install-recommends libsqlite3-dev
-docker exec ironroad-swift ./scripts/test.sh -j 3
+docker exec ironroad-swift ./tools/scripts/test.sh -j 3
 ```
 
 The apt step switches the image's sources to HTTPS for the same 405 reason and
@@ -4097,7 +4097,7 @@ Mac exactly as before.
   Fly secret; do not copy it into source or app settings.
 - **Real Hevy verification was run on 2026-09-01.** Its exercise-type,
   custom-template and `superset_id` findings are recorded in the API notes
-  above and pinned in tests. Re-run `./scripts/verify-hevy.sh` after a material
+  above and pinned in tests. Re-run `./tools/scripts/verify-hevy.sh` after a material
   Hevy schema change; it reads `HEVY_API_KEY` from the environment and never
   prints it.
 - **The pre-Energy production build was live under this description as of

@@ -24,7 +24,7 @@
   },
   "stays": {
    "verdict": "match",
-   "note": "Held by \"aWonPetIsFeltOnceForItsWorkout\" (PhoneClaimedResultTests.swift), \"onlyAPourSettlesThePet\" (PhoneClaimedResultTests.swift). Read in the code at Apps/iOS/PetWinCard.swift:59; not seen moving.",
+   "note": "Held by \"aWonPetIsFeltOnceForItsWorkout\" (PhoneClaimedResultTests.swift), \"onlyAPourSettlesThePet\" (PhoneClaimedResultTests.swift). Read in the code at app/sources/iOS/PetWinCard.swift:59; not seen moving.",
    "asked": "The card is part of the result and is there whenever it is opened. The feel is not: it comes once, and only where no banner gave it."
   }
  }

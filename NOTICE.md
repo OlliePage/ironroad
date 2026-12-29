@@ -12,10 +12,10 @@ swap them for your own.
 
 - **The name and the icon.** "Ironroad", "Iron Road" and the app icon stay with this app. Give a version
   that you share a name and an icon of its own.
-- **The font.** `Apps/Shared/Fonts/runescape_uf.ttf` was made by somebody else, and its terms are unclear.
-  `Apps/Shared/Fonts/README.md` says what is known.
+- **The font.** `app/sources/Shared/Fonts/runescape_uf.ttf` was made by somebody else, and its terms are unclear.
+  `app/sources/Shared/Fonts/README.md` says what is known.
 - **Some pictures.** Many were made with AI tools, whose own terms apply, and some were supplied or have an
   unclear origin. `tools/content/rights.json` lists where each one came from. No promise is made that anybody
   owns the rights in them.
 - **Other people's code.** The packages in `Package.swift` and the rowing machine sample in
-  `Tests/Fixtures/machines` (Apache License 2.0) keep their own licences.
+  `game/tests/Fixtures/machines` (Apache License 2.0) keep their own licences.

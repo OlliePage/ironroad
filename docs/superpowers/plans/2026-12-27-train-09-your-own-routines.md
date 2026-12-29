@@ -22,7 +22,7 @@ no knowledge of where it came from. Nothing is written to Hevy, and no scoring r
 
 **Pull requests:** (1) tasks 1 to 5, rules and server, nothing visible. (2) tasks 6 to 9, the screens. One release after both.
 Slice 8 may be under way beside the first. Its own first pull request (the route and the sender) must be on master before task 5
-here changes the router or task 6 the live store; after that slice 8 stays in `Apps/watchOS`.
+here changes the router or task 6 the live store; after that slice 8 stays in `app/sources/watchOS`.
 
 ## Constraints
 - **The boards are a contract** (Ollie, 27 December 2026): `design/contract/train/README.md`. Take sizes, colours, words and
@@ -81,22 +81,22 @@ in `boards/`.
 - [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
 
 ## Files
-New: `Sources/IronroadCore/Train/RoutineDocument.swift`, `RoutineEdits.swift` (carry-down, naming, filling in, offered weight,
-minutes), `StarterRoutines.swift`, `RoutineSaves.swift` · `Sources/HevyKit/OwnRoutineAdapter.swift` ·
-`Sources/IronroadPersistence/SQLiteOwnRoutineStore.swift` · `Sources/IronroadServer/OwnRoutineRoutes.swift` ·
-`Apps/Shared/Train/RoutineStore.swift` · `Apps/iOS/Train/RoutinePage.swift`, `RoutineExerciseCard.swift`, `UndoStrip.swift` ·
-`Apps/iOS/Pad/PadTrainRoutine.swift` · the tests each task names.
+New: `game/sources/IronroadCore/Train/RoutineDocument.swift`, `RoutineEdits.swift` (carry-down, naming, filling in, offered weight,
+minutes), `StarterRoutines.swift`, `RoutineSaves.swift` · `game/sources/HevyKit/OwnRoutineAdapter.swift` ·
+`game/sources/IronroadPersistence/SQLiteOwnRoutineStore.swift` · `game/sources/IronroadServer/OwnRoutineRoutes.swift` ·
+`app/sources/Shared/Train/RoutineStore.swift` · `app/sources/iOS/Train/RoutinePage.swift`, `RoutineExerciseCard.swift`, `UndoStrip.swift` ·
+`app/sources/iOS/Pad/PadTrainRoutine.swift` · the tests each task names.
 
 Changed: `Database.swift`, `AccountTableManifest.swift`, `Stores.swift`, `ServerStores.swift`, `SQLiteStoreSet.swift`,
 `ServerComposition.swift`, `WebhookRouter.swift` (register, `writeStores`), `XPForecastService.swift`,
-`Apps/iOS/XPForecast/XPForecastPlanScreen.swift` (`XPForecastLibraryNotice`); slice 1's `TrainService`, `TrainPayloads`,
+`app/sources/iOS/XPForecast/XPForecastPlanScreen.swift` (`XPForecastLibraryNotice`); slice 1's `TrainService`, `TrainPayloads`,
 `SkillsAPIClient+Train`, `LiveWorkoutStore`, `LiveWorkoutFiles`, `TrainPlace`, `TrainRoutineList`, `TrainPage`, `PadTrainPage`,
 `WorkoutLogCopy`; slice 5's `ExerciseListScreen` and `PadTrainExerciseList`; `releases.json`; the guard tests in task 5.
 
 `N` is the node in hand and `S` is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`. `PKG <pattern>` is
-`./scripts/test.sh
+`./tools/scripts/test.sh
 --scratch-path "$S/spm" --cache-path "$S/cache" --filter '<pattern>'`; no match also exits 0, so read the count. The Linux gate is
-`./scripts/linux-migration-gate.sh --work-dir "$S/linux"`. After adding a file under `Apps/`, run `scripts/regenerate-project.sh`.
+`./tools/scripts/linux-migration-gate.sh --work-dir "$S/linux"`. After adding a file under `app/sources/`, run `tools/scripts/regenerate-project.sh`.
 
 ## Tasks
 ### Task 1: Read this plan again against the code of that day
@@ -111,7 +111,7 @@ Changed: `Database.swift`, `AccountTableManifest.swift`, `Stores.swift`, `Server
   (i) whether slice 8's first pull request is on master. Commit the corrections alone, then start the pictures.
 
 ### Task 2: The document and its rules
-**Files:** the four in Core; `Tests/IronroadCoreTests/RoutineDocumentTests.swift`, `RoutineEditsTests.swift`,
+**Files:** the four in Core; `game/tests/IronroadCoreTests/RoutineDocumentTests.swift`, `RoutineEditsTests.swift`,
 `StarterRoutinesTests.swift`, `RoutineSavesTests.swift`. **Consumes:** slice 1's `LiftEntryKind`, `LoggedSet`,
 `LoggedWorkoutLimits`. **Produces** (written short, as Train 01's "Reading the Swift below" explains):
 
@@ -184,7 +184,7 @@ struct RoutineSaves {                                             // no clock an
   commit.
 
 ### Task 3: Kept on the server
-**Files:** the store and what registers it; `Tests/IronroadPersistenceTests/SQLiteOwnRoutineStoreTests.swift`. **Produces:**
+**Files:** the store and what registers it; `game/tests/IronroadPersistenceTests/SQLiteOwnRoutineStoreTests.swift`. **Produces:**
 migration `v98-train-routine`, or the next free number at merge:
 
 ```sql
@@ -220,7 +220,7 @@ document and `deleted_at` set; `restore` takes that row away and returns the sta
 
 ### Task 4: In the library, wherever it is read
 **Files:** `OwnRoutineAdapter.swift`, `XPForecastService.swift`, `TrainService.swift`, `XPForecastPlanScreen.swift`;
-`Tests/HevyKitTests/OwnRoutineAdapterTests.swift`, `Tests/IronroadPersistenceTests/OwnRoutineLibraryTests.swift`. **Produces:**
+`game/tests/HevyKitTests/OwnRoutineAdapterTests.swift`, `game/tests/IronroadPersistenceTests/OwnRoutineLibraryTests.swift`. **Produces:**
 
 ```swift
 public enum OwnRoutineAdapter {
@@ -261,7 +261,7 @@ public enum OwnRoutineAdapter {
   and `TrainServiceTests` must pass unchanged. Commit.
 
 ### Task 5: Routes and what START sends
-**Files:** the routes, `TrainService`, `TrainPayloads`, the client; `Tests/IronroadServerTests/OwnRoutineRouteTests.swift`.
+**Files:** the routes, `TrainService`, `TrainPayloads`, the client; `game/tests/IronroadServerTests/OwnRoutineRouteTests.swift`.
 **Produces:**
 
 ```
@@ -294,11 +294,11 @@ All three: 503 service_unavailable while `lift` is off or the store is missing, 
   routine's minutes and place, and so do its source's; saving a changed routine leaves a finished workout's page as it was.
 - [ ] Both pinned counts go up by 3 (97 to 100 in the programme's order). Add the routes to `UnconfiguredWriteRouteTests` and the
   store to `OperatorSummaryTests`.
-  Update the privacy audit and policy pages (routines are kept). Run `./scripts/test.sh` whole, with the same two paths. Commit,
+  Update the privacy audit and policy pages (routines are kept). Run `./tools/scripts/test.sh` whole, with the same two paths. Commit,
   ship pull request 1.
 
 ### Task 6: The page's store
-**Files:** `RoutineStore.swift`, `LiveWorkoutStore.swift`, `LiveWorkoutFiles.swift`; `AppsTests/iOS/RoutineStoreTests.swift`.
+**Files:** `RoutineStore.swift`, `LiveWorkoutStore.swift`, `LiveWorkoutFiles.swift`; `app/tests/iOS/RoutineStoreTests.swift`.
 **Produces:**
 
 ```swift
@@ -328,11 +328,11 @@ extension LiveWorkoutStore { func start(_ payload: TrainStartPayload) }     // s
   `isPartial` true; closed with changes unsent in two routines and reopened, both are sent; `changedElsewhere` shows the newer
   copy; `gone` closes and is not sent again; delete with no signal keeps the routine, and Undo restores one deleted;
   `startPayload()` with the server stopped has the newest edit; an account change neither sends nor deletes the other's files.
-- [ ] `python3 scripts/app_check.py` fails to compile on `RoutineStore`. Implement, run again, commit.
+- [ ] `python3 tools/scripts/app_check.py` fails to compile on `RoutineStore`. Implement, run again, commit.
 
 ### Task 7: The list and choosing exercises
 **Files:** `TrainRoutineList.swift`, `TrainPage.swift`, `PadTrainPage.swift`, `ExerciseListScreen.swift`,
-`PadTrainExerciseList.swift`, `UndoStrip.swift`, `WorkoutLogCopy.swift`; `AppsTests/iOS/RoutineScreensTests.swift`.
+`PadTrainExerciseList.swift`, `UndoStrip.swift`, `WorkoutLogCopy.swift`; `app/tests/iOS/RoutineScreensTests.swift`.
 
 - The list is flat, in the server's order, Hevy's badge on Hevy's only. Below it "NEW ROUTINE"; or, with starters, the line "Three
   to start you off. Change anything you like." (without its first sentence once one is deleted, and absent with none left) and
@@ -352,7 +352,7 @@ extension LiveWorkoutStore { func start(_ payload: TrainStartPayload) }     // s
 
 ### Task 8: One routine
 **Files:** `RoutinePage.swift`, `RoutineExerciseCard.swift`, `PadTrainRoutine.swift`, `TrainPlace.swift`;
-`RoutineScreensTests.swift`, `Tests/iOSUITests/IronroadTrainRoutineTests.swift`.
+`RoutineScreensTests.swift`, `app/tests/iOSUITests/IronroadTrainRoutineTests.swift`.
 
 - One page to start from and to change: pencil for the name, up to four skills on iPhone and three on iPad, one card open at a
   time (START and the handles are gone while it is open), handle to reorder, Add exercises, START, and Delete routine on own ones

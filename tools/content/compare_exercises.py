@@ -8,7 +8,7 @@ one plain list of exercises. This reads files only. It asks nobody for anything
 and wants no key. An exercise somebody made is counted and never named.
 
 It prints what is new, renamed, changed and gone, with the line to put into
-Sources/IronroadCore/Content/ExerciseLibrary.swift, and changes nothing itself.
+game/sources/IronroadCore/Content/ExerciseLibrary.swift, and changes nothing itself.
 Ends with 0 if the two agree, 1 if they differ and 2 if a list cannot be used.
 """
 import json
@@ -16,7 +16,7 @@ from pathlib import Path
 import re
 import sys
 
-LIBRARY = Path(__file__).resolve().parents[2] / "Sources/IronroadCore/Content/ExerciseLibrary.swift"
+LIBRARY = Path(__file__).resolve().parents[2] / "game/sources/IronroadCore/Content/ExerciseLibrary.swift"
 FIELDS = ("name", "how it is counted", "main muscle", "other muscles")
 
 

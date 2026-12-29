@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Run the quick start
-        run: ./scripts/try-it.sh
+        run: ./tools/scripts/try-it.sh
       - name: Stop the server
         if: always()
-        run: ./scripts/try-it.sh stop
+        run: ./tools/scripts/try-it.sh stop

@@ -1,7 +1,7 @@
 """The §12 conformance suite: one test per contract row, `test_T_<CAT>_<nn>`.
 
 Every test here runs against what is actually committed under
-`assets/character` (the body, the clip set, the demonstration garments and
+`design/assets/character` (the body, the clip set, the demonstration garments and
 the camp props), read fresh from disk. A row the validator already emits
 (`validate.py`, `manifest.py`) is asserted from those findings; a row the
 validator leaves to "the suite" (§12's own annotation) is checked directly
@@ -51,7 +51,7 @@ from tests import test_body_build as tb
 from tests import test_registry as tr
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-ASSETS = REPO_ROOT / "assets" / "character"
+ASSETS = REPO_ROOT / "design" / "assets" / "character"
 BODY_GLB = ASSETS / "body" / "base_body.glb"
 CLIPS_GLB = ASSETS / "body" / "clips.glb"
 CONTRACT_MD = REPO_ROOT / "docs" / "character" / "character-contract.md"
@@ -687,7 +687,7 @@ def test_T_MAN_01():
     findings = manifest.verify_all(ASSETS)
     if not findings:
         pytest.skip("no manifest committed")
-    _assert_row(findings, "T-MAN-01", "assets/character manifests")
+    _assert_row(findings, "T-MAN-01", "design/assets/character manifests")
 
 
 def test_T_MAN_02():

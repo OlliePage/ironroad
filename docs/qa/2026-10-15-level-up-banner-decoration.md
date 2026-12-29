@@ -14,7 +14,7 @@ select the existing parchment strip, current skill/Power icon and canonical
 final-level copy. A thin gold ring fills around that icon; short stepped rays
 and three small sparks fade within 1.1 seconds, leaving a filled ring.
 
-Only [PhoneOutcomeBanner](../../Apps/iOS/PhoneOutcomeBanner.swift) opts in.
+Only [PhoneOutcomeBanner](../../app/sources/iOS/PhoneOutcomeBanner.swift) opts in.
 Shared notification/Watch art, outcome sequencing, acknowledgement, XP,
 sound and haptics retain their existing behaviour. The decorative layers do
 not receive touches. The canonical Page and account/render identity key the

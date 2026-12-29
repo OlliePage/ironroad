@@ -39,7 +39,7 @@
   },
   "presses": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Train/RoutinePage.swift:795, Apps/iOS/Train/RoutinePage.swift:730, Apps/iOS/Train/RoutinePage.swift:773; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Train/RoutinePage.swift:795, app/sources/iOS/Train/RoutinePage.swift:730, app/sources/iOS/Train/RoutinePage.swift:773; not seen moving.",
    "asked": "START begins this routine, whether it was the one ticked or not. \"Add to Monday\" adds it and goes back to the week, in one press. The arrow goes back to the list, where it was."
   }
  }

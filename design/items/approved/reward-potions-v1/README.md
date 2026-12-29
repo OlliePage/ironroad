@@ -14,5 +14,5 @@ prompts and hashes.
 [Approval](approval.json) records the choice; [manifest](manifest.json) pins the
 masters, prompts, export settings and origin. `swift tools/design/export_reward_art.swift
 reward-potions-v1` writes the padded sRGB `Item_<id>` exports into
-`Apps/Shared/SkillAssets.xcassets/Items` and [runtime-exports.json](runtime-exports.json);
+`app/sources/Shared/SkillAssets.xcassets/Items` and [runtime-exports.json](runtime-exports.json);
 `--check` proves they are current. Preserve these masters unchanged.

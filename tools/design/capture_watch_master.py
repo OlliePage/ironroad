@@ -39,7 +39,7 @@ for screen, options in cases:
     subprocess.run(['xcrun','simctl','io',args.device,'screenshot',str(output)],capture_output=True,check=True)
     metadata={'screen':screen,'device':args.device,'size':args.size,'options':options,
               'sha256':hashlib.sha256(output.read_bytes()).hexdigest(),'method':'Unaltered simctl screenshot of native app with injected DEBUG read fixtures'}
-    output.with_suffix('.prompt.txt').write_text('Native capture, not an image generation.\n'+json.dumps(metadata,indent=2)+'\nLaunch: '+' '.join(command)+'\nSource: Apps/watchOS/WatchMasterProof.swift; shipping views and models.\n')
+    output.with_suffix('.prompt.txt').write_text('Native capture, not an image generation.\n'+json.dumps(metadata,indent=2)+'\nLaunch: '+' '.join(command)+'\nSource: app/sources/watchOS/WatchMasterProof.swift; shipping views and models.\n')
     records[output.name] = dict(metadata,path=output.name)
     print(args.size,name,flush=True)
 (folder/'captures.json').write_text(json.dumps(list(records.values()),indent=2)+'\n')

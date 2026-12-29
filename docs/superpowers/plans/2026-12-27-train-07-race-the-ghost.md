@@ -9,7 +9,7 @@
 road, pass it, watch the next level come up the strip and burst into fireworks; and change the ghost while paused.
 
 **Architecture:** the ghost, the gap, the strip and the whole scene are pure functions of race time and metres in
-`Sources/IronroadCore/Train/`. One SwiftUI `Canvas` draws the scene from a `JourneyFrame`, so any moment can be photographed
+`game/sources/IronroadCore/Train/`. One SwiftUI `Canvas` draws the scene from a `JourneyFrame`, so any moment can be photographed
 without playing the ones before it. The server gains only a wider history. Slices 13, 14 and 15 reuse the ghost, the scale and the
 frame.
 
@@ -48,7 +48,7 @@ until the ghost") and `sh-train-ghost` (7b; `shell`, L; after it, and the node l
 - A 30 frames a second ceiling. Drawing stops when asleep or behind another page, and when paused once the ghost is out of sight; its badge then
   counts once a second at the edge.
 - **Changed on 28 December 2026** for [medals](2026-12-28-train-medals.md), which come straight after this slice: Tasks 2, 4, 5, 7, 8 and 9. Medals
-  themselves are not built here. `Medals`, `MedalKind` and `MedalEffort` are already in `Sources/IronroadCore/Train/`.
+  themselves are not built here. `Medals`, `MedalKind` and `MedalEffort` are already in `game/sources/IronroadCore/Train/`.
 - **The road and the strip must agree** (Ollie, that day). Whoever has passed the level on the strip has passed its stone on the road, and one list
   of metres, worked out once for each frame, feeds the road, badge, strip, numbers and chart.
 
@@ -64,7 +64,7 @@ for is made when it comes.
 
 The contact sheet of Task 2 goes to Ollie beside them but is not a screen, so it does not join the contract.
 
-Art pieces: slice 6's `Apps/iOS/TrainRunAssets.xcassets` already holds `TrainRunFar`, `TrainRunGround` and `TrainRunPaused`. From
+Art pieces: slice 6's `app/sources/iOS/TrainRunAssets.xcassets` already holds `TrainRunFar`, `TrainRunGround` and `TrainRunPaused`. From
 `design/concepts/train/art/`, cleaned to the checklist, this slice adds `TrainRunStride` (`stride.png` 864×56, 12 of 72×56),
 `TrainRunStone` (`stone.png` 60×84) and `TrainRunFireworks` (`fireworks.png` 4080×120, 34 of 120×120) to the same catalogue. The ghost
 is the same figure in grey tint. Slice 13 copies them for the Watch under the same names.
@@ -94,12 +94,12 @@ in `boards/`.
 
 ## Files
 
-New in `Sources/IronroadCore/Train/`: `GhostScale.swift`, `Ghost.swift`, `GhostChoices.swift`, `GhostGap.swift`,
+New in `game/sources/IronroadCore/Train/`: `GhostScale.swift`, `Ghost.swift`, `GhostChoices.swift`, `GhostGap.swift`,
 `JourneyKit.swift`, `JourneyFrame.swift`, `RunStrip.swift`, `LevelStones.swift` (with `LevelPassed`).
-New in `Apps/Shared/Train/`: `JourneyScene.swift` (the Canvas; the Watch uses it in 13), `RunHistoryCache.swift`.
-New in `Apps/iOS/Train/`: `TrainGhostPicker.swift`, `TrainRunHistory.swift`, `TrainRunRoad.swift`, `TrainRunStrip.swift`,
+New in `app/sources/Shared/Train/`: `JourneyScene.swift` (the Canvas; the Watch uses it in 13), `RunHistoryCache.swift`.
+New in `app/sources/iOS/Train/`: `TrainGhostPicker.swift`, `TrainRunHistory.swift`, `TrainRunRoad.swift`, `TrainRunStrip.swift`,
 `TrainGapChart.swift`,
-`TrainGhostControls.swift`; in `Apps/iOS/Pad/`: `PadTrainRoad.swift`. New tool: `tools/art/ghost_scale_sheet.py`.
+`TrainGhostControls.swift`; in `app/sources/iOS/Pad/`: `PadTrainRoad.swift`. New tool: `tools/art/ghost_scale_sheet.py`.
 Changed: slice 6's `RunBody.swift`, `LiveRun.swift`, `RunPreview.swift`, `TrainRunSetUp.swift`, `TrainRunNumbers.swift`,
 `TrainRunPaused.swift`,
 `TrainRunFinish.swift`, `PadTrainRun.swift`, `SQLiteActivityTrackStore.swift`, `ActivityTrackRoutes.swift`, `RunCopy.swift` (every
@@ -116,7 +116,7 @@ new fixed sentence, under its `trainRun` name), `TrainRunProof.swift` (this slic
 - [ ] Slice 3's road-before-dawn scene: if it already loads `far` or a pixel Canvas, use that loader. Slice 2's level banner and
   slice 4's record pop-up: the rule for what may appear over a workout still lets a message pass over the badge.
 - [ ] The names of older tables read in Task 4: `workout_set.distance_metres`, `workout_set.duration_seconds`, `diary_outing`, and
-  `activityByTemplateID` in `Sources/HevyKit/HevyActivityAdapter.swift`.
+  `activityByTemplateID` in `game/sources/HevyKit/HevyActivityAdapter.swift`.
 - [ ] Correct the plan in place, commit, claim `in-train-run-history`; `sh-train-ghost` is claimed on 7b's branch.
 
 ### Task 2: The ghost's own scale, on one sheet
@@ -344,7 +344,7 @@ green. "62 in 970 m" becomes "62 waiting" in green. It is a preview; the banner 
 
 ### Task 12: A whole race, driven
 
-- [ ] `Tests/iOSUITests/TrainGhostTests.swift` on the practice server with a scripted run and a planted earlier run with a track:
+- [ ] `app/tests/iOSUITests/TrainGhostTests.swift` on the practice server with a scripted run and a planted earlier run with a track:
   pick last time, fall 20 m behind, pass it once, cross a level, pause and see it run on, change to 5:30, RESUME at −9 m, close and open the app,
   finish, save. Then race that saved run and see its own track followed, not its average, standing still where it was paused. Once with `simctl location` for real GPS
   code.

@@ -60,7 +60,7 @@ E0's incremental scorer snapshots must evaluate report-time decay on a copy,
 so requesting a report cannot alter a later workout's result.
 
 The two real September 4/9 calibration fixtures are preserved with provenance
-and hashes in [qa/calibration](../../qa/calibration/README.md). They contain the
+and hashes in [qa/calibration](../../tools/qa/calibration/README.md). They contain the
 raw set/effective-load inputs and canonical before/after baselines needed for
 the next task; it no longer depends on private temporary database copies.
 

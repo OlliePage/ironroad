@@ -18,41 +18,41 @@ UPDATE_ARGS := $(if $(UPDATE_SELECTION),--only $(UPDATE_SELECTION))
 update-foreground: update
 
 update:
-	@python3 scripts/prepare_testflight.py upload
+	@python3 tools/scripts/prepare_testflight.py upload
 
 # The app half of a release that also changes the server: builds and tests now, uploads once
 # the server is live. See docs/operations/production-runbook.md, "A release in 20 minutes".
 update-after-server:
-	@python3 scripts/prepare_testflight.py upload --after-server
+	@python3 tools/scripts/prepare_testflight.py upload --after-server
 
 # A build that Ollie may also give to friends. It invites nobody: docs/operations/a-friend-comes-in.md.
 update-for-friends:
-	@python3 scripts/prepare_testflight.py upload --for-friends
+	@python3 tools/scripts/prepare_testflight.py upload --for-friends
 
 # The app tests a release waits for; and every test that a release leaves out as well (never before one).
 app-check:
-	@python3 scripts/app_check.py
+	@python3 tools/scripts/app_check.py
 
 app-check-full:
-	@python3 scripts/app_check.py --full
+	@python3 tools/scripts/app_check.py --full
 
 update-check:
-	@python3 scripts/prepare_testflight.py check-auth
+	@python3 tools/scripts/prepare_testflight.py check-auth
 
 update-local update-device update-phone update-watch:
-	@python3 scripts/update_apps.py $(UPDATE_ARGS)
+	@python3 tools/scripts/update_apps.py $(UPDATE_ARGS)
 
 --phone --watch:
 	@:
 
 update-background:
-	@python3 scripts/update_apps.py --background $(UPDATE_ARGS)
+	@python3 tools/scripts/update_apps.py --background $(UPDATE_ARGS)
 
 update-status update-local-status:
-	@python3 scripts/update_apps.py --status
+	@python3 tools/scripts/update_apps.py --status
 
 update-local-check:
-	@python3 scripts/update_apps.py --check $(UPDATE_ARGS)
+	@python3 tools/scripts/update_apps.py --check $(UPDATE_ARGS)
 
 help:
 	@echo 'make update: test, upload and wait for internal TestFlight availability (also the default)'
@@ -66,4 +66,4 @@ help:
 	@echo 'TestFlight recovery: see docs/operations/testflight.md; resume the recorded run, never re-upload'
 
 test-updater:
-	python3 -B -m unittest discover -s scripts/tests -p 'test_update_*.py' -v
+	python3 -B -m unittest discover -s tools/scripts/tests -p 'test_update_*.py' -v

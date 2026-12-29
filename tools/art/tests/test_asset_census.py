@@ -30,16 +30,16 @@ class AssetCensusTests(unittest.TestCase):
 
     def test_native_duplicate_names_remain_two_catalogue_entries(self):
         files = {
-            "Apps/A.xcassets/Shared.imageset/Contents.json": json.dumps({"images": [{"filename": "a.png"}]}).encode(),
-            "Apps/A.xcassets/Shared.imageset/a.png": b"a",
-            "Apps/B.xcassets/Shared.imageset/Contents.json": json.dumps({"images": [{"filename": "b.png"}]}).encode(),
-            "Apps/B.xcassets/Shared.imageset/b.png": b"b",
+            "app/sources/A.xcassets/Shared.imageset/Contents.json": json.dumps({"images": [{"filename": "a.png"}]}).encode(),
+            "app/sources/A.xcassets/Shared.imageset/a.png": b"a",
+            "app/sources/B.xcassets/Shared.imageset/Contents.json": json.dumps({"images": [{"filename": "b.png"}]}).encode(),
+            "app/sources/B.xcassets/Shared.imageset/b.png": b"b",
         }
         rows = MODULE.native_rows(files, files.__getitem__)
         self.assertEqual(len(rows), 2)
         self.assertEqual({row["asset_name"] for row in rows}, {"Shared"})
         broken = dict(files)
-        del broken["Apps/A.xcassets/Shared.imageset/a.png"]
+        del broken["app/sources/A.xcassets/Shared.imageset/a.png"]
         with self.assertRaises(ValueError):
             MODULE.native_rows(broken, broken.__getitem__)
 
@@ -75,7 +75,7 @@ class AssetCensusTests(unittest.TestCase):
         statuses = {"held.png": "QA HOLD", "selected.png": "approved_source"}
         self.assertEqual(MODULE.classify_path("held.png", statuses), "QA HOLD")
         self.assertEqual(MODULE.classify_path("selected.png", statuses), "approved_source")
-        self.assertEqual(MODULE.classify_path("Apps/A.xcassets/New.imageset/a.png", statuses),
+        self.assertEqual(MODULE.classify_path("app/sources/A.xcassets/New.imageset/a.png", statuses),
                          "native_derivative_approval_not_joined")
         self.assertEqual(MODULE.classify_path("design/authoring/x-provenance/source-tree/a.png", statuses),
                          "archival_source")

@@ -107,7 +107,7 @@ The gate opens when the 3D world is good enough to walk around in. There's no da
 ```sh
 git clone --depth 1 https://github.com/OlliePage/ironroad.git
 cd ironroad
-./scripts/try-it.sh
+./tools/scripts/try-it.sh
 ```
 
 It's a big download, and the first build takes 10 to 30 minutes. When it's done it scores one real gym session and
@@ -118,8 +118,7 @@ to your server, follow stage 2 of [the setup guide](docs/setup.md).
 
 **Do you need a Mac?** Only to build the app, because Apple's Xcode runs on nothing else. The scoring, the loot, the
 fights and the server are plain Swift, and you can change and test them on Linux or Windows. You can edit the app's
-code there too. To check that it compiles, run the CI workflow from the Actions tab of your fork, and GitHub builds
-it on one of its Macs.
+code there too, but you'll need a Mac to see it run.
 
 **The whole thing, on your own phone.** [The setup guide](docs/setup.md) goes on to a server of your own and the app on
 your iPhone and Watch. You'll need a Mac, Hevy Pro and a paid Apple Developer account.
@@ -133,12 +132,11 @@ your iPhone and Watch. You'll need a Mac, Hevy Pro and a paid Apple Developer ac
 
 | | |
 |---|---|
-| `Apps`, `AppsTests` | The iPhone, iPad and Watch apps, and their tests |
-| `Sources`, `Tests` | The game's rules and the server, and their tests |
-| `content`, `assets` | Exercises, items and achievements, and the world's scenery |
-| `design` | Approved art, mock-ups and design reviews |
+| `app` | The iPhone, iPad and Watch apps |
+| `game` | The rules, the content and the server |
+| `design` | Art, world scenery and mock-ups |
 | `docs` | Guides, decisions and the roadmap |
-| `qa`, `scripts`, `tools` | Practice workouts, release scripts and art generators |
+| `tools` | Scripts for building, testing and releasing |
 
 To change something, start with the [technical guide](docs/technical-guide.md). [The spec](docs/ironroad-app-spec.md)
 has every formula.

@@ -1,10 +1,5 @@
 # Ironroad, for every agent that works here
 
-> **HOLD: start no release, and merge nothing (Ollie, 29 December 2026, 10:11).** Version 63 waits: no rehearsal, no
-> deploy, no app upload. Every folder is about to move into `app`, `game`, `design`, `docs` and `tools`, on branch
-> `claude/pl-five-folders`. Building and testing on your own branch is fine. The TestFlight lock on the M4 is held
-> until then. This notice goes when the move is merged. After it, merge master into your branch: Git follows the moves.
-
 This is the only copy. Claude Code reads it through `.claude/CLAUDE.md`; other tools read it here.
 
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
@@ -38,8 +33,17 @@ Ollie, 29 December 2026, once the repository was public: "I'm embarrassed to sho
 holds only what a tool needs to find there (`Package.swift`, `project.yml`, `fly.toml` and the like), the front
 page's own files (`README.md`, `LICENSE.md`, `NOTICE.md`) and this one. **Never add a note, plan, record or hand-over
 to it.** Those go under `docs/`, in lower case with hyphens, and with the date in front if they belong to a day.
-Folders that hold Swift have a capital, as Apple's tools expect: `Apps`, `AppsTests`, `Sources`, `Tests`. Every
-other folder is lower case.
+Everything else is in one of five lower-case folders, and there is never a sixth:
+
+- `app`: the iPhone, iPad and Watch apps (`app/sources`) and their tests, screen tests included (`app/tests`).
+- `game`: the rules and the server (`game/sources`), their tests (`game/tests`) and the content (`game/content`).
+- `design`: approved art and reviews, with the finished files that the apps and server read in `design/assets`.
+- `docs`: guides, decisions, plans and the roadmap.
+- `tools`: `tools/scripts` (build, test, release), `tools/qa` (practice data) and the generators.
+
+Notes from before that day use the old names. `Apps` is `app/sources`, `AppsTests` is `app/tests`, `Sources`,
+`Tests` and `content` are in `game`, `assets` is in `design`, and `scripts` and `qa` are in `tools`. Swift's
+package manager does not look in these places by itself, so every target in `Package.swift` gives its `path`.
 
 ## Workspace layout
 
@@ -101,7 +105,7 @@ full contract is §4 of `docs/roadmap/production-schematic.md`. In practice:
     is left. In the worktree only a top-level `.build`/`DerivedData` that `git check-ignore`
     confirms is actually ignored is ever touched, never `build`/`cache` there, since a worktree
     can hold real tracked source by those names; the worktree itself is only removed when it has
-    no uncommitted, untracked or non-regenerable ignored files (a stray `.env`, `qa/data/`,
+    no uncommitted, untracked or non-regenerable ignored files (a stray `.env`, `tools/qa/data/`,
     `Secrets/`, a nested worktree, ...) and is merged. `--keep-resources "<reason>"` bypasses the
     gate only for a recorded reason on a merged/live release — an empty reason, or one on any
     other status, is refused. The nightly sweep is report-only: `sweep --dry-run` inventories old Scratch
@@ -149,7 +153,7 @@ changed but the graph did not or the graph is malformed, refuse `gh pr merge` wh
 still unreleased, and refuse to end a turn that left unclaimed changes behind.
 `.github/workflows/roadmap.yml` holds the same checks for a manual run only: hosted GitHub Actions
 is off by decision, because this is a hobby project on a private repo and Actions minutes cost
-money; the hooks and `./scripts/test.sh` are the gates, and they are free. If you must work
+money; the hooks and `./tools/scripts/test.sh` are the gates, and they are free. If you must work
 around the guard for one session, `export IRONROAD_ROADMAP_GUARD=off` and say why in the PR.
 
 Everything under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, and this
@@ -188,16 +192,16 @@ Fly gives the server. TestFlight, Settings and What's new all show it.
 
 - **Say "version 60" to Ollie and in every note.** Never "Server v60", "0.60" or "app 0.2.0". Give the
   build number only when somebody needs to find that exact build.
-- **Set it in one place:** the `"label"` of the day's entry in `Apps/Shared/releases.json`, as
+- **Set it in one place:** the `"label"` of the day's entry in `app/sources/Shared/releases.json`, as
   `"Version 60"`. Take the number from `fly releases -a ironroad`: the newest one, plus one. Fly also uses
   a number up on a settings change or a failed deploy, so numbers can be skipped.
-- **Never type an app version.** `scripts/release_version.py` takes it from that label. When TestFlight
+- **Never type an app version.** `tools/scripts/release_version.py` takes it from that label. When TestFlight
   already has 60, an app sent with the same server is 60.1, then 60.2. It never goes down, so there is no 1.0.
 - Release pages, notes and roadmap cards from before this rule keep the words they had.
 
 ## Release log (What's new)
 
-`Apps/Shared/releases.json` is what players read in Settings → What's new on iPhone and
+`app/sources/Shared/releases.json` is what players read in Settings → What's new on iPhone and
 Watch. **Every PR that changes something a player can see or feel adds one line to it in
 the same PR:** add it to the entry dated today (London date), creating that entry at the
 top if it does not exist yet; newest first. One plain-English sentence, UK English, 100
@@ -216,6 +220,6 @@ leaves out with `--also ID`.
 previous release receipt against `releases.json` and add any lines that are missing. When
 the release includes a Fly deploy, set that day's entry's `"label"` to `"Version N"` before the apps are built.
 
-`./scripts/test.sh` validates the file's shape and content (version, non-empty, dates
+`./tools/scripts/test.sh` validates the file's shape and content (version, non-empty, dates
 unique and newest-first, notes short and PR/node-reference-free). `make update` warns,
 without failing, when app commits have landed since `releases.json` was last touched.

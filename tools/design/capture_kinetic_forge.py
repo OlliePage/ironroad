@@ -109,7 +109,7 @@ def main() -> None:
     receipt = {
         'created': dt.datetime.now(dt.timezone.utc).isoformat(),
         'sourceRevision': subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip(),
-        'sourceSHA256': digest(ROOT / 'Apps/iOS/PhoneKineticsForgeView.swift'),
+        'sourceSHA256': digest(ROOT / 'app/sources/iOS/PhoneKineticsForgeView.swift'),
         'device': COMPACT if args.compact else DEVICE,
         'kind': 'video' if args.video else 'compact-stills' if args.compact else 'stills',
         'fixture': {'xp': 46208.02, 'forged': 12, 'balanceAfter': 31, 'remainderXP': 1083.02},

@@ -127,7 +127,7 @@ Apple”, not “seen by the user”. Existing notification permissions and Focu
 
 The app version appears at the bottom of Settings on both devices. For example,
 `Version 60` is the release, the same number that TestFlight and What's new show
-(`scripts/release_version.py`). The line under it, `Build 3700 · 721a950f7c1e`, is the
+(`tools/scripts/release_version.py`). The line under it, `Build 3700 · 721a950f7c1e`, is the
 build number and the first twelve characters of the exact source commit. For
 `make update-local` the build number is
 the full Git history's commit count for that revision, so repeated attempts at
@@ -140,10 +140,10 @@ explicitly supplied. `make update-local` is the route to an identifiable merged
 build. It builds the tip captured at the start of the run; changes merged during
 the build arrive on the next update.
 
-Before building, `make update-local` checks `Apps/Shared/releases.json` — the "What's new" log
+Before building, `make update-local` checks `app/sources/Shared/releases.json` — the "What's new" log
 Settings shows on both apps (see `AGENTS.md`, "Release log (What's new)") — against the
 revision it is about to build. It logs the newest release date the build will ship, and,
-if any commit under `Apps/` or `Sources/` landed since the log was last touched, a
+if any commit under `app/sources/` or `game/sources/` landed since the log was last touched, a
 non-blocking warning naming how many. This never stops the update; it is a nudge to check
 Settings → What's new covers what actually shipped, best acted on before the release
 receipt (see `docs/operations/2026-09-23-health-results-release.md`).
@@ -195,7 +195,7 @@ direct install fails. If the Watch remains unverified, the summary includes Xcod
 connection checks and preserves the iPhone result.
 
 Pass `--watch-delivery-wait 0` to restore the old direct-only behaviour, for
-example `python3 scripts/update_apps.py --watch-delivery-wait 0`. `make
+example `python3 tools/scripts/update_apps.py --watch-delivery-wait 0`. `make
 update-watch` always installs directly, since a Watch-only run has no phone
 install in this run to wait on.
 
@@ -216,10 +216,10 @@ account session for you. Its log gives the underlying Xcode/device error.
 When multiple devices are paired, select the pair explicitly:
 
 ```sh
-python3 scripts/update_apps.py --background --phone 'phone name' --watch 'watch name'
+python3 tools/scripts/update_apps.py --background --phone 'phone name' --watch 'watch name'
 ```
 
-Use `python3 scripts/update_apps.py --only watch --watch 'watch name'` to select
+Use `python3 tools/scripts/update_apps.py --only watch --watch 'watch name'` to select
 one Watch when several are paired. `--phone` and `--watch` on the Python command
 retain their original meaning as device name/ID selectors; `--only` selects the
 platform. See [Watch failure diagnosis and TestFlight research](2026-09-13-watch-update-reliability.md)
@@ -242,7 +242,7 @@ runbook when a change also needs a backend deployment. Pulling Git changes alone
 does not update installed apps or the running server.
 
 Before merging updater changes, an operator can build/audit a fully committed
-candidate with `python3 scripts/update_apps.py --build-only --revision <full SHA>`.
+candidate with `python3 tools/scripts/update_apps.py --build-only --revision <full SHA>`.
 Add `--only watch` or `--only phone` as appropriate. Build-only does not select
 physical hardware, so it cannot establish provisioning eligibility; the receipt
 makes that limitation explicit.
@@ -252,7 +252,7 @@ They cannot be mistaken for a matching master build. Return both devices to merg
 with ordinary `make update-local` afterwards. Do not use `--revision` for routine
 updates, or mix the managed build directory with `build-for-testing` products.
 
-Regression checks are `make test-updater` and `scripts/regenerate-project.sh
+Regression checks are `make test-updater` and `tools/scripts/regenerate-project.sh
 --check`, followed by the platform compile gates and actual signed-product/device
 verification. The updater never claims a physical install from a simulator run.
 
@@ -270,7 +270,7 @@ device or falls back to another owner/environment/topic.
 The configuration fields are `flyApp`, `machine`, `database`, `user`, `keyPath`,
 `keyID`, `teamID` and `devices`. Each `devices` entry uses the CoreDevice ID as its
 key and stores `platform` (`iOS`/`watchOS`) plus `installationID`. An operator can
-list eligible non-secret registration IDs with `python3 scripts/update_push.py
+list eligible non-secret registration IDs with `python3 tools/scripts/update_push.py
 --list-installations`; complete the device mapping only after confirming which
 physical installations they belong to. Do not map a line that begins with `off`:
 that device was switched off, and the line says when and why

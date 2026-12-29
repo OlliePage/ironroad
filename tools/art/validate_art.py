@@ -163,7 +163,7 @@ def check_raw_inputs(root: Path) -> list[str]:
             declared.add(ref)
             if not (root / ref).exists():
                 breaches.append(f"T-ART-08 {_rel(root, script)}: declared input {ref} does not exist")
-    for top in ("assets", "design"):
+    for top in ("design",):
         base = root / top
         if not base.exists():
             continue

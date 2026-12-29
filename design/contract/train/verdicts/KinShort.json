@@ -29,7 +29,7 @@
   },
   "forge-says": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/PhoneKineticsForgeView.swift:280, Apps/iOS/Train/TrainRunFinish.swift:705; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/PhoneKineticsForgeView.swift:280, app/sources/iOS/Train/TrainRunFinish.swift:705; not seen moving.",
    "asked": "The forge is offered and plays here too. At its end it says 'Effort carried forward' and how much is left to go, and shows no coin."
   },
   "behind": {

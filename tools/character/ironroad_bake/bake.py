@@ -1,5 +1,5 @@
 """One bake: appearance.json + profile.json -> bake_id ->
-assets/character/bakes/<bake_id>/{atlas.json, sheet.png} (design "The bake,
+design/assets/character/bakes/<bake_id>/{atlas.json, sheet.png} (design "The bake,
 frame by frame" and "Atlas format, schema 1", plan Task 6).
 """
 
@@ -47,10 +47,10 @@ def _read_json(path) -> dict:
 
 
 def _item_manifest_path(repo_root: Path, item_id: str) -> Path:
-    garment = repo_root / "assets" / "character" / "garments" / item_id / f"{item_id}.manifest.json"
+    garment = repo_root / "design" / "assets" / "character" / "garments" / item_id / f"{item_id}.manifest.json"
     if garment.exists():
         return garment
-    return repo_root / "assets" / "character" / "props" / item_id / f"{item_id}.manifest.json"
+    return repo_root / "design" / "assets" / "character" / "props" / item_id / f"{item_id}.manifest.json"
 
 
 def _fingerprint(path: Path) -> str:
@@ -58,8 +58,8 @@ def _fingerprint(path: Path) -> str:
 
 
 def _compute_bake_id(repo_root: Path, key: str, profile: profile_mod.Profile, worn: dict) -> str:
-    body_fp = _fingerprint(repo_root / "assets" / "character" / "body" / "base_body.manifest.json")
-    clips_fp = _fingerprint(repo_root / "assets" / "character" / "body" / "clips.manifest.json")
+    body_fp = _fingerprint(repo_root / "design" / "assets" / "character" / "body" / "base_body.manifest.json")
+    clips_fp = _fingerprint(repo_root / "design" / "assets" / "character" / "body" / "clips.manifest.json")
     worn_fps = [_fingerprint(_item_manifest_path(repo_root, worn[slot.id])) for slot in contract.SLOTS if worn.get(slot.id)]
     camp_fps = [_fingerprint(_item_manifest_path(repo_root, p.id)) for p in contract.CAMP_PROPS]
     return appearance_mod.bake_id(key, profile.sha256, body_fp, clips_fp, worn_fps, camp_fps)
@@ -432,7 +432,7 @@ def bake(appearance_path, profile_path, out_root=None, force: bool = False, jobs
     byte of `sheet_<n>.png`/`atlas.json`, does not depend on `jobs` at all."""
     appearance_path = Path(appearance_path)
     profile_path = Path(profile_path)
-    out_root = Path(out_root) if out_root is not None else REPO_ROOT / "assets" / "character" / "bakes"
+    out_root = Path(out_root) if out_root is not None else REPO_ROOT / "design" / "assets" / "character" / "bakes"
 
     appearance_input = _read_json(appearance_path)
     levels = appearance_input["levels"]

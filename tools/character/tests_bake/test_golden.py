@@ -22,7 +22,7 @@ from ironroad_character import appearance, contract, render
 from ironroad_bake import bake, png
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-ASSETS = REPO_ROOT / "assets" / "character"
+ASSETS = REPO_ROOT / "design" / "assets" / "character"
 GOLDEN = Path(__file__).resolve().parent / "golden"
 
 # name: (worn, clip, frame, yaw, the player's Prayer level, layer)

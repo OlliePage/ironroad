@@ -1,4 +1,4 @@
-"""Preview images (world contract §11.1's `assets/world/previews/`): a
+"""Preview images (world contract §11.1's `design/assets/world/previews/`): a
 route-map chart PNG (§7) projecting a region's nodes/legs at their chart
 positions, and a top-down vista PNG (§6) projecting one composed vista's
 road, props and character position onto the XZ plane.

@@ -1,0 +1,41 @@
+{
+  "body": "design/assets/character/body/base_body.glb",
+  "clips": "design/assets/character/body/clips.glb",
+  "contract": "1.0.0",
+  "coverage": {
+    "torso_upper": "full"
+  },
+  "hides_body": [
+    "torso_upper"
+  ],
+  "id": "cuirass_iron",
+  "kind": "garment",
+  "occludes": [],
+  "outputs": {
+    "glb": "design/assets/character/garments/cuirass_iron/cuirass_iron.glb",
+    "manifest": "design/assets/character/garments/cuirass_iron/cuirass_iron.manifest.json",
+    "previews": "design/assets/character/previews/cuirass_iron"
+  },
+  "pieces": {
+    "rigid_backplate": {
+      "anchor": "spine_02",
+      "fit": "scale_xz"
+    },
+    "rigid_breastplate": {
+      "anchor": "spine_02",
+      "fit": "scale_xz"
+    },
+    "soft_strap_L": {
+      "bind_regions": [
+        "torso_upper"
+      ]
+    },
+    "soft_strap_R": {
+      "bind_regions": [
+        "torso_upper"
+      ]
+    }
+  },
+  "slot": "body",
+  "source": "design/assets/character/garments/cuirass_iron/cuirass_iron.source.glb"
+}

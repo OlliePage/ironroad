@@ -70,10 +70,10 @@ screen that a mend adds goes the same way.
 
 ## Files
 
-New: `Tests/IronroadCoreTests/TrialReplay.swift`, `TrialReplayTests.swift`; `docs/operations/train-gym-visit.html`; from the first visit on,
-`Tests/Fixtures/train/<visit>/` (`record.txt`, `track.json`, later `*.jsonl`), named in `exclude` for `IronroadCoreTests` in `Package.swift`;
+New: `game/tests/IronroadCoreTests/TrialReplay.swift`, `TrialReplayTests.swift`; `docs/operations/train-gym-visit.html`; from the first visit on,
+`game/tests/Fixtures/train/<visit>/` (`record.txt`, `track.json`, later `*.jsonl`), named in `exclude` for `IronroadCoreTests` in `Package.swift`;
 `docs/operations/<date>-train-visit-1.md` and `-visit-2.md` (results; the date is the day of the visit). Changed: the adapter at fault each
-time; slice 1's `TrainService.parts(for:)` and the guard on `GET /train/figures` in `TrainRoutes.swift`; `project.yml` line 20; `Apps/Shared/releases.json`; `HANDOVER.md`; the roadmap.
+time; slice 1's `TrainService.parts(for:)` and the guard on `GET /train/figures` in `TrainRoutes.swift`; `project.yml` line 20; `app/sources/Shared/releases.json`; `HANDOVER.md`; the roadmap.
 
 ## The page for the first visit
 
@@ -166,7 +166,7 @@ struct TrialReplay {
       (`TrialRecord.add(_:at:of:)`, in `sh-train-watch-record`).
 - [ ] Run once in the sweep, `--filter TrialRe`. Then merge and release `qa-train-replay` as `done`.
 
-**To make a test of a fault:** put the record in `Tests/Fixtures/train/<visit>/record.txt` and the server's answer for the track in `track.json`, read them off the disk as
+**To make a test of a fault:** put the record in `game/tests/Fixtures/train/<visit>/record.txt` and the server's answer for the track in `track.json`, read them off the disk as
 `MachineRecording` does, and say in the test what should have been: `gaps()` for readings that stopped, `run(_:)` for time, distance, splits and XP.
 
 **With the first app that writes a machine's recording** (`MachineRawLog`, `{"t":12.25,"c":"pm5General","h":"5046…"}`): a reader of its lines, `matchesTheConsole` (within one step of the

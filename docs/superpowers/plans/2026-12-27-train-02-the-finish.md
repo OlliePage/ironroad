@@ -90,21 +90,21 @@ in `boards/`.
 ## Files
 
 New:
-- `Sources/IronroadCore/Train/WorkoutPourPlan.swift`: the order, the times, and what any moment shows
-- `Sources/IronroadCore/Train/WorkoutFinishSummary.swift`: what only the phone knows (minutes, sets, last time)
-- `Apps/iOS/Train/WorkoutPourScreen.swift`: the pour and the collected page, for any width
-- `Apps/iOS/Train/WorkoutPourPieces.swift`: a skill's row, the gold squares, the tiles
+- `game/sources/IronroadCore/Train/WorkoutPourPlan.swift`: the order, the times, and what any moment shows
+- `game/sources/IronroadCore/Train/WorkoutFinishSummary.swift`: what only the phone knows (minutes, sets, last time)
+- `app/sources/iOS/Train/WorkoutPourScreen.swift`: the pour and the collected page, for any width
+- `app/sources/iOS/Train/WorkoutPourPieces.swift`: a skill's row, the gold squares, the tiles
 - Built into `TrainFixture`, `TrainBoards` and `TrainLogBoards` instead of a `WorkoutPourProof.swift`: the figures behind each state name
-- `Tests/IronroadCoreTests/WorkoutPourPlanTests.swift`, `AppsTests/iOS/PhoneClaimedResultTests.swift`,
-  `AppsTests/iOS/WorkoutPourScreenTests.swift`. The practice-server tests are in `IronroadJourneyTests`
+- `game/tests/IronroadCoreTests/WorkoutPourPlanTests.swift`, `app/tests/iOS/PhoneClaimedResultTests.swift`,
+  `app/tests/iOS/WorkoutPourScreenTests.swift`. The practice-server tests are in `IronroadJourneyTests`
 
 Changed:
-- `Apps/iOS/PhoneOutcomeInbox.swift`: the claim, and which results are owed a pour
-- `Apps/iOS/PhoneWorkoutOutcomeScreen.swift`: plays the pour in place of the forge for a workout recorded here
-- `Apps/iOS/PhoneRootScreen.swift`: what runs when the finish closes; hands the finish the chest opener
+- `app/sources/iOS/PhoneOutcomeInbox.swift`: the claim, and which results are owed a pour
+- `app/sources/iOS/PhoneWorkoutOutcomeScreen.swift`: plays the pour in place of the forge for a workout recorded here
+- `app/sources/iOS/PhoneRootScreen.swift`: what runs when the finish closes; hands the finish the chest opener
 - Slice 1's `FinishWorkoutScreen`, `LiveWorkoutHost`, `LiveWorkoutStore` and `WorkoutLogCopy`; slice 0's whole-workout runner in
   `tools/qa/`
-- `Apps/Shared/releases.json`, `docs/art/decision-log.md`, `design/concepts/train/README.md`, the generated Xcode project
+- `app/sources/Shared/releases.json`, `docs/art/decision-log.md`, `design/concepts/train/README.md`, the generated Xcode project
 
 ## Tasks
 
@@ -113,7 +113,7 @@ count each time.
 
 ### Task 1: The result inbox rule, with nothing drawn
 
-**Files:** `PhoneOutcomeInbox.swift`, `AppsTests/iOS/PhoneClaimedResultTests.swift`. **Consumes:** slice 1's `openResult(id:)`,
+**Files:** `PhoneOutcomeInbox.swift`, `app/tests/iOS/PhoneClaimedResultTests.swift`. **Consumes:** slice 1's `openResult(id:)`,
 `shownElsewhere` and `isHeldByWorkout`; today's `accept`, `publishPage`, `evaluateLaunch`, `open(_:)`, `didRenderCanonical`,
 `acknowledgeShown`, `presentFailure`, `invalidate`. **Produces:**
 
@@ -353,7 +353,7 @@ struct WorkoutPourScreen: View {
     `recognizedLines(test:name:)`. That helper takes an `XCTestCase`, so this test has a class of its own in the same file,
     `WorkoutPourFitTests`.
 - [x] `APP WorkoutPourScreenTests`; expect "cannot find 'WorkoutPourModel' in scope". Implement, run
-  `scripts/regenerate-project.sh`, run it with `APP WorkoutPourFitTests`, then `PKG 'ScanTests|DisplayCopy'`. Compare every
+  `tools/scripts/regenerate-project.sh`, run it with `APP WorkoutPourFitTests`, then `PKG 'ScanTests|DisplayCopy'`. Compare every
   proof state with its picture at full size and mend what differs. Commit.
 
 ### Task 6: Save, and the way back in

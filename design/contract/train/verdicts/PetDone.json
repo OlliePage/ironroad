@@ -29,7 +29,7 @@
   },
   "two-pets": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/PetWinCard.swift:28, Apps/Shared/Orchestration/PetWinPresentation.swift:10; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/PetWinCard.swift:28, app/sources/Shared/Orchestration/PetWinPresentation.swift:10; not seen moving.",
    "asked": "Two pets are two lines in one card, with the sentence once beneath: 'They're in your Log, under Collections.'"
   }
  }

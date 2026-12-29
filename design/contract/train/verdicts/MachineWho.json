@@ -19,7 +19,7 @@
   },
   "when": {
    "verdict": "match",
-   "note": "Read in the code at Sources/IronroadCore/Train/Machines/MachineTurn.swift:40, Sources/IronroadCore/Train/Machines/MachineTurn.swift:38; not seen moving.",
+   "note": "Read in the code at game/sources/IronroadCore/Train/Machines/MachineTurn.swift:40, game/sources/IronroadCore/Train/Machines/MachineTurn.swift:38; not seen moving.",
    "asked": "It is asked when somebody moves the machine after it has stood still for five minutes, or five minutes after the player's piece on it ended or another began, with nothing pressed meanwhile. Out of reach, with its own clock stopped, three minutes are enough. A long row, ride or run without a stop is never asked about."
   },
   "yes": {
@@ -34,12 +34,12 @@
   },
   "no-other-way": {
    "verdict": "match",
-   "note": "Held by \"Asked over the finish, and saved without an answer\" (MachineSessionTests.swift). A tap beside does nothing: Read in the code at Apps/iOS/Train/TrainRunHost.swift:307; not seen moving.",
+   "note": "Held by \"Asked over the finish, and saved without an answer\" (MachineSessionTests.swift). A tap beside does nothing: Read in the code at app/sources/iOS/Train/TrainRunHost.swift:307; not seen moving.",
    "asked": "A tap beside the sheet does nothing. Saved from the Watch or the Lock Screen without an answer, the metres do not count."
   },
   "no-metres": {
    "verdict": "match",
-   "note": "Read in the code at Sources/IronroadCore/Train/Machines/MachineCopy.swift:23, Apps/iOS/Train/Machines/MachineQuestion.swift:24; not seen moving.",
+   "note": "Read in the code at game/sources/IronroadCore/Train/Machines/MachineCopy.swift:23, app/sources/iOS/Train/Machines/MachineQuestion.swift:24; not seen moving.",
    "asked": "A bike that tells no distance is asked about in other words: 'The machine is going again. Is it you?', 'Yes' and 'No'."
   }
  }

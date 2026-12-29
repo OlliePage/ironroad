@@ -1,6 +1,6 @@
 """Round-trips the committed procedural body into the §11.3 sculpted-source
 shape an artist's Blender export would carry: reads
-`assets/character/body/base_body.glb` and writes a source `.glb` with its
+`design/assets/character/body/base_body.glb` and writes a source `.glb` with its
 positions, skin (skeleton, joints, weights, `_IR_REGION`), the three plain
 keys as they ship, and the two corner shapes recombined from their linear
 and corrective parts (§11.3: "the linear sum plus the corrective is the
@@ -81,7 +81,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=_DEFAULT_OUT)
     args = parser.parse_args()
 
-    body_doc = gltf.read_glb(ROOT / "assets" / "character" / "body" / "base_body.glb")
+    body_doc = gltf.read_glb(ROOT / "design" / "assets" / "character" / "body" / "base_body.glb")
     source_doc = source_from_body(body_doc)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)

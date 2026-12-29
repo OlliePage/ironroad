@@ -101,7 +101,7 @@ def export():
     record = []
     for name, asset in SCENES.items():
         source = SOURCE / f"{name}.png"
-        folder = ROOT / f"Apps/iOS/RoadwardenAssets.xcassets/{asset}.imageset"
+        folder = ROOT / f"app/sources/iOS/RoadwardenAssets.xcassets/{asset}.imageset"
         made = save(Image.open(source).convert("RGB"), folder / f"{asset}.png", source)
         contents(folder, [{"filename": f"{asset}.png", "idiom": "universal"}])
         record.append({"asset": asset, "source": source.name, "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(), "files": [made]})
@@ -109,7 +109,7 @@ def export():
         source = SOURCE / f"{name}.png"
         item = Image.open(source).convert("RGBA") if holes is None else cut_out(Image.open(source), holes)
         item = item.crop(item.getchannel("A").point(lambda a: 255 if a > 16 else 0).getbbox())
-        folder = ROOT / f"Apps/Shared/SkillAssets.xcassets/Items/{asset}.imageset"
+        folder = ROOT / f"app/sources/Shared/SkillAssets.xcassets/Items/{asset}.imageset"
         made, images = [], []
         for scale in (1, 2, 3):
             side = 256 * scale

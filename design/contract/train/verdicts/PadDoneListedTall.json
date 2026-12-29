@@ -19,7 +19,7 @@
   },
   "long-name": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Pad/PadTrainWorkout.swift:70; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Pad/PadTrainWorkout.swift:70; not seen moving.",
    "asked": "A long name wraps inside the row and is whole."
   }
  }

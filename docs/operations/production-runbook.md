@@ -62,9 +62,9 @@ Past releases are recorded in three places:
   v35 to v37, for example, are only evidence lines on their roadmap cards
   (search `docs/roadmap/tech-tree.json` for `release v37`);
 - the rehearsal's own receipt, on the Mac that ran it.
-  `python3 scripts/snapshot_rehearsal.py report --label <label>` prints it from
+  `python3 tools/scripts/snapshot_rehearsal.py report --label <label>` prints it from
   `.git/ironroad-rehearsals/<label>/state.json`;
-- `Apps/Shared/releases.json`, where a day with a server release can carry the
+- `app/sources/Shared/releases.json`, where a day with a server release can carry the
   label players see, such as `Version 60` (`Server v37` in releases before it).
 
 The 3 September cutover began with an empty database. That old R&D decision is
@@ -102,7 +102,7 @@ removed on 13 September 2026 and cannot serve as a rollback; see the
 Both were invisible locally and fatal in the container. Recorded because the
 test suite cannot catch either class.
 
-- The Dockerfile copied `Tests/` after `swift build`. SwiftPM validates every
+- The Dockerfile copied `game/tests/` after `swift build`. SwiftPM validates every
   declared target's source directory while loading the manifest, even for
   `--product`, so the build failed. Tests are now copied first.
 - Migration v7 used `ALTER TABLE ADD COLUMN … CHECK`, which macOS SQLite 3.51
@@ -333,7 +333,7 @@ this server deploy.
 ### Read-only exercise artwork coverage
 
 After a server containing the coverage command is deployed, an authorised
-operator can run `python3 scripts/list_exercises_without_art.py` from the
+operator can run `python3 tools/scripts/list_exercises_without_art.py` from the
 repository root. This wrapper prints the SSH command and its output/errors,
 runs the server as its service user, and passes through failure status. It
 does not deploy, grant items or change the database. No production invocation
@@ -361,7 +361,7 @@ native capture or TestFlight gates.
 ### Granting test items
 
 **PRODUCTION MUTATION**, for testing only (lamps, caskets, stacking, newly
-drawn item art). Run `python3 scripts/grant_item.py` from the repository
+drawn item art). Run `python3 tools/scripts/grant_item.py` from the repository
 root. It asks for every value, prints each `fly ssh console` command before it
 runs, and asks for a typed `yes` before a grant. It runs the server binary as
 the server's own user (`setpriv --reuid=10001 ...`) so nothing on the volume
@@ -385,7 +385,7 @@ never blocks a repeat. Grant only to the owner's own account.
 
 ## Players' accounts
 
-`python3 scripts/player_accounts.py` lets people in, signs them out, closes their
+`python3 tools/scripts/player_accounts.py` lets people in, signs them out, closes their
 accounts and shows what each one costs. It works like the script above.
 [player-accounts.md](player-accounts.md) says when to use which. Every choice but
 `list`, `costs` and `xp` is a **PRODUCTION MUTATION**, and says so by asking for a
@@ -393,7 +393,7 @@ typed `yes`.
 
 ### Why an account has the XP it has
 
-`python3 scripts/player_accounts.py xp`, or `ironroad-server account-xp --user <id> [--skill chest] [--since 2026-12-29]`,
+`python3 tools/scripts/player_accounts.py xp`, or `ironroad-server account-xp --user <id> [--skill chest] [--since 2026-12-29]`,
 only looks. It says whether the server's records and the phone's figure agree, skill by skill and to within 1 XP; if not, the
 first entry where they part, with both body weights. Then it lists the history, newest first. The logs are `xp_history`,
 `xp_sent` and `xp_check`; a difference is also in the server's log as "The two XP logs differ", and stops a rehearsal.
@@ -445,7 +445,7 @@ it the boot check stops with "bind source path does not exist" (27 December 2026
 
 Leave Docker on until the app's half has ended. The notice to the iPhone needs it when the helper that
 sends it has changed. If that notice failed, turn Docker on and resume the finished upload
-(`python3 scripts/prepare_testflight.py upload --resume <the run's folder>`): it uploads nothing again and sends
+(`python3 tools/scripts/prepare_testflight.py upload --resume <the run's folder>`): it uploads nothing again and sends
 only the notice.
 
 The rehearsal warns that Docker's disk is on the internal drive, because it looks at
@@ -488,10 +488,10 @@ unless the branch's pull request says they passed. They take about a minute, and
 after eight minutes each:
 
 ```sh
-./scripts/test.sh --filter 'Scan|Register'
+./tools/scripts/test.sh --filter 'Scan|Register'
 ```
 
-First see that the newest label in `Apps/Shared/releases.json` on `master` is this release's number, `Version N`:
+First see that the newest label in `app/sources/Shared/releases.json` on `master` is this release's number, `Version N`:
 the app takes its own version from it ("One version number" in `AGENTS.md`).
 
 Start both halves together, in two terminals on the Mac, from the same up-to-date
@@ -500,7 +500,7 @@ unfinished, and stops:
 
 ```sh
 make update-after-server
-python3 scripts/snapshot_rehearsal.py all --label v<N> --preapprove-rehearsal
+python3 tools/scripts/snapshot_rehearsal.py all --label v<N> --preapprove-rehearsal
 ```
 
 A second release on the same day gets a rehearsal of its own by itself. A rehearsal
@@ -513,7 +513,7 @@ one more start of a server and prints counts, never a name.
 
 | Minute (planned) | Server | iPhone and Watch |
 |---|---|---|
-| 0 to 8 | Snapshot, restore and download, while Fly builds the release image | Package tests, script tests, `scripts/app_check.py` and the signed archive, side by side |
+| 0 to 8 | Snapshot, restore and download, while Fly builds the release image | Package tests, script tests, `tools/scripts/app_check.py` and the signed archive, side by side |
 | 8 to 11 | The image migrates a copy of the live data twice, then today's server opens the result | Audit and export |
 | 11 to 14 | Log Docker out and quit it, `predeploy`, the deploy command it prints, then `predeploy` again, which also makes section 5's reads that need no key. Then section 5's reads with a key (`READ_API_KEY` until Fly holds an operator's key). When going forward again after a rollback to v40 or older, `GET /energy/reading` comes between the deploy and the second `predeploy`, because that one starts the upload | Waits for that second `predeploy`, then uploads |
 | 14 to 20 | | Apple processes the build |
@@ -567,7 +567,7 @@ the time.
 
 **Since later that day a page is read once,** at one and a half times its size, and
 again at another size only while a word that the test waits for is missing
-(`PageReading` in `AppsTests/iOS/PhoneWorkoutPresentationTests.swift`). On the same Mac
+(`PageReading` in `app/tests/iOS/PhoneWorkoutPresentationTests.swift`). On the same Mac
 the 261 tests then took 7.5 and 5.7 minutes instead of 14. None was left out, and one reading
 finds more of the words than the two did. In the release of 27 December 2026 the app
 check took 12.5 minutes instead of 28.6: 11.3 for the iPhone and 1.2 for the Watch. The
@@ -581,7 +581,7 @@ machine that took the compile from 463 seconds to between 324 and 366 (24 Decemb
 for the packages, 6 for Ironroad's own code and 3 for fetching and storing. The second,
 on 27 December, took 11, and compiled the packages again because `Package.swift` had
 changed. One that can reuse them should be about 5 minutes shorter. The first image after a change to
-`Package.swift`, `Package.resolved`, `scripts/image_stub_sources.py` or the base
+`Package.swift`, `Package.resolved`, `tools/scripts/image_stub_sources.py` or the base
 image compiles the packages again, and takes a few minutes longer than it used to. So
 does the first one on a new builder.
 
@@ -606,7 +606,7 @@ or after the release:
   the build is with Apple. A release ends by saying how many tests it left out and
   which command has them, and begins by saying when this Mac's last full run ended,
   on which commit, what failed and how many releases have gone out since. That is a
-  warning and stops nothing (`scripts/full_check.py`);
+  warning and stops nothing (`tools/scripts/full_check.py`);
 - the Linux migration gate below, which belongs to the change that adds a
   migration;
 - the slow Python suites, the character conformance run and screenshots;
@@ -645,7 +645,7 @@ passed in that run, and that nothing has touched since. These always run:
 Everything runs after all, and the check says why, when that run cannot be found or read, when a
 release has gone out since, when it was itself the second follow-up in a row, or when the changes
 touch migrations, saving, scoring, `Package.swift`, `Package.resolved`, `project.yml`, the `Makefile`
-or `scripts/`. `scripts/app_check_follows.py` has the exact list.
+or `tools/scripts/`. `tools/scripts/app_check_follows.py` has the exact list.
 
 A follow-up is not a whole check. The log says so with every suite that it left out, and the run's
 `upload-state.json` keeps the list at `appCheckFollows`, with the run and commit it followed. A mend
@@ -688,7 +688,7 @@ database a great deal.
 It needs Docker, does not touch the live server, and gives its servers no network:
 
 ```sh
-python3 scripts/recovery_drill.py
+python3 tools/scripts/recovery_drill.py
 ```
 
 Its answers are counts and never name a workout. It keeps its copies, which hold private
@@ -705,7 +705,7 @@ python3 tools/qa/check_train.py journeys testAnUpdateInTheMiddle --before <that 
 **By hand.** Each is written down when it has been seen, in a few words, without names or keys:
 
 ```sh
-python3 scripts/release_evidence.py record alert "The email came 4 minutes after /fail"
+python3 tools/scripts/release_evidence.py record alert "The email came 4 minutes after /fail"
 ```
 
 | Kind | What must be seen | How often |
@@ -725,8 +725,8 @@ and settings; the app's version, build, commit and archive; the content and the 
 of both; what was shown; and what was not:
 
 ```sh
-python3 scripts/release_evidence.py                        # the release rehearsed last
-python3 scripts/release_evidence.py --label <label> --run <TestFlight run folder>
+python3 tools/scripts/release_evidence.py                        # the release rehearsed last
+python3 tools/scripts/release_evidence.py --label <label> --run <TestFlight run folder>
 ```
 
 It only reads. Run it on the Mac that made the rehearsal, and put what it prints in the
@@ -748,7 +748,7 @@ Do this from the repository root. Stop if any gate fails.
    for, so do not run these first. They are for the branch, before the merge:
 
    ```sh
-   ./scripts/test.sh
+   ./tools/scripts/test.sh
    swift build -c release --product ironroad-server
    xcodegen generate
    xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
@@ -855,7 +855,7 @@ ironroad`; do not assume the update succeeded.
 
 The registration order, also the applied order on a fresh database, has one
 source: `IronroadDatabase.registeredMigrationIdentifiers`, pinned by
-`Tests/IronroadPersistenceTests/MigrationLedgerTests.swift`. It is not copied
+`game/tests/IronroadPersistenceTests/MigrationLedgerTests.swift`. It is not copied
 here, because a copy goes stale. Ask `ironroad-server` for it (**READ-ONLY**: it
 prints one name per line, and exits before it reads a setting or opens a
 database):
@@ -970,7 +970,7 @@ SQLite 3.37.2. A statement can pass every Mac test and still crash the server
 at boot: the first `v76-energy-rules-v3` did exactly that on 14 Oct 2026,
 because 3.37.2 rejects `ALTER TABLE … ADD COLUMN … CHECK` on a GRDB connection
 with a bare `SQL logic error` (the cause is recorded in
-`Sources/IronroadPersistence/EnergyRulesV3Migration.swift`). The snapshot
+`game/sources/IronroadPersistence/EnergyRulesV3Migration.swift`). The snapshot
 rehearsal below caught it, but only after the release image was built.
 
 Run the gate on the branch that adds the migration, before it is merged. A
@@ -984,7 +984,7 @@ first. Name the drive that this Mac has:
 ```sh
 colima start ironroad --activate=false --cpus 4 --memory 8 --disk 20 --mount /Volumes/2TB_SSD_Storage/MacOffload:w --mount "$HOME/Developer/ironroad/.git/ironroad-rehearsals:w"
 export DOCKER_HOST="unix://$HOME/.colima/ironroad/docker.sock"
-./scripts/linux-migration-gate.sh \
+./tools/scripts/linux-migration-gate.sh \
     --work-dir /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/<node-id>/linux-gate
 ```
 
@@ -1011,7 +1011,7 @@ First prepare and verify a disposable backup with the existing backup helper.
 Then run the prompt-based launcher from this checkout:
 
 ```sh
-python3 scripts/rehearse_sqlite.py
+python3 tools/scripts/rehearse_sqlite.py
 ```
 
 It asks for the absolute disposable database path, an absolute build/cache work
@@ -1052,7 +1052,7 @@ Its default build root is on whichever approved SSD this Mac has. On the laptop,
 an absolute local directory; from `~/Developer/ironroad`:
 
 ```sh
-python3 scripts/snapshot_rehearsal.py all --local-build --build-work-root "$PWD/.git/snapshot-rehearsal-build"
+python3 tools/scripts/snapshot_rehearsal.py all --local-build --build-work-root "$PWD/.git/snapshot-rehearsal-build"
 ```
 
 Given without a path, `--build-work-root` prompts for one instead, so a path
@@ -1076,7 +1076,7 @@ foreign key to `game_event`, and never deletes its copy.
 A quarterly restore drill, and every high-risk migration, should use the real
 snapshot rather than only a fixture:
 
-`scripts/snapshot_rehearsal.py all` runs sections 2 and 3 end to end from the operator's Mac.
+`tools/scripts/snapshot_rehearsal.py all` runs sections 2 and 3 end to end from the operator's Mac.
 It prints every command, asks for a typed `yes` before each production mutation, resumes
 where it stopped, and never deletes anything. Before each create it records the intent,
 and on resume it adopts an existing matching snapshot, volume or Machine instead of making
@@ -1213,7 +1213,7 @@ Docker on the Mac's own disk:
 colima stop
 colima start --cpu 1
 docker info --format '{{.NCPU}}'   # must print 1
-python3 scripts/snapshot_rehearsal.py bootcheck --label <label> --preapprove-rehearsal
+python3 tools/scripts/snapshot_rehearsal.py bootcheck --label <label> --preapprove-rehearsal
 ```
 
 One processor suits every boot check, so leave it at that. Only the Linux migration gate
@@ -1436,7 +1436,7 @@ server schema/read compatibility first, then the iPhone writer, then Watch.
    has rehearsed, so copy the command `predeploy` prints instead of typing one:
 
    ```sh
-   python3 scripts/snapshot_rehearsal.py predeploy
+   python3 tools/scripts/snapshot_rehearsal.py predeploy
    ```
 
    With Docker quit and the snapshot under 30 minutes old, it prints this under
@@ -1644,7 +1644,7 @@ it and checks the file. A passing `predeploy` says how that went, and so does
 this, on the Mac that ran the rehearsal:
 
 ```sh
-python3 scripts/snapshot_rehearsal.py report --label <label>
+python3 tools/scripts/snapshot_rehearsal.py report --label <label>
 ```
 
 `<label>` is the rehearsal you deployed; the commands `predeploy` prints carry
@@ -1849,7 +1849,7 @@ opens and the shop's gear has pictures.
 
 - Before opening it, add the shop's gear to `NextWearable.obtainable`: a test stops
   `fly.toml` turning the shop on without it. The gear still without a picture is in
-  `Tests/Allowlists/catalogue-art-gaps.txt`, and shows as a plain box.
+  `game/tests/Allowlists/catalogue-art-gaps.txt`, and shows as a plain box.
 - To shut an open shop, set it to `"false"` and deploy the same image. Nobody loses a
   Kinetic: what was bought and sold stands, and a phone that asks again about a trade
   already made still gets its answer.
@@ -2042,7 +2042,7 @@ selected snapshot.
    `--skip-dns-registration=false`; do not start the stopped old writer.
 7. If sign-in is on, everyone signs in again, Ollie first, and is matched to
    their own record with `let-in` in
-   [`scripts/player_accounts.py`](player-accounts.md#you-or-somebody-who-already-plays),
+   [`tools/scripts/player_accounts.py`](player-accounts.md#you-or-somebody-who-already-plays),
    answering that they already play. Ask each friend. A record that nobody claims
    may belong to somebody who had it erased after the backup was taken, so erase it.
 8. Verify all endpoints, Hevy delivery and the physical phone before declaring
@@ -2107,7 +2107,7 @@ not automated here.
 
 Every five minutes the server builds the report that `GET /health/report`
 serves, judged against the named thresholds in
-`Sources/IronroadServer/Monitoring.swift`. Unless a signal is `critical`, it
+`game/sources/IronroadServer/Monitoring.swift`. Unless a signal is `critical`, it
 then calls one secret address at an outside **heartbeat service**, which stays
 quiet while the calls arrive and sends Ollie an email when they stop. So a
 stopped server, one that keeps restarting, a database that will not answer or
@@ -2427,7 +2427,7 @@ On the day:
    three secrets are still there.
 2. Open Ironroad on every device. If one is shut out, sign in with Apple there.
 3. **PRODUCTION MUTATION:** choose `sign-out` for `owner` in
-   `python3 scripts/player_accounts.py`, and sign in again on each device. That ends
+   `python3 tools/scripts/player_accounts.py`, and sign in again on each device. That ends
    anything that had registered with a shared key, and proves the way in without one.
 4. After a week with no trouble, unset the three Fly secrets. Take Prod out of
    `Secrets/worlds.json`, so that the next app build has no live key inside it.
@@ -2435,10 +2435,10 @@ On the day:
    only.
 
 These stop working against the live server. Point them at the test server or retire
-them: `tools/connection/setup_code.py`, `scripts/verify-notifications.sh`,
+them: `tools/connection/setup_code.py`, `tools/scripts/verify-notifications.sh`,
 `tools/qa/skill_ledger_probe.py` and `tools/art/logged_exercises.py`
-(`scripts/list_exercises_without_art.py` asks the live server much the same without a
-key). `scripts/snapshot_rehearsal.py` makes keys of its own for its copy and goes on
+(`tools/scripts/list_exercises_without_art.py` asks the live server much the same without a
+key). `tools/scripts/snapshot_rehearsal.py` makes keys of its own for its copy and goes on
 working. The checks in section 5 that send a key need one from a signed-in device,
 or the test server.
 

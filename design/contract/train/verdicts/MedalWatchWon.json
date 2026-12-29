@@ -25,7 +25,7 @@
   },
   "light-round-edge": {
    "verdict": "match",
-   "note": "Read in the code at Apps/watchOS/Train/WatchMedalScreen.swift:45; not seen moving.",
+   "note": "Read in the code at app/sources/watchOS/Train/WatchMedalScreen.swift:45; not seen moving.",
    "asked": "Photograph at 0.2, 0.9, 1.7, 1.9 and 3 s. The record's own light, in the medal's metal instead of gold: it sets off at the top, goes round clockwise, closes on itself with a spark by the medal, and has gone by 3 s. Once, and not again."
   },
   "place-in-order": {
@@ -35,7 +35,7 @@
   },
   "no-pay": {
    "verdict": "match",
-   "note": "Read in the code at Apps/watchOS/Train/WatchMedalScreen.swift:4; not seen moving.",
+   "note": "Read in the code at app/sources/watchOS/Train/WatchMedalScreen.swift:4; not seen moving.",
    "asked": "A medal pays no XP. The figures before and after it are the same with it or without."
   },
   "only-when-won": {

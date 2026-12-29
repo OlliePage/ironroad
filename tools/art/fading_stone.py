@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image
 
-CATALOGUE = Path(__file__).resolve().parents[2] / 'Apps/Shared/SkillIcons.xcassets'
+CATALOGUE = Path(__file__).resolve().parents[2] / 'app/sources/Shared/SkillIcons.xcassets'
 
 
 def save(image, name):

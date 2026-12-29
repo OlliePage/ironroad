@@ -50,7 +50,7 @@ this slice, once pull request 1 has merged.** After that nothing here changes `L
 - Commands. `N` is the pull request's node, `S` is `/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`. A filter that
   matches nothing also passes, so read the count.
 ```
-PT <Suite> = ./scripts/test.sh --scratch-path "$S/spm" --cache-path "$S/cache" --filter <Suite>
+PT <Suite> = ./tools/scripts/test.sh --scratch-path "$S/spm" --cache-path "$S/cache" --filter <Suite>
 WT <Suite> = xcodebuild test -project Ironroad.xcodeproj -scheme IronroadWatch -destination "platform=watchOS Simulator,name=$N Watch" \
   -derivedDataPath "$HOME/Library/Caches/ironroad-$N" -resultBundlePath "$S/<Suite>-$(date +%H%M%S).xcresult" \
   -only-testing:IronroadWatchTests/<Suite>
@@ -92,9 +92,9 @@ in `boards/`.
 - [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
 
 ## Files
-Each task names its own. New ones are in `Sources/IronroadCore/Train/` (rules with no screen), `Apps/Shared/Train/` (how the store
-sends) and `Apps/watchOS/Train/`, with tests of the same names in `Tests/IronroadCoreTests/` and `AppsTests/watchOS/`, and
-`Tests/watchOSUITests/WatchTrainUITests.swift`. Changed outside `Apps/watchOS/`: `HoneycombMould.swift`, `LiveWorkoutStore.swift`,
+Each task names its own. New ones are in `game/sources/IronroadCore/Train/` (rules with no screen), `app/sources/Shared/Train/` (how the store
+sends) and `app/sources/watchOS/Train/`, with tests of the same names in `game/tests/IronroadCoreTests/` and `app/tests/watchOS/`, and
+`app/tests/watchOSUITests/WatchTrainUITests.swift`. Changed outside `app/sources/watchOS/`: `HoneycombMould.swift`, `LiveWorkoutStore.swift`,
 `LocalRestAlert.swift` (moves), `WorkoutLogCopy.swift`, `WatchGrant.swift`, `WebhookRouter.swift` (one argument),
 `ConnectionSettings.swift`, slice 6's `TrialRecordFile.swift` and its Settings row, `check_train.py`, `practice_world.py`,
 `QAServerConfiguration.swift`, `fly.toml`, `project.yml` and the generated project, the two release scripts, both privacy documents,
@@ -108,8 +108,8 @@ decision 25, `releases.json`.
     Watch's two switches. Slice 2's `WorkoutPourPlan`. Slice 3's `RestRoad`, `HoldClock` and `moveRest`. Slice 4's
     `rosetteRepetitions` and `announcement`. Slice 5's `swap`, `add` and `TrainExerciseOrder`. Slice 1's `distanceClock`,
     `startClock(at:)` and `logDistance(_:at:)`. Whether `RestRoad.phase` and `.light` also take the two dates; if not, add that form.
-  - Every file in `Apps/Shared/Train/` compiles for the Watch. One that names `UIKit`, `ActivityKit` or `Apps/iOS` is split in a
-    commit of its own, in pull request 1. So is the move of `LocalRestAlert.swift` from `Apps/iOS/Train/`, where slice 11a's
+  - Every file in `app/sources/Shared/Train/` compiles for the Watch. One that names `UIKit`, `ActivityKit` or `app/sources/iOS` is split in a
+    commit of its own, in pull request 1. So is the move of `LocalRestAlert.swift` from `app/sources/iOS/Train/`, where slice 11a's
     `RestEndAnnouncer` goes on using it.
   - Slice 6 comes before this one in the programme's order. Its Task 6 lays `HeartRateSource`, `HeartRateReading`, `SavedWorkout` and
     `WorkoutRecorderSave`. If they are not in the code, Task 4 adds those four word for word, in the files that plan names, leaves
@@ -117,7 +117,7 @@ decision 25, `releases.json`.
     `ActivityType`, which has no case for strength, so a lift does not use it.
   - `openToAWatch` in `WatchKeyRouteTests` is still 15 routes.
   - `HoneycombMouldTests` still finds 9 cells and 16 shared edges before Task 11.
-- [ ] `./scripts/test.sh` passes on the untouched branch. Draw the sheet, run `python3 tools/art/validate_art.py`, send it to
+- [ ] `./tools/scripts/test.sh` passes on the untouched branch. Draw the sheet, run `python3 tools/art/validate_art.py`, send it to
   Ollie, go on. Commit.
 
 ### Task 2: The save route opens to a Watch
@@ -192,8 +192,8 @@ Health. `HealthWorkoutMapping` has no kind for strength, so the saved copy canno
 - `WatchChangesCopy.on`: "Save workouts, open loot, rub lamps and change gear without this iPhone." `WatchOutingCopy.footLine` is
   still true.
 - [ ] Failing script tests: a Watch bundle without `workout-processing` is refused with "Watch workouts are not switched on in the
-  app", and an iPhone bundle with it is refused. `python3 scripts/tests/test_prepare_testflight.py`. Implement, make a new
-  baseline for `verify-push-build-metadata.py`, run `scripts/regenerate-project.sh`.
+  app", and an iPhone bundle with it is refused. `python3 tools/scripts/tests/test_prepare_testflight.py`. Implement, make a new
+  baseline for `verify-push-build-metadata.py`, run `tools/scripts/regenerate-project.sh`.
 - [ ] Privacy policy lines 49 and 50 and audit lines 22 and 100 say what is now true. Run `DisplayCopyRegistryTests` and
   `PrivacyManifestScanTests`.
 - [ ] Make one signed archive by the release script's route and pass its audit now, not on release day. Commit.
@@ -210,7 +210,7 @@ Health. `HealthWorkoutMapping` has no kind for strength, so the saved copy canno
 - **No heart rate, place, distance or name can be in it:** `TrialEvent` has no case for one, and the header has the model and not the Watch's own name.
 
 **Files:** `TrialRecord.swift`, `TrialRecordFile.swift`, `ConnectionSettings.swift` (the one `WCSessionDelegate`), `WatchTrialRecordSending.swift`,
-`WatchRun.swift`, `RunRecording.swift` (the "Send trial record" row), `WatchTrialRecordSendingTests.swift`, `AppsTests/iOS/TrialRecordFromWatchTests.swift`.
+`WatchRun.swift`, `RunRecording.swift` (the "Send trial record" row), `WatchTrialRecordSendingTests.swift`, `app/tests/iOS/TrialRecordFromWatchTests.swift`.
 **Produces:**
 ```swift
 // Watch.  WatchTrialRecordSending(_ record: TrialRecordFile, post: (URL) -> Bool); func send()      // only what is new
@@ -302,7 +302,7 @@ public struct CrownDrum: Equatable, Sendable {
   set returns the same row with its figures and lowers the total, and an earlier logged set offers neither button; a set made a
   warm-up shows no rosette, plays no record and is sent as `warmup`; Remove set on a logged set lowers the total; START NOW at
   18:00:00 and DONE at 18:01:32 logs 92 s, once for two presses of DONE, also when the app was closed between them; the longest name
-  in `qa/fixtures/exercise-templates.json` is whole at 162 points; an exercise added with no signal takes sets and says "XP waiting";
+  in `tools/qa/fixtures/exercise-templates.json` is whole at 162 points; an exercise added with no signal takes sets and says "XP waiting";
   a first-time exercise of three planned sets shows no figure after two and one sum after the third; opening another exercise after
   two shows it then, and coming back does not show it again; a hold of 45 s left alone logs 45 s once.
 - [ ] PT, WT. Implement, mend against its boards, commit.
@@ -381,7 +381,7 @@ closes. They mean what slice 2's mean on the iPhone: a claimed result raises no 
 
 ### Task 12: Drive it and ship
 **Files:** `tools/qa/check_train.py`, `practice_world.py`, `test_check_train.py`, `QAServerConfiguration.swift`,
-`Apps/watchOS/Train/WatchPracticeConnection.swift` (debug only), `WatchTrainUITests.swift`, `docs/operations/qa-rig.md`. **Produces:**
+`app/sources/watchOS/Train/WatchPracticeConnection.swift` (debug only), `WatchTrainUITests.swift`, `docs/operations/qa-rig.md`. **Produces:**
 `check_train.py watch --test <Class/testName> --simulator <id> --derived-data D --output-prefix P`, with the three options, the name
 rule, the control address and the one-passing-test rule of `phone`. The practice server's own parts gain `watch`.
 - The runner trusts the practice certificate on the Watch simulator, gets a Watch key from `POST /watch/key`, and passes the address,

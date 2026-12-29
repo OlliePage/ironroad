@@ -55,7 +55,7 @@ committed outputs are the golden files any other implementation must reproduce
 
 **Platform scope.** No region document, vista or chart is ever rendered on
 watchOS (invariant 21). The region-document model, W-GRAPH-01/02 validation and
-the §7 step 5 reveal rule are data and live in `Apps/Shared` (which compiles into
+the §7 step 5 reveal rule are data and live in `app/sources/Shared` (which compiles into
 the Watch but renders nothing there); the generator, road sampler, composer and
 chart layout live in an iOS-only target.
 
@@ -308,7 +308,7 @@ Every tier carries all three leans, so the rotation of §4.5 covers the spread
 modality (W-BOSS-01).
 
 > **Amended 2026-09-23 (fights design, `fi-world-amendments`).** Bosses are
-> species. The **species registry** (`Sources/IronroadCore/SpeciesRegistry.swift`)
+> species. The **species registry** (`game/sources/IronroadCore/SpeciesRegistry.swift`)
 > is the one record of every species, bosses and lesser species alike: id,
 > name, kind, tier, biomes, lean, weakness, resistances, statistics, moves and
 > their tells, pattern, escape threshold, art, drop table and the boss flag. The
@@ -338,7 +338,7 @@ modality (W-BOSS-01).
 | 8 | drowned_abbot | The Drowned Abbot | 3 | defence | crush | 10 000 | boss_drowned_abbot |
 
 `art` is the silhouette/art asset id the compendium renders. A boss mesh is a
-§2.6 `boss` prop under `assets/world/bosses/<id>/`, budget 6 000 triangles,
+§2.6 `boss` prop under `design/assets/world/bosses/<id>/`, budget 6 000 triangles,
 authored facing +Z.
 
 ### 2.9 Traversal verbs (gates)
@@ -800,8 +800,8 @@ mix, never a switch.
 
 > **Amended 2026-12-28 (`wd-region-tiers`).** Implemented, in the Python
 > reference and in Swift, as generator 1.1.0, whose golden files are under
-> `assets/world/regions/1.1.0/` and whose sweep is
-> `assets/world/parity/1.1.0/generator-sweep.json` (§10). The rules come from
+> `design/assets/world/regions/1.1.0/` and whose sweep is
+> `design/assets/world/parity/1.1.0/generator-sweep.json` (§10). The rules come from
 > `docs/product/2026-09-03-fights-monsters-and-loot.md` ("Dens", "Wild
 > encounters", "Gathering nodes", "Campfires are far from bosses", invariants
 > 30, 33 and 38). Steps 14a and 14b were revised on the sweep's evidence, below;
@@ -1287,8 +1287,8 @@ is spent on.
 
 ### 8.5 Golden files
 
-`assets/world/regions/<generator_version>/` holds generated regions for fixed
-inputs, with manifests, and `assets/world/vistas/<generator_version>/` composer
+`design/assets/world/regions/<generator_version>/` holds generated regions for fixed
+inputs, with manifests, and `design/assets/world/vistas/<generator_version>/` composer
 outputs at fixed `(region, leg, s, weather, light, node_state)`. The Python
 reference generated them; any port must reproduce their canonical form byte for
 byte (W-DET-02). Golden files of an earlier generator version are never modified
@@ -1386,7 +1386,7 @@ Two additions:
 - **Generator version.** The generator carries its own version, recorded in the
   region file and in the spend-log input. A change to any step of §4, §6, §7 or
   §8 that changes any golden file is a generator MINOR bump; new golden files
-  are added under `assets/world/regions/<generator_version>/` and earlier
+  are added under `design/assets/world/regions/<generator_version>/` and earlier
   versions' files are never modified or deleted (W-DET-02 runs every version's
   files against that version's code path). A region in progress keeps the
   document it started with (§8.3). A generator version draws over the
@@ -1422,7 +1422,7 @@ tools/world/
                           bosses, copy, stages, composer, weather, document, validate,
                           manifest, preview, cli
     tests/                the conformance suite
-assets/world/
+design/assets/world/
     specs/regions/<name>.spec.json                     generation inputs
     regions/<generator_version>/<name>.region.json     golden outputs + manifests
     vistas/<generator_version>/<name>.vista.json       golden composer outputs + manifests
@@ -1437,7 +1437,7 @@ assets/world/
 {"contract": "1.0.0", "kind": "region", "id": "moor_seed_42",
  "seed": "000000000000002a", "levels": [ …15 ints… ],
  "params": {"region_index": 0, "...": "Appendix A overrides"},
- "outputs": {"region": "assets/world/regions/1.0.0/moor_seed_42.region.json",
+ "outputs": {"region": "design/assets/world/regions/1.0.0/moor_seed_42.region.json",
              "manifest": "…", "preview": "…"}}
 ```
 
@@ -1658,7 +1658,7 @@ Per-biome rates (generator 1.1.0), in §2.3 order:
 
 `encounter ‰` is the chance, in a thousand, that one wild-encounter roll on a
 leg of that biome lands (§4.10). `gather tables` are ids in the app's gather
-registry (`Sources/IronroadCore/GatherTables.swift`), in the order a gather
+registry (`game/sources/IronroadCore/GatherTables.swift`), in the order a gather
 node's draw indexes them.
 
 ## Appendix B. Region document schema and serialisation
