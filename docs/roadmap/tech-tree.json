@@ -7028,7 +7028,8 @@
         "https://github.com/OlliePage/ironroad/pull/753"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-next-join-6"
+      "branch": "claude/pl-next-join-6",
+      "session": "claude/fi-fights-souls — tuning rules v7 with the engine"
     },
     {
       "id": "fi-former-self",
@@ -13840,7 +13841,8 @@
         "https://github.com/OlliePage/ironroad/pull/753"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-next-join-6"
+      "branch": "claude/pl-next-join-6",
+      "session": "claude/qa-train-stone — Cutting the milestone out of its painted background, and mending the photograph states"
     },
     {
       "id": "qa-train-replay",
@@ -13970,7 +13972,8 @@
         "https://github.com/OlliePage/ironroad/pull/753"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-next-join-6"
+      "branch": "claude/pl-next-join-6",
+      "session": "claude/qa-train-plan-mends — mending what the checker found in planning, the routine list and the pet banners"
     },
     {
       "id": "qa-train-pad-mends",
@@ -13986,7 +13989,8 @@
         "https://github.com/OlliePage/ironroad/pull/753"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-next-join-6"
+      "branch": "claude/pl-next-join-6",
+      "session": "claude/qa-train-pad-mends — mending what the comparison of 106771ee1 found on iPad and Watch"
     },
     {
       "id": "qa-roadmap-pages-built-not-kept",
