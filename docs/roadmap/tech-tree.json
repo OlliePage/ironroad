@@ -1936,7 +1936,7 @@
       "id": "wd-region-lifecycle",
       "area": "world",
       "title": "Region lifecycle",
-      "status": "paused",
+      "status": "active",
       "size": "S",
       "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
       "depends": [
@@ -1948,9 +1948,9 @@
         "docs/product/2026-09-02-world-map-and-journey-progression.md#death",
         "docs/product/2026-12-22-decisions-made-for-ollie.md"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "The first piece is built and tested: a knock-out returns the traveller to the last campfire. Left: archiving the road behind a checkpoint and a beaten boss as a checkpoint, which need the second region, and the phone work listed in HANDOVER.md"
+      "updated": "2026-12-28",
+      "branch": "claude/wd-region-lifecycle",
+      "session": "claude/wd-region-lifecycle — the road behind a checkpoint is archived, and a beaten boss is a checkpoint, behind the closed world"
     },
     {
       "id": "wd-move-points-projection",
