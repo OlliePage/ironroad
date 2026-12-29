@@ -69,7 +69,7 @@ struct BackupListTests {
             "ironroad.bodyMassHealthSyncEnabled", "ironroad.cardioAwardsEnabled", "ironroad.prayerAwardsEnabled",
             "ironroad.sleepRecoveryChoices.v1", "ironroad.sleepRecoveryEnabled", "ironroad.firstRun.asksForAlerts",
             "ironroad.firstRun.completedVersion", "ironroad.settings.developer.shown", "ironroad.shell.resource.horizontal",
-            "ironroad.shell.resource.vertical", "ironroad.sound.phone.v1", "ironroad.sound.watch.v1", "ironroad.train.alertsOffShown",
+            "ironroad.shell.resource.vertical", "ironroad.sound.phone.v1", "ironroad.sound.watch.v1", "ironroad.vibration.enabled", "ironroad.train.alertsOffShown",
             "ironroad.train.run-shows-road", "ironroad.train.run-view", "ironroad.train.nearby-heart.\\(player)", "ironroad.train.parts.\\(scope)",
             "ironroad.medalSwitches.", "ironroad.train.medal-ghosts.\\(name(scope)).\\(activity.rawValue)",
             "ironroad.train.medal-ghosts.\\(name(scope)).revision", "ironroad.friends.order.\\(scope)", "ironroad.xpForecastEnabled",
@@ -107,7 +107,7 @@ struct BackupListTests {
         "WatchLampRitualStore": "a lamp's rub that waits for its answer, under the name in PlayerTraces",
         "ChooserBoards": "whether the player has planned before, for the drawings",
         "FightEndingView": "the sound switch", "PhoneDiaryCelebrationView": "the sound switch", "PhoneKineticsForgeView": "the sound switch",
-        "GhostPartyPage": "the sound switch", "WorldMusicSpeaker": "the sound switch",
+        "WorldMusicSpeaker": "the sound switch",
     ]
 
     @Test("Every file that writes to the disk or the Keychain is on the list")
