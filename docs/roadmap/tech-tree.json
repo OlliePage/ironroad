@@ -2089,7 +2089,7 @@
       "status": "active",
       "size": "L",
       "summary": "A region a beaten boss opens has real forks: two ways that meet again before the boss, one plainly harder and better paid. Taking one closes the other for good, and the chart says so first; the server keeps which was taken.",
-      "session": "claude/wd-route-forks — real forks in the regions a beaten boss opens, which way was taken kept by the server, and the choice on the chart; behind the closed world",
+      "session": "claude/wd-route-forks — real forks in the regions a beaten boss opens; the way taken kept by the server (v120), its odds on the chart. Written, not compiled or tested. Open: assets/world/parity/1.1.0/generator-sweep.json must be made again (python3 tools/world/parity_sweep.py 1.1.0), and how many roads have both a fork and a short cut has not been measured",
       "depends": [
         "wd-route-map",
         "wd-region-tiers",
