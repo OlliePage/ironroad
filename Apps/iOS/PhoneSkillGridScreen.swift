@@ -184,7 +184,7 @@ struct TotalLevelLine: View {
             .contentShape(Rectangle().inset(by: -10))
         }
         .buttonStyle(.plain)
-        .disabled(open == nil)
+        .allowsHitTesting(open != nil)
     }
 }
 

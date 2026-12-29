@@ -10,7 +10,7 @@ enum FriendsCopy {
 
     static let yourName = "Your name"
     /// All that anybody else sees, said wherever the name is asked for.
-    static let whoSees = "Everybody who plays sees this name with your total level and your skill levels. They see nothing else."
+    static let whoSees = "Everybody who plays sees this name with your total level and skill levels. Nothing else."
     static let save = "SAVE", notNow = "Not now", saved = "Saved"
 
     static func totalLevel(_ total: Int) -> String { "Total level: \(total)" }
