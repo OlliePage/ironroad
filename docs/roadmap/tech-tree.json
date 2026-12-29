@@ -6160,6 +6160,21 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-xp-history",
+      "area": "platform",
+      "title": "Two XP logs per account, compared by themselves",
+      "status": "active",
+      "size": "M",
+      "summary": "One history of every change to a skill's XP, one record of the XP that the phone was sent, and a comparison that names the first entry where they part.",
+      "session": "claude/pl-xp-history — writing down Ollie's request; built once the cause of the gap is known",
+      "depends": [
+        "pl-delete-one-workout"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "pl-watch-visual-device-acceptance",
       "area": "platform",
       "title": "Accepted Watch visual build on physical devices",
