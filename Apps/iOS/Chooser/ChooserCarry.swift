@@ -22,9 +22,25 @@ struct ChooserFolders {
 struct ChooserCarried: Equatable {
     let row: ChooserModel.Row
     let routineID: String
+    let start: CGPoint
     /// Where the finger is, on the whole of the chooser.
-    var finger: CGPoint
-    static func == (one: Self, other: Self) -> Bool { one.routineID == other.routineID && one.finger == other.finger }
+    private(set) var finger: CGPoint
+    /// Held and let go in the same place, it stays where it is: the folder that
+    /// came up under the finger is not one the player chose.
+    private(set) var isMoved = false
+
+    init(row: ChooserModel.Row, routineID: String, finger: CGPoint) {
+        (self.row, self.routineID, start, self.finger) = (row, routineID, finger, finger)
+    }
+
+    mutating func follow(_ finger: CGPoint) {
+        self.finger = finger
+        if hypot(finger.x - start.x, finger.y - start.y) >= 12 { isMoved = true }
+    }
+
+    static func == (one: Self, other: Self) -> Bool {
+        one.routineID == other.routineID && one.finger == other.finger && one.isMoved == other.isMoved
+    }
 }
 
 /// Holds a row, and follows the finger from there. UIKit's own, because the list
@@ -34,9 +50,20 @@ struct ChooserHold: UIGestureRecognizerRepresentable {
     let isOn: Bool
     let began: (CGPoint) -> Void, moved: (CGPoint) -> Void, ended: (CGPoint?) -> Void
 
+    /// The row is a button, which has the finger to itself unless a hold may go on
+    /// beside it. The list may not: it stands still under a finger that holds.
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ hold: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            !(other is UIPanGestureRecognizer)
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
     func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
         let recognizer = UILongPressGestureRecognizer()
         recognizer.minimumPressDuration = 0.4
+        recognizer.delegate = context.coordinator
         return recognizer
     }
 
@@ -60,11 +87,13 @@ struct ChooserShelves: View {
     let layout: ChooserShelfLayout
     /// From the list's top.
     let finger: CGFloat
+    /// Off until the finger has gone anywhere.
+    let isMoved: Bool
     /// Where the routine is now, which is no way to go.
     let here: Int?
 
     var body: some View {
-        let lit = layout.shelf(at: finger)
+        let lit = isMoved ? layout.shelf(at: finger) : nil
         VStack(spacing: ChooserShelfLayout.gap) {
             ForEach(layout.shelves, id: \.self) { shelf in
                 row(shelf, isLit: shelf == lit && !isHere(shelf)).frame(height: layout.rowHeight)

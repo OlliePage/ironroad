@@ -71,14 +71,15 @@ struct ChooserScreen<Exercises: View>: View {
             guard let routineID else { return }
             isSearching = false
             withAnimation(.easeOut(duration: 0.15)) { carried = ChooserCarried(row: row, routineID: routineID, finger: finger) }
-        } moved: { carried?.finger = $0 } ended: { finger in
+        } moved: { carried?.follow($0) } ended: { finger in
             if let finger { letGo(at: finger) }
-            withAnimation(.easeOut(duration: 0.15)) { carried = nil }
+            // Once this touch is over, so that the button under the finger still knows it for a hold.
+            Task { withAnimation(.easeOut(duration: 0.15)) { carried = nil } }
         }
     }
 
     private func letGo(at finger: CGPoint) {
-        guard let carried, let folders = actions.folders, let shelf = shelves?.shelf(at: finger.y - area.minY) else { return }
+        guard let carried, carried.isMoved, let folders = actions.folders, let shelf = shelves?.shelf(at: finger.y - area.minY) else { return }
         switch shelf {
         case .new: naming = carried.routineID
         case .none: put(carried.routineID, .none)
@@ -107,7 +108,8 @@ struct ChooserScreen<Exercises: View>: View {
 
     @ViewBuilder private var overTheRows: some View {
         if let shelves, let carried, let folders = actions.folders {
-            ChooserShelves(folders: folders.folders, layout: shelves, finger: carried.finger.y - area.minY, here: folders.place(carried.routineID))
+            ChooserShelves(folders: folders.folders, layout: shelves, finger: carried.finger.y - area.minY, isMoved: carried.isMoved,
+                           here: folders.place(carried.routineID))
         } else if let naming {
             VStack(alignment: .trailing, spacing: 12) {
                 NewFolderField { put(naming, .new($0)) }
