@@ -1,13 +1,14 @@
 import IronroadCore
 import SwiftUI
 
-/// Which skill a Whetstone from the bag is used on, over either page of the kit.
+/// Which skill a Whetstone from the bag is used on. It takes the place of the
+/// bag inside the panel, on the iPhone and on the iPad's kit page, as the stall does.
 struct PhoneWhetstoneSheet: View {
     let book: WhetstoneBook
     @ObservedObject var skills: SkillGridViewModel
     /// The stone is at work: the sentence for the strip under the bag.
     let onUsed: @MainActor (String) async -> Void
-    @Environment(\.dismiss) private var dismiss
+    let close: () -> Void
     @State private var chosen: Skill?
     @State private var refusal: String?
 
@@ -36,9 +37,10 @@ struct PhoneWhetstoneSheet: View {
             .opacity(chosen == nil || book.isSending ? 0.45 : 1)
             .accessibilityIdentifier("phone.whetstone.use")
         }
+        .frame(maxWidth: PadPanes.readingWidth)
         .padding(16)
-        .background(IronroadStyle.background)
-        .interactiveDismissDisabled(book.isSending)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background { PhoneDestinationBackground() }
         .task { await skills.refresh() }
         .containerIdentifier("phone.whetstone")
     }
@@ -53,7 +55,7 @@ struct PhoneWhetstoneSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            Button { dismiss() } label: {
+            Button(action: close) {
                 Text("Cancel").font(IronroadStyle.gameFont(size: 17)).lineLimit(1)
                     .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
             }
@@ -96,7 +98,7 @@ struct PhoneWhetstoneSheet: View {
             switch await book.use(on: chosen) {
             case .used(let words)?:
                 await onUsed(words)
-                dismiss()
+                close()
             case .refused(let words)?: refusal = words
             case nil: break
             }
@@ -111,7 +113,7 @@ struct PhoneWhetstoneAtWork: View {
 
     var body: some View {
         if let stone = book?.stone(on: skill) {
-            PhoneWhetstoneLine(figure: Whetstone.leftMessage(stone.left), nameSize: 15)
+            PhoneWhetstoneLine(stoneFigure: Whetstone.leftMessage(stone.left), nameSize: 15)
                 .accessibilityIdentifier("phone.skill.\(skill.rawValue).whetstone")
         }
     }
@@ -126,7 +128,7 @@ struct PhoneWhetstonePayments: View {
 
     var body: some View {
         ForEach(WhetstonePresentation.paid(for: workoutID, in: book?.payments ?? [])) { line in
-            PhoneWhetstoneLine(skill: line.skill, figure: line.figure, nameSize: nameSize ?? look.size(11, 15))
+            PhoneWhetstoneLine(skill: line.skill, stoneFigure: line.paidXP, nameSize: nameSize ?? look.size(11, 15))
                 .accessibilityIdentifier("phone.workout.whetstone.\(line.skill.rawValue)")
         }
     }
@@ -135,7 +137,8 @@ struct PhoneWhetstonePayments: View {
 /// Drawn as the bonus weekend's and a drink's lines are.
 private struct PhoneWhetstoneLine: View {
     var skill: Skill?
-    let figure: String
+    /// Named apart from every other `figure`, which has no comma to draw.
+    let stoneFigure: String
     let nameSize: CGFloat
 
     var body: some View {
@@ -143,7 +146,7 @@ private struct PhoneWhetstoneLine: View {
             Text(ItemCatalog.name(of: Whetstone.itemID).uppercased()).font(IronroadStyle.font(.label, size: nameSize)).lineLimit(1)
             if let skill { SkillIcon(skill: skill).frame(width: 18, height: 18) }
             Spacer(minLength: 8)
-            IronroadStyle.numberText(figure, size: 17).lineLimit(1)
+            IronroadStyle.numberText(stoneFigure, size: 17).lineLimit(1)
         }
         .foregroundStyle(IronroadStyle.header)
         .padding(10)

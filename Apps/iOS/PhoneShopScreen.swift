@@ -179,7 +179,7 @@ struct PhoneShopScreen: View {
         let isOn = isOffered && !isBusy && store.pending == nil
         return Button(action: action) {
             VStack(spacing: 1) {
-                if let verb { Text(verb).ironroadText(.link, size: 15).foregroundStyle(IronroadStyle.cream) }
+                if let verb { IronroadStyle.wordsText(verb, size: 15).ironroadText(.link, size: 15).foregroundStyle(IronroadStyle.cream) }
                 HStack(spacing: 5) {
                     KineticCoin().frame(width: 18, height: 18)
                     IronroadStyle.numberText(amount, size: 18).lineLimit(1).fixedSize()

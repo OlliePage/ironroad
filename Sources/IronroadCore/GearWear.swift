@@ -165,7 +165,7 @@ public enum GearWearCopy {
     }
 
     public static let broken = "Broken. It cannot be worn until it is repaired."
-    public static let repair = "Repair"
+    public static let repairWord = "Repair"
     public static let repairing = "Repairing…"
     /// The Watch shows a broken piece and repairs nothing.
     public static let repairOnPhone = "Broken. Repair it on your iPhone."
@@ -178,7 +178,7 @@ public enum GearWearCopy {
     public static let unconfirmed = "Couldn't confirm the repair. Try again: you will not pay twice."
 
     /// The button, price and all.
-    public static func repair(for thousandths: Int64) -> String { "\(repair) for \(kinetics(thousandths))" }
+    public static func repair(for thousandths: Int64) -> String { "\(repairWord) for \(kinetics(thousandths))" }
     public static func holding(_ thousandths: Int64) -> String { "You have \(kinetics(thousandths))" }
 
     /// The same beside a price, with what is missing when it is more.
@@ -213,7 +213,7 @@ public enum GearWearCopy {
     }
 
     static func samples() -> [String] {
-        [named("Ironbound Harness", left: 0), broke("Ironbound Harness"), broken, repair, repairing, repairOnPhone, unconfirmed, guide,
+        [named("Ironbound Harness", left: 0), broke("Ironbound Harness"), broken, repairWord, repairing, repairOnPhone, unconfirmed, guide,
          repairsStopped, brokenAndStopped,
          repair(for: 1_000), repair(for: 96_000), paying(16_000, from: 16_000), paying(16_000, from: 2_250)]
             + GearWear.Use.allCases.map(lifetime) + GearRepairRefusal.allCases.map(refusal)

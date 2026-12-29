@@ -14,12 +14,14 @@ extension WebhookRouter {
     static func registerFriendRoutes(
         on players: PlayerRoutes, store: (any FriendStore)?, now: @escaping @Sendable () -> Date, logger: Logger
     ) {
+        @Sendable func busy() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable", message: "Friends are temporarily unavailable.")
+        }
         @Sendable func answer(_ what: String, _ body: (any FriendStore) async throws -> Response) async -> Response {
-            let busy = apiError(.serviceUnavailable, code: "service_unavailable", message: "Friends are temporarily unavailable.")
-            guard let store else { return busy }
+            guard let store else { return busy() }
             do { return try await body(store) } catch {
                 logger.error("Friends: could not \(what)", metadata: ["error": .string(String(describing: error))])
-                return busy
+                return busy()
             }
         }
 
@@ -28,6 +30,7 @@ extension WebhookRouter {
         }
 
         players.put("/friends/name", .appWrite) { request, _, caller -> Response in
+            guard store != nil else { return busy() }
             guard let body = try? await request.body.collect(upTo: maximumFriendBodyBytes) else {
                 return apiError(.contentTooLarge, code: "payload_too_large", message: "The request is too large.")
             }

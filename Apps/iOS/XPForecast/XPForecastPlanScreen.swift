@@ -256,7 +256,7 @@ struct XPForecastDayFigure: View {
     var body: some View {
         if tile.state == .missed {
             Text(XPForecastMissed.word.uppercased())
-                .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.lagging)
+                .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.lagging).lineLimit(1)
         } else if tile.sessions.isEmpty && tile.actual == nil {
             Text(tile.canPlan ? "NOTHING PLANNED" : "REST DAY")
                 .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
@@ -472,7 +472,21 @@ struct FirstForecast: ViewModifier {
                 transaction.disablesAnimations = layout.style == .pad
                 withTransaction(transaction) { plan.playForecast() }
             }
-            .fullScreenCover(isPresented: Binding(get: { plan.showsReveal && store.week != nil }, set: { plan.showsReveal = $0 })) {
+            .modifier(ForecastReveal(store: store, plan: plan, isPlanning: isPlanning,
+                                     showsReveal: Binding(get: { plan.showsReveal && store.week != nil }, set: { plan.showsReveal = $0 })))
+    }
+}
+
+/// The week played over the whole screen, once.
+private struct ForecastReveal: ViewModifier {
+    let store: XPForecastPhoneStore
+    @Bindable var plan: PlanPlace
+    let isPlanning: Bool
+    @Binding var showsReveal: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(isPresented: $showsReveal) {
                 if let week = store.week {
                     XPForecastRevealScreen(payload: week, calendar: store.calendar, step: $plan.revealStep) {
                         store.hasSeenReveal = true

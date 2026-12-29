@@ -82,7 +82,7 @@ struct PhoneHevyConnectionStoreTests {
         let body = try JSONDecoder().decode(HevyConnectionRequest.self, from: try #require(sent.httpBody))
         #expect(body.key == Self.key && !"\(body)".contains(Self.key))
         let shown = FirstRunHevyConnection(newest: newest, now: Self.day)
-        #expect(shown == .init(title: "Full Body", day: "Today"))
+        #expect(shown == .init(title: "Full Body", whenDone: "Today"))
         #expect(FirstRunHevyConnection(newest: nil).title == HevyConnectionCopy.nothingYet)
     }
 

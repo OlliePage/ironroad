@@ -319,7 +319,7 @@ struct PhoneLampRitualLevelUpPlate: View {
     var body: some View {
         Text(regained.map { LampRitualCopy.backTo($0).uppercased() } ?? LampRitualCopy.levelUpBadge).font(IronroadStyle.gameFont(size: 11))
             .foregroundStyle(PhoneLampRitualPalette.levelUpText)
-            .fixedSize().padding(.horizontal, regained == nil ? 0 : 5)
+            .lineLimit(1).fixedSize().padding(.horizontal, regained == nil ? 0 : 5)
             .frame(minWidth: 61).frame(height: 14)
             .background(RoundedRectangle(cornerRadius: 3).fill(PhoneLampRitualPalette.levelUpFill))
             .overlay(RoundedRectangle(cornerRadius: 3).stroke(PhoneLampRitualPalette.levelUpBorder, lineWidth: 0.6))

@@ -45,7 +45,8 @@ public enum WhetstonePresentation {
 
     public struct PaidLine: Sendable, Equatable, Identifiable {
         public let skill: Skill
-        public let figure: String
+        /// Named apart from every other `figure`, which has no comma to draw.
+        public let paidXP: String
         public var id: Skill { skill }
     }
 
@@ -54,7 +55,7 @@ public enum WhetstonePresentation {
         let own = payments.filter { $0.workoutID == workoutID }
         return Skill.allCases.compactMap { skill in
             let xp = own.filter { $0.skill == skill }.reduce(0) { $0 + $1.xp }
-            return xp > 0 ? PaidLine(skill: skill, figure: "+\(XPFormat.whole(xp)) XP") : nil
+            return xp > 0 ? PaidLine(skill: skill, paidXP: "+\(XPFormat.whole(xp)) XP") : nil
         }
     }
 }
