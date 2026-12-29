@@ -25,6 +25,10 @@ invitations and codes:
 - **Ranked on the total level now,** as Skills shows it, so it can fall. Equal totals share a place: 1, 2, 2, 4. In a tie
   the player comes first, then the names run A to Z.
 
+- **Being passed is said,** also Ollie's wish that night, as passed on by the lead. The next time the list is opened it says
+  "Morgan passed you". The iPhone or iPad works that out from the order it showed last, which it keeps by name. There is no
+  notification.
+
 ## Decided by the builders, for Ollie to overrule
 
 - **Each player chooses their own name.** The welcome asks for it. Whoever put that off, and Ollie, whose account is
@@ -35,8 +39,10 @@ invitations and codes:
 - **A name is one line of up to 40 letters.** An @ is refused, so nobody shows an email address by mistake. Two players
   may use the same name.
 - **A list that cannot be read again stays on the page,** with a line that says it is the last one. It is kept only
-  while the app is open, and never written to the phone.
-- **Nobody is told** that somebody joined, passed them or dropped. The list shows it the next time it is opened.
+  while the app is open.
+- **"Passed you" is said once,** for as long as the list stays open, and by each device for itself. Somebody who joins with
+  more levels has passed nobody. Somebody who changed their name in between is not mentioned.
+- **Nothing is said** when somebody joins, or drops, or is passed by the player.
 
 ## Where it is in the code
 

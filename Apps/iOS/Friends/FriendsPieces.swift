@@ -125,6 +125,21 @@ struct FriendsTotalLine: View {
     }
 }
 
+/// Who went past the player since they last opened the list, over that list.
+struct FriendsPassedLine: View {
+    let names: [String]
+
+    var body: some View {
+        if let words = FriendsCopy.passed(names) {
+            IronroadStyle.wordsText(words, size: 18)
+                .foregroundStyle(IronroadStyle.cream)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("phone.friends.passed")
+        }
+    }
+}
+
 /// Why the list is the last one that was read, over that list.
 struct FriendsProblemLine: View {
     let problem: FriendsProblem?

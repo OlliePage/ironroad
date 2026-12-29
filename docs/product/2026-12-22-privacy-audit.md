@@ -571,7 +571,9 @@ Added 28 December 2026, on [Ollie's decision](2026-12-28-friends-everybody.md). 
   XP, progress, workout, weight or place. `TwoPlayersEveryRouteTests` asks every route as each of two players and fails on
   anything more.
 - **Without a name** a player shows as "New player". The owner's label is sent to nobody but the player it is about.
-- **On the iPhone and iPad:** kept only while the app is open, and never written down. The Watch does not ask for it.
+- **On the iPhone and iPad:** the levels are kept only while the app is open. The names are written down in the order they
+  stood in when the player last opened the list, so that it can say who has passed them (`FriendsStore.shows`). They are kept
+  under the player's own account and cleared with it. The Watch does not ask for any of it.
 - **In the logs:** neither a name nor who was listed.
 - **When it ends:** a closed account is left out of the next read. Erasing an account erases its name.
 - **Privacy manifest:** the iPhone app now declares Name. Apple counts a screen name as a User ID, which was declared

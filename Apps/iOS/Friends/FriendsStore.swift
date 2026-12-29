@@ -2,8 +2,9 @@ import Foundation
 import IronroadCore
 import Observation
 
-/// Everybody who plays, with their levels. They are other people's, so none of
-/// it is written to the phone: the last list is kept while the app is open.
+/// Everybody who plays, with their levels. They are other people's, so the list
+/// is kept only while the app is open. What is written down is the order the
+/// names stood in, to say who has passed the player since they last looked.
 @MainActor @Observable
 final class FriendsStore {
     @MainActor struct Services {
@@ -11,11 +12,14 @@ final class FriendsStore {
         var client: () -> SkillsAPIClient?
         /// `ConnectionSettings.accountScope`: who is looking.
         var scope: () -> String
+        var defaults: UserDefaults = .standard
     }
 
     @ObservationIgnored private let services: Services
     private var list: (scope: String, friends: FriendsPayload)?
     private var failure: (scope: String, problem: FriendsProblem)?
+    /// The order when the player last opened the list, for as long as it is open now.
+    private var before: (scope: String, order: FriendsOrder)?
     /// The requests made, and the latest one whose answer is here. An answer
     /// that comes after a later one's is out of date.
     @ObservationIgnored private var asked = 0
@@ -30,6 +34,26 @@ final class FriendsStore {
     var problem: FriendsProblem? { failure.flatMap { $0.scope == services.scope() ? $0.problem : nil } }
 
     private var current: FriendsPayload? { list.flatMap { $0.scope == services.scope() ? $0.friends : nil } }
+
+    /// Who has gone past the player since they last opened the list.
+    var passed: [String] {
+        guard let before, before.scope == services.scope(), let friends else { return [] }
+        return friends.order.passed(since: before.order)
+    }
+
+    /// Called with the order that is on the page, and with nil once the list is
+    /// no longer there.
+    func shows(_ order: FriendsOrder?) {
+        guard let order else { return before = nil }
+        let scope = services.scope(), key = Self.orderKey(scope)
+        if before?.scope != scope {
+            let last = services.defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(FriendsOrder.self, from: $0) }
+            before = (scope, last ?? order)
+        }
+        if let kept = try? JSONEncoder().encode(order) { services.defaults.set(kept, forKey: key) }
+    }
+
+    static func orderKey(_ scope: String) -> String { "ironroad.friends.order.\(scope)" }
 
     func refresh() async {
         let scope = services.scope(), number = next()

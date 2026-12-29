@@ -45,6 +45,7 @@ struct PhoneFriendsPage: View {
     private func list(_ friends: FriendsPresentation) -> some View {
         VStack(spacing: 0) {
             FriendsHeading(FriendsCopy.title)
+            FriendsPassedLine(names: store.passed)
             FriendsProblemLine(problem: store.problem)
             ScrollView {
                 VStack(spacing: 6) {

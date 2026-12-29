@@ -13,7 +13,8 @@ invitations and codes, and with the page for the name. **Ollie has not seen this
 
 - **Skills:** the total level under the fifteen skills has a chevron, and opens the list.
 - **The list:** Back; "Total level"; a row for each player with their place, name and total level. The player's own row
-  says "You", is lit, and has no chevron. Equal totals share a place. Somebody with no name yet is "New player".
+  says "You", is lit, and has no chevron. Equal totals share a place. Somebody with no name yet is "New player". Under the
+  heading, only when it is so: "Morgan passed you" since the list was last opened.
 - **A player's levels:** the same Back; their name; the fifteen skills, each with one number and no progress; their
   total level. Nothing else.
 - **Your name:** what others will see, the name, SAVE and "Not now". It comes before the list, for whoever has no name.
@@ -21,5 +22,5 @@ invitations and codes, and with the page for the name. **Ollie has not seen this
 On an iPad the list and the levels stand side by side, and a narrow window shows the iPhone's page. The name is also in
 the welcome and in Settings, Your name. Neither those nor the iPad is drawn here.
 
-To photograph the real screens, open a DEBUG app with `--ironroad-open=skills/friends`, and `/player`, `/name`, `/alone` or
-`/failed` after it (`FriendsSamples.swift`).
+To photograph the real screens, open a DEBUG app with `--ironroad-open=skills/friends`, and `/player`, `/name`, `/passed`,
+`/alone` or `/failed` after it (`FriendsSamples.swift`).
