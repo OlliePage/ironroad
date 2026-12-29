@@ -31,7 +31,7 @@ class CommandTests(unittest.TestCase):
     def only(self, command):
         return [part.split(':', 1)[1] for part in command if part.startswith('-only-testing:')]
 
-    def test_a_release_waits_for_every_unit_test_and_three_journeys(self):
+    def test_a_release_waits_for_the_unit_tests_and_three_journeys(self):
         phone, watch = app_check.commands('P', 'W', Path('/out'))
         self.assertEqual(self.only(phone[1]), ['IronroadTests', *app_check.SCREENS])
         self.assertEqual(len(app_check.SCREENS), 3)
@@ -219,6 +219,24 @@ class RunTests(unittest.TestCase):
         self.assertEqual(self.run_check([0, 65]), (1, 2))
         self.assertEqual([call.args for call in self.made_new.call_args_list], [('P',), ('P',)])
         self.assertEqual(self.started, ['P', 'W', 'P', 'W'])
+
+    def test_a_release_alone_leaves_out_what_it_does_not_wait_for(self):
+        for arguments, expected in (([], ['1', '1']), (['--full'], [None] * 4)):
+            told = []
+            with tempfile.TemporaryDirectory() as folder, \
+                    patch.object(app_check, 'simulators', side_effect=lambda full: ('P', 'W', 'T') if full else ('P', 'W')), \
+                    patch.object(app_check.subprocess, 'run',
+                                 side_effect=lambda _, env, **__: told.append(env) or SimpleNamespace(returncode=0)):
+                self.assertEqual(app_check.main(['--output', folder, *arguments]), 0)
+            self.assertEqual([env.get('TEST_RUNNER_RELEASE_CHECK') for env in told], expected)
+            self.assertEqual(told[0]['TEST_RUNNER_NEW_PHONE'], '1')
+
+    def test_the_tests_look_for_the_same_name(self):
+        name, = app_check.FOR_A_RELEASE
+        reads = f'environment["{name.removeprefix("TEST_RUNNER_")}"]'
+        for helper in ('AppsTests/iOS/PhoneWorkoutPresentationTests.swift', 'Tests/IronroadCoreTests/ReleaseCheck.swift'):
+            self.assertIn(reads, (ROOT / helper).read_text())
+        self.assertIn('export RELEASE_CHECK=1', (ROOT / 'scripts/test.sh').read_text())
 
     def test_a_release_stops_at_the_first_failure_and_the_full_run_carries_on(self):
         self.assertEqual(self.run_check([65]), (1, 1))

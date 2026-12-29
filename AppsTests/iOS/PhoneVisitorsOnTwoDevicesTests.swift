@@ -362,7 +362,8 @@ struct PhoneVisitorsOnTwoDevicesTests {
 
     /// On the board, or with his own page open: either way the page turns to
     /// his farewell at once, and the server hears of it without another read.
-    @Test func aVisitThatRunsOutHereIsReportedAtOnce() async throws {
+    @Test(.notBeforeARelease("waits for a visitor to leave while the page is open"))
+    func aVisitThatRunsOutHereIsReportedAtOnce() async throws {
         for pageOpen in [false, true] {
             let server = VisitorServer(clock: clock); await server.set(active: visit(1, leftAgo: -1))
             let phone = try await Device(server); defer { phone.close() }
@@ -436,7 +437,8 @@ struct PhoneVisitorsOnTwoDevicesTests {
         }
     }
 
-    @Test func aPageLeftOpenUntilHeHasGoneWaitsToBeToldWhichFarewellItIs() async throws {
+    @Test(.notBeforeARelease("a rare moment: a visitor who left while the page was open"))
+    func aPageLeftOpenUntilHeHasGoneWaitsToBeToldWhichFarewellItIs() async throws {
         for saidElsewhere in [true, false] {
             let server = VisitorServer(clock: clock); await server.set(active: visit(1, leftAgo: -3_600))
             let tablet = try await Device(server); defer { tablet.close() }

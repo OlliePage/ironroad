@@ -379,13 +379,15 @@ def release_tests(source, run, execute, *, package_cache, cancel=None, app_check
         execute([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'scripts/tests'],
                 cwd=source, timeout=600, build=True, stdin=subprocess.DEVNULL, cancel=cancel)
     def swift_tests():
-        execute([source / 'scripts/test.sh', *arguments, '--jobs', '4',
+        # No package test uses XCTest, which would be started once for each of the ten test
+        # programs all the same, and nobody searches this build by its index.
+        execute([source / 'scripts/test.sh', '--release', *arguments, '--jobs', '4', '--disable-xctest', '--disable-index-store',
                  '-Xswiftc', '-module-cache-path', '-Xswiftc', paths['test-modules'],
                  '-Xcc', '-fmodules-cache-path=' + str(paths['test-modules'])],
                 cwd=source, timeout=3600, build=True, stdin=subprocess.DEVNULL, cancel=cancel)
     def app_tests():
-        # Every app unit test and four screen tests. The other screen tests take an hour or more
-        # and never stand in front of a release (Ollie's 20 minutes, 23 December 2026).
+        # The app tests that protect a player's history or would stop a broken app. The rest take an
+        # hour or more and never stand in front of a release (Ollie's 20 minutes, 23 December 2026).
         execute([sys.executable, '-B', source / 'scripts/app_check.py',
                  '--output', run / 'app-check', '--package-cache', package_cache],
                 cwd=source, timeout=3600, build=True, keep=SETTINGS, stdin=subprocess.DEVNULL, cancel=cancel)

@@ -40,6 +40,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testForgedCosmeticStageWithoutAwardCannotClaimBagGrant() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         var display = notice(verified: true)
         display.cosmeticAwarded = false
         let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: display,
@@ -63,6 +64,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testNarrowRewardKeepsPinnedActionAndReceipt() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let configuration = RoadwardenProofConfiguration(arguments: ["--roadwarden-grade=radiant"])
         let host = try WorkoutViewHost(PhoneRandomEventEncounter(
             notice: configuration.notice(for: .lamp), stage: .lamp, advance: {}, skip: {},
@@ -81,6 +83,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testBackgroundPoseDoesNotAdvancePresentation() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         var advances = 0
         var skips = 0
         let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(verified: true),
@@ -124,6 +127,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testPendingBoardNeverClaimsVerifiedOrBagGrant() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let host = try WorkoutViewHost(PhoneRandomEventBoard(notice: notice(checking: true)) {})
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "roadwarden-checking") { $0.contains("checking progress") }
@@ -133,6 +137,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testActualRewardViewsHaveReadableGradeAndSeparateCosmeticBeat() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         for stage in [RandomEventPresentationStage.lamp, .cosmetic] {
             let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(verified: true),
                 stage: stage, advance: {}, skip: {}).environment(\.scenePhase, .active))
@@ -148,6 +153,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testUnverifiedForgedPresentationStateCannotShowReward() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(checking: true),
             stage: .lamp, advance: {}, skip: {}))
         defer { host.close() }
@@ -158,6 +164,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testQuietBoardAndChallengeKeepActionsReadable() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let quiet = try WorkoutViewHost(PhoneRandomEventBoard(notice: nil) {})
         let quietText = try await quiet.renderedText(test: self, name: "roadwarden-quiet") { $0.contains("quiet") }
         quiet.close()
@@ -191,6 +198,7 @@ extension PhoneRoadwardenPresentationTests {
     }
 
     func testLiftingBoardUsesItsOwnVisitorProgressAndPainting() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let instant = Date(timeIntervalSince1970: 1_800_000_000)
         let event = RandomEventPayload(id: 81, visitorID: .quarryman, templateID: .effortsOnSkill,
             params: .init(skill: .chest, target: 5), conditionText: "Make five efforts in one sitting",
@@ -218,6 +226,7 @@ extension PhoneRoadwardenPresentationTests {
     }
 
     func testDepartureShowsVisitorFarewellWithoutRewardControls() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let event = RandomEventPayload(id: 82, visitorID: .ironbelly, templateID: .coreHold,
             params: .init(skill: .core, target: 60), conditionText: "Hold for one minute",
             pitch: .atLevel, targetLevel: 20, lampGrade: .lesser, cosmeticAlreadyOwned: false,
@@ -244,6 +253,7 @@ extension PhoneRoadwardenPresentationTests {
     }
 
     func testTheBareBoardKeepsEveryVisitMetOrFailed() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let day = Date(timeIntervalSince1970: 1_800_000_000)
         let record = RandomEventRecordPage(
             visits: [.init(id: 2, visitorID: .quarryman, isMet: false, reached: "3 / 5 efforts", endedAt: day),
@@ -259,6 +269,7 @@ extension PhoneRoadwardenPresentationTests {
     }
 
     func testPermanentVisitorsBoardCanStandBare() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let host = try WorkoutViewHost(PhoneRandomEventBoard(notice: nil, continueAction: {})
             .frame(width: 320, height: 568))
         defer { host.close() }

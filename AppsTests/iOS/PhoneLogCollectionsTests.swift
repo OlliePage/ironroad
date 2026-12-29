@@ -10,6 +10,7 @@ import XCTest
 @MainActor
 final class PhoneLogCollectionsTests: XCTestCase {
     func testAMissingPetStoreLeavesTheItemsAndSaysSoInItsOwnSection() async throws {
+        try ReleaseCheck.leavesOut("reads the words of Collections in the Log")
         let items = itemLog(ControlledWorkoutRead(Self.items))
         await items.refresh()
         let text = try await collections(itemLog: items, pets: nil, name: "collections-without-pets") {
@@ -22,6 +23,7 @@ final class PhoneLogCollectionsTests: XCTestCase {
     }
 
     func testAMissingItemLogLeavesThePetsAndSaysSoInItsOwnSection() async throws {
+        try ReleaseCheck.leavesOut("reads the words of Collections in the Log")
         let pets = petStore(ControlledWorkoutRead(Self.pets))
         await pets.refresh()
         let text = try await collections(itemLog: nil, pets: pets, name: "collections-without-items") {
@@ -33,6 +35,7 @@ final class PhoneLogCollectionsTests: XCTestCase {
     }
 
     func testAFailedItemLogOffersToTryAgainAndLeavesThePetsAlone() async throws {
+        try ReleaseCheck.leavesOut("reads the words of Collections in the Log")
         let failing = ControlledWorkoutRead(Self.items)
         await failing.fail(.transport)
         let items = itemLog(failing), pets = petStore(ControlledWorkoutRead(Self.pets))
@@ -48,6 +51,7 @@ final class PhoneLogCollectionsTests: XCTestCase {
     }
 
     func testTheCollectionsTabShowsWhenEitherStoreExists() async throws {
+        try ReleaseCheck.leavesOut("reads the words of Collections in the Log")
         let fixture = WorkoutReadFixture()
         defer { fixture.removeCache() }
         let items = itemLog(ControlledWorkoutRead(Self.items)), pets = petStore(ControlledWorkoutRead(Self.pets))

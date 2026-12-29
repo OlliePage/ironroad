@@ -577,7 +577,10 @@ does the first one on a new builder.
 
 **What a release waits for.** Whatever protects the data or stops a broken app:
 
-- the package tests, the script tests, and every iPhone and Watch unit test;
+- the script tests, the package tests, and the iPhone and Watch unit tests, less
+  those that leave themselves out, each with its reason: the ones that draw a page
+  to read its words, its sizes or a rare moment (`ReleaseCheck`), and the scans of
+  the code for a matter of looks, which ran once before the release began;
 - three journeys through the iPhone app: the first launch of a new install, the
   welcome and a first connection, and every page with Settings and a fight;
 - the migrations and the way back, tested on a copy of the live data by the
@@ -587,7 +590,8 @@ does the first one on a new builder.
 **What it never waits for.** These run at most once a day in the background,
 or after the release:
 
-- every other screen test (`make app-check-full`, an hour or more);
+- every other test of the apps (`make app-check-full`, an hour or more). No Mac
+  starts it by itself: whoever released starts it once, when the build is with Apple;
 - the Linux migration gate below, which belongs to the change that adds a
   migration;
 - the slow Python suites, the character conformance run and screenshots;

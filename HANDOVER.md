@@ -188,9 +188,11 @@ what to check first. Each plan is linked from its roadmap card.
 Ollie: "That's Insane that it takes 2hrs to release a hobby project with 1 user.
 That needs reducing to no more than 20 minutes". The path is "A release in 20
 minutes" in `docs/operations/production-runbook.md`: two commands side by side.
-- The full set of screen tests never stands in front of a release. Every app unit
-  test and four screen tests do (`scripts/app_check.py`); the rest is
-  `make app-check-full`, at most once a day in the background (28 December 2026).
+- The full set of tests never stands in front of a release. The app's unit tests that protect a
+  player's history or would stop a broken app do, with three screen tests (`scripts/app_check.py`);
+  the rest is `make app-check-full`, at most once a day in the background (28 December 2026). A new test
+  that draws a page to read its words or its sizes says so in its first line (`ReleaseCheck.leavesOut`,
+  or `.notBeforeARelease` on a `@Test`), and a release leaves it out.
 - The server's rehearsal compiles nothing. The release image migrates the copy of
   the live data itself, and Fly builds that image while the copy is fetched.
 - `make update-after-server` builds and tests the app at the same time, and sends

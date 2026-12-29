@@ -96,7 +96,8 @@ struct TrainPanelViewTests {
         }
     }
 
-    @Test("The longest name is whole, on two lines", arguments: widths)
+    @Test("The longest name is whole, on two lines",
+          .notBeforeARelease("reads a long name at every width"), arguments: widths)
     func longestName(_ width: CGFloat) throws {
         for (name, lift) in Self.sheet where lift.next?.name == Self.longestName {
             let words = try Self.words(lift, width: width)
@@ -106,17 +107,25 @@ struct TrainPanelViewTests {
     }
 
     @Test("Nothing of a run is cut off or too wide", arguments: widths)
-    func runHeight(_ width: CGFloat) throws {
+    func runHeight(_ width: CGFloat) {
         for (name, run, isStale) in Self.runs {
             let size = Self.size(TrainPanelRunView(run: run, isStale: isStale), width: width)
             #expect(size.height <= 160 && size.width <= width, "\(name): \(size)")
+        }
+    }
+
+    @Test("No word of a run is cut short, and its distance is there",
+          .notBeforeARelease("reads the words of every state of a run at every width"), arguments: widths)
+    func runWordsAreWhole(_ width: CGFloat) throws {
+        for (name, run, isStale) in Self.runs {
             let words = try Self.words(.run(run), isStale: isStale, width: width)
             #expect(!words.contains("…") && !words.contains("..."), "\(name): \(words)")
             if let distance = run.distance { #expect(words.contains(distance), "\(name): \(words)") }
         }
     }
 
-    @Test("Each state of a run says what is known, and nothing that is old")
+    @Test("Each state of a run says what is known, and nothing that is old",
+          .notBeforeARelease("reads the words of every state of a run"))
     func runWords() throws {
         func words(_ name: String) throws -> String {
             let (_, run, isStale) = try #require(Self.runs.first { $0.name == name })
@@ -129,7 +138,8 @@ struct TrainPanelViewTests {
         #expect(clock.contains("23:2") && clock.contains("159") && !clock.contains("km") && !clock.contains("open"), "\(clock)")
     }
 
-    @Test("A record is said with its lift's name, and the set, its XP and the clock stay", arguments: widths)
+    @Test("A record is said with its lift's name, and the set, its XP and the clock stay",
+          .notBeforeARelease("reads the words of a record at every width"), arguments: widths)
     func recordWords(_ width: CGFloat) throws {
         for (name, lift) in Self.sheet where lift.answer?.record != nil && lift.next != nil {
             let words = try Self.words(lift, width: width)

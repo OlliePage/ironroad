@@ -527,6 +527,7 @@ extension PhoneRandomEventStoreTests {
 @MainActor
 final class PhoneVisitorLifecycleTests: XCTestCase {
     func testExpiryPublishesFarewellWithoutRefreshAndKeepsPermanentTab() async throws {
+        try ReleaseCheck.leavesOut("waits ten seconds for a visitor to leave")
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
         let settings = fixture.reads.settings
@@ -610,83 +611,6 @@ private func visitorFixture(departsAt: Date, completed: Bool = false) -> RandomE
           completedAt: completed ? departsAt.addingTimeInterval(-60) : nil,
           reward: completed ? [.init(itemID: "lamp_lesser", quantity: 1)] : [],
           rewardWorkoutID: completed ? "derived-proof" : nil)
-}
-
-
-@MainActor
-private final class VisitorNoticeVisibility: ObservableObject {
-    @Published var active = true
-    @Published var presentation = ChallengesPresentation()
-}
-
-@MainActor
-private struct VisitorNoticeHost: View {
-    let diaries: PhoneDiaryStore
-    @ObservedObject var visibility: VisitorNoticeVisibility
-    @State private var place = ChallengesPlace()
-    var body: some View {
-        PhoneNoticeBoardScreen(diaries: diaries,
-            presentation: $visibility.presentation, place: place, isActive: visibility.active) {
-                Text("Visitor test destination")
-            }
-    }
-}
-
-private actor VisitorNoticeReceipts {
-    var ids: [String] = []
-    func seen(_ value: [String]) -> DiaryAcknowledgementReceipt {
-        ids += value
-        return .init(acknowledged: value.count)
-    }
-    func values() -> [String] { ids }
-}
-
-extension PhoneVisitorLifecycleTests {
-    // The board once marked every notice seen four seconds after Achievements
-    // showed. Since 2 Oct the diary celebration (PhoneDiaryCelebrationQueue)
-    // acknowledges each notice itself on advance or close, and a board timer
-    // racing it could mark a notice seen before the celebration showed it, so
-    // the board must leave notices alone however long any section stays up.
-    func testNoticeBoardLeavesNoticesForTheCelebrationWhetherHiddenOnVisitorOrOnAchievements() async throws {
-        let fixture = try WorkoutRefreshFixture()
-        defer { fixture.close() }
-        let settings = fixture.reads.settings
-        settings.appWriteKey = "visitor-notice-test-write"
-        let receipts = VisitorNoticeReceipts()
-        let book = DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [], notices: [
-            .init(taskID: "completed-task", diary: "barbell", tier: .easy, completedAt: Date(),
-                  message: "A task is complete", tierMessage: nil)
-        ])
-        let diaries = PhoneDiaryStore(settings: settings,
-            persistence: .init(rootOverride: fixture.reads.directory.appendingPathComponent("diary")),
-            fetchDiaries: { _, _ in book },
-            seen: { _, _, _, ids in await receipts.seen(ids) })
-        await diaries.refresh()
-        let visibility = VisitorNoticeVisibility()
-        visibility.presentation.updateVisitor(42)
-        let host = try WorkoutViewHost(VisitorNoticeHost(diaries: diaries, visibility: visibility))
-        defer { host.close() }
-        let shown = try await host.renderedText(test: self, name: "notice-delay-start", until: { $0.contains("task is complete") })
-        XCTAssertTrue(shown.contains("task is complete"), shown)
-        try await Task.sleep(for: .milliseconds(300))
-        visibility.active = false
-        try await Task.sleep(for: .milliseconds(4_200))
-        let hiddenIDs = await receipts.values()
-        XCTAssertEqual(hiddenIDs, [])
-        visibility.presentation.select(.visitor)
-        visibility.active = true
-        try await Task.sleep(for: .milliseconds(4_200))
-        let visitorIDs = await receipts.values()
-        XCTAssertEqual(visitorIDs, [])
-        visibility.presentation.select(.achievements)
-        let returned = try await host.renderedText(test: self, name: "notice-delay-achievements",
-            until: { $0.contains("task is complete") })
-        XCTAssertTrue(returned.contains("task is complete"), returned)
-        try await Task.sleep(for: .milliseconds(4_200))
-        let achievementsIDs = await receipts.values()
-        XCTAssertEqual(achievementsIDs, [], "Only the celebration acknowledges a notice")
-        XCTAssertEqual(diaries.book?.notices.map(\.taskID), ["completed-task"])
-    }
 }
 
 

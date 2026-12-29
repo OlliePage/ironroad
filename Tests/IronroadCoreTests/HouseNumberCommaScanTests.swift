@@ -21,7 +21,8 @@ import Testing
 /// Sites that stay are listed in `house-number-allowlist.txt` as
 /// `<path>: <first line of the Text>  # <reason>`, once per occurrence. The
 /// list may only shrink: a new site fails, and so does a stale entry.
-@Suite("House-face numbers draw the pixel comma")
+@Suite("House-face numbers draw the pixel comma",
+       .notBeforeARelease("the comma in a number is a matter of looks"))
 struct HouseNumberCommaScanTests {
     static let scannedDirectories = ["Apps/iOS", "Apps/watchOS", "Apps/Shared"]
 
