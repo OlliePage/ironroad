@@ -267,6 +267,32 @@ struct ActivityIngestIntegrationTests {
         #expect(besideUnpaidSets.body == inQuestion.body)
     }
 
+    /// The row inside a workout has no result of its own, so the workout's must name its pet.
+    /// One that Apple Health had sent first was named then.
+    @Test("A pet won by the row inside a workout is in the workout's result")
+    func theRowsPetIsInTheWorkoutsResult() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let workout = incidentWorkout()
+        try await processWithRealResolver(workout, database: database, resolver: { _, _, _ in 80 },
+                                          now: HevyTimestamp.parse("2026-09-19T11:01:00Z")!)
+        let before = try #require(try await HealthSessionTestSupport.outcome(database, workoutID: "incident"))
+        #expect(before.petWins.isEmpty)
+        try await database.writer.write { db in
+            for (skill, source) in [("conditioning", "activity-hevy-incident-4"), ("chest", "incident")] {
+                try db.execute(sql: """
+                    INSERT INTO skill_pet (user_id, skill, source_workout_id, peak_earned_xp_before,
+                                           peak_earned_xp_after, roll, chance, acquired_at)
+                    VALUES (?, ?, ?, 0, 700, 0, 0.5, 1)
+                    """, arguments: [UserID.owner.rawValue, skill, source])
+            }
+        }
+        #expect(try await HealthSessionTestSupport.outcome(database, workoutID: "incident")?.petWins == [.chest, .conditioning])
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE activity_record SET link_state = 'linked' WHERE source_workout_id = 'incident'")
+        }
+        #expect(try await HealthSessionTestSupport.outcome(database, workoutID: "incident")?.petWins == [.chest])
+    }
+
     @Test func initialHistoryCapturesFinalNestedReplay() async throws {
         let database = try IronroadDatabase.inMemory()
         let now = HevyTimestamp.parse("2026-09-19T20:00:00Z")!

@@ -57,6 +57,8 @@ The acceptance run also exposed a pre-existing server defect outside this branch
 
 ### Running the phone acceptance
 
+Since 28 December 2026 one command does all of this: `python3 tools/qa/check_train.py journeys IronroadDecayWarningAcceptanceTests`. By hand:
+
 The QA clock must stay at offset 0: the phone refuses a forecast stamped ahead of its wall clock. Seed risk with a mindful-minutes award dated 7.5 days ago instead. Prayer's 7-day grace has then just ended, so a 3-minute award (408 XP) is still level 5 now and projects to level 4 within 48 hours; it keeps doing so for about a day. Follow the [QA rig walkthrough](qa-rig.md#walkthrough) for the certificate and a fresh `reset`, then:
 
 ```sh

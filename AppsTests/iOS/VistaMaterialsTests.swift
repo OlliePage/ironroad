@@ -19,11 +19,11 @@ final class VistaMaterialsTests: XCTestCase {
         flame.emissiveColor = .init(texture: .init(try TextureResource(
             image: XCTUnwrap(picture.cgImage), options: .init(semantic: .color))))
         flame.emissiveIntensity = 2
-        let lit = try XCTUnwrap(materials.model(from: flame) as? CustomMaterial)
+        let lit = try XCTUnwrap(materials.model(from: flame, sways: false) as? CustomMaterial)
         XCTAssertNotNil(lit.emissiveColor.texture)
         XCTAssertEqual(lit.custom.value, SIMD4(2, 1, 0, 0))
 
-        let stone = try XCTUnwrap(materials.model(from: PhysicallyBasedMaterial()) as? CustomMaterial)
+        let stone = try XCTUnwrap(materials.model(from: PhysicallyBasedMaterial(), sways: true) as? CustomMaterial)
         XCTAssertNil(stone.emissiveColor.texture)
         XCTAssertEqual(stone.custom.value.y, 0)
     }

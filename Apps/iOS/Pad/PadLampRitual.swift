@@ -269,7 +269,7 @@ struct PadLampTile: View {
                 .contentShape(Rectangle())
                 .lampRitualPanel(selected: skill.isChosen)
                 .overlay(alignment: .topTrailing) {
-                    if skill.bar?.crossesLevel == true { levelUp.offset(x: -4, y: -LampRitualPadLayout.proud) }
+                    if let bar = skill.bar, bar.crossesLevel { levelUp(bar.regained).offset(x: -4, y: -LampRitualPadLayout.proud) }
                 }
                 .opacity(skill.opacity)
         }
@@ -328,8 +328,8 @@ struct PadLampTile: View {
         if let bar = skill.bar { PhoneLampRitualBarView(bar: bar, height: height) } else { Color.clear.frame(height: height) }
     }
 
-    private var levelUp: some View {
-        Text(LampRitualCopy.levelUpBadge).font(IronroadStyle.gameFont(size: PadPanes.Size.caption))
+    private func levelUp(_ regained: Int?) -> some View {
+        Text(regained.map { LampRitualCopy.backTo($0).uppercased() } ?? LampRitualCopy.levelUpBadge).font(IronroadStyle.gameFont(size: PadPanes.Size.caption))
             .foregroundStyle(PhoneLampRitualPalette.levelUpText)
             .padding(.horizontal, 7).frame(height: 20)
             .background(RoundedRectangle(cornerRadius: 3).fill(PhoneLampRitualPalette.levelUpFill))
@@ -482,12 +482,12 @@ struct PadLampResultWords: View {
                         .font(IronroadStyle.gameFont(size: PadPanes.Size.small)).foregroundStyle(IronroadStyle.muted)
                 }
                 Text(LampRitualCopy.resultHeadline(skill: outcome.skill, levelBefore: outcome.levelBefore,
-                                                   levelAfter: outcome.levelAfter, duplicate: outcome.duplicate))
+                                                   levelAfter: outcome.levelAfter, duplicate: outcome.duplicate, isRegained: outcome.isRegained))
                     .font(IronroadStyle.gameFont(size: isRoomy ? 34 : 27))
                     .foregroundStyle(celebrates ? IronroadStyle.figure : IronroadStyle.cream)
                     .lineLimit(1).minimumScaleFactor(0.6)
                 if let freshBar { progress(freshBar, isRoomy: isRoomy) }
-                if celebrates {
+                if celebrates, !outcome.isRegained {
                     Text(PhoneLevelUpSequence.Gain(skill: outcome.skill, before: outcome.levelBefore,
                                                    after: outcome.levelAfter).congratulations)
                         .font(IronroadStyle.gameFont(size: PadPanes.Size.caption)).multilineTextAlignment(.center)

@@ -56,8 +56,14 @@ struct ExerciseListPresentation: Equatable {
     }
     static let mostAlike = 4
 
-    func matching(_ search: String, skill: Skill?) -> [TrainExerciseListing] {
-        TrainExerciseOrder.matching(search, skill: skill, in: exercises).filter { $0.id != leaving?.templateID }
+    func matching(_ search: String, skill: Skill?, equipment: ExerciseEquipment? = nil) -> [TrainExerciseListing] {
+        TrainExerciseOrder.matching(search, skill: skill, equipment: equipment, in: exercises).filter { $0.id != leaving?.templateID }
+    }
+
+    /// The equipment there is something for, which has a button each.
+    var equipment: [ExerciseEquipment] {
+        let here = Set(exercises.compactMap(\.equipment))
+        return ExerciseEquipment.allCases.filter(here.contains)
     }
 
     /// Nothing logged in it, so it can be taken out whole.

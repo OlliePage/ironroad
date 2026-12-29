@@ -38,6 +38,9 @@ public struct GhostGap: Codable, Sendable, Equatable {
     }
 }
 
+/// Who has just gone past whom.
+public enum GhostTurn: Sendable, Equatable { case youPassed, itPassed }
+
 public struct GapPoint: Sendable, Equatable {
     public let raceSeconds: Double
     /// Above nothing when you were in front, or quicker than your average.

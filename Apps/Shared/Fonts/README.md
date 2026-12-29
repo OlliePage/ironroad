@@ -40,6 +40,11 @@ this note said the font was for the local prototype only and must not be
 submitted in a build for public distribution. On 3–4 October 2026 the owner
 cleared it for public distribution.
 
+### The credit
+
+The embedded terms ask for the maker's name. Settings gives it in one line under the build number, on iPhone and
+iPad: `SettingsCopy.fontCredit`. Keep it for as long as this file ships.
+
 ### The file is never modified
 
 The embedded terms are No Derivatives, so the file stays byte-for-byte as

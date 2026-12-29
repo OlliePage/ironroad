@@ -2,7 +2,8 @@
 
 **Date:** 2026-10-03. **Status:** idea, approved in principle by Ollie on 3 October 2026
 ("I like your idea about a boss that is your own traveller from 90 days ago. I think that's
-really strong. Let's save that."). No design decisions are taken here and nothing is built.
+really strong. Let's save that."). No design decisions are taken here. Built on 28 December 2026: the
+answers to the questions below are in `docs/superpowers/specs/2026-12-28-former-self-design.md`.
 **Roadmap:** `fi-former-self`, which depends on `fi-e2e` (a full fight on the phone) and
 `fi-bosses` (boss encounters), and feeds the living-world gate.
 **Source:** the 3 October design review,
@@ -34,6 +35,14 @@ It fits Ironroad's settled rules without strain:
    muscle memory pays double on the way back. The other reading keeps it out of a player's path
    while they are below their old self, so the game never rubs in a layoff. The rest-is-designed-in
    commitment leans towards the second.
+
+   **Answered by Ollie, 28 December 2026: the first.** "If you're weaker than you were 90 days ago, then you
+   should be shown that, and you should be shown that your weaker version of yourself dominates you. And that's
+   life, kid." Claude had built the second, and Ollie turned it down: "this whole soft parenting thing where you
+   win participation trophies and you can never lose is just so pathetic." Of the ending, just after midnight:
+   "your ghost can beat you and thrash you. And it can celebrate at the end and cheer and make you feel motivated
+   to do better next time. By losing, there is tremendous lessons to learn by not always winning all the time and
+   by actually falling over and getting up again."
 2. **The window.** Ninety days is long enough for visible change in most skills and short enough
    that the player remembers that self. A fixed window, or one that steps out (90 days, a year,
    your first week) as the player ages in the game, are both open.

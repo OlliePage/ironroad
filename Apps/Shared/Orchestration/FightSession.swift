@@ -22,6 +22,13 @@ public struct FightSession: Sendable, Equatable {
         latestEvents = state.events
     }
 
+    /// The same fight as far as these plays had taken it: one seed and the
+    /// same plays always come to the same end.
+    public init(ticket: FightTicketPayload, revealState: RevealState, replaying plays: [FightPlay]) throws {
+        try self.init(ticket: ticket, revealState: revealState)
+        for play in plays { latestEvents = try state.apply(play) }
+    }
+
     // MARK: Rows
 
     public struct Bar: Sendable, Equatable {
@@ -69,13 +76,13 @@ public struct FightSession: Sendable, Equatable {
     public struct TraitLine: Sendable, Equatable {
         public let lean: String
         /// Nil while hidden, as `resistances` is; an empty list is a species
-        /// that resists nothing.
+        /// that resists nothing, and "None" one that is weak to nothing.
         public let weakness: String?
         public let resistances: [String]?
 
         public init(species: Species, sight: SpeciesSight) {
             lean = FightCopy.lean(species.lean)
-            weakness = sight.showsWeakness ? species.weakness.cardLabel : nil
+            weakness = sight.showsWeakness ? species.weakness?.cardLabel ?? "None" : nil
             resistances = sight.showsResistances ? species.resistances.map(\.cardLabel) : nil
         }
     }
@@ -117,6 +124,8 @@ public struct FightSession: Sendable, Equatable {
         /// Positive leans away from the player, who stands to the left.
         public let leanDegrees: Double
         public let opacity: Double
+        /// How far off the ground it is, in parts of its own height.
+        public var rise = 0.0
 
         public static let idle = StagePose(scale: 1, leanDegrees: 0, opacity: 1)
         public static let strikeWindUp = StagePose(scale: 1.03, leanDegrees: 3, opacity: 1)
@@ -131,6 +140,15 @@ public struct FightSession: Sendable, Equatable {
             case .staggered: staggered
             }
         }
+
+        /// A former self that has won, beat by beat: four leaps, to one side
+        /// and then the other, each landing where it began. Its weapon is
+        /// raised once it is drawn with one (`fi-former-self-art`).
+        public static let cheer: [StagePose] = {
+            let right = StagePose(scale: 1.12, leanDegrees: 9, opacity: 1, rise: 0.18)
+            let left = StagePose(scale: 1.12, leanDegrees: -9, opacity: 1, rise: 0.18)
+            return [idle, right, idle, left, idle, right, idle, left]
+        }()
     }
 
     public var turn: Int { state.turn }
@@ -198,6 +216,9 @@ public struct FightSession: Sendable, Equatable {
 
     public var traitLine: TraitLine { TraitLine(species: species, sight: sight) }
 
+    /// Who the opponent is, when it is the player's own former self.
+    public var formerSelf: FormerSelf? { state.input.formerSelf }
+
     public var intentPanel: IntentPanel {
         if state.enemyStaggered { return .staggered }
         guard let intent = state.intent else { return .staggered }
@@ -240,6 +261,24 @@ public struct FightSession: Sendable, Equatable {
     public var fleeLocked: Bool { state.runLocked }
     public var fleeLevel: Int { state.fleeUnlockLevel }
     public var fleeStaminaCost: Int { state.rules.fleeStaminaCost }
+    /// The Stamina that every try to flee has taken, those that failed too.
+    public var staminaSpentFleeing: Int {
+        fleeStaminaCost * state.plays.filter { $0 == .run }.count
+    }
+    /// What was eaten and drunk, in the order it went. However the fight ends,
+    /// it is gone from the bag.
+    public var used: [ItemStack] {
+        var order: [ItemID] = [], counts: [ItemID: Int] = [:]
+        for case .play(let card) in state.plays {
+            switch card {
+            case .eat(let item), .drink(let item):
+                if counts[item] == nil { order.append(item) }
+                counts[item, default: 0] += 1
+            default: break
+            }
+        }
+        return order.map { ItemStack(itemID: $0, quantity: counts[$0] ?? 0) }
+    }
     public var canFlee: Bool { !isOver && !fleeLocked && state.stamina >= fleeStaminaCost }
     /// Shown on the button once Flee is unlocked (docs/product/2026-09-08-
     /// intent-only-combat.md: "the stated Flee chance remain[s] numeric").
@@ -268,6 +307,8 @@ public struct FightSession: Sendable, Equatable {
     public mutating func flee() throws {
         latestEvents = try state.apply(.run)
     }
+
+    public mutating func loseByLeaving() { state.loseByLeaving() }
 
     /// The seed's plays and the log's fingerprint, once the fight is over.
     public func submitRequest() throws -> FightSubmitRequest? {

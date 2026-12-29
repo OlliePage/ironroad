@@ -19,7 +19,7 @@ struct JourneyRouteTests {
 
     private actor RecordingJourneyStore: JourneyStore {
         private(set) var stateCalls: [UserID] = []
-        private(set) var spendCalls: [(regionID: String, fromLeg: Int?, toLeg: Int, ordinal: Int64, user: UserID)] = []
+        private(set) var spendCalls: [(regionID: String, fromLeg: Int?, toLeg: Int, shortcuts: [String], ordinal: Int64, user: UserID)] = []
         var stateResult = JourneyStatePayload(balance: 10, position: 2, regionID: "lowlands", spendable: 10)
         var spendResult: JourneySpendResult = .spent(
             JourneySpendResponsePayload(
@@ -36,12 +36,17 @@ struct JourneyRouteTests {
             return stateResult
         }
 
+        func regionDocument(for user: UserID) async throws -> String { #"{"id":"region of \#(user.rawValue)"}"# }
+
         func spend(
-            regionID: String, fromLeg: Int?, toLeg: Int, ordinal: Int64, at date: Date, for user: UserID
+            regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], ordinal: Int64, at date: Date,
+            for user: UserID
         ) async throws -> JourneySpendResult {
-            spendCalls.append((regionID, fromLeg, toLeg, ordinal, user))
+            spendCalls.append((regionID, fromLeg, toLeg, shortcuts, ordinal, user))
             return spendResult
         }
+
+        func walkedBiomes(for user: UserID) async throws -> Set<String> { [] }
     }
 
     private func makeApplication(
@@ -91,6 +96,26 @@ struct JourneyRouteTests {
         }
         let calls = await store.stateCalls
         #expect(calls == [.owner])
+    }
+
+    @Test("GET /journey/region hands on the stored document as it is, to a reader only")
+    func readsTheRegion() async throws {
+        try await makeApplication(journey: RecordingJourneyStore()).test(.router) { client in
+            try await client.execute(
+                uri: "/journey/region", method: .get, headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .ok && response.headers[.contentType] == "application/json")
+                #expect(String(buffer: response.body) == #"{"id":"region of \#(UserID.owner.rawValue)"}"#)
+            }
+            try await client.execute(uri: "/journey/region", method: .get) { response in
+                #expect(response.status == .unauthorized)
+            }
+        }
+        try await makeApplication(journey: nil).test(.router) { client in
+            try await client.execute(
+                uri: "/journey/region", method: .get, headers: [.authorization: Self.readKey]
+            ) { #expect($0.status == .serviceUnavailable) }
+        }
     }
 
     @Test("GET /journey puts lastSpendOrdinal and movePointsPerLeg on the wire, the phone's two spend inputs")
@@ -223,12 +248,12 @@ struct JourneyRouteTests {
         #expect(calls.first?.user == .owner)
     }
 
-    @Test("A spend may name the leg it was priced from, and an older phone's body without it still works")
-    func spendMayNameItsFromLeg() async throws {
+    @Test("A spend may name the leg it was priced from and the short cuts it takes, and an older phone's body without them still works")
+    func spendMayNameItsFromLegAndShortcuts() async throws {
         let store = RecordingJourneyStore()
         // The newer body is encoded as the phone encodes it.
         let phone = try APIJSONCoding.encode(
-            JourneySpendRequest(regionID: "lowlands", fromLeg: 2, toLeg: 3, ordinal: 1)
+            JourneySpendRequest(regionID: "lowlands", fromLeg: 2, toLeg: 5, ordinal: 1, shortcuts: ["cairn_ford_short"])
         )
         let olderPhone = Data(#"{"regionID":"lowlands","toLeg":3,"ordinal":1}"#.utf8)
         try await makeApplication(journey: store).test(.router) { client in
@@ -244,6 +269,7 @@ struct JourneyRouteTests {
         }
         let calls = await store.spendCalls
         #expect(calls.map { $0.fromLeg } == [2, nil])
+        #expect(calls.map { $0.shortcuts } == [["cairn_ford_short"], []])
     }
 
     @Test("Any other key, a missing one or a malformed body is refused before the store", arguments: [
@@ -372,6 +398,22 @@ struct JourneyRouteTests {
                 body: ByteBuffer(string: #"{"regionID":"lowlands","toLeg":3,"ordinal":1}"#)
             ) { response in
                 #expect(response.status == .conflict)
+            }
+        }
+    }
+
+    @Test("A walk past an open fight answers 409 with the code a fight's own route uses")
+    func openFightIs409() async throws {
+        let store = RecordingJourneyStore()
+        await store.setSpendResult(.fightOpen)
+        try await makeApplication(journey: store).test(.router) { client in
+            try await client.execute(
+                uri: "/journey/spend", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"regionID":"lowlands","toLeg":3,"ordinal":1}"#)
+            ) { response in
+                #expect(response.status == .conflict)
+                #expect(String(buffer: response.body).contains(#""encounter_open""#))
             }
         }
     }

@@ -52,7 +52,6 @@ from pathlib import Path
 
 import numpy as np
 
-from . import GENERATOR_VERSION
 from . import bosses as bosses_mod
 from . import contract
 from . import copy as copy_mod
@@ -124,6 +123,8 @@ def region_to_dict(region: Region) -> dict:
     doc["biome_bands"] = [dict(b) for b in region.biome_bands]
     doc["nodes"] = [
         {
+            **({"species": n.species} if n.species is not None else {}),
+            **({"gather_table": n.gather_table} if n.gather_table is not None else {}),
             "id": n.id,
             "kind": n.kind,
             "depth": n.depth,
@@ -173,7 +174,7 @@ def region_from_dict(doc: dict) -> Region:
             p["gate_ladder"] = tuple(p["gate_ladder"])
         if "gate_weights" in p:
             p["gate_weights"] = tuple(p["gate_weights"])
-        params = contract.GenParams(**p)
+        params = contract.PARAMS_BY_GENERATOR.get(doc["generator"], contract.GenParams)(**p)
 
     nodes: list[Node] = []
     for i, n in enumerate(doc["nodes"]):
@@ -189,6 +190,8 @@ def region_from_dict(doc: dict) -> Region:
                 name=n["name"],
                 road=(int(road_pt["x_mm"]), int(road_pt["y_mm"]), int(road_pt["z_mm"])),
                 position=(int(pos["x"]), int(pos["y"])) if pos is not None else None,
+                species=n.get("species"),
+                gather_table=n.get("gather_table"),
             )
         )
 
@@ -536,7 +539,8 @@ def validate_registries() -> list[Finding]:
         gen_prefix_text = sections.get("10", {}).get("text", "")
         prefixes_ok = all(
             f"{name} #0–#{count - 1}" in gen_prefix_text
-            for name, count in contract.GENERATOR_PREFIXES["1.0.0"].items()
+            for prefixes in contract.GENERATOR_PREFIXES.values()
+            for name, count in prefixes.items()
         )
         findings.append(_f("W-REG-01", prefixes_ok, contract.GENERATOR_PREFIXES, "mentioned in §10 as '<name> #0-#(count-1)'", "§10 generator prefixes"))
 
@@ -975,18 +979,20 @@ def verify_replay(region: Region, recorded: dict, generate_fn=None) -> Finding:
     str, "seed": int, "levels": [...], "params": {...}, "canonical_sha256":
     str}` (§8.3's spend-log record). Regenerating with the recorded
     generator version and comparing the canonical hash is a replay error
-    (rejected) on any mismatch, generator-version included -- this reference
-    only ships generator 1.0.0, so a recorded version other than
-    `GENERATOR_VERSION` is itself rejected without regenerating.
+    (rejected) on any mismatch, generator-version included: a recorded
+    version this reference does not carry is rejected without regenerating.
     """
-    if recorded["generator_version"] != GENERATOR_VERSION:
+    version = recorded["generator_version"]
+    if version not in contract.PARAMS_BY_GENERATOR:
         return _f(
-            "W-DET-04", False, recorded["generator_version"], GENERATOR_VERSION,
+            "W-DET-04", False, version, sorted(contract.PARAMS_BY_GENERATOR),
             "recorded generator_version is not one this reference can regenerate: rejected",
         )
     gen = generate_fn or generate_mod.generate
-    params = contract.GenParams(**recorded["params"]) if not isinstance(recorded["params"], contract.GenParams) else recorded["params"]
-    region_again = gen(recorded["seed"], recorded["levels"], params)
+    params = recorded["params"]
+    if not isinstance(params, contract.GenParams):
+        params = contract.PARAMS_BY_GENERATOR[version](**params)
+    region_again = gen(recorded["seed"], recorded["levels"], params, version)
     doc = region_to_dict(region_again)
     got_hash = document.sha256_canonical(doc)
     ok = got_hash == recorded["canonical_sha256"]

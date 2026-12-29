@@ -1,0 +1,41 @@
+{
+ "board": "b0a57100fc58af0a9e535703dd9c1605641bcd0211c063db265c4292eacac113",
+ "source": "c2b67ec8d8c93fbd47527971f63e184a274d6545fc190fb90be87ed21404dedb",
+ "photo": "8c94b3336bdeb672777a5407a5d02028bdc27928d78f2ac2e1747d86814d586f",
+ "commit": "d91b908ca",
+ "builtBy": "the builder of slice 11a",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "panel-same": {
+   "verdict": "match",
+   "note": "Picture: the panel of LockScreen, dark, rounded and within 160, with the figure 64 across at the left.",
+   "asked": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+  },
+  "rest-clock": {
+   "verdict": "match",
+   "note": "\"Rest\" over \"0:00\" in orange.",
+   "asked": "'Rest' stands small over the clock at the right, which reads '0:00' in orange."
+  },
+  "bar-empty": {
+   "verdict": "match",
+   "note": "Picture: the bar is empty.",
+   "asked": "The bar is empty."
+  },
+  "still-log": {
+   "verdict": "match",
+   "note": "Picture: \"+15 s\", \"−1\", \"+1\" and gold \"Log set\".",
+   "asked": "All four buttons are still there: '+15 s', '−1', '+1' and gold 'Log set'."
+  },
+  "answer": {
+   "verdict": "match",
+   "note": "\"Set 4 of 4\" and \"+1,747 XP\" in yellow on the same line.",
+   "asked": "'+1,747 XP' stands in yellow beside 'Set 4 of 4'."
+  },
+  "stays-true": {
+   "verdict": "match",
+   "note": "The range the system counts stops at 0:00 by itself, and a panel redrawn later says the same. TrainPanelStateTests has both.",
+   "asked": "It reads so whether or not anything has redrawn it since the rest ended."
+  }
+ }
+}

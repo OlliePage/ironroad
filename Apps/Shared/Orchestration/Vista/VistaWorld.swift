@@ -48,24 +48,26 @@ actor VistaWorld {
     struct Picture: Sendable {
         let alongMM: Int
         let time: VistaHour
+        let stops: VistaStops
         let scene: WorldScene
         let look: VistaLook
         let ground: [Ground]
     }
 
     func picture(
-        alongMM: Int, time: VistaHour, viewport: WorldViewport, stops: [WorldNodeState],
+        alongMM: Int, time: VistaHour, viewport: WorldViewport, stops: VistaStops,
         without drawn: Set<WorldGroundTile.ID>
     ) throws -> Picture {
         let place = route.place(alongMM: alongMM)
         let scene = try composer.scene(
-            leg: place.leg, sMM: place.sMM, day: time.day, hour: time.hour, stops: stops, viewport: viewport)
+            leg: place.leg, sMM: place.sMM, day: time.day, hour: time.hour, stops: route.states(stops),
+            gates: stops.gates, viewport: viewport)
         let ground = scene.tiles.filter { !drawn.contains($0) }.map { id -> Ground in
             let tile = composer.tile(id)
             return Ground(tile: tile, land: .ground(tile), water: .water(tile))
         }
         return Picture(
-            alongMM: alongMM, time: time, scene: scene,
+            alongMM: alongMM, time: time, stops: stops, scene: scene,
             look: VistaLook(light: scene.light, air: scene.air), ground: ground)
     }
 }

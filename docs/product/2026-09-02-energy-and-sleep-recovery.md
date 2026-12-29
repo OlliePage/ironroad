@@ -364,7 +364,7 @@ The product model is approved. The workout-XP v1 tier boundaries and multipliers
 - initial Energy value for a new installation;
 - later-version calibration of descriptive HUD state thresholds;
 - definition of a night across naps, split sleep, travel, and timezone changes;
-- when a night's data is settled enough to present the morning restoration moment;
+- when a night's data is settled enough to present the morning restoration moment (decided 28 December 2026, below);
 - the duration of the bounded server-side XP-finalisation window before neutral fallback.
 
 ### Decided 10 October 2026: Energy rules v2
@@ -393,6 +393,38 @@ Plan: `docs/superpowers/plans/2026-10-14-tf-energy-assumed-sleep.md`.
 With Sleep recovery on, a night the Watch did not record used to restore nothing but the slow rest, so a Watch that had stopped recording cost about 24 points a night. Asked whether standard nights should come back after about 36 hours without a real one, Ollie said "bring them back". A real night that arrives later takes the standard one's place. The accepted cost: a night on which the player really did not sleep, and nothing was recorded, counts as a normal one. The full rules are in `docs/superpowers/specs/2026-12-26-ipad-native-notes/two-devices.md`.
 
 Mockup balances and workout costs such as `-22` or `83/100` remain illustrative. The documented `27 -> +3` Deep-top-up example and workout-XP v1 tier table are normative formula fixtures.
+
+### Decided 28 December 2026: the morning moment
+
+Built on iPhone, iPad and Apple Watch (`en-polish`; decision D55):
+
+- **When:** from one hour after waking, the same hour after which two devices treat a night as whole. A standard night with Sleep recovery off has nothing on its way, so it shows at once. It shows until twelve hours after waking, and not once a workout has been paid for since.
+- **Which nights:** every one that was measured, by the rules of 29 December below. A nap counts and stays in the list of changes, without a moment.
+- **Once:** each device shows a night once. A night that is lengthened or replaced within six hours of being shown is the same night. The device remembers when it showed one, never when the player woke.
+- **Where:** over the top of Home on iPhone and iPad, after a result; over the launcher on the Watch. It goes after six seconds, on a tap, or when the player leaves Home. Never over a workout.
+- **The top-up:** a Deep sleep bonus has its own line, and the figures and the ring include it. After a poor night it is only in the title's figure.
+- **The Watch:** the iPhone never sends how long the player slept, so the Watch shows the points alone. It waits for a copy of Energy sent after the night had settled, because an older one may hold half a night. The iPhone sends one new copy at its first look after that hour, even with nothing in it changed.
+- **A device that follows another's Energy** has no night of its own to show, so it shows no moment.
+
+### Decided 29 December 2026: the morning says how the night was
+
+As first built, the moment came only after a night worth 12 points or more, and always said "Energy restored". Ollie, 28 December 2026: "I don't like how you're making these soft parenting decisions for me." So a loss is shown, and by how much (`en-morning-straight`). This replaces "a poor night should not feel like failed training" above for this moment. What a night pays has not changed.
+
+| The night | Title | Under it |
+|---|---|---|
+| Restored Energy | Energy restored | 7h 42m asleep · +27 Energy |
+| Worth under three quarters of the player's usual night, or under 12 points | A poor night: 4 Energy | 1h 20m asleep; A usual night gives you 26 |
+| Good, into full Energy | Energy already full | 7h 42m asleep · +0 Energy |
+| Sleep recovery on, and Apple Health has shown no sleep | No sleep recorded | Last night · +0 Energy, or Standard night · +24 Energy once those count again |
+
+- **A usual night** is the middle one of the player's last 14 measured nights. Before there are five, the line says "A standard night gives 24", and a night is judged against that.
+- **No comfort and no advice.** The figures are all it says.
+- **A missing measurement is never called a poor night.** "No sleep recorded" shows from 26 hours after the last recorded sleep ended, but not before 08:00, until 36 hours, when standard nights count again. It shows only after a read of Apple Health that worked. If the night turns up later, it still gets its own moment.
+- **Naps:** a sleep worth under 12 points that ended at noon or later, or within 12 hours of another, is not a night. Outside the UK the row that ends at 12:00 UTC can cut a night in two, so a night with two rows is never called poor.
+- **The Watch** holds too few nights to know a usual one, so the iPhone sends that figure (`usualNight`), in points and never in hours.
+- **Levels lost** are not in it. They have a page of their own (`sh-level-lost`). When several things are due as the app opens, the order is the morning, a level lost, a visitor, a finished diary. It is written once, in `OpeningMoment`.
+
+The morning notification and measuring a night's Energy against the player's usual sleep are not built. They are questions 58 and 59 in the [questions for Ollie](2026-12-22-questions-for-ollie.md).
 
 ## Acceptance criteria for the finished feature
 

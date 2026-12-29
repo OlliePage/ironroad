@@ -73,19 +73,31 @@ final class WatchGearStore: ObservableObject {
         switch piece {
         case .barbell(let copyID):
             guard let owned = equipment.item(copyID: copyID) else { return nil }
-            return owned.isEquipped ? .takeOffBarbell(owned.item.slot)
-                : .wieldBarbell(owned.item.id, owned.item.slot, copyID: owned.copyID)
+            if owned.isEquipped { return .takeOffBarbell(owned.item.slot) }
+            return isBroken(piece) ? nil : .wieldBarbell(owned.item.id, owned.item.slot, copyID: owned.copyID)
         case .bag(let itemID):
             if let slot = bag.worn.first(where: { $0.value == itemID })?.key { return .takeOff(slot) }
-            guard (bag.quantity(for: itemID) ?? 0) > 0 else { return nil }
+            guard (bag.quantity(for: itemID) ?? 0) > 0, !isBroken(piece) else { return nil }
             if case .wear(let slot)? = BagWearAction.action(for: itemID) { return .wear(itemID, slot) }
             return BagDrinkPresentation.actions(for: itemID, mixingAvailable: bag.mixingAvailable).contains(.drink)
                 ? .drink(itemID) : nil
         }
     }
 
+    /// What a held piece has left. Nil for a thing that never wears out.
+    func left(for piece: Piece) -> Int? {
+        switch piece {
+        case .barbell(let copyID): equipment.item(copyID: copyID).flatMap { bag.gearLeft(ItemID(rawValue: $0.item.id.rawValue)) }
+        case .bag(let itemID): bag.gearLeft(itemID)
+        }
+    }
+
+    /// Broken, it cannot be put on. The iPhone repairs it, for a Watch's key spends no Kinetics.
+    private func isBroken(_ piece: Piece) -> Bool { left(for: piece) == 0 }
+
     /// What to say under the button. A drink says that one is already waiting.
     func note(for piece: Piece) -> String? {
+        if isBroken(piece) { return GearWearCopy.repairOnPhone }
         if let note = notes[piece] { return note }
         if unanswered[piece] != nil { return WatchActionCopy.unanswered }
         guard case .bag(let itemID) = piece, ItemDrinking.message(for: itemID) != nil else { return nil }
@@ -118,6 +130,8 @@ final class WatchGearStore: ObservableObject {
         case .refused(let sentence):
             unanswered[piece] = nil
             notes[piece] = sentence
+            // It broke since the bag was last read.
+            if sentence == GearWearCopy.repairOnPhone { await reread(after: offer) }
             return false
         case .notSent(let reason):
             notes[piece] = WatchActionCopy.message(for: reason, isRetry: isRetry)

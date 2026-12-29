@@ -9,8 +9,11 @@ struct VistaMaterials {
     let land: CustomMaterial
     let water: CustomMaterial
     let block: CustomMaterial
+    private let swayingBlock: CustomMaterial
+    let mark: CustomMaterial
     private let modelShader: CustomMaterial.SurfaceShader
     private let leafShader: CustomMaterial.SurfaceShader
+    private let sway: CustomMaterial.GeometryModifier
     private let haze: VistaLook.Haze
 
     enum Fault: Error { case noShaders }
@@ -22,21 +25,29 @@ struct VistaMaterials {
         modelShader = shader("vista_model")
         leafShader = shader("vista_leaf")
         land = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_land"), lightingModel: .lit), haze)
+        let sway = CustomMaterial.GeometryModifier(named: "vista_sway", in: library)
+        self.sway = sway
+        swayingBlock = Self.inAir(
+            try CustomMaterial(surfaceShader: shader("vista_block"), geometryModifier: sway, lightingModel: .lit), haze, sways: true)
         block = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_block"), lightingModel: .lit), haze)
+        mark = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_mark"), lightingModel: .lit), haze)
         var water = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_water"), lightingModel: .lit), haze)
         water.blending = .transparent(opacity: 1.0)
         self.water = water
     }
 
+    func plain(sways: Bool) -> CustomMaterial { sways ? swayingBlock : block }
+
     /// A model's own material, brought into the scene's air. One that cannot be
     /// is drawn as it came, clear of the haze, rather than not at all.
-    func model(from source: any RealityKit.Material) -> any RealityKit.Material {
+    func model(from source: any RealityKit.Material, sways: Bool) -> any RealityKit.Material {
         // A plant's file says that its skin has holes in it.
         let threshold = (source as? PhysicallyBasedMaterial)?.opacityThreshold
-        guard var material = try? CustomMaterial(from: source, surfaceShader: threshold == nil ? modelShader : leafShader)
+        guard var material = try? CustomMaterial(
+            from: source, surfaceShader: threshold == nil ? modelShader : leafShader, geometryModifier: sways ? sway : nil)
         else { return source }
         material.opacityThreshold = threshold
-        return Self.inAir(Self.glowing(material, as: source), haze)
+        return Self.inAir(Self.glowing(material, as: source), haze, sways: sways)
     }
 
     /// With the light a model's own material gives off. RealityKit keeps the
@@ -49,9 +60,12 @@ struct VistaMaterials {
         return material
     }
 
-    private static func inAir(_ material: CustomMaterial, _ haze: VistaLook.Haze) -> CustomMaterial {
+    private static func inAir(_ material: CustomMaterial, _ haze: VistaLook.Haze, sways: Bool = false) -> CustomMaterial {
         var material = material
         material.withMutableUniforms(ofType: VistaLook.Haze.self, stage: .surfaceShader) { uniforms, _ in uniforms = haze }
+        if sways {
+            material.withMutableUniforms(ofType: VistaLook.Haze.self, stage: .geometryModifier) { uniforms, _ in uniforms = haze }
+        }
         return material
     }
 }

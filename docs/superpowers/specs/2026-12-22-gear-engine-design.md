@@ -56,15 +56,15 @@ and Sabatons 400). The shop is closed, so no price is used yet.
 | Question | Call | Why |
 |---|---|---|
 | What does the quarter rate touch? | Every way of training a lifting skill: sets, and the leg, back and core XP that runs, rides and rows pay. Endurance, Conditioning, Flexibility, Prayer, Move Points and activity loot score exactly as today | Decision 17 set cardio's muscle share beside today's sets, and decision 39 balanced it there. Left alone, three half-hour runs beside three workouts a week would go from about 16% of someone's leg XP to 43%; paid the same way, they stay at 16% |
-| Do outfits multiply cardio? | No, sets only | An outfit asks for lifting levels and is found by lifting. Gear for cardio is `in-equipment-xp-loot` |
-| A lost fight | Never takes an outfit piece, worn or spare. The rule about keeping three items applies to everything else | One lost fight took four of five Leather pieces, and no screen fetches a death pile back |
+| Do outfits multiply cardio? | No, sets only | An outfit asks for lifting levels and is found by lifting. Gear for cardio is [`in-equipment-xp-loot`](2026-12-28-equipment-xp-loot-design.md) |
+| A lost fight | **Overruled on 29 December 2026:** the outfit falls like everything else. The three dearest things are kept, four with Protect Item, worn or carried; the rest lies where the traveller fell and must be fetched back. Claude's call had been that a lost fight never takes an outfit piece, worn or spare. Ollie: "this whole soft parenting thing where you win participation trophies and you can never lose is just so pathetic" | One lost fight took four of five Leather pieces, and no screen fetches a death pile back |
 | Leather, Plate and Wayfarer's Boots requirements | Ask for any lifting level, instead of Endurance, Flexibility or nothing | Otherwise a lifter cannot wear them. Nothing already worn is taken off |
 | Pieces found before the change | Follow today's rules too. A find keeps a copy of the item as it was, but the app is shown the item as it is now | Otherwise an older Plate Cuirass find would ask for Endurance 55 while the bag asked for a lifting level |
 | Where weaker finds land (23 December) | Shared evenly between every grade under the best one. The study gave them all to the grade just below, and that stays as version 1 of the rules | Nobody past level 50 could have found a Leather piece, nor past 75 an Ironbound one, though the Log keeps a place for each. The odds of a find and the pace to 99 stay as Ollie picked them |
 | Energy costs, chest odds, weapon and clue odds | Still read the XP a workout earns at today's rate, before gear | A pay cut on paper must not make chests rarer or workouts cheaper |
 | How far a workout walks | Same source, so as far as today | Otherwise the walk would drop to a quarter, then grow with gear |
 | Coins | Still one per 4,000 XP (EP14), so they follow the new XP | Already settled; it does mean fewer coins until gear arrives |
-| Pets | Untouched, so they follow the new XP too. Today's rule still makes a pet certain at level 99, which EP2 has ruled out | The new pet rule belongs to `in-equipment-xp-loot` |
+| Pets | Untouched, so they follow the new XP too. Since 28 December no level makes a pet certain (EP2) | The new pet rule is in [`in-equipment-xp-loot`](2026-12-28-equipment-xp-loot-design.md) |
 | XP that sets a find's odds | Today's rate, with worn gear, before the automatic bonus | How option B was measured |
 | Bonus weekends | Pay a worn outfit's XP 1.5 times over, and leave the odds of a find alone | No other drop is likelier on one |
 | A workout that runs past a bonus weekend's end | Counts, as does one that runs into its start | The phone shows the bonus for a session begun before the end. Going by the finish alone, it was then paid without it |
@@ -136,8 +136,8 @@ before the server promises nothing it does not pay:
   by the skill they name, so it needs teaching about outfit pieces, which name none.
   Three of its tests fail until then, so the merge cannot forget it.
 - Outfits drawn on the character. A worn piece shows in its slot, not on the body.
-- Gear for Endurance, Conditioning, Flexibility and Prayer, finds from recorded
-  activities, and the new pet rule (`in-equipment-xp-loot`).
+- Gear for Conditioning and Flexibility. Prayer's, Endurance's and the new pet rule
+  are [`in-equipment-xp-loot`](2026-12-28-equipment-xp-loot-design.md).
 
 ## Rollout
 

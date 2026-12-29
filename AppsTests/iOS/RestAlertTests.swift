@@ -1,6 +1,7 @@
 import Foundation
 import IronroadCore
 import Testing
+import UserNotifications
 
 @testable import Ironroad
 
@@ -207,5 +208,34 @@ struct RestAlertTests {
         device.now += 60
         let store = device.store()
         #expect(try #require(store.workout?.rest).endsAt.timeIntervalSince(device.now) == 30)
+    }
+
+    /// A system that answers nothing until it is let.
+    private final class SlowNotices: DeviceNotices, @unchecked Sendable {
+        private let lock = NSLock(), gate = DispatchSemaphore(value: 0)
+        private var heard: [String] = []
+        var answered: [String] { lock.withLock { heard } }
+        func answer(_ count: Int) { for _ in 0..<count { gate.signal() } }
+        func add(_ notice: UNNotificationRequest) { take("add " + notice.content.title) }
+        func remove(_ id: String) { take("remove " + id) }
+
+        private func take(_ call: String) {
+            // Waiting on the main thread here would stop the test as it does the app.
+            let isMain = Thread.isMainThread
+            if !isMain { gate.wait() }
+            lock.withLock { heard.append(isMain ? "on the main thread: " + call : call) }
+        }
+    }
+
+    @Test("A slow system holds nobody up, and a late cancel leaves the newer alert")
+    func slowSystem() async throws {
+        let system = SlowNotices(), alert = LocalRestAlert(request: "rest", notices: system), end = Date.now + 90
+        alert.set(endsAt: end, title: "One", body: "")
+        alert.cancel()
+        alert.set(endsAt: end, title: "Two", body: "")
+        #expect(system.answered.isEmpty)
+        system.answer(3)
+        for _ in 0..<400 where system.answered.count < 3 { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(system.answered == ["add One", "remove rest", "add Two"])
     }
 }

@@ -45,13 +45,15 @@ struct SQLiteActivityTrackStoreTests {
         }
 
         func save(_ number: Int, hoursAgo: Double, later: Double = 0, metres: Double = 5_000, typed: Bool = false,
-                  machine: Bool = false, outdoors: Bool = false, activity: ActivityType = .running, for user: UserID = .owner) async throws -> ActivityTrackSaving {
+                  machine: Bool = false, outdoors: Bool = false, activity: ActivityType = .running, target: WorkoutTarget = .none,
+                  for user: UserID = .owner) async throws -> ActivityTrackSaving {
             let start = now.addingTimeInterval(-hoursAgo * 3_600 + later)
-            let track = ActivityTrackSubmission(
+            var track = ActivityTrackSubmission(
                 recordID: "health-\(uuid(number))", runID: uuid(number), activity: activity, startedAt: start,
                 endedAt: start.addingTimeInterval(1_800), activeSeconds: 1_800, distanceMetres: metres, isIndoor: (typed || machine) && !outdoors,
                 distanceSource: typed ? .typed : machine ? .machine : .gps, metres: typed ? [] : (1...180).map { Double($0) * metres / 180 })
             #expect(track.validate() == nil)
+            track.target = target
             return try await store.save(track, body: APIJSONCoding.encode(track), receivedAt: now, for: user)
         }
 
@@ -112,8 +114,11 @@ struct SQLiteActivityTrackStoreTests {
     func answers() async throws {
         let world = try World()
         try await world.run(1, hoursAgo: 1)
-        let before = try await world.everything(except: ["activity_track"])
+        // The run is told that it was recorded here, by a refused track too.
+        let touched: Set<String> = ["activity_track", "activity_record"]
+        let before = try await world.everything(except: touched)
         #expect(try await world.save(1, hoursAgo: 1, metres: 4_700) == .distanceDisagrees)
+        #expect(try await world.database.writer.read { try Bool.fetchOne($0, sql: "SELECT recorded_here FROM activity_record") } == true)
         #expect(try await world.save(2, hoursAgo: 9) == .noSuchRun)
         #expect(try await world.save(1, hoursAgo: 1, activity: .walking) == .noSuchRun)
         #expect(try await world.store.track(recordID: "health-\(Self.uuid(1))", for: .owner) == nil)
@@ -123,7 +128,7 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await world.save(1, hoursAgo: 1) == .duplicate)
         #expect(try await world.save(1, hoursAgo: 1, metres: 5_001) == .conflict)
         #expect(try await world.everything() == kept)
-        #expect(try await world.everything(except: ["activity_track"]) == before)
+        #expect(try await world.everything(except: touched) == before)
         let track = try #require(try await world.store.track(recordID: "health-\(Self.uuid(1))", for: .owner))
         #expect(track.metres.count == 180 && track.metres.last == 5_000 && track.activeSeconds == 1_800 && track.stepSeconds == 10)
     }
@@ -388,6 +393,23 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await world.everything(except: ["activity_track"]) == before)
     }
 
+    @Test("A run that ended before its target is known for good, and one that reached it or had none is not named")
+    func stoppedShort() async throws {
+        let world = try World()
+        var entries: [String] = []
+        for number in 1...4 { entries.append(try #require(try await world.run(number, hoursAgo: Double(number))).activityID) }
+        #expect(try await world.save(1, hoursAgo: 1, metres: 3_200, target: .metres(5_000)) == .recorded)
+        #expect(try await world.save(2, hoursAgo: 2, target: .metres(5_000)) == .recorded)
+        #expect(try await world.save(3, hoursAgo: 3, target: .seconds(2_700)) == .recorded)
+        #expect(try await world.save(4, hoursAgo: 4) == .recorded)
+        let found = try await world.store.stoppedShort(among: entries + ["ironroad-lift"], for: .owner)
+        #expect(found == [
+            entries[0]: try #require(StoppedShort(.running, target: .metres(5_000), metres: 3_200, activeSeconds: 1_800)),
+            entries[2]: try #require(StoppedShort(.running, target: .seconds(2_700), metres: 5_000, activeSeconds: 1_800)),
+        ])
+        #expect(try await world.store.stoppedShort(among: entries, for: Self.friend).isEmpty)
+    }
+
     @Test("A swim whose distance nobody knows is in the Log by its name, and is nothing to race")
     func noDistanceAtAll() async throws {
         let world = try World()
@@ -409,6 +431,10 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await world.history().items.count == 2)
         try await world.database.writer.write { db in try db.execute(sql: "UPDATE workout_log SET deleted_at = 1") }
         #expect(try await world.history().items.isEmpty)
+        // Its track may still be on its way. It is taken, so that no device sends it for ever, and shown nowhere.
+        #expect(try await world.save(1, hoursAgo: 1) == .recorded)
+        #expect(try await world.history().items.isEmpty)
+        #expect(try await world.store.track(recordID: "health-" + Self.uuid(1), for: .owner) == nil)
     }
 
     @Test("Medals are given for each set by itself, to the workout it is in, and a ride indoors is another kind")

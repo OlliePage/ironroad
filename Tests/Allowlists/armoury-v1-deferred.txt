@@ -5,32 +5,5 @@
 # content/ironroad-content.sqlite, so the line goes the moment its id is an
 # ItemCatalog item, or the test fails. The list may only shrink.
 
-abbey_cowl it-catalogue-drops-and-art
-abbey_handwraps it-catalogue-drops-and-art
-abbey_robe it-catalogue-drops-and-art
-abbey_robe_skirt it-catalogue-drops-and-art
-blued_steel_barbell it-catalogue-drops-and-art
-book_of_the_dead it-catalogue-drops-and-art
-cape_of_the_iron_bar it-catalogue-drops-and-art
-cape_of_the_long_road it-catalogue-drops-and-art
-cape_of_the_still_hour it-catalogue-drops-and-art
 chalk_block it-catalogue-drops-and-art
-fellrunners_breeches it-catalogue-drops-and-art
-fellrunners_cap it-catalogue-drops-and-art
-fellrunners_gloves it-catalogue-drops-and-art
-fellrunners_studs it-catalogue-drops-and-art
-fellrunners_vest it-catalogue-drops-and-art
-night_divers_goggles it-catalogue-drops-and-art
 red_mist_draught it-catalogue-drops-and-art
-rope_sandals it-catalogue-drops-and-art
-still_hour_cowl it-catalogue-drops-and-art
-still_hour_handwraps it-catalogue-drops-and-art
-still_hour_robe it-catalogue-drops-and-art
-still_hour_skirt it-catalogue-drops-and-art
-still_hour_slippers it-catalogue-drops-and-art
-tidewalker_boots it-catalogue-drops-and-art
-tidewalker_breeches it-catalogue-drops-and-art
-tidewalker_coat it-catalogue-drops-and-art
-tidewalker_gloves it-catalogue-drops-and-art
-tidewalker_hood it-catalogue-drops-and-art
-tidewrack_greatsword it-catalogue-drops-and-art

@@ -1190,4 +1190,86 @@ struct SQLiteDiaryStoreTests {
             _ = try await store.diaries(at: now, for: .owner)
         }
     }
+
+    // MARK: - Achievement points
+
+    /// Two Elite tasks, 50 points each: together, the first rank.
+    private func eliteSource() throws -> DiaryCatalogueSource {
+        DiaryCatalogueSource(version: 1, catalogue: try DiaryCatalogue(document: ContentDocument(
+            diaries: [DiaryRow(id: "test", position: 1, name: "Test", motto: "Keep moving forward.", icon: "barbell")],
+            movements: [MovementRow(id: "press", types: "weight_reps", allOf: "press"),
+                        MovementRow(id: "curl", types: "weight_reps", allOf: "curl")],
+            tasks: [("press", 1), ("curl", 2)].map { movement, position in
+                DiaryTaskRow(id: "test.elite.\(movement)", diaryID: "test", tier: "elite", position: position,
+                             text: "Log a working set.", checkKind: "log_lift", movement: movement)
+            })))
+    }
+
+    private func rankCount(_ database: IronroadDatabase, for user: UserID = .owner) async throws -> Int {
+        try await database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM achievement_rank WHERE user_id = ?", arguments: [user.rawValue]) ?? 0
+        }
+    }
+
+    @Test("The score and its rank follow the ticks up and down, and a rank won back has no second page")
+    func achievementScoreAndRank() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary + [("curl", "Curl", "weight_reps", "biceps", false)])
+        try await seedWorkout(database, id: "w1", endedAt: firstDay, exercises: [("press", [(100, 5, "normal")])])
+        let store = makeStore(database, source: try eliteSource())
+        let first = AchievementScore.ranks[0]
+
+        let before = try #require(try await store.diaries(at: now, for: .owner).score)
+        #expect(before.points == 50 && before.rank == 0 && before.newRankID == nil)
+        #expect(before.nextRankName == first.name)
+        #expect(try await rankCount(database) == 0)
+
+        // The second lift reaches the first rank. Seeing the tick is not seeing
+        // the rank: it stays new, however often it is read, until it has been shown.
+        try await seedWorkout(database, id: "w2", endedAt: now.addingTimeInterval(60),
+                              exercises: [("curl", [(20, 5, "normal")])])
+        let reached = try #require(try await store.diaries(at: now.addingTimeInterval(120), for: .owner).score)
+        #expect(reached.points == 100 && reached.rankName == first.name && reached.newRankID == "rank.1")
+        #expect(try await store.diaries(at: now.addingTimeInterval(180), for: .owner).score == reached)
+        _ = try await store.acknowledge(.init(taskIDs: ["test.elite.curl"]), at: now.addingTimeInterval(240), for: .owner)
+        #expect(try await store.diaries(at: now.addingTimeInterval(300), for: .owner).score == reached)
+        _ = try await store.acknowledge(.init(taskIDs: ["rank.1"]), at: now.addingTimeInterval(310), for: UserID("friend"))
+        #expect(try await store.diaries(at: now.addingTimeInterval(315), for: .owner).score == reached)
+        #expect(try await store.acknowledge(.init(taskIDs: ["rank.1"]), at: now.addingTimeInterval(320), for: .owner).acknowledged == 1)
+        #expect(try await store.diaries(at: now.addingTimeInterval(330), for: .owner).score?.newRankID == nil)
+
+        try await markDeleted(database, workoutID: "w2", at: now.addingTimeInterval(360))
+        let fallen = try #require(try await store.diaries(at: now.addingTimeInterval(420), for: .owner).score)
+        #expect(fallen.points == 50 && fallen.rank == 0 && fallen.hasFallen && fallen.newRankID == nil)
+
+        // Won back, it has been shown already; and nobody else has it.
+        try await seedWorkout(database, id: "w3", endedAt: now.addingTimeInterval(480),
+                              exercises: [("curl", [(20, 5, "normal")])])
+        let again = try #require(try await store.diaries(at: now.addingTimeInterval(540), for: .owner).score)
+        #expect(again.points == 100 && again.rankName == first.name && !again.hasFallen && again.newRankID == nil)
+        #expect(try await rankCount(database) == 1)
+        let other = try #require(try await store.diaries(at: now.addingTimeInterval(540), for: UserID("friend")).score)
+        #expect(other.points == 0 && other.rank == 0 && !other.hasFallen)
+
+        let paid = try await database.writer.read { db in
+            try [Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bag_item"), Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_award")]
+        }
+        #expect(paid == [0, 3])
+    }
+
+    @Test("What was ticked before there were points counts from the first reading, and its rank is shown once")
+    func earlierTicksCount() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database, pressLibrary + [("curl", "Curl", "weight_reps", "biceps", false)])
+        try await seedWorkout(database, id: "w1", endedAt: firstDay,
+                              exercises: [("press", [(100, 5, "normal")]), ("curl", [(20, 5, "normal")])])
+        let store = makeStore(database, source: try eliteSource())
+        _ = try await store.diaries(at: now, for: .owner)
+        // As a server from before the points left it.
+        try await database.writer.write { db in try db.execute(sql: "DELETE FROM achievement_rank") }
+
+        let score = try #require(try await store.diaries(at: now.addingTimeInterval(60), for: .owner).score)
+        #expect(score.points == 100 && score.rankName == AchievementScore.ranks[0].name)
+        #expect(score.newRankID == "rank.1")
+    }
 }

@@ -10,7 +10,7 @@ public struct RunPreviewFigures: Sendable, Equatable {
 
     public let total: Double
     public let bySkill: [Skill: Double]
-    /// Endurance or Conditioning: the one this run is mostly paid to.
+    /// Endurance or Conditioning: the one this run is mostly paid to. A stretch has only Flexibility.
     public let lead: Skill
     /// The nearest level.
     public let nextLevel: NextLevel?
@@ -28,21 +28,26 @@ public enum RunPreview {
         case checkDistance
     }
 
-    /// While it runs a figure never falls below what was shown before
-    /// (`RunBody.keep`). From Finish on it is the true one.
+    /// What Finish would pay now, so it falls when the player slows or stands
+    /// still. Metres come in steps, and the time since the last one is held
+    /// against them only once it is more than a wait (`RunBody.secondsPaid`).
     public static func read(_ body: RunBody, at now: Date) -> Answer {
         let isFinished = body.finishPressedAt != nil
         // On the way a ride indoors needs no distance, once anything has said its
-        // watts. From Finish on it needs neither, and nothing else is worth anything without.
-        guard isFinished ? !body.needsDistance : body.distance != nil || body.isPaidByPower && body.averageWatts != nil else { return .noDistance }
+        // watts. From Finish on it needs neither, a stretch never does, and nothing else is worth anything without.
+        guard isFinished ? !body.needsDistance : body.distance != nil || body.stretches != nil || body.isPaidByPower && body.averageWatts != nil
+        else { return .noDistance }
         let metres = body.distance ?? 0
         guard let player = body.figures, let version = ScoringVersion.supported(id: player.scoringVersion) else { return .waiting }
-        let seconds = body.clock.activeSeconds(at: body.end(at: now))
+        // A ride paid by its watts is paid for every second of them, and a stretch for what was held.
+        let seconds = isFinished || body.isPaidByPower || body.stretches != nil ? body.paidSeconds(at: body.end(at: now)) : body.secondsPaid(at: now)
         let paid: Paid
         do {
             guard let answer = try pay(body, metres: metres, seconds: seconds, player: player, version: version) else {
-                // The first seconds can read faster than anybody runs. That is not the player's to mend.
-                return isFinished ? .checkDistance : .figures(shown(body, .init(xp: [:], lead: body.lead ?? .endurance), next: nil))
+                // The first seconds can read faster than anybody runs. That is not the player's to mend, nor
+                // anything lost: what was last shown stands until the pace is a person's again.
+                return isFinished ? .checkDistance
+                    : .figures(.init(total: body.highestTotal, bySkill: body.highestXP, lead: body.lead ?? .endurance, nextLevel: nil))
             }
             paid = answer
         } catch {
@@ -51,7 +56,15 @@ public enum RunPreview {
         guard !isFinished else {
             return .figures(.init(total: paid.total, bySkill: paid.xp, lead: paid.lead, nextLevel: nil))
         }
-        return .figures(shown(body, paid, next: nextLevel(body, metres: metres, seconds: seconds, paid: paid, player: player, version: version)))
+        return .figures(.init(total: paid.total, bySkill: paid.xp, lead: paid.lead,
+                              nextLevel: nextLevel(body, metres: metres, seconds: seconds, paid: paid, player: player, version: version)))
+    }
+
+    /// What so many seconds of a guided stretch pay. Nil while the server's figures are not here.
+    public static func held(_ body: RunBody, seconds: Double) -> Double? {
+        guard let player = body.figures, let version = ScoringVersion.supported(id: player.scoringVersion) else { return nil }
+        guard seconds > 0 else { return 0 }
+        return (try? pay(body, metres: 0, seconds: seconds, player: player, version: version))?.total
     }
 
     private struct Paid {
@@ -60,27 +73,22 @@ public enum RunPreview {
         var total: Double { xp.values.reduce(0, +) }
     }
 
-    private static func shown(_ body: RunBody, _ paid: Paid, next: RunPreviewFigures.NextLevel?) -> RunPreviewFigures {
-        // Once the run turns from one of the two into the other, what was shown
-        // for each skill is of another sharing out. Only the total still holds.
-        let before = body.lead == paid.lead ? body.highestXP : [:]
-        return .init(total: max(paid.total, body.highestTotal), bySkill: paid.xp.merging(before, uniquingKeysWith: max),
-                     lead: paid.lead, nextLevel: next)
-    }
-
     /// Nil when the scorer refuses it.
     private static func pay(_ body: RunBody, metres: Double, seconds: Double, player: TrainPlayerFigures,
                             version: ScoringVersion) throws -> Paid? {
+        let activity = body.evidence(metres: metres, activeSeconds: seconds).activity
         func score(_ metres: Double, _ seconds: Double) throws -> ActivityScore? {
-            let score = try ActivityScoring.score(body.evidence(metres: metres, activeSeconds: seconds), version: version)
+            var evidence = body.evidence(metres: metres, activeSeconds: seconds)
+            evidence.flexibilityMinutesEarlierToday = player.flexibilityMinutesEarlierToday
+            let score = try ActivityScoring.score(evidence, version: version)
             return switch score.method {
-            case .performanceDistance, .performancePower: score
+            case .performanceDistance, .performancePower, .flexibilityMinutes: score
             // By its time, with nothing better to go by.
             case .durationEstimate where body.isPaidByPower || body.finishPressedAt != nil: score
             default: nil
             }
         }
-        guard seconds > 0, metres > 0 || body.isPaidByPower || body.finishPressedAt != nil else {
+        guard seconds > 0, metres > 0 || body.isPaidByPower || body.stretches != nil || body.finishPressedAt != nil else {
             return body.finishPressedAt == nil ? Paid(xp: [:], lead: body.lead ?? .endurance) : nil
         }
         guard let now = try score(metres, seconds) else { return nil }
@@ -97,9 +105,11 @@ public enum RunPreview {
         }) { first, _ in first }
         // A run from Health has no Energy and no drink on it.
         let factor = (player.trainingMultiplier ?? 1) * (player.comebackMultiplier ?? 1)
-        let graded = try WorkoutScoring.grade(baseXPBySkill: base, version: version, totalsBefore: totals, creditedMultiplier: factor)
+        let graded = try WorkoutScoring.grade(baseXPBySkill: base, version: version, totalsBefore: totals, creditedMultiplier: factor,
+                                              gear: player.skillGear?.multipliers(in: activity) ?? [:])
         let xp = graded.progressionBeforeEnergy.merging(graded.rawMuscleMemoryBonus, uniquingKeysWith: +).mapValues { $0 * factor }
-        return Paid(xp: xp, lead: (base[.conditioning] ?? 0) > (base[.endurance] ?? 0) ? .conditioning : .endurance)
+        let lead: Skill = body.stretches != nil ? .flexibility : (base[.conditioning] ?? 0) > (base[.endurance] ?? 0) ? .conditioning : .endurance
+        return Paid(xp: xp, lead: lead)
     }
 
     /// What it would pay at this distance after this time, for the map to look ahead by. Empty where nobody can say.

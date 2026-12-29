@@ -215,11 +215,15 @@ public struct LampSpendResponse: Codable, Sendable, Equatable {
     public let levelAfter: Int
     public let bag: BagPayload
     public let duplicate: Bool
+    /// The skill's best before this spend: a level up to it was held before
+    /// and lost. Nil from an older server, and for a replay.
+    public let bestLevelBefore: Int?
 
     public init(
         requestID: String, itemID: String, skill: Skill, quantity: Int, xpByLamp: [Int],
-        levelBefore: Int, levelAfter: Int, bag: BagPayload, duplicate: Bool
+        levelBefore: Int, levelAfter: Int, bag: BagPayload, duplicate: Bool, bestLevelBefore: Int? = nil
     ) {
+        self.bestLevelBefore = bestLevelBefore
         self.requestID = requestID
         self.itemID = itemID
         self.skill = skill

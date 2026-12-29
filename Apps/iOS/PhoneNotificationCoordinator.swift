@@ -249,6 +249,9 @@ final class PhoneNotificationCoordinator: ObservableObject {
     private var configurationObservation: AnyCancellable?
     /// Nobody plays on this iPhone, so nothing should be delivered to it.
     private var isSignedOut: @MainActor () -> Bool = { false }
+    /// Says when a different person has signed in, and is told once the server
+    /// may know this device by a new name.
+    private weak var settings: ConnectionSettings?
     private var pendingDeliveries: [PendingDelivery] = []
     private var isSynchronizing = false
     private var synchronizationRequested = false
@@ -304,6 +307,7 @@ final class PhoneNotificationCoordinator: ObservableObject {
             }
         )
         isSignedOut = { [weak settings] in settings?.isSignedOut ?? false }
+        self.settings = settings
         configurationObservation = settings.$configurationVersion.dropFirst().sink {
             [weak self, weak settings] version in
             guard let self, let settings else { return }
@@ -358,11 +362,8 @@ final class PhoneNotificationCoordinator: ObservableObject {
     /// and all of them when they sign out.
     private func followSignIn(_ settings: ConnectionSettings) {
         if settings.isSignedOut { application.unregisterForRemoteNotifications() }
-        if settings.isSignedOut || settings.signInHasEnded {
-            center.removeDelivered()
-        } else if settings.isSignedIn {
-            Task { await retryRegistration() }
-        }
+        if settings.isSignedOut || settings.signInHasEnded || settings.newPlayerNeedsInstallation { center.removeDelivered() }
+        if settings.isSignedIn, !settings.signInHasEnded { Task { await retryRegistration() } }
     }
 
     func prepareForLaunch() {
@@ -673,6 +674,10 @@ final class PhoneNotificationCoordinator: ObservableObject {
 
     private func synchronizeInstallationPass(conflictRetries: Int) async {
         do {
+            if let settings, settings.newPlayerNeedsInstallation {
+                _ = try await installation.renew()
+                settings.newPlayerNeedsInstallation = false
+            }
             let snapshot = try await installation.snapshot()
             switch snapshot.pendingAction {
             case .none:

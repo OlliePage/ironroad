@@ -64,6 +64,24 @@ struct WornLoadoutTests {
         #expect(WornLoadout(equipment: nil, bagWorn: [.head: "leather_hood"]).xpBoostRows.isEmpty)
     }
 
+    @Test func aBetterBarbellInTheHandHasItsOwnRow() {
+        let held = WornLoadout(equipment: nil, bagWorn: [.weapon: "blued_steel_barbell"], liftingXPMultiplier: 1)
+        #expect(held.xpBoostRows.map(\.text) == ["Chest and Quads +10% on barbell lifts"])
+        // A server that counts no outfits counts no better barbell, and another weapon raises nothing.
+        #expect(WornLoadout(equipment: nil, bagWorn: [.weapon: "blued_steel_barbell"]).xpBoostRows.isEmpty)
+        #expect(WornLoadout(equipment: nil, bagWorn: [.weapon: "plate_flail"], liftingXPMultiplier: 1).xpBoostRows.isEmpty)
+    }
+
+    @Test func thePrayerAndEnduranceGearHasARowForEachSkill() {
+        let boosts: [SkillGearBoost] = [.init(skill: .prayer, activity: nil, multiplier: 1.182),
+                                        .init(skill: .endurance, activity: .swimming, multiplier: 1.1)]
+        let dressed = WornLoadout(equipment: equipment(barbell), bagWorn: [.body: "abbey_robe"], liftingXPMultiplier: 1, skillGear: boosts)
+        #expect(dressed.xpBoostRows.map(\.text)
+            == ["Chest +5% on barbell lifts", "Prayer gear +18% XP", "Endurance gear +10% XP from swimming"])
+        // The server says what counts. A piece it says nothing about earns no row.
+        #expect(WornLoadout(equipment: nil, bagWorn: [.body: "abbey_robe"]).xpBoostRows.isEmpty)
+    }
+
     @Test func defenceAddsUpTheBagPieces() {
         let loadout = WornLoadout(equipment: nil, bagWorn: [.head: "leather_hood", .shield: "wayfarer_shield"])
         #expect(loadout.totalDefence == 8)

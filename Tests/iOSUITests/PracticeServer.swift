@@ -40,11 +40,17 @@ struct PracticeServer {
     /// Hevy hands over its own copy of the routine, done since the test began.
     func sendHevysCopy() async throws { try await ask("/hevy/copy") }
 
+    /// The app of the release before, on an iPhone that has never had one. Only with the runner's `--before`.
+    func installTheAppBefore() async throws { try await ask("/app/before") }
+    /// This build over it, as TestFlight does. What the app kept stays.
+    func updateTheApp() async throws { try await ask("/app/update") }
+
     /// That so many workouts have come into the Log since the test began, that
     /// the server's health report is well, and that the skills gained the XP
-    /// the app showed. The runner prints what was wrong.
-    func check(ironroad: Int, hevy: Int, shown: Int? = nil) async throws {
-        try await ask("/check", ["ironroad": ironroad, "hevy": hevy].merging(shown.map { ["shown": $0] } ?? [:]) { $1 })
+    /// and stand at the total level the app showed. The runner prints what was wrong.
+    func check(ironroad: Int = 0, hevy: Int = 0, outings: Int = 0, shown: Int? = nil, level: Int? = nil) async throws {
+        let asked: [String: Int?] = ["ironroad": ironroad, "hevy": hevy, "outings": outings, "shown": shown, "level": level]
+        try await ask("/check", asked.compactMapValues { $0 })
     }
 
     private func ask(_ path: String, _ values: [String: Int] = [:]) async throws {
@@ -146,6 +152,26 @@ struct PracticeServer {
 
 @MainActor
 extension XCUIApplication {
+    /// Whether the latest workout on Home has that much XP, as soon as it has been read from the server.
+    func homeSays(_ xp: Int) -> Bool {
+        let latest = descendants(matching: .any).matching(identifier: "phone.home.latest-workout").firstMatch
+        let end = Date().addingTimeInterval(40)
+        while Date() < end {
+            let words = latest.exists ? latest.label.filter { $0 != "," } : ""
+            if words.split(whereSeparator: { !$0.isNumber }).contains(where: { $0 == "\(xp)" }) { return true }
+            sleep(1)
+        }
+        return false
+    }
+
+    /// What the Skills page says under its skills: "Total level: 312".
+    func totalLevel() throws -> Int {
+        buttons["phone.navigation.skills"].firstMatch.tap()
+        let words = staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Total level: '")).firstMatch
+        XCTAssertTrue(words.waitForExistence(timeout: 20), "The Skills page has no total level")
+        return try XCTUnwrap(Int(words.label.filter(\.isNumber)))
+    }
+
     /// Scrolls its page until it lies clear of the tabs. A tap on what they cover lands on a tab instead.
     func bringIntoView(_ identifier: String) {
         func its(_ name: String) -> XCUIElement { descendants(matching: .any).matching(identifier: name).firstMatch }

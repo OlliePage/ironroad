@@ -59,7 +59,8 @@ warnings show.
   larger view (skill picture, level change, XP bar) with "View [skill]" and "Pause decay" buttons?
   *Answer:* **"the warning just opens the app."** Declined — no rich view, no Pause-decay button.
   *Building:* `nt-decay-warning-ux` on `claude/decay-warning-ux`, PR #127.
-- **e. Notice when a level actually drops.** *Question:* when a skill loses a level overnight,
+- **e. Notice when a level actually drops.** *Replaced on 29 December 2026: "Yes, losing a level should get its own page"
+  (`docs/product/2026-12-28-owner-answers-train.md`). What follows is the answer as it was given in September.* *Question:* when a skill loses a level overnight,
   should there be a combined notification plus a card and a tile marker showing the old peak?
   *Answer:* **"not built."** A drop stays silent; the only visible trace is the atrophy row Ollie
   already asked for in XP history. *Building:* `nt-decay-warning-ux` on `claude/decay-warning-ux`,
@@ -284,7 +285,8 @@ adding the items to the game is separate, later work (`it-item-concepts`, `it-eq
   only from workouts). Fights and bosses may now drop XP-boosting gear too. This is the single
   biggest rule change in this batch and needs its own amendment pass against
   `docs/product/2026-09-03-fights-monsters-and-loot.md` and the item-concepts doc's own stated
-  rule before anything is built to it.
+  rule before anything is built to it. **Done 28 December 2026**, with odds proposed for Ollie:
+  `docs/superpowers/specs/2026-12-28-fight-gear-design.md`.
 
 ## 4.2 The art plan (PR #152)
 

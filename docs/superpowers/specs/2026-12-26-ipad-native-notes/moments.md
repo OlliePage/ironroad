@@ -487,7 +487,7 @@ Left rail: the fight's four tabs. No top strip. The sizes below are for the area
 
 ### Endings (`Fight/FightEndingView.swift:7`)
 
-**Shows:** **SPOILS**, **YOU WERE KNOCKED OUT** or **YOU GET AWAY**; "Recording the fight." with a spinner; or a failure line and **TRY AGAIN**; then item rows, "Nothing fell.", or **KEPT** and **LEFT WHERE YOU FELL** with "You wake at the last campfire.", or "Moor Bandit is where it was."; "Demo. Nothing was recorded."; **CONTINUE**.
+**Shows:** **SPOILS**, **YOU WERE KNOCKED OUT** or **YOU FLED**; "Recording the fight." with a spinner; or a failure line and **TRY AGAIN**; then item rows, "Nothing fell.", or **KEPT** and **LEFT WHERE YOU FELL** with "You wake at the last campfire.", or "Moor Bandit is where it was."; "Demo. Nothing was recorded."; **CONTINUE**.
 
 **iPhone-shaped:** `maxWidth: 320` (`:71`).
 

@@ -208,10 +208,10 @@ enum PlanDayText {
         return tile.sessions.contains { !$0.coverage.isComplete } ? "?" : nil
     }
 
-    /// The names on a day's tile: what was done there, then what is planned.
+    /// The names on a day's tile: what was done there, then what is planned or was missed.
     /// Two lines fit; more than that is only counted: "3 sessions".
     static func titles(_ tile: XPForecastWeekModel.Tile) -> [String] {
-        let all = (tile.actual?.titles ?? []) + tile.sessions.map(\.title)
+        let all = (tile.actual?.titles ?? []) + tile.sessions.map(\.title) + tile.missed
         return all.count > 2 ? [XPForecastFolderFolding.summary(sessionCount: all.count, tickedCount: 0)] : all
     }
 }

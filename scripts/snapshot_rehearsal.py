@@ -1945,7 +1945,8 @@ def protected_tables(database):
 
 
 def fingerprints(database, tables):
-    """Mirrors table_fingerprint in rehearse-sqlite-migrations.sh."""
+    """Mirrors table_fingerprint in rehearse-sqlite-migrations.sh. Of the
+    exercises this is only the count: `exercise_faults` judges them."""
     existing = set(
         sqlite(database, "SELECT name FROM sqlite_schema WHERE type='table';").split()
     )
@@ -1971,6 +1972,98 @@ def fingerprints(database, tables):
         else:
             values[table] = sqlite(database, f"SELECT COUNT(*) FROM {table};").strip()
     return values
+
+
+EXERCISES = "exercise_template"
+# The list the server is built with. It writes it into that table at every start.
+EXERCISE_LIST = "Sources/IronroadCore/Content/ExerciseLibrary.swift"
+
+
+def quoted(text):
+    """A text as SQLite's quote() writes it."""
+    return "'" + text.replace("'", "''") + "'"
+
+
+def own_exercises(commit=None):
+    """Ironroad's own exercises as the server writes them, by ID: this
+    checkout's, or those of a commit. Nothing before there was a list."""
+    if commit:
+        text = git("show", f"{commit}:{EXERCISE_LIST}", check=False).stdout
+    else:
+        path = ROOT / EXERCISE_LIST
+        text = path.read_text(encoding="utf-8") if path.exists() else ""
+    if not text:
+        return {}
+    table = re.search(r'let rows = """\n(.*?)\n *"""', text, re.S)
+    found = {}
+    # Read as strictly as ExerciseLibrary itself does, so that nothing is let
+    # through because a line could not be read.
+    for line in table[1].splitlines() if table else [""]:
+        cells = [cell.strip() for cell in line.split("|")]
+        if not 4 <= len(cells) <= 6 or not all(cells[:4]) or quoted(cells[0]) in found:
+            raise RehearsalError(f"{EXERCISE_LIST} cannot be read, at the line {line.strip()!r}.")
+        others = cells[4].split() if len(cells) > 4 else []
+        found[quoted(cells[0])] = {
+            "title": quoted(cells[1]),
+            "type": quoted(cells[2]),
+            "primary_muscle_group": quoted(cells[3]),
+            "secondary_muscle_groups": quoted(json.dumps(others, separators=(",", ":"))),
+            "is_custom": "0",
+            # No date, so that what Hevy says of the exercise takes its place.
+            "fetched_at": "0.0",
+        }
+    return found
+
+
+def exercise_rows(database):
+    """Every row of the exercise table by its ID, each value as quote() writes
+    it, so that nothing is rounded. None if there is no such table."""
+    columns = sqlite(database, f"SELECT name FROM pragma_table_info('{EXERCISES}');").splitlines()
+    if not columns:
+        return None
+    values = ", ".join(f'quote("{column}") AS "{column}"' for column in columns)
+    rows = json.loads(
+        sqlite(database, ".mode json", f"SELECT {values} FROM {EXERCISES};") or "[]", strict=False
+    )
+    found = {row["id"]: row for row in rows}
+    if len(found) != len(rows):
+        raise RehearsalError("Two exercises in the database have the same ID.")
+    return found
+
+
+def exercise_faults(before, after, own):
+    """What one start of a server did to the exercises that it should not have.
+    All that were there must read the same in every column they had. New ones
+    must be Ironroad's `own`, as the list has them, and none of those may be
+    missing afterwards; so a second start has nothing left to add. Says how
+    many and never which, because players name exercises too."""
+    if before is None:
+        return []
+    if after is None:
+        return ["the table is gone"]
+    faults = []
+    gone = before.keys() - after.keys()
+    if gone:
+        faults.append(f"{len(gone)} of {len(before)} exercises are gone")
+    changed = {
+        key: [column for column in row if after[key].get(column) != row[column]]
+        for key, row in before.items()
+        if key in after
+    }
+    columns = sorted({column for names in changed.values() for column in names})
+    if columns:
+        faults.append(f"{sum(map(bool, changed.values()))} exercises read differently ({', '.join(columns)})")
+    new = after.keys() - before.keys()
+    strange = new - own.keys()
+    if strange:
+        faults.append(f"{len(strange)} new exercises are not in Ironroad's own list")
+    wrong = [key for key in new & own.keys() if any(after[key].get(c) != v for c, v in own[key].items())]
+    if wrong:
+        faults.append(f"{len(wrong)} new exercises are not as Ironroad's own list has them")
+    missing = own.keys() - after.keys()
+    if missing:
+        faults.append(f"only {len(own) - len(missing)} of the {len(own)} in Ironroad's own list are there")
+    return faults
 
 
 def pending_outcome_count(database):
@@ -2021,6 +2114,9 @@ def boot_environment(path):
         "READ_API_KEY": token(),
         "APP_WRITE_API_KEY": token(),
         "NOTIFICATION_WRITE_API_KEY": token(),
+        # The checks ask with the three keys above, on this copy alone, also once
+        # the live server has retired its own.
+        "IRONROAD_SHARED_KEYS": "true",
         "PUSH_ENABLED": "false",
         "IRONROAD_IMPORT_INTERVAL_SECONDS": "0",
         "IRONROAD_RECONCILE_INTERVAL_SECONDS": "0",
@@ -2033,6 +2129,9 @@ def boot_environment(path):
         "DATABASE_PATH": "/data/ironroad.sqlite",
         "WEBHOOK_ARCHIVE_DIR": "/data/webhook-archive",
     }
+    if values.get("IRONROAD_SIGN_IN", "").lower() == "friends":
+        # The server refuses to start with that and the shared keys together.
+        values["IRONROAD_SIGN_IN"] = "owner"
     private_file(path, "".join(f"{key}={value}\n" for key, value in values.items()))
     return sorted(values)
 
@@ -2251,10 +2350,9 @@ def routines_lost(old, back):
     return missing
 
 
-def boot_on_copy(image, name, data, log_path, record, expected):
-    """Start one server image on a copy of the snapshot, wait until it
-    listens, stop it, then read what it left behind."""
-    tables, before = record["protected_tables"], record["fingerprints_before"]
+def start_on_copy(image, name, data, record, *command):
+    """Start one server image on a copy of the snapshot, with no network. With
+    a command, that instead of the server."""
     run(
         [
             DOCKER,
@@ -2272,8 +2370,18 @@ def boot_on_copy(image, name, data, log_path, record, expected):
             "--mount",
             f"type=bind,source={data},target=/data",
             image,
+            *command,
         ]
     )
+
+
+def boot_on_copy(image, name, data, log_path, record, expected, own=None):
+    """Start one server image on a copy of the snapshot, wait until it
+    listens, stop it, then read what it left behind. `own` is the list of
+    exercises that this server brings; without one it may add none."""
+    tables, before = record["protected_tables"], record["fingerprints_before"]
+    exercises = exercise_rows(data / DATABASE)
+    start_on_copy(image, name, data, record)
 
     def watch(seconds, words=None, pause=POLL_SECONDS):
         """Follow the server until it says `words`, has crashed, has ended or is
@@ -2326,8 +2434,12 @@ def boot_on_copy(image, name, data, log_path, record, expected):
     changed = {
         table: [before[table], after[table]]
         for table in tables
-        if before[table] != "absent" and before[table] != after[table]
+        if table != EXERCISES and before[table] != "absent" and before[table] != after[table]
     }
+    exercises_after = exercise_rows(data / DATABASE)
+    faults = exercise_faults(exercises, exercises_after, own or {})
+    if faults:
+        changed[EXERCISES] = faults
     return {
         "container": name,
         "log": str(log_path),
@@ -2343,7 +2455,7 @@ def boot_on_copy(image, name, data, log_path, record, expected):
         },
         "changed_tables": changed,
         "ledger_last": after_ledger[-1:] or None,
-    } | ({"crash": crash.group(1)} if crash else {})
+    } | ({"exercises": [len(exercises), len(exercises_after or {})]} if exercises is not None else {}) | ({"crash": crash.group(1)} if crash else {})
 
 
 def build_release_image(state, options, head, log=None):
@@ -2615,15 +2727,17 @@ def bootcheck(state, options):
     tables = protected_tables(data / DATABASE)
     before = fingerprints(data / DATABASE, tables)
     record.update(protected_tables=tables, fingerprints_before=before)
-    expected = state["rehearsed_ledger"]
+    expected, own = state["rehearsed_ledger"], own_exercises()
     for boot in (1, 2):
         log_path = directory / f"boot{boot}.log"
-        result = boot_on_copy(image, f"{prefix}-boot{boot}", data, log_path, record, expected)
+        result = boot_on_copy(image, f"{prefix}-boot{boot}", data, log_path, record, expected, own)
         record["pending_outcome_count_after_boot"] = pending_outcome_count(data / DATABASE)
         record["boots"].append({"boot": boot, **result})
         state.update(bootcheck=record)
         for check, ok in result["checks"].items():
             print(f"  boot {boot}: {check:<28} {'pass' if ok else 'FAIL'}")
+        if "exercises" in result:
+            print("  boot {}: exercises in the database  {} before, {} after".format(boot, *result["exercises"]))
         if not all(result["checks"].values()):
             record.update(status="failed", finished_at=now())
             state.update(bootcheck=record)

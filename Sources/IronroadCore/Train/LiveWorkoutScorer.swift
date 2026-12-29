@@ -372,7 +372,8 @@ public struct LiveWorkoutScorer: Sendable {
         guard !base.isEmpty else { return nil }
         // No drink: that is for lifting, and is spent on it.
         let factor = (player.trainingMultiplier ?? 1) * (player.comebackMultiplier ?? 1) * player.energyMultiplier
-        let graded = try WorkoutScoring.grade(baseXPBySkill: base, version: version, totalsBefore: totals, creditedMultiplier: factor)
+        let graded = try WorkoutScoring.grade(baseXPBySkill: base, version: version, totalsBefore: totals, creditedMultiplier: factor,
+                                              gear: player.skillGear?.multipliers(in: activity.type) ?? [:])
         let memory = graded.rawMuscleMemoryBonus.mapValues { $0 * factor }
         return (graded.progressionBeforeEnergy.mapValues { $0 * factor }.merging(memory, uniquingKeysWith: +), memory)
     }

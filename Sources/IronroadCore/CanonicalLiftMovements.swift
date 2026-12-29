@@ -1,7 +1,7 @@
 import Foundation
 
-/// Authored movement identities for the 451 built-in templates in the captured
-/// Hevy library (qa/fixtures/exercise-templates.json). The IDs are the contract:
+/// Authored movement identities for every exercise in `ExerciseLibrary`. The IDs
+/// are the contract:
 /// changes to a live title never regroup historical records. Each row retains
 /// its captured title only for old saved links and strict standard matching.
 /// Equipment variants share a key; stance, grip, posture and motion variants
@@ -418,6 +418,7 @@ public enum CanonicalLiftMovements {
         Entry("68F8A292", "skullcrusher", "Skullcrusher", "DB", "Skullcrusher (Dumbbell)"),
         Entry("7D1BD41D", "sled-pull", "Sled Pull", "WT", "Sled Pull"),
         Entry("7757171F", "sled-push", "Sled Push", "BW", "Sled Push"),
+        Entry("AC0A1BF3", "sled-push", "Sled Push", "WT", "Sled Push"),
         Entry("FB09C938", "snatch", "Snatch", "BB", "Snatch"),
         Entry("911A58D3", "snowboarding", "Snowboarding", "BW", "Snowboarding"),
         Entry("2348AB72", "spider-curl", "Spider Curl", "BB", "Spider Curl (Barbell)"),

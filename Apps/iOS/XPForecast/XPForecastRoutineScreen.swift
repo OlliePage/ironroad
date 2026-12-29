@@ -93,7 +93,7 @@ struct XPForecastRoutineScreen: View {
                 Spacer(minLength: 0)
             }
             PadPlanButton(title: addTitle(day), isPrimary: true,
-                          enabled: detail != nil && store.calendar.canPlan(store.calendar.day(containing: day), today: store.today),
+                          enabled: detail != nil && !store.isSaving && store.calendar.canPlan(store.calendar.day(containing: day), today: store.today),
                           action: add)
                 .frame(height: 50)
                 .accessibilityIdentifier("phone.forecast.routine.add")
@@ -106,7 +106,7 @@ struct XPForecastRoutineScreen: View {
             if let session = detail.session {
                 XPForecastSessionEstimate(session: session, size: 22)
                 if !session.coverage.isComplete, session.coverage.estimatedExerciseCount > 0 {
-                    Text("\(session.coverage.notEstimatedExerciseCount) not estimated")
+                    Text(XPForecastPlanText.meta(session.coverage))
                         .font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.lagging)
                 }
             }
@@ -125,11 +125,7 @@ struct XPForecastRoutineScreen: View {
     }
 
     /// "Add to Wednesday".
-    private func addTitle(_ day: Date) -> String {
-        let title = store.calendar.dayTitle(store.calendar.day(containing: day))
-        let weekday = title.split(separator: " ").first.map(String.init) ?? "day"
-        return "Add to " + weekday
-    }
+    private func addTitle(_ day: Date) -> String { ChooserCopy.add(to: day, in: store.calendar) }
 
     private func exerciseCard(_ exercise: XPForecastRoutineExercisePayload) -> some View {
         VStack(alignment: .leading, spacing: 8) {

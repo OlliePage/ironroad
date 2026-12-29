@@ -5,6 +5,7 @@ database of its own, and removes all of it afterwards. The server never contacts
 Hevy: the made-up routines and exercises in `qa/practice/` stand in for it.
 Standard library only.
 """
+import contextlib
 from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
 import importlib.util
@@ -12,7 +13,9 @@ import json
 import math
 import os
 from pathlib import Path
+import shutil
 import socket
+import sqlite3
 import ssl
 import subprocess
 import tempfile
@@ -29,6 +32,34 @@ def require(condition: object, message: str) -> None:
     """Stops the run with a plain sentence. Not `assert`, which python -O drops."""
     if not condition:
         raise SystemExit('Practice run stopped: ' + message)
+
+
+def runnable(server: Path, folder: Path) -> Path:
+    """The server itself, or a copy of it in `folder` that is signed again. As it is built macOS kills it at once
+    ("the practice server ended before it was ready"). It is then unsigned, or signed for a debugger."""
+    signature = subprocess.run(['codesign', '--display', '--entitlements', '-', '--xml', str(server)], capture_output=True)
+    if signature.returncode == 0 and not signature.stdout:
+        return server
+    copy = Path(shutil.copy2(server, folder))
+    for bundle in server.parent.glob('*.bundle'):
+        shutil.copytree(bundle, folder / bundle.name)
+    subprocess.run(['codesign', '--force', '--sign', '-', str(copy)], check=True, capture_output=True)
+    return copy
+
+
+def built_tests(derived_data: Path) -> Path:
+    found = sorted((derived_data / 'Build/Products').glob('Ironroad_*.xctestrun'), key=lambda file: file.stat().st_mtime)
+    require(found, f'{derived_data} has no tests that are built: xcodebuild build-for-testing leaves them there.')
+    return found[-1]
+
+
+def xcode_command(test: str, simulator: str, derived_data: Path, bundle: Path) -> list[str]:
+    """Runs one test that is already built. It opens no project, so it loads no packages, and two can run side by side."""
+    return ['xcodebuild', 'test-without-building', '-xctestrun', str(built_tests(derived_data)),
+            '-destination', 'id=' + simulator, '-derivedDataPath', str(bundle.with_suffix('.work')),
+            '-resultBundlePath', str(bundle), '-parallel-testing-enabled', 'NO',
+            '-collect-test-diagnostics', 'never',   # Xcode can take ten minutes over it after a test that failed.
+            '-only-testing:' + test]
 
 
 def iso(date: datetime) -> str:
@@ -227,15 +258,51 @@ class PracticeWorld:
         """The practice clock, which a test may have moved on."""
         return datetime.fromisoformat(self.expect('/dev/clock', key='webhook')['now'].replace('Z', '+00:00'))
 
-    def seed(self, weeks: int = 8, routines: bool = True, library: dict | None = None) -> None:
+    def seed(self, weeks: int = 8, library: dict | None = None) -> None:
         """The exercise list, the routines or those of another `library`, then the history through the
         real webhook, its news already read."""
         self.put_templates()
-        if routines:
-            self.put_routines(library or practice_library()[0])
+        self.put_routines(library or practice_library()[0])
         for workout in history(*practice_library(), self.now(), weeks):
             self.send(workout)
         self.read_the_news()
+
+    def seed_player(self, player: str) -> None:
+        """Somebody who has not trained for eight weeks. Each is as docs/operations/qa-rig.md found them."""
+        now = self.now()
+        if player == 'strong':   # One captured session, sixty times: wins at the moor den.
+            fixtures = REPOSITORY / 'qa/fixtures'
+            captured = json.loads((fixtures / 'full-body-a.json').read_text())
+            used = {exercise['exercise_template_id'] for exercise in captured['exercises']}
+            self.expect('/dev/hevy/exercise-templates', 'PUT', [template for template in json.loads(
+                (fixtures / 'exercise-templates.json').read_text()) if template['id'] in used], key='webhook')
+            for days in range(120, 0, -2):
+                began, ended = iso(now - timedelta(days=days, hours=1)), iso(now - timedelta(days=days))
+                self.send(dict(captured, id=f'strong-{days}', start_time=began, end_time=ended, created_at=ended, updated_at=ended))
+            self.read_the_news()
+        elif player == 'runner':   # Four long runs, for the Endurance that running away takes.
+            for days in (8, 6, 4, 2):
+                run, began = str(uuid.uuid4()), now - timedelta(days=days)
+                self.expect('/activities/health', 'POST', dict(
+                    submissionID='health-' + run, workoutUUID=run, sourceRevision=1, activity='running', startedAt=iso(began),
+                    endedAt=iso(began + timedelta(minutes=100)), activeSeconds=6000, distanceMetres=20000,
+                    method='performanceDistance', formulaVersion=6), key='write')
+            self.read_the_news()
+        elif player == 'fading':   # Prayer's seven days of grace have just ended, so level 5 falls to 4 within two.
+            self.expect('/awards/derived', 'POST', dict(
+                awardID='derived-' + str(uuid.uuid4()), source='healthkit.mindful-minutes', skill='prayer', xp=408,
+                occurredAt=iso(now - timedelta(days=7.5)), formulaVersion=5), key='write')
+        else:
+            require(player == 'beginner', f'there is no player called {player}.')
+        if player != 'fading':
+            self.stand_at_the_moor_den()
+
+    def stand_at_the_moor_den(self) -> None:
+        """The server opens a fight only with what the latest walk met, and the fight journeys give the
+        app a journey of its own, so the walk to the den is written down here. It costs one Move Point."""
+        with contextlib.closing(sqlite3.connect(self._root / 'data/qa.sqlite', timeout=10)) as database, database:
+            database.execute('''INSERT INTO journey_spend (user_id, ordinal, region_id, from_leg, to_leg, cost, spent_at)
+                                VALUES ('owner', 1, 'lowlands', 0, 8, 1, ?)''', (self.now().timestamp(),))
 
     def read_the_news(self) -> None:
         """What a player who trained for eight weeks has long since seen. Left unread, the app

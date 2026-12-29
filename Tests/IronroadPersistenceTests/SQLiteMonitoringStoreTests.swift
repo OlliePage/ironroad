@@ -159,11 +159,11 @@ struct SQLiteMonitoringStoreTests {
     }
 
     private func writeIngest(
-        workoutID: String, state: String, since: Date, user: UserID, to db: Database
+        workoutID: String, state: String, since: Date, error: String? = nil, user: UserID, to db: Database
     ) throws {
         try db.execute(
-            sql: "INSERT INTO ingest (workout_id, state, since, user_id) VALUES (?, ?, ?, ?)",
-            arguments: [workoutID, state, since.timeIntervalSince1970, user.rawValue]
+            sql: "INSERT INTO ingest (workout_id, state, since, error, user_id) VALUES (?, ?, ?, ?, ?)",
+            arguments: [workoutID, state, since.timeIntervalSince1970, error, user.rawValue]
         )
     }
 
@@ -383,7 +383,7 @@ struct SQLiteMonitoringStoreTests {
         #expect(measurements.lastIngestClaimAt == nil)
     }
 
-    @Test("failedIngests counts only 'failed' rows for the resolved user")
+    @Test("failedIngests counts only 'failed' rows for the resolved user, and none that waits for a weight")
     func failedIngestsCounted() async throws {
         let database = try IronroadDatabase.inMemory()
         try await database.writer.write { db in
@@ -391,6 +391,7 @@ struct SQLiteMonitoringStoreTests {
             try writeIngest(workoutID: "w2", state: "failed", since: Self.now, user: .owner, to: db)
             try writeIngest(workoutID: "w3", state: "completed", since: Self.now, user: .owner, to: db)
             try writeIngest(workoutID: "w4", state: "inFlight", since: Self.now, user: .owner, to: db)
+            try writeIngest(workoutID: "w5", state: "failed", since: Self.now, error: IngestStatus.needsWeight, user: .owner, to: db)
         }
         let store = SQLiteMonitoringStore(database: database)
 

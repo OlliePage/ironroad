@@ -47,6 +47,11 @@ if '-e' in a:
         if mode == 'fingerprint': db.execute("UPDATE game_event SET payload='changed'")
         if mode == 'foreign-key': db.execute('INSERT INTO child VALUES (999)')
         if mode == 'ledger': db.execute("INSERT INTO grdb_migrations VALUES ('unknown')")
+        if mode == 'exercise-column': db.execute("ALTER TABLE exercise_template ADD COLUMN later TEXT DEFAULT 'x'")
+        if mode == 'exercise-renamed': db.execute("UPDATE exercise_template SET title='Other' WHERE id='own-1'")
+        if mode == 'exercise-dated': db.execute("UPDATE exercise_template SET fetched_at=fetched_at+0.001 WHERE id='own-1'")
+        if mode == 'exercise-added': db.execute("INSERT INTO exercise_template VALUES ('AAAA0002', 'New', 0)")
+        if mode == 'exercise-swapped': db.execute("UPDATE exercise_template SET id='own-2' WHERE id='own-1'")
     print('IRONROAD_MIGRATION_OK'); sys.exit(0)
 scratch = pathlib.Path(a[a.index('--scratch-path')+1]) if '--scratch-path' in a else pathlib.Path(os.environ['OLD_BUILD'])
 binary = scratch/'arm64-apple-macosx/debug'
@@ -116,7 +121,10 @@ sys.stdout.buffer.write(plistlib.dumps(info))
                 INSERT INTO game_event VALUES (1, 'keep');
                 CREATE TABLE child(parent INTEGER REFERENCES game_event(id));
                 INSERT INTO child VALUES (1);
-                CREATE TABLE xp_event(xp REAL); INSERT INTO xp_event VALUES (12.5);""")
+                CREATE TABLE xp_event(xp REAL); INSERT INTO xp_event VALUES (12.5);
+                CREATE TABLE exercise_template(id TEXT PRIMARY KEY, title TEXT, fetched_at DOUBLE);
+                INSERT INTO exercise_template VALUES ('AAAA0001', 'Bench', 1767000000.1234567),
+                    ('own-1', 'Two' || char(10) || 'lines', 1767000000.5);""")
         self.work = self.base/'work directory'
         self.log = self.base/'calls.jsonl'
         self.env = dict(os.environ, PATH=str(self.bin)+os.pathsep+os.environ['PATH'],
@@ -375,6 +383,19 @@ os.execv(os.environ['REAL_SQLITE'], [os.environ['REAL_SQLITE'], *args])
                                'ledger': 'Unexpected migration ledger'}[mode], result.stderr)
                 self.assertNotIn('Migration rehearsal passed:', result.stdout)
                 self.assertTrue(self.database.is_file())
+
+    def test_no_exercise_may_change_while_only_migrations_run(self):
+        original = self.database.read_bytes()
+        for mode in ['exercise-renamed', 'exercise-dated', 'exercise-added', 'exercise-swapped']:
+            with self.subTest(mode=mode):
+                self.database.write_bytes(original)
+                result = self.run_script(mode=mode)
+                self.assertEqual(result.returncode, 65, result.stdout+result.stderr)
+                self.assertIn('Protected data changed in exercise_template (before 2:', result.stderr)
+
+    def test_a_migration_may_give_the_exercises_a_new_column(self):
+        result = self.run_script(mode='exercise-column')
+        self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
 
 
 @unittest.skipUnless(shutil.which('sqlite3'), 'SQLite CLI is required')

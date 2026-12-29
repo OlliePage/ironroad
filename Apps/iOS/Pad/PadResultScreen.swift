@@ -44,10 +44,12 @@ extension PhoneWorkoutOutcomeScreen {
                 if !isRaised { padHeader(.outcome(outcome)) }
                 if !raised.isEmpty {
                     PadLevelCards(rows: raised, width: width,
-                                  boosted: Set(outcome.skillAwards.filter { $0.muscleMemoryBonusXP > 0 }.map(\.skill)))
+                                  boosted: Set(outcome.skillAwards.filter { $0.muscleMemoryBonusXP > 0 }.map(\.skill)), bests: Self.bests(before: outcome))
                         .layoutPriority(-1)
                         .padArrives(displayedPhase >= 1)
                 }
+                BrokenGearPanel(items: outcome.brokenGear, picture: 96, size: 28).padArrives(displayedPhase >= 1)
+                petCard(outcome).padArrives(displayedPhase >= 1)
                 savedPanel(outcome).padArrives(displayedPhase >= 1)
                 if !outcome.skillAwards.isEmpty {
                     PadSkillXP(title: Self.xpHeading(outcome), awards: outcome.skillAwards, width: width)
@@ -66,7 +68,8 @@ extension PhoneWorkoutOutcomeScreen {
             facts: { width in
                 VStack(alignment: .leading, spacing: 18) {
                     if let payload = saved(by: outcome) { StillFadingCard(payload: payload) }
-                    PadDetails(title: "WORKOUT DETAILS", bonuses: outcome.bonuses, facts: facts, width: width)
+                    PadDetails(title: "WORKOUT DETAILS", bonuses: outcome.bonuses, workoutID: outcome.workoutID ?? outcome.sourceWorkoutID,
+                              facts: facts, width: width)
                 }
                 .padArrives(displayedPhase >= 3)
             },

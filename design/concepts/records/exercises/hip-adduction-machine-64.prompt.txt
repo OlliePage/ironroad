@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Hip Adduction (Machine), Hevy template 8BEBFED6
+status: in the app (AD-056)
+prompt: The man and seat of the seated cable fly without the cables, a pad inside each knee.

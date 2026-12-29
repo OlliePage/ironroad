@@ -116,13 +116,8 @@ struct HevyActivityAdapterTests {
                         templates: [rowing]).isEmpty)
     }
 
-    @Test func everyMappedTemplateIsStandardInTheCapturedLibrary() throws {
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("qa/fixtures/exercise-templates.json")
-        let text = try String(contentsOf: url, encoding: .utf8)
-        for id in HevyActivityAdapter.activityByTemplateID.keys {
-            #expect(text.contains("\"\(id)\""), "\(id) is not in the captured template library")
-        }
+    @Test func everyMappedTemplateIsInTheLibrary() {
+        #expect(Set(HevyActivityAdapter.activityByTemplateID.keys).subtracting(ExerciseLibrary.all.map(\.id)) == [])
     }
 
     /// Q3 (owner, 27 Sep 2026): previously-unmapped templates score as

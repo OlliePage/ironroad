@@ -33,6 +33,9 @@ public struct GhostRace: Codable, Sendable, Equatable {
     /// Whoever you ran with until you paused, whatever has been chosen since.
     public var used: Ghost? { legs[legs.count - 1].ghost }
 
+    /// Whoever you set off with. Nil with nobody.
+    public var first: Ghost? { legs[0].ghost }
+
     /// Just put down, and stretching until you go on.
     public var isWaiting: Bool {
         if case .joins = change { true } else { false }

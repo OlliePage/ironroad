@@ -457,10 +457,14 @@ private func readExerciseContributions(
     return result
 }
 
-/// A lamp's award id names its grade (`LampSpend.awardID`), so its row reads
-/// as the lamp rather than as anonymous granted XP.
 private func fallbackTitle(for kind: String, workoutID: String) -> String {
-    guard kind == XPKind.granted.rawValue else { return "Workout" }
-    guard let grade = LampSpend.grade(fromAwardID: workoutID) else { return "Granted XP" }
-    return ItemCatalog.item(grade.itemID)?.name ?? "Granted XP"
+    kind == XPKind.granted.rawValue ? grantTitle(forAwardID: workoutID) : "Workout"
+}
+
+/// A lamp's award id names its grade (`LampSpend.awardID`) and a Whetstone's
+/// names the stone, so the row reads as the item rather than as anonymous
+/// granted XP.
+func grantTitle(forAwardID id: String) -> String {
+    let itemID = LampSpend.grade(fromAwardID: id)?.itemID ?? Whetstone.parse(awardID: id).map { _ in Whetstone.itemID }
+    return itemID.flatMap { ItemCatalog.item($0)?.name } ?? "Granted XP"
 }

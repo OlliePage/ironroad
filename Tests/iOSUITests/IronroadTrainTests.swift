@@ -209,10 +209,10 @@ final class IronroadTrainTests: XCTestCase {
         }
         tap("train.discard.keep")
         tap("train.finish.save")
-        words("train.finish.note", are: "Sends when there is signal")
+        words("train.finish.note", are: "1 workout not sent yet. It goes when there is signal.")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
-        words("train.finish.note", are: "Sends when there is signal")
+        words("train.finish.note", are: "1 workout not sent yet. It goes when there is signal.")
         photograph("finish-saved-turned")
         done()
         tap("phone.navigation.adventure-log")

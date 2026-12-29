@@ -8,6 +8,7 @@ struct PadVisitorsBoard: View {
     let stage: RandomEventPresentationStage
     let isActive: Bool
     let continueVisit: () -> Void
+    var record = RandomEventRecordPage()
     @State private var stampLanded = false
 
     private static let padding: CGFloat = 16
@@ -54,10 +55,13 @@ struct PadVisitorsBoard: View {
             }
         } else {
             VStack(spacing: 18) {
+                // A long record scrolls, and leaves the road its third of the page.
+                let hasRecord = notice == nil && !record.isEmpty
                 painting
-                    .frame(minHeight: 200, maxHeight: notice == nil ? room.height * 0.68 : room.height * 0.5)
+                    .frame(minHeight: hasRecord ? max(200, room.height * 0.34) : 200,
+                           maxHeight: notice == nil ? room.height * 0.68 : room.height * 0.5)
                 words(widest: Self.widestPainting, picture: 130, spread: 0, isShort: false)
-                    .fixedSize(horizontal: false, vertical: notice == nil)
+                    .fixedSize(horizontal: false, vertical: notice == nil && !hasRecord)
                     .layoutPriority(1)
             }
             .frame(maxWidth: Self.widestPainting)
@@ -78,7 +82,12 @@ struct PadVisitorsBoard: View {
         VStack(spacing: 14) {
             if let notice {
                 if notice.isDeparture {
-                    PadNoticePaper { departure(notice) }
+                    PadNoticePaper {
+                        ViewThatFits(in: .vertical) {
+                            departure(notice)
+                            ScrollView { departure(notice) }
+                        }
+                    }
                 } else {
                     PadNoticePaper(isShort: isShort) {
                         ViewThatFits(in: .vertical) {
@@ -96,9 +105,18 @@ struct PadVisitorsBoard: View {
                 }
             } else {
                 PadNoticePaper { quiet }
-                Text(RandomEventPresentationCopy.nothingToHurry)
-                    .font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                    .padding(.top, 14)
+                if record.isEmpty {
+                    Text(RandomEventPresentationCopy.nothingToHurry)
+                        .font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
+                        .padding(.top, 14)
+                } else {
+                    PadNoticePaper(isShort: true) {
+                        ViewThatFits(in: .vertical) {
+                            RandomEventRecordList(record: record, isPad: true)
+                            ScrollView { RandomEventRecordList(record: record, isPad: true) }
+                        }
+                    }
+                }
             }
         }
         .frame(maxWidth: widest)
@@ -118,6 +136,8 @@ struct PadVisitorsBoard: View {
     private func departure(_ notice: RandomEventNotice) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(notice.title).font(IronroadStyle.gameFont(size: 36))
+            RandomEventFailure(notice: notice, isPad: true)
+            Text(notice.visitor.failureLine).font(IronroadStyle.gameFont(size: 22)).lineSpacing(6)
             Text(notice.visitor.farewellLine).font(IronroadStyle.gameFont(size: 22)).lineSpacing(6)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -168,6 +188,9 @@ struct PadVisitorsBoard: View {
             line(notice.status(at: Date()), size: PadPanes.Size.body)
                 .accessibilityIdentifier("event.proof-status")
                 .padding(.top, 16)
+            if let tally = record.tallies.first(where: { $0.visitorID == notice.visitorID }) {
+                line(tally.line, size: PadPanes.Size.body).padding(.top, 6)
+            }
             rule
             HStack(alignment: .bottom, spacing: 12) {
                 prize(notice.lampName, RandomEventPresentationCopy.guaranteedReward, picture: picture) {

@@ -221,7 +221,7 @@ private struct InkedMapNames: View {
     /// Both lines in the room kept for them. A long name is set smaller, and never runs out of it.
     private func name(_ words: (name: String, levels: String), in room: PageBox, _ unit: Double, _ context: GraphicsContext) {
         let middle = room.middle.x * unit, rim = 1.5 * sizes.marks
-        let lines: [(String, [Double], Double)] = [(words.name, [40, 33, 27, 22], 0.24), (words.levels, [53, 40, 33], 0.76)]
+        let lines: [(String, [Double], Double)] = [(words.name, [40, 33, 27, 22], 0.2), (words.levels, [53, 40, 33], 0.8)]
         for (text, sizes, down) in lines {
             var drawn = Text(verbatim: text).font(IronroadStyle.gameFont(size: sizes[0] * unit))
             for size in sizes {

@@ -35,7 +35,7 @@ struct WorldWayside: Sendable {
     /// Room for the traveller to walk by, from the middle of the road.
     private static let passingMM = 600
 
-    init(composer: WorldComposer, surface: WorldSurface, dwellers: [String: String]) throws {
+    init(composer: WorldComposer, surface: WorldSurface) throws {
         let noise = surface.noise
         func setDown(_ spot: Spot) -> Spot {
             var spot = spot
@@ -44,7 +44,7 @@ struct WorldWayside: Sendable {
             return spot
         }
         roadside = try Self.roadside(composer, surface, noise).map(setDown)
-        staged = Self.staged(composer, surface, noise, dwellers).map(setDown)
+        staged = Self.staged(composer, surface, noise).map(setDown)
     }
 
     // MARK: By the road
@@ -103,7 +103,7 @@ struct WorldWayside: Sendable {
     // MARK: On the stops' stages (§5)
 
     private static func staged(
-        _ composer: WorldComposer, _ surface: WorldSurface, _ noise: WorldStreams, _ dwellers: [String: String]
+        _ composer: WorldComposer, _ surface: WorldSurface, _ noise: WorldStreams
     ) -> [Spot] {
         let bossArt = WorldRegistry.bosses.first { $0.id == composer.region.boss?.id }?.art
         var spots: [Spot] = []
@@ -115,7 +115,8 @@ struct WorldWayside: Sendable {
                     let size = WorldThingSize.of(kind)
                     let asset: String? = switch kind {
                     case .boss: bossArt
-                    case .monster, .yield: dwellers[node.id]
+                    case .monster: node.speciesID
+                    case .yield: node.gatherTableID
                     default: nil
                     }
                     var position = socket.position

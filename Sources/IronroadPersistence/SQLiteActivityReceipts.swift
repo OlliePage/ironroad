@@ -131,6 +131,7 @@ func readActivityReceipt(
         let recordedAt = Date(timeIntervalSince1970: row["recorded_at"] as Double)
         let causeKey: String = row["cause_key"]
         let reason = causeKey.hasPrefix(earlierDeletionCauseKeyPrefix) ? ActivityReceiptCopy.revisedAfterDeletion.message
+            : causeKey.hasPrefix(dataDeletionCauseKeyPrefix) ? ActivityReceiptCopy.revisedAfterDataDeletion.message
             : causeKey.hasPrefix(fullerReadingCauseKeyPrefix) ? ActivityReceiptCopy.revisedFullerReading.message
             : ActivityReceipts.reason(for: cause)
         revisions.append(ActivityRevisionPayload(

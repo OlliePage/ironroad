@@ -30,15 +30,20 @@ def _dedupe(base: str, taken) -> str:
     return f"{base}_{n}"
 
 
-def name_for(streams, node_ordinal: int, kind: str, biome: contract.Biome) -> str:
+def name_for(streams, node_ordinal: int, kind: str, biome: contract.Biome, gather_table: str | None = None) -> str:
     """§9.2: node `node_ordinal` of kind `kind` in band biome `biome` is named
     `biome.heads[draw("name_head", 0, |heads|-1, node_ordinal)] + " " +
     tails[draw("name_tail", 0, |tails|-1, node_ordinal)]`, where `tails` is
-    `biome.tails` for a `waypoint` and the kind's own list
-    (`contract.KIND_TAILS[kind]`) otherwise.
+    `biome.tails` for a `waypoint`, the one name of its own table for a
+    `gather`, and the kind's own list (`contract.KIND_TAILS[kind]`) otherwise.
     """
     heads = biome.heads
-    tails = biome.tails if kind == "waypoint" else contract.KIND_TAILS[kind]
+    if kind == "waypoint":
+        tails = biome.tails
+    elif kind == "gather":
+        tails = (contract.GATHER_NAMES[gather_table],)
+    else:
+        tails = contract.KIND_TAILS[kind]
     head_idx = streams.draw("name_head", 0, len(heads) - 1, node_ordinal)
     tail_idx = streams.draw("name_tail", 0, len(tails) - 1, node_ordinal)
     return f"{heads[head_idx]} {tails[tail_idx]}"

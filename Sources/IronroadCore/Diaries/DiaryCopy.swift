@@ -88,9 +88,10 @@ public enum DiaryCopy {
     /// LOWER BODY A".
     public static func workoutHeader(_ workoutName: String) -> String { "THIS VISIT · \(workoutName.uppercased())" }
 
-    /// "Barbell · Medium": a checklist row's diary/tier label.
-    public static func checklistRowLabel(diaryName: String, tier: DiaryTier) -> String {
-        "\(diaryName) · \(tierName(tier))"
+    /// "Barbell · Medium · +10 points": a checklist row's diary/tier label,
+    /// and what its tick is worth.
+    public static func checklistRowLabel(diaryName: String, tier: DiaryTier, points: Int? = nil) -> String {
+        "\(diaryName) · \(tierName(tier))" + (points.map { " · +\(score($0))" } ?? "")
     }
 
     /// "4 of 6 medium · 2 more for the Standard Lamp", or "Medium tier
@@ -185,6 +186,25 @@ public enum DiaryCopy {
     public static let doneLabel = "Done"
     public static let notYetLabel = "Not yet"
 
+    // MARK: - Achievement points and ranks (it-achievements)
+
+    /// "1,135 points".
+    public static func score(_ points: Int) -> String { "\(DiaryFormat.count(Double(points))) points" }
+
+    public static let noRank = "No rank yet"
+    public static let highestRank = "The highest rank"
+    public static let backToNoRank = "Back to no rank"
+    /// Over a new rank on the celebration, in place of the diary's name.
+    public static let newRank = "NEW RANK"
+
+    /// The rank a fallen score still reaches: "Back to Dustfoot".
+    public static func backTo(_ name: String) -> String { "Back to \(name)" }
+
+    /// "65 to Hillbreaker".
+    public static func toRank(_ name: String, points: Int) -> String { "\(DiaryFormat.count(Double(points))) to \(name)" }
+
+    public static func rankNotice(_ name: String) -> String { "Congratulations! You have reached a new rank: \(name)." }
+
     // MARK: - Swipe to untick (spec §4)
 
     public static let untick = "Untick"
@@ -258,6 +278,25 @@ public enum DiaryCopy {
         }
         return "\(sentenceCase(list(words))) all count."
     }
+
+    /// "Your best is Pull Up, 8 repetitions. It is 7 reps short."
+    static func short(_ best: String, by amount: String) -> String { "Your best is \(best). It is \(amount) short." }
+    static func short(_ set: DiarySetEvidence, by amount: String) -> String { short(DiaryJudge.summary(of: set), by: amount) }
+    static func short(_ outing: DiaryOutingEvidence, by amount: String) -> String { short(DiaryJudge.summary(of: outing), by: amount) }
+
+    static func estimateShort(_ set: DiarySetEvidence, by amount: String) -> String {
+        "Your best is \(DiaryJudge.summary(of: set)). Its estimated max is \(amount) short."
+    }
+
+    static func totalShort(_ ratio: String) -> String { "Your best lifts together are \(ratio) × your body weight short." }
+
+    /// "Your best is Run 5.02 km in 25:36. It is 0:30 too slow over 5 km."
+    static func tooSlow(_ outing: DiaryOutingEvidence, by clock: String, over metres: Double) -> String {
+        "Your best is \(DiaryJudge.summary(of: outing)). It is \(clock) too slow over \(DiaryFormat.distance(metres: metres))."
+    }
+
+    static func weeks(_ count: Int) -> String { counted(Double(count), "week") }
+    static func weeksInARow(_ count: Int) -> String { "\(weeks(count)) in a row" }
 
     static func repetitions(_ value: Double) -> String { counted(value, "rep") }
     static func sets(_ value: Double) -> String { counted(value, "set") }
@@ -349,6 +388,9 @@ public enum DiaryCopy {
         strings += DiaryTier.allCases.flatMap { tier in
             [4, 6].map { checklistRowProgress(tier: tier, completed: $0, total: 6, lampName: "Standard Lamp") }
         }
+        strings += AchievementScore.ranks.flatMap { [$0.name, backTo($0.name), toRank($0.name, points: 1_065), rankNotice($0.name)] }
+        strings += [score(1_135), noRank, highestRank, backToNoRank, newRank,
+                    checklistRowLabel(diaryName: "Barbell", tier: .medium, points: 10)]
         strings += [collapsedNotice(count: 12), severalDiariesAdvanced, screenTitle, rewardWaitingTag, lastFinishedHeading,
                     boardTab, achievementsTab, claim, claimed,
                     rewardLabel, switchedOff, notConnected, refreshFailed, healthLine, doneLabel, notYetLabel,
@@ -410,6 +452,8 @@ public enum DiaryCopy {
             countedLine(["Bench Press", "Deadlift", "Bent Over Row"]),
             countedLine(["Swim", "Row"]),
             andMoreNote(3),
+            short(bench, by: "17.5 kg"), short(run, by: "4.98 km"), short(weeksInARow(2), by: weeks(1)),
+            estimateShort(bench, by: "23 kg"), totalShort("0.35"), tooSlow(run, by: "0:30", over: 5_000),
             anyWorkingSet, noAddedWeight, anyMix, anyDays, anyLength, fromBodyWeight(82.4), moreLifts(4),
             toGo("40,000 kg"), toGo("35 km"), toGo("20 minutes"), toGo(repetitions(900)),
             stillToLog(["Pilates", "Stretching"]),

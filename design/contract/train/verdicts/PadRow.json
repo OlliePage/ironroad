@@ -1,0 +1,66 @@
+{
+ "board": "d0c9ebbdbe45b0653c09e9ab3f11f2e56ae74583979f6f61687d2c9ced22aeed",
+ "source": "f35b91706e7bccd780212365b52e85a62a2528215e65b449fe05993cf6731c48",
+ "photo": "6dbbbd1292521629588c71012eadbe174d7e61d7640427889ecda2b828a04e91",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "boat-not-machine": {
+   "verdict": "match",
+   "note": "Picture: the wooden boat on the river at sunrise, mountains, reeds and light on the water. No machine.",
+   "asked": "Rowing is a wooden boat on a river at sunrise, with mountains, a reed bank and light on the water. No rowing machine is drawn anywhere."
+  },
+  "back-to-the-way": {
+   "verdict": "match",
+   "note": "Picture: the rower's back is to the right, the way the boat goes, and the face to the left.",
+   "asked": "The rower sits with their back to the way the boat is going: the boat moves to the right and they face left."
+  },
+  "rows-like-running": {
+   "verdict": "match",
+   "note": "Picture: the halves, the buttons, the quiet switch with a wave first, the line of levels with its ring of 44, and the chart are PadRun's. Everything under the road stands 12 to 20 points higher than drawn, for the bar at the foot of the screen. No stone is in sight at this distance: the road has one scale, by Ollie's second answer of 28 December 2026.",
+   "asked": "Halves, buttons, switch, line of levels and chart match PadRun by its ids \"road-over-numbers\", \"switch-is-quiet\" and \"gap-chart\". The first part of the switch is a drawn wave, not a road."
+  },
+  "heart-and-zones": {
+   "verdict": "match",
+   "note": "Picture: the heart and 158 right of the distance, five bars with 2:34, 4:20, 8:24, 0:35 and 0:00, the fourth lit.",
+   "asked": "When there is a reading, the heart and 158 stand right of the distance and the five zone bars at the far right, 1 2:34 to 5 0:00, with zone 4 lit, as on PadRun (\"heart-and-zones\"). With no reading neither is there."
+  },
+  "real-stroke": {
+   "verdict": "match",
+   "note": "Code: four drawings to a stroke of 8.5 m, about 2.1 s at this pace, reach, pull, lean back and forward again, with 8 points of surge in the pull (JourneyFrameTests: aStrokeReachesPullsLeansBackAndComesForward). Not filmed.",
+   "asked": "Photograph at 0, 600, 1,000 and 1,700 ms of a stroke of about 2.2 s. Four different drawings: reaching forward, pulling, leaning back, coming forward again, the oar in the water for the pull and out of it for the return. The boat surges a little with each pull."
+  },
+  "ghost-boat": {
+   "verdict": "match",
+   "note": "Picture: a pale see-through boat behind you, at the left, \"Last time +10 m\" over it at the size drawn.",
+   "asked": "The ghost rows its own pale see-through boat beside yours, a little out of time with you, and its badge reads \"Last time +10 m\". Winning, you see it behind you, on the left."
+  },
+  "rowing-figures": {
+   "verdict": "match",
+   "note": "Picture: 3,483 m the largest, then 15:53 Time, 2:02 Pace /500 m and 28 Strokes /min.",
+   "asked": "Under the river: 3,483 m as the largest figure, then 15:53 Time, 2:02 \"Pace /500 m\" and 28 \"Strokes /min\"."
+  },
+  "follows-the-machine": {
+   "verdict": "match",
+   "note": "Code: boat and metres go by the joined machine's readings, and wait when its link is gone (test \"A row on a machine: whole metres, the pace for 500 m and the strokes, and with the link gone the race waits\"); with none there is the river and the time (PadRowClock).",
+   "asked": "The boat and the metres follow what the joined machine counts. With no machine there is a boat and the time, and no metres, ghost or gap."
+  },
+  "stone-and-fireworks": {
+   "verdict": "match",
+   "note": "Code: 34 drawings, about 2.35 s, once for a level, drifting back with the stone, so gone by 2,400 ms (JourneyFrameTests: fireworksHaveAnEnd, aLevelComesOnceAndNotAgainAfterTheAppWasClosed). Not filmed.",
+   "asked": "A milestone carved with 57 stands on the bank. Photograph at 0, 600, 1,200 and 2,400 ms after passing it: fireworks rise once behind you and are gone by 2,400."
+  },
+  "overtake-and-edge": {
+   "verdict": "match",
+   "note": "Code: \"You're in front\" comes at the crossing, and again only after 3 m behind (GhostRaceTests: passingIsToldOnceAndNotAtEveryWobble); a ghost out of sight leaves its name and signed gap at the edge it went off.",
+   "asked": "\"You're in front\" shows once when you pass the ghost, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\")."
+  },
+  "corner-map": {
+   "verdict": "match",
+   "note": "Picture: a square map of the lake in the top right corner. Code: a press swaps it and the river.",
+   "asked": "A square map sits in the top right corner and follows the boat along the lake. Pressing it swaps map and river (PadRowMap)."
+  }
+ }
+}

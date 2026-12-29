@@ -5,11 +5,24 @@ public struct FightTicket: Sendable, Equatable {
     public let fightID: Int64
     public let input: FightInput
     public let species: Species
+    /// Every play of it kept so far, in order.
+    public let plays: [FightPlay]
+    /// When it is lost if it is still open. Nil for a fight opened before v118.
+    public let lostAt: Date?
 
-    public init(fightID: Int64, input: FightInput, species: Species) {
+    public init(fightID: Int64, input: FightInput, species: Species, plays: [FightPlay] = [], lostAt: Date? = nil) {
         self.fightID = fightID
         self.input = input
         self.species = species
+        self.plays = plays
+        self.lostAt = lostAt
+    }
+}
+
+public extension FightTicketPayload {
+    init(_ ticket: FightTicket) {
+        self.init(fightID: ticket.fightID, seed: SeedHex.encode(ticket.input.seed), input: ticket.input,
+                  species: ticket.species, plays: ticket.plays, lostAt: ticket.lostAt)
     }
 }
 
@@ -19,6 +32,9 @@ public enum FightRejection: String, Sendable, Equatable {
     /// ended before v81, when no result was kept: see `FightStore.submit`.
     case alreadySubmitted
     case invalidPlays
+    /// The end of a fight, sent before every play of it has been kept, or one
+    /// that does not go on from what is kept.
+    case turnsMissing
     case replayMismatch
     /// Opened under a rules version the engine no longer supports.
     case staleRules
@@ -37,6 +53,18 @@ public enum FightOpening: Sendable, Equatable {
     /// in. It stays dead (`fi-bosses`).
     case bossDefeated
     case unknownSpecies
+    /// Refused: nothing of that species waits on the leg named, or on any leg
+    /// of the latest walk when none is. Knocked out since that walk, the
+    /// traveller has met nothing.
+    case notMet
+}
+
+/// What sending the plays of an open fight came to.
+public enum FightKeeping: Sendable, Equatable {
+    /// Every play now held. The caller's own list when it went on from what
+    /// was held, and the plays already held when it did not.
+    case kept([FightPlay])
+    case rejected(FightRejection)
 }
 
 public enum FightSubmission: Sendable, Equatable {
@@ -65,13 +93,17 @@ public enum FightOpenError: Error, Equatable, Sendable {
 /// Opens a fight by snapshotting its inputs against a server-issued seed,
 /// replays a submission through the engine, and records what happened.
 public protocol FightStore: Sendable {
-    /// Opens an encounter under `rules` unless one is already open, or the
-    /// species is a boss the player has beaten in the region they are in. The
+    /// Opens an encounter under `rules` unless one is already open, the
+    /// species is a boss the player has beaten in the region they are in, or
+    /// the player has not met it where they say it is. The
     /// checks and the insert share one write transaction. `bodyMassKilograms`
     /// is the seven-day average v5 reads for hit points (decision 19); nil
-    /// means the rules' reference mass.
+    /// means the rules' reference mass. `leg` is where the phone says the
+    /// fight is, kept only when the traveller could be there: a pile must
+    /// never lie somewhere they have not been.
     func open(
         speciesID: SpeciesID,
+        onLeg leg: Int?,
         levelsBySkill: [Skill: Int],
         bodyMassKilograms: Double?,
         rules: CombatRules,
@@ -80,7 +112,7 @@ public protocol FightStore: Sendable {
         for user: UserID
     ) async throws -> FightOpening
 
-    /// The open encounter, exactly as `open` issued it, or nil.
+    /// The open encounter as `open` issued it, with every play kept since, or nil.
     func openEncounter(for user: UserID) async throws -> FightTicket?
 
     /// What the encounter card shows before the player commits: the numbers
@@ -94,7 +126,21 @@ public protocol FightStore: Sendable {
         for user: UserID
     ) async throws -> FightPreviewPayload?
 
-    /// Replays the plays and pays what they earned, once. The same plays and
+    /// Keeps the plays of an open fight as they are made, so that any device
+    /// takes it up where it was. `plays` is the whole fight so far: what goes
+    /// on from the plays already held is added, once, and a list that does not
+    /// changes nothing. What is eaten or drunk leaves the bag here.
+    func keepPlays(
+        fightID: Int64, plays: [FightPlay], at date: Date, for user: UserID
+    ) async throws -> FightKeeping
+
+    /// A fight still open at its `lostAt` is lost, with all that a loss costs,
+    /// from that time on. Nothing watches the clock, so whatever next asks
+    /// about the road, the bag or a fight calls this first.
+    func loseFightLeftOpen(at date: Date, for user: UserID) async throws
+
+    /// Replays the plays and pays what they earned, once. Refused until every
+    /// one of them has been kept (`keepPlays`). The same plays and
     /// fingerprint again, which is what a phone sends when the answer was
     /// lost, are accepted with the first result and change nothing.
     func submit(
@@ -110,18 +156,24 @@ public protocol FightStore: Sendable {
 
     /// One entry per species the user has fought, derived from the log.
     func records(for user: UserID) async throws -> [SpeciesRecordCounts]
+
+    /// Every meeting with a former self that is over, oldest first: won, lost,
+    /// got away from or walked past.
+    func formerSelves(for user: UserID) async throws -> [FormerSelfRecordPayload]
 }
 
 public extension FightStore {
     func hasOpenFight(for user: UserID) async throws -> Bool? { nil }
+    func formerSelves(for user: UserID) async throws -> [FormerSelfRecordPayload] { [] }
 
     /// Under the rules new fights open with, at the reference body mass. The
     /// routes never call these: they pass what the phone can play
     /// (`CombatRules.forClient`) and the player's body-mass average.
     func open(
-        speciesID: SpeciesID, levelsBySkill: [Skill: Int], seed: UInt64, at date: Date, for user: UserID
+        speciesID: SpeciesID, onLeg leg: Int? = nil, levelsBySkill: [Skill: Int], seed: UInt64, at date: Date,
+        for user: UserID
     ) async throws -> FightOpening {
-        try await open(speciesID: speciesID, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
+        try await open(speciesID: speciesID, onLeg: leg, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
                        rules: .default, seed: seed, at: date, for: user)
     }
 
@@ -129,7 +181,7 @@ public extension FightStore {
         speciesID: SpeciesID, levelsBySkill: [Skill: Int], rules: CombatRules, seed: UInt64,
         at date: Date, for user: UserID
     ) async throws -> FightOpening {
-        try await open(speciesID: speciesID, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
+        try await open(speciesID: speciesID, onLeg: nil, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
                        rules: rules, seed: seed, at: date, for: user)
     }
 
@@ -154,6 +206,16 @@ public enum BagUpdateResult: Sendable, Equatable {
     case notOwned
     case wrongSlot
     case requirementNotMet(EquipRequirement)
+    /// It has worn to 0 and has to be repaired first (`GearWear`).
+    case broken
+}
+
+public enum GearRepairResult: Sendable, Equatable {
+    /// The bag as it is now: also what the same request sent again is answered with.
+    case repaired(BagPayload)
+    case refused(GearRepairRefusal)
+    /// This `transactionID` already paid for something else.
+    case conflict
 }
 
 public protocol BagStore: Sendable {
@@ -169,9 +231,13 @@ public protocol BagStore: Sendable {
         for user: UserID
     ) async throws -> BagUpdateResult
 
-    /// What is lying where the character last fell, after rot.
+    /// Spends Kinetics to make a worn piece read 100 again.
+    func repair(_ request: GearRepairRequest, at date: Date, for user: UserID) async throws -> GearRepairResult
+
+    /// What is lying on the road from every fight lost, after rot.
     func pile(at date: Date, for user: UserID) async throws -> PilePayload
 
-    /// Moves what remains of every open pile into the bag.
+    /// Moves what remains of every pile the traveller has reached into the
+    /// bag, and answers with that. A pile still ahead stays where it is.
     func recoverPile(at date: Date, for user: UserID) async throws -> PilePayload
 }

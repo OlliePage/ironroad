@@ -118,7 +118,7 @@ public struct MedalOffer: Sendable, Equatable {
 /// efforts each time and never stored, so deleting one moves the others up.
 public struct Medals: Sendable, Equatable {
     private let kind: MedalKind
-    private let places: [Double: [MedalEffort]]
+    let places: [Double: [MedalEffort]]
 
     public init(_ efforts: [MedalEffort], kind: MedalKind) {
         self.kind = kind

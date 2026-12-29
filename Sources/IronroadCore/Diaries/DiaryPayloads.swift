@@ -11,24 +11,36 @@ public struct DiariesPayload: Codable, Sendable, Equatable {
     /// True when the server wants the outings from before `evidenceSince` too,
     /// to race and rank. Missing from a server that would tick tasks with them.
     public let wantsOlderOutings: Bool?
+    /// Nil from a server that predates achievement points.
+    public let score: AchievementScorePayload?
 
     public init(catalogueVersion: Int, evidenceSince: Date?, diaries: [DiaryPayload], notices: [DiaryNoticePayload],
-                wantsOlderOutings: Bool? = nil) {
+                wantsOlderOutings: Bool? = nil, score: AchievementScorePayload? = nil) {
         self.catalogueVersion = catalogueVersion
         self.evidenceSince = evidenceSince
         self.diaries = diaries
         self.notices = notices
         self.wantsOlderOutings = wantsOlderOutings
+        self.score = score
     }
 
     public func wantingOlderOutings() -> DiariesPayload {
         DiariesPayload(catalogueVersion: catalogueVersion, evidenceSince: evidenceSince, diaries: diaries, notices: notices,
-                       wantsOlderOutings: true)
+                       wantsOlderOutings: true, score: score)
     }
 
-    public func removingNotices(_ taskIDs: Set<String>) -> DiariesPayload {
+    public func scoring(_ score: AchievementScorePayload) -> DiariesPayload {
+        DiariesPayload(catalogueVersion: catalogueVersion, evidenceSince: evidenceSince, diaries: diaries, notices: notices,
+                       wantsOlderOutings: wantsOlderOutings, score: score)
+    }
+
+    /// Everything that waits to be celebrated: the notices' tasks, then a new rank.
+    public var unseenIDs: [String] { notices.map(\.taskID) + [score?.newRankID].compactMap { $0 } }
+
+    public func removingNotices(_ unseenIDs: Set<String>) -> DiariesPayload {
         DiariesPayload(catalogueVersion: catalogueVersion, evidenceSince: evidenceSince, diaries: diaries,
-                       notices: notices.filter { !taskIDs.contains($0.taskID) }, wantsOlderOutings: wantsOlderOutings)
+                       notices: notices.filter { !unseenIDs.contains($0.taskID) }, wantsOlderOutings: wantsOlderOutings,
+                       score: score?.removingNewRank(ifIn: unseenIDs))
     }
 }
 
@@ -94,10 +106,13 @@ public struct DiaryTaskPayload: Codable, Sendable, Equatable, Identifiable {
     /// What would tick this task, for the sheet its row opens; nil once it
     /// is ticked, and from a server that predates it.
     public let guide: DiaryGuidePayload?
+    /// What its tick is worth, 0 for merely turning up. Nil from a server that
+    /// predates achievement points.
+    public let points: Int?
 
     public init(id: String, text: String, detail: String?, completedAt: Date?, evidence: String?,
                 progress: DiaryProgressPayload?, strike: DiaryStrikePayload?,
-                advancingTemplateIDs: [String]? = nil, guide: DiaryGuidePayload? = nil) {
+                advancingTemplateIDs: [String]? = nil, guide: DiaryGuidePayload? = nil, points: Int? = nil) {
         self.id = id
         self.text = text
         self.detail = detail
@@ -107,6 +122,7 @@ public struct DiaryTaskPayload: Codable, Sendable, Equatable, Identifiable {
         self.strike = strike
         self.advancingTemplateIDs = advancingTemplateIDs
         self.guide = guide
+        self.points = points
     }
 
     public var isComplete: Bool { completedAt != nil }
@@ -266,7 +282,8 @@ public struct DiaryOutingReceipt: Codable, Sendable, Equatable {
     }
 }
 
-/// `POST /diaries/seen`: the notices the phone has shown.
+/// `POST /diaries/seen`: the notices the phone has shown, by task, and a new
+/// rank by its `AchievementScorePayload.newRankID`.
 public struct DiaryAcknowledgement: Codable, Sendable, Equatable {
     public let taskIDs: [String]
 

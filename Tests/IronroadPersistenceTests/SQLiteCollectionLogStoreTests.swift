@@ -250,6 +250,24 @@ struct SQLiteCollectionLogStoreTests {
         #expect(owner.total == theirs.total)
     }
 
+    @Test("An exercise the owner made up is in nobody else's log, not even in the count of those left out")
+    func madeUpExercisesStayTheirs() async throws {
+        let database = try IronroadDatabase.inMemory(), second = try UserID("second")
+        try await seedLibrary(database, [
+            ("bench", "Bench Press", "chest", false), ("owners", "Typed by the owner", "chest", true),
+            ("theirs", "Typed by the second", "chest", true), ("unmarked", "Unmarked", "chest", true)
+        ])
+        // Hevy may not say whether one was made up, which counts as if it was.
+        try await database.writer.write { try $0.execute(sql: "UPDATE exercise_template SET is_custom = NULL WHERE id = 'unmarked'") }
+        try await seedWorkout(database, id: "w", endedAt: firstDay, exercises: [("theirs", [(60, 10)])], user: second)
+
+        let store = SQLiteCollectionLogStore(database: database)
+        let owner = try await store.collectionLog(for: .owner), log = try await store.collectionLog(for: second)
+        #expect(owner.customTemplatesExcluded == 2 && entry(owner, "unmarked") != nil)
+        #expect(log.customTemplatesExcluded == 1 && entry(log, "unmarked") == nil)
+        #expect(log.total == 1 && entry(log, "bench") != nil)
+    }
+
     @Test("An unrefreshed cache is an empty log, not an error")
     func emptyCacheIsEmptyLog() async throws {
         let database = try IronroadDatabase.inMemory()

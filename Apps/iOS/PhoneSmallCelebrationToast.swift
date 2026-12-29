@@ -169,7 +169,8 @@ struct PhoneWorkoutOutcomeBanner: View {
                     PhoneOutcomeBanner(content: content, renderIdentity: identity,
                         open: { inbox.selectBanner() },
                         dismiss: { inbox.dismissBanner(eventID: content.id) },
-                        didRenderCanonical: { await inbox.didRenderCanonical($0) })
+                        didRenderCanonical: { await inbox.didRenderCanonical($0) },
+                        celebratesPets: { inbox.celebratesPets(of: content.id) })
                         .shellNoticePlace(layout, isToast: false)
                 }
             }

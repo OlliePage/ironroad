@@ -48,6 +48,8 @@ public enum HevyError: Error, Equatable, Sendable {
 }
 
 extension HevyError: CustomStringConvertible {
+    /// Ends in the log and in `ingest.error`, so it says how long Hevy's own words
+    /// were and never what they were: nobody knows what Hevy may put in them.
     public var description: String {
         switch self {
         case .unauthorised(let status):
@@ -59,9 +61,9 @@ extension HevyError: CustomStringConvertible {
                 "Hevy rate limit reached."
             }
         case .serverError(let status, let body):
-            "Hevy server error (HTTP \(status)): \(body)"
+            "Hevy server error (HTTP \(status), \(body.utf8.count) bytes)."
         case .badRequest(let status, let body):
-            "Hevy rejected the request (HTTP \(status)): \(body)"
+            "Hevy rejected the request (HTTP \(status), \(body.utf8.count) bytes)."
         case .decodingFailed(let underlying, _):
             "Could not decode the Hevy response — the API schema may have changed: \(underlying)"
         case .transport(let underlying):

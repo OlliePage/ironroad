@@ -23,6 +23,13 @@ struct WorkoutLogCopyTests {
         #expect(WorkoutLogCopy.plan(sets(1, metres: 1_200), kind: .distance) == "1 set, 1,200 m")
     }
 
+    @Test("A finished workout still here is counted, and what deleting the app would do is said")
+    func notSentYet() {
+        #expect([1, 2].map(WorkoutLogCopy.notSentYet) == ["1 workout not sent yet", "2 workouts not sent yet"])
+        #expect(WorkoutLogCopy.notSentYetNote(1) == "1 workout not sent yet. It goes when there is signal.")
+        #expect(WorkoutLogCopy.keepIronroad(2) == "They go when there is signal. Deleting Ironroad before then would lose them.")
+    }
+
     @Test("A record at the finish says its kind and its figure, and the one in reach its set")
     func records() {
         let kinds = LiftRecordKind.allCases
@@ -57,6 +64,8 @@ struct WorkoutLogCopyTests {
         #expect(says(.yearAgo, 62.5, 3) == "A year ago this week your best here was 62.5 kg × 8.")
         #expect(says(.longGap, nil, 43) == "It is 43 days since you last logged this.")
         #expect(says(.risingRun, nil, 4) == "Before today, your best here had gone up 4 times running.")
+        #expect(says(.fallingRun, nil, 3) == "Before today, your best here had gone down 3 times running.")
+        #expect(says(.lostSinceFirst, 7.5) == "Last time you lifted 7.5 kg less than when you first logged this.")
         #expect(says(.lastTime, 81.25) == "Last time your best here was 81.25 kg × 8.")
         #expect(says(.bestSet, daysAgo: 26, 90) == "Before today, your best here was 90 kg × 8, on 1 December.")
         #expect(says(.addedSinceFirst, 22.5) == "Before today, you had added 22.5 kg since you first logged this.")

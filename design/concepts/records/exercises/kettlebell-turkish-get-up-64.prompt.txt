@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Kettlebell Turkish Get Up, Hevy template 5F8903BF
+status: in the app (AD-056)
+prompt: The upper body of the kettlebell snatch, on the kneeling legs of the overhead dumbbell lunge.

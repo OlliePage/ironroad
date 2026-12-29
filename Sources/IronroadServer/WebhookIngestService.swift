@@ -153,9 +153,10 @@ public struct WebhookIngestService: Sendable {
     /// scored. One that could not be is left to `FailedWorkoutRetryService`.
     public func submitLogged(workoutID: String) async -> LoggedWorkoutReceipt.State {
         do {
+            let waited = try await ledger.status(workoutID: workoutID)?.waitsForWeight ?? false
             // A repeat finds the row claimed, and is told how far the first got.
             if try await ledger.claim(workoutID: workoutID, staleAfter: .greatestFiniteMagnitude) {
-                await process(workoutID: workoutID, isRecovery: true)
+                await process(workoutID: workoutID, isRecovery: true, waited: waited)
             }
             if case .completed = try await ledger.status(workoutID: workoutID) { return .scored }
         } catch {
@@ -166,6 +167,47 @@ public struct WebhookIngestService: Sendable {
             ])
         }
         return .pending
+    }
+
+    /// Whether a workout is left unscored for want of its player's weight alone.
+    func waitsForWeight(workoutID: String) async -> Bool {
+        (try? await ledger.status(workoutID: workoutID))?.waitsForWeight ?? false
+    }
+
+    /// Tries again the lifts logged in Ironroad that could not be scored, one
+    /// after another. One that is being scored now is left alone. One that still
+    /// waits for its player's weight is tried too, and not told of.
+    func retryLogged() async throws -> [String] {
+        let left = try await ledger.recoverableWorkoutIDs().filter { LoggedWorkouts.isLoggedHere(workoutID: $0) }
+        let waiting = try await stillWaiting(among: left)
+        var tried: [String] = []
+        for workoutID in left {
+            let state = await submitLogged(workoutID: workoutID)
+            if state == .scored || !waiting.contains(workoutID) { tried.append(workoutID) }
+        }
+        return tried
+    }
+
+    /// The same for what came from Hevy, in a queue whose logged lifts are
+    /// `retryLogged`'s. Not waited for.
+    func retryFromHevy() async throws -> [String] {
+        let left = try await ledger.recoverableWorkoutIDs().filter { !LoggedWorkouts.isLoggedHere(workoutID: $0) }
+        let waiting = try await stillWaiting(among: left)
+        var claimed: [String] = []
+        for workoutID in left where try await ledger.claim(workoutID: workoutID, staleAfter: .greatestFiniteMagnitude) {
+            claimed.append(workoutID)
+        }
+        await scheduleRecovery(claimed, waiting: waiting, logMessage: "Retrying failed workout ingest")
+        return claimed.filter { !waiting.contains($0) }
+    }
+
+    /// Those that nothing is wrong with but a weight not given yet.
+    private func stillWaiting(among workoutIDs: [String]) async throws -> Set<String> {
+        var waiting: Set<String> = []
+        for workoutID in workoutIDs where try await ledger.status(workoutID: workoutID)?.waitsForWeight == true {
+            waiting.insert(workoutID)
+        }
+        return waiting
     }
 
     private func submit(workoutID: String, isRecovery: Bool) async -> Outcome {
@@ -205,9 +247,12 @@ public struct WebhookIngestService: Sendable {
     /// ownership boundary as a webhook delivery. Claim every row before
     /// scheduling any work: if SQLite becomes unavailable part-way through,
     /// the process can fail boot without having launched a partial batch.
+    ///
+    /// `isMine` leaves the rest to whatever else fills the same queue.
     @discardableResult
-    public func recoverPendingWorkouts() async throws -> [String] {
-        let candidates = try await ledger.recoverableWorkoutIDs()
+    public func recoverPendingWorkouts(where isMine: @Sendable (String) -> Bool = { _ in true }) async throws -> [String] {
+        let candidates = try await ledger.recoverableWorkoutIDs().filter(isMine)
+        let waiting = try await stillWaiting(among: candidates)
         var claimed: [String] = []
         claimed.reserveCapacity(candidates.count)
 
@@ -218,7 +263,7 @@ public struct WebhookIngestService: Sendable {
         }
 
         await scheduleRecovery(
-            claimed,
+            claimed, waiting: waiting,
             logMessage: "Recovering interrupted workout ingest"
         )
 
@@ -233,17 +278,18 @@ public struct WebhookIngestService: Sendable {
     /// when the previous owner is known to be gone.
     @discardableResult
     public func retryFailedWorkouts() async throws -> [String] {
+        let waiting = try await stillWaiting(among: ledger.recoverableWorkoutIDs())
         let claimed = try await ledger.claimFailedWorkoutIDs()
 
         await scheduleRecovery(
-            claimed,
+            claimed, waiting: waiting,
             logMessage: "Retrying failed workout ingest"
         )
-        return claimed
+        return claimed.filter { !waiting.contains($0) }
     }
 
     private func scheduleRecovery(
-        _ workoutIDs: [String],
+        _ workoutIDs: [String], waiting: Set<String>,
         logMessage: String
     ) async {
         guard !workoutIDs.isEmpty else { return }
@@ -252,15 +298,20 @@ public struct WebhookIngestService: Sendable {
         // after an outage and preserves the ledger's oldest-first ordering.
         await runner.run {
             for workoutID in workoutIDs {
-                logger.warning("\(logMessage)", metadata: [
-                    "workoutID": .string(workoutID)
-                ])
-                await process(workoutID: workoutID, isRecovery: true)
+                let waited = waiting.contains(workoutID)
+                if !waited {
+                    logger.warning("\(logMessage)", metadata: [
+                        "workoutID": .string(workoutID)
+                    ])
+                }
+                await process(workoutID: workoutID, isRecovery: true, waited: waited)
             }
         }
     }
 
-    private func process(workoutID: String, isRecovery: Bool = false) async {
+    /// `waited` says that it was already known to wait for its player's weight,
+    /// so that the wait is told of once and not at every try.
+    private func process(workoutID: String, isRecovery: Bool = false, waited: Bool = false) async {
         do {
             try await processor.process(workoutID: workoutID)
             await complete(workoutID: workoutID)
@@ -276,22 +327,31 @@ public struct WebhookIngestService: Sendable {
                 "workoutID": .string(workoutID)
             ])
             await complete(workoutID: workoutID)
+        } catch WorkoutScoring.Error.bodyMassRequired {
+            if !waited {
+                logger.info("Workout waits for its player's weight", metadata: ["workoutID": .string(workoutID)])
+            }
+            await markFailed(workoutID: workoutID, IngestStatus.needsWeight)
         } catch {
             let description = String(describing: error)
             logger.error("Workout ingest failed", metadata: [
                 "workoutID": .string(workoutID),
                 "error": .string(description)
             ])
-            do {
-                try await ledger.markFailed(workoutID: workoutID, error: description)
-            } catch {
-                // Worse than the original failure: the workout stays claimed,
-                // so nothing will retry it until the claim goes stale.
-                logger.critical("Could not record ingest failure", metadata: [
-                    "workoutID": .string(workoutID),
-                    "error": .string(String(describing: error))
-                ])
-            }
+            await markFailed(workoutID: workoutID, description)
+        }
+    }
+
+    private func markFailed(workoutID: String, _ reason: String) async {
+        do {
+            try await ledger.markFailed(workoutID: workoutID, error: reason)
+        } catch {
+            // Worse than the original failure: the workout stays claimed,
+            // so nothing will retry it until the claim goes stale.
+            logger.critical("Could not record ingest failure", metadata: [
+                "workoutID": .string(workoutID),
+                "error": .string(String(describing: error))
+            ])
         }
     }
 

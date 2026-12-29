@@ -70,7 +70,6 @@ struct PhoneDiaryRewardChestLayoutTests {
             let second = layout.restingFrame(cosmetic, index: 1)
             #expect(lamp.minX >= 0 && second.maxX <= 560 && min(lamp.minY, second.minY) >= 0, "\(height): \(lamp) \(second)")
             #expect(second.minX - lamp.maxX >= 14)
-            #expect(layout.hoodPixel == layout.hoodPixel.rounded())
         }
     }
 

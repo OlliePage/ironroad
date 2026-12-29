@@ -225,6 +225,8 @@ struct PadHomeWeek: View {
                 PadHomeFitted(scrolls: height != nil) { density in
                     PadHomeDoneDay(store: store, tile: tile, actual: actual, isRoomy: density == .roomy).padding(16)
                 }
+            } else if tile.state == .missed {
+                PadHomeMissedDay(tile: tile, line: tile.dayLine(store.calendar))
             } else {
                 PadHomeFreeDay(tile: tile, line: tile.dayLine(store.calendar)) { plan.open(on: tile.day.start) }
             }
@@ -257,6 +259,11 @@ struct PadHomeWeek: View {
                 .padHover()
                 .frame(width: min(262, width * 0.33))
                 .accessibilityIdentifier("phone.home.forecast.compare")
+            } else if let kept = model.kept {
+                total(XPForecastWeekModel.Kept.title) {
+                    Text(kept.words).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(kept.isShort ? IronroadStyle.lagging : IronroadStyle.progress)
+                }
+                .containerIdentifier("phone.home.forecast.kept")
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -383,6 +390,9 @@ private struct PadHomeDayTile: View {
                 Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 20, height: 20).padding(isLow ? 1 : 3)
             }
         }
+        .overlay(alignment: .topLeading) {
+            if isDone, !tile.missed.isEmpty { XPForecastCross(size: 10).padding(isLow ? 4 : 6) }
+        }
         .opacity(tile.state == .past ? 0.55 : 1)
         .padChosen(isChosen, joins: .bottom, gap: gap, cornerRadius: 6, fill: PadHomeStone.chosenDay)
         .overlay {
@@ -399,6 +409,7 @@ private struct PadHomeDayTile: View {
         } else {
             switch tile.icon {
             case .done: XPForecastTick(size: 24).foregroundStyle(IronroadStyle.progress)
+            case .missed: XPForecastCross(size: 24)
             case .add:
                 Text("+").font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
             case .skill, .blank: Color.clear
@@ -418,10 +429,13 @@ private struct PadHomeDayTile: View {
     private var fill: Color {
         if isChosen { return PadHomeStone.chosenDay }
         if isDone { return Color(hex: 0x1E3A27) }
+        if tile.state == .missed { return XPForecastMissed.fill }
         return tile.isToday ? Color(hex: 0x3A2F1A) : PadHomeStone.brown
     }
 
-    private var edge: Color { isDone ? Color(hex: 0x2F7A4D) : PadHomeStone.brownEdge }
+    private var edge: Color {
+        isDone ? Color(hex: 0x2F7A4D) : tile.state == .missed ? XPForecastMissed.edge : PadHomeStone.brownEdge
+    }
 }
 
 /// The chosen day's session: its name, what it is worth, the levels it brings.
@@ -538,7 +552,7 @@ private struct PadHomeDay: View {
     @ViewBuilder
     private var missing: some View {
         if !session.coverage.isComplete, session.coverage.estimatedExerciseCount > 0 {
-            Text("\(session.coverage.notEstimatedExerciseCount) not estimated")
+            Text(XPForecastPlanText.meta(session.coverage))
                 .font(IronroadStyle.font(.body, size: PadPanes.Size.small)).foregroundStyle(IronroadStyle.lagging)
         }
     }
@@ -766,6 +780,7 @@ private struct PadHomeDoneDay: View {
                 XPForecastEarnedBadge(xp: actual.xp, size: 22)
                 if actual.kineticsForged > 0 { XPForecastKinetics(text: "+\(actual.kineticsForged)", size: 22) }
             }
+            if !tile.missed.isEmpty { XPForecastMissedRows(titles: tile.missed, size: 20) }
             Rectangle().fill(PadHomeStone.rule).frame(height: 1)
             let ups = actual.levelUps.compactMap { up in Skill(rawValue: up.skill).map { (skill: $0, up: up) } }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 10)], spacing: 10) {
@@ -804,6 +819,21 @@ private struct PadHomeDoneDay: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A day that was planned for and not trained: what it was, and that it was missed.
+private struct PadHomeMissedDay: View {
+    let tile: XPForecastWeekModel.Tile
+    let line: String
+
+    var body: some View {
+        VStack(spacing: 16) {
+            SectionLabel(line, colour: tile.dayColour, size: PadPanes.Size.caption)
+            XPForecastMissedRows(titles: tile.missed, size: 24).frame(maxWidth: 480)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, minHeight: 220, maxHeight: .infinity)
     }
 }
 

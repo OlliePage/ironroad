@@ -71,6 +71,10 @@ public struct IronroadDatabase: Sendable {
         var configuration = Configuration()
         configuration.prepareDatabase { db in
             try db.execute(sql: "PRAGMA foreign_keys = ON")
+            // Zeros go over whatever is deleted, so that a deleted name is not
+            // left in the file. Ubuntu's SQLite does this unasked, and Apple's
+            // does not. `SQLiteAccountErasure.eraseWhileServing` relies on it.
+            try db.execute(sql: "PRAGMA secure_delete = ON")
             if enableWAL {
                 // A levels read must not block workout ingest. WAL permits one
                 // writer alongside readers while retaining SQLite durability.
@@ -2753,6 +2757,83 @@ public struct IronroadDatabase: Sendable {
         // (`SQLiteSignInStore`).
         migrator.registerMigration("v102-sign-in-devices") { db in
             try migrateSignInDevices(in: db)
+        }
+        // `sh-friends`: what each player goes by (`SQLiteFriendStore`).
+        migrator.registerMigration("v103-player-name") { db in
+            try migratePlayerNames(in: db)
+        }
+        // `pl-data-deletion`: what a player deleted that their phone could send
+        // again (`SQLiteDataLeftOut`).
+        migrator.registerMigration("v104-data-left-out") { db in
+            try migrateDataLeftOut(in: db)
+        }
+        // `pl-hevy-per-user`: each player's own Hevy (`SQLiteHevyConnectionStore`).
+        migrator.registerMigration("v106-hevy-per-player") { db in
+            try migrateHevyConnections(in: db)
+        }
+        // `wd-move-point-economy`: what has been sold and bought, in Kinetics
+        // (`KineticsLedger.swift`).
+        migrator.registerMigration("v107-kinetics-ledger") { db in
+            try migrateKineticsLedger(in: db)
+        }
+        // `wd-region-tiers`: the regions beaten bosses have opened, and the
+        // region each fight is in (`SQLiteJourneyRegions.swift`).
+        migrator.registerMigration("v108-journey-region") { db in
+            try migrateJourneyRegions(in: db)
+        }
+        // `fi-wild-encounters`: the leg a fight is on. A walk stops for a wild
+        // encounter short of where it was paid to, so the walk log alone cannot
+        // say where a lost fight left the pile. NULL on every fight from before
+        // this: `fightPlace` works those out from the log. Additive column, no
+        // CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v109-fight-leg") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
+        }
+        // `it-charged-items`: Whetstones in use, and each session's roll for
+        // one (`SQLiteWhetstoneStore`).
+        migrator.registerMigration("v110-whetstone") { db in
+            try migrateWhetstones(in: db)
+        }
+        // `it-random-events-health`: which of the Floating Llama, the Stoker and
+        // the Willow each player's phone can judge, and since when
+        // (`SQLiteRandomEventStore`). The Roadwarden's own row stays where it is.
+        migrator.registerMigration("v111-health-visitors") { db in
+            try migrateHealthVisitorCapability(in: db)
+        }
+        // `qa-session-recovery`: the plan a recorded outing was started from, so
+        // that one finished after midnight ticks off none of the next day's.
+        // Outings from before this, and from an app that does not say, keep
+        // NULL. Additive column, no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v112-planned-outing") { db in
+            try db.execute(sql: "ALTER TABLE activity_record ADD COLUMN plan_id TEXT")
+        }
+        // `it-achievements`: the ranks reached with achievement points
+        // (`SQLiteDiaryStore`). They fill from the ticks at the next reading.
+        migrator.registerMigration("v113-achievement-rank") { db in
+            try migrateAchievementRanks(in: db)
+        }
+        // `wd-shortcuts`: what a walk went round (`SQLiteJourneyRegions.swift`).
+        migrator.registerMigration("v115-journey-shortcut") { db in
+            try migrateJourneyShortcuts(in: db)
+        }
+        // `it-degradation`: what is left of each piece of gear (`GearWear`).
+        migrator.registerMigration("v116-gear-wear") { db in
+            try migrateGearWear(in: db)
+        }
+        // `sh-finish-truth`: the distance or the time set before a recorded
+        // outing, so that the Log can say it stopped short. Tracks from before
+        // this, from an app that does not say, and with no target keep NULL.
+        // Additive columns, no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v117-outing-target") { db in
+            try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN planned_metres DOUBLE")
+            try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN planned_seconds DOUBLE")
+        }
+        // An open fight's plays so far, as a JSON list, and when it is lost if
+        // it is still open. A fight opened before this has no such time and is
+        // never lost by leaving it.
+        migrator.registerMigration("v118-open-fight-plays") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN open_plays_json TEXT")
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN lost_if_open_at DOUBLE")
         }
         return migrator
     }

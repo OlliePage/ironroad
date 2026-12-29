@@ -37,6 +37,8 @@ final class RecoveryEnergyStore: ObservableObject {
     @Published private(set) var sleepCountsElsewhere = false
     /// Health has shown no real night for a while, so standard ones count.
     @Published private(set) var nightsAreMissing = false
+    /// Last night, while it waits to be shown on Home. Nil once it has been.
+    @Published private(set) var morning: MorningEnergyMoment?
 
     private struct SnapshotUploadCapture {
         let scope: String
@@ -79,6 +81,8 @@ final class RecoveryEnergyStore: ObservableObject {
     /// Health here holds sleep, though another device counts the nights. A
     /// following ledger keeps no samples of its own to tell the page by.
     private var followedSleepIsReadable = false
+    /// The last pass had everything Health holds, so last night is all there.
+    private var nightsAreRead = false
 
     private var document: RecoveryEnergyLocalDocument
     private var activeScope: String?
@@ -299,8 +303,47 @@ final class RecoveryEnergyStore: ObservableObject {
         defer { isRefreshing = false }
         repeat {
             refreshOrchestration.beginPass()
+            nightsAreRead = false
             await performRefresh()
         } while permitsWork && refreshOrchestration.refreshQueued
+        lookForMorning()
+    }
+
+    /// Only after a pass that could read the nights: the file alone may hold
+    /// the first half of one, from a reading taken before the player got up.
+    private func lookForMorning() {
+        guard permitsWork, nightsAreRead, let activeScope, activeScope == currentScope else { return }
+        morning = latestMorning(of: activeScope, asOf: now())
+    }
+
+    private func latestMorning(of account: String, asOf: Date) -> MorningEnergyMoment? {
+        guard let entries = try? document.replay().entries else { return nil }
+        return MorningEnergyMoment.latest(
+            in: entries, readsSleep: document.sleepRecoveryEnabled,
+            sleepWasRead: document.sleepRecoveryEnabled && !document.lastSleepRefreshFailed,
+            shown: MorningEnergyMemory.shown(account: account, in: preferences), asOf: asOf, now: now(), timeZone: timeZone())
+    }
+
+    /// The Watch can only tell how old its copy of Energy is, not that the
+    /// night in it was read again and is whole. So once a night has settled,
+    /// one new copy goes out, even with nothing in it changed.
+    private func sendSettledNight() async {
+        guard nightsAreRead, let activeScope,
+              latestMorning(of: activeScope, asOf: deviceSnapshot.refreshedAt) == nil,
+              latestMorning(of: activeScope, asOf: now()) != nil else { return }
+        try? await commit(document)
+    }
+
+    /// Gives the morning to the screen about to show it, and not to this
+    /// account here again. The app may have been away since it was found, so
+    /// one whose time has passed is dropped.
+    func takeMorning() -> MorningEnergyMoment? {
+        guard let found = morning else { return nil }
+        morning = nil
+        guard let activeScope else { return found } // Only a review has no account open.
+        guard let current = latestMorning(of: activeScope, asOf: now()) else { return nil }
+        MorningEnergyMemory.record(current.kind, at: now(), account: activeScope, in: preferences)
+        return current
     }
 
     private func performRefresh() async {
@@ -333,11 +376,14 @@ final class RecoveryEnergyStore: ObservableObject {
             healthEvidenceIsComplete = await refreshHealthKit()
         }
         guard permitsWork else { return }
+        nightsAreRead = passiveRecoveryIsDurable && healthEvidenceIsComplete
         guard standing.speaks else {
             await noticeSettledWorkouts()
             publishCurrentDocument(at: now())
             return
         }
+        await sendSettledNight()
+        guard permitsWork else { return }
         if document.carriedStart?.standing == .claiming {
             // Without all of its evidence this device would hand the player a
             // worse figure than the one it means to take over from.
@@ -652,6 +698,7 @@ final class RecoveryEnergyStore: ObservableObject {
         followedNightIsMissing = false
         sleepCountsElsewhere = false
         nightsAreMissing = false
+        morning = nil
         do {
             let stored = try await persistence.load(scope: scope)
             guard permitsWork else { return false }
@@ -665,7 +712,7 @@ final class RecoveryEnergyStore: ObservableObject {
             guard permitsWork else { return false }
             if case .notYet = opening {
                 // Nothing is saved, so the next refresh opens it again.
-                errorMessage = "Your Energy will show once Iron Road reaches your server."
+                errorMessage = "Your Energy will show once Ironroad reaches its server."
                 return false
             }
             let sleepIsOn = await openingSleepSetting(for: stored, scope: scope)
@@ -1589,7 +1636,8 @@ final class RecoveryEnergyStore: ObservableObject {
             entries: snapshot.entries,
             sleepState: sleepState,
             refreshedAt: snapshotDate,
-            sleepCountsElsewhere: sleepCountsElsewhere
+            sleepCountsElsewhere: sleepCountsElsewhere,
+            usualNight: MorningEnergyMoment.usualNight(in: snapshot.entries, timeZone: timeZone())
         )
         deviceSnapshot = replica
         nightsAreMissing = document.nightsAreMissing(at: instant)
@@ -1686,5 +1734,8 @@ final class RecoveryEnergyStore: ObservableObject {
             store.errorMessage = errorMessage
             return store
         }
+
+        /// A morning to look at, in an app that reads nothing.
+        func review(_ morning: MorningEnergyMoment?) { self.morning = morning }
     }
 #endif

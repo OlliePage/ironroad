@@ -172,7 +172,7 @@ final class PhoneDiaryStore: ObservableObject {
             if let cached = try? await persistence.load(scope: scope), accepts(owner, scope: scope) {
                 // The pages may be read offline, but only the server knows
                 // which notices another device has already celebrated.
-                book = cached.removingNotices(Set(cached.notices.map(\.taskID)))
+                book = cached.removingNotices(Set(cached.unseenIDs))
                 if availability == .unknown { availability = .available }
             }
         }
@@ -349,8 +349,8 @@ final class PhoneDiaryStore: ObservableObject {
     /// acknowledgement only means the same notices show again next time.
     @discardableResult
     func markNoticesSeen() async -> Bool {
-        guard let book, !book.notices.isEmpty else { return true }
-        return await markNoticesSeen(taskIDs: book.notices.map(\.taskID))
+        guard let book, !book.unseenIDs.isEmpty else { return true }
+        return await markNoticesSeen(taskIDs: book.unseenIDs)
     }
 
     /// Marks a specific subset of notices as seen: the diary celebration

@@ -77,6 +77,29 @@ struct WorkoutPourPlanTests {
         #expect(isClose(plan.duration, 6.7, within: 0.001))
     }
 
+    /// They take none of the pour's own time, and a screen that does not ask for them has none.
+    @Test func wonPetsAreNamedOneByOneAfterAllElse() throws {
+        let plain = WorkoutPourPlan(try result(), order: [.chest, .triceps])
+        let plan = WorkoutPourPlan(try result(), order: [.chest, .triceps], pets: [.chest, .back])
+        #expect(isClose(plan.duration, plain.duration + 2 * WorkoutPourPlan.petTime, within: 1e-9) && plan.bannerTime == plain.bannerTime)
+        for tenth in 0..<67 {
+            let frame = plan.frame(at: Double(tenth) / 10)
+            #expect(frame == plain.frame(at: Double(tenth) / 10) && frame.pet == nil)
+        }
+        let first = plan.frame(at: plain.duration + 1)
+        #expect(first.pet == .chest && isClose(first.petElapsed, 1) && first.banner == nil && first.pouring == nil && !first.isFinished)
+        #expect(first.rows == plain.frame(at: plain.duration).rows)
+        #expect(plan.frame(at: plain.duration + WorkoutPourPlan.petTime + 0.1).pet == .back)
+        #expect(plan.frame(at: plan.duration).pet == nil && plan.frame(at: plan.duration).isFinished)
+    }
+
+    /// A workout of one run has no rows of its own.
+    @Test func aPetIsNamedWhereNothingPours() throws {
+        let plan = WorkoutPourPlan(try result([]), order: [], pets: [.endurance])
+        #expect(plan.frame(at: 1).pet == .endurance && plan.frame(at: 1).rows.isEmpty && plan.frame(at: 3).isFinished)
+        #expect(WorkoutPourPlan(try result([]), order: []).duration == 0)
+    }
+
     /// Whatever the moment, what is left and what has been gained are the whole.
     @Test func theFiguresAlwaysAddUp() throws {
         let plan = WorkoutPourPlan(try result(), order: [])
@@ -127,13 +150,13 @@ struct WorkoutPourPlanTests {
         #expect(FinishExtraLine.lines(nil).isEmpty)
     }
 
-    /// Bench with a warm-up and three sets, a press that did no better, and an exercise never begun.
+    /// Bench with a warm-up and three sets, a press that fell short, and an exercise never begun.
     @Test func whatTheFinishKnowsOfAWorkout() throws {
         func sets(_ counts: Int...) -> [LoggedSet] { counts.map { LoggedSet(kind: "normal", weightKilograms: 80, repetitions: $0) } }
         let warmUp = LoggedSet(kind: "warmup", weightKilograms: 40, repetitions: 10)
         let lifts: [(id: String, shares: [(Skill, Double)], planned: [LoggedSet], last: [LoggedSet], done: Int)] = [
             ("bench", [(.triceps, 0.33), (.chest, 1)], [warmUp] + sets(9, 9, 7), [LoggedSet(kind: "warmup", weightKilograms: 40, repetitions: 8)] + sets(8, 9, 6), 4),
-            ("press", [(.chest, 0.2), (.shoulders, 1)], sets(8), sets(8), 1), ("curl", [(.biceps, 1)], sets(9), sets(8), 0),
+            ("press", [(.chest, 0.2), (.shoulders, 1)], sets(8), sets(9), 1), ("curl", [(.biceps, 1)], sets(9), sets(8), 0),
         ]
         let start = Date(timeIntervalSince1970: 1_798_394_400)
         let player = TrainPlayerFigures(schemaVersion: 1, scoringVersion: 9, instant: start, bodyMassKilograms: 80, energyMultiplier: 1,
@@ -151,7 +174,9 @@ struct WorkoutPourPlanTests {
         let summary = WorkoutFinishSummary(workout, finishedAt: start.addingTimeInterval(3_100))
         #expect(summary.minutes == 52 && summary.sets == 4 && summary.lastXP == 900 && !summary.hasDistance)
         // The warm-up went up as well, and is not counted.
-        #expect(summary.setsBeaten == 2)
+        #expect(summary.setsBeaten == 2 && summary.setsShort == 1)
+        #expect(workout.setsDone == 4 && workout.setsPlanned == 5)
+        #expect(summary.gainOnLastTime(total: 850.2) == -50)
         #expect(summary.skills == [.chest, .triceps, .shoulders])
         #expect(summary.workoutID == LoggedWorkouts.workoutID(for: workout.id.uuidString.lowercased()))
     }
@@ -168,11 +193,21 @@ struct WorkoutPourPlanTests {
         #expect(WorkoutPourPlan(try result([], others: [:]), order: []).frame(at: 0).isFinished)
     }
 
-    @Test func itOnlySaysWhatWasMore() {
-        #expect(WorkoutPourPlan.moreThanLastTime(total: 12_450, last: 11_571) == 879)
-        #expect(WorkoutPourPlan.moreThanLastTime(total: 12_450.4, last: 12_450) == nil)
-        #expect(WorkoutPourPlan.moreThanLastTime(total: 11_000, last: 11_571) == nil)
-        #expect(WorkoutPourPlan.moreThanLastTime(total: 12_450, last: nil) == nil)
+    @Test func itSaysWhatWasMoreAndWhatWasLess() {
+        #expect(WorkoutPourPlan.gainOnLastTime(total: 12_450, last: 11_571) == 879)
+        #expect(WorkoutPourPlan.gainOnLastTime(total: 12_450.4, last: 12_450) == 0)
+        #expect(WorkoutPourPlan.gainOnLastTime(total: 11_000, last: 11_571) == -571)
+        #expect(WorkoutPourPlan.gainOnLastTime(total: 12_450, last: nil) == nil)
+    }
+
+    @Test func setsThatFellShortAreTold() throws {
+        func tiles(beaten: Int, short: Int?) throws -> [FinishTile] {
+            FinishTile.tiles(try result(forged: false), detail: nil, summary: WorkoutFinishSummary(
+                workoutID: "ironroad-1", title: "Push A", minutes: 52, sets: 16, lastXP: nil, setsBeaten: beaten, setsShort: short, skills: [], hasDistance: false))
+        }
+        #expect(try tiles(beaten: 4, short: 3) == [.setsBeaten(4, short: 3)] && tiles(beaten: 0, short: 3) == [.setsBeaten(0, short: 3)])
+        // As kept by an older build, and with every set the same as last time's.
+        #expect(try tiles(beaten: 0, short: nil).isEmpty && tiles(beaten: 0, short: 0).isEmpty)
     }
 
     @Test func aPrizeThatWasNotWonHasNoTile() throws {

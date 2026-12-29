@@ -38,6 +38,19 @@ static void vista_finish(realitykit::surface_parameters params, half3 base, half
     params.surface().set_metallic(0);
 }
 
+// Leaves and grass in the wind. The foot of a thing stays where it is and its top
+// goes a hand's breadth at most, each a little after the one upwind of it.
+[[stitchable]] void vista_sway(realitykit::geometry_parameters params, constant VistaHaze &air) {
+    float3 foot = (params.uniforms().model_to_world() * float4(0, 0, 0, 1)).xyz;
+    float height = max(params.geometry().world_position().y - foot.y, 0.0);
+    float strength = saturate(air.wind.z / 9.0);
+    float late = params.uniforms().time() * (1.1 + strength) - dot(foot.xz, air.wind.xy) * 0.6
+        + vista_hash(floor(foot.xz * 4.0)) * 1.5;
+    float lean = 0.35 + 0.5 * sin(late) + 0.15 * sin(late * 2.7 + 1.0);
+    float reach = (0.02 + 0.12 * strength) * height / (height + 1.2) * lean;
+    params.geometry().set_world_position_offset(float3(air.wind.x, 0, air.wind.y) * reach);
+}
+
 // At most one small stone to a cell: how much of it covers a point, how much of
 // the bed it is pressed into, and how light it is.
 static float3 vista_stones(float2 at, float chance) {
@@ -103,6 +116,12 @@ static float3 vista_stones(float2 at, float chance) {
 // A thing with no model yet: one flat colour.
 [[stitchable]] void vista_block(realitykit::surface_parameters params, constant VistaHaze &air) {
     vista_finish(params, half3(params.geometry().color().rgb), 0.9h, air);
+}
+
+// A mark on the road. The fourth number of the colour is how much it glows.
+[[stitchable]] void vista_mark(realitykit::surface_parameters params, constant VistaHaze &air) {
+    half4 colour = half4(params.geometry().color());
+    vista_finish(params, colour.rgb, 0.7h, air, colour.rgb * colour.a);
 }
 
 // An approved model, in its own colours. A flame or a lit window gives off light

@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Triceps Extension (Dumbbell), Hevy template 3765684D
+status: in the app (AD-056)
+prompt: The man of the triceps extension, holding the dumbbell of the seated triceps press upright behind his head.

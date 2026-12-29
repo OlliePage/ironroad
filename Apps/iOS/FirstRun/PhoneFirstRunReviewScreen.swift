@@ -48,7 +48,7 @@ struct PhoneFirstRunReviewScreen: View {
                 .background(IronroadStyle.background)
                 .accessibilityIdentifier("phone.firstRun.finished")
         } else {
-            PhoneFirstRunScreen(startingAt: Self.start, progress: Self.progress, services: model.services) {
+            PhoneFirstRunScreen(startingAt: Self.start, progress: Self.progress, services: model.services) { _, _ in
                 isFinished = true
             }
         }
@@ -90,7 +90,7 @@ struct PhoneFirstRunReviewScreen: View {
         var services: FirstRunServices {
             FirstRunServices(
                 facts: { [self] in
-                    FirstRunFacts(isConnected: isConnected, offersSignIn: true, needsWeight: true, offersHevy: true,
+                    FirstRunFacts(isConnected: isConnected, offersSignIn: true, needsName: true, needsWeight: true, offersHevy: true,
                                   liftsCount: hasHevy, alertsUndecided: true, hasSession: hasHevy)
                 },
                 waitingWords: { ["amber", "otter"] },
@@ -100,7 +100,8 @@ struct PhoneFirstRunReviewScreen: View {
                     isConnected = true
                     return .letIn
                 },
-                privacyPolicy: URL(string: "https://ironroad.invalid/privacy"),
+                suggestedName: { "Sam" },
+                saveName: { _ in nil },
                 saveWeight: { _ in nil },
                 connectHevy: { [self] _ in
                     hasHevy = true

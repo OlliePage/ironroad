@@ -83,10 +83,13 @@ public struct LevelUpNotificationPreview: Sendable, Equatable {
     public let finalLevel: Int
     public let title: String
     public let body: String
+    /// A level held before and climbed back to, which is a smaller moment than
+    /// a new one. A push says it in its words alone.
+    public var isRegained = false
 
     /// The same notice in other words.
     public func saying(title: String, body: String) -> Self {
-        Self(eventID: eventID, notificationID: notificationID, subject: subject, finalLevel: finalLevel, title: title, body: body)
+        Self(eventID: eventID, notificationID: notificationID, subject: subject, finalLevel: finalLevel, title: title, body: body, isRegained: isRegained)
     }
 
     public static func parse(

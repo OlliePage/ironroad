@@ -1,0 +1,71 @@
+{
+ "board": "942bc528e13504748714540ec343962418b5f26633a2f72095c3fbd9bf99c136",
+ "source": "180d22600e7aa821b8b69e3783cd44fcc990686a1d8402564633a8276eb061d0",
+ "photo": "16564724835a9f13cc1e8c31ba19950fd79d18a2d7c7fb285d61e1bfe5ec6921",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 15",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "bicycle-not-machine": {
+   "verdict": "match",
+   "note": "Picture: a bicycle with a red frame on the road at sunrise, past the wall. No exercise bike.",
+   "asked": "An indoor ride is drawn as a real bicycle with a red frame out on the road at sunrise, past the stone wall. No exercise bike is drawn anywhere."
+  },
+  "rides-like-running": {
+   "verdict": "match",
+   "note": "Picture: the halves, the buttons, the quiet switch, the line of levels and the chart are PadRun's. Everything under the road stands 12 to 20 points higher than drawn, for the bar at the foot of the screen. No stone is in sight at this distance: the road has one scale, by Ollie's second answer of 28 December 2026.",
+   "asked": "Halves, buttons, switch, line of levels and chart match PadRun by its ids \"road-over-numbers\", \"switch-is-quiet\" and \"gap-chart\"."
+  },
+  "heart-and-zones": {
+   "verdict": "match",
+   "note": "Picture: the heart and 161 right of the distance, five bars from 4:26 to 0:00, the fourth lit. It reads 1:55 for 1:56.",
+   "asked": "When there is a reading, the heart and 161 stand right of the distance and the five zone bars at the far right, 1 4:26 to 5 0:00, with zone 4 lit, as on PadRun (\"heart-and-zones\"). With no reading neither is there."
+  },
+  "legs-turn": {
+   "verdict": "match",
+   "note": "Code: four different drawings at those moments, by the bike's 93 a minute, and the wheels turn with them. The road goes past about twice as fast as on a run (JourneyFrameTests). Not filmed.",
+   "asked": "Photograph at 0, 180, 360 and 540 ms. The legs, feet and pedals are at four different points of one turn, and both wheels go round. The road goes past about twice as fast as when running."
+  },
+  "legs-one-colour": {
+   "verdict": "match",
+   "note": "Picture: both legs are one colour with a touch of shadow on the far one, and so are the ghost's.",
+   "asked": "Both of the rider's legs are the same skin colour all the way round, with only a touch of shadow on the far one. The ghost's legs match each other too."
+  },
+  "ghost-rider": {
+   "verdict": "match",
+   "note": "Picture: a pale see-through bicycle and rider at another part of the turn, \"Last time +54 m\" over it.",
+   "asked": "The ghost rides its own pale see-through bicycle, pedalling out of time with you, with the badge \"Last time +54 m\" above it."
+  },
+  "riding-figures": {
+   "verdict": "match",
+   "note": "Code: 13.9 km, 27:45 Time, 35.4 km/h and 93 Rpm, never minutes a kilometre (test \"A ride is told in tenths of a kilometre and km/h, with a split every five\"). The distance is 100 points and the rest 50 (PadTrainRow.river).",
+   "asked": "Under the road: 13.9 km as the largest figure, then 27:45 Time, 35.4 \"km/h\" and 93 \"Rpm\". Speed is never shown as minutes a kilometre."
+  },
+  "right-skill-on-stone": {
+   "verdict": "match",
+   "note": "Code: stone, circle and words come from the one next level, Endurance 62, and a ride never pays Calves (\"62 in 0.7 km\": test \"A ride is told in tenths of a kilometre and km/h, with a split every five\"). The drawing on each needs the photograph.",
+   "asked": "The milestone carries a gold 62 and a winged shoe, the circle on the line holds the same winged shoe, and the green words at the right read \"62 in 0.7 km\": all three are Endurance 62. Riding pays Endurance, Quads and Glutes, and never Calves."
+  },
+  "stone-and-fireworks": {
+   "verdict": "match",
+   "note": "Code: 34 drawings in 2.35 s, three bursts of gold, blue and red, once for a level, drifting back with the stone (JourneyFrameTests: fireworksHaveAnEnd, aLevelComesOnceAndNotAgainAfterTheAppWasClosed). Not filmed.",
+   "asked": "Photograph at 0, 600, 1,200 and 2,400 ms after passing the milestone: small drawn fireworks rise behind you once and are gone by 2,400."
+  },
+  "overtake-and-edge": {
+   "verdict": "match",
+   "note": "Code: \"You're in front\" is told at the crossing and again only after 3 m behind (GhostRaceTests: passingIsToldOnceAndNotAtEveryWobble; JourneyFrameTests: youGoPastWhereTheGhostStandsBesideYou). A ghost out of sight leaves its name and signed gap at the edge it went off (GhostScale.isOnScreen at a quarter of the metres; GhostMarker).",
+   "asked": "\"You're in front\" shows once when you pass the ghost, and a ghost out of sight leaves a marker at the edge with its name and signed gap, as on PadRun (\"overtake\" and \"ghost-off-screen\")."
+  },
+  "no-distance-no-race": {
+   "verdict": "match",
+   "note": "Code: a bike that tells only its watts is kept for them, and the page has the road and the clock with nobody on it (MachineSessionTests: \"A bike that tells only its watts is kept for them, and the player says how far\"; TrainRunRace.unmeasured, which an iPad uses too).",
+   "asked": "A bike that shares no distance still gives the road and the time, with no distance, ghost or gap shown."
+  },
+  "corner-map": {
+   "verdict": "match",
+   "note": "Picture: a square map in the top right corner. Code: a press swaps it and the road.",
+   "asked": "A square map sits in the top right corner and follows you. Pressing it swaps map and road (PadRideMap)."
+  }
+ }
+}

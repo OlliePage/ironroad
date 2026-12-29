@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-28
+subject: Deadlift (Smith Machine), Hevy template 20870ED5
+status: in the app (AD-056)
+prompt: The man and bar of the barbell deadlift, in the frame of the Smith machine shrug.

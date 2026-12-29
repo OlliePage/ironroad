@@ -69,7 +69,7 @@ public struct BesideRoad: Equatable, Sendable {
     private var you = RoadGlide()
     private var ghost: Runner?
     private var pedals = TurnCount()
-    private var passedAt: Double?
+    private var passedAt: Double?, wasPassedAt: Double?
     private var bursts: [Burst] = []
 
     public init() {}
@@ -91,6 +91,8 @@ public struct BesideRoad: Equatable, Sendable {
         if let before {
             // It goes back to nothing when another ghost is chosen.
             if state.overtakes != before.overtakes { passedAt = state.overtakes > before.overtakes ? second : nil }
+            let fell = state.overtaken ?? 0, had = before.overtaken ?? 0
+            if fell != had { wasPassedAt = fell > had ? second : nil }
             let known = before.race?.levels.filter(\.isReached) ?? []
             for mark in race.levels where mark.isReached && !known.contains(where: { $0.skill == mark.skill && $0.level == mark.level }) {
                 // Two at once go up one after the other, as on the iPhone.
@@ -116,6 +118,7 @@ public struct BesideRoad: Equatable, Sendable {
         instant.stones = race.levels.map { .init(skill: $0.skill, level: $0.level, atMetres: $0.isReached ? $0.atMetres : max($0.atMetres, instant.you)) }
         instant.bursts = bursts.filter { (0..<RaceState.burstSeconds).contains(second - $0.at) }.map { .init(atMetres: $0.metres, seconds: second - $0.at) }
         instant.inFrontFor = passedAt.map { max(0, second - $0) }
+        instant.behindFor = wasPassedAt.map { max(0, second - $0) }
         return instant
     }
 

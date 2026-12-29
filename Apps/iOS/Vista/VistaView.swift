@@ -7,23 +7,39 @@ import SwiftUI
 @available(iOS 27.0, *)
 struct VistaView: View {
     let region: WorldRegion
-    /// For a region with no music of its own, which the first is.
+    /// For a region whose document has no music, as the first one's has none.
     let music: WorldMusicMix
     /// The stop the server has the traveller at.
     let stop: Int
+    /// What the server says there is to spend; nil until it has said.
+    let purse: VistaPurse?
+    /// What has been done at the stops.
+    let stops: VistaStops
+    /// What the player's levels and kit have made of the traveller.
+    let dress: TravellerDress
     /// Off the screen or behind a page, nothing moves.
     let isActive: Bool
-    /// A tap on the road when the traveller is standing still.
-    let onTapRoad: () -> Void
+    /// A tap on the road when the traveller is standing still, with the stop
+    /// whose mark it was on, if it was on one.
+    let onTapRoad: (Int?) -> Void
+    /// Handed the way to ask whether the walk to a stop is over.
+    let onOpen: (@escaping @MainActor (Int) -> Bool) -> Void
 
     @State private var stage: VistaStage
 
-    init(region: WorldRegion, music: WorldMusicMix, stop: Int, isActive: Bool, onTapRoad: @escaping () -> Void) {
+    init(
+        region: WorldRegion, music: WorldMusicMix, stop: Int, purse: VistaPurse?, stops: VistaStops, dress: TravellerDress,
+        isActive: Bool, onTapRoad: @escaping (Int?) -> Void, onOpen: @escaping (@escaping @MainActor (Int) -> Bool) -> Void
+    ) {
         self.region = region
         self.music = music
         self.stop = stop
+        self.purse = purse
+        self.stops = stops
+        self.dress = dress
         self.isActive = isActive
         self.onTapRoad = onTapRoad
+        self.onOpen = onOpen
         _stage = State(initialValue: VistaStage(stop: stop, clock: VistaReview.clock))
     }
 
@@ -45,7 +61,15 @@ struct VistaView: View {
             if let sky = stage.sky { content.environment = .skybox(sky) }
         }
         .overlay {
+            if let price = stage.price {
+                VistaPriceTag(tag: price.tag).position(x: price.spot.x + 46, y: price.spot.y).allowsHitTesting(false)
+            }
+        }
+        .overlay {
             Color.black.opacity(stage.veil).allowsHitTesting(false)
+        }
+        .overlay(alignment: .topLeading) {
+            if let purse { VistaPlaque(purse: purse).padding(8).allowsHitTesting(false) }
         }
         .overlay(alignment: .bottom) {
             if let fault = stage.fault {
@@ -56,12 +80,53 @@ struct VistaView: View {
             WorldMusic(mix: region.music.isEmpty ? music : WorldMusicMix(region: region), isInFront: isActive)
         }
         .contentShape(.rect)
-        .onTapGesture { if !stage.hurry() { onTapRoad() } }
+        .onTapGesture { touch in if !stage.hurry() { onTapRoad(stage.stop(at: touch)) } }
         .onGeometryChange(for: CGSize.self, of: \.size) { stage.show(size: $0) }
         .onChange(of: isActive, initial: true) { stage.isActive = $1 }
+        .onChange(of: purse, initial: true) { stage.show(purse: $1) }
+        .onChange(of: stops, initial: true) { stage.show(stops: $1) }
         .onChange(of: stop) { stage.show(stop: $1) }
+        .onAppear { onOpen { [stage] in stage.hasArrived(at: $0) } }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            stage.letGo()
+        }
+        .task(id: dress) { await stage.show(dress: dress) }
         .task { await stage.open(region) }
         .accessibilityIdentifier("phone.vista")
+    }
+}
+
+/// The price of the next leg, beside its mark.
+private struct VistaPriceTag: View {
+    let tag: String
+
+    var body: some View {
+        IronroadStyle.numberText(tag, size: 14)
+            .foregroundStyle(IronroadStyle.cream)
+            .padding(.horizontal, 7).padding(.vertical, 3)
+            .background(IronroadStyle.background.opacity(0.88), in: .rect(cornerRadius: 3))
+            .overlay { RoundedRectangle(cornerRadius: 3).stroke(IronroadStyle.phoneBronze, lineWidth: 1) }
+            .fixedSize()
+            .accessibilityIdentifier("phone.vista.price")
+    }
+}
+
+/// How many Move Points there are, and what each leg takes.
+private struct VistaPlaque: View {
+    let purse: VistaPurse
+
+    var body: some View {
+        VStack(spacing: 3) {
+            HStack(spacing: 10) {
+                Text(VistaPurse.title).ironroadText(.label)
+                IronroadStyle.numberText("\(purse.balance)", size: 20)
+            }
+            if let line = purse.priceLine { Text(line).ironroadText(.label) }
+        }
+        .foregroundStyle(IronroadStyle.cream)
+        .padding(.horizontal, 12).padding(.vertical, 7)
+        .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze, cornerRadius: 5, seed: 8_104)
+        .accessibilityIdentifier("phone.vista.purse")
     }
 }
 
@@ -73,6 +138,17 @@ enum VistaReview {
         #else
             false
         #endif
+    }
+
+    /// `--ironroad-journey-kit` puts iron and a spear on the traveller, whatever is worn.
+    static func dress(levels: [Skill: Int], worn: [String: String]) -> TravellerDress {
+        var worn = worn
+        #if DEBUG
+            if CommandLine.arguments.contains("--ironroad-journey-kit") {
+                worn = ["body": "cuirass_iron", "weapon": "spear_ash"]
+            }
+        #endif
+        return TravellerDress(channels: AvatarChannels(levels: levels), worn: worn)
     }
 
     /// `--ironroad-journey-hour=21` and `--ironroad-journey-day=20450` hold the

@@ -58,6 +58,12 @@ public struct Ghost: Codable, Sendable, Equatable {
         return joined.atMetres + own(at: seconds) - own(at: joined.atRaceSeconds)
     }
 
+    /// When it had gone this far, the first time that it was there. On the same two scales as `metres`.
+    public func raceSeconds(atMetres metres: Double) -> Double {
+        guard let joined else { return ownSeconds(at: metres) }
+        return ownSeconds(at: metres - joined.atMetres + own(at: joined.atRaceSeconds))
+    }
+
     /// Whether it is drawn standing. Slower than half a metre a second is not a
     /// walk; the distance filter counts nothing under it either.
     public func isStanding(atRaceSeconds seconds: Double) -> Bool {
@@ -75,6 +81,18 @@ public struct Ghost: Codable, Sendable, Equatable {
             return seconds * distanceMetres / raceSeconds
         }
         return from.metres + (to.metres - from.metres) * (seconds - from.seconds) / (to.seconds - from.seconds)
+    }
+
+    private func ownSeconds(at metres: Double) -> Double {
+        guard metres > 0, distanceMetres > 0 else { return 0 }
+        let even = metres * raceSeconds / distanceMetres, step = Double(ActivityTrackSubmission.stepSeconds)
+        guard metres < distanceMetres, raceSeconds > 0 else { return even }
+        for index in 0...track.count {
+            guard let (from, to) = stretch(at: Double(index) * step) else { return even }
+            // The first stretch that gets there. One it stood through never does.
+            if to.metres >= metres { return from.seconds + (to.seconds - from.seconds) * (metres - from.metres) / max(to.metres - from.metres, 0.001) }
+        }
+        return even
     }
 
     /// The ten seconds this moment falls in. The last stretch ends at the end of

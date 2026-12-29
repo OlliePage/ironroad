@@ -1,3 +1,4 @@
+import Crypto
 import IronroadCore
 import Foundation
 import Testing
@@ -59,13 +60,19 @@ struct ServerConfigurationTests {
         #expect(configuration.mixingEnabled)
     }
 
+    @Test("The live server finds and takes Whetstones")
+    func productionRunsWhetstones() throws {
+        let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).whetstonesEnabled)
+    }
+
     /// Ollie, 27 December 2026: "Let's try and deliver a slice at a time". An
     /// unknown name here would stop the live server starting.
-    @Test("The live server has Train's lifts, runs, Lock Screen, Watch, Watch runs and machines on, and nothing unbuilt")
+    @Test("The live server has Train's lifts, runs, Lock Screen, Watch, Watch runs, machines and stretches on, and nothing unbuilt")
     func productionRunsTrainsFinishedParts() throws {
         let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).trainParts
-            == [.lift, .run, .lockScreen, .watch, .watchRun, .machines])
+            == [.lift, .run, .lockScreen, .watch, .watchRun, .machines, .stretch])
     }
 
     /// New workouts are scored under version 9, which outfits bring. Version 8
@@ -96,6 +103,14 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test func whetstonesRequireExplicitActivation() throws {
+        #expect(try !ServerConfiguration.fromEnvironment(environment()).whetstonesEnabled)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_WHETSTONE": "true"])).whetstonesEnabled)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_WHETSTONE": "yes"]))
+        }
+    }
+
     @Test("The parts of Train are off until they are named, and a name nobody knows stops the server")
     func trainParts() throws {
         for (value, expected) in [(nil, []), ("", []), ("lift", [.lift]), ("lift, run,lockScreen", [.lift, .run, .lockScreen])]
@@ -110,11 +125,28 @@ struct ServerConfigurationTests {
         }
     }
 
+    /// The phone can draw only the Lowlands, so nobody may be sent past them by a server that was not told to.
+    @Test func regionTiersDefaultOffAndParseOnlyAnExplicitBoolean() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).regionTiersEnabled == false)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_REGION_TIERS": "true"])).regionTiersEnabled)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_REGION_TIERS": "yes"]))
+        }
+    }
+
     @Test func mixingDefaultsOffAndParsesOnlyAnExplicitBoolean() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).mixingEnabled == false)
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_ITEM_MIXING": "true"])).mixingEnabled)
         #expect(throws: ServerConfiguration.ConfigurationError.self) {
             try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_ITEM_MIXING": "yes"]))
+        }
+    }
+
+    @Test func theShopIsShutUnlessToldOtherwise() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).shopOpen == false)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SHOP_OPEN": "true"])).shopOpen)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_SHOP_OPEN": "yes"]))
         }
     }
 
@@ -289,6 +321,21 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("The Health visitors stay off until explicitly enabled, whatever the other visitors do")
+    func healthVisitorGate() throws {
+        let others = try ServerConfiguration.fromEnvironment(environment(extra: [
+            "ROADWARDEN_ENABLED": "true", "LIFTING_VISITORS_ENABLED": "true"
+        ]))
+        #expect(!others.healthVisitorsEnabled)
+        let alone = try ServerConfiguration.fromEnvironment(environment(extra: ["HEALTH_VISITORS_ENABLED": "true"]))
+        #expect(alone.healthVisitorsEnabled && !alone.roadwardenEnabled && !alone.liftingVisitorsEnabled)
+        for value in ["yes", ""] {
+            #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: ["HEALTH_VISITORS_ENABLED": value]))
+            }
+        }
+    }
+
     @Test("The lift history importer defaults to on, unlike every other opt-in flag")
     func liftHistoryImportGate() throws {
         #expect(try ServerConfiguration.fromEnvironment(environment()).liftHistoryImportEnabled == true)
@@ -410,6 +457,20 @@ struct ServerConfigurationTests {
             return
         }
         #expect(variable == "HEVY_WEBHOOK_SECRET")
+    }
+
+    @Test("Without Hevy no key is needed, and nobody knows the secret of its webhook")
+    func withoutHevy() throws {
+        let bare = environment(key: nil, secret: nil, extra: ["IRONROAD_HEVY": "false"])
+        let configuration = try ServerConfiguration.fromEnvironment(bare)
+        #expect(configuration.hevyAPIKey == nil)
+        #expect(try configuration.webhookSecret != ServerConfiguration.fromEnvironment(bare).webhookSecret)
+        #expect(WebhookAuthenticator.validateSecretStrength(configuration.webhookSecret) == [])
+        // Nor is a key that is there used.
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_HEVY": "0"])).hevyAPIKey == nil)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_HEVY": "maybe"]))
+        }
     }
 
     @Test("A blank value counts as missing")
@@ -928,6 +989,27 @@ struct ServerConfigurationTests {
         #expect(error.map { "\($0)" }?.contains("8f2b41c0") == false)
     }
 
+    /// A server that started with half a secret would seal keys it could never
+    /// open again, so it does not start. One with none takes nobody's key.
+    @Test("What seals players' Hevy keys is optional, and exactly 32 random bytes when it is set")
+    func hevyKeySecret() throws {
+        let name = "HEVY_KEY_ENCRYPTION_KEY_BASE64"
+        for unset in [environment(), environment(extra: [name: ""]), environment(extra: [name: " \n"])] {
+            #expect(try ServerConfiguration.fromEnvironment(unset).hevyKeyVault == nil)
+        }
+        let secret = Data((0..<32).map { UInt8($0 * 7 % 251) }).base64EncodedString()
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: [name: secret + "\n"])).hevyKeyVault != nil)
+
+        let short = Data((0..<31).map { UInt8($0) }).base64EncodedString()
+        for wrong in ["not base64 at all!", short, Data(repeating: 7, count: 32).base64EncodedString()] {
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) {
+                try ServerConfiguration.fromEnvironment(environment(extra: [name: wrong]))
+            }
+            let message = String(describing: error)
+            #expect(message.contains(name) && !message.contains(wrong))
+        }
+    }
+
     /// The one way back for every Watch at once, so a slip in it must not pass
     /// for either answer.
     @Test("Watch keys are on unless the setting says otherwise, and the live server has them on")
@@ -996,6 +1078,28 @@ struct ServerConfigurationTests {
                 ]))
             }
             #expect(!String(describing: error).contains(invalidPrivateKey))
+        }
+    }
+
+    @Test("The key for having Apple forget a player is whole or not there at all, and is never repeated in an error")
+    func appleRemovalKey() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).appleRemovalKey == nil)
+        let pem = P256.Signing.PrivateKey().pemRepresentation
+        let whole = environment(extra: [
+            "APNS_TEAM_ID": "TEAM123", "APPLE_SIGN_IN_KEY_ID": "KEY456",
+            "APPLE_SIGN_IN_PRIVATE_KEY_BASE64": Data(pem.utf8).base64EncodedString()
+        ])
+        let key = try #require(try ServerConfiguration.fromEnvironment(whole).appleRemovalKey)
+        #expect(key == (try AppleRemoval.Key(teamID: "TEAM123", keyID: "KEY456", privateKeyPEM: pem)))
+        for missing in ["APNS_TEAM_ID", "APPLE_SIGN_IN_KEY_ID", "APPLE_SIGN_IN_PRIVATE_KEY_BASE64"] {
+            var part = whole
+            part[missing] = nil
+            #expect(refused(part, "without \(missing)") == missing)
+        }
+        for bad in ["not base64", Data("not a key".utf8).base64EncodedString()] {
+            let values = whole.merging(["APPLE_SIGN_IN_PRIVATE_KEY_BASE64": bad]) { $1 }
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) { try ServerConfiguration.fromEnvironment(values) }
+            #expect(error.map { "\($0)" }?.contains(bad) == false)
         }
     }
 

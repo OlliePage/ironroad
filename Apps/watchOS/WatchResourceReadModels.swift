@@ -19,6 +19,14 @@ enum WatchResourceValidation {
         }
     }
 
+    static func visits(_ value: RandomEventsPayload) throws {
+        let all = [value.active].compactMap { $0 } + value.completed + value.departed
+        guard all.allSatisfy({ $0.id > 0 && !$0.conditionText.isEmpty && $0.params.target > 0
+            && $0.arrivedAt.timeIntervalSinceReferenceDate.isFinite }) else {
+            throw SkillsAPIError.malformedResponse
+        }
+    }
+
     static func journey(_ value: JourneyStatePayload) throws {
         // Move Points are a signed ledger balance; negative values are valid.
         guard value.position >= 0, !value.regionID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
