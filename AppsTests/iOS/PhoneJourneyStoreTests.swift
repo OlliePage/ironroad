@@ -102,6 +102,38 @@ struct PhoneJourneyStoreTests {
         #expect(journey.phase == .idle)
         #expect(journey.pile == nil)
     }
+
+    /// `wd-region-tiers`: the server moves the traveller on while the boss's
+    /// spoils are still up.
+    @Test("A boss's win puts the traveller on the new road, at its entrance, and says the old one is closed")
+    func aBossOpensARegion() async throws {
+        let made = try WorldRegionOpening.region(index: 1, for: .owner, levels: [:])
+        let opened = try OpenedRegion(document: made.document)
+        let stub = FightServerStub()
+        await stub.reply("GET", "/journey", status: 200, body: try APIJSONCoding.encode(state(position: 10, ordinal: 1)))
+        await stub.reply("GET", "/journey", status: 200, body: try APIJSONCoding.encode(JourneyStatePayload(
+            balance: 8, position: 0, regionID: opened.id, spendable: 4, lastSpendOrdinal: 2, movePointsPerLeg: 2,
+            bossDefeated: false, region: opened.payload, furthestLeg: 0, archive: [])))
+        await stub.reply("POST", "/journey/spend", status: 200, body: try APIJSONCoding.encode(
+            JourneySpendResponsePayload(state: state(position: 11, ordinal: 2),
+                                        arrivals: [JourneyArrivalPayload(leg: 11, kind: "boss")])))
+        let journey = try store(stub)
+        await journey.refresh()
+        #expect(journey.region == .lowlands && journey.pileWarning == nil)
+        await journey.tap(try #require(WorldMapRegion.lowlands.node(atLegIndex: 11)))
+        await journey.confirm()
+        #expect(journey.waitingEncounter?.speciesID == "anvil")
+
+        await journey.refresh()
+        #expect(journey.region.id == opened.id && journey.displayedLeg == 0)
+        #expect(journey.waitingEncounter != nil, "nothing is said over the boss's spoils")
+        await journey.encounterClosed()
+        #expect(journey.phase == .notice(
+            "There is no way back to The Lowlands. The road goes on in \(opened.payload.name), at 2 Move Points a leg."))
+        let boss = try #require(opened.payload.stops.last).name
+        #expect(journey.pileWarning == JourneyPileCopy.lostWithTheRoad(boss: boss))
+    }
+
     @Test("What one player dropped is not the next one's to pick up, though the card was open when they signed in")
     func aPileIsOnePlayers() async throws {
         let stub = FightServerStub()

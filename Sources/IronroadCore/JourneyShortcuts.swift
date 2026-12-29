@@ -12,16 +12,18 @@ extension JourneyRegionPayload {
         public let cost: Int
         public let skill: Skill
         public let level: Int
-        public let isOpen: Bool
+        /// The best this player has ever reached in `skill`.
+        public let bestLevel: Int
+        public var isOpen: Bool { bestLevel >= level }
 
-        public init(id: String, fromLeg: Int, toLeg: Int, cost: Int, skill: Skill, level: Int, isOpen: Bool) {
+        public init(id: String, fromLeg: Int, toLeg: Int, cost: Int, skill: Skill, level: Int, bestLevel: Int) {
             self.id = id
             self.fromLeg = fromLeg
             self.toLeg = toLeg
             self.cost = cost
             self.skill = skill
             self.level = level
-            self.isOpen = isOpen
+            self.bestLevel = bestLevel
         }
 
         /// The stops it goes round.
@@ -30,6 +32,10 @@ extension JourneyRegionPayload {
         /// What its gate says, "Haul · Back 60": how it is crossed, and what
         /// opens it.
         public var gate: String { "\(verb) · \(skill.displayName) \(level)" }
+        /// What a locked one wants and what the player brings, "Back 60, you
+        /// have 54". Nil once it is open.
+        public var shortfall: String? { isOpen ? nil : "\(skill.displayName) \(level), \(youHave)" }
+        public var youHave: String { "you have \(bestLevel)" }
         public var verb: String { WorldRegistry.gateVerbs[skill.rawValue] ?? skill.displayName }
     }
 
@@ -42,7 +48,7 @@ extension JourneyRegionPayload {
             shortcuts: shortcuts?.map {
                 Shortcut(
                     id: $0.id, fromLeg: $0.fromLeg, toLeg: $0.toLeg, cost: $0.cost, skill: $0.skill, level: $0.level,
-                    isOpen: peakLevels[$0.skill, default: 1] >= $0.level
+                    bestLevel: peakLevels[$0.skill, default: 1]
                 )
             }
         )

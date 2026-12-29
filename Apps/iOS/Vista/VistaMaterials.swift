@@ -9,6 +9,7 @@ struct VistaMaterials {
     let land: CustomMaterial
     let water: CustomMaterial
     let block: CustomMaterial
+    let mark: CustomMaterial
     private let modelShader: CustomMaterial.SurfaceShader
     private let haze: VistaLook.Haze
 
@@ -21,6 +22,7 @@ struct VistaMaterials {
         modelShader = shader("vista_model")
         land = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_land"), lightingModel: .lit), haze)
         block = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_block"), lightingModel: .lit), haze)
+        mark = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_mark"), lightingModel: .lit), haze)
         var water = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_water"), lightingModel: .lit), haze)
         water.blending = .transparent(opacity: 1.0)
         self.water = water

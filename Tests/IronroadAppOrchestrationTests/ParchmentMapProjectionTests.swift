@@ -44,6 +44,18 @@ struct ParchmentMapProjectionTests {
         }
     }
 
+    @Test("After a knock-out the chart keeps the road already reached, and closes what lies short of the campfire")
+    func afterAKnockOut() {
+        let region = WorldMapRegion.lowlands
+        let chart = ParchmentMapProjection(region: region, avatarLegIndex: 2, furthestLeg: 8, checkpointLeg: 2)
+        #expect(chart.revealedNodes.map(\.legIndex) == Array(0...8))
+        #expect(chart.detail(for: region.node(atLegIndex: 1)!) == "Waypoint · behind you for good")
+        #expect(chart.detail(for: region.node(atLegIndex: 3)!) == "Merchant · 1 leg ahead")
+        // Past the campfire the ground can still be lost, so it is not closed.
+        let onward = ParchmentMapProjection(region: region, avatarLegIndex: 5, furthestLeg: 8, checkpointLeg: 2)
+        #expect(onward.detail(for: region.node(atLegIndex: 3)!) == "Merchant · 2 legs behind")
+    }
+
     @Test("An invalid position never invents a player marker", arguments: [-1, 12, Int.max])
     func invalidPosition(_ leg: Int) {
         let chart = ParchmentMapProjection(region: .lowlands, avatarLegIndex: leg)

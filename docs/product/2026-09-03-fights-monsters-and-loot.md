@@ -684,7 +684,9 @@ lost rather than a probability.
 come as far as the leg it lies on. The road only runs forward, so a pile that
 ends up behind them (they woke at a campfire past it, or walked by) stays in
 reach. Picking up takes every pile in reach. The pause toggle does not suspend
-rot yet.
+rot yet. Beating the region's boss closes its road, and a pile still on it is lost
+with it; the pile's card says so beforehand (decided by Claude on 29 December 2026,
+because losses are to bite in full; Ollie may overrule).
 
 ### Campfires are far from bosses
 

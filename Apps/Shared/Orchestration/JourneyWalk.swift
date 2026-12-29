@@ -48,7 +48,9 @@ public enum JourneyWalkPlanner {
         // last one's road: its legs say nothing about the new one.
         guard region.id == state.regionID else { return .notRevealed }
         guard node.legIndex > state.position else { return .notAhead }
-        let revealed = WorldMapReveal.revealedNodes(in: region, atLegIndex: state.position, revealLegs: revealLegs)
+        let revealed = WorldMapReveal.revealedNodes(
+            in: region, atLegIndex: state.position, furthestLeg: state.furthestLeg, revealLegs: revealLegs
+        )
         guard revealed.contains(where: { $0.id == node.id }) else { return .notRevealed }
         let route = JourneyRoute(from: state.position, to: node.legIndex, on: region.shortcuts)
         let plan = JourneyWalkPlan(
@@ -114,6 +116,13 @@ public enum JourneySpendOrdinal {
             regionID: state.regionID, fromLeg: plan.fromLeg, toLeg: plan.toLeg, ordinal: ordinal,
             shortcuts: shortcuts.isEmpty ? nil : shortcuts
         )
+    }
+
+    /// Where a spend nobody has answered would put the traveller. It may have
+    /// landed or not, so the road shows it as neither walked nor to be had.
+    public static func awaited(_ pending: JourneyPendingSpend?, in state: JourneyStatePayload) -> Int? {
+        guard let pending, !hasLanded(pending, in: state), pending.toLeg > state.position else { return nil }
+        return pending.toLeg
     }
 
     /// Whether the server's log has reached the pending spend's ordinal:
@@ -349,7 +358,8 @@ public enum JourneySpender {
                 spendable: response.spendable, respawnLeg: response.respawnLeg, nodeKind: response.nodeKind,
                 recentGathers: state.recentGathers, lastSpendOrdinal: request.ordinal,
                 movePointsPerLeg: state.movePointsPerLeg, bossDefeated: response.bossDefeated ?? state.bossDefeated,
-                region: state.region
+                region: state.region,
+                furthestLeg: state.furthestLeg.map { max($0, response.position) }, archive: state.archive
             )
             return .walked(after, JourneyArrivalSteps.steps(
                 for: response.arrivals, region: region, bossDefeated: after.bossDefeated
@@ -438,7 +448,7 @@ public enum JourneyWalkCopy {
     public static func confirmLines(_ plan: JourneyWalkPlan) -> [String] {
         let detail = [confirmDetail(plan)] + plan.route.shortcuts.map(\.verb)
         return [detail.joined(separator: " · ")]
-            + plan.shortcuts.filter { !$0.isOpen }.map { "Locked short cut: \($0.gate)" }
+            + plan.shortcuts.compactMap(\.shortfall).map { "Locked short cut: \($0)" }
     }
 
     static func confirmDetail(_ plan: JourneyWalkPlan) -> String {
@@ -451,6 +461,45 @@ public enum JourneyWalkCopy {
         guard affordableLegs > 0 else { return cannotWalkYet }
         let reach = affordableLegs == 1 ? "1 leg" : "\(affordableLegs) legs"
         return "Not enough Move Points to reach \(destination). You can walk \(reach) from here."
+    }
+
+    /// What a knock-out cost, and where it leaves the traveller. `fellOn` is
+    /// nil when the phone does not know where the fight was; `paidTo` is the
+    /// end of the walk it broke off, whose Move Points are spent.
+    public static func wakes(
+        fellOn: Int?, paidTo: Int? = nil, state: JourneyStatePayload?, region: WorldMapRegion
+    ) -> String {
+        guard let state, let stop = region.node(atLegIndex: state.respawnLeg ?? 0) else {
+            return "You wake at the last campfire."
+        }
+        let name = ParchmentMapProjection(region: region, avatarLegIndex: stop.legIndex).title(for: stop)
+        var words = [state.respawnLeg == nil
+            ? "You have rested at no campfire, so you wake at \(name)." : "You wake at \(name)."]
+        guard let fellOn else { return words[0] }
+        // Counted as they are walked, by the short cuts that are open.
+        let again = JourneyRoute(from: stop.legIndex, to: fellOn, on: region.shortcuts)
+        let back = again.arrivals.count
+        if back > 0 {
+            let cost = state.movePointsPerLeg.map {
+                ": \(counted(again.cost(movePointsPerLeg: $0), "Move Point")) to walk again"
+            }
+            words.append("That is \(counted(back, "leg")) back\(cost ?? "").")
+        }
+        let beyond = JourneyRoute(from: max(fellOn, stop.legIndex), to: paidTo ?? 0, on: region.shortcuts)
+        let unwalked = beyond.arrivals.count
+        if unwalked > 0 { words.append("The \(counted(unwalked, "leg")) you had paid for beyond that \(unwalked == 1 ? "is" : "are") lost.") }
+        return words.joined(separator: " ")
+    }
+
+    private static func counted(_ count: Int, _ thing: String) -> String {
+        "\(count) \(thing)\(count == 1 ? "" : "s")"
+    }
+
+    /// Beating a boss closed `last` and opened `next`.
+    public static func regionOpened(_ next: WorldMapRegion, after last: WorldMapRegion, movePointsPerLeg: Int?) -> String {
+        let goesOn = "There is no way back to \(last.name). The road goes on in \(next.name)"
+        guard let price = movePointsPerLeg else { return "\(goesOn)." }
+        return "\(goesOn), at \(price) Move \(price == 1 ? "Point" : "Points") a leg."
     }
 
     /// Nil for an outcome with nothing to say.

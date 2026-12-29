@@ -594,7 +594,9 @@ struct JourneyWalkTests {
         let opened = try OpenedRegion(document: made.document)
         return JourneyStatePayload(
             balance: 40, position: 0, regionID: opened.id, spendable: 40 / opened.movePointsPerLeg,
-            lastSpendOrdinal: 7, movePointsPerLeg: opened.movePointsPerLeg, bossDefeated: false, region: opened.payload
+            lastSpendOrdinal: 7, movePointsPerLeg: opened.movePointsPerLeg, bossDefeated: false, region: opened.payload,
+            furthestLeg: 0, archive: [JourneyArchivedRegionPayload(
+                index: 0, regionID: "lowlands", name: nil, bossSpeciesID: "anvil", endedAt: Self.dropped)]
         )
     }
 
@@ -637,6 +639,29 @@ struct JourneyWalkTests {
         )
         guard case .walked(let after, _) = outcome else { Issue.record("expected a walk, got \(outcome)"); return }
         #expect(after.position == 1 && after.region == journey.region)
+        #expect(after.archive == journey.archive && after.furthestLeg == 1)
+    }
+
+    @Test("A knock-out says what it cost: where the traveller wakes, how far back, and the price of the way up again")
+    func whatAKnockOutCost() {
+        func wakes(on leg: Int?, at campfire: Int?, price: Int? = 2, paidTo: Int? = nil) -> String {
+            JourneyWalkCopy.wakes(fellOn: leg, paidTo: paidTo, state: JourneyStatePayload(
+                balance: 0, position: campfire ?? 0, regionID: region.id, spendable: 0, respawnLeg: campfire,
+                movePointsPerLeg: price), region: region)
+        }
+        #expect(wakes(on: 8, at: 2) == "You wake at The Hearth. That is 6 legs back: 12 Move Points to walk again.")
+        #expect(wakes(on: 1, at: nil, price: 1)
+            == "You have rested at no campfire, so you wake at The Gate. That is 1 leg back: 1 Move Point to walk again.")
+        #expect(wakes(on: 3, at: 2, price: nil) == "You wake at The Hearth. That is 1 leg back.")
+        // The walk it broke off was paid for whole.
+        #expect(wakes(on: 3, at: 2, paidTo: 5) == "You wake at The Hearth. That is 1 leg back: 2 Move Points to walk again. "
+            + "The 2 legs you had paid for beyond that are lost.")
+        #expect(wakes(on: 7, at: 9, paidTo: 10) == "You wake at The Shallows. The 1 leg you had paid for beyond that is lost.")
+        #expect(wakes(on: 8, at: 2, paidTo: 8) == wakes(on: 8, at: 2))
+        // Woken further up a walk already paid for, or a fight taken up again.
+        #expect(wakes(on: 7, at: 9) == "You wake at The Shallows.")
+        #expect(wakes(on: nil, at: 9) == "You wake at The Shallows.")
+        #expect(JourneyWalkCopy.wakes(fellOn: 3, state: nil, region: region) == "You wake at the last campfire.")
     }
 
     // MARK: Short cuts (`wd-shortcuts`)
@@ -723,6 +748,8 @@ struct JourneyWalkTests {
             JourneyPileCopy.nextLoss(far, now: Self.dropped.addingTimeInterval(-200_000)),
             JourneyWalkCopy.confirmTitle(destination: "The Pedlar"),
             JourneyWalkCopy.cannotAfford(affordableLegs: 2, destination: "The Pedlar"),
+            JourneyPileCopy.lostWithTheRoad(boss: "The Anvil"),
+            JourneyWalkCopy.regionOpened(region, after: region, movePointsPerLeg: 2),
             "Found 2 × Bread."
         ]
         for sample in samples + JourneyWalkCopy.confirmLines(plan) {

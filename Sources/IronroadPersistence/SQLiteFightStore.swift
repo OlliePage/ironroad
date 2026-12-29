@@ -531,6 +531,8 @@ extension SQLiteFightStore: BagStore {
 
     /// Every pile still on the road, oldest first, each rotted from its own
     /// drop time. One the road has taken whole is not listed.
+    /// Neither is one on a road the traveller has finished: beating its boss
+    /// closed that road for good, with whatever was left on it.
     private func readFallenPiles(_ db: Database, at date: Date, for user: UserID) throws -> [FallenPilePayload] {
         let rows = try Row.fetchAll(
             db,
@@ -553,8 +555,10 @@ extension SQLiteFightStore: BagStore {
             groups[fightID, default: []].append(row)
         }
 
+        guard !fightOrder.isEmpty else { return [] }
+        let regionID = try regions.current(db, for: user).regionID
+        let position = try journey.standing(db, in: regionID, for: user).position
         var piles: [FallenPilePayload] = []
-        var positions: [String: Int] = [:]
         for fightID in fightOrder {
             let group = groups[fightID]!
             let droppedAt = Date(timeIntervalSince1970: group[0]["dropped_at"])
@@ -564,9 +568,7 @@ extension SQLiteFightStore: BagStore {
             let place = try fightPlace(
                 db, regionID: group[0]["region_id"], openedAt: group[0]["opened_at"], leg: group[0]["leg"], for: user
             )
-            let position = try positions[place.regionID]
-                ?? journey.standing(db, in: place.regionID, for: user).position
-            positions[place.regionID] = position
+            guard place.regionID == regionID else { continue }
             piles.append(FallenPilePayload(
                 fightID: fightID, speciesID: group[0]["species_id"], regionID: place.regionID, leg: place.leg,
                 isReached: position >= place.leg, droppedAt: droppedAt,

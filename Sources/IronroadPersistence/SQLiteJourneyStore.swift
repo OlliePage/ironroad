@@ -84,7 +84,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                 regionID: road.regionID, awards: awards, spends: spends,
                 standing: standing, bossDefeated: bossDefeated, recentGathers: recentGathers,
                 recentEncounters: try store.lastWalkEncounters(db, regionID: road.regionID, for: user),
-                region: road.region
+                region: road.region, archive: try self.regions.archive(db, for: user)
             )
         }
     }
@@ -174,7 +174,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         bossDefeated: Bool?,
         recentGathers: [JourneyRecentGatherPayload]? = nil,
         recentEncounters: [JourneyRecentEncounterPayload]? = nil,
-        region: JourneyRegionPayload? = nil
+        region: JourneyRegionPayload? = nil,
+        archive: [JourneyArchivedRegionPayload]? = nil
     ) -> JourneyStatePayload {
         let balance = Journey.balance(awards: awards, spends: spends)
         let spendable = constants.movePointsPerLeg > 0
@@ -188,7 +189,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             recentGathers: recentGathers,
             lastSpendOrdinal: spends.map(\.ordinal).max() ?? 0,
             movePointsPerLeg: constants.movePointsPerLeg,
-            bossDefeated: bossDefeated, recentEncounters: recentEncounters, region: region
+            bossDefeated: bossDefeated, recentEncounters: recentEncounters, region: region,
+            furthestLeg: Journey.furthestLeg(in: regionID, spends: spends), archive: archive
         )
     }
 

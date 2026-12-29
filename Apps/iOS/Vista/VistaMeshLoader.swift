@@ -58,10 +58,26 @@ final class VistaMeshLoader {
         return entity
     }
 
+    /// One of the road's marks, at its foot and facing onward. Their shapes are
+    /// what they say, so without a model each is drawn as itself, not as a block.
+    func entity(for mark: VistaMark, materials: VistaMaterials) async throws -> Entity {
+        let entity = Entity()
+        entity.name = mark.asset
+        if let model = await model(mark.asset), let entry = register.entry(for: mark.asset) {
+            entity.components.set(ModelComponent(mesh: model.mesh, materials: model.materials.map { materials.model(from: $0) }))
+            entity.transform = Transform(matrix: Self.scaled(by: Float(entry.heightMM) / 1000) * model.toUnit)
+        } else {
+            entity.components.set(ModelComponent(mesh: try VistaMeshData.mark(mark).resource(), materials: [materials.mark]))
+        }
+        entity.components.set(DynamicLightShadowComponent(castsShadow: false))
+        return entity
+    }
+
     /// Puts a thing already drawn into a new light.
-    func redress(_ entity: Entity, asset: String, materials: VistaMaterials) {
+    func redress(_ entity: Entity, asset: String, materials: VistaMaterials, plain: CustomMaterial? = nil) {
         guard var model = entity.components[ModelComponent.self] else { return }
-        model.materials = models[asset].map { model in model.materials.map { materials.model(from: $0) } } ?? [materials.block]
+        model.materials = models[asset].map { model in model.materials.map { materials.model(from: $0) } }
+            ?? [plain ?? materials.block]
         entity.components.set(model)
     }
 
@@ -165,6 +181,10 @@ final class VistaMeshLoader {
         let turn = facing.turn
         return Transform(
             rotation: simd_quatf(ix: 0, iy: turn.y, iz: 0, r: turn.w), translation: position.metres).matrix
+    }
+
+    static func place(_ lie: VistaLie) -> float4x4 {
+        float4x4(SIMD4(lie.left, 0), SIMD4(lie.up, 0), SIMD4(lie.onward, 0), SIMD4(lie.position, 1))
     }
 
     private static func scaled(by scale: Float) -> float4x4 {

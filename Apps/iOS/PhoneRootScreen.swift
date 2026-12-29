@@ -385,17 +385,19 @@ struct PhoneRootScreen: View {
                                             region: .lowlands,
                                             music: worldMusic.mix,
                                             stop: journey.displayedLeg,
+                                            purse: journey.state.map { VistaPurse($0, sentFor: journey.sentFor) },
                                             isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
-                                            onTapRoad: {
+                                            onTapRoad: { touched in
                                                 guard journey.phase == .idle, fight.phase == .idle,
-                                                      let next = WorldMapRegion.lowlands.node(atLegIndex: journey.displayedLeg + 1)
+                                                      let node = WorldMapRegion.lowlands.node(atLegIndex: touched ?? journey.displayedLeg + 1)
                                                 else { return }
-                                                Task { await journey.tap(next) }
-                                            }
+                                                Task { await journey.tap(node) }
+                                            },
+                                            onOpen: { journey.hasArrived = $0 }
                                         )
                                     } else {
                                         WorldMapView(
-                                            region: .lowlands,
+                                            region: journey.region,
                                             avatarLegIndex: journey.displayedLeg,
                                             obscuredBottomFraction: 0,
                                             onSelectNode: { node in
@@ -410,6 +412,7 @@ struct PhoneRootScreen: View {
                                             },
                                             allowsWalking: journey.phase == .idle && fight.phase == .idle,
                                             bossDefeated: journey.state?.bossDefeated,
+                                            furthestLeg: journey.state?.furthestLeg,
                                             avatarPresentation: avatarDirector.presentation,
                                             avatarBake: isBakedAvatarEnabled ? avatarBake : nil,
                                             avatarWalkDuration: avatarDirector.walkDuration,
@@ -1604,8 +1607,9 @@ struct PhoneRootScreen: View {
         case .map:
             if Self.previewsWorld {
                 PhoneParchmentMapScreen(
-                    region: .lowlands, avatarLegIndex: journey.displayedLeg,
-                    bossDefeated: journey.state?.bossDefeated
+                    region: journey.region, avatarLegIndex: journey.displayedLeg,
+                    bossDefeated: journey.state?.bossDefeated, furthestLeg: journey.state?.furthestLeg,
+                    checkpointLeg: journey.state?.respawnLeg
                 )
             } else {
                 PhoneClosedWorldView()
@@ -1874,6 +1878,10 @@ struct PhoneRootScreen: View {
         return notice
     }
 
+    private var wakes: String {
+        JourneyWalkCopy.wakes(fellOn: fight.leg, paidTo: journey.walkEnd, state: journey.state, region: journey.region)
+    }
+
     /// The fight's own overlays: opening, the encounter card, the endings
     /// and an open failure. Nothing while idle or mid-fight.
     @ViewBuilder
@@ -1889,17 +1897,17 @@ struct PhoneRootScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .submitting(let session):
-            FightEndingView(session: session, result: nil, isSubmitting: true, failure: nil,
+            FightEndingView(session: session, result: nil, isSubmitting: true, failure: nil, wakes: wakes,
                             retry: {}, dismiss: {})
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .submitFailed(let session, let message):
-            FightEndingView(session: session, result: nil, isSubmitting: false, failure: message,
+            FightEndingView(session: session, result: nil, isSubmitting: false, failure: message, wakes: wakes,
                             retry: { fight.retrySubmit() }, dismiss: { fight.dismissEnding() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
         case .ended(let session, let result):
-            FightEndingView(session: session, result: result, isSubmitting: false, failure: nil,
+            FightEndingView(session: session, result: result, isSubmitting: false, failure: nil, wakes: wakes,
                             retry: {}, dismiss: { fight.dismissEnding() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
@@ -1941,8 +1949,11 @@ struct PhoneRootScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityIdentifier("phone.journey.spending")
         case .notice(let message):
-            journeyCard(id: "phone.journey.notice", title: nil, lines: [message]) {
-                journeyButton(JourneyWalkCopy.dismiss, id: "phone.journey.notice.dismiss") { journey.cancel() }
+            // The boss's win can open a region while its spoils are still up.
+            if fight.phase == .idle {
+                journeyCard(id: "phone.journey.notice", title: nil, lines: [message]) {
+                    journeyButton(JourneyWalkCopy.dismiss, id: "phone.journey.notice.dismiss") { journey.cancel() }
+                }
             }
         case .failed(_, let message):
             journeyCard(id: "phone.journey.failed", title: nil, lines: [message]) {
@@ -1961,12 +1972,12 @@ struct PhoneRootScreen: View {
             }
         case .pile(let pile, let failure):
             JourneyPileCard(
-                pile: pile, place: journey.title(ofLeg: pile.leg), failure: failure, isWorking: false,
+                pile: pile, place: journey.title(ofLeg: pile.leg), warning: journey.pileWarning, failure: failure, isWorking: false,
                 pickUp: { Task { await journey.pickUpPile() } }, leave: { Task { await journey.leavePile() } }
             )
         case .pickingUp(let pile):
             JourneyPileCard(
-                pile: pile, place: journey.title(ofLeg: pile.leg), failure: nil, isWorking: true,
+                pile: pile, place: journey.title(ofLeg: pile.leg), warning: journey.pileWarning, failure: nil, isWorking: true,
                 pickUp: {}, leave: {}
             )
         case .idle:
@@ -2133,8 +2144,8 @@ struct PhoneRootScreen: View {
 
     private func handleAvatarLegChange(from oldLegIndex: Int, to newLegIndex: Int) {
         guard let atlas = avatarBake?.atlas,
-              let from = WorldMapRegion.lowlands.node(atLegIndex: oldLegIndex)?.position,
-              let to = WorldMapRegion.lowlands.node(atLegIndex: newLegIndex)?.position
+              let from = journey.region.node(atLegIndex: oldLegIndex)?.position,
+              let to = journey.region.node(atLegIndex: newLegIndex)?.position
         else { return }
         let walkClip = atlas.clip(named: "walk")
         avatarDirector.legChanged(
@@ -2162,8 +2173,10 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Woken at a campfire or let into another region, the traveller is
+            // simply there: only a walk is shown as one.
             .onChange(of: journey.displayedLeg) { oldValue, newValue in
-                legChanged(oldValue, newValue)
+                if journey.phase == .walking { legChanged(oldValue, newValue) }
             }
             .onChange(of: journey.waitingEncounter) { _, waiting in
                 guard let waiting else { return }

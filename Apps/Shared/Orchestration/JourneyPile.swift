@@ -104,6 +104,11 @@ public enum JourneyPileCopy {
         pile.isInReach ? here : "It lies at \(name), \(distance(pile)). Walk there to pick it up."
     }
 
+    /// Beating a region's boss closes its road, and nobody goes back for it.
+    public static func lostWithTheRoad(boss: String) -> String {
+        "Beat \(boss) and whatever still lies here is lost."
+    }
+
     /// One thing goes at a time, so this is the whole of the warning.
     public static func nextLoss(_ pile: JourneyPile, now: Date) -> String {
         let days = Int((pile.nextLossAt.timeIntervalSince(now) / 86_400).rounded(.up))

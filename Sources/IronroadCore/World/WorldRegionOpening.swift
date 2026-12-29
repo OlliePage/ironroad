@@ -99,7 +99,7 @@ public struct OpenedRegion: Sendable, Equatable {
                   let level = leg["gate"]?["level"]?.intValue
             else { throw WorldSpecError.malformed("a short cut of an opened region lacks a field") }
             return JourneyRegionPayload.Shortcut(
-                id: legID, fromLeg: from, toLeg: to, cost: cost, skill: skill, level: level, isOpen: false
+                id: legID, fromLeg: from, toLeg: to, cost: cost, skill: skill, level: level, bestLevel: 1
             )
         }.sorted { $0.fromLeg < $1.fromLeg }
 
