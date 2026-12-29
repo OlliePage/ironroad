@@ -182,10 +182,16 @@ A workout deleted elsewhere takes its trace at the next refresh of the Log.
 Recording is for an indoor ride and a treadmill run or walk, from START, whenever a fresh reading comes, whether or not that workout is
 being raced by heart. So release 2 begins with ghosts ready.
 
-- [ ] Failing `HeartTraceFilesTests`: written, app closed, carried on, no reading twice; the 101st puts out the oldest; discard, delete and account
+- [x] Failing `HeartTraceFilesTests`: written, app closed, carried on, no reading twice; the 101st puts out the oldest; discard, delete and account
   deletion each leave no file; two players on one iPhone never see each other's. `aBackupHasNoHeart`: the copy of an unsent heart race has no
   beats, zones, ghost or trace. `ActivityTrackSubmission` and the trial record are byte for byte what they are today.
-- [ ] Change the privacy policy, `PrivacyCopy` and the audit's "Kept: no reading". Commit. Merge as `dark`.
+- [x] Change the privacy policy, `PrivacyCopy` and the audit's "Kept: no reading". Commit. Merge as `dark`.
+
+**As built** (29 December 2026, `in-train-heart-trace`): two files for each workout, in `HeartRides` under the player's short name, out of every backup:
+the readings, `<runID>.jsonl`, and `HeartRide`, `<runID>.json`, which is written at Save and is all that a list has to read. A workout that nobody
+could be raced on goes at Save. One that was never saved goes at the next START. `LiveRun.Services.hearts` is set on an iPhone alone. The type is in
+`Shared/Orchestration`, where the package tests reach it. `RunBody` has no `raceBy` yet, so what a backup's copy leaves out is in Task 3.
+**Not built:** a workout deleted on another device keeps its readings on the iPhone. The privacy policy and the audit say so. It is in Task 3.
 
 ### Task 3: The race
 
@@ -200,6 +206,8 @@ known; and a reading is heard within 60 seconds of START. Otherwise the ride is 
 The Watch that helps an iPhone keeps showing heart rate and time: `BesideState.Race` stays nil. The Lock Screen shows time and heart rate, and
 no gap. Both can come later.
 
+- [ ] Moved from Task 2: the backup's copy of an unsent run drops `race` when `raceBy` is `.heart`, with a test. And when the bike's page asks the server for
+  anything, a ride that the server no longer has takes its readings with it; then the two privacy documents lose their sentence about another device.
 - [ ] Failing `HeartRaceTests`: 155 against a trace of 150 is 95 s in front after 1,800 s, within 1 s, and has passed once. The very same beats as
   last time tell no turn. After a gap of 120 s the race is within 1 s of where it would have been without one. A Wattbike, which sends watts
   and no distance, is raced by heart and still paid by watts.
