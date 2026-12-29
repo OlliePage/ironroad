@@ -98,6 +98,8 @@ final class IronroadJourneyTests: XCTestCase {
         see(Self.connection)
         // Each world has its own address: a practice workout must never reach the real one.
         bring("phone.settings.server-url", on: Self.connection)
+        // Just above it, and the page has come up from the code below them both.
+        bring("phone.settings.world", on: Self.connection)
         let world = app.segmentedControls["phone.settings.world"].firstMatch
         check(world.exists, "There is no choice of world")
         if !isLost { world.buttons["Dev"].tap() }
@@ -981,7 +983,14 @@ final class IronroadJourneyTests: XCTestCase {
         bring(identifier, on: Self.connection, line: line)
         guard !isLost else { return }
         let field = app.textFields[identifier].firstMatch
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        // Letters sent before the keyboard is up count as typed on a real one, and then it
+        // never comes. A busy Mac can be that slow, so the keyboard is waited for first.
+        for _ in 0..<3 {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            if comes(app.keyboards.firstMatch) { break }
+        }
+        check(app.keyboards.firstMatch.exists, "No keyboard came up", line: line)
+        guard !isLost else { return }
         let old = field.value as? String ?? ""
         let rubbedOut = old == field.placeholderValue ? "" : String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)
         field.typeText(rubbedOut + text)
