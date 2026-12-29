@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Standing Calf Raise (Dumbbell), Hevy template 6DA40660
+status: in the app (AD-056)
+prompt: The standing calf raise with the dumbbells of the dumbbell shrug left in his hands.

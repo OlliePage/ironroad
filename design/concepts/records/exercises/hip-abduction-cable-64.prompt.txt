@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Hip Abduction (Cable), Hevy template C469EA70
+status: in the app (AD-056)
+prompt: The man and stand of the single arm curl, the further leg held out to the side, the cable at its ankle.

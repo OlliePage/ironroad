@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Single Leg Standing Calf Raise (Machine), Hevy template B05C2C29
+status: in the app (AD-056)
+prompt: The legs of the single leg calf raise, in the frame of the calf raise machine.

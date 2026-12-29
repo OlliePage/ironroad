@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Recumbent Bike, Hevy template 7FD2EC3E
+status: in the app (AD-056)
+prompt: The man and seat of the horizontal leg press, his feet at the wheel of the gym bike.

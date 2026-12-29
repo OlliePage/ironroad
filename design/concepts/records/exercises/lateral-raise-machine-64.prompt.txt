@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Lateral Raise (Machine), Hevy template D5D0354D
+status: in the app (AD-056)
+prompt: The man and bench of the seated dumbbell lateral raise, his arms on two levers, the frame of the leg extension machine behind.
