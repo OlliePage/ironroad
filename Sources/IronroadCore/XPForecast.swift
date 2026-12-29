@@ -420,8 +420,8 @@ public enum XPForecast {
         public let kineticsForged: Int64
         public let kineticsWallet: KineticsWallet
 
-        public var xpEarned: Double { xpEarnedBySkill.values.reduce(0, +) }
-        public var atrophy: Double { atrophyBySkill.values.reduce(0, +) }
+        public var xpEarned: Double { xpEarnedBySkill.total }
+        public var atrophy: Double { atrophyBySkill.total }
     }
 
     /// One exercise's share of a session, for the breakdown screens.
@@ -433,7 +433,7 @@ public enum XPForecast {
         /// Set rows in the exercise's adapted order, credited XP per skill.
         public let sets: [LiftingXP.SetResult]
 
-        public var xp: Double { xpBySkill.values.reduce(0, +) }
+        public var xp: Double { xpBySkill.total }
     }
 
     /// The next level of one skill, counted in repeats of this session.
@@ -476,8 +476,8 @@ public enum XPForecast {
         public let totalsBefore: [Skill: SkillTotals]
         public let rollingBestsBefore: [String: LiftingXP.RollingBest]
 
-        public var xp: Double { xpBySkill.values.reduce(0, +) }
-        public var whetstoneXP: Double { whetstoneBySkill.values.reduce(0, +) }
+        public var xp: Double { xpBySkill.total }
+        public var whetstoneXP: Double { whetstoneBySkill.total }
         public var levelsGained: Int { max(0, after.totalLevel - before.totalLevel) }
         public var powerGained: Int { max(0, after.power - before.power) }
 

@@ -59,6 +59,7 @@ extension WebhookRouter {
                 await answer(context) { try await $0.preview($1, at: now(), for: caller.user) }
             }
             players.delete(path, .appWrite, cost: .replay) { request, context, caller -> Response in
+                guard data != nil else { return unavailable() }
                 guard let stamp = request.uri.queryParameters["stamp"].map(String.init), !stamp.isEmpty else {
                     return apiError(.badRequest, code: "stamp_missing", message: "Ask what would be deleted first.")
                 }

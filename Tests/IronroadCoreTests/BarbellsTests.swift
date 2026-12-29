@@ -62,7 +62,7 @@ struct BarbellsTests {
         #expect(EquipmentBoostSummary.facts(item, liftingXPMultiplier: nil, skillGear: .live).first
             == "+10% Chest and Quads XP from barbell lifts")
         #expect(EquipmentBoostSummary.facts(item, liftingXPMultiplier: nil, skillGear: .live)
-            .contains("Breaks after 20 sessions that it adds XP to"))
+            .contains("Breaks after adding XP 20 times"))
         #expect(!EquipmentBoostSummary.facts(item, liftingXPMultiplier: nil).contains { $0.contains("XP") })
         for id in Barbells.itemIDs {
             for line in [Barbells.fact(id), Barbells.worn(id)].compactMap(\.self) {

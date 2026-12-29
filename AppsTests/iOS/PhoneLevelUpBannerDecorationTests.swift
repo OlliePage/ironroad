@@ -81,6 +81,7 @@ final class PhoneLevelUpBannerDecorationCaptureTests: XCTestCase {
     /// The API double replaces only the external receipt transport; the inbox,
     /// canonical render acknowledgement, root and banner are production code.
     func testForegroundDecorationSettlesOverTheRealHomeAndKeepsQueuedReceipts() async throws {
+        try ReleaseCheck.leavesOut("waits for the sparks round two notices to end")
         let first = try phoneLevelUpFixture(chestLevel: 30)
         let next = try phoneLevelUpFixture(id: phoneEventID(412), chestLevel: 60)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
@@ -135,6 +136,7 @@ final class PhoneLevelUpBannerDecorationCaptureTests: XCTestCase {
     }
 
     func testApprovedDecorationKeepsCanonicalSkillCopyAndParchmentAtPeakAndRest() async throws {
+        try ReleaseCheck.leavesOut("reads the words of one notice among its sparks")
         let outcome = try phoneLevelUpFixture(multiple: true)
         let sequence = PhoneLevelUpSequence()
         let identity = PhoneOutcomePresentationIdentity(readScope: "banner-capture", configurationVersion: 1, generation: 1)

@@ -171,7 +171,8 @@ struct SQLiteShopStoreTests {
         }
         for (number, entry) in try await store.stock(at: Self.now, for: .owner).stock.filter({ !$0.staple }).enumerated() {
             let piece = ItemID(rawValue: entry.itemID)
-            let repair = try #require(GearWear.repairThousandths(piece, after: GearWear.lifetime(try #require(GearWear.use(of: piece))) - 1))
+            let use = try #require(GearWear.use(of: piece))
+            let repair = try #require(GearWear.repairThousandths(piece, after: GearWear.lifetime(use) - 1))
             #expect(entry.buyThousandths - (paid[entry.itemID] ?? 0) >= repair, "\(entry.itemID)")
             let bought = try recorded(try await store.buy(Self.purchase(100 + number, entry.itemID, for: entry.buyThousandths), at: Self.now, for: .owner))
             #expect(bought.bag.gearLeft(piece) == 100, "\(entry.itemID)")

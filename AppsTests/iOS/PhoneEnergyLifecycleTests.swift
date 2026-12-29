@@ -681,14 +681,16 @@ struct PhoneEnergyLifecycleTests {
         store.suspend()
     }
 
-    /// A night of 7h 42m that ends at 06:42 UTC on 16 January, before which the player had trained.
-    private func morning(in fixture: EnergyUploadFixture) async throws -> (samples: [SleepRecoverySample], woke: Date) {
+    /// A night of 7h 42m that ends at 06:42 UTC on 16 January, before which the player had trained, 35 Energy a time.
+    private func morning(in fixture: EnergyUploadFixture, workouts: Int = 1) async throws -> (samples: [SleepRecoverySample], woke: Date) {
         let anchor = fixture.clock.value // 15 Jan 2027, 08:00 UTC
         var initial = RecoveryEnergyLocalDocument(activationAt: anchor)
         initial.turnSleepRecoveryOn()
         initial.hasSeenRealNight = true
-        initial.events = [RecoveryEnergyWorkoutDebit(workoutID: "w", occurredAt: anchor.addingTimeInterval(3_600),
-            title: "Big day", cost: 35, formulaVersion: 1).event]
+        initial.events = (0..<workouts).map { index in
+            RecoveryEnergyWorkoutDebit(workoutID: "w\(index)", occurredAt: anchor.addingTimeInterval(3_600 + Double(index) * 5 * 3_600),
+                                       title: "Big day", cost: 35, formulaVersion: 1).event
+        }
         try await fixture.persistence.save(initial, scope: fixture.scope)
         let asleep = anchor.addingTimeInterval(15 * 3_600)
         let woke = asleep.addingTimeInterval(7 * 3_600 + 42 * 60)
@@ -736,7 +738,8 @@ struct PhoneEnergyLifecycleTests {
     func anUnrecordedMorning() async throws {
         let fixture = EnergyUploadFixture()
         defer { fixture.close() }
-        let (samples, woke) = try await morning(in: fixture)
+        // Two workouts, or the day between would fill the Energy and leave the short night nothing to give.
+        let (samples, woke) = try await morning(in: fixture, workouts: 2)
         let late = woke.addingTimeInterval(23 * 3_600) // 05:42 the next morning, and in Health only by 10:30.
         let arrives = woke.addingTimeInterval(27.5 * 3_600)
         let clock = fixture.clock

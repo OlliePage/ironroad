@@ -34,6 +34,30 @@ struct WatchTrialRecordSendingTests {
         #expect(TrialRecord.header(String(first))?.kind == "running")
     }
 
+    @Test("With a deleted account the record and its copy go, and there is nothing more to send")
+    func goesWithAccount() throws {
+        let train = folder.appendingPathComponent("Train", isDirectory: true), suite = "record-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: folder) }
+        // By the name it has in the app.
+        let copies = train.appendingPathComponent(WatchTrialRecordSending.folder.lastPathComponent, isDirectory: true)
+        let record = TrialRecordFile(directory: train)
+        record.begin(kind: "running", startedAt: Self.start)
+        record.add(.session(.started), at: Self.start, of: Self.start)
+        var posted = 0
+        let sending = WatchTrialRecordSending(record, folder: copies) { _ in
+            posted += 1
+            return true
+        }
+        sending.send()
+        #expect(posted == 1 && FileManager.default.fileExists(atPath: copies.path))
+
+        #expect(PlayerTraces(folder: folder, defaults: defaults).clear("a-player", withUnnamed: true))
+        #expect(!FileManager.default.fileExists(atPath: copies.path) && record.toShare == nil)
+        sending.send()
+        #expect(posted == 1)
+    }
+
     @Test("What could not be sent, or never arrived, goes the next time")
     func again() throws {
         let record = TrialRecordFile(directory: folder)

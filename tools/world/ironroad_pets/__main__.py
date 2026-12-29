@@ -11,9 +11,9 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from . import deer, fox, glb, look, make
+from . import deer, fox, glb, look, make, tortoise
 
-PETS = {page.NAME: page for page in (fox, deer)}
+PETS = {page.NAME: page for page in (fox, deer, tortoise)}
 ASSETS = Path(__file__).resolve().parents[3] / "assets" / "pets"
 
 

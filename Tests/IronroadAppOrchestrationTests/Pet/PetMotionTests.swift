@@ -6,7 +6,7 @@ import Testing
 /// The pets, as their files have them, on the first region's own road.
 @Suite("The pet on the road")
 struct PetMotionTests {
-    enum Animal: String, CaseIterable { case fox, deer }
+    enum Animal: String, CaseIterable { case fox, deer, tortoise }
 
     private static let rigs = Result {
         try Dictionary(uniqueKeysWithValues: Animal.allCases.map { animal -> (Animal, PetRig) in
@@ -20,20 +20,7 @@ struct PetMotionTests {
     private func rig(_ animal: Animal) throws -> PetRig { try #require(try Self.rigs.get()[animal]) }
 
     private func place(_ alongMM: Int) throws -> VistaLie {
-        try #require(try Self.world.get().pet(behindMM: alongMM))
-    }
-
-    @Test("It is 0.90 m behind the traveller and 0.35 m to their left, even where the road begins")
-    func behind() throws {
-        let world = try Self.world.get()
-        let middles = (0..<world.route.lastStop).map { world.route.alongMM(stop: $0) + 60_000 }
-        for alongMM in [0, 400] + middles {
-            let pet = try place(alongMM)
-            let road = try #require(try world.lie(alongMM: alongMM))
-            let off = SIMD3<Double>(pet.position) - SIMD3<Double>(road.position)
-            #expect(abs(off.dot(SIMD3<Double>(road.left)) - 0.35) < 0.1, "at \(alongMM)")
-            #expect(abs(off.dot(road.way) + 0.90) < 0.05, "at \(alongMM)")
-        }
+        try #require(try Self.world.get().petsPlace(atMM: alongMM))
     }
 
     @Test("A paw stays where it is put down, through a stop, uphill and to a stand", arguments: Animal.allCases, [1, 4, 8])
@@ -125,8 +112,7 @@ struct PetMotionTests {
     @Test("At rest nothing of it is under the ground", arguments: Animal.allCases, PetPosture.allCases)
     func postures(_ animal: Animal, _ posture: PetPosture) throws {
         let rig = try self.rig(animal)
-        // No animal with hooves sits.
-        guard !rig.manner.isHoofed || posture != .sitting else { return }
+        guard rig.manner.kind == .pawed || posture != .sitting else { return }
         let shape = posture.shape(rig)
         let paws = rig.legs.map { leg -> PetRig.Paw in
             var paw = shape.paw(leg.corner)

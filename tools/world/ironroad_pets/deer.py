@@ -11,7 +11,7 @@ from .body import Flesh, lie, mirrored
 
 NAME = "deer"
 #: On hooves: it never sits, and lies with its forelegs folded under it.
-HOOFED = True
+KIND = "hoofed"
 #: It stretches when it has got up.
 STRETCHES = True
 

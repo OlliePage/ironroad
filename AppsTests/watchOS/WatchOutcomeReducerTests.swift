@@ -337,7 +337,7 @@ struct WatchIndependentReadTests {
             refreshedAt: Date(timeIntervalSince1970: 1_800_000_000))
         let json: [String: Any] = ["schemaVersion": 999, "connectivityGeneration": 8,
             "snapshot": try JSONSerialization.jsonObject(with: JSONEncoder().encode(foreign))]
-        fixture.defaults.set(try JSONSerialization.data(withJSONObject: json), forKey: "ironroad.recoveryEnergySnapshot")
+        #expect(BodyFigures(folder: fixture.folder).set(try JSONSerialization.data(withJSONObject: json), BodyFigures.energy))
         storage.locked = false
         fixture.settings.requestPhoneConnectionSync()
         #expect(fixture.settings.serverURLString == "https://known.invalid")
@@ -675,6 +675,7 @@ private final class WatchSyncProfileStore {
 @MainActor
 private struct WatchSyncAdapterFixture {
     let suite = "watch-phone-sync-\(UUID().uuidString)"
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("watch-phone-sync-\(UUID().uuidString)", isDirectory: true)
     let defaults: UserDefaults
     let settings: ConnectionSettings
 
@@ -689,10 +690,13 @@ private struct WatchSyncAdapterFixture {
         settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false,
             loadsStoredValues: true, bundledCredentials: { _ in nil },
             watchProfileLoader: { storage.read(allowLegacy: $0) },
-            watchProfileWriter: { storage.write($0) }, phoneSyncRetryDelay: retryDelay)
+            watchProfileWriter: { storage.write($0) }, playersFolder: folder, phoneSyncRetryDelay: retryDelay)
     }
 
-    func clean() { defaults.removePersistentDomain(forName: suite) }
+    func clean() {
+        defaults.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: folder)
+    }
 }
 
 private func watchSyncProfile(host: String, generation: Int64) -> WatchNotificationConnectionProfile {

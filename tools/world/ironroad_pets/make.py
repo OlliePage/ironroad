@@ -35,4 +35,4 @@ def build(page, pixels: int | None = None) -> Pet:
                                     return_index=True, return_inverse=True)
     held, share = body.weights(points[keys[:, 0]], page.FLESH, [name for name, _, _ in page.JOINTS])
     return Pet(page.NAME, page.JOINTS, page.SOCKETS, points[keys[:, 0]], uv[first], held, share,
-               number.reshape(-1, 3), normals[keys[:, 0]], model.skin)
+               number.reshape(-1, 3), normals[keys[:, 0]], model.skin, getattr(page, "STUFF", "coat"))

@@ -82,14 +82,17 @@ final class TravellerFigureTests: XCTestCase {
         XCTAssertNotEqual(try XCTUnwrap(figure.body).jointTransforms, before)
         XCTAssertTrue(figure.isUp)
 
-        // Every surface is drawn by the world's shader and hears of the rain.
-        func wet() throws -> [Float] {
+        // Every surface is drawn by the world's shader and hears of the rain and the days.
+        func said() throws -> Set<SIMD2<Float>> {
             let drawn = [try XCTUnwrap(figure.body)] + Array(figure.carried.values)
-            return try drawn.flatMap { try XCTUnwrap($0.model).materials }.map { try XCTUnwrap($0 as? CustomMaterial).custom.value.y }
+            return Set(try drawn.flatMap { try XCTUnwrap($0.model).materials }.map {
+                let value = try XCTUnwrap($0 as? CustomMaterial).custom.value
+                return SIMD2(value.y, value.w)
+            })
         }
-        XCTAssertEqual(Set(try wet()), [0])
-        figure.treatment = .world(wet: 0.75)
-        XCTAssertEqual(Set(try wet()), [0.75])
+        XCTAssertEqual(try said(), [SIMD2(0, 0)])
+        figure.treatment = .world(wet: 0.75, dust: 0.5)
+        XCTAssertEqual(try said(), [SIMD2(0.75, 0.5)])
 
         moment.speed = 0
         moment.camp = .camped

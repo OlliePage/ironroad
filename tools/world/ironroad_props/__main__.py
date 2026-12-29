@@ -37,6 +37,7 @@ def build(out: Path, names: list[str]) -> None:
     wanted += [(f"{kind}_{look}", (f"{kind}_{look}",), LIMIT, lambda kind=kind, look=look: cards.plant(kind, look))
                for kind in cards.KINDS for look in range(3)]
     wanted += [(name, assets, 1500, make) for name, (assets, make) in cards.SPRUCES.items()]
+    wanted += [("campfire", ("fire",), 600, cards.campfire)]
     for name, assets, limit, make in wanted:
         if names and name not in names:
             continue
@@ -59,8 +60,9 @@ def stretch(models: Path, quick: bool) -> bytes:
     from .sheet import APPROVED
     from .stretch import stretch as drawn
     made: dict[str, Model] = {path.stem: pickle.loads(path.read_bytes()) for path in models.glob("*.model")}
-    image, cost = drawn(made, view.PICTURE / 2 if quick else view.PICTURE, 1 if quick else 2)
-    print(", ".join(f"{what} {count:,}" for what, count in cost.items()), f"= {sum(cost.values()):,} triangles of 180,000")
+    image, cost, layers = drawn(made, view.PICTURE / 2 if quick else view.PICTURE, 1 if quick else 2)
+    print(", ".join(f"{what} {count:,}" for what, count in cost.items()), f"= {sum(cost.values()):,} triangles of 160,000;",
+          f"{layers[0]:.2f} cards over a pixel (1.5), {layers[1]:.2f} over the thickest quarter (4)")
     approved = png.read(APPROVED)[300:1590, 37:814]        # The opening, without its frame.
     if quick:
         approved = approved[::2, ::2]

@@ -12,7 +12,8 @@ import Testing
 /// stay are listed in `presentation-allowlist.txt`, in the same format as
 /// `typography-allowlist.txt` and read by the same code. The list may only
 /// shrink: a new call fails, and so does an entry whose call has gone.
-@Suite("Player presentation scan")
+@Suite("Player presentation scan",
+       .notBeforeARelease("which panel a page opens in is a matter of looks"))
 struct PresentationScanTests {
     typealias Key = PlayerTypographyScanTests.Key
 

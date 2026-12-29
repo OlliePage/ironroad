@@ -12,11 +12,22 @@ import simd
 final class PetFigure {
     /// On the ground between its own paws.
     let entity = Entity()
-    private let rig: PetRig
+    let rig: PetRig
     private let body: ModelEntity
     /// For each of RealityKit's joints, which of the rig's it is.
     private let order: [Int]
     private var motion = PetMotion()
+    private let materials: TravellerMaterials
+    private let surfaces: [TravellerMaterials.Surface]
+
+    /// As wet as the rain has made it, from 0 to 1.
+    var wet: Float = 0 {
+        didSet { if wet != oldValue, let made = try? skin() { body.model?.materials = made } }
+    }
+
+    private func skin() throws -> [any RealityKit.Material] {
+        try surfaces.map { try materials.material($0, .world(wet: wet)) }
+    }
 
     /// The pet that goes with a skill, or nil where none has a model yet.
     static func pet(of skill: Skill, in bundle: Bundle = .main) async throws -> PetFigure? {
@@ -34,10 +45,9 @@ final class PetFigure {
 
     init(_ pet: PetBody) throws {
         let rig = pet.rig
-        let materials = try TravellerMaterials()
-        let body = ModelEntity(
-            mesh: try .traveller(pet.parts, joints: rig.joints),
-            materials: try pet.parts.map { try materials.material(TravellerMaterials.Surface($0.material), .world(wet: 0)) })
+        materials = try TravellerMaterials()
+        surfaces = try pet.parts.map { try TravellerMaterials.Surface($0.material) }
+        let body = ModelEntity(mesh: try .traveller(pet.parts, joints: rig.joints), materials: [])
         // A joint is known by its last name, whatever RealityKit puts before it.
         let order = body.jointNames.compactMap { $0.split(separator: "/").last.flatMap { rig.number(of: String($0)) } }
         guard order.count == rig.joints.count, Set(order).count == order.count else {
@@ -48,6 +58,7 @@ final class PetFigure {
         self.body = body
         self.order = order
         entity.addChild(body)
+        body.model?.materials = try skin()
     }
 
     /// Whether it is on its feet. The road waits while it gets up.

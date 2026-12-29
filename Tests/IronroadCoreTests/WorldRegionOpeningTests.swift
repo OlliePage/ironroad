@@ -10,7 +10,7 @@ struct WorldRegionOpeningTests {
     @Test("Eight players' regions at every price build, by either way of every fork, with a last campfire three stops from the boss",
           arguments: [(1, 2), (2, 4), (3, 7), (4, 10), (5, 10), (11, 10)])
     func everyPriceBuilds(index: Int, price: Int) throws {
-        var forked = 0
+        var shortcuts = 0, forked = 0
         for player in 0..<8 {
             let levels = Dictionary(uniqueKeysWithValues: Skill.allCases.enumerated().map { offset, skill in
                 (skill, 1 + (offset * 13 + player * 7) % 99)
@@ -49,6 +49,8 @@ struct WorldRegionOpeningTests {
                 #expect(shortcut.toLeg < stops.count - 1)
             }
 
+            if opened.payload.shortcuts != nil { shortcuts += 1 }
+
             for side in 0...1 {
                 let walked = try #require(opened.taking(forks.map { $0.ways[side].id }, to: stops.count - 1))
                 let stops = walked.payload.stops
@@ -74,7 +76,7 @@ struct WorldRegionOpeningTests {
                 }
             }
         }
-        #expect(forked > 0)
+        #expect(forked == 8 && shortcuts >= 4, "every road divides, and nearly every one has a short cut")
     }
 
     @Test("The bosses follow the contract's order, and nobody is given another player's region")

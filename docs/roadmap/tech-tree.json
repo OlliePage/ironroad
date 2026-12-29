@@ -1203,6 +1203,36 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pr-power-best-level",
+      "area": "outcomes",
+      "title": "Power's best level is known",
+      "status": "active",
+      "size": "S",
+      "summary": "A Power level held before says Back to level 40, not Congratulations, wherever it is announced. The best shown beside Power on Home and Skills is the most it has really been, not the skills' separate bests added up. With level notices off, a workout that lost one level and raised another says both, the loss first.",
+      "session": "claude/pr-power-best-level — Power's best worked out from the XP records, and both halves of a mixed result told",
+      "releaseExemption": "A fault in how a lost level is told, put right on 29 December 2026; the iPhone game does not wait for it.",
+      "depends": [
+        "sh-level-lost"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
+      "id": "pr-skill-best-held",
+      "area": "outcomes",
+      "title": "A skill's best is a level it held",
+      "status": "active",
+      "size": "S",
+      "summary": "Wherever a skill's best is named, it is the highest level the skill has stood at, not the level all its XP would come to if none had faded. Which gear may be worn and how fast lost levels return go on using that other number.",
+      "releaseExemption": "A fault in how a skill's best is told, put right on 29 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/pr-skill-best-held — the best of each skill worked out in the pass that gives Power's, and shown everywhere",
+      "depends": [
+        "pr-power-best-level"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "sh-level-lost",
       "area": "outcomes",
       "title": "A level lost is announced",
@@ -1834,6 +1864,21 @@
       "session": "claude/wd-journey-view — the camera, the light, the ground and the traveller's steps in RealityKit, behind the closed gate"
     },
     {
+      "id": "wd-lowlands-light",
+      "area": "world",
+      "title": "Late sun over the Lowlands",
+      "status": "active",
+      "size": "M",
+      "summary": "The Lowlands' road in the approved picture's light: a low warm sun from the left, a cooler sky, shade under everything that stands and a warm edge on leaf and stone, set where the app draws it. The road is sunk and rutted, and the near ground is full. The next round, with its figures, is written in docs/product/2026-12-28-the-road-to-the-3d-world.md and waits for one picture from the app.",
+      "session": "claude/wd-lowlands-light — the approved picture's light on the 3D road, set in the app's own code",
+      "depends": [
+        "wd-stage-props",
+        "wd-journey-view"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "wd-route-map",
       "area": "world",
       "title": "Parchment route map",
@@ -2013,7 +2058,7 @@
       "title": "Campfire services",
       "status": "active",
       "size": "S",
-      "summary": "A campfire has a page of its own: where a fall wakes you and how far back that is, the food you carry, and your worn gear, repaired there for Kinetics by the same route and at the same price as on the piece's own page in the inventory (Ollie: gear wears out, and only Kinetics repair it). It restores neither Energy nor hit points, and nothing is free or cheaper there. Closed with the world.",
+      "summary": "A campfire has a page of its own: where a fall wakes you and how far back that is, the food you carry, and your worn gear, repaired there for Kinetics by the same route and at the same price as on the piece's own page in the inventory (Ollie: gear wears out, and only Kinetics repair it). While wear and repair are switched off on the server, it says so and offers nothing. It restores neither Energy nor hit points, and nothing is free or cheaper there. Closed with the world.",
       "depends": [
         "it-degradation",
         "wd-nodes"
@@ -2022,7 +2067,7 @@
         "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
       ],
       "updated": "2026-12-29",
-      "session": "claude/wd-campfire-services — The page at a campfire: where a fall brings you back to, the food you carry, and your gear repaired for Kinetics"
+      "session": "claude/wd-campfire-repairs — Repairs at a campfire: a test for each refusal, and the switch that stops them"
     },
     {
       "id": "wd-region-lifecycle",
@@ -2525,6 +2570,20 @@
       ],
       "updated": "2026-12-29",
       "session": "claude/ch-pet-rig — The pet's steps, camp and rig are written, with the fox as Endurance's first version; the other fourteen pets wait for their art"
+    },
+    {
+      "id": "ch-pet-tortoise",
+      "area": "character",
+      "title": "A tortoise walks the road",
+      "status": "active",
+      "size": "M",
+      "summary": "A third pet by script on the same four-legged rig: a tortoise for Conditioning, which draws its head and legs into its shell where the others lie down.",
+      "session": "claude/ch-pet-tortoise — The tortoise is in for Conditioning, a first version, with how an animal in a shell rests; handed to the queue",
+      "depends": [
+        "ch-pet-deer"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "ch-realitykit",
@@ -3569,12 +3628,12 @@
       "status": "active",
       "size": "M",
       "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
-      "session": "claude/pl-night-1 — joining what the night finishes, in one branch, for one build and one sweep",
+      "session": "claude/b3-h — Batch 3, group h: the four journeys and the unread iPhone suites, read against the app",
       "depends": [
         "pl-train-next"
       ],
       "evidence": [],
-      "updated": "2026-12-28"
+      "updated": "2026-12-29"
     },
     {
       "id": "pl-user-seams",
@@ -4115,6 +4174,22 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-quick-release-check",
+      "area": "quality",
+      "title": "A release's tests fit in its 20 minutes",
+      "status": "branch",
+      "size": "S",
+      "summary": "A release waits only for the tests that protect a player's history or would stop a broken app. The ones that draw a page to read its words or its sizes, and the ones that search the code for style, wait for the day's full run.",
+      "depends": [
+        "qa-short-checks"
+      ],
+      "evidence": [
+        "docs/operations/production-runbook.md"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/qa-quick-release-check"
+    },
+    {
       "id": "go-server-current",
       "area": "goal",
       "title": "Production runs master",
@@ -4583,7 +4658,8 @@
         "wd-any-region-road",
         "it-ladder-pictures",
         "fi-former-self-party",
-        "ch-gear-wear-places"
+        "ch-gear-wear-places",
+        "ch-pet-tortoise"
       ],
       "evidence": [],
       "updated": "2026-12-29"
@@ -4604,6 +4680,8 @@
         "sh-friends",
         "sh-leaderboard",
         "pl-privacy-policy",
+        "sh-health-not-in-backup",
+        "sh-policy-link",
         "pl-data-deletion",
         "pl-friend-build",
         "qa-two-user-isolation",
@@ -5587,6 +5665,21 @@
       "session": "claude/wd-scene-motion — wind, water, embers and weather, things seen through as they pass, and meshes let go when they are out of sight"
     },
     {
+      "id": "wd-scene-weathered",
+      "area": "world",
+      "title": "The days away on the road, and a hot phone",
+      "status": "active",
+      "size": "M",
+      "summary": "The traveller on the 3D road wears what a fight shows, gathers dust with every day since the last workout and is wet in the rain, with no word about it. When the device is hot or in Low Power Mode the road is drawn at 30 pictures a second and simpler; when it is too hot it stands still on a finished picture. It comes back by itself after a pause. The world run measures it.",
+      "session": "claude/wd-scene-weathered — The days since the last workout and the wet look on the traveller, and what a hot phone draws",
+      "depends": [
+        "wd-scene-motion",
+        "ch-realitykit"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "fi-bestiary-max-hit",
       "area": "fights",
       "title": "Bestiary damage ceilings, not scaling stats",
@@ -5641,7 +5734,8 @@
         "ch-realitykit",
         "ch-fight-treatment",
         "fi-stage-motion",
-        "wd-scene-motion"
+        "wd-scene-motion",
+        "wd-scene-weathered"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
@@ -5747,6 +5841,7 @@
         "fi-creature-art",
         "wd-hero-meshes",
         "wd-stage-props",
+        "wd-lowlands-light",
         "it-equipment-ladder",
         "it-diaries",
         "it-pets",
@@ -6938,6 +7033,20 @@
       "branch": "claude/pl-train-next"
     },
     {
+      "id": "sh-policy-link",
+      "area": "shell",
+      "title": "The way to the whole privacy policy",
+      "status": "active",
+      "size": "S",
+      "summary": "The app's Privacy page, on iPhone and iPad and in the welcome one tap from Apple's button, gets a link to the whole policy on the web. The address comes from IronroadPrivacyPolicy in project.yml. While that is blank there is no row, so nobody meets a dead link.",
+      "session": "claude/sh-policy-link — the link on the Privacy page",
+      "depends": [
+        "pl-privacy-policy"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "sh-watch-progression-items",
       "area": "shell",
       "title": "Native Watch reward and equipment actions",
@@ -7376,6 +7485,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "sh-health-not-in-backup",
+      "area": "shell",
+      "title": "Nothing about the body in an iCloud backup",
+      "status": "active",
+      "size": "M",
+      "summary": "What the iPhone, iPad and Watch keep of the player's weight, sleep, heart rate, workouts and tracks stays out of every backup, which Apple's rule 5.1.3 asks for. One exception, kept on purpose: a finished workout that nobody has sent, so that a new iPhone can still send it, with no heart rate, weight or route in it. A test lists every place the apps write to, in or out, with the reason.",
+      "session": "claude/sh-health-not-in-backup — every place the apps write a file, and what a backup may have",
+      "depends": [
+        "pl-privacy-policy"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "sh-bag-item-menu",
       "area": "shell",
       "title": "Bag item menu and tap-to-unequip",
@@ -7459,6 +7582,23 @@
       ],
       "evidence": [],
       "updated": "2026-12-29"
+    },
+    {
+      "id": "pl-key-change-truth",
+      "area": "platform",
+      "title": "A key change and a deleted player leave nothing wrong behind",
+      "status": "branch",
+      "size": "S",
+      "summary": "The runbook says that the owner's name for their files stops following READ_API_KEY once their Apple Account is linked, and what to do instead. The server says so in its log. A deleted player's waiting lamp rub goes from the Watch too, and what one setting held for every player, Sleep recovery's switch and the new bests already shown, goes with each player who leaves. With a deleted account, and only then, the trial record, what the last machines sent and counted and the key that the player's iPhone and iPad share for the heart rate go as well.",
+      "depends": [
+        "pl-sign-in-every-device"
+      ],
+      "evidence": [
+        "Tests/IronroadAppOrchestrationTests/PlayerTracesTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Truth in the runbook and a smaller mend of the clean start, found on 29 December 2026; the game's release does not wait for it.",
+      "branch": "claude/pl-key-change-truth"
     },
     {
       "id": "pl-legacy-deployment-retirement",
@@ -11553,19 +11693,26 @@
       "id": "sh-connection-setup",
       "area": "shell",
       "title": "Connecting without a developer screen, including setup codes by link or QR",
-      "status": "paused",
+      "status": "active",
       "size": "M",
-      "summary": "Audit card PC9 after the #283 split: no Prod/Dev switch or raw address for players, no three key fields, iOS password sheet never covers the field, inbox doesn't open itself with 20 cards, and a setup code can arrive by link or QR (Ollie, 4 Oct).",
+      "summary": "Connecting without a developer screen. So today: Apple's button stands first, and the choice of server, the address and the three keys are under Developer settings, which a friend's device does not have and five taps on the build number bring back. Somebody the welcome sends to Connection meets the setup code's field alone, and the Watch names no Prod, Dev or host. No field in the apps is a password field, so iOS lays no password sheet over one. Connecting leaves twenty old results behind one banner; only an ordinary start with four or more unread opens the inbox, as settled on 2 September. Left: a setup code by link or QR, written on PR 625 and held until Ollie says yes.",
       "depends": [
         "sh-first-run-truth-core",
         "sh-connection-paste-status"
       ],
       "evidence": [
-        "https://github.com/OlliePage/ironroad/pull/334 (brief only; no code yet)"
+        "AppsTests/iOS/PadPlacesTests.swift",
+        "AppsTests/Shared/ServerWorldTests.swift",
+        "AppsTests/iOS/PhoneOutcomeInboxTests.swift",
+        "Tests/IronroadCoreTests/AccessKeyFieldScanTests.swift",
+        "Tests/iOSUITests/IronroadJourneyTests.swift",
+        "docs/superpowers/specs/2026-10-05-sh-connection-setup.md",
+        "https://github.com/OlliePage/ironroad/pull/334",
+        "https://github.com/OlliePage/ironroad/pull/625"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/sh-connection-setup",
-      "pauseReason": "Owner-selected paste/status/replacement source is completed child; links/QR deferred and physical release/final audit remain parent follow-ups."
+      "updated": "2026-12-29",
+      "branch": "claude/sh-connection-plain",
+      "session": "claude/sh-connection-plain — Somebody with a setup code meets its field alone, and the card says what is so today"
     },
     {
       "id": "sh-skill-page-history",
@@ -14319,10 +14466,13 @@
         "pl-train-tonight"
       ],
       "evidence": [
+        "Apps/iOS/AvatarProof/AvatarProofConfiguration.swift",
+        "Apps/iOS/IronroadApp.swift",
+        "Tests/IronroadPersistenceTests/OwnRoutineLibraryTests.swift",
         "docs/operations/2026-12-29-train-next-note.md"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-v57-two-tests"
+      "branch": "claude/pl-v57-door-on-the-phone"
     },
     {
       "id": "pl-train-release-route",

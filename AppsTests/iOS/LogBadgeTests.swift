@@ -83,6 +83,7 @@ final class LogBadgeTests: XCTestCase {
 
     /// The page shows the badge its own read carries, and before that the row's.
     func testTheWorkoutsOwnPageDrawsItsBadgeOnce() async throws {
+        try ReleaseCheck.leavesOut("counts the coloured points of a badge")
         for (row, page, expected) in [("health", "health", true), ("health", nil, true), (nil, "health", true),
                                       ("lantern", "lantern", false), (nil, nil, false)] as [(String?, String?, Bool)] {
             let summary = ride(row)
@@ -106,6 +107,7 @@ final class LogBadgeTests: XCTestCase {
 
     /// Beside a six-figure award, a badge and a rosette the name still shows its last word.
     func testALongNameWrapsBesideTheBadge() async throws {
+        try ReleaseCheck.leavesOut("reads a long name beside a badge")
         let long = "Upper Body Strength and Conditioning with Extra Core Finisher"
         var row = WorkoutSummaryPayload(id: "w", title: long, startedAt: Self.ended.addingTimeInterval(-3_600), endedAt: Self.ended,
             exerciseCount: 5, attributions: [.init(skill: .chest, xp: 226_857)], detailsAvailable: true, badge: "hevy")

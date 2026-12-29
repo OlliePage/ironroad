@@ -150,14 +150,18 @@ struct PhoneNewBestCard: View {
     init(defaults: UserDefaults = .standard, key: String = "ironroad.personal-best.sheen-history.v1") {
         self.defaults = defaults
         self.key = key
-        history = defaults.data(forKey: key)
-            .flatMap { try? JSONDecoder().decode(PersonalBestSheenHistory.self, from: $0) }
-            ?? PersonalBestSheenHistory()
+        history = Self.kept(in: defaults, key)
     }
     func claim(workoutID: String, hasNewBest: Bool = true, accountScope: String) -> Bool {
         guard history.claim(workoutID: workoutID, hasNewBest: hasNewBest, accountScope: accountScope) else { return false }
+        // Read again, or a player who was cleared off this device would be written back.
+        history = Self.kept(in: defaults, key)
+        _ = history.claim(workoutID: workoutID, hasNewBest: hasNewBest, accountScope: accountScope)
         if let data = try? JSONEncoder().encode(history) { defaults.set(data, forKey: key) }
         return true
+    }
+    private static func kept(in defaults: UserDefaults, _ key: String) -> PersonalBestSheenHistory {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(PersonalBestSheenHistory.self, from: $0) } ?? PersonalBestSheenHistory()
     }
 }
 

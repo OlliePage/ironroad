@@ -164,7 +164,8 @@ final class PadBesideLink: BesideLink {
             peers[peer] = nil
             guard peer == iPhone else { return }
             iPhone = nil
-            if state == .helping { turn(.lost, .linkDropped) }
+            // With the key gone it was turned off, and the next `tick` puts it away.
+            if state == .helping, key() != nil { turn(.lost, .linkDropped) }
         }
     }
 
@@ -199,7 +200,10 @@ final class PadBesideLink: BesideLink {
         let now = self.now()
         for (peer, met) in peers where peer != iPhone && now.timeIntervalSince(met.since) >= Self.stranger { dismiss(peer) }
         if state == .asking, now.timeIntervalSince(askedAt) >= Self.patience { turn(.none, .link(.noAnswer)) }
-        if state == .helping, now.timeIntervalSince(heardAt) >= Self.quiet { turn(.lost, .linkDropped) }
+        if state == .helping, now.timeIntervalSince(heardAt) >= Self.quiet {
+            if key() == nil { return forget() }
+            turn(.lost, .linkDropped)
+        }
         if now.timeIntervalSince(sentAt) >= Self.sayAgain { owes = true }
         if now.timeIntervalSince(sentAt) >= 1 { sayWhatIsOwed() }
     }

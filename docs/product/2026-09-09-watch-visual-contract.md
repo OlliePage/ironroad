@@ -241,12 +241,14 @@ not add equip/use/drop/purchase writes or silently impose capacity on the server
 
 ### W11: connection-focused Settings
 
-Remove Skills and Energy navigation from Settings. Include an explicit **Dev
-world / Prod world** notice, separate **Hevy**, **Fly.io server** and **iPhone**
-connection states, **last successful iPhone sync**, and **Force iPhone sync**.
-World comes from the scoped connection configuration; unknown configuration says
-unknown, never defaults to Prod. Switching the review control changes illustrative
-fixtures only; the production Watch does not switch worlds from this screen.
+Remove Skills and Energy navigation from Settings. Say what the Watch is
+connected to in the iPhone's words ("Connected to Ironroad.", "Connected to the
+test world."), because players have no Prod, Dev or Fly.io (29 December 2026).
+Keep separate **Hevy**, **Server** and **iPhone** connection states, **last
+successful iPhone sync**, and **Force iPhone sync**.
+World comes from the scoped connection configuration; a server that is neither
+says "Connected to your server.", never Ironroad. Switching the review control
+changes illustrative fixtures only; the production Watch does not switch worlds from this screen.
 
 Hevy status requires server-reported integration health with its own timestamp.
 Server status requires an actual result from the configured backend. WCSession

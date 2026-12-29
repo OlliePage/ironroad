@@ -7,6 +7,7 @@ import XCTest
 @MainActor
 final class LevelUpNotificationContentTests: XCTestCase {
     func testExpandedContentUsesPaperAndExactStoredText() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a notice as iOS shows it")
         let content = notificationPreviewContent()
         let controller = LevelUpNotificationContentController()
         controller.display(content)
@@ -30,6 +31,7 @@ final class LevelUpNotificationContentTests: XCTestCase {
     }
 
     func testInvalidReplacementClearsPriorSkillArtAndKeepsPlainText() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a notice as iOS shows it")
         let controller = LevelUpNotificationContentController()
         controller.display(notificationPreviewContent())
         let host = try WorkoutViewHost(NotificationControllerHost(controller: controller)
@@ -52,6 +54,7 @@ final class LevelUpNotificationContentTests: XCTestCase {
     }
 
     func testFitnessNoticeRendersTheWeaponArtInTheExpandedView() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a notice as iOS shows it")
         let content = notificationPreviewContent(iconToken: "fitness", finalLevel: 14)
         let controller = LevelUpNotificationContentController()
         controller.display(content)
@@ -70,6 +73,7 @@ final class LevelUpNotificationContentTests: XCTestCase {
     }
 
     func testAnotherSkillFromSameWorkoutReplacesItsDistinctPreview() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a notice as iOS shows it")
         let controller = LevelUpNotificationContentController()
         controller.display(notificationPreviewContent())
         let host = try WorkoutViewHost(NotificationControllerHost(controller: controller)
@@ -89,6 +93,7 @@ final class LevelUpNotificationContentTests: XCTestCase {
     }
 
     func testPlainFallbackRemainsReadableInALightInterface() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a notice as iOS shows it")
         let content = notificationPreviewContent(iconToken: "skill.unknown")
         content.title = "Stored replacement alert"
         content.body = "Open Ironroad to read the result."

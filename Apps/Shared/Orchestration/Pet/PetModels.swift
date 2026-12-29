@@ -17,10 +17,12 @@ enum PetModels {
         // First versions. Without its line a pet is not on the road.
         .endurance: Approved(file: "fox", decision: "AD-063"),
         .flexibility: Approved(file: "deer", decision: "AD-064"),
+        .conditioning: Approved(file: "tortoise", decision: "AD-065"),
     ]
 
     /// By file, what an animal does that the others do not.
     static let manners: [String: PetManner] = [
-        "deer": PetManner(isHoofed: true, stretches: true),
+        "deer": PetManner(kind: .hoofed, stretches: true),
+        "tortoise": PetManner(kind: .shelled, strides: 1.5),
     ]
 }

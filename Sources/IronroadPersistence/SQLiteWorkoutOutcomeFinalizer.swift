@@ -194,8 +194,21 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             """, arguments: [user.rawValue, user.rawValue]) == true)
         let baseAwards = try readBaseEarnedXP(workoutID: workoutID, for: user, from: db)
         let bonusAwards = try readStoredMuscleMemoryXP(workoutID: workoutID, for: user, from: db)
-        // Only of the skills that rose: a level climbed back to is not a new one.
-        let bests = Dictionary(uniqueKeysWithValues: zip(beforeTotals, afterTotals).filter { $1.level > $0.level }.map { ($0.0.skill, $0.0.peakLevel) })
+        let changes = WorkoutOutcomeProgressionSnapshot(asOf: finalizedAt, skills: zip(beforeTotals, afterTotals).map { before, after in
+            .init(skill: before.skill, totalXPBefore: before.total, totalXPAfter: after.total,
+                  levelBefore: before.level, levelAfter: after.level)
+        })
+        // Only of what rose: a level climbed back to is not a new one. A rise in Power reads every row. Otherwise
+        // only a skill that has faded is read, for one that has not is at its best already.
+        let risen = zip(beforeTotals, afterTotals).filter { $1.level > $0.level }.map(\.0)
+        let power = schemaVersion == 2 ? changes.fitnessLevelIncrease : nil
+        let returning = risen.filter { $0.level < $0.peakLevel }.map(\.skill)
+        var held: HeadlineNumbers.BestsHeld?
+        if power != nil || !returning.isEmpty {
+            held = try readBestsHeld(of: power == nil ? returning : nil, beforeWorkout: workoutID, for: user, from: db)
+        }
+        var bests = Dictionary(uniqueKeysWithValues: risen.map { (LevelUpSubject.skill($0.skill), held?.level(of: $0) ?? $0.level) })
+        if let power, let held { bests[.fitness] = max(power.before, held.power) }
         var awards: [WorkoutOutcomeSkillAward] = []
         var totalXP = 0.0
         var traceTotalXP = 0.0
@@ -228,7 +241,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
                     skill: skill, xpAwarded: awardedXP,
                     totalXPBefore: before.total, totalXPAfter: after.total,
                     levelBefore: before.level, levelAfter: after.level,
-                    muscleMemoryBonusXP: terminalEnergy.multiplier.applying(to: bonusXP), bestLevelBefore: bests[skill]
+                    muscleMemoryBonusXP: terminalEnergy.multiplier.applying(to: bonusXP), bestLevelBefore: bests[.skill(skill)]
                 ))
             }
         }
@@ -243,13 +256,8 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
         let forged = try forgeKinetics(workoutID: workoutID, xp: totalXP, occurredAt: shell.occurredAt, in: db, for: user)
         let totalLevelBefore = beforeTotals.reduce(0) { $0 + $1.level }
         let totalLevelAfter = afterTotals.reduce(0) { $0 + $1.level }
-        let progression: WorkoutOutcomeProgressionSnapshot? = schemaVersion == 2 ? .init(
-            asOf: finalizedAt,
-            skills: zip(beforeTotals, afterTotals).map { before, after in
-                .init(skill: before.skill, totalXPBefore: before.total, totalXPAfter: after.total,
-                      levelBefore: before.level, levelAfter: after.level)
-            }
-        ) : nil
+        let progression: WorkoutOutcomeProgressionSnapshot? = schemaVersion == 2
+            ? .init(asOf: finalizedAt, skills: changes.skills, bests: bests) : nil
         let energy = WorkoutOutcomeEnergyXP(
             status: terminalEnergy.status,
             tier: terminalEnergy.tier,
@@ -610,7 +618,7 @@ func readStoredWorkoutOutcome(
     eventID: String,
     for user: UserID,
     from db: Database,
-    bests knownBests: [Skill: Int]? = nil
+    bests knownBests: [LevelUpSubject: Int]? = nil
 ) throws -> WorkoutOutcomePayload? {
     guard let row = try Row.fetchOne(
         db,
@@ -717,7 +725,7 @@ func readStoredWorkoutOutcome(
             totalXPAfter: awardRow["total_xp_after"],
             levelBefore: awardRow["level_before"],
             levelAfter: awardRow["level_after"],
-            muscleMemoryBonusXP: awardRow["muscle_memory_bonus_xp"], bestLevelBefore: bests[skill]
+            muscleMemoryBonusXP: awardRow["muscle_memory_bonus_xp"], bestLevelBefore: bests[.skill(skill)]
         )
     }
     let finalizedAt: Double = row["finalized_at"]
@@ -740,7 +748,7 @@ func readStoredWorkoutOutcome(
             return .init(skill: skill, totalXPBefore: snapshot["total_xp_before"], totalXPAfter: snapshot["total_xp_after"],
                          levelBefore: snapshot["level_before"], levelAfter: snapshot["level_after"])
         }
-        progression = .init(asOf: Date(timeIntervalSince1970: finalizedAt), skills: skills)
+        progression = .init(asOf: Date(timeIntervalSince1970: finalizedAt), skills: skills, bests: bests)
     }
     let outcome = WorkoutOutcomePayload(
         schemaVersion: row["schema_version"],

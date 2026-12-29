@@ -10,7 +10,7 @@ struct PhoneSkillStandingRow: View {
     private var isPad: Bool { shellLayout.style == .pad }
 
     var body: some View {
-        let standing = SkillStandingPresentation(level: snapshot.level, peakLevel: snapshot.peakLevel,
+        let standing = SkillStandingPresentation(level: snapshot.level, best: snapshot.best, peakLevel: snapshot.peakLevel,
             decayedXP: snapshot.decayedXP, decayStartsAt: snapshot.decayStartsAt,
             decayClockIsKnown: snapshot.decayClockIsKnown, isPaused: isPaused, now: now)
         HStack(alignment: .top, spacing: isPad ? 8 : 6) {

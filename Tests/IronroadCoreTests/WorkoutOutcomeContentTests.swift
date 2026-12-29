@@ -52,8 +52,22 @@ struct WorkoutOutcomeContentTests {
         #expect(try words([award(.chest, 68, 69, best: 68)])[0] == "Level up!")
         #expect(try words([award(.chest, 68, 69, best: nil)])[0] == "Level up!")
         #expect(try words([award(.chest, 5, 9, best: 9), award(.back, 1, 2, best: 1)])[0] == "1 level gained, 4 won back")
-        #expect(try words([award(.chest, 5, 9, best: 7)])[0] == "2 levels gained, 2 won back")
-        #expect(try words([award(.chest, 5, 7, best: 9)])[0] == "2 levels won back")
+        #expect(try words([award(.chest, 5, 9, best: 7), award(.back, 1, 2, best: 1)])[0] == "3 levels gained, 2 won back")
+        #expect(try words([award(.chest, 5, 7, best: 9), award(.back, 1, 2, best: 2)])[0] == "3 levels won back")
+        // One skill alone is named by the level it reached, however many it climbed: new past its best, and otherwise back.
+        #expect(try words([award(.chest, 5, 9, best: 7)]) == ["Level up!", "Chest is now level 9. 600 XP earned from Workout."])
+        #expect(try words([award(.chest, 5, 7, best: 9)])
+            == ["Back to level 7", "Chest is back to level 7. Its best is 9. 600 XP earned from Workout."])
+
+        // The workout paid Back, and Chest is up because its fading was undone.
+        let rows = Skill.allCases.map { skill in
+            WorkoutOutcomeSkillProgression(skill: skill, totalXPBefore: 0, totalXPAfter: 0, levelBefore: skill == .chest ? 5 : 1,
+                                           levelAfter: skill == .chest ? 7 : 1)
+        }
+        let undone = try WorkoutOutcomePresenter.make(facts: .init(workoutTitle: "Workout", totalXP: 600, skillAwards: [award(.back, 1, 1, best: nil)],
+            reward: nil, progression: .init(asOf: Date(timeIntervalSince1970: 100), skills: rows, bests: [.skill(.chest): 9])),
+            preferences: .defaults, content: EnglishWorkoutOutcomeContentV3()).presentation
+        #expect(undone.title == "Back to level 7" && undone.body == "Chest is back to level 7. Its best is 9. 600 XP earned from Workout.")
     }
 
     @Test("More than two levelled skills are truncated with canonical ties")
@@ -127,6 +141,35 @@ struct WorkoutOutcomeContentTests {
         #expect(title([.back: (1, 2), .chest: (3, 2), .shoulders: (3, 2)]) == "Levels up and down")
         #expect(title([.back: (1, 30), .chest: (3, 2)]) == "Levels up and down", "Power rose too")
         #expect(title([.back: (1, 2)]) == nil && title([.chest: (3, 2)]) == nil && WorkoutOutcomePresenter.mixedTitle(nil) == nil)
+    }
+
+    @Test("With level-up notices off, a result that lost a level and gained one says both, the loss first")
+    func bothToldWithLevelNoticesOff() throws {
+        let quiet = NotificationPreferenceSet(workoutSummaries: true, levelUps: false, lootReady: true,
+                                              zeroXPDiagnostics: true, decayWarnings: true, bonusEvents: true)
+        func shown(back: Int, chest: Int = 2, reward: WorkoutOutcomeReward? = nil) throws -> WorkoutOutcomePresentationPayload {
+            let reached = [Skill.back: back, .chest: chest]
+            let progression = WorkoutOutcomeProgressionSnapshot(asOf: Date(timeIntervalSince1970: 100), skills: Skill.allCases.map { skill in
+                let before = skill == .chest ? 3 : 1, after = reached[skill] ?? before
+                return .init(skill: skill, totalXPBefore: Double(LevelCurve.xp(forLevel: before)),
+                             totalXPAfter: Double(LevelCurve.xp(forLevel: after)), levelBefore: before, levelAfter: after)
+            })
+            return try WorkoutOutcomePresenter.make(
+                facts: .init(workoutTitle: "Workout", totalXP: 600, skillAwards: [], reward: reward, progression: progression),
+                preferences: quiet, content: EnglishWorkoutOutcomeContentV3()).presentation
+        }
+        let earned = "600 XP earned from Workout.", updated = earned + " Current stats updated.", fell = " Chest fell from level 3 to 2."
+        #expect(try shown(back: 2).title == "One down, one up")
+        #expect(try shown(back: 2).body == updated + fell + " Back rose from level 1 to 2.")
+        #expect(try shown(back: 30).title == "Levels down and up")
+        #expect(try shown(back: 30).body == updated + fell + " Back rose from level 1 to 30. Power rose from level 1 to 4.")
+        #expect(try shown(back: 1).title == "Level lost")
+        #expect(try shown(back: 1).body == updated + fell)
+        #expect(try shown(back: 2, chest: 3).body == updated, "A gain alone waits for those notices to be on")
+        // The box's own sentence still changes once it is open.
+        let boxed = try shown(back: 2, reward: .sealed(dropID: "workout"))
+        #expect(boxed.body == earned + " A loot box is waiting." + fell + " Back rose from level 1 to 2.")
+        #expect(boxed.withRewardOpened.body == earned + " Its loot box is open." + fell + " Back rose from level 1 to 2.")
     }
 
     @Test("Preference decoding requires exactly the six version-one keys")

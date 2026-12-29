@@ -73,10 +73,15 @@ struct WorldWayside: Sendable {
                     // A fifth of the contract's own scatter, so they do not stand in a row.
                     let near = (abs(uMM) - 8_000) / 5 + edgeMM + vergeMM + size.spreadMM
                     let (origin, left, _) = WorldRoad.frame(samples: leg.samples, arc: leg.arcTable, s: prop.sMM)
-                    let u = uMM < 0 ? -near : near
-                    let nearX = WorldMath.mm(Double(origin.x) + Double(u) * left.0)
-                    let nearZ = WorldMath.mm(Double(origin.z) + Double(u) * left.2)
-                    if isClear(x: nearX, z: nearZ, radiusMM: size.spreadMM) { (x, z, uMM) = (nearX, nearZ, u) }
+                    // On its own side, or across the road from there where another
+                    // road comes too close, as one does before it joins this one.
+                    for u in uMM < 0 ? [-near, near] : [near, -near] {
+                        let nearX = WorldMath.mm(Double(origin.x) + Double(u) * left.0)
+                        let nearZ = WorldMath.mm(Double(origin.z) + Double(u) * left.2)
+                        guard isClear(x: nearX, z: nearZ, radiusMM: size.spreadMM) else { continue }
+                        (x, z, uMM) = (nearX, nearZ, u)
+                        break
+                    }
                 }
                 guard isClear(x: x, z: z, radiusMM: prop.footprintMM) else { continue }
 

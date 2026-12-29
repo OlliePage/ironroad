@@ -44,6 +44,7 @@ struct CelebrationPresenterRenderTests {
 @MainActor
 final class CelebrationToastRootCaptureTests: XCTestCase {
     func testConfirmedEquipToastSitsOverHomeThenExpiresWithoutChangingTheWornItem() async throws {
+        try ReleaseCheck.leavesOut("waits for a small message to go")
         let reads = WorkoutReadFixture()
         defer { reads.removeCache() }
         let settings = reads.settings

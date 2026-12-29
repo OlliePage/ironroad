@@ -60,10 +60,31 @@ final class TravellerSheetTests: XCTestCase {
         XCTAssertGreaterThan(Double(trained - left) / Drawn.pixelsPerMetre, 0.025)
     }
 
+    func testTheDaysAwayLieOnThemAsDust() async throws {
+        let sheet = try await TravellerSheet(on: .green)
+        func drawn(_ days: Int, wet: Float = 0) async throws -> Drawn {
+            Drawn(try await sheet.draw(.world(wet: wet, dust: VistaDust.lies(after: days))))
+        }
+        let trained = try await drawn(0)
+        let body = trained.figure.count
+        let (week, weeks) = (try await drawn(7), try await drawn(21))
+        // It is still them, and there is more of it the longer it has been.
+        XCTAssertLessThan(trained.figure.without(weeks.figure).count, body / 100)
+        let (some, most) = (trained.changed(in: week).count, trained.changed(in: weeks).count)
+        XCTAssertGreaterThan(some, 0)
+        XCTAssertGreaterThan(most, some)
+        XCTAssertGreaterThan(most, body / 20)
+        // Rain takes it off.
+        let (rain, longRain) = (try await drawn(0, wet: 1), try await drawn(21, wet: 1))
+        XCTAssertLessThan(rain.changed(in: longRain).count, body / 500)
+    }
+
     func testTheSheetItself() async throws {
         let sheet = try await TravellerSheet()
         for (name, picture) in [
             ("On the road", try await sheet.draw(.world(wet: 0), through: .road)),
+            ("Three weeks away", try await sheet.draw(.world(wet: 0, dust: 1), through: .road)),
+            ("In the rain", try await sheet.draw(.world(wet: 1), through: .road)),
             ("In a fight", try await sheet.draw(.fight(rim: TravellerSheet.ember))),
             ("Opposite, until the body has a face", try await sheet.draw(.opposite(rim: Species.travellerRim, inShadow: true))),
             ("Opposite, once it has one", try await sheet.draw(.opposite(rim: Species.travellerRim, inShadow: false))),

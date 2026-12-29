@@ -1,3 +1,5 @@
+import Foundation
+
 /// The privacy page: in Settings, and one tap from Apple's button in the
 /// welcome. Everything on it has to be true of the code. `PrivacyPageTests`
 /// names every table that holds something of a player's, with the line here that
@@ -8,6 +10,18 @@ public enum PrivacyCopy {
     public static let back = "BACK"
     /// The address in the policy.
     public static let contact = "products15816@gmail.com"
+    /// The last thing on the page, once `policy(at:)` has somewhere to go.
+    public static let wholePolicy = "Read the whole policy"
+
+    /// Where the whole policy is on the web. `address` is the app's own
+    /// `IronroadPrivacyPolicy` (`project.yml`). Nil while that is blank or no web
+    /// address, and then nothing is drawn: a dead link is worse than none. No build
+    /// goes to friends without an address of the same shape (`prepare_testflight.py`).
+    public static func policy(at address: Any?) -> URL? {
+        let address = (address as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard address.wholeMatch(of: #/https://[^\s/]+\.[^\s]+/#) != nil else { return nil }
+        return URL(string: address)
+    }
 
     public enum Line: CaseIterable, Hashable, Sendable {
         case purpose, noAdverts
@@ -62,6 +76,8 @@ public enum PrivacyCopy {
         public let title: String
         public let lines: [Line]
         public var id: String { title }
+        /// As it stands over its lines.
+        public var heading: String { title.uppercased() }
     }
 
     public static let sections: [Section] = [

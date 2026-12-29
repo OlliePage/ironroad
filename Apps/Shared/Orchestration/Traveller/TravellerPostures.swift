@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// How the traveller holds themself through a fight, beyond standing on guard
 /// (`TravellerGuard.swift`). The outline carries nearly everything there

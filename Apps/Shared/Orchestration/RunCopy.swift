@@ -82,14 +82,14 @@ public enum RunCopy {
     public static let averageWatts = "Average watts, if shown", wattsHead = "W"
     public static func ahead(_ metres: Int) -> String { metres == 0 ? "0 m" : (metres > 0 ? "+" : "−") + "\(XPFormat.whole(metres)) m" }
     /// "Stopped at 3.20 of 5 km", or "Stopped at 18:20 of 30:00", for one that ended before its target.
-    public static func stopped(_ short: StoppedShort) -> String { "Stopped at \(done(short)) \(ofTarget(short))" }
-    private static func done(_ short: StoppedShort) -> String {
+    public static func stopped(_ short: StoppedShort) -> String { "Stopped at \(howFarItGot(short)) \(ofTarget(short))" }
+    private static func howFarItGot(_ short: StoppedShort) -> String {
         short.isTime ? WorkoutLogCopy.clock(short.done) : distance(short.done, short.activity)
     }
     /// "of 5 km", under how far it went, where that is all there is room for.
     public static func ofTarget(_ short: StoppedShort) -> String {
         if short.isTime { return of(WorkoutLogCopy.clock(short.target)) }
-        return of(short.activity == .rowing ? metres(short.target) : kilometres(short.target / 1_000))
+        return short.activity == .rowing ? "of \(metres(short.target))" : of(kilometres(short.target / 1_000))
     }
     /// Of one that was left going. `last` and `end` are times of the day.
     public static func leftGoing(after last: String, until end: String) -> String { "Nothing was measured after \(last), so it ended at \(end)." }
@@ -102,7 +102,7 @@ public enum RunCopy {
     static func timeOfDay(_ instant: Date, calendar: Calendar = .current) -> String {
         var clock = Date.FormatStyle.dateTime.hour().minute()
         clock.timeZone = calendar.timeZone
-        return instant.formatted(clock)
+        return clock.format(instant)
     }
     /// Both times of a run that was paused.
     public static func bothTimes(_ activity: ActivityType, active: String, all: String) -> String {

@@ -111,11 +111,19 @@ struct WorldSceneTests {
                     x: view.into.x + r * view.right.x + u * view.up.x, y: view.into.y + u * view.up.y,
                     z: view.into.z + r * view.right.z + u * view.up.z)
                 #expect(ray.y < 0, "the horizon is in the picture")
-                // Where this edge of the picture meets the road's own level.
-                let far = Double(scene.camera.eye.y - scene.traveller.position.y) / -ray.y
-                let (x, z) = (Double(scene.camera.eye.x) + far * ray.x, Double(scene.camera.eye.z) + far * ray.z)
-                let id = WorldGroundTile.ID(x: Int((x / 8_000).rounded(.down)), z: Int((z / 8_000).rounded(.down)))
-                #expect(tiles.contains(id), "\(right), \(up)")
+                // Where this edge of the picture meets the ground as it lies, and a metre further on.
+                let noise = composer.surface.noise
+                func at(_ far: Double) -> WorldPoint {
+                    WorldPoint(
+                        scene.camera.eye.x + Int(far * ray.x), scene.camera.eye.y + Int(far * ray.y), scene.camera.eye.z + Int(far * ray.z))
+                }
+                let far = try #require(stride(from: 1_000.0, through: 70_000, by: 200).first {
+                    at($0).y <= composer.surface.height(x: at($0).x, z: at($0).z, noise: noise)
+                })
+                for point in [at(far), at(far + 1_000)] {
+                    let id = WorldGroundTile.ID(x: WorldMath.floorDiv(point.x, 8_000), z: WorldMath.floorDiv(point.z, 8_000))
+                    #expect(tiles.contains(id), "\(right), \(up)")
+                }
             }
         }
     }
@@ -206,6 +214,32 @@ struct WorldSceneTests {
         // Tufts reach into the road's edge, and stones lie along it.
         #expect(WorldGroundTile.Scatter.Kind.grass.thickness(at: place(road: 500, from: 1_000)) > 300)
         #expect(WorldGroundTile.Scatter.Kind.pebble.thickness(at: place(road: 500, from: 1_000)) == 1_000)
+        // No bare gaps by the road, even between the clumps; further off, mostly gaps.
+        #expect(WorldGroundTile.Scatter.Kind.grass.thickness(at: place(from: 1_800, clump: 0)) >= 750)
+        #expect(WorldGroundTile.Scatter.Kind.grass.thickness(at: place(from: 7_000, clump: 0)) < 100)
+    }
+
+    @Test("The road lies lower than what grows beside it, and trees and boulders darken the ground round them")
+    func sunkAndShaded() throws {
+        let leg = Self.wild.legs[0]
+        let (surface, noise) = (Self.wilds.surface, Self.wilds.surface.noise)
+        // Nothing here stands on a slope of its own: only the difference from the road's own line is asked for.
+        let middles = stride(from: 20_000, through: leg.arcMM - 20_000, by: 5_000).map { s -> Double in
+            let (origin, _, _) = WorldRoad.frame(samples: leg.samples, arc: leg.arcTable, s: s)
+            return surface.corner(x: origin.x, z: origin.z, noise: noise).heightMM - Double(origin.y)
+        }
+        #expect(middles.min()! > -50 && middles.reduce(0, +) / Double(middles.count) < -20)
+
+        let foot = WorldGrowth.Foot(x: 0, z: 0, radiusMM: 200, shadeMM: 1_000)
+        #expect(foot.shade(x: 0, z: 0) == WorldGrowth.shadePerMille && foot.shade(x: 700, z: 0) == WorldGrowth.shadePerMille / 2)
+        #expect(foot.shade(x: 0, z: 1_200) == 0)
+        #expect(WorldGrowth.Foot(x: 0, z: 0, radiusMM: 200, shadeMM: 0).shade(x: 0, z: 0) == 0)
+
+        let tree = try #require(Self.wilds.wayside.roadside.first { $0.kind == .tree })
+        let side = WorldGroundTile.sideMM
+        let tile = Self.wilds.tile(.init(
+            x: WorldMath.floorDiv(tree.position.x, side), z: WorldMath.floorDiv(tree.position.z, side)))
+        #expect(tile.grid.contains { $0.shadePerMille > WorldGrowth.shadePerMille / 3 })
     }
 
     @Test("The road's middle is where the ground says it is")
@@ -262,11 +296,17 @@ struct WorldSceneTests {
         }
     }
 
-    @Test("Nothing ever stands between the camera and the traveller, at forks and short cuts too")
+    @Test("Nothing stands between the camera and the traveller but a short cut's gate just behind them, which is marked")
     func nothingHidesTheTraveller() throws {
+        var gates = 0
         for place in Self.places(Self.wild, every: 4_000) {
             let scene = try Self.scene(Self.wilds, place.leg, place.sMM)
-            #expect(!scene.things.contains { $0.veils }, "\(place)")
+            // The gate stands two metres along its road, for the traveller to
+            // walk through, and beside the start of the road next to it. The
+            // view fades what is marked (`VistaSight`).
+            let between = scene.things.filter { $0.veils }
+            #expect(between.allSatisfy { $0.kind == .gate && place.sMM < 6_000 }, "\(place) \(between.map { $0.id })")
+            gates += between.count
             // The same again from the picture itself, not from the lines of sight.
             let foot = scene.traveller.position
             let chest = try #require(scene.camera.project(WorldPoint(foot.x, foot.y + 1_300, foot.z), in: .approved))
@@ -281,6 +321,7 @@ struct WorldSceneTests {
                 #expect(!covers, "\(thing.id) from \(place)")
             }
         }
+        #expect(gates > 0, "no gate was walked through")
     }
 
     @Test("A stop shows what the player has done there")

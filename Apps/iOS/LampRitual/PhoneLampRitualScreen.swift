@@ -49,7 +49,7 @@ struct PhoneLampRitualScreen: View {
     var totals: [Skill: Double] {
         Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
     }
-    func best(_ skill: Skill) -> Int? { skills.snapshots.first { $0.skill == skill }?.peakLevel }
+    func best(_ skill: Skill) -> Int? { skills.snapshots.first { $0.skill == skill }?.best }
     var levelsAreLive: Bool {
         #if DEBUG
         if session.reviewLevels != nil { return false }

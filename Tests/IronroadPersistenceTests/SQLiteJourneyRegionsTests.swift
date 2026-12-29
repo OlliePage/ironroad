@@ -626,7 +626,13 @@ struct SQLiteJourneyRegionsTests {
     /// One settled workout worth 50 Move Points for each of `users`.
     private func fundedDatabase(for users: [UserID] = [.owner]) async throws -> IronroadDatabase {
         let database = try IronroadDatabase.inMemory()
-        for user in users { try await SQLiteBeatenBossTests.fundWalks(in: database, for: user) }
+        for user in users {
+            // Letting somebody in gives them this row (`SQLiteAccountCommands.admit`).
+            try await database.writer.write { db in
+                try provisionDefaultNotificationPreferences(for: user, at: Self.minute(-180), in: db)
+            }
+            try await SQLiteBeatenBossTests.fundWalks(in: database, for: user)
+        }
         return database
     }
 }

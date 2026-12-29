@@ -131,11 +131,12 @@ struct WorldRunScreen: View {
 
     @ViewBuilder
     private func world(_ run: WorldRun) -> some View {
-        if let stage = run.stage, let dress = run.dress {
+        if let stage = run.stage, let looks = run.looks {
             VistaView(
                 region: .lowlands, music: WorldMusicMix(region: .lowlands), stop: run.stop,
-                purse: VistaPurse(stop: run.stop, balance: 20, price: 1, reach: 20), stops: VistaStops(), dress: dress,
-                camp: .standing, pet: .endurance, isActive: run.isInFront, stage: stage, onTapRoad: { _ in }, onOpen: { _ in }
+                purse: VistaPurse(stop: run.stop, balance: 20, price: 1, reach: 20), stops: VistaStops(), looks: looks,
+                idleDays: 0, pet: .endurance, isActive: run.isInFront,
+                stage: stage, onTapRoad: { _ in }, onOpen: { _ in }
             )
             .id(run.part)
         } else if let fight = run.fight {

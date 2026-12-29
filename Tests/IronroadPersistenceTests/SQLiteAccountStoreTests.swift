@@ -100,18 +100,21 @@ struct SQLiteAccountStoreTests {
     func laterStarts() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteAccountStore(database: database)
-        try await store.prepareOwner(readKey: Self.readKey, at: Self.now)
-        try await store.prepareOwner(readKey: Self.readKey, at: Self.now.addingTimeInterval(60))
+        #expect(try await store.prepareOwner(readKey: Self.readKey, at: Self.now))
+        #expect(try await store.prepareOwner(readKey: Self.readKey, at: Self.now.addingTimeInterval(60)))
         #expect(try owner(database) == Owner(tag: Self.tag, joinedAt: 1_797_930_000))
 
         // A new read key gives the iPhone new file names, so the tag goes too.
-        try await store.prepareOwner(readKey: Self.laterKey, at: Self.now.addingTimeInterval(120))
+        #expect(try await store.prepareOwner(readKey: Self.laterKey, at: Self.now.addingTimeInterval(120)))
         #expect(try owner(database) == Owner(tag: Self.laterTag, joinedAt: 1_797_930_000))
 
         try await database.writer.write { db in
             try db.execute(sql: "UPDATE account SET apple_subject = 'person', apple_linked_at = 1 WHERE user_id = 'owner'")
         }
-        try await store.prepareOwner(readKey: Self.readKey, at: Self.now.addingTimeInterval(180))
+        // From now on another key names other files than the tag, and only that is worth a warning.
+        #expect(try await store.prepareOwner(readKey: Self.laterKey, at: Self.now.addingTimeInterval(180)))
+        #expect(try await store.prepareOwner(readKey: nil, at: Self.now.addingTimeInterval(180)))
+        #expect(try await store.prepareOwner(readKey: Self.readKey, at: Self.now.addingTimeInterval(180)) == false)
         #expect(try owner(database) == Owner(tag: Self.laterTag, joinedAt: 1_797_930_000))
     }
 
@@ -169,6 +172,8 @@ struct SQLiteAccountStoreTests {
         let steps = [".prepareOwner(", "ServerComposition.build("].map { source.range(of: $0)?.lowerBound }
         let (prepares, builds) = (try #require(steps[0]), try #require(steps[1]))
         #expect(prepares < builds)
+        // With the shared keys off, nothing is named after the key any more.
+        #expect(source.contains("if !tagIsTheKeys, configuration.readAPIKey != nil { logger.warning(\"\\(SQLiteAccountStore.changedReadKeyWarning)\") }"))
     }
 
     // MARK: account-list

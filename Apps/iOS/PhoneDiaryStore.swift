@@ -345,14 +345,6 @@ final class PhoneDiaryStore: ObservableObject {
         return .succeeded
     }
 
-    /// Marks the book's current notices as seen. Best-effort: a failed
-    /// acknowledgement only means the same notices show again next time.
-    @discardableResult
-    func markNoticesSeen() async -> Bool {
-        guard let book, !book.unseenIDs.isEmpty else { return true }
-        return await markNoticesSeen(taskIDs: book.unseenIDs)
-    }
-
     /// Marks a specific subset of notices as seen: the diary celebration
     /// (`PhoneDiaryCelebrationQueue`) acknowledges only the page it just
     /// advanced past, per task id, rather than the whole book at once

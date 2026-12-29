@@ -16,6 +16,7 @@ struct WorkoutSyncClientTests {
         #expect(decoded == payload)
         let request = try #require(await recorder.requests.first)
         #expect(request.value(forHTTPHeaderField: "X-Ironroad-Decay-Forecast") == "1")
+        #expect(request.value(forHTTPHeaderField: "X-Ironroad-Bests-Held") == "1")
         #expect(request.url?.path == "/api/skills")
         let syncRecorder = SyncHTTPRecorder(status: 200, body: try JSONEncoder().encode(workoutSyncFixture()))
         _ = try await SkillsAPIClient(baseURL: URL(string: "https://example.invalid/api")!, readKey: "read",
