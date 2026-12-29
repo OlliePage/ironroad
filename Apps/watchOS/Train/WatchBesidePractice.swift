@@ -78,7 +78,8 @@ enum WatchBesideBoards {
                 for heart in page.hearts {
                     practice.now = start + heart.from
                     session.latest = WatchPulse(beatsPerMinute: heart.beats, at: practice.now)
-                    await settle()
+                    // It must be heard before the clock goes on, or its time is in the zone before.
+                    try? await Task.sleep(for: .milliseconds(50))
                 }
             }
             practice.now = page.instant
