@@ -10,7 +10,7 @@ public enum CalibrationFixtures {
 
     public static func load(named name: String, repositoryRoot: URL) throws -> CalibrationFixture {
         switch name {
-        case "full-body-a", "oli-and-chris":
+        case "full-body-a", "full-body-b":
             return try loadRaw(named: name, repositoryRoot: repositoryRoot)
         case "synthetic-chest-only":
             return syntheticChestOnly()

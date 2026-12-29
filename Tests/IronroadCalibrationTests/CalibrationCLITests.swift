@@ -63,7 +63,7 @@ struct CalibrationCLITests {
                      "Sources/IronroadCore/ScoringVersion.swift", "Sources/HevyKit/WorkoutAdapter.swift",
                      "Sources/IronroadCalibration/CalibrationExecution.swift", "Sources/ironroad-calibrate/Entrypoint.swift",
                      "Sources/IronroadCalibration/Resources/calibration-report.html",
-                     "qa/fixtures/full-body-a.json", "qa/fixtures/oli-and-chris.json", "qa/fixtures/exercise-templates.json",
+                     "qa/fixtures/full-body-a.json", "qa/fixtures/full-body-b.json", "qa/fixtures/exercise-templates.json",
                      "qa/calibration/fixtures/2026-09-04-verified-workout.json",
                      "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json"]
         let files = try paths.map { ($0, try Data(contentsOf: root.appendingPathComponent($0))) }
