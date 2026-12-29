@@ -24,7 +24,7 @@ private final class ScriptedWatch: WatchCalling {
         if refuses { throw CancellationError() }
     }
 
-    func show(_ session: ScriptedSharedSession) { voice.yield(session) }
+    func show(_ session: some SharedWatchSession & Sendable) { voice.yield(session) }
 }
 
 @MainActor
@@ -443,7 +443,7 @@ struct PhoneBesideLinkTests {
     @Test("A Watch that asks the other way is told by it, and its heart is heard, with no session of Apple's")
     func otherWay() async throws {
         let bench = AskingBench(), wire = LoopWire(), link = bench.open()
-        link.tell(bench.lift())
+        await link.ask(bench.lift())
         await bench.settle()
         let session = WiredWatchSession(wire)
         bench.watch.show(session)
@@ -454,6 +454,9 @@ struct PhoneBesideLinkTests {
         bench.watch.show(late)
         await bench.settle()
         #expect(link.state == .helping && late.sent.isEmpty)
+        if let beat = BesidePulse(workoutID: AskingBench.id, beatsPerMinute: 131, at: bench.now).data { session.heard(beat) }
+        await bench.settle()
+        #expect(link.latest?.beats == 131)
     }
 }
 

@@ -17126,17 +17126,19 @@
       "id": "sh-train-watch-second-screen",
       "area": "shell",
       "title": "The Watch as a second screen in a row",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "While the iPhone shows a row or a ride, the Watch shows your heart over the whole river, the big moments, and the river by night with the wrist down.",
-      "session": "claude/watch-complementary-ui-daa34a — Building the full-screen river, its moments and a second way for the race to reach the Watch",
       "depends": [
         "sh-train-watch-beside",
         "sh-train-machines"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-29-watch-second-screen-design.md"
+      ],
       "updated": "2026-12-29",
-      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/watch-complementary-ui-daa34a"
     },
     {
       "id": "sh-train-river",

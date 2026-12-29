@@ -26,3 +26,33 @@ add WatchConnectivity behind it.** A Watch that has heard nothing for 3 seconds,
 **Not in this.** Wrist down for a lift or a run. The ghost of an iPad's row: its messages have no race in them, so its river has no ghost yet.
 
 **Not known until tried.** Why Apple's session carried nothing on 29 December, and that the second way does on a real iPhone and Watch.
+
+## Next: an iPad and a Watch with no iPhone
+
+Ollie, 29 December 2026: "The iPhone shouldn't be the critical path here. It should be that I could go to the gym with my iPad and my Apple Watch
+and it would work just in the same way."
+
+**Today it does not.** `PadBesideLink` needs the player's iPhone within Bluetooth reach and its switch "Heart rate on your iPad", which is off
+until it is turned on. With the iPhone at home the iPad has no heart rate and the Watch shows nothing.
+
+**The way that is open.** Apple's shared workout session and WatchConnectivity both belong to the paired iPhone. Bluetooth does not: a Watch may look
+for and join a device (`CBCentralManager`, watchOS 2), but may not advertise itself, and an iPad may advertise (`CBPeripheralManager`). So the iPad
+is found and the Watch joins it, which is the other way round from the iPad and the iPhone now. The messages and their seal stay. The Watch needs
+the player's key, given to it by its own sign-in and not by the iPhone. The iPad then tells the race too, for the same page. No switch to find.
+
+**The limit.** Nothing found lets an iPad open an app on a Watch. The player opens Ironroad on the Watch, and it joins by itself.
+With the iPhone near, that can go on opening it.
+
+**Only real devices can prove it.** Simulators have no Bluetooth.
+
+## Next: whether the Watch is there
+
+Ollie, 29 December 2026, shown an icon in the corner of the race and one in the heart's place, wanted neither: "I don't like the watch to be always
+there, taking up valuable space when the workout is happening." So:
+
+- **Setting up:** a Watch by START says that yours is connected and will join in. With no Watch there is nothing.
+- **Going:** nothing. "It just magically works".
+- **Gone (flat, out of reach):** a pill for a few seconds, a Watch with a cross through it and "Apple Watch disconnected". Then it leaves too.
+
+Before START the iPhone can know that a Watch is paired and has Ironroad, but not that it is charged or on a wrist. A Watch that never answers
+after START therefore gets the same pill.
