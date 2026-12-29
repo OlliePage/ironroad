@@ -107,10 +107,13 @@ struct VistaWorldTests {
     /// `wd-shortcuts`
     @Test("A short cut's gate stands where it leaves the road, locked until the player's level opens it")
     func aGate() async throws {
-        // The first of these players whose road has one.
+        // Without forks one road in four has one.
         var found: (road: WorldRegion, gate: JourneyRegionPayload.Shortcut)?
-        for player in 0..<40 where found == nil {
-            let road = try WorldRegionOpening.region(index: 1, for: UserID("player-\(player)"), levels: [:])
+        var params = WorldRegionOpening.params(regionIndex: 1)
+        params.forksMax = 0
+        for seed in UInt64(1)...40 where found == nil {
+            guard let road = try? WorldGenerator.generate(
+                seed: seed, levels: WorldRegistry.skillIDs.map { _ in 40 }, params: params) else { continue }
             found = try OpenedRegion(document: road.document).payload.shortcuts?.first.map { (road, $0) }
         }
         let (made, gate) = try #require(found)

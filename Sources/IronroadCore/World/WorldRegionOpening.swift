@@ -9,8 +9,10 @@ public enum WorldRegionOpening {
     /// How long a leg is, whatever it costs: a length the generator's checks
     /// were proven on.
     static let legMetres = 120
-    /// Seeds tried, each with the generator's own reseeds behind it. One road
-    /// in four has a short cut on it, so nineteen players in twenty get one.
+    /// Seeds tried, each with the generator's own reseeds behind it. A road
+    /// without forks has a short cut one time in four, which is what twelve was
+    /// chosen for. **Not measured** since `wd-route-forks`: how many players get
+    /// a road with both.
     static let attempts = 12
 
     public static func legPrice(regionIndex: Int) -> Int {
