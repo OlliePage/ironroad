@@ -225,8 +225,6 @@ struct TrainRunHost: ViewModifier {
     /// Everything a paid workout changes, read again.
     let refresh: () async -> Void
     let finishClosed: (WorkoutOutcomePayload) -> Void
-    /// Where the end of a run leads, whichever page it was opened over: one taken up
-    /// again after the app was closed stands over Home.
     let openTrain: () -> Void
 
     @Environment(LiveRun.self) private var live: LiveRun?
@@ -263,6 +261,11 @@ struct TrainRunHost: ViewModifier {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: desk.isOpen)
+            // Its finish leads back to TRAIN, whichever page the run was opened over. One
+            // taken up again after the app was closed stands over Home.
+            .onChange(of: desk.source?.stage?.isFinish == true) { _, isFinish in
+                if !isFinish, desk.source?.stage == nil { openTrain() }
+            }
             .task {
                 if desk.source == nil, let live, live.canRecord {
                     desk.source = LiveRunSource(live, client: client, inbox: inbox, refresh: refresh)
@@ -303,25 +306,17 @@ struct TrainRunHost: ViewModifier {
     private func finish(_ source: any RunSource, _ reading: RunReading, _ saved: RunSaved) -> some View {
         let result = source.result ?? inbox.claimedResult
         var actions = source.actions
-        let leave = actions.leave, discard = actions.discard
+        let leave = actions.leave
         actions.leave = {
             let shown = result?.outcome
             // Left before its forge was struck: it is not shown another time.
             if let shown { inbox.finishForge(shown.id, identity: inbox.presentationIdentity) }
             leave()
-            openTrain()
             if let shown { finishClosed(shown) }
-        }
-        actions.discard = {
-            discard()
-            openTrain()
         }
         return TrainRunFinish(reading: reading, saved: saved, result: result, win: source.win, owesClimb: source.owesClimb,
                               climbStarted: source.climbStarted, isPad: isPad, services: services, actions: actions,
-                              answer: {
-            source.answer($0)
-            openTrain()
-        }, seen: { outcome in
+                              answer: source.answer, seen: { outcome in
             inbox.finishForge(outcome.id, identity: inbox.presentationIdentity)
         }, asksToDiscard: desk.isChoosing)
         .environment(desk)
