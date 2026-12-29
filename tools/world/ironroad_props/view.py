@@ -129,7 +129,9 @@ def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTUR
             glow[mine] = thing.model.glow[f[mine] - start]
             start += thing.model.triangles
         shown = lit(colour, p, out)
-        image[hit] = np.where(glow[:, None], colour, shown)
+        # What is under the ground is hidden by it.
+        above = p[:, 1] >= 0
+        image[hit[above]] = np.where(glow[:, None], colour, shown)[above]
     image = image.reshape(H, W, 3)
     image = image[:H // fine * fine, :W // fine * fine]
     image = image.reshape(H // fine, fine, W // fine, fine, 3).mean(axis=(1, 3))

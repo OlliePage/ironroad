@@ -185,7 +185,7 @@ def _ball(steps: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 def rock(length: float, height: float, depth: float, paint: str, seed: int = 0, steps: int = 4, cuts: int = 9,
-         square: float = 0.35, clefts: int = 0, lumps: float = 1.0, **how) -> Piece:
+         square: float = 0.35, clefts: int = 0, lumps: float = 1.0, spread: bool = False, **how) -> Piece:
     """A boulder or a cobble: a ball pressed towards a block, then broken flat
     along a few planes, as real stone breaks. Its middle is at the origin."""
     rng = np.random.default_rng(seed)
@@ -204,7 +204,11 @@ def rock(length: float, height: float, depth: float, paint: str, seed: int = 0, 
     for _ in range(clefts):
         way = unit(rng.normal(size=3) * (1, 0.25, 1))
         off = np.abs(points @ way - rng.uniform(-0.45, 0.45))
-        points -= unit(points) * (0.13 * np.exp(-(off / 0.10) ** 2))[:, None]
+        points -= unit(points) * (0.085 * np.exp(-(off / 0.11) ** 2))[:, None]
+    if spread:
+        # It goes on down into the ground as wide as it is, and never overhangs.
+        under = np.clip(-points[:, 1] / np.abs(points[:, 1]).max(), 0, 1)
+        points[:, [0, 2]] *= np.minimum(1 / np.sqrt(np.maximum(1 - under ** 2, 0.05)), 1.5)[:, None] * (under > 0)[:, None] + (under <= 0)[:, None]
     low, high = points.min(axis=0), points.max(axis=0)
     points = (points - (low + high) / 2) / (high - low) * size
     return Piece(points.copy(), faces, paint, points.copy(), size, seed, how)

@@ -93,23 +93,23 @@ def milestone() -> list[Piece]:
 
 def boulder(seed: int, size, sink: float, moss: float, square: float, clefts: int, steps: int = 9, cuts: int = 7,
             by=(0, 0), spin: float = 0, detail: float = 1.0) -> Piece:
-    stone = rock(*size, "stone", seed, steps=steps, cuts=cuts, square=square, clefts=clefts, moss=moss)
+    stone = rock(*size, "stone", seed, steps=steps, cuts=cuts, square=square, clefts=clefts, lumps=0.8, spread=True, moss=moss, pale=0.10)
     stone.detail = detail
     return stone.moved(turn("y", spin), (by[0], size[1] / 2 - sink, by[1])).without_buried()
 
 
 def boulder_dome() -> list[Piece]:
-    return [boulder(5, (1.30, 1.36, 1.16), 0.46, 0.42, 0.28, 3)]
+    return [boulder(5, (1.44, 1.10, 1.24), 0.36, 0.40, 0.22, 2, cuts=6)]
 
 
 def boulder_pair() -> list[Piece]:
-    return [boulder(23, (0.96, 1.38, 0.90), 0.48, 0.36, 0.34, 2, steps=8, by=(-0.14, -0.06), spin=20),
-            boulder(31, (0.62, 0.74, 0.56), 0.26, 0.46, 0.30, 1, steps=5, by=(0.36, 0.20), spin=-30)]
+    return [boulder(26, (1.08, 1.26, 0.98), 0.42, 0.36, 0.22, 2, steps=8, cuts=6, by=(-0.14, -0.06), spin=20),
+            boulder(33, (0.62, 0.62, 0.54), 0.22, 0.44, 0.24, 1, steps=5, cuts=4, by=(0.38, 0.26), spin=-30)]
 
 
 def boulder_ledge() -> list[Piece]:
-    return [boulder(41, (1.28, 1.20, 0.92), 0.40, 0.50, 0.55, 2, steps=8, cuts=10),
-            boulder(47, (0.44, 0.44, 0.40), 0.14, 0.30, 0.35, 0, steps=4, by=(-0.52, 0.42), spin=50)]
+    return [boulder(44, (1.30, 1.08, 0.98), 0.32, 0.46, 0.44, 2, steps=8, cuts=8),
+            boulder(47, (0.42, 0.40, 0.36), 0.14, 0.30, 0.26, 0, steps=4, cuts=4, by=(-0.52, 0.46), spin=50)]
 
 
 def _course(pieces: list[Piece], x0: float, x1: float, y: float, high: float, deep: float, rng, seed: int, ends=(True, True),
@@ -311,33 +311,41 @@ def campfire() -> list[Piece]:
 
 # MARK: Trees
 
-def bough(long: float, wide: float, droop: float, lift: float, seed: int, detail: float = 1.0, **how) -> Piece:
-    """One bough of a spruce, ten triangles: a ridge with four pairs of twigs
-    leaning forward from it, and a tip. It runs out along +X from the trunk."""
+def bough(long: float, wide: float, droop: float, lift: float, seed: int, teeth: int = 4, **how) -> Piece:
+    """One bough of a spruce, running out along +X from the trunk: a drooping
+    fan, highest along its middle, with a ragged edge. Its many small twigs are
+    painted on it (`needles`), which is where the detail is."""
     rng = np.random.default_rng(seed)
-    t = np.array([0.0, 0.26, 0.50, 0.72, 0.90])
-    y = lambda s: -droop * long * s ** 1.35 + lift * long * s ** 4
-    points = [(s * long, y(s), 0.0) for s in t] + [(long, y(1.0) - 0.01, 0.0)]
+    fall = lambda s: -droop * long * s ** 1.25 + lift * long * s ** 3.5
+    half = lambda s: wide / 2 * np.interp(s, (0, 0.18, 0.45, 0.72, 0.90, 1.0), (0.30, 0.80, 1.0, 0.80, 0.42, 0.04))
+    at = lambda s, v: (s * long, fall(s) - 0.42 * abs(v), v)
+    points = [at(s, 0.0) for s in (0.0, 0.36, 0.70, 1.0)]
     faces = []
-    across = np.array([0.80, 1.0, 0.86, 0.56]) * wide / 2
-    for side in (1, -1):
-        for k in range(4):
-            s = min(t[k] + 0.30 + rng.uniform(-0.04, 0.05), 0.985)
-            out = across[k] * rng.uniform(0.86, 1.14)
-            points.append((s * long, y(s) - out * 0.34, side * out))
-            tri = [k, len(points) - 1, k + 1]
-            faces.append(tri if side < 0 else tri[::-1])
-    first = len(points)
-    points += [(0.93 * long, y(0.93) - 0.02 * long, 0.13 * wide), (0.93 * long, y(0.93) - 0.02 * long, -0.13 * wide)]
-    faces += [[4, first, 5], [4, 5, first + 1]]
-    points = np.array(points)
-    faces = np.array(faces)
+    for way in (1, -1):
+        edge = [(0.02, 0.30)]
+        for k in range(teeth):
+            s = 0.16 + 0.70 * (k + 0.5) / teeth
+            edge.append((s + 0.11 + rng.uniform(-0.03, 0.03), rng.uniform(0.98, 1.28)))
+            if k < teeth - 1:
+                edge.append((s + 0.10 + rng.uniform(-0.02, 0.02), rng.uniform(0.46, 0.62)))
+        first = len(points)
+        points += [at(min(s, 0.91), way * half(min(s, 0.91)) * min(v, 1.0 if s > 0.85 else 9)) for s, v in edge]
+        # Up the edge and up the middle together, whichever is behind.
+        i, j = 0, 0
+        while i < len(edge) - 1 or j < 3:
+            ahead = edge[i + 1][0] if i < len(edge) - 1 else 9
+            if j < 3 and (0.36, 0.70, 1.0)[j] <= ahead:
+                faces.append((j, first + i, j + 1))
+                j += 1
+            else:
+                faces.append((j, first + i, first + i + 1))
+                i += 1
+    points, faces = np.array(points), np.array(faces)
     area = np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]])
     faces[area[:, 1] < 0] = faces[area[:, 1] < 0][:, ::-1]
-    local = np.column_stack([points[:, 0], points[:, 2], points[:, 1]])
-    piece = Piece(points, faces, "needles", local, np.array([long, wide, 0.1]), seed, how, detail=detail)
-    piece.flat = local[faces][:, :, :2]
-    piece.charts = np.zeros(len(faces), int)
+    local = np.column_stack([points[:, 0], points[:, 2], half(points[:, 0] / long)])
+    piece = Piece(points, faces, "needles", local, np.array([long, wide, 1.0]), seed, how)
+    piece.flat, piece.charts = local[faces][:, :, :2], np.zeros(len(faces), int)
     return piece
 
 
@@ -345,40 +353,41 @@ def spruce(seed: int, tall: float, reach: float, rows: int, lowest: float, full:
     """A moor spruce. `full` rounds out its sides; `most` is the boughs in its lowest row."""
     rng = np.random.default_rng(seed)
     lean = lambda y: bend * (y / tall) ** 2
-    trunk_y = np.array([-0.02, tall * 0.35, tall * 0.94])
-    pieces = [pole([(lean(y), y, 0) for y in trunk_y], [0.085, 0.055, 0.012], "bark", seed, sides=5, caps=(False, False))]
+    pieces = [pole([(0, -0.02, 0), (lean(tall * 0.3), tall * 0.3, 0)], [0.075, 0.055], "bark", seed, sides=6, caps=(False, False))]
+    # The dark inside of the tree, which its boughs stand out of.
+    heights = np.array([lowest - 0.05, lowest + 0.25, tall * 0.55, tall * 0.95])
+    girth = reach * np.array([0.22, 0.44, 0.22, 0.012])
+    pieces.append(pole([(lean(y), y, 0) for y in heights], girth, "thicket", seed + 3, sides=7, caps=(False, False)))
+    boughs = []
     for row in range(rows):
         s = row / (rows - 1)
-        y = lowest + (tall - 0.16 - lowest) * s ** 0.90
-        long = reach * ((1 - s) ** full) + 0.13
-        count = int(round(most + (4 - most) * s ** 0.85))
+        y = lowest + (tall - 0.17 - lowest) * s ** 0.90
+        long = reach * ((1 - s) ** full) + 0.15
+        count = int(round(most + (5 - most) * s ** 0.8))
         start = rng.uniform(0, 360)
         for i in range(count):
-            size = long * rng.uniform(0.82, 1.10)
-            piece = bough(size, 0.36 * size + 0.15, 0.50 - 0.42 * s + rng.uniform(-0.06, 0.06), 0.20, seed * 100 + row * 20 + i,
-                          pale=0.10 * s + rng.uniform(-0.05, 0.05))
-            spin = turn("x", rng.uniform(-10, 10)) @ turn("y", start + 360 * (i + rng.uniform(-0.2, 0.2)) / count)
-            up = y + rng.uniform(-0.05, 0.05) * (1 - s)
-            pieces.append(piece.moved(spin, (lean(y), up, 0)))
-    tip = pole([(lean(tall), tall - 0.30, 0), (lean(tall), tall, 0)], [0.035, 0.004], "needles", seed + 7, sides=4, caps=(False, False), pale=0.25)
-    tip.local, tip.size = np.column_stack([tip.local[:, 0], tip.local[:, 1], tip.local[:, 2]]), np.array([0.30, 0.07, 0.07])
-    pieces.append(tip)
+            size = long * rng.uniform(0.82, 1.14)
+            piece = bough(size, 0.40 * size + 0.13, 0.62 - 0.42 * s + rng.uniform(-0.08, 0.08), 0.16, seed * 100 + row * 20 + i,
+                          teeth=4 if s < 0.5 else 3 if s < 0.8 else 2, pale=0.07 * s + rng.uniform(-0.06, 0.06))
+            spin = turn("x", rng.uniform(-9, 9)) @ turn("y", start + 360 * (i + rng.uniform(-0.18, 0.18)) / count)
+            boughs.append(piece.moved(spin, (lean(y), y + rng.uniform(-0.07, 0.07) * (1 - s), 0)))
+    top = pole([(lean(tall), tall - 0.30, 0), (lean(tall), tall, 0)], [0.026, 0.005], "thicket", seed + 7, sides=4, caps=(False, False), pale=0.35)
     # Lit as one soft cone, so that boughs read as a tree and not as blades.
-    for piece in pieces[1:]:
-        own = piece.normals if piece.normals is not None else piece.smooth()
-        away = piece.points - (lean(tall / 2), 0, 0)
-        cone = unit(np.column_stack([away[:, 0], np.full(len(away), 0.55 * reach), away[:, 2]]))
-        piece.normals = unit(own * 0.55 + cone * 0.75)
-    return pieces
+    for piece in boughs:
+        own = piece.smooth()
+        away = piece.points - np.column_stack([lean(piece.points[:, 1]), 0 * piece.points[:, 1], 0 * piece.points[:, 1]])
+        cone = unit(np.column_stack([away[:, 0], np.full(len(away), 0.50 * reach), away[:, 2]]))
+        piece.normals = unit(own * 0.45 + cone * 0.70)
+    return pieces + boughs + [top]
 
 
 def spruce_full() -> list[Piece]:
-    return spruce(9, 3.2, 0.98, 14, 0.42, 0.86, 14)
+    return spruce(9, 3.2, 0.92, 10, 0.50, 0.88, 11)
 
 
 def spruce_wind() -> list[Piece]:
     """Thinner, and leaning from the moor's wind."""
-    return spruce(17, 3.2, 0.78, 14, 0.62, 0.95, 13, bend=0.26)
+    return spruce(17, 3.2, 0.72, 10, 0.70, 0.98, 10, bend=0.26)
 
 
 # MARK: The bothy
@@ -507,6 +516,76 @@ def bothy() -> list[Piece]:
     return pieces + cobbles([(-1.50, 0.80, 0.26), (-1.36, 1.12, 0.20), (1.46, 1.06, 0.24), (1.56, 0.70, 0.18), (0.42, 1.14, 0.16)], 1540)
 
 
+# MARK: Growth
+
+def _blade(foot, way: float, high: float, reach: float, wide: float, paint: str, seed: int, **how) -> Piece:
+    """A blade of three thin sides, so that it can be seen from anywhere."""
+    out = np.array([np.cos(way), 0.0, np.sin(way)])
+    ring = [np.asarray(foot, float) + wide / 2 * np.array([np.cos(way + a), 0, np.sin(way + a)]) for a in np.radians((60, 180, 300))]
+    points = np.array(ring + [np.asarray(foot, float) + out * reach + (0, high, 0)])
+    faces = np.array([[1, 0, 3], [2, 1, 3], [0, 2, 3]])
+    local = np.array([(0, -1, 0), (0, 0, 1), (0, 1, 0), (1, 0, 0)], float)
+    piece = Piece(points, faces, paint, local, np.array([1.0, 2.0, 1.0]), seed, how)
+    lit = unit(out * 0.5 + (0, 1, 0))
+    piece.normals = np.tile(lit, (4, 1))
+    flat = np.array([[(0, 0), (0, wide), (high, wide / 2)]] * 3)
+    piece.flat, piece.charts = flat, np.arange(3)
+    return piece
+
+
+def grass(look: int) -> list[Piece]:
+    """A tuft of eight blades, a metre tall as made."""
+    rng = np.random.default_rng(1600 + look)
+    pieces = []
+    for i in range(8):
+        a = 2 * np.pi * (i + rng.uniform(-0.3, 0.3)) / 8
+        out = rng.uniform(0.02, 0.10)
+        high = 1.0 if i == 0 else rng.uniform(0.55, 0.95)
+        pieces.append(_blade((np.cos(a) * out, -0.02, np.sin(a) * out), a, high, rng.uniform(0.20, 0.62) * (1.25 - 0.5 * high), 0.105, "blade",
+                             1600 + look * 10 + i, dry=(0.15, 0.45, 0.75)[look]))
+    return pieces
+
+
+def flower(look: int) -> list[Piece]:
+    """Four blades and four heads: yellow, white and heather."""
+    rng = np.random.default_rng(1700 + look)
+    pieces = []
+    for i in range(4):
+        a = 2 * np.pi * (i + rng.uniform(-0.25, 0.25)) / 4
+        high, lean = (0.94 if i == 0 else rng.uniform(0.58, 0.86)), rng.uniform(0.10, 0.34)
+        pieces.append(_blade((0, -0.02, 0), a, high, lean, 0.055, "blade", 1700 + look * 10 + i, dry=0.2))
+        top = np.array([np.cos(a) * lean, high, np.sin(a) * lean])
+        size, tall = ((0.115, 0.07), (0.100, 0.06), (0.060, 0.26))[look]
+        ring = [top + (np.cos(t) * size, -tall * 0.75, np.sin(t) * size) for t in np.radians((20, 140, 260))]
+        head = sheet(ring + [top + (0, tall * 0.25, 0)], [[1, 0, 3], [2, 1, 3], [0, 2, 3]], "petals", 1750 + look * 10 + i, look=look)
+        head.normals = np.tile((0.0, 1.0, 0.0), (4, 1))
+        pieces.append(head)
+    return pieces
+
+
+def shrub(look: int) -> list[Piece]:
+    """A low bush: a ragged dome with its leaves painted on."""
+    rng = np.random.default_rng(1800 + look)
+    points = [(0.03, 1.0, 0.02)]
+    for ring, (radius, up) in enumerate(((0.42, 0.70), (0.66, -0.03))):
+        for i in range(8):
+            a = 2 * np.pi * (i + 0.5 * ring) / 8
+            r = radius * (rng.uniform(0.94, 1.18) if i % 2 else rng.uniform(0.74, 0.92))
+            points.append((np.cos(a) * r, up + (rng.uniform(-0.14, 0.12) if ring == 0 else 0), np.sin(a) * r))
+    faces = [[0, 1 + (i + 1) % 8, 1 + i] for i in range(8)]
+    for i in range(8):
+        a, b, c, d = 1 + i, 1 + (i + 1) % 8, 9 + i, 9 + (i + 1) % 8
+        faces += [[a, b, c], [b, d, c]]
+    return [sheet(points, faces, "leaves", 1800 + look, look=look)]
+
+
+def pebble(look: int) -> list[Piece]:
+    """A stone on the road."""
+    stone = rock((1.5, 1.7, 1.35)[look], 1.15, (1.2, 1.1, 1.3)[look], "stone", 1900 + look, steps=1, cuts=2, square=0.5, lumps=0.6,
+                 grain=0.34, calm=0.9, moss=0.0, damp=0.0, pale=(0.0, 0.20, -0.14)[look])
+    return [stone.moved(turn("y", 40 * look), (0, 0.42, 0))]
+
+
 # MARK: The set
 
 PROPS = [
@@ -520,7 +599,14 @@ PROPS = [
     Prop("lantern_post", ("marker_moor_03",), lantern, 200),
     Prop("spruce_full", ("tree_moor_01", "tree_moor_03"), spruce_full, 1_500, pixels=1024, bump=1.0),
     Prop("spruce_wind", ("tree_moor_02",), spruce_wind, 1_500, pixels=1024, bump=1.0),
-    Prop("boulder_dome", ("rock_moor_01",), boulder_dome, 800),
-    Prop("boulder_pair", ("rock_moor_02",), boulder_pair, 800),
-    Prop("boulder_ledge", ("rock_moor_03",), boulder_ledge, 800),
+    Prop("boulder_dome", ("rock_moor_01",), boulder_dome, 800, bump=2.6),
+    Prop("boulder_pair", ("rock_moor_02",), boulder_pair, 800, bump=2.6),
+    Prop("boulder_ledge", ("rock_moor_03",), boulder_ledge, 800, bump=2.6),
+]
+
+#: What grows on the land and lies on the road: thousands of each, so very little of it.
+GROWTH = [
+    Prop(f"{kind}_{look}", (f"{kind}_{look}",), lambda shape=shape, look=look: shape(look), 24, pixels=pixels, bump=1.0)
+    for kind, shape, pixels in (("grass", grass, 64), ("flower", flower, 64), ("shrub", shrub, 128), ("pebble", pebble, 32))
+    for look in range(3)
 ]

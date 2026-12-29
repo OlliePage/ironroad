@@ -23,7 +23,7 @@ def build(out: Path, names: list[str]) -> None:
     out.mkdir(parents=True, exist_ok=True)
     listing = out / "props.json"
     rows = json.loads(listing.read_text()) if listing.exists() else {}
-    for prop in props.PROPS:
+    for prop in props.PROPS + props.GROWTH:
         if names and prop.name not in names:
             continue
         model = bake(prop.name, prop.build(), prop.pixels, prop.bump)

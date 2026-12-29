@@ -2,7 +2,11 @@
 // approved picture without moving a road, a stop or a price: nothing in it is
 // read by the generator, and no golden file depends on it.
 
-/// Each land's five colours, from Appendix E of the world contract.
+/// Each land's five colours, from Appendix E of the world contract. The
+/// Lowlands' growth, bare ground and road are measured from the approved picture
+/// instead (`design/style/map-framing.png`): its growth in the sun, its growth
+/// in general, and its road without the pebbles. The other lands have no
+/// approved picture to measure.
 struct WorldPalette: Sendable {
     let sky: WorldTint
     let far: WorldTint
@@ -17,7 +21,7 @@ struct WorldPalette: Sendable {
     }
 
     static let of: [String: WorldPalette] = [
-        "lowland_moor": .init(0x9AA7B8, 0x6B7A8C, 0x6F7F5A, 0x7C8A55, 0x8A7A5A),
+        "lowland_moor": .init(0x9AA7B8, 0x6B7A8C, 0x4A4327, 0x6B5D34, 0xAF845D),
         "basalt_quarry": .init(0x8B8F96, 0x4A4D55, 0x55575E, 0x5A5D63, 0x45474D),
         "pine_scarp": .init(0xB7C4D1, 0x4F6A5F, 0x3E5A4A, 0x4A5B3A, 0x6E5F48),
         "flooded_causeway": .init(0xA9B7C6, 0x6A7F8C, 0x5F7A7A, 0x566A66, 0x7A7468),
@@ -65,10 +69,25 @@ struct WorldThingSize: Sendable {
         (radiusMM, spreadMM, heightMM) = (radius, spread, height)
     }
 
-    static func of(_ kind: WorldThing.Kind) -> WorldThingSize {
-        switch kind {
+    /// Models that are not the shape of the rest of their kind: a ruin may be a
+    /// hut or a low wall, and one waymark in three is a post with a lantern.
+    /// Widths and heights are those of the models (`tools/world/ironroad_props`).
+    private static let models: [String: WorldThingSize] = [
+        "ruin_moor_01": .init(1_000, 1_650, 3_250),
+        "ruin_moor_02": .init(1_000, 1_650, 1_250),
+        "ruin_moor_03": .init(1_000, 1_450, 1_600),
+        "marker_moor_03": .init(100, 470, 2_050),
+    ]
+
+    /// What people built stands at its own size. Everything else by the road is
+    /// a little smaller or larger than the next.
+    static func isBuilt(_ asset: String) -> Bool { models[asset] != nil }
+
+    static func of(_ kind: WorldThing.Kind, asset: String = "") -> WorldThingSize {
+        if let model = models[asset] { return model }
+        return switch kind {
         case .tree: .init(400, 1_050, 3_200)
-        case .rock: .init(300, 650, 900)
+        case .rock: .init(300, 750, 780)
         case .ruin: .init(1_000, 1_600, 3_400)
         case .structure: .init(1_000, 1_500, 2_800)
         case .marker: .init(100, 150, 600)
@@ -81,7 +100,7 @@ struct WorldThingSize: Sendable {
         case .stall: .init(1_000, 1_000, 2_400)
         case .chest: .init(350, 450, 600)
         case .cairn: .init(450, 500, 1_100)
-        case .gate: .init(1_000, 1_200, 2_200)
+        case .gate: .init(1_000, 1_350, 1_450)
         case .pile: .init(300, 400, 350)
         case .yield: .init(500, 900, 1_600)
         case .smith, .pedlar, .pilgrim, .sentry: .init(250, 350, 1_750)
@@ -123,7 +142,8 @@ extension WorldLighting {
             elevation: 8, fromLeft: true, key: WorldTint(255, 196, 140), keyPerMille: 450, sky: WorldTint(150, 160, 190),
             skyPerMille: 350, shadow: 500),
         "day": Lamp(
-            elevation: 45, fromLeft: true, key: WorldTint(255, 244, 226), keyPerMille: 1000, sky: WorldTint(168, 186, 205),
+            // Measured on the approved picture's road, in the sun and in the traveller's shadow.
+            elevation: 45, fromLeft: true, key: WorldTint(255, 241, 204), keyPerMille: 1000, sky: WorldTint(173, 202, 255),
             skyPerMille: 500, shadow: 650),
         "dusk": Lamp(
             elevation: 6, fromLeft: false, key: WorldTint(255, 170, 110), keyPerMille: 420, sky: WorldTint(140, 130, 165),

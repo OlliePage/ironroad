@@ -108,9 +108,28 @@ def cells(q: np.ndarray, seed: int = 0) -> tuple[np.ndarray, np.ndarray, np.ndar
     return first, second, name
 
 
-def billows(q: np.ndarray, seed: int = 0) -> np.ndarray:
-    """Rounded swellings, 0 to about 1, with a sharp crease where two meet."""
-    return np.minimum(np.abs(noise(q, seed)) * 2.6, 1.15)
+def scoops(q: np.ndarray, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """A broken face: shallow scoops that lean every way, with a sharp ridge
+    where two meet, as stone breaks. How high it stands, 0 to about 1, and a
+    number for each scoop."""
+    cell = np.floor(q).astype(np.int64)
+    part = (q - cell).astype(np.float32)
+    height, name = np.full(len(q), 9, np.float32), np.zeros(len(q), np.float32)
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                h = _hash(cell[:, 0] + dx, cell[:, 1] + dy, cell[:, 2] + dz, seed)
+                g = _hash(cell[:, 0] + dx, cell[:, 1] + dy, cell[:, 2] + dz, seed + 77)
+                ox = part[:, 0] - dx - (h & 1023) / np.float32(1023)
+                oy = part[:, 1] - dy - (h >> np.uint32(10) & 1023) / np.float32(1023)
+                oz = part[:, 2] - dz - (h >> np.uint32(20) & 1023) / np.float32(1023)
+                this = 0.75 * (ox * ox + oy * oy + oz * oz) + 0.55 * (
+                    ox * ((g & 1023) / np.float32(511.5) - 1) + oy * ((g >> np.uint32(10) & 1023) / np.float32(511.5) - 1)
+                    + oz * ((g >> np.uint32(20) & 1023) / np.float32(511.5) - 1)) + 0.12
+                lower = this < height
+                height = np.where(lower, this, height)
+                name = np.where(lower, (g >> np.uint32(3) & 4095) / np.float32(4095), name)
+    return height, name
 
 
 # MARK: Surfaces
@@ -151,21 +170,21 @@ def stone(spot: Spot):
     q = spot.q * grain * (1, 0.62, 1)      # Its faces stand taller than they are wide.
     away = spot.seed * 3.7
     bend = np.stack([clouds(q * 2.3 + away + k * 9, 3 + k, 2) for k in range(3)], axis=1)
-    broad = billows((q + bend * 0.16) * 2.5 + away, 11)
-    small = billows((q + bend * 0.10) * 6.0 + away, 21)
-    tiny = billows((q + bend * 0.06) * 14 + away, 22)
+    broad, first = scoops((q + bend * 0.07) * 2.7 + away, 11)
+    small, second = scoops((q + bend * 0.05) * 6.8 + away, 21)
+    tiny, _ = scoops((q + bend * 0.02) * 15 + away, 22)
     rolling = clouds(q * 1.7 + away, 25, 2)
-    fades = step(-0.10, 0.30, noise(q * 1.8 + away, 33))
-    crack = step(0.055, 0.005, np.abs(noise((q + bend * 0.12) * (2.6, 1.3, 2.6) + away, 31))) * fades
+    fades = step(-0.05, 0.30, noise(q * 1.6 + away, 33))
+    crack = step(0.050, 0.005, np.abs(noise((q + bend * 0.12) * (2.4, 1.1, 2.4) + away, 31))) * fades
     grit = noise(q * 48 + away, 41)
     # A small stone has been rolled smooth: its own shape shows, not its breaks.
     calm = spot.how.get("calm", 0.0)
-    broad, small, tiny = broad * (1 - 0.62 * calm), small * (1 - 0.70 * calm), tiny * (1 - 0.45 * calm)
-    crack = crack * (1 - 0.65 * calm)
-    height = (0.050 * broad + 0.024 * small + 0.007 * tiny + 0.03 * rolling - 0.034 * crack + 0.0010 * grit) / grain
-    value = (0.06 + 0.46 * calm + 0.34 * broad + 0.27 * small + 0.10 * tiny + 0.38 * rolling + 0.06 * grit
-             + spot.how.get("pale", 0.0))
-    colour = ramp(value, 0x2F2820, 0x574A3D, 0x83715F, 0xAB9682, 0xD2BCA8)
+    broad, small, tiny = broad * (1 - 0.70 * calm), small * (1 - 0.72 * calm), tiny * (1 - 0.40 * calm)
+    crack = crack * (1 - 0.70 * calm)
+    height = (0.115 * broad + 0.040 * small + 0.010 * tiny + 0.02 * rolling - 0.040 * crack + 0.0010 * grit) / grain
+    value = (0.13 + 0.33 * calm + 0.60 * broad + 0.46 * small + 0.16 * tiny + 0.30 * rolling + 0.06 * grit
+             + (0.20 * (first - 0.5) + 0.14 * (second - 0.5)) * (1 - 0.6 * calm) + spot.how.get("pale", 0.0))
+    colour = ramp(value, 0x3A3229, 0x63564A, 0x8D7B6A, 0xB29D89, 0xD8C3B0)
     # A little rust and a little blue, as in the approved picture's boulders.
     colour = colour * (1 + 0.14 * noise(q * 1.7 + away, 43)[:, None] * np.array([1.0, 0.1, -1.0]))
     colour = blend(colour, tint(0x1F1A14), crack * 0.85)
@@ -343,25 +362,100 @@ def dark(spot: Spot):
     return np.zeros(len(spot.q)), np.tile(tint(0x14100C), (len(spot.q), 1))
 
 
+def _twigs(out, side, half, pitch: float, lean: float, seed: int):
+    """A row of small twigs down each side of a bough. How round each stands at
+    a point, how far along it the point is, a number for it, and whether the
+    point is on it at all."""
+    reach = np.abs(side)
+    way = (side > 0).astype(np.int64)
+    # Neither side matches the other, and no two twigs are quite as wide.
+    at = (out - reach * lean) / pitch + way * 0.37 + 0.30 * np.sin(out / pitch * 1.7 + way * 2.4 + seed)
+    number = np.floor(at)
+    across = (at - number - 0.5) * 2
+    name = _hash(number.astype(np.int64), way, np.zeros(len(out), np.int64), seed)
+    share = (name >> np.uint32(6) & 1023) / 1023.0
+    along = reach / np.maximum(half, 1e-3) / (0.80 + 0.30 * share)
+    # Blunt at the end, like a finger.
+    width = np.sqrt(np.clip(1 - np.clip((along - 0.80) / 0.20, 0, 1) ** 2, 0, 1)) * 0.94
+    on = step(width, width - 0.22, np.abs(across)) * (along < 1)
+    plump = np.sqrt(np.clip(1 - (across / np.maximum(width, 0.05)) ** 2, 0, 1))
+    return plump, along, share, on
+
+
 def needles(spot: Spot):
-    """A spruce bough from above. `q` runs out along the bough, across it, and up;
-    the twigs lean forward from the middle and the newest growth is at their ends."""
-    out, side = spot.q[:, 0] / spot.size[0], np.abs(spot.q[:, 1]) / (spot.size[1] / 2)
-    away = spot.seed * 7.7
-    lean = spot.q[:, 0] - np.abs(spot.q[:, 1]) * 0.9
-    fine = noise(np.stack([lean * 85, spot.q[:, 1] * 16, 0 * out], axis=1) + away, 121)
-    coarse = noise(np.stack([lean * 24, spot.q[:, 1] * 9, 0 * out], axis=1) + away, 122)
-    tip = np.maximum(step(0.45, 1.0, side), step(0.72, 1.0, out))
-    value = 0.20 + 0.30 * tip + 0.26 * fine + 0.24 * coarse + 0.10 * out + spot.how.get("pale", 0.0)
-    colour = ramp(value, 0x10140E, 0x1F281A, 0x34402A, 0x4F5A38, 0x747443)
-    # New shoots, gold in the sun.
-    shoot = step(0.50, 0.95, tip + 0.45 * coarse + 0.3 * fine - 0.25) * step(0.15, 0.6, noise(spot.at * 6 + away, 123) + 0.35)
-    colour = blend(colour, ramp(0.5 + 0.5 * fine, 0x6E6A34, 0xB08F3E), shoot * 0.75)
-    rib = step(0.05, 0.0, side) * step(0.9, 0.2, out)
-    return 0.010 * fine + 0.012 * coarse, blend(colour, tint(0x4A3822), rib * 0.5)
+    """A spruce bough from above. `q` runs out along it and across it, and its
+    third number is how wide it is there. Two layers of twigs, the shorter over
+    the longer, each a plump finger with the light on its end."""
+    out, side, half = spot.q[:, 0], spot.q[:, 1], spot.q[:, 2]
+    away = spot.seed * 7.7 % 97
+    wander = 0.020 * noise(np.stack([out * 8, side * 8, 0 * out], axis=1) + away, 120)
+    fine = noise(np.stack([(out - np.abs(side) * 0.55) * 95, side * 40, 0 * out], axis=1) + away, 121)
+    soft = noise(np.stack([out * 7, side * 7, 0 * out], axis=1) + away, 122)
+    pale = spot.how.get("pale", 0.0)
+    colour = ramp(0.35 + 0.4 * fine, 0x090C08, 0x121810, 0x1C2518)
+    for pitch, lean, part, lift, seed in ((0.086, 0.62, 1.22, 0.0, 1), (0.098, 1.05, 0.74, 0.08, 2)):
+        plump, along, share, on = _twigs(out + wander, side + wander, half * part, pitch, lean, spot.seed * 2 + seed)
+        value = (0.02 + lift + 0.30 * plump + 0.34 * plump * step(0.15, 0.95, along) + 0.16 * (share - 0.5) + 0.13 * fine + 0.14 * soft + pale)
+        twig = ramp(value, 0x0F130D, 0x20271B, 0x3C4531, 0x626849, 0x90905F)
+        young = step(0.66, 0.78, share + 0.12 * soft) * step(0.52, 0.95, along + 0.12 * fine) * plump
+        twig = blend(twig, ramp(0.55 + 0.6 * fine, 0x7A6E34, 0xAA8E44, 0xCDAA5A), young * 0.80)
+        colour = blend(colour, twig, on)
+    # The bough itself shows here and there between them.
+    rib = step(0.012, 0.004, np.abs(side)) * step(0.0, 0.5, soft)
+    return np.zeros(len(out)), blend(colour, tint(0x3D2C1B), rib * 0.6)
+
+
+def thicket(spot: Spot):
+    """The inside of a spruce: hanging twigs too deep for the sun."""
+    turn_ = np.arctan2(spot.at[:, 2], spot.at[:, 0])
+    fine = noise(spot.at * (60, 26, 60), 125)
+    colour = ramp(0.35 + 0.4 * fine, 0x060806, 0x0D120C, 0x161E13)
+    drop = -spot.at[:, 1]
+    row = np.floor(drop / 0.13)
+    for shift in (0.0, 0.5):
+        at = turn_ * 5.5 + (row + shift) * 1.7 + shift
+        name = _hash(np.floor(at).astype(np.int64), row.astype(np.int64), np.full(len(at), int(shift * 2), np.int64), spot.seed)
+        across, along = (at - np.floor(at) - 0.5) * 2, drop / 0.13 - row
+        plump = np.sqrt(np.clip(1 - across ** 2 - np.clip(along - 0.6, 0, 1) ** 2 * 4, 0, 1))
+        share = (name >> np.uint32(6) & 1023) / 1023.0
+        value = 0.55 * plump * (0.4 + 0.6 * along) + 0.2 * (share - 0.5) + 0.12 * fine + spot.how.get("pale", 0.0)
+        colour = blend(colour, ramp(value, 0x080B07, 0x17200F, 0x2A3823, 0x46553A), step(0.0, 0.35, plump) * (0.55 + 0.45 * shift))
+    return np.zeros(len(fine)), colour
+
+
+def blade(spot: Spot):
+    """Moor grass: deep green at its foot, straw at its tip. `q` runs up it."""
+    up = spot.q[:, 0]
+    name = (spot.seed * 0.618) % 1
+    dry = spot.how.get("dry", 0.3) + 0.35 * (name - 0.5)
+    green = ramp(0.08 + 0.92 * up, 0x15180D, 0x343419, 0x5E592B, 0x86803F)
+    straw = ramp(0.08 + 0.92 * up, 0x1E1A0E, 0x54451F, 0x9A7A38, 0xD0AE66)
+    return np.zeros(len(up)), blend(green, straw, np.full(len(up), np.clip(dry, 0, 1)) * step(0.0, 0.7, up + 0.2))
+
+
+def petals(spot: Spot):
+    """The heads of the picture's flowers: yellow, white, and heather."""
+    up = (spot.at[:, 1] - spot.at[:, 1].min()) / max(np.ptp(spot.at[:, 1]), 1e-3)
+    shades = ((0x7A5316, 0xC98F24, 0xF2C44A), (0xA99C86, 0xE4DAC8, 0xFFF9EC), (0x5A3050, 0x96587F, 0xC98BB4))[spot.how.get("look", 0)]
+    return np.zeros(len(up)), ramp(0.25 + 0.75 * up + 0.25 * noise(spot.at * 30, 161), *shades)
+
+
+def leaves(spot: Spot):
+    """A bush from above: small leaves over a dark inside, a few of them turning."""
+    look = spot.how.get("look", 0)
+    first, second, name = cells(spot.at * 7.5 + spot.seed, 171)
+    deep, _, under = cells(spot.at * 6.0 + spot.seed + 40, 172)
+    round_ = np.sqrt(np.clip(1 - (first / 0.62) ** 2, 0, 1))
+    up = np.clip(spot.at[:, 1], 0, 1)
+    colour = ramp(0.5 * np.sqrt(np.clip(1 - (deep / 0.7) ** 2, 0, 1)) + 0.3 * (under - 0.5), 0x0C100A, 0x1B2114, 0x2F3619)
+    value = 0.10 + 0.50 * round_ + 0.34 * (name - 0.4) + 0.22 * up
+    leaf = ramp(value, 0x161B0F, 0x2F361C, 0x555A2D, 0x83823F, 0xAEA25A)
+    turned = ((0xA9782C, 0xD9A63C), (0x8B7A34, 0xBFAE58), (0x7C4568, 0xB4779E))[look]
+    leaf = blend(leaf, ramp(round_, *turned), step(0.80, 0.86, name) * step(0.2, 0.6, up))
+    return np.zeros(len(up)), blend(colour, leaf, step(0.62, 0.50, first))
 
 
 SURFACES = {f.__name__: f for f in (stone, timber, bark, charred, flame, iron, lamplight, ash, slate, rubble, clay,
-                                  dark, needles)}
+                                  dark, needles, thicket, blade, petals, leaves)}
 # Drawn as bright as they are painted: nothing shades them.
 GLOWS = {"flame", "lamplight"}
