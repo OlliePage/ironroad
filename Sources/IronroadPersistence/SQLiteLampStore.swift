@@ -128,8 +128,7 @@ private func readShownStanding(of skill: Skill, at date: Date, liveDecay: Bool, 
         return (totals, totals.flatMap { shown.bestsHeld?.level(of: $0) })
     }
     guard let totals = try readTotals(in: db, for: user).first(where: { $0.skill == skill }) else { return (nil, nil) }
-    let hasFaded = totals.level < totals.peakLevel
-    return (totals, try hasFaded ? readBestsHeld(of: [skill], for: user, from: db).level(of: totals) : totals.level)
+    return (totals, try totals.hasFaded ? readBestsHeld(of: [skill], for: user, from: db).level(of: totals) : totals.level)
 }
 
 public enum SQLiteLampStoreError: Error, Equatable {
