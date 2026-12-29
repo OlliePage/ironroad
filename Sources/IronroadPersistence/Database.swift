@@ -2749,6 +2749,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v101-routine-library") { db in
             try migrateRoutineLibrary(in: db)
         }
+        // `pl-sign-in-every-device`: an iPhone and an iPad signed in side by side
+        // (`SQLiteSignInStore`).
+        migrator.registerMigration("v102-sign-in-devices") { db in
+            try migrateSignInDevices(in: db)
+        }
         // `fi-wild-encounters`: the leg a fight is on. A walk stops for a wild
         // encounter short of where it was paid to, so the walk log alone cannot
         // say where a lost fight left the pile. NULL on every fight from before
