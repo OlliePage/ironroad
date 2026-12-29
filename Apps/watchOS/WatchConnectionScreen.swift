@@ -1,20 +1,24 @@
 import SwiftUI
 
-/// iPhone owns configuration entry. This screen reports automatic sync while
-/// the Watch keeps using its last securely saved connection for direct reads.
+/// Signs in on the Watch itself, and says how it is connected. While the iPhone
+/// has a connection the Watch follows that, and keeps the last one saved for
+/// when the iPhone is away.
 struct WatchConnectionScreen: View {
     @ObservedObject var settings: ConnectionSettings
     let onSaved: () -> Void
+    @StateObject private var signIn: WatchSignIn
 
     init(settings: ConnectionSettings, onSaved: @escaping () -> Void = {}) {
         self.settings = settings
         self.onSaved = onSaved
+        _signIn = StateObject(wrappedValue: WatchSignIn(settings: settings))
     }
 
     var body: some View {
-        WatchDestinationScaffold(title: "CONNECTION", subtitle: "IPHONE SETTINGS",
+        WatchDestinationScaffold(title: "CONNECTION", subtitle: "SIGN IN",
                                  iconRows: InterfacePixelArt.gear, seed: 3_710,
                                  usesWorkoutStyle: true, headerAssetName: "NavSettings") {
+            WatchSignInPanel(settings: settings, signIn: signIn)
             WatchWorkoutPanel(title: "AUTOMATIC SYNC", seed: 3_711) {
                 Text(status)
                     .accessibilityIdentifier("watch.connection.status")
@@ -50,8 +54,9 @@ struct WatchConnectionScreen: View {
     private var status: String {
         if settings.isSignedOut || settings.signInHasEnded { return ConnectionCopy.signInEndedOnWatch }
         if settings.configuration == nil {
-            return "Open Ironroad on your iPhone and save your connection in Settings."
+            return "Not connected yet."
         }
+        if settings.watchConnectionSource == .local, signIn.isSignedIn { return "Using this Watch's own sign-in." }
         if settings.watchConnectionSource == .local {
             return "Using your saved connection while waiting for iPhone settings."
         }
