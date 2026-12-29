@@ -1,5 +1,8 @@
 # Letting people in, and out again
 
+> **From the day `IRONROAD_SIGN_IN` is `open`** nobody is let in by hand: signing in with Apple makes the account
+> (Ollie, 29 December 2026). Until then, and with `owner` or `friends`, this page is how it is done.
+
 How you, Ollie, decide who plays on your server. Everything here is done from
 your Mac with one script, which asks you a question at a time and changes nothing
 until you type `yes`:

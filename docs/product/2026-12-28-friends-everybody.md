@@ -12,6 +12,10 @@ invitations and codes:
 > show there. And in the beginning, it's only going to be my friends anyway, so everyone who has an account should
 > immediately show up in that friends list or the leaderboard.
 
+**29 December 2026:** Ollie has decided that signing in with Apple makes the account (`pl-open-sign-up`). Once that is
+switched on, whoever can install the app is in this list, and sees Ollie's name and levels in it. TestFlight's
+invitations are then the only gate. Before the app can be had without one, who sees whom has to be decided again.
+
 ## What follows from it
 
 - **Everybody at once.** The moment Ollie lets somebody in, they and everybody else see each other. Nobody invites,

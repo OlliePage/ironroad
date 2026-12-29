@@ -557,7 +557,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         // Signing in: `docs/superpowers/specs/2026-12-22-sign-in-design.md`,
         // section 4.
         guard let signIn = SignInMode(rawValue: environment["IRONROAD_SIGN_IN"]?.lowercased() ?? "off") else {
-            throw ConfigurationError.invalid(variable: "IRONROAD_SIGN_IN", reason: "Use off, owner, friends or closed.")
+            throw ConfigurationError.invalid(variable: "IRONROAD_SIGN_IN", reason: "Use off, owner, friends, open or closed.")
         }
         let sharedKeysEnabled: Bool
         switch environment["IRONROAD_SHARED_KEYS"]?.lowercased() ?? "true" {
@@ -570,10 +570,10 @@ public struct ServerConfiguration: Sendable, Equatable {
                 IRONROAD_SHARED_KEYS is off as well, so nobody could get in. Turn one of them on.
                 """)
         }
-        guard signIn != .friends || !sharedKeysEnabled || allowsFriendsBesideSharedKeys else {
+        guard (signIn != .friends && signIn != .open) || !sharedKeysEnabled || allowsFriendsBesideSharedKeys else {
             throw ConfigurationError.invalid(variable: "IRONROAD_SIGN_IN", reason: """
                 The shared keys open the owner's record to whoever has them. Set IRONROAD_SHARED_KEYS to false \
-                before letting friends in.
+                before letting anybody else in.
                 """)
         }
         let publicURL = environment["IRONROAD_PUBLIC_URL"].flatMap {

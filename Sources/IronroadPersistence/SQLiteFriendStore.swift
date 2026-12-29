@@ -41,7 +41,8 @@ public struct SQLiteFriendStore: FriendStore {
     }
 
     /// Who sees whom, decided here and nowhere else: everybody who has an account
-    /// sees everybody else who has one. Ollie let each of them in. Whoever is
+    /// sees everybody else who has one. While signing in makes accounts
+    /// (`SignInMode.open`), whoever can install the app can have one. Whoever is
     /// still waiting is in `join_request` and has no account, and one that was
     /// closed, or is being deleted, says so in `closed_at`.
     private func everybody(in db: Database) throws -> [(user: UserID, name: String?)] {

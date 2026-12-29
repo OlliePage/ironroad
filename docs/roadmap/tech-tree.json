@@ -3808,6 +3808,23 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pl-open-sign-up",
+      "area": "platform",
+      "title": "Signing in with Apple makes the account",
+      "status": "branch",
+      "size": "S",
+      "summary": "Ollie, 29 December 2026: a player taps Sign in with Apple, the account is made, and that is it. No words to send to anybody. Behind IRONROAD_SIGN_IN=open, which the server refuses while the three shared keys are on, so Ollie's iPhone and Watch move to their own sign-in first.",
+      "releaseExemption": "Asked for by Ollie on 29 December 2026; the game's release does not wait for it.",
+      "depends": [
+        "pl-sign-in-every-device"
+      ],
+      "evidence": [
+        "Tests/IronroadServerTests/SignInRoutesTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/open-sign-up"
+    },
+    {
       "id": "pl-accounts",
       "area": "platform",
       "title": "Accounts",
