@@ -245,6 +245,37 @@ extension CelebrationPresentationTests {
         #expect(SmallCelebrationNotice.workoutXP(outcome: outcome, configurationVersion: 7) == nil)
     }
 
+    @Test("A result that lost a level keeps its banner, which says so")
+    func workoutXPRejectsALostLevel() throws {
+        let base = try celebrationXPFixture(schema: 2)
+        let levelTwoXP = Double(LevelCurve.xp(forLevel: 2))
+        func result(conditioningBefore xp: Double, level: Int) throws -> WorkoutOutcomePayload {
+            let rows = try #require(base.progression).skills.map { row in
+                row.skill == .conditioning
+                    ? WorkoutOutcomeSkillProgression(skill: .conditioning, totalXPBefore: xp, totalXPAfter: 0, levelBefore: level, levelAfter: 1)
+                    : row
+            }
+            let progression = WorkoutOutcomeProgressionSnapshot(asOf: base.finalizedAt, skills: rows)
+            let presentation = try WorkoutOutcomePresenter.make(
+                facts: .init(workoutTitle: base.workoutTitle, totalXP: base.totalXP,
+                    skillAwards: base.skillAwards, reward: nil, progression: progression),
+                preferences: .defaults, content: EnglishWorkoutOutcomeContentV2()).presentation
+            return try WorkoutOutcomePayload(schemaVersion: 2, id: base.id, source: base.source,
+                sourceWorkoutID: base.sourceWorkoutID, workoutID: base.workoutID, workoutTitle: base.workoutTitle,
+                occurredAt: base.occurredAt, finalizedAt: base.finalizedAt, energyXP: base.energyXP, totalXP: base.totalXP,
+                totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore }, totalLevelAfter: rows.reduce(0) { $0 + $1.levelAfter },
+                skillAwards: base.skillAwards, reward: nil, presentation: presentation, seenAt: nil,
+                progression: progression).validated()
+        }
+        let fell = try result(conditioningBefore: levelTwoXP, level: 2)
+        #expect(fell.presentation.category == .workoutSummary && fell.presentation.title == "Level lost")
+        #expect(fell.presentation.body.contains("Conditioning fell from level 2 to 1."))
+        #expect(SmallCelebrationNotice.workoutXP(outcome: fell, configurationVersion: 7) == nil)
+        // Fading that takes no level is not news.
+        let faded = try result(conditioningBefore: 20, level: 1)
+        #expect(SmallCelebrationNotice.workoutXP(outcome: faded, configurationVersion: 7)?.text == faded.presentation.body)
+    }
+
     @Test("Seen, pending, sealed, pet, level-up and sub-whole records do not become small XP rewards")
     func workoutXPRejectsOtherRewardRoutes() throws {
         let valid = try celebrationXPFixture()
