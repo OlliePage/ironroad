@@ -141,7 +141,7 @@ def page(label, run=None, today=None):
     state.require("release_image_source", "newest_migration")
     commit = state["release_image_source"]
     run = run or app_run(commit)
-    drill, notes = read(base / label / recovery_drill.RECEIPT), read(base / NOTES) or {}
+    drill, notes = read(recovery_drill.folder(label) / recovery_drill.RECEIPT), read(base / NOTES) or {}
     good, open_ = shown(state, drill, notes, run, today or datetime.date.today())
     lines = [f"# What release {label} was", "", *rows("The server", server_facts(state))]
     if run:

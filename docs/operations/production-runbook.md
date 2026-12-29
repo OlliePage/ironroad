@@ -674,16 +674,36 @@ database a great deal.
 | An app updated in the middle of a workout is still connected, goes on with it, and is paid once for one saved before | `testAnUpdateInTheMiddle` (below) |
 | The iPhone and its Watch, the content, a real workout from Hevy, the warning email, the backup away from Fly, a server on Fly from a snapshot | By hand (below) |
 
-**The drill** uses the copy and the two servers that the last rehearsal left on this Mac.
-It needs Docker, does not touch the live server, and gives its servers no network:
+**The drill** uses the copy and the two servers that a rehearsal left on this Mac. Start
+Docker as "A release in 20 minutes" says for this Mac, and wait until the release is live,
+because both use the same processor. Then, within a day of the rehearsal:
 
 ```sh
-python3 scripts/recovery_drill.py
+python3 scripts/recovery_drill.py --label <label>
 ```
 
-Its answers are counts and never name a workout. It keeps its copies, which hold private
-history, in the rehearsal's folder, and its containers, whose names start with
-`ironroad-drill-`.
+It never calls Fly, asks no question and fetches nothing. If Docker has lost one of the two
+servers, it stops and says so. It only reads the rehearsal's folder. Its own is
+`.git/ironroad-recovery-drills/<label>/` in the main checkout. The Mac that starts Docker
+with `--mount` needs one more for that folder.
+
+It ends with one line for each part and then `DRILL PASSED`, or `DRILL NOT PASSED` and exit
+code 1. All that it says is counts and the names of tables.
+
+| A part says | What it means |
+|---|---|
+| `passed`, `nothing to try` | Good. The second is for a release without a migration |
+| `failed` | The server, the copy or the command did wrong, and the words say what |
+| `differs` | Something a player sees changed. Look whether the release means to change it |
+| `not known` | A server crashed twice. "Signal 4" in section 3 says why that can be this Mac's fault. Run it again |
+| `not tried` | The part before it did not get far enough |
+
+The copies hold private history. When the answers have been read, take the copies and the
+containers away. The answers stay, for the page of evidence:
+
+```sh
+python3 scripts/recovery_drill.py --label <label> --clear-up
+```
 
 **The update** needs the app of the release before, built signed for the Simulator from
 that release's commit, beside the build of this one:

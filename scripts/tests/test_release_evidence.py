@@ -77,7 +77,9 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn("91 days ago, and it is due every 90", self.page(TODAY + datetime.timedelta(days=91))[2])
 
     def test_the_drills_answers_are_read(self):
-        (self.base / "v55" / evidence.recovery_drill.RECEIPT).write_text(json.dumps(
+        drills = evidence.recovery_drill.folder("v55")
+        drills.mkdir(parents=True)
+        (drills / evidence.recovery_drill.RECEIPT).write_text(json.dumps(
             {"parts": {"cut off": {"status": "passed", "words": "it finished"}, "upgrade": {"status": "differs", "words": "pets: 1 of 9"}}}))
         _, good, open_ = self.page()
         self.assertIn("Drill, cut off | passed: it finished", good)

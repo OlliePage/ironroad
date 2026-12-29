@@ -6044,7 +6044,7 @@
       ],
       "updated": "2026-12-29",
       "releaseRequired": true,
-      "session": "claude/pl-friend-build — A build friends can be given, and what a friend does from the invitation onwards"
+      "session": "claude/qa-recovery-run — one command that looks through a built app as if it were for friends, sending nothing"
     },
     {
       "id": "pl-workout-slice-release",
@@ -6122,9 +6122,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "releaseRequired": true,
-      "session": "claude/qa-release-rehearsal — the way a release fails and comes back, tried on copies, and one page of what a release was"
+      "session": "claude/qa-recovery-run — the recovery drill, made ready to run on version 59's copy: it reads the rehearsal, writes in a folder of its own and asks nobody"
     },
     {
       "id": "qa-device-refresh-20260908",
@@ -14573,10 +14573,10 @@
       "evidence": [
         "tools/share/README.md"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "releaseExemption": "A copy of the source for friends to run themselves; the installable friend build is pl-friend-build.",
-      "branch": "claude/pl-friends-copy",
-      "session": "claude/pl-friends-copy — the last two trial runs, as far as they go without a build, and one command for the rest"
+      "branch": "claude/qa-recovery-run",
+      "session": "claude/qa-recovery-run — the trial of the friends' copy, read through and made ready to run"
     },
     {
       "id": "pl-account-usage",
