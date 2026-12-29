@@ -5604,7 +5604,7 @@
       "id": "qa-live-render-budget",
       "area": "quality",
       "title": "Sustained live-render device budget",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "VS-08: record hardware/OS and profile sustained map/fight/equipment use with maximal kit/growth and populated scenes. Set and verify frame-pacing, memory, asset-load and thermal/battery budgets, Low Power Mode and background/resume. No concept or short simulator run counts.",
       "depends": [
@@ -5616,8 +5616,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true
+      "updated": "2026-12-29",
+      "releaseRequired": true,
+      "session": "claude/qa-live-render-budget — A hidden run that plays fifteen minutes of the world on a real phone and says whether it holds"
     },
     {
       "id": "qa-workout-to-world",

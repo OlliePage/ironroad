@@ -1,0 +1,238 @@
+{
+ "version": 1,
+ "began": "2026-12-29T09:15:00Z",
+ "device": {
+  "model": "iPhone18,1",
+  "kind": "iPhone",
+  "system": "iOS 27.2",
+  "isSimulator": false,
+  "isDebugBuild": false,
+  "appVersion": "1.0 (9001)",
+  "revision": "0123456789ab",
+  "screenPoints": [
+   402,
+   874
+  ],
+  "pixelsPerPoint": 3,
+  "picturesPerSecond": 120
+ },
+ "scene": {
+  "region": "An invented region",
+  "worldPoints": [
+   388,
+   420
+  ],
+  "triangles": 179950,
+  "draws": 118,
+  "modelsReady": 0,
+  "modelsAsked": 41,
+  "standInShare": 0.42,
+  "level": 99,
+  "kits": [
+   [
+    "plate_body"
+   ],
+   [
+    "leather_body"
+   ]
+  ],
+  "kitNotDrawn": [
+   "cape",
+   "ring"
+  ]
+ },
+ "isFinished": true,
+ "minutes": 15.02,
+ "wasLeft": false,
+ "parts": [
+  {
+   "round": 1,
+   "place": "road",
+   "light": "noon",
+   "purpose": "fifteenMinutes",
+   "at": 0,
+   "seconds": 65,
+   "readySeconds": 1.2,
+   "pace": {
+    "pictures": 3888,
+    "seconds": 64.8,
+    "medianMS": 16.67,
+    "worstPercentMS": 17.4,
+    "longestMS": 66.7,
+    "dropped": 8,
+    "droppedPercent": 0.2,
+    "lateMSPerSecond": 2.1
+   },
+   "longestDarkMS": 310,
+   "highestMemoryMB": 742.5,
+   "memoryAtEndMB": 730,
+   "heatAtEnd": 1,
+   "isLowPower": false
+  },
+  {
+   "round": 1,
+   "place": "fight",
+   "light": "noon",
+   "purpose": "fifteenMinutes",
+   "at": 66.3,
+   "seconds": 50,
+   "readySeconds": 1.2,
+   "pace": {
+    "pictures": 3888,
+    "seconds": 64.8,
+    "medianMS": 16.67,
+    "worstPercentMS": 17.4,
+    "longestMS": 66.7,
+    "dropped": 8,
+    "droppedPercent": 0.2,
+    "lateMSPerSecond": 2.1
+   },
+   "longestDarkMS": 310,
+   "highestMemoryMB": 742.5,
+   "memoryAtEndMB": 730,
+   "heatAtEnd": 1,
+   "isLowPower": false
+  },
+  {
+   "round": 1,
+   "place": "road",
+   "light": "night",
+   "purpose": "fifteenMinutes",
+   "at": 117.6,
+   "seconds": 65,
+   "readySeconds": 1.2,
+   "pace": {
+    "pictures": 3888,
+    "seconds": 64.8,
+    "medianMS": 16.67,
+    "worstPercentMS": 17.4,
+    "longestMS": 66.7,
+    "dropped": 8,
+    "droppedPercent": 0.2,
+    "lateMSPerSecond": 2.1
+   },
+   "longestDarkMS": 310,
+   "highestMemoryMB": 742.5,
+   "memoryAtEndMB": 730,
+   "heatAtEnd": 1,
+   "isLowPower": false
+  },
+  {
+   "round": 0,
+   "place": "road",
+   "light": "noon",
+   "purpose": "comingBack",
+   "at": 930,
+   "seconds": 41,
+   "readySeconds": 1.2,
+   "pace": {
+    "pictures": 3888,
+    "seconds": 64.8,
+    "medianMS": 16.67,
+    "worstPercentMS": 17.4,
+    "longestMS": 66.7,
+    "dropped": 8,
+    "droppedPercent": 0.2,
+    "lateMSPerSecond": 2.1
+   },
+   "longestDarkMS": 310,
+   "highestMemoryMB": 742.5,
+   "memoryAtEndMB": 730,
+   "heatAtEnd": 1,
+   "isLowPower": false
+  },
+  {
+   "round": 1,
+   "place": "road",
+   "light": "noon",
+   "purpose": "lowPower",
+   "at": 980,
+   "seconds": 65,
+   "readySeconds": 1.2,
+   "pace": {
+    "pictures": 3888,
+    "seconds": 64.8,
+    "medianMS": 16.67,
+    "worstPercentMS": 17.4,
+    "longestMS": 66.7,
+    "dropped": 8,
+    "droppedPercent": 0.2,
+    "lateMSPerSecond": 2.1
+   },
+   "longestDarkMS": 310,
+   "highestMemoryMB": 742.5,
+   "memoryAtEndMB": 730,
+   "heatAtEnd": 1,
+   "isLowPower": true
+  }
+ ],
+ "moments": [
+  {
+   "at": 0,
+   "heat": 0,
+   "memoryMB": 610,
+   "memoryLeftMB": 2600,
+   "batteryPercent": 90,
+   "isLowPower": false,
+   "brightnessPercent": 60
+  },
+  {
+   "at": 371,
+   "heat": 1,
+   "memoryMB": 742.5,
+   "memoryLeftMB": 2480,
+   "batteryPercent": 85,
+   "isLowPower": false,
+   "brightnessPercent": 60
+  }
+ ],
+ "loads": [
+  {
+   "name": "the sky",
+   "times": 20,
+   "slowestMS": 640,
+   "totalMS": 5200
+  },
+  {
+   "name": "tree_moor_02",
+   "times": 17,
+   "slowestMS": 12,
+   "totalMS": 90
+  }
+ ],
+ "faults": [],
+ "memoryWarnings": 0,
+ "battery": {
+  "atStart": 90,
+  "atEnd": 86,
+  "minutes": 15.4
+ },
+ "absence": {
+  "awaySeconds": 12.3,
+  "firstPictureMS": 120
+ },
+ "whenHot": "nothing yet",
+ "measured": {
+  "median_frame_ms": 16.67,
+  "worst_percent_frame_ms": 17.4,
+  "dropped_percent": 0.2,
+  "late_ms_per_second": 2.1,
+  "last_round_late_ms_per_second": 2.4,
+  "longest_stop_ms": 66.7,
+  "longest_dark_ms": 310,
+  "highest_memory_mb": 742.5,
+  "memory_left_percent": 77,
+  "memory_growth_mb": 6,
+  "memory_warnings": 0,
+  "first_road_ready_ms": 1900,
+  "place_ready_ms": 1200,
+  "slowest_load_ms": 640,
+  "hottest": 1,
+  "battery_percent_per_hour": 16,
+  "low_power_median_frame_ms": 33.33,
+  "low_power_late_ms_per_second": 4,
+  "return_first_picture_ms": 120,
+  "return_late_ms_per_second": 3,
+  "faults": 0
+ }
+}
