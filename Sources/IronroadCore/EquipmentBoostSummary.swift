@@ -38,7 +38,7 @@ public enum EquipmentBoostSummary {
         if item.defence > 0 { facts.append("+\(item.defence) defence") }
         for move in item.moves { facts.append("\(move.name): \(move.power) power") }
         if let level = levelFact(item) { facts.append(level) }
-        if let use = GearWear.use(of: item.id), use == .fight || liftingXPMultiplier != nil || skillGear != nil {
+        if let use = GearWear.use(of: item.id), use == .fight || liftingXPMultiplier != nil || skillGear?.piece(item.id) != nil {
             facts.append(GearWearCopy.lifetime(use))
         }
         if let slot = item.slot { facts.append("\(slot.rawValue.capitalized) slot") }
