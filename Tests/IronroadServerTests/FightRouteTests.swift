@@ -130,7 +130,7 @@ struct FightRouteTests {
             JourneyStatePayload(balance: 0, position: 0, regionID: "lowlands", spendable: 0)
         }
         func regionDocument(for user: UserID) async throws -> String { "{}" }
-        func spend(regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], ordinal: Int64, at date: Date,
+        func spend(regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], through ways: [String], ordinal: Int64, at date: Date,
                    for user: UserID) async throws -> JourneySpendResult {
             Issue.record("no fight route walks")
             return .unknownRegion

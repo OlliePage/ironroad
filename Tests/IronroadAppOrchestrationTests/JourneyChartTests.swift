@@ -113,6 +113,44 @@ struct JourneyChartTests {
         #expect(try moor(best: 60, at: 6, goneRound: []).walked.count == 6)
     }
 
+    // MARK: Forks
+
+    @Test("Before a fork is decided the chart has both ways, each with its odds, and says that one closes the other")
+    func aFork() throws {
+        let (journey, road) = try JourneyWalkTests.journeyAtAFork()
+        let chart = RouteChart(of: road, at: 3, state: journey)
+        #expect(chart.places.map(\.id) == ["gate", "stile", "lane", "hearth", "mill", "bridge", "ford", "cave", "garden"])
+        #expect(chart.graph.places.filter { $0.lane != 0 }.map { "\($0.id) \($0.lane)" } == ["cave 1", "garden 1", "well -1"])
+
+        // At the fork itself, before anything is asked.
+        let ways = RouteChartOffer.all(to: nil, on: chart, purse: 1)
+        #expect(ways.map(\.by) == ["By The Mill", "By The Cave"] && ways.map(\.offer.way.stops) == [["mill"], ["cave"]])
+        #expect(ways.map(\.offer.odds) == [["Encounter 27% · Spoils ×1"], ["Encounter 51% · Spoils ×3"]])
+        #expect(ways.map(\.offer.warning) == [
+            "Walk it and the other closes for good.", "The harder way. Walk it and the other closes for good."])
+        #expect(ways.map(\.offer.price) == ["2 Move Points", "2 Move Points"] && ways[1].offer.shortfall == "You have 1")
+
+        // Both come to the ford, and a place on one of them has only its own way there.
+        let ford = RouteChartOffer.all(to: "ford", on: chart, purse: 40)
+        #expect(ford.map(\.by) == ["By The Mill", "By The Cave"] && ford.map { $0.offer.way.legs.count } == [3, 3])
+        let garden = RouteChartOffer.all(to: "garden", on: chart, purse: 40)
+        #expect(garden.count == 1 && garden[0].offer.way.signs.map(\.id) == ["cave"] && garden[0].offer.odds.count == 1)
+        for line in ways.flatMap({ $0.offer.odds + [$0.offer.warning ?? ""] }) + JourneyWalkCopy.staticCopy {
+            #expect(DisplayCopyPolicy.violations(in: line).isEmpty && FightSurfaceStyle.violations(in: line).isEmpty, "\(line)")
+        }
+    }
+
+    @Test("Once a way is taken the chart has that one alone, with nothing more to say of it")
+    func aForkDecided() throws {
+        let (journey, road) = try JourneyWalkTests.journeyAtAFork(at: 4)
+        let chart = RouteChart(of: try #require(road.taking(["cave"], to: 4)), at: 4, state: journey)
+        #expect(chart.places.map(\.id) == ["gate", "stile", "lane", "hearth", "cave", "garden", "ford", "toll"])
+        #expect(!chart.graph.places.contains { ["mill", "bridge"].contains($0.id) } && chart.choices.isEmpty)
+        let ford = RouteChartOffer.all(to: "ford", on: chart, purse: 40)
+        #expect(ford.count == 1 && ford[0].offer.odds.isEmpty && ford[0].offer.warning == nil)
+        #expect(RouteChartOffer.all(to: nil, on: chart, purse: 40).isEmpty)
+    }
+
     @Test("Nothing is shown of a place the server has not said, or of another region")
     func nowhere() {
         for leg in [-1, 12, Int.max] { #expect(RouteChart(of: Self.region, at: leg, state: nil).places.isEmpty) }
