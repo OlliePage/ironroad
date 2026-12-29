@@ -544,6 +544,17 @@ struct RunPresentationTests {
         #expect(ridden.name == "Gym bike" && ridden.unit == "km" && ridden.figures.map(\.words) == ["30:00", "28.4"] && ridden.figures.last?.caption == "km/h")
     }
 
+    @Test("A row shows what it trains most first")
+    func skillsOfARow() {
+        var body = run(.rowing, isIndoor: true, planned: nil, metres: 5_000, seconds: 1_360)
+        body.figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: ScoringVersion.v10.id, instant: Self.start, bodyMassKilograms: 80,
+                                          energyMultiplier: 1, trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: [])
+        let worth = RunWorth(total: 1_990, bySkill: [.calves: 50, .core: 50, .biceps: 50, .hamstrings: 100, .glutes: 200, .back: 250, .quads: 300,
+                                                     .endurance: 990], next: nil)
+        let page = RunFinish(.init(body: body, now: at(1_360), signal: .good, worth: worth))
+        #expect(page.skills.map(\.skill) == [.endurance, .quads, .back, .glutes, .hamstrings, .biceps, .core, .calves])
+    }
+
     @Test("The skills of a run are always in the game's order")
     func skills() {
         var body = run(metres: 6_000, seconds: 2_008)

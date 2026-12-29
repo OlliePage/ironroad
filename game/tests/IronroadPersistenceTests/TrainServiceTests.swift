@@ -479,9 +479,9 @@ struct TrainServiceTests {
         #expect(try await world.figures().player.instant == Self.now)
     }
 
-    @Test("Outfits score under version nine")
+    @Test("Outfits score under the version for outfits")
     func outfits() async throws {
-        #expect(try await World(outfits: .live).figures().player.scoringVersion == 9)
+        #expect(try await World(outfits: .live).figures().player.scoringVersion == ScoringVersion.withOutfits.id)
     }
 
     @Test("What worn Endurance gear adds to a run is in the figures, where gear counts", arguments: [true, false])

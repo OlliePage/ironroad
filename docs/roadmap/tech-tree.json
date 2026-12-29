@@ -11679,6 +11679,23 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pr-rowing-muscles",
+      "area": "progression",
+      "title": "Rowing trains the muscles it really uses",
+      "status": "merged",
+      "size": "S",
+      "summary": "New rows share the same muscle XP by the work each muscle does: quads 30 per cent, back 25, glutes 20, hamstrings 10, and biceps, core and calves 5 each. Saved rows keep their XP (scoring version 10).",
+      "depends": [
+        "pr-activity-scorer"
+      ],
+      "evidence": [
+        "docs/research/2026-12-29-rowing-muscles.md",
+        "teardown 2026-12-29: kept resources — Built from a cloud session, which has no SSD; its folders on the M4 were already deleted by hand"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for it on 29 December 2026; the production gates do not wait for it."
+    },
+    {
       "id": "pr-xp-forecast-api",
       "area": "progression",
       "title": "XP forecast server API and saved plans",

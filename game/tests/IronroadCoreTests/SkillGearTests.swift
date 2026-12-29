@@ -183,13 +183,13 @@ struct SkillGearTests {
         }
     }
 
-    @Test("Only version 9 counts it, so no session scored before it can change")
+    @Test("Only versions 9 and on count it, so no session scored before it can change")
     func versions() throws {
         let worn = try outfit("abbey")
         let before = totals([.prayer: 40])
         #expect(ScoringVersion.v9.skillGear == .v1)
         #expect(!ScoringVersion.v9.gearMultipliers(worn: worn, activity: nil, totalsBefore: before).isEmpty)
-        for version in ScoringVersion.registry.values where version.id != 9 {
+        for version in ScoringVersion.registry.values where version.id < 9 {
             #expect(version.skillGear == nil, "v\(version.id) must stay frozen")
             #expect(version.gearMultipliers(worn: worn, activity: nil, totalsBefore: before).isEmpty, "v\(version.id)")
         }

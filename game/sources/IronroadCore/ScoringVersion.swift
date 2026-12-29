@@ -14,8 +14,8 @@ import Foundation
 /// activities; `v7` scores lifting sets against the pre-session best. New
 /// ingests stamp v7. `v8` adds the neglect bonus, scores the exercises a
 /// player made in Hevy and caps the repetitions one set counts as; `v9` is v8
-/// with lifting paid for outfits to multiply. Both are registered but not
-/// current: a server stamps v9 on new work while it counts outfits, and on new
+/// with lifting paid for outfits to multiply; `v10` is v9 with rowing's muscles
+/// weighted. None of the three is current: a server stamps v10 on new work while it counts outfits, and on new
 /// workouts without them the version in `IRONROAD_SCORING_VERSION`.
 public struct ScoringVersion: Sendable, Equatable {
     public let id: Int
@@ -236,7 +236,7 @@ public struct ScoringVersion: Sendable, Equatable {
     /// New ingests stamp v7 (roadmap node `pr-presession-best`): lifting
     /// sets score against the pre-session best. Workouts already stamped
     /// v1-v6 keep their stamp and replay unchanged.
-    /// A server that counts outfits stamps everything new with v9 instead.
+    /// A server that counts outfits stamps everything new with `withOutfits` instead.
     /// Without them, `IRONROAD_SCORING_VERSION` decides for new Hevy workouts, 7
     /// unless it says 8, and Health activities keep this one, which the phone
     /// always sends.
@@ -301,8 +301,8 @@ public struct ScoringVersion: Sendable, Equatable {
     )
 
     /// v8 with lifting skills paid as option B sets out. New workouts,
-    /// activities and mindful sittings take it on a server that counts outfits,
-    /// which is every server unless `IRONROAD_GEAR_ENGINE` turns that off;
+    /// activities and mindful sittings took it, until v10, on a server that
+    /// counts outfits, which is every server unless `IRONROAD_GEAR_ENGINE` turns that off;
     /// `current` stays the version a phone scores under.
     ///
     /// `skillGear` joined it on 28 December 2026, after the first sessions were
@@ -316,6 +316,19 @@ public struct ScoringVersion: Sendable, Equatable {
         skillGear: .v1
     )
 
+    /// v9 with rowing's muscle XP shared by the work each muscle does
+    /// (`ActivityScoring.Rules.v10`). Rows already stamped v6-v9 keep that
+    /// stamp and their XP.
+    public static let v10 = ScoringVersion(
+        id: 10, lifting: v9.lifting, levelMultiplierCoefficient: v9.levelMultiplierCoefficient,
+        strengthExponent: v9.strengthExponent, skillsTakingLevelMultiplier: v9.skillsTakingLevelMultiplier,
+        muscleMemory: v9.muscleMemory, decay: v9.decay, cardio: v9.cardio, activity: .v10,
+        neglect: v9.neglect, gearLed: v9.gearLed, skillGear: v9.skillGear
+    )
+
+    /// What a server that counts outfits stamps on everything new.
+    public static var withOutfits: ScoringVersion { v10 }
+
     public static let registry: [Int: ScoringVersion] = [
         v1.id: v1,
         v2.id: v2,
@@ -325,7 +338,8 @@ public struct ScoringVersion: Sendable, Equatable {
         v6.id: v6,
         v7.id: v7,
         v8.id: v8,
-        v9.id: v9
+        v9.id: v9,
+        v10.id: v10
     ]
 
     public static func supported(id: Int) -> ScoringVersion? {
