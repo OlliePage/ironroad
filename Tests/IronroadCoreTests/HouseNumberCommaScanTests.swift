@@ -290,6 +290,33 @@ struct HouseNumberCommaScanTests {
         ])
     }
 
+    /// 29 December 2026: a text called `xp`, for "−36,600 XP", made a figure of
+    /// everybody's `.xp`, and in nine rounds of every skill's name.
+    @Test("A common name carries a figure within its own file, and into no other")
+    func aCommonNameStaysAtHome() {
+        let words = (path: "Words.swift", source: #"""
+            struct Question { let xp: String }
+            enum Words { static func question(_ n: Int) -> Question { Question(xp: XPFormat.whole(n)) } }
+            struct Its { var body: some View { Text(question.xp).font(IronroadStyle.gameFont(size: 20)) } }
+            """#)
+        let skills = (path: "Skills.swift", source: #"""
+            struct SkillRow { let displayName: String }
+            enum Rows { static let row = SkillRow(displayName: names[award.xp]) }
+            struct Row { var body: some View { Text(row.displayName).font(IronroadStyle.gameFont(size: 20)) } }
+            """#)
+        // The signature names `label`, which here is a figure. That is no call.
+        let page = (path: "Page.swift", source: #"""
+            struct Page {
+                let label = XPFormat.whole(total)
+                func control(_ title: String, label: Int) -> some View { Text(title).font(IronroadStyle.gameFont(size: 20)) }
+            }
+            """#)
+        let flow = GroupedFigureFlow(sources: [words, skills, page])
+        #expect(Self.sites(in: words.source, path: words.path, flow: flow).count == 1)
+        #expect(Self.sites(in: skills.source, path: skills.path, flow: flow) == [])
+        #expect(Self.sites(in: page.source, path: page.path, flow: flow) == [])
+    }
+
     /// The helper sets the house face, so neither its `Text` nor the caller's
     /// shows both halves of the fault: "Plan vs rest" drew "≈ 429,003" as
     /// "≈ 429.003" that way.
