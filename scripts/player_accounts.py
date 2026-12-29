@@ -8,6 +8,7 @@ to use which:
     python3 scripts/player_accounts.py             # asks what to do
     python3 scripts/player_accounts.py list        # read-only: players, and who is waiting
     python3 scripts/player_accounts.py costs       # read-only: what each player uses of the server
+    python3 scripts/player_accounts.py xp          # read-only: why a player has the XP they have
     python3 scripts/player_accounts.py let-in      # a new player, or one who already plays
     python3 scripts/player_accounts.py refuse      # turn somebody who is waiting away
     python3 scripts/player_accounts.py sign-out    # one player, or everyone
@@ -35,6 +36,7 @@ AS_SERVER_USER = ["setpriv", "--reuid=10001", "--regid=10001", "--clear-groups"]
 USER_PATTERN = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_-]{0,63}")
 WORDS_PATTERN = re.compile(r"[a-z]{1,20}-[a-z]{1,20}")
 MONTH_PATTERN = re.compile(r"20[0-9]{2}-(0[1-9]|1[0-2])")
+DAY_PATTERN = re.compile(r"20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
 BILL_PATTERN = re.compile(r"[0-9]{1,6}(\.[0-9]{1,2})?")
 
 
@@ -114,6 +116,22 @@ def costs(server: str) -> int:
     return look(server, *arguments)
 
 
+def xp(server: str) -> int:
+    show_players(server)
+    arguments = ["account-xp", "--user", ask_user("Whose XP, by id")]
+    skill = ask("One skill, such as chest (blank for all)").lower()
+    if skill:
+        if not re.fullmatch("[a-z]{1,20}", skill):
+            raise Stop("Write the skill as chest.")
+        arguments += ["--skill", skill]
+    since = ask("Since which day, such as 2026-12-29 (blank for all)")
+    if since:
+        if not DAY_PATTERN.fullmatch(since):
+            raise Stop("Write the day as 2026-12-29.")
+        arguments += ["--since", since]
+    return look(server, *arguments)
+
+
 def let_in(server: str) -> int:
     show_players(server)
     words = ask_words()
@@ -156,7 +174,7 @@ def close(server: str) -> int:
                   "account-close", "--user", user)
 
 
-ACTIONS = {"list": lambda server: look(server, "account-list"), "costs": costs, "let-in": let_in, "refuse": refuse,
+ACTIONS = {"list": lambda server: look(server, "account-list"), "costs": costs, "xp": xp, "let-in": let_in, "refuse": refuse,
            "sign-out": sign_out, "close": close}
 
 

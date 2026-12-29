@@ -212,6 +212,18 @@ struct ServerCommandLineTests {
         #expect(throws: ServerCommandLine.ParseError.self) { try ServerCommandLine.parse(arguments) }
     }
 
+    @Test("account-xp needs an account, and takes a skill and a day")
+    func accountXP() throws {
+        #expect(try ServerCommandLine.parse(["account-xp", "--user", "friend"]) == .accountXP(userID: "friend", skill: nil, since: nil))
+        #expect(try ServerCommandLine.parse(["account-xp", "--user", "friend", "--since", "2026-12-29", "--skill", "chest"]) ==
+            .accountXP(userID: "friend", skill: .chest, since: "2026-12-29"))
+        for arguments in [[], ["--user", "friend", "--skill", "neck"], ["--user", "friend", "--since", "yesterday"], ["--user", "--skill"]] {
+            #expect(throws: ServerCommandLine.ParseError.self, "\(arguments)") {
+                try ServerCommandLine.parse(["account-xp"] + arguments)
+            }
+        }
+    }
+
     @Test("account-usage takes a month and a bill, or neither")
     func accountUsage() throws {
         #expect(try ServerCommandLine.parse(["account-usage"]) == .accountUsage(month: nil, bill: nil))

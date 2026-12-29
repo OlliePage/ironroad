@@ -60,6 +60,24 @@ def release_server(database):
     return rehearsal.LISTENING, None
 
 
+def server_that_compares_xp(phone, log=rehearsal.COMPARED):
+    """The release server from v121 on: one skill of one account, at each start."""
+
+    def server(database):
+        said = release_server(database)[0]
+        change(database, f"INSERT OR IGNORE INTO grdb_migrations VALUES ('{rehearsal.XP_HISTORY}')")
+        change(database, "CREATE TABLE IF NOT EXISTS account (user_id TEXT, closed_at DOUBLE)")
+        change(database, "INSERT INTO account SELECT 'owner', NULL WHERE NOT EXISTS (SELECT 1 FROM account)")
+        change(database, """CREATE TABLE IF NOT EXISTS xp_check (id INTEGER PRIMARY KEY, user_id TEXT, skill TEXT, books_xp DOUBLE,
+            phone_xp DOUBLE, parted_at DOUBLE, books_body_mass_kg DOUBLE, phone_body_mass_kg DOUBLE)""")
+        if log:
+            change(database, f"""INSERT INTO xp_check (user_id, skill, books_xp, phone_xp, parted_at, books_body_mass_kg, phone_body_mass_kg)
+                VALUES ('owner', 'chest', 1000, {phone}, 1788393600, 71.5, 80)""")
+        return f"{said}\n{log}", None
+
+    return server
+
+
 def older_server(database):
     return rehearsal.LISTENING, None
 
@@ -468,6 +486,32 @@ class BootCheckCase(unittest.TestCase):
         )
         self.assertTrue(rest)
         return answer
+
+
+class XPLogTests(BootCheckCase):
+    def boot(self, server):
+        rehearsal.State("test").update(image_digest_ref=NEW_IMAGE, rehearsed_ledger=[*MIGRATIONS, rehearsal.XP_HISTORY])
+        self.host.servers[NEW_DIGEST] = server
+        return self.step("bootcheck")
+
+    def test_a_release_whose_xp_logs_agree_goes_on(self):
+        self.boot(server_that_compares_xp(phone=1000.9))
+        for boot in self.saved()["boots"]:
+            self.assertIs(boot["checks"]["xp_logs_agree"], True)
+
+    def test_a_release_stops_on_a_difference_and_says_where_but_not_whose(self):
+        with self.assertRaises(rehearsal.RehearsalError) as stopped:
+            self.boot(server_that_compares_xp(phone=1084))
+        said = str(stopped.exception)
+        self.assertIn("chest +84.0 XP on the phone, first on 2026-09-03, scored with another body weight", said)
+        for private in ("owner", "71.5"):
+            self.assertNotIn(private, said)
+        self.assertEqual(self.saved()["status"], "failed")
+
+    def test_a_release_that_compared_nothing_stops_too(self):
+        with self.assertRaises(rehearsal.RehearsalError) as stopped:
+            self.boot(server_that_compares_xp(phone=1000, log=""))
+        self.assertIn("not compared", str(stopped.exception))
 
 
 class ReleaseImageBootTests(BootCheckCase):

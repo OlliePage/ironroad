@@ -23,7 +23,7 @@ struct PrivacyPageTests {
             "workout_revision_application", "workout_set", "xp_forecast_library", "xp_forecast_plan"
         ],
         .distances: ["activity_track"],
-        .weight: ["body_mass_reading", "workout_scoring_input"],
+        .weight: ["body_mass_reading", "workout_scoring_input", "xp_check", "xp_sent"],
         .game: [
             "achievement_rank", "activity_award_skill", "bag_item", "bonus_weekend_source", "clue_scroll", "comeback_source",
             "correction_event", "decay_pause", "decay_speed", "diary_reward_claim", "diary_strike", "equipment_discovery",
@@ -34,7 +34,8 @@ struct PrivacyPageTests {
             "lamp_spend", "muscle_memory_event", "operator_item_grant", "pile_item", "projection_run", "random_event",
             "random_event_progress", "random_event_reward", "random_event_visitor_capability", "scoring_rescore_operation",
             "session_drop", "session_drop_roll", "shop_transaction", "skill_decay_event", "skill_pet", "whetstone_roll",
-            "whetstone_use", "workout_base_award", "workout_set_xp", "worn_gear_record", "xp_award", "xp_event"
+            "whetstone_use", "workout_base_award", "workout_set_xp", "worn_gear_record", "xp_award", "xp_event",
+            "xp_history", "xp_history_entry"
         ],
         .account: ["access_key", "account", "sign_in", "watch_key"],
         .joining: ["join_request"],
