@@ -45,7 +45,7 @@ public enum PrivacyCopy {
             case .hevyKey: "If you give Ironroad a key to your Hevy, the server keeps it sealed and deletes it when you take it back."
             case .hevyOff: "While Hevy is switched off: the day you switched it, and the number and end time of each workout, so that it stays out."
 
-            case .server: "On one server in London, run by Fly.io. Its logs and daily copies are kept in the United States."
+            case .server: "On one server in London, run by Fly.io. Its logs and daily copies are kept in the United States, and so are samples of the traffic, with your internet address, for up to 60 days."
             case .companies: "Apple delivers your notifications, which can name a workout or a level. Nobody else gets anything, unless the law demands it."
 
             case .deleteOne: "In Settings: weigh-ins under \(SettingsPage.bodyWeight.title), workouts from Apple Health or Hevy under \(SettingsPage.everyWorkoutCounts.title), mindful minutes under \(SettingsPage.mindfulness.title), Energy readings under \(SettingsPage.sleep.title)."
