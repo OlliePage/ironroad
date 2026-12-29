@@ -282,8 +282,8 @@ Added 27 December 2026. Switched off until `IRONROAD_TRAIN_PARTS` names `lift`, 
   workout beside Hevy's in the same tables as entry 7. When Hevy sends its own copy of the same workout, the server
   keeps that copy's id and which lift it repeats (`logged_workout_repeat`), and none of what is in it.
 - **Who else:** nobody. It is never sent to Hevy.
-- **Erased:** removing the workout in the app takes its XP away and leaves both records on the server until the account
-  is erased, which clears both tables (`AccountTableManifest.swift`).
+- **Erased:** deleting the workout in the Log clears both ([deleting one workout](#deleting-one-workout)), and so does
+  erasing the account (`AccountTableManifest.swift`).
 
 ## Routines made in Ironroad
 
@@ -317,13 +317,31 @@ Added 28 December 2026 (`pl-data-deletion`).
   `workout_log` with the id, the time and the title "Workout"; what it won and what it cost in Energy. Deleting every weigh-in
   leaves one row that says so, and lifts of the body are then counted at 80 kg, or at the server's own `BODY_MASS_KG` for `owner`.
 - **Not touched:** what was recorded or made in Ironroad, plans, backups, and files in the webhook archive.
-- **Correcting** a weigh-in is deleting the wrong one and recording it again. One wrong workout is removed in the app, which
-  takes its XP away (entry 7).
+- **Correcting** a weigh-in is deleting the wrong one and recording it again. One wrong workout has [a deletion of its
+  own](#deleting-one-workout).
 - **Whose a workout is.** The app says with every run, ride or row whether it recorded it or read it in Apple Health
   (`activity_record.recorded_here`), and a track says so too. Ironroad's own never go. Where an older app said neither, one
   that arrived in the last 30 days stays, because its track may still be on its way, and the question says how many those
   are. After 30 days it counts as Apple Health's.
 - **Another device's copy** of something deleted is known by its kind and its end time, to within two seconds.
+
+## Deleting one workout
+
+Added 29 December 2026 (`pl-delete-one-workout`). The rule is in [its own page](2026-12-29-deleting-one-workout.md).
+
+- **The player does it,** with Delete in the Log on an iPhone or iPad. The app says first what is lost, which the server
+  finds out by deleting it and undoing that (`SQLiteWorkoutDeletion.swift`).
+- **Deleted:** its name, times, exercises, sets, figures, results and notices, as above; the track of a run, the lift as it was
+  sent, and its outing in the diaries; what it won, and the draws for it.
+- **Kept:** its id, end time and what sort it was (`data_left_out`, and `hevy_workout_left_out` without the sort), so that a
+  phone, Apple Health or Hevy cannot have it counted again; an entry in `workout_log` with the id, the time and the title
+  "Workout"; what it cost in Energy; and, where some of its loot had been used or sold, the price that was taken for it
+  (`kinetics_ledger`).
+- **Hevy's late copy** of a lift logged in Ironroad and since deleted is known by its end time, to within ten minutes, for
+  there are no sets left to compare.
+- **Those hidden before:** until this version Delete only hid a workout and kept all of it. Nothing removes those by itself.
+  Settings says how many there are, with a button that deletes them.
+- **An older app** still calls the old address (`DELETE /workouts/<id>`), which still hides.
 
 ## Exercises made in Ironroad
 
@@ -371,8 +389,7 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   the id and end time of each workout left out (`hevy_workout_left_out`), so that it stays out afterwards. Erasing the account
   clears both (`SQLiteWorkoutSourceStore.swift`, `AccountTableManifest.swift`).
 - **Who else:** Apple sees titles in notifications (entry 18).
-- **Erased:** removing a workout in the app takes its XP away, but its details stay on the server until the
-  account is erased (`WebhookRouter.swift:388`, `SQLiteWorkoutReingestion.swift:104-115`).
+- **Erased:** deleting a workout in the Log takes its details with it ([deleting one workout](#deleting-one-workout)).
 - **A message from Hevy that cannot be read** is saved whole in a separate folder, which `account-erase`
   does not reach (`WebhookIngestService.swift:101-128`, `RawBodyArchive.swift:85-111`). These messages say that a
   workout has finished and give its id, not what was in it. The runbook keeps one until 30 days after the
@@ -783,7 +800,8 @@ Swift, `project.yml` and the app spec were out of bounds for the audit, so these
    [what a backup can hold](#what-an-iphone-backup-can-hold).
 7. **A damaged Energy file is set aside and never deleted** (`RecoveryEnergyPersistence.swift:178-187`).
    Any sleep samples in it survive turning Sleep recovery off.
-8. **Removing a workout only hides it** on the server (entry 7). The app should say so, or delete it. Deleting all that
+8. *Fixed (`pl-delete-one-workout`), and not released yet; see [deleting one workout](#deleting-one-workout).* **Removing a
+   workout only hid it** on the server (entry 7). Deleting all that
    came from Hevy or Apple Health clears the hidden ones too.
 9. *Fixed (`pl-hevy-per-user`).* **Hevy's error replies went into the logs and the database** as they came, up to
    1,024 characters. Now only the kind of error and how long the reply was (`HevyError.swift`).

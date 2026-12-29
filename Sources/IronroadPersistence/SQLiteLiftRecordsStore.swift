@@ -118,14 +118,18 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     }
 
     public func recordMarks(templateIDs: Set<String>, historyEnabled: Bool, for user: UserID) async throws -> [String: LiftRecordMarks] {
-        guard !templateIDs.isEmpty, historyEnabled else { return [:] }
-        return try await database.writer.read { db in
-            let history = try readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
-            guard history.state == .complete else { return [:] }
-            return LiftRecords.marks(templateIDs: templateIDs, templates: try Self.readTemplates(from: db, for: user),
-                observations: try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user), history: history,
-                bodyKilograms: try bodyMass(db, now(), user))
-        }
+        guard historyEnabled else { return [:] }
+        return try await database.writer.read { db in try marks(of: templateIDs, at: now(), in: db, for: user) }
+    }
+
+    /// The marks of these exercises, from every set there is.
+    func marks(of templateIDs: Set<String>, at date: Date, in db: Database, for user: UserID) throws -> [String: LiftRecordMarks] {
+        guard !templateIDs.isEmpty else { return [:] }
+        let history = try readPersonalBestHistoryStatus(historyEnabled: true, from: db, for: user)
+        guard history.state == .complete else { return [:] }
+        return LiftRecords.marks(templateIDs: templateIDs, templates: try Self.readTemplates(from: db, for: user),
+            observations: try Self.readObservations(historyEnabled: true, from: db, for: user), history: history,
+            bodyKilograms: try bodyMass(db, date, user))
     }
 
     public func pastSets(templateIDs: Set<String>, historyEnabled: Bool, for user: UserID) async throws -> [String: [LiftSessionPayload]] {

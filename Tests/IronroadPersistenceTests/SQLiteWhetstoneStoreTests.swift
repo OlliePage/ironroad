@@ -166,6 +166,44 @@ struct SQLiteWhetstoneStoreTests {
         #expect(try await rows(database, "SELECT remaining, finished_at FROM whetstone_use") == left)
     }
 
+    @Test("A workout deleted by itself takes what the stone paid on it, and the stone stays as worn as it is")
+    func deletedByItself() async throws {
+        let database = try await start(level: 60, stones: 1)
+        _ = try await used(database, on: .chest)
+        for (day, id) in ["w1", "w2"].enumerated() { try await score(database, bench(id, after: Double(day))) }
+        let paid = try await listed(database).payments, worn = try await rows(database, "SELECT remaining, finished_at FROM whetstone_use")
+        #expect(Set(paid.map(\.workoutID)) == ["w1", "w2"])
+        let bonus = try #require(paid.first { $0.workoutID == "w1" }).xp
+
+        let data = SQLitePlayerDataStore(database: database, provider: SQLiteBodyMassProvider(database: database))
+        let asked = try await data.previewWorkout("w1", at: now, for: .owner)
+        #expect(asked.xpBefore - asked.xpAfter > bonus)
+        _ = try await data.deleteWorkout("w1", stamp: asked.stamp, at: now, for: .owner)
+        #expect(try await listed(database).payments.map(\.workoutID) == ["w2"])
+        #expect(try await rows(database, "SELECT source_id FROM energy_history_source WHERE source_id LIKE 'whetstone:%:w1'").isEmpty)
+        #expect(try await rows(database, "SELECT remaining, finished_at FROM whetstone_use") == worn)
+    }
+
+    /// What to do about these is Ollie's to say. Until then nothing takes it.
+    @Test("A workout deleted before keeps what the stone paid on it, whatever is replayed or deleted now")
+    func deletedBefore() async throws {
+        let database = try await start(level: 60, stones: 1)
+        _ = try await used(database, on: .chest)
+        for (day, id) in ["w1", "w2"].enumerated() { try await score(database, bench(id, after: Double(day))) }
+        #expect(try await processor(database, bench("w1")).markDeleted(workoutID: "w1", causeKey: "delete", at: now) != nil)
+        let bonus = "SELECT workout_id, xp FROM xp_event WHERE workout_id LIKE 'whetstone:%:w1'"
+        let paid = try await rows(database, bonus)
+        #expect(paid.count == 1)
+
+        try await replay(database)
+        let data = SQLitePlayerDataStore(database: database, provider: SQLiteBodyMassProvider(database: database))
+        let asked = try await data.previewWorkout("w2", at: now, for: .owner)
+        _ = try await data.deleteWorkout("w2", stamp: asked.stamp, at: now, for: .owner)
+        let hidden = try await data.hiddenWorkouts(at: now, for: .owner)
+        _ = try await data.deleteHiddenWorkouts(stamp: hidden.stamp, at: now, for: .owner)
+        #expect(try await rows(database, bonus) == paid)
+    }
+
     @Test("A workout that fails halfway pays nothing and uses none of the stone",
           arguments: [SQLiteInitialScoreFailpoint.afterEventShell, .afterEnergyHistory])
     func failedCommit(failpoint: SQLiteInitialScoreFailpoint) async throws {

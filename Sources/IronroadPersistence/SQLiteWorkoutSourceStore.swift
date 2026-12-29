@@ -33,10 +33,7 @@ public struct SQLiteWorkoutSourceStore: WorkoutSourceStore {
     public func leaveOut(workoutID: String, endedAt: Date, at date: Date, for user: UserID) async throws {
         try validate(occurredAt: endedAt)
         try await database.writer.write { db in
-            try db.execute(sql: """
-                INSERT INTO hevy_workout_left_out (user_id, workout_id, ended_at, left_out_at) VALUES (?, ?, ?, ?)
-                ON CONFLICT(user_id, workout_id) DO NOTHING
-                """, arguments: [user.rawValue, workoutID, endedAt.timeIntervalSince1970, date.timeIntervalSince1970])
+            try leaveOutHevys(workoutID, endedAt: endedAt.timeIntervalSince1970, at: date, in: db, for: user)
         }
     }
 

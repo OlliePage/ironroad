@@ -3776,6 +3776,25 @@
       "session": "claude/pl-data-deletion-kinds — Deleting or putting right one kind of data: Ironroad's own runs, rides and rows never go with Apple Health's"
     },
     {
+      "id": "pl-delete-one-workout",
+      "area": "platform",
+      "title": "Delete one workout for good",
+      "status": "active",
+      "size": "M",
+      "summary": "Delete in the Log deletes, and first says exactly what is lost: XP, levels, loot, Kinetics, medals, a pet and achievements. Loot sold or used is charged at the shop's price. Wear is given back, and Energy stays spent. Settings counts the workouts that Delete used to hide, and deletes them only when asked. What earlier deletions left stays.",
+      "depends": [
+        "pl-data-deletion"
+      ],
+      "evidence": [
+        "docs/product/2026-12-29-deleting-one-workout.md",
+        "Sources/IronroadPersistence/SQLiteWorkoutDeletion.swift",
+        "Tests/IronroadPersistenceTests/WorkoutDeletionTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "The first friend does not wait for it. A request for one workout by letter has to be met within a month, so it is built before a friend is a month in.",
+      "session": "claude/pl-delete-one-workout — Building it: the server deletes one workout and says first what is lost, and the Log and Settings ask"
+    },
+    {
       "id": "pl-auth",
       "area": "platform",
       "title": "Authentication and registration",

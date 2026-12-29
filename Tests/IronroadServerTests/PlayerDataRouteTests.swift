@@ -8,7 +8,7 @@ import Testing
 
 @testable import IronroadServer
 
-@Suite("Routes for deleting one kind of data")
+@Suite("Routes for deleting one kind of data, or one workout")
 struct PlayerDataRouteTests {
     private static let readKey = "read-key-8f2b41c07e9d4a6583ba1e7c9d05f3a2"
     private static let writeKey = "write-key-4f9c61a3e28d47b6a05e2c7d91f84b30"
@@ -45,6 +45,48 @@ struct PlayerDataRouteTests {
             guard stamp == "seen" else { throw PlayerDataRefusal.changedSinceAsked }
             deleted.append(target)
             return Self.answer(target)
+        }
+
+        static func workout(_ id: String) -> WorkoutDeletionPayload {
+            WorkoutDeletionPayload(workoutID: id, title: "Push A", endedAt: PlayerDataRouteTests.friday, xpBefore: 900, xpAfter: 600,
+                                   forgedThousandths: 9_000, balanceThousandths: -4_000, items: [.init(itemID: "lamp_lesser", quantity: 2)],
+                                   charges: [.init(itemID: "bread", quantity: 1, thousandths: 250)], pets: ["chest"],
+                                   medals: [.init(medal: .silver, kind: .running, metres: 5_000, nextAt: nil)],
+                                   records: [.init(title: "Bench Press", kind: .heaviest, kilogramsBefore: 102.5, kilogramsAfter: 100)],
+                                   achievements: 3, rank: .init(before: "Packbearer", after: "Dustfoot"), energySpent: 14, copies: [.hevy],
+                                   stamp: "seen")
+        }
+        static let hidden = HiddenWorkoutsPayload(count: 3, firstAt: PlayerDataRouteTests.friday, lastAt: PlayerDataRouteTests.instant, stamp: "seen")
+        private(set) var workoutsAsked: [String] = []
+        private(set) var workoutsDeleted: [String] = []
+
+        private func check(_ stamp: String) throws {
+            if let error { throw error }
+            guard stamp == "seen" else { throw PlayerDataRefusal.changedSinceAsked }
+        }
+        func previewWorkout(_ id: String, at date: Date, for user: UserID) throws -> WorkoutDeletionPayload {
+            users.insert(user)
+            workoutsAsked.append(id)
+            if let error { throw error }
+            return Self.workout(id)
+        }
+        func deleteWorkout(_ id: String, stamp: String, at date: Date, for user: UserID) throws -> WorkoutDeletionPayload {
+            users.insert(user)
+            try check(stamp)
+            workoutsDeleted.append(id)
+            return Self.workout(id)
+        }
+        func hiddenWorkouts(at date: Date, for user: UserID) throws -> HiddenWorkoutsPayload {
+            users.insert(user)
+            workoutsAsked.append("hidden")
+            if let error { throw error }
+            return Self.hidden
+        }
+        func deleteHiddenWorkouts(stamp: String, at date: Date, for user: UserID) throws -> HiddenWorkoutsPayload {
+            users.insert(user)
+            try check(stamp)
+            workoutsDeleted.append("hidden")
+            return Self.hidden
         }
     }
 
@@ -100,11 +142,37 @@ struct PlayerDataRouteTests {
         #expect(try APIJSONCoding.decode(WeighInsPayload.self, from: Data(listed.1.utf8)).weighIns.map(\.readingID) == ["mass-1"])
         #expect(try await send(.delete, "/my-data/weight/mass-1?stamp=seen", Self.writeKey, to: store).0 == .ok)
         #expect(await store.deleted == [.weighIn("mass-1")])
-        for address in ["/my-data/hevy/w", "/my-data/everything", "/my-data/energy/1"] {
+        for address in ["/my-data/hevy/w", "/my-data/everything", "/my-data/energy/1", "/my-data/workouts", "/my-data/hidden-workouts/1"] {
             let refused = try await send(.get, address, Self.readKey, to: store)
             #expect(refused.0 == .notFound && refused.1.contains(#""code":"unknown_data""#), "\(address)")
         }
         #expect(await store.asked.isEmpty)
+    }
+
+    @Test("One workout, and those the Log only hid, each say what would go and take that answer's stamp", arguments: [
+        ("/my-data/workouts/activity-health-a1", "activity-health-a1"), ("/my-data/hidden-workouts", "hidden"),
+    ])
+    func workouts(address: String, name: String) async throws {
+        let store = Store(), asked = try await send(.get, address, Self.readKey, to: store), said = Data(asked.1.utf8)
+        #expect(asked.0 == .ok)
+        if name == "hidden" {
+            #expect(try APIJSONCoding.decode(HiddenWorkoutsPayload.self, from: said) == Store.hidden)
+        } else {
+            #expect(try APIJSONCoding.decode(WorkoutDeletionPayload.self, from: said) == Store.workout(name))
+        }
+        let unasked = try await send(.delete, address, Self.writeKey, to: store)
+        #expect(unasked.0 == .badRequest && unasked.1.contains(#""code":"stamp_missing""#))
+        #expect(try await send(.delete, address + "?stamp=older", Self.writeKey, to: store).0 == .conflict)
+        #expect(try await send(.delete, address + "?stamp=seen", Self.readKey, to: store).0 == .unauthorized)
+        #expect(await store.workoutsAsked == [name])
+        #expect(await store.workoutsDeleted.isEmpty)
+
+        let friend = try UserID("friend")
+        #expect(try await send(.delete, address + "?stamp=seen", "", as: Friend(user: friend), to: store).0 == .ok)
+        #expect(await store.workoutsDeleted == [name])
+        #expect(await store.users == [.owner, friend])
+        #expect(await store.asked.isEmpty)
+        #expect(await store.deleted.isEmpty)
     }
 
     @Test("Whoever asks is whose data it is")
@@ -116,7 +184,8 @@ struct PlayerDataRouteTests {
 
     @Test("A refusal has its own code, and a fault says nothing of what it was about")
     func refusals() async throws {
-        for (refusal, status) in [(PlayerDataRefusal.nothingThere, 404), (.notSureYet, 409), (.hevyIsOn, 409), (.changedSinceAsked, 409)] {
+        for (refusal, status) in [(PlayerDataRefusal.nothingThere, 404), (.notSureYet, 409), (.hevyIsOn, 409), (.changedSinceAsked, 409),
+                                  (.fightIsOpen, 409)] {
             let answer = try await send(.get, "/my-data/hevy", Self.readKey, to: Store(failing: refusal))
             #expect(answer.0.code == status && answer.1.contains(#""code":"\#(refusal.rawValue)""#))
         }

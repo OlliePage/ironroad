@@ -761,9 +761,12 @@ private struct Step: Sendable {
                                             source: .manual))
         }),
         // What is deleted has to be what the player was shown, and nobody was
-        // shown anything here. `PlayerDataDeletionTests` deletes, beside another player.
+        // shown anything here. `PlayerDataDeletionTests` and `WorkoutDeletionTests`
+        // delete, beside another player.
         Step("DELETE /my-data/{kind}", or: [409], query: "stamp=none", parts: { _ in ["weight"] }),
+        Step("DELETE /my-data/{kind}", or: [404, 409], query: "stamp=none", parts: { _ in ["hidden-workouts"] }),
         Step("DELETE /my-data/{kind}/{item}", or: [409], query: "stamp=none", parts: weighIn),
+        Step("DELETE /my-data/{kind}/{item}", or: [409], query: "stamp=none", parts: { ["workouts", "latest-\($0.user)"] }),
         Step("POST /decay/pause", or: [409]), Step("POST /decay/pause/end"),
         Step("PUT /decay/speed", body: { _, _ in try json(["speed": "easy"]) }),
         Step("POST /awards/derived", meetsTheOthers: true, body: { mine, _ in
@@ -880,7 +883,10 @@ private struct Step: Sendable {
         // The friend's was kept from another Hevy account, which is not read.
         Step("GET /forecast/routines/{routineID}", or: [404, 409], parts: { ["routine-\($0.user)"] }),
         Step("GET /my-data/{kind}", parts: { _ in ["weight"] }),
+        Step("GET /my-data/{kind}", or: [404], parts: { _ in ["hidden-workouts"] }),
         Step("GET /my-data/{kind}/{item}", parts: weighIn),
+        // No deletion takes from a bag that a fight counts on.
+        Step("GET /my-data/{kind}/{item}", or: [409], parts: { ["workouts", "latest-\($0.user)"] }),
         Step("GET /outcomes/{eventID}", parts: outcome),
         Step("GET /outcomes/{eventID}/saved", or: [404], parts: outcome),
         Step("GET /skills/{skill}/ledger", parts: { _ in ["chest"] }),

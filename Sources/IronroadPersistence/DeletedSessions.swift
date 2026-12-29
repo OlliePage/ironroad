@@ -8,7 +8,8 @@ import IronroadServer
 /// Its entry in the Log is a row nothing can read as a workout: an id, when it
 /// ended, and that it was deleted. That row is what stops Hevy, or a phone, from
 /// having it counted again. What it won and what it cost in Energy are the
-/// game's, and stay under that id.
+/// game's, and stay under that id. A workout deleted by itself loses what it won
+/// as well (`SQLiteWorkoutDeletion`).
 enum DeletedSessions {
     /// Every row that names one goes, each table before the ones it points at.
     static let deleted: [(table: String, column: String)] = [
@@ -99,6 +100,25 @@ enum DeletedSessions {
         "xp_event": "Empty: the replay takes its XP out."
     ]
 
+    /// What one workout won, for when it is deleted by itself. Each of these, the
+    /// next list and the last has some of `left`, and together they have all of it.
+    static let ofItsWinnings: [(table: String, column: String)] = [
+        ("session_drop", "workout_id"), ("session_drop_roll", "workout_id"), ("gear_drop_roll", "workout_id"), ("whetstone_roll", "workout_id"),
+        ("equipment_pilot_roll", "workout_id"), ("skill_pet", "source_workout_id"), ("kinetics_forge", "workout_id")
+    ]
+
+    /// Those that go with it by an id of their own, or only in part.
+    static let takenWithOne: Set<String> = [
+        "activity_track", "clue_scroll", "diary_outing", "equipment_discovery", "equipment_drop",
+        "lift_history_exercise", "lift_history_set", "lift_history_workout", "logged_workout", "logged_workout_repeat"
+    ]
+
+    /// Those that stay even then: its id, that it was counted, and what it cost.
+    static let leftByOne: Set<String> = [
+        "data_left_out", "diary_notice", "hevy_workout_left_out", "item_drink_source", "projection_run", "random_event", "random_event_reward",
+        "recovery_energy_debit_revision", "workout_import_queue", "workout_import_state", "xp_award", "xp_event"
+    ]
+
     /// Every column that can hold a session's id.
     static let columns: Set<String> = [
         "workout_id", "source_workout_id", "activity_id", "award_id", "source_id", "completed_workout_id", "from_workout_id",
@@ -110,7 +130,8 @@ enum DeletedSessions {
     /// triggers aside: a workout's receipt refuses to go.
     static func clear(_ ids: some Sequence<String>, in db: Database, for user: UserID) throws {
         func run(_ sql: String, _ arguments: StatementArguments) throws { try db.cachedStatement(sql: sql).execute(arguments: arguments) }
-        for id in ids.sorted() {
+        let ids = ids.sorted()
+        for id in ids {
             guard try Bool.fetchOne(db, sql: "SELECT EXISTS (SELECT 1 FROM xp_event WHERE user_id = ? AND workout_id = ? AND kind = 'earned')",
                                     arguments: [user.rawValue, id]) == false else {
                 throw SQLitePlayerDataStoreError.stillPaid
@@ -128,6 +149,11 @@ enum DeletedSessions {
             for (table, column) in deleted { try run("DELETE FROM \(table) WHERE user_id = ? AND \(column) = ?", [user.rawValue, id]) }
             for (_, sql) in blanked { try run(sql, [user.rawValue, id]) }
         }
+        // A run that was in one of them and stays in the Log was saved with its name.
+        try run("""
+            UPDATE energy_history_source SET display_json = json_remove(display_json, '$.activity.parentWorkoutTitle')
+            WHERE user_id = ? AND json_extract(display_json, '$.activity.parentWorkoutID') IN (SELECT value FROM json_each(?))
+            """, [user.rawValue, String(decoding: JSONEncoder().encode(ids), as: UTF8.self)])
     }
 
     static func clearCorrection(_ eventID: String, in db: Database, for user: UserID) throws {
@@ -136,10 +162,60 @@ enum DeletedSessions {
         }
     }
 
-    static func clearHistory(of id: String, in db: Database, for user: UserID) throws {
+    /// `kind` is "grant" for what a Whetstone paid.
+    static func clearHistory(of id: String, kind: String = "award", in db: Database, for user: UserID) throws {
         for table in ofItsHistory {
-            try db.execute(sql: "DELETE FROM \(table) WHERE user_id = ? AND source_kind = 'award' AND source_id = ?",
-                           arguments: [user.rawValue, id])
+            try db.execute(sql: "DELETE FROM \(table) WHERE user_id = ? AND source_kind = ? AND source_id = ?",
+                           arguments: [user.rawValue, kind, id])
+        }
+    }
+
+    /// The weekend's and the return's bonus on recordings that go.
+    static func clearBonuses(ofRecords records: Set<String>, in db: Database, for user: UserID) throws {
+        for record in records {
+            for (table, column) in [("bonus_weekend_source", "workout_id"), ("comeback_source", "source_id")] {
+                try db.execute(sql: "DELETE FROM \(table) WHERE user_id = ? AND \(column) = ?",
+                               arguments: [user.rawValue, comebackRecordID(record)])
+            }
+        }
+    }
+
+    /// Apple Health's outings, which the diaries know by an id of their own.
+    static func clearOutings(_ ids: [String], in db: Database, for user: UserID) throws {
+        for id in ids {
+            try db.execute(sql: "DELETE FROM diary_outing WHERE user_id = ? AND outing_id = ?", arguments: [user.rawValue, id])
+            try db.execute(sql: "DELETE FROM diary_strike WHERE user_id = ? AND evidence_ref = ?", arguments: [user.rawValue, id])
+        }
+    }
+
+    /// What Ironroad recorded itself: the track of a run, and a lift as it was
+    /// logged, with the note that Hevy's copy of it is not to be counted.
+    static func clearRecorded(records: Set<String>, loggedHere: [String], in db: Database, for user: UserID) throws {
+        for record in records {
+            try db.execute(sql: "DELETE FROM activity_track WHERE user_id = ? AND record_id = ?", arguments: [user.rawValue, record])
+        }
+        for id in loggedHere {
+            for (table, column) in [("logged_workout_repeat", "logged_workout_id"), ("logged_workout", "workout_id")] {
+                try db.execute(sql: "DELETE FROM \(table) WHERE user_id = ? AND \(column) = ?", arguments: [user.rawValue, id])
+            }
+        }
+    }
+
+    /// What it won, once that is out of the bag, and the page that showed it.
+    static func clearWinnings(of ids: some Sequence<String>, in db: Database, for user: UserID) throws {
+        for id in ids.sorted() {
+            for discovery in try String.fetchAll(db, sql: "SELECT id FROM equipment_discovery WHERE user_id = ? AND workout_id = ?",
+                                                 arguments: [user.rawValue, id]) {
+                for (table, column) in [("equipment_discovery_push_delivery", "event_id"), ("equipment_discovery_notice", "event_id"),
+                                        ("equipment_discovery_action", "discovery_id"), ("equipment_discovery", "id")] {
+                    try db.execute(sql: "DELETE FROM \(table) WHERE user_id = ? AND \(column) = ?", arguments: [user.rawValue, discovery])
+                }
+            }
+            // An older workout of Hevy's may also be copied for the records. The
+            // copy's exercises and sets go with it, by their foreign keys.
+            for (table, column) in ofItsWinnings + [("lift_history_workout", "workout_id")] {
+                try db.execute(sql: "DELETE FROM \(table) WHERE user_id = ? AND \(column) = ?", arguments: [user.rawValue, id])
+            }
         }
     }
 

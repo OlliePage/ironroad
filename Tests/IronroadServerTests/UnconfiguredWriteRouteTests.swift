@@ -237,6 +237,8 @@ struct UnconfiguredWriteRouteTests {
         (.delete, "/hevy/connection", .appWrite),
         (.delete, "/my-data/weight", .appWrite),
         (.delete, "/my-data/weight/3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
+        (.delete, "/my-data/workouts/activity-health-3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
+        (.delete, "/my-data/hidden-workouts", .appWrite),
         (.put, "/friends/name", .appWrite)
     ]
 

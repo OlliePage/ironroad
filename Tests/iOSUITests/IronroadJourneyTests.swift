@@ -256,6 +256,9 @@ final class IronroadJourneyTests: XCTestCase {
         let delete = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.delete.ironroad-' OR label == 'Delete'")).firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 5))
         delete.tap()
+        // It says what is lost first.
+        see("phone.workout.deletion.xp", 20)
+        tap("phone.workout.deletion.confirm")
         XCTAssertTrue(row.waitForNonExistence(timeout: 20), "It is still in the Log")
         try await server.check(ironroad: 0, hevy: 0, shown: 0)
 
