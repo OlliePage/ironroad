@@ -13745,10 +13745,11 @@
         "pl-train-tonight"
       ],
       "evidence": [
+        "Apps/Shared/Orchestration/ServerRefusedKey.swift",
         "docs/operations/2026-12-29-train-next-note.md"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-v57-two-tests"
+      "branch": "claude/pl-v57-closed-door"
     },
     {
       "id": "pl-train-release-route",
