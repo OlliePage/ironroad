@@ -1896,6 +1896,20 @@
       "updated": "2026-09-06"
     },
     {
+      "id": "wd-region-charts",
+      "area": "world",
+      "title": "Every later region has a chart of its own",
+      "status": "active",
+      "size": "M",
+      "summary": "A region's chart is drawn from its own document: its bands, water, road, dens and gathering places, in the Lowlands' chart's own hand.",
+      "session": "claude/wd-region-charts — three trial charts beside the Lowlands' chart",
+      "depends": [
+        "wd-any-region-road"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "wd-journey-phone",
       "area": "world",
       "title": "Move Points on the phone",
@@ -4380,7 +4394,8 @@
         "qa-content-complete",
         "fi-former-self",
         "fi-former-self-art",
-        "wd-any-region-road"
+        "wd-any-region-road",
+        "wd-region-charts"
       ],
       "evidence": [],
       "updated": "2026-12-29"
