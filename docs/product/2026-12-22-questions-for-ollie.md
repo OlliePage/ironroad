@@ -106,7 +106,9 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
 40. *Settled by Claude (D29).* Where does the bestiary live: the Log, Quests or the map? (`fi-compendium`)
 41. *Settled by Claude for now, 28 December: made in code, and heard only with Sound on (`docs/world/music.md`). You
     have not heard it yet.* Where does the music come from, and does it play by default? (`wd-audio`)
-42. Are the world's props drawn or modelled? (`wd-journey-view`)
+42. *Settled by Claude on 28 December 2026, after Ollie said "you can decide and ship".* Are the world's props drawn or
+    modelled? (`wd-journey-view`) Modelled, by script, in the look of `design/style/map-framing.png`. The scripts are in
+    `tools/world/ironroad_props`.
 
 ## Screens and rewards
 
