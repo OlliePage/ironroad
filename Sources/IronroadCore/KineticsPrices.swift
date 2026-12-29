@@ -20,9 +20,21 @@ public enum KineticsPrices {
         ItemCatalog.details(of: id)?.sellThousandths
     }
 
+    /// What the shop pays for one after so many uses (`GearWear`): the part of its
+    /// price that the piece has left, rounded down. A broken piece never sells.
+    static func sell(_ id: ItemID, after uses: Int) -> Int64? {
+        guard let use = GearWear.use(of: id) else { return sell(id) }
+        return sell(id).map { $0 * Int64(GearWear.left(after: uses, of: use)) / Int64(GearWear.full) }
+    }
+
     /// What the shop charges for one: a multiple of what it pays.
-    public static func buy(_ id: ItemID, rules: ShopRules = .default) -> Int64? {
-        sell(id).map { $0 * Int64(rules.buyPriceMultiplier) }
+    ///
+    /// A purchase takes the player's wear off that piece (`GearWear`), so it never
+    /// costs less than a whole one sells for and the repair together. Without
+    /// that, a Plate piece reading 25 could be sold and bought back for 30
+    /// Kinetics when its repair costs up to 38.
+    public static func buy(_ id: ItemID, after uses: Int = 0, rules: ShopRules = .default) -> Int64? {
+        sell(id).map { max($0 * Int64(rules.buyPriceMultiplier), $0 + (GearWear.repairThousandths(id, after: uses) ?? 0)) }
     }
 
     /// `price` for `quantity` of them, or nil where that is too big to hold.

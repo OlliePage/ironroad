@@ -57,12 +57,20 @@ struct WatchCompanionConnectionConfiguration: Codable, Sendable, Equatable {
 
     var isEmpty: Bool { serverURL.isEmpty && readKey.isEmpty && notificationWriteKey.isEmpty }
 
+    /// Whose connection this is, by the name their files are kept under. New keys
+    /// leave it the same. On another server it is another player.
+    var player: String {
+        RecoveryEnergyScopeIdentity.make(baseURL: URL(string: serverURL), readKey: readKey, accountTag: accountTag)
+    }
+
     func matches(_ other: Self) -> Bool {
         serverURL == other.serverURL && readKey == other.readKey
             && notificationWriteKey == other.notificationWriteKey && accountTag == other.accountTag
     }
 }
 
+/// All that an iPhone sends its Watch, whole each time. The connection in it says
+/// whose the rest is, in every build of the app, so nothing needs a name of its own.
 struct WatchConnectionTransfer: Sendable, Equatable {
     let configuration: WatchCompanionConnectionConfiguration
     let snapshot: RecoveryEnergyDeviceSnapshot
@@ -192,11 +200,17 @@ struct WatchNotificationConnectionProfile: Codable, Sendable, Equatable {
     }
 }
 
-/// The iPhone's connection is used while there is one. Without it the Watch goes
-/// on its own sign-in with Apple, so it neither needs an iPhone that is signed in
-/// nor is signed out with it. Legacy local profiles remain usable offline until
-/// known phone state can be saved atomically. Phone freshness is separate from
-/// the Watch's active revision, which owns held reads and scoped caches.
+/// Decides, for everything that comes from the iPhone, whether it is for this Watch.
+///
+/// A Watch with no sign-in of its own follows its iPhone, whoever plays there. One
+/// that is signed in with Apple belongs to that player. From an iPhone of theirs it
+/// takes all there is, the connection first, and it goes on by itself when that
+/// connection ends. From an iPhone that somebody else plays on it takes nothing:
+/// `comesFirst` is asked about the connection, and `isForThisPlayer` about all else.
+///
+/// Legacy local profiles remain usable offline until known phone state can be
+/// saved atomically. Phone freshness is separate from the Watch's active revision,
+/// which owns held reads and scoped caches.
 @MainActor
 final class WatchConnectionOwnershipModel {
     private(set) var profile: WatchNotificationConnectionProfile
@@ -231,6 +245,9 @@ final class WatchConnectionOwnershipModel {
         (latestObserved?.configuration ?? profile.iPhoneConfiguration)?.isUsable == true
     }
 
+    /// Who plays on the iPhone, as it last said. Nil if it never has.
+    var phonePlayer: String? { (latestObserved?.configuration ?? profile.iPhoneConfiguration)?.player }
+
     var needsStoredProfileRecovery: Bool { !allowsAutomaticUpdates }
 
     @discardableResult
@@ -242,21 +259,24 @@ final class WatchConnectionOwnershipModel {
     /// Inventory has its own revision. An unchanged energy snapshot may carry
     /// a new bag, but only in the committed scope with no newer adoption pending.
     func canApplyInventory(from transfer: WatchConnectionTransfer) -> Bool {
-        transfer.inventory?.isValid == true && isInUse(transfer)
+        transfer.inventory?.isValid == true && isForThisPlayer(transfer)
     }
 
-    /// From the iPhone and for the player that this Watch has now, with nothing newer on its way.
-    func isInUse(_ transfer: WatchConnectionTransfer) -> Bool {
+    /// The iPhone's last word, and about the player that this Watch has now. They may be on the
+    /// Watch's own sign-in, because the server ended the iPhone's.
+    func isForThisPlayer(_ transfer: WatchConnectionTransfer) -> Bool {
         guard allowsAutomaticUpdates, hasPersistedProfile,
-              profile.connectionSource == .iPhone,
               transfer.configuration.isUsable,
               transfer.configuration == profile.iPhoneConfiguration,
-              transfer.snapshot == snapshot else { return false }
-        if let latestObserved {
-            return latestObserved.configuration == transfer.configuration
-                && latestObserved.snapshot == transfer.snapshot
+              transfer.configuration.player == profile.activeConfiguration.player else { return false }
+        let isLatest = latestObserved.map {
+            $0.configuration == transfer.configuration && $0.snapshot == transfer.snapshot
         }
-        return true
+        return switch profile.connectionSource {
+        case .iPhone: transfer.snapshot == snapshot && isLatest != false
+        // The Energy here need not be the message's: an iPhone may have none to tell of (`adoptOwn`).
+        case .local: isLatest == true
+        }
     }
 
     /// Called at launch and every activation/retry, without an ownership opt-in.
@@ -308,7 +328,7 @@ final class WatchConnectionOwnershipModel {
     func ownSignInChanged() -> Bool {
         guard allowsAutomaticUpdates else { return false }
         let phone = latestObserved?.configuration ?? profile.iPhoneConfiguration
-        guard profile.connectionSource == .local || !isUsable(phone) else { return true }
+        guard profile.connectionSource == .local || !comesFirst(phone) else { return true }
         return adoptPhone(phone ?? .init(serverURL: "", readKey: "", notificationWriteKey: "", connectivityGeneration: 0),
                           snapshot: latestObserved?.snapshot ?? .initial())
     }
@@ -323,7 +343,9 @@ final class WatchConnectionOwnershipModel {
             refusedPhoneGeneration = phone.connectivityGeneration
             guard usableOwn != nil else { return false }
         }
-        return adoptPhone(phone, snapshot: latestObserved?.snapshot ?? snapshot)
+        // The Energy here is for whoever this Watch had until now.
+        let kept = phone.player == profile.activeConfiguration.player ? snapshot : .initial(now: Date(timeIntervalSince1970: 0))
+        return adoptPhone(phone, snapshot: latestObserved?.snapshot ?? kept)
     }
 
     private var usableOwn: WatchCompanionConnectionConfiguration? {
@@ -336,17 +358,25 @@ final class WatchConnectionOwnershipModel {
         return phone.isUsable && phone.connectivityGeneration != refusedPhoneGeneration
     }
 
-    private func adoptOwn(_ own: WatchCompanionConnectionConfiguration,
-                          beside phone: WatchCompanionConnectionConfiguration) -> Bool {
+    /// Before the Watch's own sign-in: it works, and is not somebody else's.
+    private func comesFirst(_ phone: WatchCompanionConnectionConfiguration?) -> Bool {
+        guard let phone, isUsable(phone) else { return false }
+        return usableOwn.map { $0.player == phone.player } ?? true
+    }
+
+    private func adoptOwn(_ own: WatchCompanionConnectionConfiguration, beside phone: WatchCompanionConnectionConfiguration,
+                          snapshot phoneSnapshot: RecoveryEnergyDeviceSnapshot) -> Bool {
         let active = profile.activeConfiguration
-        func player(_ one: WatchCompanionConnectionConfiguration) -> String {
-            RecoveryEnergyScopeIdentity.make(baseURL: URL(string: one.serverURL), readKey: one.readKey, accountTag: one.accountTag)
+        var energy = own.player == active.player ? snapshot : .initial()
+        // The iPhone works Energy out from its own Health, whatever became of its keys.
+        if phone.isUsable, phone.player == own.player, phoneSnapshot.isFromAStore, phoneSnapshot.canReplace(energy) {
+            energy = phoneSnapshot
         }
         guard let generation = nextGeneration(changed: profile.connectionSource != .local || !own.matches(active)) else { return false }
         return commit(.init(serverURL: own.serverURL, readKey: own.readKey, notificationWriteKey: own.notificationWriteKey,
                             connectivityGeneration: generation, connectionSource: .local, iPhoneConfiguration: phone,
                             accountTag: own.accountTag),
-                      snapshot: player(own) == player(active) ? snapshot : .initial())
+                      snapshot: energy)
     }
 
     private func observe(_ transfer: WatchConnectionTransfer) -> Bool {
@@ -377,7 +407,9 @@ final class WatchConnectionOwnershipModel {
 
     private func adoptPhone(_ configuration: WatchCompanionConnectionConfiguration,
                             snapshot phoneSnapshot: RecoveryEnergyDeviceSnapshot) -> Bool {
-        if !isUsable(configuration), let own = usableOwn { return adoptOwn(own, beside: configuration) }
+        if !comesFirst(configuration), let own = usableOwn {
+            return adoptOwn(own, beside: configuration, snapshot: phoneSnapshot)
+        }
         let changed = profile.connectionSource != .iPhone || !configuration.matches(profile.activeConfiguration)
             || configuration.connectivityGeneration != profile.iPhoneConfiguration?.connectivityGeneration
         guard let generation = nextGeneration(changed: changed) else { return false }
@@ -1075,7 +1107,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
         #if os(watchOS)
             // Epoch-specific storage also protects against a process death
             // between committing new credentials and applying their inventory.
-            let generation = watchConnectionOwnership?.profile.iPhoneConfiguration?.connectivityGeneration ?? 0
+            // An iPhone that somebody else plays on has no say in it.
+            let companion = watchConnectionOwnership?.profile.iPhoneConfiguration
+            let generation = companion.flatMap { $0.player == savedAccountScope ? $0.connectivityGeneration : nil } ?? 0
             return key + ".companion-\(generation)"
         #else
             return key
@@ -1211,7 +1245,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         var savedInventoryWatchApplicationContext: [String: Any]? {
             guard watchConnectionOwnership?.hasPersistedProfile == true,
                   let companion = watchConnectionOwnership?.profile.iPhoneConfiguration,
-                  companion.isUsable, persistenceErrorMessage == nil,
+                  companion.isUsable, companion.player == savedAccountScope, persistenceErrorMessage == nil,
                   ReadRequestIdentity.current(self).scope == savedAccountScope,
                   inventoryTransfer.writer == .watch else { return nil }
             let transfer = InventoryArrangementWatchTransfer(scope: savedAccountScope,
@@ -1625,7 +1659,13 @@ final class ConnectionSettings: NSObject, ObservableObject {
     }
 
     #if os(watchOS)
-        /// The same complete transfer seam is used by both WC delivery paths.
+        /// The same complete transfer seam is used by both WC delivery paths, and the one
+        /// place where a Watch keeps what its iPhone sent.
+        ///
+        /// Whose it is, `WatchConnectionOwnershipModel` answers for all of it at once.
+        /// Three things in a message are not asked about there. Sound is the pair's and
+        /// no player's: the Watch has no switch for it, and would be left on whatever it
+        /// had. A deleted player and the Watch's key each name their own player.
         @discardableResult
         func applyTransferredContext(_ transfer: WatchConnectionTransfer, freshDelivery: Bool = false) -> Bool {
             applySoundPreference(transfer.sound, confirmedCurrentPhone: false)
@@ -1635,10 +1675,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 watchConnectionSyncMessage = nil
                 phoneConnectivityNeedsRetry = false
             }
-            // Only for the player this Watch has. A message can be saved and still be
-            // about somebody else: the Watch may be on its own sign-in, as another
-            // player, while the iPhone goes on sending the last one's figures.
-            if watchConnectionOwnership?.isInUse(transfer) == true {
+            // A message can be saved and still be about somebody else.
+            if watchConnectionOwnership?.isForThisPlayer(transfer) == true {
                 if let inventory = transfer.inventory, inventory.isValid, inventory.isNewer(than: inventoryTransfer) {
                     defaults.set(Date(), forKey: Self.inventoryAcceptedKey(ReadRequestIdentity.current(self).scope))
                     storeInventoryTransfer(inventory)
@@ -1868,8 +1906,34 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 configurationVersion &+= 1
             }
             if isSomebodyElse { clearLeftPlayers() }
+            letGoOfEndedSignIn()
             return true
         }
+
+        /// A sign-in that the server has ended is tried again at the next start. Once the
+        /// Watch follows an iPhone that somebody else plays on it must not be, or the two
+        /// players would take the Watch from each other at every start.
+        private func letGoOfEndedSignIn() {
+            guard watchConnectionSource == .iPhone, watchSignInHolder.wasRefused, !persistedReadKey.isEmpty,
+                  let own = watchSignInHolder.current, own.connection.player != savedAccountScope else { return }
+            _ = watchSignInHolder.keep(nil)
+        }
+
+        /// Whether the workout in hand on the iPhone is this player's, so that the Watch may
+        /// help with it. With no sign-in of its own the Watch helps whoever plays there.
+        ///
+        /// Apple brings those over a road of their own, so they carry a mark
+        /// (`BesideState.player`). It is missing when the Watch is only asked, from an
+        /// older app, and from an iPhone that is signed out. Then the workout belongs to
+        /// whoever that iPhone last said it was connected as.
+        func phoneIsThisPlayers(saying mark: String? = nil) -> Bool {
+            guard watchSignInHolder.usable != nil else { return true }
+            guard let whose = mark ?? watchConnectionOwnership?.phonePlayer.map(BesideState.mark(of:)) else { return true }
+            return whose == BesideState.mark(of: savedAccountScope)
+        }
+
+        /// Connected as somebody else, and so left alone by this Watch.
+        var phoneIsSomebodyElses: Bool { canUsePhoneConnection && !phoneIsThisPlayers() }
 
         /// Notes who plays here now. True when a sign-in names somebody other than
         /// whoever played here last on that server, who then makes way for them. A
@@ -1896,8 +1960,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         private func forgetDeletedPlayer(_ scope: String) {
             let server = RecoveryEnergyScopeIdentity.server(of: scope)
             guard lastPlayers[server] == scope else { return }
-            if let own = watchSignInHolder.current?.connection,
-               RecoveryEnergyScopeIdentity.make(baseURL: URL(string: own.serverURL), readKey: own.readKey, accountTag: own.accountTag) == scope {
+            if watchSignInHolder.current?.connection.player == scope {
                 guard watchSignInHolder.keep(nil) else { return }
                 _ = ownSignInChanged()
             }

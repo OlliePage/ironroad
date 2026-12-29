@@ -30,19 +30,20 @@ struct FightStageView: View {
     private func figures(_ moment: FightMoment, _ size: CGSize) -> some View {
         let opponent = point(FightMarks.feet(of: .enemy, forward: moment.opponent.forward), size)
         let traveller = point(FightMarks.feet(of: .character, forward: moment.traveller.forward), size)
-        let box = point(FightMarks.opponentBox, size)
         return ZStack {
-            Ellipse()
-                .fill(IronroadStyle.lagging.opacity(0.28 * moment.opponent.opacity))
-                .frame(width: size.width * 0.42, height: size.height * 0.10)
-                .blur(radius: 6)
-                .position(opponent)
-            enemyFigure
-                .frame(width: box.x, height: box.y, alignment: .bottom)
-                .scaleEffect(moment.opponent.scale, anchor: .bottom)
-                .rotationEffect(.degrees(moment.opponent.lean), anchor: .bottom)
-                .opacity(moment.opponent.opacity)
-                .position(x: opponent.x, y: opponent.y - box.y / 2 - size.height * moment.opponent.lift)
+            Group {
+                if let looks = reel.session.formerSelf.flatMap(TravellerLooks.init) {
+                    FormerSelfFigure(
+                        looks: looks, rim: species.rim, reel: reel,
+                        standing: size.height * FightMarks.opponentHeight,
+                        nearness: FightMarks.nearness(forward: moment.opponent.forward),
+                        lift: size.height * moment.opponent.lift
+                    ) { drawing(moment.opponent, size) }
+                } else {
+                    drawing(moment.opponent, size)
+                }
+            }
+            .position(opponent)
             FightTraveller(rim: species.rim, reel: reel, standing: size.height * FightMarks.travellerHeight)
                 .position(x: traveller.x, y: traveller.y)
             ForEach(moment.splashes, id: \.at) { splash in
@@ -54,6 +55,24 @@ struct FightStageView: View {
         }
         .scaleEffect(moment.closeness, anchor: UnitPoint(x: FightMarks.between.x, y: FightMarks.between.y))
         .offset(x: size.width * moment.nudge.x, y: size.height * moment.nudge.y)
+    }
+
+    /// An opponent with no body: a drawing that leans, grows and fades. Its
+    /// middle is the ground it stands on.
+    private func drawing(_ place: FightPlace, _ size: CGSize) -> some View {
+        let box = point(FightMarks.opponentBox, size)
+        return ZStack {
+            Ellipse()
+                .fill(IronroadStyle.lagging.opacity(0.28 * place.opacity))
+                .frame(width: size.width * 0.42, height: size.height * 0.10)
+                .blur(radius: 6)
+            enemyFigure
+                .frame(width: box.x, height: box.y, alignment: .bottom)
+                .scaleEffect(place.scale, anchor: .bottom)
+                .rotationEffect(.degrees(place.lean), anchor: .bottom)
+                .opacity(place.opacity)
+                .offset(y: -box.y / 2 - size.height * place.lift)
+        }
     }
 
     private func point(_ part: SIMD2<Double>, _ size: CGSize) -> CGPoint {
@@ -101,6 +120,13 @@ struct FightSplash: View {
             .foregroundStyle(tint)
             .shadow(color: .black.opacity(0.9), radius: 1, x: 1, y: 1)
     }
+}
+
+#Preview("Former self") {
+    let session = FightSession.previewFormerSelf()
+    FightStageView(species: session.species, reel: FightReel(opening: session, at: .now), isStill: false)
+        .frame(width: 348, height: 250)
+        .background(IronroadStyle.background)
 }
 
 #Preview("Stage") {

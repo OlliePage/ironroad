@@ -82,10 +82,19 @@ struct ShopTradeOverTheWireTests {
     @Test("The phone understands each refusal the server gives, and lets go of the trade")
     func refusals() async throws {
         let database = try await database(bread: 5)
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO bag_item (user_id, item_id, quantity, updated_at) VALUES ('owner', 'iron_maul', 1, 0)")
+            for fight in 0..<GearWear.lifetime(.fight) {
+                try db.execute(sql: """
+                    INSERT INTO gear_wear (user_id, item_id, source_kind, source_id, worn_at) VALUES ('owner', 'iron_maul', 'fight', ?, 0)
+                    """, arguments: ["fight-\(fight)"])
+            }
+        }
         let refused: [(ShopTrade, Bool, ShopReply.Refusal)] = [
             (ShopTrade(kind: .sell, itemID: "bread", quantity: 1, thousandths: 250), false, .closed),
             (ShopTrade(kind: .sell, itemID: "bread", quantity: 1, thousandths: 251), true, .priceChanged),
             (ShopTrade(kind: .sell, itemID: "bread", quantity: 6, thousandths: 1_500), true, .notSellable),
+            (ShopTrade(kind: .sell, itemID: "iron_maul", quantity: 1, thousandths: 4_000), true, .broken),
             (ShopTrade(kind: .sell, itemID: "bread", quantity: 0, thousandths: 0), true, .notTaken),
             (ShopTrade(kind: .buy, itemID: "bread", quantity: 1, thousandths: 1_000), true, .insufficientKinetics),
             (ShopTrade(kind: .buy, itemID: "fellrunners_spear", quantity: 1, thousandths: 8_000), true, .notInStock)

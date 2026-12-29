@@ -163,6 +163,59 @@ final class TravellerFigureTests: XCTestCase {
         XCTAssertNil(figure.carried["weapon"])
     }
 
+    func testAFormerSelfIsTheTravellerOfThatDayTurnedToFaceThem() async throws {
+        var fight = FightSession.previewFormerSelf()
+        let former = try XCTUnwrap(fight.formerSelf)
+        let looks = try XCTUnwrap(TravellerLooks(former))
+        XCTAssertEqual(looks.channels, former.body)
+        // One met before that was kept has none, and stays a silhouette.
+        XCTAssertNil(TravellerLooks(FormerSelf(
+            character: former.character, weapon: former.weapon, armourDefence: 0, totalLevel: 1, totalLevelNow: 1)))
+
+        let stage = FightTravellerStage(.enemy)
+        await stage.show(looks, rim: Species.travellerRim)
+        XCTAssertTrue(stage.isReady)
+        let figure = try XCTUnwrap(stage.figure)
+        XCTAssertNotNil(figure.carried["weapon"])
+        // The skin is in shadow for as long as the body has no face, and no longer.
+        XCTAssertEqual(figure.treatment, .opposite(rim: Species.travellerRim, inShadow: !figure.wardrobe.hasFace))
+        // They look towards the camera, and to the left of it: at the traveller.
+        let faces = figure.entity.orientation.act(SIMD3<Float>(0, 0, 1))
+        XCTAssertGreaterThan(simd_dot(faces, simd_normalize(SIMD3(-2.2, 0, -4))), 0.5)
+        XCTAssertLessThan(simd_dot(faces, simd_normalize(SIMD3(-4, 0, 2.2))), -0.5)
+        // The light stays where it was, on them and on the line around them.
+        let body = try XCTUnwrap(figure.body)
+        let line = try XCTUnwrap(body.children.first as? ModelEntity)
+        for material in try XCTUnwrap(body.model).materials + XCTUnwrap(line.model).materials {
+            XCTAssertEqual(try XCTUnwrap(material as? CustomMaterial).custom.value.w, TravellerTreatment.turn)
+        }
+
+        // Each does their own part of one fight: the traveller lies there, and it stands over them.
+        let traveller = FightTravellerStage()
+        await traveller.show(TravellerLooks(channels: channels(40), equipped: []), rim: Species.travellerRim)
+        for _ in 0..<100 where !fight.isOver { try fight.endTurn() }
+        XCTAssertEqual(fight.outcome, .knockedOut)
+        func isLying(_ stage: FightTravellerStage) throws -> Bool {
+            let body = try XCTUnwrap(stage.figure?.body)
+            let hips = try XCTUnwrap(body.jointNames.firstIndex { $0.hasSuffix("hips") })
+            return abs(body.jointTransforms[hips].rotation.imag.x) > 0.5
+        }
+        for one in [stage, traveller] {
+            one.reel = FightReel(opening: fight, at: .now)
+            one.tick(1.0 / 60, at: .now.addingTimeInterval(60))
+        }
+        XCTAssertTrue(try isLying(traveller))
+        XCTAssertFalse(try isLying(stage))
+
+        // On a page they hold what they are told to, and take a moment to get there.
+        stage.reel = nil
+        stage.take(.down)
+        stage.tick(1.0 / 60)
+        XCTAssertFalse(try isLying(stage))
+        for _ in 0..<30 { stage.tick(1.0 / 60) }
+        XCTAssertTrue(try isLying(stage))
+    }
+
     private func entityBounds(_ figure: TravellerFigure) -> BoundingBox {
         figure.show([])
         return figure.body?.visualBounds(relativeTo: figure.entity) ?? BoundingBox()

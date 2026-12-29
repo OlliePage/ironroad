@@ -36,8 +36,10 @@ final class IronroadJourneyTests: XCTestCase {
         check(!element("phone.home.screen").exists && !button("phone.navigation.settings").exists, "The game shows behind the welcome")
         tap("phone.firstRun.setup-code")
         gone("phone.firstRun.apple")
-        // Developer settings stand open already, for the code.
+        // The code's field alone: no choice of server, no address and no keys.
         bring("phone.settings.setup-code", on: Self.connection)
+        check(!element("phone.settings.server-url").exists && !element("phone.settings.keys-disclosure").exists
+              && !app.segmentedControls["phone.settings.world"].exists, "The developer's settings are open")
 
         // The welcome was that once.
         open()

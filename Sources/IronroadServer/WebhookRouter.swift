@@ -3478,6 +3478,9 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
     case .heldForOpenFight:
         return apiError(.conflict, code: "shop_refuses",
             message: "That is packed for the fight still open. Finish it first.", reason: "held_for_open_fight")
+    case .broken(let repairThousandths):
+        return apiError(.conflict, code: "shop_refuses",
+            message: "It is broken. The repair costs \(KineticsFormat.named(repairThousandths)).", reason: "broken")
     case .closed:
         return shopClosedResponse()
     case .notInStock, .insufficientKinetics:
@@ -3519,7 +3522,7 @@ private func buyRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
         return shopClosedResponse()
     case .priceChanged:
         return shopPriceChangedResponse()
-    case .worn, .lastOne, .ledgerSide, .keepsake, .unpriced, .insufficientHeld, .heldForOpenFight:
+    case .worn, .lastOne, .ledgerSide, .keepsake, .unpriced, .insufficientHeld, .heldForOpenFight, .broken:
         // Unreachable: `ShopStore.buy` never returns any of these
         // sell-only cases. Kept only so the switch stays exhaustive; the
         // reason is neutral rather than borrowing another case's meaning.

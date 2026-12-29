@@ -63,7 +63,7 @@ targets:
       # The pets that follow the traveller. `PetModels` says whose each is.
       - path: assets/pets
         buildPhase: resources
-        includes: ["fox.glb"]
+        includes: ["fox.glb", "deer.glb", "tortoise.glb"]
     dependencies:
       - package: IronroadPackage
         product: IronroadCore

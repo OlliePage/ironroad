@@ -64,7 +64,7 @@ static float3 vista_stones(float2 at, float chance) {
     float way = atan2(off.y, off.x);
     float far = length(off) / size * (1 + 0.10 * cos(way * 3 + vista_hash(cell + 5) * 6) + 0.06 * cos(way * 5));
     return float3(lies * (1 - smoothstep(0.82, 1.0, far)), lies * (1 - smoothstep(0.9, 1.75, far)),
-                  mix(0.5, 1.75, vista_hash(cell + 97)) * (1.16 - 0.42 * far * far));
+                  mix(0.42, 1.30, vista_hash(cell + 97)) * (1.16 - 0.42 * far * far));
 }
 
 // The land and the road through it. The colour is the growth's own, and its
@@ -86,18 +86,18 @@ static float3 vista_stones(float2 at, float chance) {
 
     // Two ruts where carts have gone, coming and going, and the earth they threw up.
     float side = abs(across + (broad - 0.5) * 0.22 + (middle - 0.5) * 0.10);
-    float worn = smoothstep(0.18, 0.58, broad) * mix(0.50, 1.0, fine);
+    float worn = smoothstep(0.08, 0.42, broad) * mix(0.60, 1.0, fine);
     float2 fromEach = (side - float2(0.34, 0.50)) / float2(0.08, 0.07);
     float2 track = exp(-fromEach * fromEach) * worn;
     float rut = track.x, lip = track.y;
-    float3 soil = earth * mix(0.66, 1.28, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.32 * rut + 0.14 * lip)
+    float3 soil = earth * mix(0.66, 1.28, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.44 * rut + 0.20 * lip)
         * mix(0.70, 1.0, smoothstep(0.45, 0.95, road));
     float3 stone = mix(earth, float3((earth.r + earth.g + earth.b) / 3), 0.62);
     float often = mix(1.25, 0.55, smoothstep(0.5, 1.0, road)) * (1 - 0.6 * rut);
     float3 large = vista_stones(at * 5.5 + 3, 0.26 * often);
-    soil = mix(soil * (1 - 0.42 * large.y), stone * large.z, large.x);
+    soil = mix(soil * (1 - 0.55 * large.y), stone * large.z, large.x);
     float3 small = vista_stones(at * 13.0 + 3, 0.42 * often);
-    soil = mix(soil * (1 - 0.42 * small.y), stone * small.z, small.x);
+    soil = mix(soil * (1 - 0.55 * small.y), stone * small.z, small.x);
 
     // What grows: dark between the tufts and lit on them, never one flat green.
     float tuft = vista_noise(at * 4.6 + 7);

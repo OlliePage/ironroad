@@ -1199,7 +1199,7 @@ struct SQLiteDiaryStoreTests {
             diaries: [DiaryRow(id: "test", position: 1, name: "Test", motto: "Keep moving forward.", icon: "barbell")],
             movements: [MovementRow(id: "press", types: "weight_reps", allOf: "press"),
                         MovementRow(id: "curl", types: "weight_reps", allOf: "curl")],
-            tasks: [("press", 1), ("curl", 2)].map { movement, position in
+            tasks: ([("press", 1), ("curl", 2)] as [(String, Int)]).map { movement, position in
                 DiaryTaskRow(id: "test.elite.\(movement)", diaryID: "test", tier: "elite", position: position,
                              text: "Log a working set.", checkKind: "log_lift", movement: movement)
             })))

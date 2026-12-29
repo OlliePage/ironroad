@@ -64,6 +64,9 @@ struct TravellerPosturesTests {
             // The weapon goes back over the shoulder, and then well out ahead of them.
             #expect(try place("hand_R", .drawn).y > place("head", .drawn).y)
             #expect(try place("hand_R", .drawn).z < 0)
+            // On its way there, a lighter blow is told from the heavy one.
+            #expect(try place("hand_R", .readied).y > place("hand_R", .guarding).y + 0.1)
+            #expect(try place("hand_R", .readied).y < place("hand_R", .drawn).y - 0.1)
             #expect(try place("hand_R", .struck).z > 0.3)
             #expect(try place("toes_L", .struck).z - place("toes_R", .struck).z > 0.6)
             // The left arm is up in front of them.
@@ -81,6 +84,28 @@ struct TravellerPosturesTests {
             let other = try place("toes_L", .fleeingOn).z - place("toes_R", .fleeingOn).z
             #expect(one * other < 0)
         }
+    }
+
+    @Test("Whoever has the body on the other side does what the opponent does, and is cut short as the opponent was")
+    func opposite() throws {
+        let build = Self.builds[3]
+        let rig = try TravellerModels.wardrobe.get().rig
+        var moment = Self.moment(
+            .guarding, .down, 1,
+            leaving: FightMoment.Leaving(bearing: .guarding, part: 0, opponentBearing: FightMoment.Bearing(from: .guarding, to: .raised, part: 1)))
+        moment.opponentBearing = FightMoment.Bearing(from: .guarding, to: .struck, part: 1)
+        func places(_ moment: FightMoment) throws -> [SIMD3<Double>] {
+            rig.stance(try rig.fighting(moment, as: .enemy, at: 0.7, build: build)).places
+        }
+        func same(_ posture: FightPosture, _ places: [SIMD3<Double>]) throws -> Bool {
+            let held = FightMoment.Bearing(from: posture, to: posture, part: 1)
+            let alone = rig.stance(try rig.holding(held, at: 0.7, build: build)).places
+            return zip(places, alone).allSatisfy { $0.apart(from: $1) < 1e-6 }
+        }
+        #expect(try same(.raised, places(moment)))
+        var after = Self.moment(.guarding, .down, 1)
+        after.opponentBearing = moment.opponentBearing
+        #expect(try same(.struck, places(after)))
     }
 
     @Test("Cut short, they go on from the posture they were in")

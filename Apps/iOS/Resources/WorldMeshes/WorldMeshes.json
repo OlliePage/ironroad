@@ -131,25 +131,25 @@
     },
     {
       "asset": "tree_moor_01",
-      "file": "spruce_full.usdz",
+      "file": "spruce_full_2.usdz",
       "heightMM": 3200,
-      "triangles": 1454,
+      "triangles": 782,
       "materials": 1,
       "approvedIn": "AD-062"
     },
     {
       "asset": "tree_moor_02",
-      "file": "spruce_wind.usdz",
+      "file": "spruce_wind_2.usdz",
       "heightMM": 3200,
-      "triangles": 1326,
+      "triangles": 694,
       "materials": 1,
       "approvedIn": "AD-062"
     },
     {
       "asset": "tree_moor_03",
-      "file": "spruce_full.usdz",
+      "file": "spruce_full_2.usdz",
       "heightMM": 3200,
-      "triangles": 1454,
+      "triangles": 782,
       "materials": 1,
       "approvedIn": "AD-062"
     }

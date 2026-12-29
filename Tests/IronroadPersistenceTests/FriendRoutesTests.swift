@@ -242,7 +242,8 @@ struct FriendRoutesTests {
             let key = try #require(keys[user]).read.text
             let response = try await client.execute(uri: "/skills", method: .get,
                 headers: [.authorization: key, .init("X-Ironroad-Decay-Forecast")!: "1"], body: nil)
-            return try APIJSONCoding.decode(SkillsPayload.self, from: Data(buffer: response.body))
+            // As `SkillsAPIClient` reads it: the dates of this answer are numbers.
+            return try JSONDecoder().decode(SkillsPayload.self, from: Data(buffer: response.body))
         }
 
         /// One workout, today.
@@ -284,7 +285,7 @@ struct FriendRoutesTests {
             webhookPath: "/webhooks/hevy", readAPIKey: nil, appWriteAPIKey: nil, notificationWriteAPIKey: nil,
             operatorAPIKey: "operator-key-2b7d90e4c81f45a6b39c06fd17e85a42", signIn: .friends,
             bodyMassKilograms: 80, failedIngestRetryInterval: .seconds(300), energyXPDeadlinePolicy: .default,
-            archiveDirectory: folder.appendingPathComponent("archive"))
+            archiveDirectory: folder.appendingPathComponent("archive"), activityScoringEnabled: true)
         let composition = try await ServerComposition.build(stores: set.stores, settings: settings,
             fetchWorkout: { _ in throw CancellationError() }, currentUser: SingleOwnerUserResolver(),
             now: { clock.now }, logger: log.logger)

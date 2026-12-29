@@ -434,7 +434,7 @@ struct SettingsScreen: View {
                 }
                 .listRowBackground(IronroadStyle.inset)
                 }
-            if form.showsDeveloperSettings {
+            if form.showsSetupCode {
                 Section {
                     HStack {
                         SetupCodeField(setupCode: $form.setupCode)
@@ -503,6 +503,8 @@ struct SettingsScreen: View {
                     }
                     .listRowBackground(IronroadStyle.inset)
                 }
+            }
+            if form.showsDeveloperSettings {
                 Section {
                     // Next to what it saves. Below the ways to sign in, it lay
                     // under the keyboard. The reason stands where Save was pressed:

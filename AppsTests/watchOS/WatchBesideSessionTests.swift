@@ -12,6 +12,8 @@ private final class HelpingBench {
     let session = ScriptedWatchSession()
     let train: WatchTrain
     let trial: TrialRecordFile
+    /// Whether a workout with this mark, or with none, is of this Watch's player.
+    var isThisPlayers: (String?) -> Bool = { _ in true }
     private(set) var haptics: [WatchOutcomeHaptic] = []
     private var sleeps: [UUID: (until: Date, wake: CheckedContinuation<Void, any Error>)] = [:]
     private var revision = 0
@@ -23,6 +25,7 @@ private final class HelpingBench {
         train.lend(session, .init(
             now: { [weak self] in self?.practice.now ?? Date() },
             sleep: { [weak self] in try await self?.sleep($0) },
+            isThisPlayers: { [weak self] in self?.isThisPlayers($0) ?? true },
             haptic: { [weak self] in self?.haptics.append($0) },
             trial: trial))
     }
@@ -54,10 +57,11 @@ private final class HelpingBench {
     }
 
     /// The iPhone says how its workout stands.
-    func hear(id: String = HelpingBench.id, rest: BesideState.Rest? = nil, records: Int = 0, overtakes: Int = 0, overtaken: Int? = nil, ended: Bool = false) {
+    func hear(id: String = HelpingBench.id, rest: BesideState.Rest? = nil, records: Int = 0, overtakes: Int = 0, overtaken: Int? = nil, ended: Bool = false,
+              player: String? = nil) {
         revision += 1
         session.hear(BesideState(workoutID: id, revision: revision, kind: .lift, startedAt: WatchTrainPractice.instant, rest: rest, next: "Bench Press",
-                                 records: records, overtakes: overtakes, overtaken: overtaken, ended: ended))
+                                 records: records, overtakes: overtakes, overtaken: overtaken, ended: ended, player: player))
     }
 
     func helping() async throws {
@@ -205,6 +209,28 @@ struct WatchBesideSessionTests {
         let isHelping = await bench.helper.asked(nil)
         #expect(!isHelping && bench.session.helped.isEmpty && bench.session.mirrored == 0 && bench.session.discarded == 0)
         #expect(bench.practice.session.state == .running && bench.practice.session.discarded == 0)
+    }
+
+    @Test("Asked by an iPhone that somebody else plays on, it begins nothing")
+    func somebodyElsesPhone() async {
+        let bench = HelpingBench()
+        bench.isThisPlayers = { _ in false }
+        let isHelping = await bench.helper.asked(nil)
+        #expect(!isHelping && bench.session.helped.isEmpty && bench.session.mirrored == 0 && bench.session.discarded == 0)
+    }
+
+    @Test("A workout that says it is somebody else's is let go, unfelt and unseen, and no heartbeat goes out for it")
+    func somebodyElsesWorkout() async throws {
+        let bench = HelpingBench()
+        // The iPhone has changed hands since it last told the Watch who plays on it.
+        bench.isThisPlayers = { $0 != "friend" }
+        let isHelping = await bench.helper.asked(nil)
+        try #require(isHelping)
+        await bench.beat(120)
+        bench.hear(records: 1, player: "friend")
+        await bench.settle()
+        #expect(!bench.helper.isHelping && bench.helper.state == nil && bench.session.discarded == 1 && bench.session.finished == 0)
+        #expect(bench.pulses.isEmpty && bench.haptics.isEmpty)
     }
 
     @Test("Asked as the app opens, it finds the workout on the disk first")

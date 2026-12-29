@@ -141,6 +141,80 @@ struct SQLiteShopStoreTests {
         #expect(try recorded(try await store.buy(Self.purchase(2, "bread"), at: Self.now, for: .owner)).balanceThousandths == 0)
     }
 
+    // MARK: Worn gear
+
+    /// As many sessions or fights later.
+    private func wear(_ database: IronroadDatabase, user: UserID = .owner, _ item: String, times: Int, named name: String = "day") async throws {
+        let piece = ItemID(rawValue: item), use = try #require(GearWear.use(of: piece))
+        try await database.writer.write { db in
+            for index in 0..<times { try wearGear([piece], by: use, id: "\(name)-\(index)", at: Self.now, in: db, for: user) }
+        }
+    }
+
+    @Test("Every piece the shop stocks, sold at 25 and bought back, has cost its repair or more, and is whole again")
+    func soldWornAndBoughtBack() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedForged(database, coins: 2_000)
+        // Enough of a stall to hold every piece on the one day.
+        let store = SQLiteShopStore(database: database, rules: ShopRules(rotatingGearCount: ItemCatalog.all.count), isOpen: true)
+        let pieces = try await store.stock(at: Self.now, for: .owner).stock.filter { !$0.staple }.map(\.itemID)
+        #expect(pieces.count > 20)
+        for item in pieces {
+            try await seedBag(database, itemID: item, quantity: 1)
+            try await wear(database, item, times: GearWear.lifetime(try #require(GearWear.use(of: ItemID(rawValue: item)))) - 1)
+        }
+        let worn = try await store.stock(at: Self.now, for: .owner)
+        #expect(Set(worn.sellable.map(\.itemID)) == Set(pieces) && worn.sellable.allSatisfy { $0.left == 25 } && worn.broken == nil)
+        var paid: [String: Int64] = [:]
+        for (number, entry) in worn.sellable.enumerated() {
+            paid[entry.itemID] = try recorded(try await store.sell(Self.sale(number, entry.itemID, for: entry.sellThousandths), at: Self.now, for: .owner)).thousandths
+        }
+        for (number, entry) in try await store.stock(at: Self.now, for: .owner).stock.filter({ !$0.staple }).enumerated() {
+            let piece = ItemID(rawValue: entry.itemID)
+            let repair = try #require(GearWear.repairThousandths(piece, after: GearWear.lifetime(try #require(GearWear.use(of: piece))) - 1))
+            #expect(entry.buyThousandths - (paid[entry.itemID] ?? 0) >= repair, "\(entry.itemID)")
+            let bought = try recorded(try await store.buy(Self.purchase(100 + number, entry.itemID, for: entry.buyThousandths), at: Self.now, for: .owner))
+            #expect(bought.bag.gearLeft(piece) == 100, "\(entry.itemID)")
+        }
+        #expect(try await database.writer.read { try readGearUses(in: $0, for: .owner) }.isEmpty)
+        let whole = try await store.stock(at: Self.now, for: .owner)
+        #expect(whole.sellable.allSatisfy { $0.left == nil } && whole.stock.allSatisfy { $0.wearThousandths == nil })
+    }
+
+    @Test("A broken piece is refused with the price of its repair, and a new one bought beside it pays for that repair too")
+    func brokenPiece() async throws {
+        let database = try IronroadDatabase.inMemory(), other = try UserID("second-account")
+        try await seedForged(database, coins: 48)
+        for user in [UserID.owner, other] { try await seedBag(database, user: user, itemID: "plate_greaves", quantity: 1) }
+        try await wear(database, "plate_greaves", times: 20)
+        try await wear(database, user: other, "plate_greaves", times: 5)
+        let store = SQLiteShopStore(database: database, rules: ShopRules(rotatingGearCount: ItemCatalog.all.count), isOpen: true)
+
+        let shop = try await store.stock(at: Self.now, for: .owner)
+        #expect(shop.sellable.isEmpty && shop.broken == [GearConditionPayload(itemID: "plate_greaves", left: 0, repairThousandths: 40_000)])
+        for total: Int64 in [8_000, 0] {
+            #expect(try await store.sell(Self.sale(1, "plate_greaves", for: total), at: Self.now, for: .owner)
+                == .refused(.broken(repairThousandths: 40_000)))
+        }
+        #expect(try await held(database, "plate_greaves") == 1)
+
+        let entry = try #require(shop.stock.first { $0.itemID == "plate_greaves" })
+        #expect(entry.buyThousandths == 48_000 && entry.wearThousandths == 16_000)
+        #expect(try await store.buy(Self.purchase(2, "plate_greaves"), at: Self.now, for: .owner) == .refused(.priceChanged))
+        let purchase = Self.purchase(2, "plate_greaves", for: 48_000)
+        #expect(try recorded(try await store.buy(purchase, at: Self.now, for: .owner)).bag.gearLeft("plate_greaves") == 100)
+
+        // It wears from the start, and the purchase asked for again mends nothing.
+        try await wear(database, "plate_greaves", times: 5, named: "later")
+        guard case .duplicate(let again) = try await store.buy(purchase, at: Self.now, for: .owner) else {
+            Issue.record("expected the first answer again"); return
+        }
+        #expect(again.bag.gearLeft("plate_greaves") == 75)
+        #expect(try await sellable(database) == [ShopSellablePayload(itemID: "plate_greaves", quantity: 2, sellThousandths: 6_000, left: 75)])
+        #expect(try await ledger(database) == [-48_000])
+        #expect(try await sellable(database, user: other).map(\.left) == [75])
+    }
+
     // MARK: Refusals
 
     private static let refusals: [(item: String, quantity: Int, refusal: ShopTransactionRefusal)] = [

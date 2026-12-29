@@ -14,7 +14,15 @@ enum PetModels {
     }
 
     static let approved: [Skill: Approved] = [
-        // A first version. Without this line the road has no pet.
+        // First versions. Without its line a pet is not on the road.
         .endurance: Approved(file: "fox", decision: "AD-063"),
+        .flexibility: Approved(file: "deer", decision: "AD-064"),
+        .conditioning: Approved(file: "tortoise", decision: "AD-065"),
+    ]
+
+    /// By file, what an animal does that the others do not.
+    static let manners: [String: PetManner] = [
+        "deer": PetManner(kind: .hoofed, stretches: true),
+        "tortoise": PetManner(kind: .shelled),
     ]
 }

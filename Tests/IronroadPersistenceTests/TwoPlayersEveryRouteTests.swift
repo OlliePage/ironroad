@@ -247,6 +247,14 @@ struct TwoPlayersEveryRouteTests {
         for user in AccountDataFixture.users {
             _ = try grants.grant(item: Whetstone.itemID, quantity: 2, operationID: "two-players", at: start, for: user)
         }
+        // Each is in a fight of their own, which no route may show the other or
+        // play on. A server opens only what was met on the road, and nobody here
+        // has walked since they lost, so this store is one that does not ask.
+        let fights = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
+        for user in AccountDataFixture.users {
+            _ = try #require(try await fights.openFresh(
+                speciesID: "moor_bandit", levelsBySkill: SQLiteFightStoreTests.uniform(40), seed: 8, at: start, for: user))
+        }
         try database.writer.close()
     }
 
@@ -709,13 +717,14 @@ private struct Step: Sendable {
                 storeInstanceID: "phone-of-\(mine.user)", ledgerRevision: 2, workoutCursor: cursor["last"],
                 computedAt: AccountDataFixture.day(0), evidenceStatus: .complete))
         }),
-        // Nobody here has just walked up to a reeve, so nobody may fight one.
+        // Each is in a fight already (`openAccounts`), so neither may begin another.
         Step("POST /fights", or: [404, 409, 410], body: { _, _ in try wire(FightOpenRequest(speciesID: "reeve")) }),
         Step("PUT /fights/{fightID}/turns", or: [400, 409, 410], parts: {
             [try $0.first("SELECT CAST(MAX(id) AS TEXT) FROM fight WHERE user_id = :user")]
         }, body: { _, _ in try wire(FightTurnsPayload(plays: [.endTurn])) }),
-        // No fight is won by saying so. What matters is whose it looks for.
-        Step("POST /fights/{fightID}/plays", or: [400, 409, 410, 422], parts: {
+        // No fight is won by saying so. What matters is whose it looks for. This
+        // end leaves out the play that was kept just above, which is the 412.
+        Step("POST /fights/{fightID}/plays", or: [400, 409, 410, 412, 422], parts: {
             [try $0.first("SELECT CAST(MAX(id) AS TEXT) FROM fight WHERE user_id = :user")]
         }, body: { _, _ in try json(["plays": [Any](), "fingerprint": String(repeating: "0", count: 16)]) }),
         Step("POST /bag/mix", body: { mine, _ in

@@ -72,9 +72,10 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             #expect(outcome.presentation.title == "1 level gained, 4 won back")
             #expect(chest.bestLevelBefore == 9 && triceps.bestLevelBefore == 1)
             let words = try await database.writer.read { db in
-                try String.fetchAll(db, sql: "SELECT presentation_json ->> 'title' FROM workout_level_up_notice ORDER BY skill")
+                try String.fetchAll(db, sql: "SELECT skill || ': ' || (presentation_json ->> 'title') FROM workout_level_up_notice ORDER BY skill")
             }
-            #expect(words == ["Back to level 9", "Congratulations!"])
+            // Triceps was never at 2 before, and Power is new whenever a skill that rose with it is.
+            #expect(words == ["chest: Back to level 9", "fitness: Congratulations!", "triceps: Congratulations!"])
             #expect(outcome.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · 687 XP earned.")
         }
         let history = try #require(try await SQLiteWorkoutHistoryStore(database: database)
