@@ -204,17 +204,18 @@ struct PadPlacesTests {
         #expect(next.serverURLString == address)
     }
 
-    @Test("Somebody the welcome could not let in finds Connection open at the setup code, with the reason",
+    @Test("Somebody the welcome could not let in finds Connection open at the setup code alone, with the reason",
           arguments: [ShellLayout.Style.phone, .pad])
     func turnedAway(style: ShellLayout.Style) {
         let place = SettingsPlace(), settings = Self.settings(), presentation = UUID()
         place.form(for: presentation, on: style, opensConnection: true, settings: settings)
             .openSetupCode(for: .production, saying: SignInProblem.notOpenYet.message)
         let shown = place.form(for: presentation, on: style, opensConnection: true, settings: settings)
-        #expect(shown.chosen == .connection && shown.showsDeveloperSettings)
+        #expect(shown.chosen == .connection && shown.showsSetupCode)
+        #expect(!shown.showsDeveloperSettings, "It opened on the servers, the address and the keys")
         #expect(shown.worldToSignInTo == .production && shown.signIn.problem == SignInProblem.notOpenYet.message)
         place.wasFoldedAway()
-        #expect(shown.signIn.problem == nil && !shown.showsDeveloperSettings)
+        #expect(shown.signIn.problem == nil && !shown.showsSetupCode)
     }
 
     /// As `PhoneRootScreen.openBodyWeight` does it.
@@ -246,7 +247,7 @@ struct PadPlacesTests {
         let next = SettingsForm(settings: settings, defaults: defaults)
         #expect(!next.offersDeveloperSettings)
         next.openSetupCode(for: .production, saying: nil)
-        #expect(next.offersDeveloperSettings)
+        #expect(next.showsSetupCode && !next.offersDeveloperSettings)
         // Four taps and a fifth another day are not five taps.
         tap(4)
         form.putAway()

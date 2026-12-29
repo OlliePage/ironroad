@@ -11535,19 +11535,26 @@
       "id": "sh-connection-setup",
       "area": "shell",
       "title": "Connecting without a developer screen, including setup codes by link or QR",
-      "status": "paused",
+      "status": "active",
       "size": "M",
-      "summary": "Audit card PC9 after the #283 split: no Prod/Dev switch or raw address for players, no three key fields, iOS password sheet never covers the field, inbox doesn't open itself with 20 cards, and a setup code can arrive by link or QR (Ollie, 4 Oct).",
+      "summary": "Connecting without a developer screen. So today: Apple's button stands first, and the choice of server, the address and the three keys are under Developer settings, which a friend's device does not have and five taps on the build number bring back. Somebody the welcome sends to Connection meets the setup code's field alone, and the Watch names no Prod, Dev or host. No field in the apps is a password field, so iOS lays no password sheet over one. Connecting leaves twenty old results behind one banner; only an ordinary start with four or more unread opens the inbox, as settled on 2 September. Left: a setup code by link or QR, written on PR 625 and held until Ollie says yes.",
       "depends": [
         "sh-first-run-truth-core",
         "sh-connection-paste-status"
       ],
       "evidence": [
-        "https://github.com/OlliePage/ironroad/pull/334 (brief only; no code yet)"
+        "AppsTests/iOS/PadPlacesTests.swift",
+        "AppsTests/Shared/ServerWorldTests.swift",
+        "AppsTests/iOS/PhoneOutcomeInboxTests.swift",
+        "Tests/IronroadCoreTests/AccessKeyFieldScanTests.swift",
+        "Tests/iOSUITests/IronroadJourneyTests.swift",
+        "docs/superpowers/specs/2026-10-05-sh-connection-setup.md",
+        "https://github.com/OlliePage/ironroad/pull/334",
+        "https://github.com/OlliePage/ironroad/pull/625"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/sh-connection-setup",
-      "pauseReason": "Owner-selected paste/status/replacement source is completed child; links/QR deferred and physical release/final audit remain parent follow-ups."
+      "updated": "2026-12-29",
+      "branch": "claude/sh-connection-plain",
+      "session": "claude/sh-connection-plain — Somebody with a setup code meets its field alone, and the card says what is so today"
     },
     {
       "id": "sh-skill-page-history",
