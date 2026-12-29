@@ -42,6 +42,9 @@ public enum EnemyPattern: Codable, Sendable, Equatable {
     /// The heaviest move as the fight opens, and a uniform draw among the rest
     /// from then on. Only a former self's.
     case heaviestFirst
+    /// The heaviest move as the fight opens and on every `rounds`-th round after
+    /// it, a uniform draw among the rest between: every creature's under rules v7.
+    case heaviestFirstThenEvery(rounds: Int)
 }
 
 public struct DropEntry: Codable, Sendable, Equatable {
@@ -95,13 +98,19 @@ public struct Species: Codable, Sendable, Equatable, Identifiable {
     /// Worn armour, which softens a hit without making one likelier to miss, as
     /// a player's does. Only a former self wears any.
     public let armourDefence: Int?
+    /// What the blow straight after its opening one does to somebody with no
+    /// Block up, as a share of what it does to somebody who guards. It comes with
+    /// no warning, so only whoever has met the creature before is ready for it.
+    /// Only a boss below level 70 has one, under rules v7.
+    public let secondBlowPercent: Int?
 
     public init(
         id: SpeciesID, name: String, kind: String, tier: Int, biomes: [String],
         lean: Lean, weakness: DamageType?, resistances: [DamageType],
         maxHit: Int, accuracy: Int, defence: Int, hitPoints: Int,
         moves: [EnemyMove], pattern: EnemyPattern, escapeThreshold: Int,
-        art: String, drops: DropTable, isBoss: Bool, armourDefence: Int? = nil
+        art: String, drops: DropTable, isBoss: Bool, armourDefence: Int? = nil,
+        secondBlowPercent: Int? = nil
     ) {
         self.id = id
         self.name = name
@@ -122,6 +131,7 @@ public struct Species: Codable, Sendable, Equatable, Identifiable {
         self.drops = drops
         self.isBoss = isBoss
         self.armourDefence = armourDefence
+        self.secondBlowPercent = secondBlowPercent
     }
 
     /// The first move with the greatest power: the one a pattern

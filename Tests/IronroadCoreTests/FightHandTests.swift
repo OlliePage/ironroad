@@ -12,7 +12,7 @@ struct FightHandTests {
 
     static func input(
         level: Int, weapon: ItemID? = nil, armourDefence: Int = 0, bag: [ItemStack] = [],
-        prayers: [PrayerID] = [], rules: CombatRules = .default
+        prayers: [PrayerID] = [], rules: CombatRules = .v6
     ) -> FightInput {
         FightInput(
             character: CombatStatistics.project(levelsBySkill: uniform(level), weapon: weapon, rules: rules),
@@ -23,7 +23,7 @@ struct FightHandTests {
 
     @Test("A naked character holds exactly Punch, Kick, Block and Catch Breath")
     func naked() {
-        let rules = CombatRules.default
+        let rules = CombatRules.v6
         let cards = FightHand.cards(input: Self.input(level: 30), bag: [])
         #expect(cards.map(\.name) == ["Punch", "Kick", "Block", "Catch Breath"])
         #expect(cards.map(\.id) == [.attack(0), .attack(1), .block, .catchBreath])
@@ -53,7 +53,7 @@ struct FightHandTests {
 
     @Test("Bag stacks are cards while they are held, with their counts")
     func bag() {
-        let rules = CombatRules.default
+        let rules = CombatRules.v6
         let bag = [
             ItemStack(itemID: "stew", quantity: 3),
             ItemStack(itemID: "strength_draught", quantity: 1),
@@ -108,7 +108,7 @@ struct FightHandTests {
         let a = FightHand.cards(input: Self.input(level: 30, armourDefence: 21), bag: [])
         let b = FightHand.cards(input: Self.input(level: 30, armourDefence: 21), bag: [])
         #expect(a == b)
-        let rules = CombatRules.default
+        let rules = CombatRules.v6
         let naked = FightHand.blockValue(defence: 30, armourDefence: 0, rules: rules)
         let armoured = FightHand.blockValue(defence: 30, armourDefence: 21, rules: rules)
         let stronger = FightHand.blockValue(defence: 60, armourDefence: 0, rules: rules)
