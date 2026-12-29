@@ -1,0 +1,10 @@
+{
+  "every-medal": {
+    "verdict": "match",
+    "note": "Read. One panel for each, the best first. MedalsTests.theBetterOfTwoPlays has the order."
+  },
+  "no-medal": {
+    "verdict": "match",
+    "note": "Read. Without one nothing is laid out there."
+  }
+}

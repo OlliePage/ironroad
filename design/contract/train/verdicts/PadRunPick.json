@@ -1,0 +1,16 @@
+{
+ "board": "46d08ae09e1ea5526b1048c65c9a7ebed2633cb9d77d55f10e3a5d60b3518036",
+ "source": "819e07b7f1acde039162296c9dfe257f7ba2620c29ed5f3c9adc31c2a1d46dc9",
+ "photo": "2395d968e0d76b1d506b6d581aec9705b79f41b63e977db8524b0fcf4e95ad61",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "order": {
+   "verdict": "match",
+   "note": "Measured: START is 620 wide in the middle (295 to 915 of 1210). Picture: \"Outdoor run\" under TRAIN NOW, the three choices, \"6 km\" between its two buttons, the picture of the runner and START in that one column.",
+   "asked": "'Outdoor run', the three choices, the distance between its two buttons, a large picture of the runner and START stand in a column 620 wide in the middle. (The picture is older; changed on 28 December 2026.)"
+  }
+ }
+}

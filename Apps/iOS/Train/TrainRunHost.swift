@@ -36,6 +36,9 @@ protocol RunSource: AnyObject, Observable {
     /// What joins a gym machine. Nil where nothing can.
     var machine: MachineSession? { get }
     var race: RaceActions { get }
+    /// Metres on the machine that may be somebody else's, which only the player can say (`LiveRun.unclaimed`).
+    var unclaimed: Double? { get }
+    func say(isOurs: Bool)
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async
     func answer(_ answer: ActivityAnswer)
     /// Reads the run before this one.
@@ -58,6 +61,8 @@ extension RunSource {
     var race: RaceActions { RaceActions() }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
     var machine: MachineSession? { nil }
+    var unclaimed: Double? { nil }
+    func say(isOurs: Bool) {}
     func readBefore() async {}
     func settle() async {}
 }
@@ -83,14 +88,16 @@ final class RunDesk {
     /// Nil where nothing can record one. There is then no way in.
     var source: (any RunSource)?
     var aim = RunAim() {
-        // One machine takes one app, so it is not kept for a run.
-        didSet { if !aim.kind.isOnRowingMachine { source?.machine?.letGo() } }
+        // One machine takes one app, so it is not kept for anything else.
+        didSet { if aim.kind.machine != oldValue.kind.machine { source?.machine?.letGo() } }
     }
     private(set) var isSettingUp = false
     /// The page's question or panel is open from the first (contract).
     @ObservationIgnored var isChoosing = false
     /// So is History, in this order.
     @ObservationIgnored var history: RunHistoryList.Order?
+    /// So is the list of machines.
+    @ObservationIgnored var findsMachine = false
     /// It opens on the one used last.
     var view = RunView.kept(in: .standard) { didSet { view.keep(in: defaults) } }
     /// Where there is no map its choice stays in mind, and the road is shown.
@@ -111,17 +118,25 @@ final class RunDesk {
     var isOpen: Bool { isSettingUp || source?.stage != nil }
 
     /// The page of one exercise, over everything.
-    func setUp(_ kind: WorkoutRecordingKind) {
+    func setUp(_ kind: WorkoutRecordingKind, target: WorkoutTarget? = nil) {
         guard source != nil else { return }
         toRace = [:]
-        choose(kind)
+        choose(kind, target: target)
         isSettingUp = true
     }
 
-    /// The same exercise beside the list. Each opens at what was set for it last.
-    func choose(_ kind: WorkoutRecordingKind) {
+    /// The run done at `date` is the one to race, where it can be.
+    func race(from date: Date) {
+        guard hasGhosts, let runs, let run = runs.runs.first(where: { abs($0.startedAt.timeIntervalSince(date)) < 1 }) else { return }
+        runs.pick(run)
+    }
+
+    /// The same exercise beside the list. Each opens at what was set for it last,
+    /// or at what is planned for today.
+    func choose(_ kind: WorkoutRecordingKind, target: WorkoutTarget? = nil) {
         openLast()
         aim.kind = kind
+        if let target { aim.target = target }
     }
 
     /// The exercise that was done last, until another is chosen.
@@ -130,16 +145,16 @@ final class RunDesk {
         (aim, hasRead) = (.kept(in: defaults), true)
     }
 
-    /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a rowing machine that is joined.
+    /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a machine that is joined.
     var hasGhosts: Bool {
         guard runs != nil else { return false }
-        if aim.kind.isOnRowingMachine { return machine?.isHeld == true }
+        if let kind = aim.kind.machine { return machine?.isHeld(for: kind) == true && aim.kind.hasRoad }
         return source?.measures == true && aim.kind.isMeasured && aim.kind.hasRoad
     }
     var runs: RunsToRace? { runs(for: aim.kind) }
 
-    /// Offered before a row on a machine, where the server has it switched on.
-    var machine: MachineSession? { offersMachines && aim.kind.isOnRowingMachine ? source?.machine : nil }
+    /// Offered before anything done on a machine, where the server has it switched on.
+    var machine: MachineSession? { offersMachines && aim.kind.machine != nil ? source?.machine : nil }
 
     func runs(for kind: WorkoutRecordingKind) -> RunsToRace? {
         if let kept = toRace[kind.activity] { return kept }
@@ -230,6 +245,12 @@ struct TrainRunHost: ViewModifier {
                         }
                     }
                     .background(IronroadStyle.background.ignoresSafeArea())
+                    // It has no way past but an answer. RESUME on the Lock Screen and the Watch still goes on.
+                    .overlay {
+                        FinishSheet(isOpen: source.unclaimed != nil, width: isPad ? 520 : nil, putAway: {}) {
+                            MachineQuestion(metres: source.unclaimed ?? 0, answer: { source.say(isOurs: $0) })
+                        }
+                    }
                     .overlay(alignment: .top) {
                         if let words = source.problem { TrainNotice(words: words, isPad: isPad) }
                     }

@@ -331,8 +331,8 @@ production SQLite lesson). Value rules live in Swift.
   leaves the tick standing (decision 4's world-state rule).
 - **Outings.** Validate the whole batch first (any invalid outing rejects the
   batch with its reason); then per outing: absent → insert; present with the
-  identical canonical payload → duplicate; present and different → listed in
-  `conflicts`, not an error. Then materialise and report newly completed ids.
+  identical canonical payload → duplicate; present and different, or another
+  player's (28 December 2026) → listed in `conflicts`, not an error. Then materialise and report newly completed ids.
 - **Acknowledge.** `UPDATE … SET seen_at = ? WHERE seen_at IS NULL AND
   task_id IN (…)`; unknown ids are ignored.
 - **Claim.** Materialise first, then require every task of the tier

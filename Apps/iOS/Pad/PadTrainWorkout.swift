@@ -5,9 +5,10 @@ import SwiftUI
 /// brings one to the front, a finished one too.
 struct PadWorkoutList: View {
     enum Arrangement {
-        /// Down the left, every exercise.
+        /// Down the left, every exercise, each in its own place.
         case column
-        /// Two by two under the sets, only those still to come.
+        /// Two by two under the sets: those still to do, and then the finished
+        /// ones, as on iPhone.
         case pairs
     }
 
@@ -22,20 +23,22 @@ struct PadWorkoutList: View {
             VStack(spacing: 8) { ForEach(page.workout.blocks) { row($0) } }
         case .pairs:
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
-                ForEach(page.stillToCome) { row($0) }
+                ForEach(page.toDo + page.finished) { row($0) }
             }
         }
     }
 
     private func row(_ block: LiveWorkout.Block) -> some View {
-        let isInHand = arrangement == .column && block.id == page.workout.inHand
+        let isInHand = arrangement == .column && block.id == page.workout.inHand, isDone = block.isFinished
+        // Open again, it goes on saying how many sets it has.
+        let facts = isDone && !isInHand ? WorkoutLogCopy.finished : page.facts(block)
         return Button { open(block.id) } label: {
-            PadExerciseRow(templateID: block.templateID, name: page.name(block), facts: IronroadStyle.wordsText(page.facts(block), size: 17),
-                           xp: arrangement == .column ? page.paidOrToCome(block) : page.toCome(block),
-                           isInFront: isInHand, isUpright: isUpright && arrangement == .column, height: arrangement == .pairs ? 74 : 76)
+            PadExerciseRow(templateID: block.templateID, name: page.name(block), facts: IronroadStyle.wordsText(facts, size: 17),
+                           xp: arrangement == .column || isDone ? page.paidOrToCome(block) : page.toCome(block),
+                           isInFront: isInHand, isUpright: isUpright && arrangement == .column, height: arrangement == .pairs ? 74 : 76, isDone: isDone)
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("train.exercise")
+        .accessibilityIdentifier(isDone && !isInHand ? "train.exercise.finished" : "train.exercise")
     }
 }
 
@@ -49,6 +52,8 @@ struct PadExerciseRow: View {
     var isUpright = false
     var height: CGFloat = 76
     var xpColour = TrainPalette.heads
+    /// Finished in this workout: green, with the tick a logged set has.
+    var isDone = false
 
     var body: some View {
         HStack(spacing: isUpright ? 4 : 8) {
@@ -64,21 +69,47 @@ struct PadExerciseRow: View {
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            if let xp {
-                IronroadStyle.numberText(xp, size: 20)
-                    .font(IronroadStyle.gameFont(size: 20))
-                    .foregroundStyle(isInFront ? IronroadStyle.figure : xpColour)
-                    .fixedSize()
+            if isDone {
+                paid.fixedSize()
+            } else if let xp {
+                figure(xp).fixedSize()
             }
         }
         .padding(EdgeInsets(top: 5, leading: isUpright ? 2 : 4, bottom: 5, trailing: 12))
         .frame(minHeight: isUpright ? 84 : height)
         .background {
             let shape = RoundedRectangle(cornerRadius: 8)
-            shape.fill(isInFront ? TrainPalette.chosenRow : TrainPalette.row)
-                .overlay { shape.strokeBorder(isInFront ? IronroadStyle.figure : TrainPalette.edge, lineWidth: isInFront ? 2 : 1) }
+            shape.fill(isDone ? TrainPalette.logged : isInFront ? TrainPalette.chosenRow : TrainPalette.row)
+                .overlay {
+                    shape.strokeBorder(isInFront ? IronroadStyle.figure : isDone ? TrainPalette.loggedBlockEdge : TrainPalette.edge,
+                                       lineWidth: isInFront ? 2 : 1)
+                }
         }
         .contentShape(Rectangle())
+    }
+
+    private func figure(_ xp: String) -> some View {
+        IronroadStyle.numberText(xp, size: 20)
+            .font(IronroadStyle.gameFont(size: 20))
+            .foregroundStyle(isInFront || isDone ? IronroadStyle.figure : xpColour)
+    }
+
+    /// What it paid and the tick. In an upright iPad's narrow list the tick
+    /// stands under the figure, so a name has the room it had.
+    private var paid: some View {
+        let beside = isUpright ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
+        return beside {
+            if let xp {
+                figure(xp)
+            } else {
+                Text(WorkoutLogCopy.xpWaiting)
+                    .font(IronroadStyle.gameFont(size: 17))
+                    .foregroundStyle(TrainPalette.loggedLast)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: isUpright ? 60 : nil, alignment: .trailing)
+            }
+            TrainCheck().stroke(TrainPalette.good, lineWidth: 3).padding(2).frame(width: 20, height: 16)
+        }
     }
 }
 

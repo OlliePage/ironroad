@@ -1,9 +1,9 @@
 {
  "board": "cec74acb470408fabfe2b6a533e9c3e69c6d3f5a383b2a9b36b219574710ce1b",
  "source": "db1b49303c4c88ff9abbdc0f199cae412a842c0a0eb2e188e8d728295bdf7204",
- "photo": "e778d47816f266d50bff55662466c71f4fa1f6c41f22afc3c8cc076f0850e342",
- "commit": "90858b976a51b22783aa2e7abd5741f3f84581b8",
- "builtBy": "the lead",
+ "photo": "adb501b5fb7ec95acc640653de70a8e1fbb1d2f7d893d9a3effeb57495cae486",
+ "commit": "eea754530",
+ "builtBy": "the lead, and the builder of any exercise for Swap",
  "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
@@ -61,6 +61,11 @@
    "verdict": "match",
    "note": "Measured: every colour change in the figure falls on a 8-pixel grid, across and down, with none off it. No blurred edges.",
    "asked": "The figure's drawn pixels are all the same size, 8 by 8 of the screen's, with hard edges and no blur."
+  },
+  "list-swap": {
+   "verdict": "match",
+   "note": "Picture: Swap in cream at the left of Finish, both 154 by 76, 12 apart, as drawn.",
+   "asked": "'Swap' stands beside Finish."
   }
  }
 }

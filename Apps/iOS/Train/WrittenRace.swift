@@ -23,23 +23,41 @@ final class WrittenRace: RunSource {
     /// Of a ride of 20 km on a gym's bike, against 30.0 km/h.
     private static let rideGaps: [(km: Double, metres: Double)] = [(0, 0), (2, -40), (5, -85), (8, -160), (10, -152), (10.7, -132), (11.4, -112.5), (13.5, 1.5),
                                                                   (14.2, 80.6), (14.75, 187), (15.3, 181), (20, 232), (21, 232)]
-    private static let runClock = clock(gaps, secondsPerKilometre: 338), rideClock = clock(rideGaps, secondsPerKilometre: 120)
+    private static let runClock = paced(clock(gaps, secondsPerKilometre: 338)), rideClock = clock(rideGaps, secondsPerKilometre: 120)
 
     /// Seconds at each metre.
     private static func clock(_ gaps: [(km: Double, metres: Double)], secondsPerKilometre: Double) -> [Double] {
-        (0...Int((gaps.last?.km ?? 1) * 1_000)).map { metre in
-            let km = Double(metre) / 1_000
+        func curve(_ km: Double) -> Double {
             let next = max(1, gaps.firstIndex { $0.km >= km } ?? gaps.count - 1), from = gaps[next - 1], to = gaps[next]
             let part = (km - from.km) / (to.km - from.km)
-            let gap = from.metres + (to.metres - from.metres) * part * part * (3 - 2 * part)
+            return from.metres + (to.metres - from.metres) * part * part * (3 - 2 * part)
+        }
+        return (0...Int((gaps.last?.km ?? 1) * 1_000)).map { metre in
+            let km = Double(metre) / 1_000
+            var gap = curve(km)
+            // The boards at 4.18 km say the pace of that moment, 4:55, and the app says that of the last thirty seconds. So those are run evenly.
+            if secondsPerKilometre == 338, km > 4, km < 4.18 {
+                let won: Double = (4_180 - Double(metre)) * (1 - 295.0 / 338.0)
+                gap = min(gap, max(0.65, curve(4.18) - won))
+            }
             return (km - gap / 1_000) * secondsPerKilometre
         }
     }
-    /// Where a ride's next level is.
-    private static let rideLevel = 14_650.0
+    /// The boards' own paces, which the page takes from the last thirty seconds. The time at each place stays.
+    private static func paced(_ clock: [Double]) -> [Double] {
+        var paced = clock
+        for (place, pace) in [(2_600, 0.354), (3_620, 0.332)] {
+            let from = place - Int((30 / pace).rounded()), late = clock[place] - Double(place - from) * pace - clock[from]
+            for metre in from - 80..<from { paced[metre] += late * Double(metre - from + 80) / 80 }
+            for metre in from..<place { paced[metre] = clock[place] - Double(place - metre) * pace }
+        }
+        return paced
+    }
+    /// Where a ride's next level is: 4.396 of the boards' own kilometres, each of them 3.3333 of a ride's.
+    private static let rideLevel = 14_653.0
     /// Kilometres from START.
     private static let places = ["RunBehind": 3.62, "RunLockBehind": 3.62, "RunFar": 4.5, "RunPass": 4.0, "PickNobody": 2.6, "PickRun": 2.6,
-                                 "MedalRun": 4.35, "MedalNumbers": 4.35, "MedalPause": 4.35, "RideBehind": 11.001, "RideLevel": 15.051]
+                                 "MedalRun": 4.35, "MedalNumbers": 4.35, "MedalPause": 4.35, "MedalMap": 4.35, "MedalPad": 4.3, "RideBehind": 11.001, "RideLevel": 15.051]
     /// The 47 runs of the board, the newest first: day, kilometres and seconds.
     private static let written = """
         22-12:6:2028 19-12:5:1735 15-12:10.4:3661 13-12:4.2:1432 9-12:4.2:1470 6-12:10:3390 4-12:8.2:2919 1-12:3:1029 29-11:6.4:2214 25-11:4.2:1420 \
@@ -52,24 +70,36 @@ final class WrittenRace: RunSource {
     let runs: RunsToRace
     /// On a bicycle, and not on foot.
     private let isRide: Bool
+    /// On a gym's machine, which says how far.
+    private let isOnMachine: Bool
     private var clock: [Double] { isRide ? Self.rideClock : Self.runClock }
     /// Nil before START.
     private var body: RunBody?
     private var stood = 0.0
     /// The boards of the map have another level than the road's.
     private var calves = 49
+    /// At the end of each of the first three zones, in seconds from START.
+    private let zoneEnds: [Double]
+    private let beats: Double
     private var last = Date.distantPast
     private var started = Date.distantPast
 
     init(_ board: TrainFixture.Board, at instant: Date, moment: Double?) {
-        // You go past at 4.00 km, and the words have come up half a second later.
-        let moment = moment ?? (board == .runPass ? 0.5 : 0)
+        let moment = moment ?? 0
         let isRide = board.isRide
-        let written = isRide ? Self.pastRides(instant) : board.isOfMedals ? Self.ranked(Self.runs(of: board, instant)) : Self.pastRuns(instant)
+        // Held, a run with medals has their switches too, which `MedalPause` shows. The other three on an iPhone were drawn with none.
+        let isChosen = board.isOfMedals || [.runPause, .runGhost, .runNear].contains(board)
+        let written = isRide ? Self.pastRides(instant) : isChosen ? Self.ranked(Self.runs(of: board, instant), .running)
+            : Self.pastRuns(instant, isIndoor: board.isOnTreadmill)
         self.isRide = isRide
+        isOnMachine = isRide || board.isOnTreadmill
+        // 3:46, 6:24, 12:03 and 1:15 of the board, in its order, or 4:26, 7:34, 13:50 and 1:56 of a ride's. An iPhone's with
+        // medals has 1:24, 2:10, 18:25 and 2:19.
+        zoneEnds = isRide ? [266, 720, 1_550] : board.isOfMedals && board != .medalPad ? [84, 214, 1_319] : [226, 610, 1_333]
+        beats = isRide ? 161 : board == .medalPad ? 160 : 159
         runs = RunsToRace(activity: isRide ? .cycling : .running, target: .metres(isRide ? 20_000 : board == .medalNear ? 15_000 : 6_000),
                           written: written, now: instant)
-        runs.isIndoor = isRide && board != .ridePick
+        runs.isIndoor = isRide && board != .ridePick || board.isOnTreadmill
         runs.set(medals: board.isOfMedals ? Set(Medal.allCases) : [])
         switch board {
         case .pickNobody, .runLockPlain: runs.choose(.nobody)
@@ -80,15 +110,18 @@ final class WrittenRace: RunSource {
         }
         guard !board.setsUpRun else { return }
 
-        if board.isOnMap { calves = 47 }
+        if board.isOnMap || board == .medalPad { calves = 47 }
         // A hair past it, or the metre is not quite run.
         let place = Self.at ?? Self.places[board.rawValue] ?? (isRide ? 13.93 : 4.18)
         let opened = clock[min(Int((place * 1_000).rounded()), clock.count - 1)] + 0.001
-        begin(at: (Self.plays ? .now : instant).addingTimeInterval(-opened - moment), against: runs.ghost, medals: runs.medalGhosts)
+        var ghost = runs.ghost
+        // The other boards were drawn before there were any.
+        if !board.isOfMedals { ghost?.medal = nil }
+        begin(at: (Self.plays ? .now : instant).addingTimeInterval(-opened - moment), against: ghost, medals: runs.medalGhosts)
         for second in stride(from: 1.0, to: opened, by: 1) { reach(started.addingTimeInterval(second)) }
         let here = started.addingTimeInterval(opened)
         reach(here)
-        if [.runPause, .runGhost, .runLockPause, .medalPause, .ridePause, .rideGhost].contains(board) { hold(at: here) }
+        if [.runPause, .runGhost, .runLockPause, .medalPause, .ridePause, .rideGhost, .padRunPause, .padRidePause].contains(board) { hold(at: here) }
         if board == .runGhost {
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1))
             body?.stepRace(isFaster: true, at: here.addingTimeInterval(1.1))
@@ -105,18 +138,18 @@ final class WrittenRace: RunSource {
         if Self.plays { Task { await play() } }
     }
 
-    static func pastRuns(_ instant: Date) -> [RunHistoryItem] {
+    static func pastRuns(_ instant: Date, isIndoor: Bool = false) -> [RunHistoryItem] {
         written.split(separator: " ").map { $0.split(separator: ":") }.map { part in
             let day = part[0].split(separator: "-").compactMap { Int($0) }
             let date = Calendar.current.date(from: DateComponents(year: 2026, month: day[1], day: day[0], hour: 8)) ?? instant
             return RunHistoryItem(id: String(part[0]), recordID: nil, title: "Run", startedAt: date, activeSeconds: Double(part[2]) ?? 0,
-                                  raceSeconds: Double(part[2]) ?? 0, distanceMetres: (Double(part[1]) ?? 0) * 1_000, hasTrack: false, source: "health")
+                                  raceSeconds: Double(part[2]) ?? 0, distanceMetres: (Double(part[1]) ?? 0) * 1_000, hasTrack: false, source: "health", isIndoor: isIndoor)
         }
     }
 
-    /// Outdoors and in alike, with the last at 30.0 km/h.
+    /// Outdoors and in alike, with the last at 30.0 km/h. Three are of 20 km, so that gold and silver are won (board `RidePick`).
     private static func pastRides(_ instant: Date) -> [RunHistoryItem] {
-        let days: [Double] = [4, 9, 15, 23, 32], kilometres: [Double] = [20, 25.4, 20, 40, 15], seconds: [Double] = [2_400, 3_190, 2_495, 5_080, 1_770]
+        let days: [Double] = [4, 9, 15, 23, 32], kilometres: [Double] = [20, 25.4, 20, 40, 20], seconds: [Double] = [2_400, 3_092, 2_495, 5_080, 2_500]
         return zip(days, zip(kilometres, seconds)).flatMap { day, ride -> [RunHistoryItem] in
             [true, false].map { isIndoor in
                 RunHistoryItem(id: "ride-\(Int(day))-\(isIndoor)", recordID: nil, title: "Ride", startedAt: instant.addingTimeInterval(-86_400 * day),
@@ -132,28 +165,28 @@ final class WrittenRace: RunSource {
         switch board {
         case .medalTwo: return keeping(["22-12", "2-10", "16-9"])
         case .medalOne: return keeping(["22-12", "2-10"])
-        case .medalNone: return all.filter { ["22-12", "19-12", "6-12"].contains($0.id) }
+        case .medalNone, .runPause, .runGhost, .runNear: return all.filter { ["22-12", "19-12", "6-12"].contains($0.id) }
         case .medalNew: return []
         default: return all
         }
     }
 
     /// The same runs with the medals the server would give them.
-    private static func ranked(_ runs: [RunHistoryItem]) -> [RunHistoryItem] {
+    static func ranked(_ runs: [RunHistoryItem], _ kind: MedalKind) -> [RunHistoryItem] {
         let medals = Medals(runs.map {
             MedalEffort(id: $0.id, workoutID: $0.id, startedAt: $0.startedAt, raceSeconds: $0.raceSeconds, metres: $0.distanceMetres)
-        }, kind: .running).all
+        }, kind: kind).all
         return runs.map { run in
             RunHistoryItem(id: run.id, recordID: nil, title: run.title, startedAt: run.startedAt, activeSeconds: run.activeSeconds, raceSeconds: run.raceSeconds,
                            distanceMetres: run.distanceMetres, hasTrack: false, source: run.source, workoutID: run.id,
-                           medal: medals.first { $0.effort.id == run.id }?.medal, distance: MedalKind.running.distance(of: run.distanceMetres))
+                           medal: medals.first { $0.effort.id == run.id }?.medal, distance: kind.distance(of: run.distanceMetres), isIndoor: run.isIndoor)
         }
     }
 
     private func begin(at start: Date, against ghost: Ghost?, medals: [MedalGhost]) {
         (started, last, stood) = (start, start, 0)
-        var made = RunBody(runID: UUID(), activity: runs.activity, isIndoor: isRide, plannedMetres: runs.target.metres, startedAt: start,
-                           distanceSource: isRide ? .machine : .gps)
+        var made = RunBody(runID: UUID(), activity: runs.activity, isIndoor: isOnMachine, plannedMetres: runs.target.metres, startedAt: start,
+                           distanceSource: isOnMachine ? .machine : .gps)
         let levels: [Skill: Int] = isRide ? [.endurance: 61, .quads: 55, .glutes: 51] : [.endurance: 61, .calves: 49]
         made.race = RaceState(activity: runs.activity, plannedMetres: runs.target.metres, ghost: ghost, medals: medals,
                               levels: isRide ? levels : levels.merging([.calves: calves]) { $1 })
@@ -176,9 +209,7 @@ final class WrittenRace: RunSource {
     private func reach(_ now: Date) {
         guard var body, !body.clock.isPaused, now >= last else { return }
         body.reach(distance(at: now.timeIntervalSince(started) - stood), at: now)
-        // 3:46, 6:24, 12:03 and 1:15 of the board, in its order, or 4:26, 7:34, 13:50 and 1:56 of a ride's.
-        let ends: [Double] = isRide ? [266, 720, 1_550] : [226, 610, 1_333]
-        let zones = ends.firstIndex { now.timeIntervalSince(started) <= $0 } ?? 3
+        let zones = zoneEnds.firstIndex { now.timeIntervalSince(started) <= $0 } ?? 3
         body.zones.add(now.timeIntervalSince(last), zone: zones + 1)
         let metres = body.metres ?? 0
         if isRide {
@@ -210,12 +241,12 @@ final class WrittenRace: RunSource {
     func reading(at now: Date) -> RunReading? {
         guard let body else { return nil }
         let metres = body.metres ?? 0, level = isRide ? Self.rideLevel : 5_000
-        return RunReading(body: body, now: now, signal: .good, heart: HeartRateReading(beats: isRide ? 161 : 159, at: now), heartZone: 4,
+        return RunReading(body: body, now: now, signal: .good, heart: HeartRateReading(beats: beats, at: now), heartZone: 4,
                           worth: RunWorth(total: metres * (isRide ? 1.0823 : 6.071), bySkill: [:], next: metres < level ? .init(level: 62, metres: level - metres) : nil))
     }
 
     private func hold(at now: Date) {
-        body?.turns?.take(0, at: now)
+        body?.turns?.pause(at: now)
         body?.clock.pause(at: now)
         body?.pauseRace(at: now)
     }

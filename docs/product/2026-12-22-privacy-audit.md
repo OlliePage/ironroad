@@ -104,8 +104,10 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   presses "Send trial record".
 - **Location** is asked for at the first outdoor run, "while using the app", and read only from START to Finish. Two files may
   name it, and a test holds them to that (`LocationScanTests.swift`).
-- **A rowing machine** (added 28 December 2026, switched off on the server until one has been tried): the app looks over
-  Bluetooth while the list of machines is open, or after a dropped link, and joins the one that is tapped (`BluetoothMachineLink.swift`). Apple's
+- **A rowing machine, a treadmill or a bike** (added 28 December 2026): the app looks over
+  Bluetooth while the list of machines is open, or after a dropped link, and joins the one that is tapped (`BluetoothMachineLink.swift`). While the
+  list is open the look has no filter, because some Life Fitness machines do not say what they are. What has none of the four services and no name
+  beginning "LF" is dropped at once (`NearbyMachines.belongs`), and not kept or listed. After a dropped link the look has its filter. Apple's
   question comes when the list first opens, never at launch. It reads distance, time, speed, strokes, power and heart rate, and
   writes one byte, which asks a Concept2 to send four readings a second. The server gets the same as of a run, with `machine` as
   what measured it. The heart rate is shown only when nothing worn gives one, and is not kept. On the device stay the last ten
@@ -544,7 +546,7 @@ item here is collected.
   one-way fingerprints of the keys (lines 70-73). The dates are when the account was made, linked to Apple, closed
   and marked for erasing, and when each sign-in began, was last used and ended, with why it ended. People waiting
   to be let in are forgotten after 14 days (line 354). Ended sign-ins stay, as dates (line 359).
-- **On the iPhone:** Apple's identifier for the person and a tag for the account (lines 596-601).
+- **On the iPhone, iPad or Watch that signed in:** Apple's identifier for the person and a tag for the account (lines 596-601).
 - **Never kept:** a name, an email or internet address, or the signed note Apple gives the phone (lines
   266-277). The app does not ask Apple for a name or email.
 - **In the logs:** the account id and whether each attempt worked (lines 271-277, `SignInRoutes.swift`).

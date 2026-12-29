@@ -1,9 +1,10 @@
 import IronroadCore
 import SwiftUI
 
-/// A row that is measured, on a wide iPad: the river over the figures, or the
-/// figures alone, going and held (boards `PadRow`, `PadRowPause` and
-/// `PadRowPlain`). A narrower window has the iPhone's column.
+/// Anything that a machine measures, on a wide iPad: the river or the road over
+/// the figures, or the figures alone, going and held (boards `PadRow`, `PadRun`
+/// and `PadRide`, each with its `Pause` and `Plain`). A narrower window has the
+/// iPhone's column.
 struct PadTrainRow: View {
     /// The whole of it, under the bars as well.
     let window: CGSize
@@ -84,14 +85,16 @@ struct PadTrainRow: View {
         VStack(spacing: 0) {
             RunXPLine(page: page, size: 36, next: 26).padding(.top, 15)
             strip(reading).padding(.top, 10)
+            // On foot it is larger (`PadRun`, `MedalPad`), up to the 10 km that would run into the heart.
+            let isLarge = JourneyKit.kit(for: reading.body.activity).figure == .runner && !page.isTimed && (page.distance ?? "").count <= 4
             HStack(alignment: .top, spacing: 44) {
-                VStack(spacing: 14) {
+                VStack(spacing: isLarge ? 16 : 14) {
                     HStack(alignment: .bottom, spacing: 12) {
-                        distance(page, size: 100, unit: 26)
+                        distance(page, size: isLarge ? 116 : 100, unit: 26)
                         Spacer(minLength: 0)
                         heart(page, picture: 50, size: 66).padding(.bottom, 4)
                     }
-                    .frame(height: 84, alignment: .bottom)
+                    .frame(height: isLarge ? 92 : 84, alignment: .bottom)
                     RaceFigures(page: page, size: 50, caption: 20)
                 }
                 .frame(width: 390)
@@ -115,7 +118,7 @@ struct PadTrainRow: View {
                           caption: RaceWords.caption(ghost: run.race?.race.ghost, average: TrainRunRace.average(reading),
                                                      unit: JourneyKit.kit(for: run.activity).pace),
                           reaches: run.reached(at: reading.now) ?? 1, medals: run.medalLines(at: reading.now),
-                          isPace: run.chartIsPace)
+                          isPace: run.chartIsPace, text: 20)
         }
     }
 
@@ -153,7 +156,7 @@ struct PadTrainRow: View {
 
     @ViewBuilder
     private func strip(_ reading: RunReading) -> some View {
-        if let strip = reading.body.strip(at: reading.now) { TrainRunStrip(strip: strip) }
+        if let strip = reading.body.strip(at: reading.now) { TrainRunStrip(strip: strip, isLarge: true) }
     }
 
     /// The clock in its place where a time was set, as on iPhone (`RunLead`).

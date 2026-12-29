@@ -75,17 +75,22 @@ struct PracticeServer {
         // The grouped Settings overview (13 September) keeps the connection
         // form on its own page; a full setup code there connects and opens Home.
         let page = screen.element("phone.settings.connection.screen")
-        // The setup code sits at the top of Connection and connects on
-        // Return; a full code then moves on to Home with no Save step.
+        // The setup code is under Developer settings and connects on Return; a
+        // full code then moves on to Home with no Save step.
+        let developer = screen.element("phone.settings.developer-disclosure")
         let code = app.textFields["phone.settings.setup-code"].firstMatch
         if UIDevice.current.userInterfaceIdiom == .pad {
             // Settings opens beside Connection while there is none.
+            guard developer.waitForExistence(timeout: 15) else { throw Failure.connectionControlUnavailable }
+            developer.tap()
             guard code.waitForExistence(timeout: 15) else { throw Failure.connectionControlUnavailable }
         } else {
             let connection = screen.button("phone.settings.connection")
             try screen.reveal(connection, in: overview)
             connection.tap()
             guard page.waitForExistence(timeout: 15) else { throw Failure.connectionControlUnavailable }
+            try screen.reveal(developer, in: page)
+            developer.tap()
             try screen.reveal(code, in: page)
         }
         code.tap()
@@ -154,5 +159,15 @@ extension XCUIApplication {
             page.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45 + step))
                 .press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.45 - step)))
         }
+    }
+
+    /// The row of a routine in the list that planning and TRAIN share, once the folder it is in is open.
+    func routineRow(_ id: String) -> XCUIElement {
+        let row = buttons["chooser.row.routine.\(id)"].firstMatch
+        _ = buttons["chooser.press"].firstMatch.waitForExistence(timeout: 20)
+        let folders = buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chooser.folder.'"))
+        for index in 0..<folders.count where !row.exists { folders.element(boundBy: index).tap() }
+        bringIntoView("chooser.row.routine.\(id)")
+        return row
     }
 }

@@ -5,6 +5,8 @@ import IronroadCore
 public struct SignInKeys: Equatable, Sendable {
     public let accountTag: String
     public let readKey: String
+    /// What this device makes changes with. On a Watch it is a Watch's own narrow
+    /// key, which opens only what a Watch may do.
     public let appWriteKey: String
     public let notificationWriteKey: String
 
@@ -63,13 +65,18 @@ public struct SignInExchange: Sendable {
     }
 
     private let address: String
+    private let device: SignInDevice
     private let post: Post
 
-    /// - Parameter address: The server's address exactly as `ServerWorld` has
-    ///   it. It goes into what Apple signs, so that a note made for one server
-    ///   is useless to another.
-    public init(address: String, post: @escaping Post) {
+    /// - Parameters:
+    ///   - address: The server's address exactly as `ServerWorld` has it. It goes
+    ///     into what Apple signs, so that a note made for one server is useless
+    ///     to another.
+    ///   - device: An iPhone and an iPad are signed in side by side, so the
+    ///     server has to know which this is.
+    public init(address: String, device: SignInDevice, post: @escaping Post) {
         self.address = address
+        self.device = device
         self.post = post
     }
 
@@ -91,12 +98,13 @@ public struct SignInExchange: Sendable {
             let schemaVersion = 1
             let ticket: String
             let identityToken: String
+            let device: SignInDevice
         }
         let answer = try await send("/auth/apple/sign-in",
-                                    Self.encoder.encode(Note(ticket: challenge.ticket, identityToken: identityToken)))
+                                    Self.encoder.encode(Note(ticket: challenge.ticket, identityToken: identityToken, device: device)))
         guard answer.status == 200 || answer.status == 202 else { throw Self.problem(answer) }
         guard let reply = try? JSONDecoder().decode(Reply.self, from: answer.body), reply.schemaVersion == 1,
-              let result = reply.answer(status: answer.status) else { throw SignInProblem.unexpected }
+              let result = reply.answer(status: answer.status, for: device) else { throw SignInProblem.unexpected }
         return result
     }
 
@@ -118,9 +126,9 @@ public struct SignInExchange: Sendable {
         let schemaVersion: Int
         let status: String
         let words: [String]?
-        let accountTag, readKey, appWriteKey, notificationWriteKey: String?
+        let accountTag, readKey, appWriteKey, notificationWriteKey, watchKey: String?
 
-        func answer(status code: Int) -> SignInAnswer? {
+        func answer(status code: Int, for device: SignInDevice) -> SignInAnswer? {
             switch (code, status) {
             case (202, "waiting"):
                 guard let words, !words.isEmpty, !words.contains(where: \.isEmpty) else { return nil }
@@ -128,9 +136,11 @@ public struct SignInExchange: Sendable {
             case (200, "signedIn"):
                 // Half a set of keys would leave a phone that can read and not
                 // write, or that does not know whose files are whose.
-                guard let accountTag, AccountTag.isWellFormed(accountTag), let readKey, let appWriteKey, let notificationWriteKey,
-                      [readKey, appWriteKey, notificationWriteKey].allSatisfy(AccountTag.isPersonal) else { return nil }
-                return .signedIn(SignInKeys(accountTag: accountTag, readKey: readKey, appWriteKey: appWriteKey,
+                guard let accountTag, AccountTag.isWellFormed(accountTag), let readKey, let notificationWriteKey,
+                      [readKey, notificationWriteKey].allSatisfy(AccountTag.isPersonal),
+                      let changes = device == .watch ? watchKey : appWriteKey,
+                      device == .watch ? WatchGrant.isWatchKey(changes) : AccountTag.isPersonal(changes) else { return nil }
+                return .signedIn(SignInKeys(accountTag: accountTag, readKey: readKey, appWriteKey: changes,
                                             notificationWriteKey: notificationWriteKey))
             default:
                 return nil

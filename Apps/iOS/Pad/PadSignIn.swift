@@ -28,6 +28,7 @@ struct PadSignIn: View {
                         .accessibilityIdentifier("phone.settings.sign-in.words")
                 }
                 SettingsAppleButton(world: world, signIn: signIn, onSignedIn: onSignedIn)
+                if world == .dev { PadSettingsWords(ConnectionCopy.signInTestWorld, size: PadPanes.Size.small, colour: IronroadStyle.muted) }
                 PadSettingsWords(FirstRunCopy.signInLine, size: PadPanes.Size.small, colour: IronroadStyle.muted)
             }
             if let problem = signIn.problem {

@@ -32,6 +32,8 @@ private final class ScriptedSharedSession: SharedWatchSession {
     let events: AsyncStream<SharedWatchEvent>
     private let voice: AsyncStream<SharedWatchEvent>.Continuation
     var fails = false
+    /// Apple says neither that a message went nor that it did not.
+    var isSilent = false
     private(set) var ends = 0
     private(set) var sent: [BesideState] = []
 
@@ -43,6 +45,7 @@ private final class ScriptedSharedSession: SharedWatchSession {
 
     func send(_ data: Data) async throws {
         if fails { throw CancellationError() }
+        if isSilent { return try await Task.sleep(for: .seconds(86_400)) }
         if let state = BesideState(data) { sent.append(state) }
     }
 
@@ -313,6 +316,25 @@ struct PhoneBesideLinkTests {
         #expect(unheard.ends == 1 && other.state == .none)
     }
 
+    @Test("Apple never says whether a message went: the newest goes again, and a workout that is saved still lets the Watch go")
+    func neverAnswered() async {
+        let bench = AskingBench(), link = bench.open()
+        let session = await bench.helping(link)
+        await bench.pass(2)
+        session.isSilent = true
+        await link.send(bench.lift(records: 1))
+        await link.send(bench.lift(records: 2))
+        await bench.settle()
+        session.isSilent = false
+        await bench.pass(5.1)
+        #expect(link.state == .helping && session.sent.map(\.records) == [0, 2])
+        session.isSilent = true
+        let ending = Task { await link.end(bench.lift(records: 2)) }
+        await bench.pass(5.1)
+        await ending.value
+        #expect(session.ends == 1 && link.state == .none)
+    }
+
     // MARK: - The app closed and opened
 
     @Test("Opened again with its workout on the disk, it takes the Watch back and tells it everything")
@@ -336,6 +358,27 @@ struct PhoneBesideLinkTests {
         let app = phone.open(), inHand = WorkoutInHand(store: app.store, run: run)
         #expect(inHand.standing == .going(BesideState(body)))
         #expect(run.body == nil && !run.hasLooked)
+    }
+
+    @Test("A row's river goes to the Watch from an iPhone, and not from an iPad, whose messages must be small")
+    func tellsRace() async throws {
+        let phone = try PanelBench(), script = ScriptedRun(distance: (1...60).map { .init(second: Double($0), metres: Double($0) * 4) })
+        let run = LiveRun(.init(client: { nil }, scope: { "one" }, now: { phone.now }, files: phone.files, recorder: script.recorder,
+                                distance: { _, _ in script.distance }, followsTime: false))
+        #expect(await run.start(.init(activity: .rowing, isIndoor: true), target: .metres(5_000)))
+        for second in 1...60 {
+            phone.now = PanelBench.six + Double(second)
+            script.play(through: Double(second), startedAt: PanelBench.six)
+            for _ in 0..<40 { await Task.yield() }
+            run.tick()
+        }
+        func race(_ inHand: WorkoutInHand) -> BesideState.Race? {
+            guard case .going(let state) = inHand.standing else { return nil }
+            return state.race
+        }
+        let app = phone.open(), told = race(WorkoutInHand(store: app.store, run: run, tellsRace: true))
+        #expect(told?.plannedMetres == 5_000 && abs((told?.metresPerSecond ?? 0) - 4) < 0.1)
+        #expect(race(WorkoutInHand(store: app.store, run: run)) == nil)
     }
 
     @Test("With no workout it lets the Watch go, and while the disk will not open it waits")

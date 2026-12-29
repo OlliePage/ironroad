@@ -1,0 +1,71 @@
+{
+ "board": "371b92fb1e2a78313ee07d3385fa2bb3c1422750bd1f9873fd9e946d914ff737",
+ "source": "6c9d896c08312222517b81a1901d8fb5f16131513f9349a29d3950e77d8d8b97",
+ "photo": "4f9ce9d37c3bdfa6b7daadfa13fc5d12550b214e7da92468fcac2b6a6e52343d",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 5",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "muscle-filter": {
+   "verdict": "match",
+   "note": "Only those it is a main muscle of. A second tap shows all.",
+   "asked": "Tapping a muscle shows only the exercises that work it most; tapping it again shows all."
+  },
+  "yours-first": {
+   "verdict": "match",
+   "note": "Those done before, newest first, then the rest by name. TrainExerciseListTests has it.",
+   "asked": "Exercises the player has done come first, the most recent at the top; those marked New to you come after them."
+  },
+  "last-time": {
+   "verdict": "match",
+   "note": "\"Last time 60 kg x 10\", \"Last time 8 reps\" or \"New to you\". ExerciseListPresentationTests has them.",
+   "asked": "The second line reads 'Last time 60 kg × 10', or 'Last time 8 reps' for one without a weight. One never done says 'New to you'."
+  },
+  "long-names": {
+   "verdict": "match",
+   "note": "Names wrap with no limit and are never shortened, and the row grows.",
+   "asked": "'Seated Cable Row - Bar Wide Grip' takes two lines and is whole, and its row grows to fit."
+  },
+  "renumber": {
+   "verdict": "match",
+   "note": "The others number again from 1. Search and muscle do not touch the choice. ExerciseListPresentationTests has it.",
+   "asked": "Untapping the first of two makes the second number 1. The choice stays when the search or the muscle changes."
+  },
+  "add-button": {
+   "verdict": "match",
+   "note": "Nothing at the foot until one is chosen, then \"ADD 2\" as they are tapped, in the order tapped.",
+   "asked": "No button stands at the foot until something is chosen. Then it reads 'ADD 2', counting as rows are tapped, and it adds them in the numbered order."
+  },
+  "disc-motion": {
+   "verdict": "match",
+   "note": "The disc grows in the ring in 0.2 seconds with its number in it.",
+   "asked": "Tap a row and photograph at 0, 100 and 250 ms: an empty ring; a gold disc growing in it; the disc full size with its number in the order tapped. The chosen row has a bronze #C89A4A border."
+  },
+  "already-in": {
+   "verdict": "match",
+   "note": "At half strength with \"In this routine\", and it takes no tap. RoutineStoreTests has it.",
+   "asked": "One already in the routine is dimmed, says 'In this routine' and cannot be tapped."
+  },
+  "top": {
+   "verdict": "match",
+   "note": "Add exercises in gold, Cancel at the right, the search box 48 high, the muscles, then the exercises. The title is 34 where the board has about 30.",
+   "asked": "From the top: 'Add exercises' in gold with 'Cancel' at the right, a search box about 48 high, a row of muscle pictures, then the exercises."
+  },
+  "muscles": {
+   "verdict": "match",
+   "note": "Boxes of 54 with the drawn muscles. The chosen one has a gold edge of 2, and the seventh runs off the right edge.",
+   "asked": "The muscles are drawn pictures, about 54 points each, not words. The one chosen has a 2-point gold border and the row runs off the right edge, so that it is seen to swipe."
+  },
+  "rows": {
+   "verdict": "match",
+   "note": "Rows of 78 with picture, name, last time and round marker. Every name is 23; the board has the short ones a little larger and the long ones a little smaller.",
+   "asked": "Each exercise is one row at least 78 high: drawn picture, name, last time beneath, and a round marker at the right."
+  },
+  "make-own-row": {
+   "verdict": "match",
+   "note": "The last row, with a dashed edge and both lines of words.",
+   "asked": "The last row, with a dashed border, says 'Make your own' and 'If yours is not here'."
+  }
+ }
+}

@@ -20,8 +20,8 @@ public struct SQLiteWatchKeyStore: WatchKeyStore {
 
     public func watchKey(fingerprint: Data, at date: Date) async throws -> OpenWatchKey? {
         try await database.writer.read { db in
-            // The sign-in is found by its id. A player may one day have an open
-            // one for each kind of device, and the key goes with only one.
+            // The sign-in is found by its id. A player may have an open one for
+            // each kind of device, and the key goes with only one.
             let arguments: StatementArguments = ["fingerprint": fingerprint]
             return try Row.fetchOne(db, sql: """
                 SELECT user_id, sign_in_id, made_by, last_used_at
@@ -42,11 +42,19 @@ public struct SQLiteWatchKeyStore: WatchKeyStore {
         try await database.writer.write { db in
             guard try Self.canStillAsk(caller, at: date, in: db) else { return nil }
             let key = WatchKey()
-            try Self.end(for: caller.user, in: db)
-            try db.execute(sql: "INSERT INTO watch_key (user_id, key_hash, made_by, sign_in_id, created_at) VALUES (?, ?, ?, ?, ?)",
-                arguments: [caller.user.rawValue, WatchKey.fingerprint(of: key.text), madeBy, caller.signInID, date.timeIntervalSince1970])
+            try Self.keep(key, for: caller.user, madeBy: madeBy, signInID: caller.signInID, isOwn: false, at: date, in: db)
             return key
         }
+    }
+
+    /// In place of any earlier one that came the same way: a Watch's own, from
+    /// signing in on it, or one that its iPhone asked for.
+    static func keep(_ key: WatchKey, for user: UserID, madeBy: Data, signInID: String?, isOwn: Bool, at date: Date,
+                     in db: Database) throws {
+        try db.execute(sql: "DELETE FROM watch_key WHERE user_id = ? AND is_own = ?", arguments: [user.rawValue, isOwn])
+        try db.execute(sql: """
+            INSERT INTO watch_key (user_id, key_hash, made_by, sign_in_id, is_own, created_at) VALUES (?, ?, ?, ?, ?, ?)
+            """, arguments: [user.rawValue, WatchKey.fingerprint(of: key.text), madeBy, signInID, isOwn, date.timeIntervalSince1970])
     }
 
     /// The caller's key was good when it was looked up. A sign-out, a new
@@ -61,12 +69,16 @@ public struct SQLiteWatchKeyStore: WatchKeyStore {
             """, arguments: arguments &+ SQLiteSignInStore.limits(at: date)) != nil
     }
 
-    public func endWatchKey(for user: UserID) async throws {
-        try await database.writer.write { db in try Self.end(for: user, in: db) }
-    }
-
-    private static func end(for user: UserID, in db: Database) throws {
-        try db.execute(sql: "DELETE FROM watch_key WHERE user_id = ?", arguments: [user.rawValue])
+    public func endWatchKey(for user: UserID, at date: Date) async throws {
+        // Its own too, or "off" on the iPhone would leave a lost Watch making
+        // changes. That goes with its sign-in, so that none is left half open.
+        try await database.writer.write { db in
+            for signIn in try String.fetchAll(db, sql: "SELECT sign_in_id FROM watch_key WHERE user_id = ? AND is_own = 1",
+                                              arguments: [user.rawValue]) {
+                try SQLiteSignInStore.endOne(signIn, for: user, because: .signedOut, at: date, in: db)
+            }
+            try db.execute(sql: "DELETE FROM watch_key WHERE user_id = ?", arguments: [user.rawValue])
+        }
     }
 
     public func noteWatchKeyUse(for user: UserID, at date: Date) async throws {

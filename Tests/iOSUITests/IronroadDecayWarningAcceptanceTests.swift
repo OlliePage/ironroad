@@ -130,8 +130,11 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
             throw AcceptanceFailure.requiredConnectionControlUnavailable
         }
         // Only disposable local credentials are typed; Settings is never captured.
-        // The setup code sits at the top of Connection and connects on
-        // Return; a full code then moves on to Home with no Save step.
+        // The setup code is under Developer settings and connects on Return; a
+        // full code then moves on to Home with no Save step.
+        let developer = element("phone.settings.developer-disclosure")
+        try reveal(developer, in: screen)
+        developer.tap()
         let code = app.textFields["phone.settings.setup-code"].firstMatch
         try reveal(code, in: screen)
         code.tap()

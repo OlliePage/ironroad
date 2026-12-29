@@ -46,15 +46,42 @@ final class TrainPlace {
     /// The sets that go along with the weight in the open panel: those that held
     /// it as the panel was opened, whatever it passes on its way.
     @ObservationIgnored var following: Set<UUID>?
-    /// A narrow iPad shows the workout or its list of exercises, not both.
-    var showsRoutineList = false
-    /// The routine in the big card: the one a row was tapped for, else the suggested one.
-    var chosenRoutineID: String?
-    /// On iPad the chosen routine is open as a page of its exercises.
-    var isRoutineOpen = false
 
-    /// The page of all the routines, which a routine opened from it goes back to.
-    var isRoutineListOpen = false
+    // The list of what there is to start.
+
+    /// What the player has ticked. Nil until then, and TRAIN ticks for itself.
+    var ticked: Set<ChooserPick>?
+    var search = ""
+    /// Which of its two lists is open.
+    var list = ChooserList.routines
+    /// The run planned for today that it opened on Exercises for, by its plan.
+    private var openedFor: String?
+    /// Folders the player has opened or folded here since the app was opened.
+    private var openedFolders: Set<String> = []
+    private var foldedFolders: Set<String> = []
+    /// The list of every exercise there is stands over it.
+    var isEveryExerciseOpen = false
+
+    /// A routine is open as a page of its exercises.
+    var isRoutineOpen = false
+    /// What that page was opened by. Nil for a new one.
+    var openedRoutineID: String?
+    /// The day of the week that page, or a past workout's, was opened from. Nil for now.
+    var planningDay: Date?
+
+    /// Something to read and to do again, but not to change: a past workout, or
+    /// today's plan of a routine that has gone since.
+    struct PastPage: Equatable {
+        let start: LiveWorkoutStore.Start
+        /// By its row until it has been read.
+        let title: String
+    }
+    var pastPage: PastPage?
+
+    /// One of the two is open, from TRAIN or from the week.
+    var isPageOpen: Bool { isRoutineOpen || pastPage != nil }
+    var isPageOpenInTrain: Bool { isPageOpen && planningDay == nil }
+    var isPageOpenInPlan: Bool { isPageOpen && planningDay != nil }
 
     /// An exercise being made or corrected, in the place of the list it was opened from.
     var ownExercise: OwnExerciseForm?
@@ -97,10 +124,6 @@ final class TrainPlace {
 
     func isShrunk(_ clock: LiveWorkout.DistanceClock) -> Bool { shrunkSetRoad == clock.row.block }
 
-    enum Exercises { case ten, every }
-    /// Exercises is open: the ten there are to record, or the list of every one.
-    var exercises: Exercises?
-
     /// A run, from its set-up to its end.
     let run = RunDesk()
 
@@ -115,13 +138,59 @@ final class TrainPlace {
         shrunkSetRoad = nil
         panel = nil
         typed = nil
-        showsRoutineList = false
-        chosenRoutineID = nil
+        ticked = nil
+        search = ""
+        list = .routines
+        openedFor = nil
+        (openedFolders, foldedFolders) = ([], [])
+        isEveryExerciseOpen = false
         isRoutineOpen = false
-        isRoutineListOpen = false
-        exercises = nil
+        openedRoutineID = nil
+        planningDay = nil
+        pastPage = nil
         closeExercise()
         run.close()
+    }
+
+    // MARK: - What is first today
+
+    /// Opens the list on Exercises where a run or a swim is first of today's
+    /// plans, set to what was planned, and on Routines again once it is done. It
+    /// does so once for each plan: which list is open is then the player's own.
+    func follow(_ first: TrainPlannedToday?, records: Bool) {
+        guard records, first?.planID != openedFor else { return }
+        if let first, let exercise = first.exercise {
+            guard ticked == nil, !run.isOpen else { return }
+            list = .exercises
+            run.choose(exercise.kind, target: exercise.target)
+        } else {
+            list = .routines
+        }
+        openedFor = first?.planID
+    }
+
+    // MARK: - Folders
+
+    /// They stand as the week's list has them, and the one with the row TRAIN
+    /// ticks is open as well, until the player folds it.
+    func isOpen(folder: String, in model: ChooserModel, _ forecast: XPForecastPhoneStore?) -> Bool {
+        if foldedFolders.contains(folder) { return false }
+        if openedFolders.contains(folder) || forecast?.folderFolding.isExpanded(folder) == true { return true }
+        guard let pick = model.opensAt else { return false }
+        return model.groups.contains { $0.id == folder && $0.rows.contains { $0.id == pick } }
+    }
+
+    func toggle(folder: String, in model: ChooserModel, _ forecast: XPForecastPhoneStore?) {
+        let closes = isOpen(folder: folder, in: model, forecast)
+        if closes {
+            foldedFolders.insert(folder)
+            openedFolders.remove(folder)
+        } else {
+            openedFolders.insert(folder)
+            foldedFolders.remove(folder)
+        }
+        // Planning opens on the same folders.
+        if let forecast, forecast.folderFolding.isExpanded(folder) == closes { forecast.toggleFolder(folder) }
     }
 
     // MARK: - The rest road

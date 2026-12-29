@@ -78,12 +78,16 @@ final class LiveRunSource: RunSource {
 
     var race: RaceActions { RaceActions(step: run.stepGhost, choose: { [run] in run.race($0) }, medals: { [run] in run.race(medals: $0) }) }
 
+    var unclaimed: Double? { run.unclaimed }
+    func say(isOurs: Bool) { run.say(isOurs: isOurs) }
+
     var measures: Bool { RunRecording.measures }
     var machine: MachineSession? { RunRecording.machine }
 
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
         RunsToRace(activity: activity, target: .none, services: .init(
-            client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0, activity) }))
+            client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0, activity) },
+            switched: { RunRecording.medalsSwitched() }))
     }
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {

@@ -31,13 +31,38 @@ def without_glow(picture: Image.Image) -> Image.Image:
     return Image.composite(Image.merge("RGBA", (red, green, blue, kept)), Image.new("RGBA", picture.size), kept.point(lambda v: 255 if v else 0))
 
 
+def with_one_sun(picture: Image.Image) -> Image.Image:
+    """The hills are a picture and its mirror, side by side and again, so there were two suns wherever two mirrors met.
+    The second is painted over with the sky at its left, row by row."""
+    out = picture.convert("RGB")
+    left, right, top, foot = 490, 507, 50, 66
+
+    def is_sky(at: tuple[int, int]) -> bool:
+        red, _, blue = out.getpixel(at)
+        return red > 222 and blue < 118
+
+    for y in range(top, foot):
+        beside = []
+        while len(beside) < 14 and is_sky((left - 1 - len(beside), y)):
+            beside.append(out.getpixel((left - 1 - len(beside), y)))
+        if not beside:
+            beside = [out.getpixel((left, y - 1))]
+        # There and back again, so that no edge shows where it starts over.
+        beside += beside[-2:0:-1]
+        for x in range(left, right + 1):
+            if is_sky((x, y)):
+                out.putpixel((x, y), beside[(x - left) % len(beside)])
+    return out
+
+
 OUT.mkdir(exist_ok=True)
 (OUT / "Contents.json").write_text("{\n" + INFO)
 for name, source in PICTURES.items():
     folder = OUT / f"{name}.imageset"
     folder.mkdir(exist_ok=True)
     picture = Image.open(ART / f"{source}.png")
-    (without_glow(picture) if source == "fireworks" else picture).save(folder / f"{name}.png", optimize=True)
+    picture = without_glow(picture) if source == "fireworks" else with_one_sun(picture) if source == "far" else picture
+    picture.save(folder / f"{name}.png", optimize=True)
     images = f"""{{
   "images": [
     {{

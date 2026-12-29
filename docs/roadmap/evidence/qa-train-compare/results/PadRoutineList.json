@@ -1,0 +1,18 @@
+{
+ "title-routines": {
+  "verdict": "match",
+  "note": "\"Routines\" in yellow with the way back before it, in the place of the page's title."
+ },
+ "sets-and-minutes": {
+  "verdict": "match",
+  "note": "\"16 sets, about 52 min\" in grey under each name."
+ },
+ "new-routine-tile": {
+  "verdict": "match",
+  "note": "It opens a routine with nothing in it, and every exercise at the right. It is kept once it has one."
+ },
+ "card-opens-routine": {
+  "verdict": "match",
+  "note": "A tap opens that routine's own page and starts nothing."
+ }
+}

@@ -42,6 +42,10 @@ struct TrainPanelRunTests {
         #expect(abs(strip.progress - 4_180.0 / 6_000) < 0.001 && (strip.ghost ?? 1) < strip.progress)
         #expect(strip.marks.map(\.skill) == [.calves, .endurance] && strip.marks.map(\.isReached) == [true, false])
         #expect(run.pausedAt == nil && abs(run.countsFrom.timeIntervalSince(Self.six)) < 0.001)
+        // A coin of its own takes its place on the page, and the panel has no coins.
+        var gold = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 2_035, distanceMetres: 6_000, headStartMetres: 0)
+        gold.medal = .gold
+        #expect(try Self.run(Self.reading(Self.body(against: gold))).strip?.ghost == strip.ghost)
     }
 
     @Test("Paused, all that would go out of date is left out, and the clocks need nobody")

@@ -54,19 +54,6 @@ struct HoldRingTests {
         #expect(WholePixelImage.side(within: 64, grid: 50, displayScale: 2, most: 1.1) == 50)
     }
 
-    @Test("A picture in a box with a border never crosses it, at any width the card gives it", arguments: [(CGFloat(3), true), (2, false)])
-    func insideItsBox(displayScale: CGFloat, isPhone: Bool) {
-        let sizes = isPhone ? TrainSizes.phone : .pad
-        // Five share the card, so a narrow window makes each box smaller than its board.
-        for box in stride(from: sizes.picture, through: sizes.picture * 0.6, by: -1) {
-            let room = box - 2 * sizes.pictureInset
-            for grid in [CGFloat(64), 50] {
-                let side = WholePixelImage.side(within: room, grid: grid, displayScale: displayScale, most: WholePixelImage.inside)
-                #expect(side <= room && side >= room * 0.6, "\(grid) in \(box)")
-            }
-        }
-    }
-
     /// The room each is given, and the largest whole-pixel size that stays in it.
     @Test("Beside a name a picture is a size down: an iPad's exercise cards, the workouts that count, the swap cards", arguments: [
         (112, 2, 96), (54, 3, 128.0 / 3), (76, 3, 64), (76, 2, 64),

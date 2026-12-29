@@ -1,10 +1,10 @@
 {
  "board": "412e8873fc8b2d8e60d168d2c41da370054d007a90506cc84cd99156f0a5e854",
  "source": "d587aa90194527fac6a3a92b1efbbedab981395c25671103cbf96a61e7641294",
- "photo": "e11d777dc94d1f67af87ada045e39850304aa1391454a627f2e360cd015a88fc",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "d5cb5678eaecf2d14e61b607122ffaf223ad007a03427f3f015ed3107fcfcc5b",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of records for the rosette, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "first-time": {
@@ -26,6 +26,16 @@
    "verdict": "match",
    "note": "Ends at the mark, chest green, no triceps.",
    "asked": "The bar ends at last time's cream mark, because what this workout will pay is not known yet. Chest has a green ring and there is no triceps marker."
+  },
+  "no-rosette": {
+   "verdict": "match",
+   "note": "Picture: none over any cell.",
+   "asked": "No rosette hangs over any cell the first time an exercise is done."
+  },
+  "swap-button": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right of the name, 66 by 40, as drawn.",
+   "asked": "'Swap' is at the right of the name."
   }
  }
 }

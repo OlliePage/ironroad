@@ -1,0 +1,6 @@
+{
+ "zones-add-up": {
+  "verdict": "match",
+  "note": "Every second of the run is put in one of the five, so they add up to its clock."
+ }
+}

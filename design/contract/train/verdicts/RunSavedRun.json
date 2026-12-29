@@ -1,0 +1,41 @@
+{
+ "board": "540df222e862f8061f3a4cb1ad624dc7e2ad749e88c893ef61e6f29182622f25",
+ "source": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
+ "photo": "a75986dae9522af9e0d5300692da215f195977d33001d344379629dc466fef28",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-before": {
+   "verdict": "match",
+   "note": "Picture: picture, name, figures and rows stand where they stood on RunDoneRun.",
+   "asked": "The picture, the name, the four figures and the rows stand exactly where they stood before saving (RunDoneRun). Only what is named here has changed."
+  },
+  "caption-xp": {
+   "verdict": "match",
+   "note": "Code: \"XP waiting\" becomes \"XP\" when the server's result pours (testARealRunIsKeptAndPaid waits for it). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "The caption under the total now reads 'XP' and no longer 'XP waiting'."
+  },
+  "levels": {
+   "verdict": "match",
+   "note": "Measured: Endurance 62 is #4CE887; picture: Calves 48 green too, the other three gold, the Endurance bar near the left again.",
+   "asked": "Endurance 62 and Calves 48 are green #4CE887 because they rose; Conditioning 58, Quads 55 and Hamstrings 49 stay gold. The Endurance bar has started again near the left."
+  },
+  "gains-gold": {
+   "verdict": "match",
+   "note": "Picture: all five gains gold.",
+   "asked": "All the gains have turned from muted to gold."
+  },
+  "chest": {
+   "verdict": "differs",
+   "note": "Picture: a card \"Next Kinetic, 1,500 / 4,000 XP\" stands beside the chest, which is about 63 wide, over FORGE YOUR EFFORT; drawn is the chest alone, 71 wide, over OPEN THE CHEST. Code: OPEN THE CHEST comes after the forge, and \"Done\" with no chest (TrainRunFinish.swift). The board is older than the forge at a run's finish. For Ollie to say.",
+   "asked": "SAVE WORKOUT, Keep going and Discard have gone. In their place stand the drawn wooden chest, about 76 wide, and one button beneath, OPEN THE CHEST, which opens the chest page the game already has. With no chest to open there is only 'Done'."
+  },
+  "pour-motion": {
+   "verdict": "match",
+   "note": "Code: the lifting finish's own WorkoutPourPlan: 0.3 s still, one skill at a time from the top at up to 1.2 s, a banner for each skill that rose, about 8 s at most (WorkoutPourPlanTests: theRowsPourFromTheTopDown, elevenSkillsStayShort). Here that is a banner for Endurance and then for Calves. Not filmed. These tests ran green on the M5 at 4b2bba648.",
+   "asked": "Photograph from the press of Save at 0, 300, 900 and 1,500 ms and then once a second to the end: the gold squares fill one skill at a time from the top, each bar growing smoothly from where it stood, and the parchment banner comes once for each skill that rose. It is the lifting finish's own pour (Rush: pour-motion; RushUp: banner-motion)."
+  }
+ }
+}

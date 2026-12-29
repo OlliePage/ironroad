@@ -19,8 +19,9 @@ public enum PM5Parser {
             return MachineReading(phase: phase(bytes[8]), metres: Double(bytes.number(3..<6)) / 10,
                                   machineSeconds: Double(bytes.number(0..<3)) / 100)
         case .pm5Status1:
-            try need(17, of: bytes)
-            return MachineReading(kind: kind(bytes[16]), metresPerSecond: Double(bytes.number(3..<5)) / 1_000, cadence: Double(bytes[5]),
+            // A monitor that was never brought up to date ends before the sort of machine (Concept2's layout of 2015).
+            try need(typePlace, of: bytes)
+            return MachineReading(kind: bytes.count > typePlace ? kind(bytes[typePlace]) : nil, metresPerSecond: Double(bytes.number(3..<5)) / 1_000, cadence: Double(bytes[5]),
                                   // Nobody's heart beats 0 times a minute.
                                   beatsPerMinute: [0, noBeats].contains(bytes[beatsPlace]) ? nil : Int(bytes[beatsPlace]))
         case .pm5Status2:
@@ -37,6 +38,8 @@ public enum PM5Parser {
     /// Where `0032` has the heart rate, and what it says when there is none.
     static let beatsPlace = 6
     static let noBeats: UInt8 = 255
+    /// Where `0032` has the sort of machine, last of all.
+    private static let typePlace = 16
 
     private static func need(_ count: Int, of bytes: [UInt8]) throws(MachineByteError) {
         guard bytes.count >= count else { throw .tooShort(expected: count, got: bytes.count) }

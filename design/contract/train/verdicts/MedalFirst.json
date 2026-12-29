@@ -1,0 +1,31 @@
+{
+ "board": "f976a2e8f5eff6b09902181e41464a88a02787d4a53fe476da7e2b90b0b6b28f",
+ "source": "5982222363f9d5dc406ec631265aeef300fa6eb2a9e707054d1f14825ee9ecc3",
+ "photo": "1bfc7e8912e812409256fb55a63c46d5af5cfa5e6cacfac8903b11f3b0c47086",
+ "commit": "eea754530",
+ "builtBy": "the medals' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "words": {
+   "verdict": "match",
+   "note": "Read. MedalClimbTests has both lines.",
+   "asked": "\"Gold, 6 km\", and under it \"Your first medal at 6 km\"."
+  },
+  "steps": {
+   "verdict": "match",
+   "note": "Seen beside the board. You alone, on the highest step. The other two have a dark coin and no pace.",
+   "asked": "The three steps, with nobody else on them. A step that nobody holds has a dark coin and no pace."
+  },
+  "page-dimmed": {
+   "verdict": "match",
+   "note": "Seen. Dark but there: the total, \"XP waiting\" and the five skills, none paid, and no button. The example's total is 36,426, as on RunSavedRun, and the board's 36,420.",
+   "asked": "Under the steps the rest of the page is dark but still there: the total, \"XP waiting\" and the five skills, none of them paid yet. No button shows."
+  },
+  "sharp": {
+   "verdict": "match",
+   "note": "Measured in the photograph: each pixel of the medal is 9 of the screen's, across and down. The figures and coins have hard edges.",
+   "asked": "The medal, its number and every figure stand on whole pixels of the screen, none blurred or uneven."
+  }
+ }
+}

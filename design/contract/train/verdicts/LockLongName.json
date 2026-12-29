@@ -1,0 +1,31 @@
+{
+ "board": "3979c857db4989b149cbbbb8b63259ec3a6fbc8ea5f1cc995753dfe3e783a461",
+ "source": "568e4a63a5eedb66ce36d47a3d466088d5b5429b99762a384635917a45b0ecc9",
+ "photo": "50f6cfb21e689565d4ed58de2eb0412a923afa4201f14dbf6183a94e15a016dc",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 11a",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-clock": {
+   "verdict": "match",
+   "note": "\"Rest\" small over the clock, both at the right, the clock in orange. It was running, and read 0:44 when it was photographed.",
+   "asked": "'Rest' stands small over the clock at the right, which reads '0:41' in orange."
+  },
+  "panel-same": {
+   "verdict": "match",
+   "note": "Dark, rounded and 160 points high, with the figure 64 across at the left. Apple's own question about Live Activities stands under it in this photograph.",
+   "asked": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+  },
+  "whole-name": {
+   "verdict": "match",
+   "note": "Single Leg Standing, then Calf Raise (Dumbbell), with the set beneath. Nothing is cut and nothing touches the clock.",
+   "asked": "The whole name is there on two lines, with the set beneath, and nothing is cut off or touches the clock."
+  },
+  "plain-picture": {
+   "verdict": "match",
+   "note": "The Train tab's dumbbell, at the size of a figure.",
+   "asked": "No picture of this exercise has been drawn, so the Train tab's dumbbell stands at the left."
+  }
+ }
+}

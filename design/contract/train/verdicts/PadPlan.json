@@ -1,17 +1,17 @@
 {
  "board": "03f36c6d0d90be217f76c08944893b957c5934eb3ccad4813b4f0e6600a44754",
  "source": "b68426a6e1f5c558f1cbb8298d2e866cd3a443588e94653dce56eaaa68c26aec",
- "photo": "ed7c5ca9ed42551a14b056374f63ba78a92c9f0adc6a3db73395583113ed7b23",
- "commit": "ba2c074cc180f4ef5426b7c67a677ce261e24b98",
- "builtBy": "set table builder",
- "checkedBy": "independent checker of the set table, who also mended what differed",
+ "photo": "bd538d324d9d11bbb053659b6e098e52e169248e34a832bbf265757e18520d8c",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of your own routines for the page as it is now",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "rail-and-page": {
    "verdict": "agreed",
    "note": "As drawn but for the frame, which is the app's own on every tab: its rail is 96 wide, not 92, and the page stands about 9 in and 7 down from the drawn one, with the dungeon behind it. The same as on PadTrainHome. Ollie to say.",
-   "asked": "The page sits inside the app's own frame: the rail of drawn tabs down the left (92 wide), then one framed page to its right with a 2 point bronze border (#C8A452). TRAIN is the lit tab, yellow, and its border joins the page.",
-   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\""
+   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\"",
+   "asked": "The page sits inside the app's own frame: the rail of drawn tabs down the left (92 wide), then one framed page to its right with a 2 point bronze border (#C8A452). TRAIN is the lit tab, yellow, and its border joins the page."
   },
   "train-icon-drawn": {
    "verdict": "match",
@@ -19,13 +19,13 @@
    "asked": "The TRAIN tab carries a drawn dumbbell with steel heads and a brown handle, at the same size and finish as the drawings on the other tabs. It is not a plain symbol."
   },
   "exercises-down-left": {
-   "verdict": "match",
-   "note": "As drawn.",
+   "verdict": "differs",
+   "note": "Measured: five rows in order with name, '4 sets, 80 kg × 8' and XP, but each drawn picture is 64 by 64 and not 60 by 60, so it fills its row from line to line. The page asks for 56, which the later board of this page, PadRoutine, has (RoutineExerciseCard.swift:29), and it is drawn at 64 so that every drawn dot is a whole number of the screen's (ExercisePicture.swift, WholePixelImage).",
    "asked": "The routine's five exercises run down the left column in order, each row with its own drawn picture (60 × 60), its name, \"4 sets, 80 kg × 8\" under the name, and its XP in figures at the right."
   },
   "pays-card": {
    "verdict": "match",
-   "note": "12,627, then 5,207, 4,115 and 3,305, clear of the pictures.",
+   "note": "Picture: 12,627 is the largest figure in the column, then 5,207, 4,115 and 3,305 with their pictures, clear of the bars. Its words are now '16 sets, about 52 min', as PadRoutine has them.",
    "asked": "Below the exercises one card gives the whole session: 12,627 as the largest figure in the column, then a bar each for Triceps 5,207, Chest 4,115 and Shoulders 3,305, longest first, each with its drawn skill picture. No bar touches or crosses a picture."
   },
   "start-button": {
@@ -35,13 +35,18 @@
   },
   "names-whole": {
    "verdict": "match",
-   "note": "Whole; Push A as typed.",
+   "note": "Picture: every name whole, a long one in the list on two lines; Push A as typed.",
    "asked": "Every exercise name is whole, on a second line if it has to be. None is cut off with dots. The routine's name at the top is as typed, 'Push A', never in capitals."
   },
   "nothing-dead": {
    "verdict": "match",
-   "note": "Nothing on the right.",
+   "note": "The line is about slice 1, when nothing stood at the right. The list is there now, and every card in it puts its exercise in or takes it out (PadTrainRoutine.swift, toggle).",
    "asked": "In slice 1 the right-hand list of all exercises is left out, with no greyed-out or dead buttons where it would go."
+  },
+  "picker-is-padroutine": {
+   "verdict": "match",
+   "note": "Picture: a search box, eleven muscles in one row, cards three across as on PadRoutine, and no Stretching tile. Hevy's own exercise of that name can still be found by searching.",
+   "asked": "When the exercise list arrives on the right it is the one on PadRoutine (search box, eleven muscles, no Stretching tile), not the older one drawn on this board."
   }
  }
 }

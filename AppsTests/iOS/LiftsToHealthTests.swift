@@ -18,6 +18,8 @@ struct LiftsToHealthTests {
         var isLocked = false
         /// Closes as Health has saved it, before anybody hears of it.
         var losesTheAnswer = false
+        /// It says nothing about this one for as long as it is named here.
+        var silentAbout: String?
         private(set) var asked = 0
         private(set) var lifts: [LiftForHealth] = []
 
@@ -28,6 +30,7 @@ struct LiftsToHealthTests {
 
         func holds(_ id: String) async throws -> Bool {
             await Task.yield()
+            while silentAbout == id { try? await Task.sleep(for: .milliseconds(5)) }
             if isLocked { throw HKError(.errorDatabaseInaccessible) }
             return lifts.contains { $0.id == id }
         }
@@ -174,6 +177,21 @@ struct LiftsToHealthTests {
         async let second: Void = lifts.save(scope: "one")
         _ = await (first, second)
         #expect(device.health.lifts.count == 1)
+    }
+
+    @Test("A lift Health never answers about holds up no other, and is there once when the answer comes")
+    func neverAnswers() async throws {
+        let device = Device(), lifts = LiftsToHealth(health: device.health, files: device.files, wait: .milliseconds(20))
+        for id in ["a", "b"] { try device.files.write(LiftForHealth(id: id, startedAt: Self.six, endedAt: Self.six + 60), scope: "one") }
+        device.health.silentAbout = "a"
+        await lifts.save(scope: "one")
+        #expect(device.health.lifts.map(\.id) == ["b"] && device.waiting.map(\.id) == ["a"])
+        // Asked for again while the first asking is still out.
+        await lifts.save(scope: "one")
+        device.health.silentAbout = nil
+        for _ in 0..<400 where device.health.lifts.count < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        await lifts.save(scope: "one")
+        #expect(device.health.lifts.map(\.id) == ["b", "a"] && device.waiting.isEmpty)
     }
 
     @Test("A locked iPhone keeps it for later, and the lift is paid all the same")

@@ -39,6 +39,17 @@ func readPastEfforts(_ kind: ActivityType, in db: Database, for user: UserID) th
     return (activities.filter { !$0.isMadeOfSets }.map(\.effort) + sets + older).sorted { ($0.startedAt, $0.id) > ($1.startedAt, $1.id) }
 }
 
+/// The speed a player usually keeps at one kind, in metres a second, and at no
+/// other: a treadmill says nothing of the road. The last ten's whole distance over
+/// their whole time, as the app has it (`GhostChoices.usual`), and one alone
+/// will do, as on the exercise's own page. Nil before the first.
+func readUsualSpeed(of kind: WorkoutRecordingKind, in db: Database, for user: UserID) throws -> Double? {
+    let last = try readPastEfforts(kind.activity, in: db, for: user)
+        .filter { !$0.isDeleted && $0.isIndoor == kind.isIndoor }.prefix(GhostChoices.usualRuns)
+    let seconds = last.reduce(0) { $0 + $1.raceSeconds }
+    return seconds > 0 ? last.reduce(0) { $0 + $1.metres } / seconds : nil
+}
+
 private func readActivityOutings(_ kind: ActivityType, in db: Database, for user: UserID) throws -> [(effort: PastEffort, isMadeOfSets: Bool)] {
     // Each device's and app's record of an activity, read once and not once
     // for each activity: the Log asks for all of them every time it is opened.

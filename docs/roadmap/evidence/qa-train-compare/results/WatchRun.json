@@ -1,0 +1,26 @@
+{
+ "ghost-badge": {
+  "verdict": "match",
+  "note": "\"Last time +14 m\" over the ghost's head, always both. Green with a plus in front, amber with a minus behind."
+ },
+ "ghost-out-of-sight": {
+  "verdict": "match",
+  "note": "The badge goes to that edge with \"‹\" or \"›\" beside it, still with the name and the gap."
+ },
+ "really-running": {
+  "verdict": "match",
+  "note": "Twelve drawings to 2.2 metres of road, so 0.65 s a stride at 4:55. The drawing comes from the metres and the ground from the same metres, so a foot on the ground stays there. The ghost has its own."
+ },
+ "overtake": {
+  "verdict": "match",
+  "note": "One tap on the wrist, \"You're in front\" for three seconds, then the name and the gap. It needs three metres behind before it can come again, and being passed gives nothing. WatchRunTests has it."
+ },
+ "level-fireworks": {
+  "verdict": "match",
+  "note": "34 drawings in 2.35 s, once for each level, behind the figures, with no message over the road."
+ },
+ "two-pages": {
+  "verdict": "match",
+  "note": "The crown or a finger goes from one to the other, and two dots at the right say which. There is no third page."
+ }
+}

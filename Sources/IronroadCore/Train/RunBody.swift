@@ -45,8 +45,10 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var typedWatts: Double?
     /// The turns of the pedals, for a machine that counts them.
     public var turns: TurnCount?
-    /// The machine this row is joined to, and its running total (`SavedMachine`). Nil without one.
+    /// The machine this one is joined to, and its running total (`SavedMachine`). Nil without one.
     public var machine: SavedMachine?
+    /// What came on the machine long after the last press (`MachineTurn`), until the player says whose it was.
+    public var unclaimed: Unclaimed?
     /// Race time at the last reading.
     private var reachedSeconds = 0.0
     /// The same by the reading's own time, on the Watch, which has it a few seconds late.
@@ -91,6 +93,18 @@ public struct RunBody: Codable, Sendable, Equatable {
 
     /// The run's one distance: on screen, in Health, paid and in the track.
     public var distance: Double? { typedMetres ?? metres }
+
+    /// Whether anything has said how far it went. Less than this reads 0.00 on every
+    /// page, and is what a first fix or a machine that nobody moved comes to.
+    public var isMeasured: Bool { (metres ?? 0) >= Self.leastMetres }
+    private static let leastMetres = 10.0
+
+    /// While this is false `isMeasured` is as well, so the page asks how far it was.
+    public var hasDistance: Bool { (typedMetres ?? 0) > 0 || isMeasured }
+
+    /// Whether Save waits until the player has said how far it was. A gym bike's is
+    /// asked for and not needed, because it earns nothing (Ollie, 28 December 2026).
+    public var needsDistance: Bool { !hasDistance && !isPaidByPower }
 
     /// When it ended, if Finish has been pressed, or now.
     public func end(at now: Date) -> Date { finishPressedAt ?? now }
@@ -155,6 +169,39 @@ public struct RunBody: Codable, Sendable, Equatable {
         metres = to
         reachedSeconds = max(reachedSeconds, seconds)
         pace.add(metres: to, activeSeconds: clock.activeSeconds(at: now))
+    }
+}
+
+/// Metres on a machine that may be the next person's. They are not in the workout, which stands still.
+public struct Unclaimed: Codable, Sendable, Equatable {
+    /// 0 on a machine that tells no distance.
+    public var metres: Double
+    /// When the workout stood still for them. More than one when the player went on without an answer.
+    public var since: [Date]
+
+    public init(metres: Double, since: [Date]) {
+        self.metres = metres
+        self.since = since
+    }
+}
+
+extension RunBody {
+    /// The player's answer. Theirs, they had gone on all the time, and are at `total` now.
+    public mutating func settle(isOurs: Bool, total: Double?, at now: Date) {
+        guard let asked = unclaimed else { return }
+        unclaimed = nil
+        guard isOurs else { return }
+        asked.since.forEach { clock.countAfterAll(from: $0) }
+        // Finish was pressed over the question, and ended it then.
+        if let end = finishPressedAt { clock.pause(at: end) }
+        guard let total else { return }
+        // Its track lay level for that long, and now rises over it.
+        if let metres, total > metres, let first = asked.since.first {
+            let from = max(0, first.timeIntervalSince(clock.startedAt)), step = Double(ActivityTrackSubmission.stepSeconds)
+            while Double(track.count) * step > from, track.last == metres { track.removeLast() }
+            reachedSeconds = min(reachedSeconds, max(from, Double(track.count) * step))
+        }
+        reach(total, at: end(at: now))
     }
 }
 

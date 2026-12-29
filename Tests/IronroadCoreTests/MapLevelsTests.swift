@@ -15,7 +15,7 @@ struct MapLevelsTests {
             .init(skill: Skill.endurance.rawValue, earned: short, granted: 0, decayed: 0, muscleMemory: 0),
             .init(skill: Skill.quads.rawValue, earned: far, granted: 0, decayed: 0, muscleMemory: 0),
         ]
-        let figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: 1, instant: start, bodyMassKilograms: nil, energyMultiplier: 1,
+        let figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: ScoringVersion.v9.id, instant: start, bodyMassKilograms: nil, energyMultiplier: 1,
                                          trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: totals)
         var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: 6_000, startedAt: start, distanceSource: .gps, figures: figures)
         body.race = RaceState(activity: .running, plannedMetres: 6_000, ghost: nil, levels: [.endurance: 61, .quads: 80])

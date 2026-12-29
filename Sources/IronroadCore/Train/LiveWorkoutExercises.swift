@@ -113,11 +113,16 @@ extension LiveWorkout {
 
     private static let usualRepetitions = 10
 
-    /// All of last time's, or three with no weight for one never done.
     private static func usualSets(of listing: TrainExerciseListing) -> [LoggedSet] {
-        if let last = listing.last?.sets, !last.isEmpty { return last }
-        let new = LoggedSet(kind: "normal", repetitions: listing.entryKind.countsRepetitions ? usualRepetitions : nil)
-        return Array(repeating: new, count: listing.entryKind == .distance ? 1 : 3)
+        usualSets(last: listing.last?.sets ?? [], kind: listing.entryKind)
+    }
+
+    /// An exercise's sets where no routine says them: all of last time's, or
+    /// three with no weight for one never done.
+    public static func usualSets(last: [LoggedSet], kind: LiftEntryKind) -> [LoggedSet] {
+        guard last.isEmpty else { return last }
+        let new = LoggedSet(kind: "normal", repetitions: kind.countsRepetitions ? usualRepetitions : nil)
+        return Array(repeating: new, count: kind == .distance ? 1 : 3)
     }
 
     private mutating func join(_ listing: TrainExerciseListing, sets: [LoggedSet], supersetID: Int?, makeID: () -> UUID) -> Block {

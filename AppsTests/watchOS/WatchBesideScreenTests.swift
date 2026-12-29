@@ -22,6 +22,16 @@ struct WatchBesideScreenTests {
         #expect(face.page(state, now: Self.six + 152) == .lift)
     }
 
+    @Test("A row has its river while the iPhone is heard. Paused, lost or helping an iPad it has the plain page")
+    func river() {
+        let face = WatchBesideFace()
+        func row(paused: Date? = nil, race: BesideState.Race? = .init(metresPerSecond: 4)) -> BesideState {
+            BesideState(workoutID: "a", kind: .row, startedAt: Self.six, pausedAt: paused, metres: 900, race: race)
+        }
+        #expect(face.page(row(), now: Self.six) == .race && face.page(row(), now: Self.six, isLost: true) == .run)
+        #expect(face.page(row(paused: Self.six), now: Self.six) == .run && face.page(row(race: nil), now: Self.six) == .run)
+    }
+
     @Test("A record has the page for three seconds, once, and one from before the Watch joined has none")
     func record() {
         let face = WatchBesideFace()

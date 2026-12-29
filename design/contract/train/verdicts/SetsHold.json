@@ -1,10 +1,10 @@
 {
  "board": "ee21ad5d07876defb7eae7ea6f6ba141f540d6ad69fea2cf595ce57562fee974",
  "source": "74ab6beb1cfccd4d46a35a8d45aed4992da4e08bd84112cab080975f698ba2d9",
- "photo": "059fd358e421cb9c929beefb8451558cb7392953acaf258421392eecbc74b505",
- "commit": "c52363fa52186462fa99e2331f1d74306630b578",
- "builtBy": "set table builder",
- "checkedBy": "the lead, who built none of it",
+ "photo": "14f86b9c78bfad067c2b2b0dc3bd6b8e1d7d0966d00da5220ac7e503e70c1b95",
+ "commit": "eea754530",
+ "builtBy": "set table builder, and the builder of any exercise for Swap",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "seconds-head": {
@@ -31,6 +31,11 @@
    "verdict": "match",
    "note": "As drawn.",
    "asked": "Set 3 is a dim plain row, last 40 and 45 to do, with no XP, then 'Add a set' and the next exercise."
+  },
+  "swap-button": {
+   "verdict": "match",
+   "note": "Picture: Swap at the right of the name, 66 by 40, as drawn.",
+   "asked": "'Swap' is at the right of the name."
   }
  }
 }

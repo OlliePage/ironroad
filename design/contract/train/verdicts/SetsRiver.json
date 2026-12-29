@@ -1,0 +1,61 @@
+{
+ "board": "e23cc578ddf00757ab473aad215f406c20a53edc8b75e0226c90d084a74775b7",
+ "source": null,
+ "photo": "e9e30febdd9dd97f1953f8cbf8f270c065fc335cdeec997aca0af37a2242b81e",
+ "commit": "ce66b8161",
+ "builtBy": "the builder of sprints and the road inside a routine",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "facts": {
+   "verdict": "match",
+   "note": "Picture: \"Rowing Machine\" cream under the scene; \"1,000 m\" cream at the left and \"Last 4:42\" grey at the right, all at 30, the two under the clock 4 lower than drawn, with it.",
+   "asked": "The exercise's name stands under the scene in cream at 30. Under the clock are the distance in cream at the left and last time in grey at the right, both at 30."
+  },
+  "shrink": {
+   "verdict": "match",
+   "note": "Code: the arrow puts the sets back, where the same clock runs in the set's card, and the mark beside DONE there opens the scene again (LiveWorkoutScreen, LiveSetTable; IronroadJourneyTests goes both ways and finds the time gone on).",
+   "asked": "The down arrow at the top left goes back to the sets, where the clock runs on in the set's card. A mark beside DONE there opens the scene again."
+  },
+  "typing": {
+   "verdict": "match",
+   "note": "Code: a tapped distance or time is typed at the foot in DONE's place, and the clock takes its smaller form while it is (DistanceFigures and SetRoadScreen; LiveWorkoutTests: \"A typed time ends the clock and stands\").",
+   "asked": "A tapped distance or time is typed at the foot, in the place of DONE, and the clock is smaller while it is."
+  },
+  "moves": {
+   "verdict": "match",
+   "note": "Code: the river goes by at last time's pace, from its metres and seconds, or the kit's usual one without them, and by the clock alone, so it cannot stop, turn or jump while the clock runs. The boat stays near the middle, drawn forward 8 points by each pull, and the oar keeps time with the water. (SetRoadTests: theRoadPassesAtLastTimesPaceWhenThereIsOne, theRunnerMovesByTheClockAndRacesNobody). Not filmed.",
+   "asked": "The river goes by at the pace of last time and the boat stays near the middle, drawn forward a little by every stroke. The oar goes in, pulls and comes back in time with the water. The rower has their back to where the boat is going."
+  },
+  "no-race": {
+   "verdict": "match",
+   "note": "Code: the scene is given no ghost, name or gap, and the only distance is the set's own (SetRoadTests: theRunnerMovesByTheClockAndRacesNobody).",
+   "asked": "There is no ghost, no name over anyone and no distance covered, as nothing measures it. The only distance is the one the set asks for."
+  },
+  "done-logs": {
+   "verdict": "match",
+   "note": "Code: DONE logs the row with the clock's whole seconds and its XP, starts the rest and ends the clock, and the scene goes with it (LiveWorkoutTests: \"START NOW, then DONE twice, logs one distance and does not start the next\"; IronroadJourneyTests).",
+   "asked": "DONE stops the clock, writes the row with its time and XP, starts the rest and leaves the scene."
+  },
+  "whole-screen": {
+   "verdict": "match",
+   "note": "Picture: the scene is the whole width and 318 high, behind the status bar, over a bronze line of 4. No sets are to be seen.",
+   "asked": "The scene has the whole width and the top 318 points, behind the status bar, with a bronze line of 4 points at its foot. The sets are not seen."
+  },
+  "clock": {
+   "verdict": "match",
+   "note": "Measured: 1:14 in yellow, the drawn size, 3.5 lower than drawn, midway between the name and DONE. Its dark edge is 2 points all round where the drawing has a shadow of 2 to the right and below. Code: the clock is read again every second.",
+   "asked": "The clock is yellow at 180 points with a dark edge, as on RunClock, midway between the name and DONE. It counts up once a second."
+  },
+  "done": {
+   "verdict": "match",
+   "note": "Measured: DONE is 370 by 66, from 756 to 822, exactly as drawn.",
+   "asked": "One gold-edged DONE, 370 by 66, stands 18 points above the foot of the safe area."
+  },
+  "scene": {
+   "verdict": "match",
+   "note": "Picture: the wooden boat, one rower with their back to the way they go, dark blue water, the reed bank and the hills. No road, wall or runner.",
+   "asked": "A wooden boat with one rower is on a dark blue river with a reed bank behind it, under the hills of the road. No road, wall or runner is seen."
+  }
+ }
+}

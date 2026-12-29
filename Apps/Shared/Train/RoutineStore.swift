@@ -19,7 +19,10 @@ final class RoutineStore {
         /// Just added, so what they pay is not known until the server has said.
         fileprivate(set) var unpriced: Set<String> = []
 
+        /// Still Hevy's, with nothing changed here.
         var isHevys: Bool { !document.isOwn && !StarterRoutines.isStarter(document.id) }
+        /// Came from Hevy, whatever has been changed since. It keeps the badge.
+        var isFromHevy: Bool { isHevys || document.sourceRoutineID != nil }
         /// Nil for one with nothing in it, or while a distance has no time.
         var minutes: Int? { RoutineEdits.minutes(document.exercises, recentSeconds: start.recentSeconds ?? []) }
 
@@ -102,9 +105,11 @@ final class RoutineStore {
     private var unsent: [RoutineDocument] { saves.values.filter(\.hasUnsent).compactMap(\.document) }
 
     /// `payload` with what was changed here and is not on the server yet. The
-    /// routine may still go by the name Hevy's had.
+    /// routine may still go by the name Hevy's had. A plan and a past workout
+    /// stay as they were read: they are not the routine they count as.
     func applied(to payload: TrainStartPayload) -> TrainStartPayload {
-        unsent.first { $0.id == payload.routineID || $0.sourceRoutineID == payload.routineID }.map(payload.carrying) ?? payload
+        guard payload.planID == nil, payload.document?.id != "" else { return payload }
+        return unsent.first { $0.id == payload.routineID || $0.sourceRoutineID == payload.routineID }.map(payload.carrying) ?? payload
     }
 
     /// The list with the same changes, so that it never says what the page did not.
@@ -122,8 +127,15 @@ final class RoutineStore {
                 recordInReach: card.recordInReach.flatMap { record in own.exercises.contains { $0.templateID == record.templateID } ? record : nil },
                 isFromHevy: card.isFromHevy ?? (card.source == "hevy"), isNewerInHevy: card.isNewerInHevy, folderID: card.folderID)
         }
+        let planned = home.planned?.map { plan -> TrainPlannedToday in
+            guard let id = plan.routineID else { return plan }
+            if deleted.contains(id) { return plan.standing(under: nil) }
+            guard let own = unsent.first(where: { $0.id == id || $0.sourceRoutineID == id }) else { return plan }
+            return plan.standing(under: own.id, title: own.title)
+        }
         return TrainHomePayload(schemaVersion: home.schemaVersion, parts: home.parts, suggested: home.suggested.flatMap(card),
-                                routines: home.routines.compactMap(card), problem: home.problem, fetchedAt: home.fetchedAt, folders: home.folders)
+                                routines: home.routines.compactMap(card), problem: home.problem, fetchedAt: home.fetchedAt, folders: home.folders,
+                                planned: planned)
     }
 
     /// The list has been read again, so it no longer has what was deleted.
@@ -134,6 +146,9 @@ final class RoutineStore {
 
     /// Hevy's newer version, as a page that only shows it.
     func page(of version: HevyVersionPayload) -> Page { make(version.start.routine, version.start, unpriced: []) }
+
+    /// What START would begin, to be read and not changed.
+    func page(of start: TrainStartPayload) -> Page { make(start.asBegun, start, unpriced: []) }
 
     // MARK: - The page
 
@@ -690,6 +705,6 @@ final class RoutineStore {
 private extension TrainStartPayload {
     func with(_ figures: TrainFiguresPayload) -> TrainStartPayload {
         TrainStartPayload(schemaVersion: schemaVersion, routineID: routineID, title: title, exercises: exercises, figures: figures, lastXP: lastXP,
-                          document: document, recentSeconds: recentSeconds)
+                          document: document, recentSeconds: recentSeconds, planID: planID)
     }
 }

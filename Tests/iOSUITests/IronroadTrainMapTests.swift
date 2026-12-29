@@ -10,7 +10,10 @@ final class IronroadTrainMapTests: XCTestCase {
 
     override func tearDownWithError() throws {
         guard let app else { return }
-        photograph("last")
+        if (testRun?.totalFailureCount ?? 0) > 0 {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "Failed interaction"; shot.lifetime = .keepAlways; add(shot)
+        }
         app.terminate()
         XCUIDevice.shared.orientation = .portrait
     }

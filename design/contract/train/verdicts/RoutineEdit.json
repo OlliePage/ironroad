@@ -1,0 +1,66 @@
+{
+ "board": "49d95d1c64069ee0754402ebee9c2f399dbd970079f3fb3cd9322c11d9b0acfd",
+ "source": "a6affbd5dae0af70dc21c3f103e3608c017996d14c774c3046d481ad9b9951e0",
+ "photo": "af74be1d4811718a6284ac28dfa4c9f8a3b1bbaa923ff9c8f00d47c49ef03a43",
+ "commit": "eea754530",
+ "builtBy": "the routines' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "strip-swipe": {
+   "verdict": "match",
+   "note": "Read. A swipe only scrolls, from 1 to 30. A tap makes the number the target. RoutinePlanTests.",
+   "asked": "Swiping the strip moves through the reps, 1 to 30, and changes nothing. Tapping a number makes it the target, and logs nothing here."
+  },
+  "carry-on": {
+   "verdict": "match",
+   "note": "Read. Later sets that still held the old figure take the new one, the others keep theirs. RoutineEditsTests.",
+   "asked": "Changing set 1's weight or reps also changes the later sets that still matched it. A set already different keeps its own."
+  },
+  "set-type": {
+   "verdict": "match",
+   "note": "Read. \"Set type\" from the foot with Warm-up set, Normal set, Failure set, Drop set and Remove set.",
+   "asked": "Tapping a set's block opens a sheet from the foot titled 'Set type': Warm-up set, Normal set, Failure set, Drop set, Remove set."
+  },
+  "swap-words": {
+   "verdict": "match",
+   "note": "Read. \"Swap\" alone. It opens the list on what works the same muscles.",
+   "asked": "The button says 'Swap' alone, with no exercise named in it, and opens the list on the same muscle."
+  },
+  "one-open": {
+   "verdict": "match",
+   "note": "Read. One is open at a time and slides to the top in 0.32 s. START and the grips are away until it is shut.",
+   "asked": "Opening another exercise closes this one, and the open one slides to the top of the list. While one is open, START and the drag handles are gone; closing it brings them back."
+  },
+  "cross-undo": {
+   "verdict": "match",
+   "note": "Read. Nothing is asked. \"Exercise removed\" at once, with Undo for six seconds. RoutineStoreTests.undoExercise.",
+   "asked": "The red cross removes the exercise and shows 'Exercise removed' with Undo for about 6 seconds."
+  },
+  "open-card": {
+   "verdict": "match",
+   "note": "Seen. One bordered card, headed Set, kg, reps, XP, with Incline Press below it.",
+   "asked": "The open exercise is one bordered card with its sets in a table headed Set, kg, reps, XP. The next exercise's closed card can still be seen below."
+  },
+  "set-blocks": {
+   "verdict": "match",
+   "note": "Seen. Two rows with an amber W, then 1 to 4.",
+   "asked": "Warm-ups are rows of their own with an amber 'W' in the block, above sets 1, 2, 3, 4. There is no '2 warm-ups' line."
+  },
+  "current-set": {
+   "verdict": "match",
+   "note": "Seen. Set 1 alone is framed, in #C89A4A, with \"80 kg\", 1,532 in gold and the strip.",
+   "asked": "Only the current set is framed, in bronze #C89A4A on a lighter ground, and it holds the '80 kg' button, its XP in gold and the strip of reps."
+  },
+  "rep-strip": {
+   "verdict": "match",
+   "note": "Seen. 8 in the middle with its gold border, cells 81 high, both ends cut and faded, no picture. Three figures of the example are one off the board: 254, 1,118 and 1,746.",
+   "asked": "The strip shows reps in cells about 56 by 82 with the XP of each beneath and no rosette or other picture. The target 8 is in the centre with a gold border, and the cells at both edges are cut and faded, so that it is seen to swipe."
+  },
+  "rest-row": {
+   "verdict": "match",
+   "note": "Seen. \"Add a set\", then −15, \"2:30\" over \"rest\", +15, Swap and the red cross. Each press is 15 seconds (read).",
+   "asked": "Under the sets are 'Add a set' and then one row: −15, '2:30' over 'rest', +15, 'Swap' and a red cross. Each press of −15 or +15 changes the 2:30 by 15 seconds."
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "board": "df2ff26906a912b7d29d96ad9f7119700400460cc554b3b7afef2fcbab0d687b",
+ "source": "2b5e5dc1c4c683c5c3ce49834d79ed325608b08aceaf73b4dea579dd759b37b8",
+ "photo": "b3069c3063f5ffaab70067968ae39e7de3784be409920de83af63d383d5aeac3",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "saved-words": {
+   "verdict": "match",
+   "note": "Picture: \"Saved on this iPad\" over \"Sends when there is signal\", and one button, DONE.",
+   "asked": "'Saved on this iPad' with 'Sends when there is signal' beneath, and DONE."
+  },
+  "nothing-paid": {
+   "verdict": "match",
+   "note": "Code: \"XP waiting\", muted gains, and levels and bars from the totals before it, until the server's result is here (RunFinish.SkillRow, totalsBefore).",
+   "asked": "It still says 'XP waiting' and no bar has moved."
+  }
+ }
+}

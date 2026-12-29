@@ -1,0 +1,22 @@
+{
+ "weight-words": {
+  "verdict": "match",
+  "note": "The figure and \"20 + 10 each side\" under it. The plates are worked out from the weight."
+ },
+ "plates-follow": {
+  "verdict": "match",
+  "note": "The weight, the plates, their words and the set's XP are all worked out from the one figure, so they change together."
+ },
+ "dumbbells": {
+  "verdict": "match",
+  "note": "No bar, \"each hand\", and steps of 2."
+ },
+ "sheet-motion": {
+  "verdict": "match",
+  "note": "Up from the foot in 0.26 seconds."
+ },
+ "close": {
+  "verdict": "match",
+  "note": "A tap above closes it. Each step is kept as it is pressed."
+ }
+}

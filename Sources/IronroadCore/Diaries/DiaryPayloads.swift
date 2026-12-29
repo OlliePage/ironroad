@@ -253,7 +253,8 @@ public struct DiaryOutingSubmission: Codable, Sendable, Equatable {
 public struct DiaryOutingReceipt: Codable, Sendable, Equatable {
     public let recorded: Int
     public let duplicates: Int
-    /// Ids already stored with a different summary; left as they were.
+    /// Ids already stored with a different summary, or another player's
+    /// (`SQLiteDiaryStore.isAnotherPlayers`); left as they were.
     public let conflicts: [String]
     public let newlyCompleted: [String]
 

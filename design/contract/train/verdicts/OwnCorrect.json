@@ -1,0 +1,26 @@
+{
+ "board": "a7d32cee98758b3ae7cbafaf74ca0955af010ab9ffc96f87af4944599065fc06",
+ "source": "55fd8debb6f4f2eacb681ccf326f3b5068fe5365a9b5c8854afc742efdb9771d",
+ "photo": "e50bd1771639132e749e7af1a98475e5388c0b8585516132619058b8a0f154e5",
+ "commit": "eea754530",
+ "builtBy": "the own-exercise builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "save": {
+   "verdict": "match",
+   "note": "Read. \"SAVE\" in the place of ADD.",
+   "asked": "The same page with SAVE at the foot in place of ADD."
+  },
+  "count-fixed": {
+   "verdict": "match",
+   "note": "Read. Plain words, and the form refuses a change of it. OwnExerciseFormTests.",
+   "asked": "Under 'What do you count?' stands 'kg and reps' as plain words. It cannot be changed."
+  },
+  "remove": {
+   "verdict": "match",
+   "note": "Read. \"Remove exercise\" in red #FF8A73, as the board's source has it. Nothing is asked. IronroadTrainOwnExerciseTests.",
+   "asked": "Below it, in red: 'Remove exercise'. It asks nothing first."
+  }
+ }
+}

@@ -2163,12 +2163,26 @@ def connection_tag(key):
 
 def tie_routines_to_practice_key(database, environment):
     """A practice server has a made-up Hevy key, and would take the copy of
-    Hevy's routines for somebody else's. Only ever a private copy of a copy."""
+    Hevy's routines for somebody else's. The server goes by the connection inside
+    the body, and the column only repeats it. Only ever a private copy of a copy."""
     settings = dict(line.split("=", 1) for line in Path(environment).read_text().splitlines())
+    tag = connection_tag(settings["HEVY_API_KEY"])
     with contextlib.closing(sqlite3.connect(database)) as connection, connection:
         connection.execute(
-            "UPDATE xp_forecast_library SET connection = ?", (connection_tag(settings["HEVY_API_KEY"]),)
+            "UPDATE xp_forecast_library SET connection = ?, body_json = json_set(body_json, '$.connection', ?)", (tag, tag)
         )
+
+
+def hevys_routines_kept(database):
+    """How many of Hevy's routines a server that starts on this copy has to list.
+    None have to once Ironroad has a library of its own, which it reads instead."""
+    with contextlib.closing(sqlite3.connect(database)) as connection:
+        tables = {name for (name,) in connection.execute("SELECT name FROM sqlite_schema WHERE type = 'table'")}
+        if "train_library" in tables and connection.execute("SELECT COUNT(*) FROM train_library").fetchone()[0]:
+            return 0
+        return connection.execute(
+            "SELECT COALESCE(MAX(json_array_length(body_json, '$.routines')), 0) FROM xp_forecast_library"
+        ).fetchone()[0]
 
 
 def routine_differences(old, new):
@@ -2787,6 +2801,7 @@ def check_routines(state):
     data, log_path = private_directory(directory / "data"), directory / "boot.log"
     run([ROOT / "scripts/verify-sqlite-backup.sh", Path(state["download_dir"]) / DATABASE, data / DATABASE])
     tie_routines_to_practice_key(data / DATABASE, upgraded / "boot.env")
+    held = hevys_routines_kept(data / DATABASE)
     boot_on_copy(
         state["image_digest_ref"],
         f"ironroad-bootcheck-{state['label']}-{record['number']}-today{number}",
@@ -2804,6 +2819,12 @@ def check_routines(state):
 
     old = answers(log_path)
     found, moved = routine_differences(old, answers(upgraded / "boot1.log"))
+    # Two servers that both leave them out agree, and prove nothing.
+    shown = sum(len(folder["routines"]) for folder in old["forecast/routines"][1]["folders"])
+    if shown < held:
+        raise RehearsalError(
+            f"Today's server lists {shown} routines, and the copy holds {held} of Hevy's, so they have not been compared."
+        )
     lost = routines_lost(old, answers(previous["log"]))
     if lost:
         found.append(f"{lost} routines are missing once today's server is put back")

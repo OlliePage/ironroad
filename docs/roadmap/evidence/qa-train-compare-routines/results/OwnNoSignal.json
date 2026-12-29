@@ -1,0 +1,10 @@
+{
+  "says-why": {
+    "verdict": "match",
+    "note": "Read. These words, in the middle over ADD. OwnExercisePageTests."
+  },
+  "all-stays": {
+    "verdict": "match",
+    "note": "Read. All that was typed stays and ADD can be pressed again. OwnExerciseFormTests and OwnExercisePageTests."
+  }
+}

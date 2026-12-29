@@ -397,9 +397,6 @@ struct PhoneDiaryStoreTests {
         await store.refresh()
         #expect(await submitRecorder.all().map(\.id) == [outingID])
 
-        let scope = RecoveryEnergyScopeIdentity.make(baseURL: settings.cacheBaseURL, readKey: settings.readKey)
-        #expect(try await ledger.sentIDs(scope: scope) == [outingID])
-
         // A second refresh sees the same Health outing again (Health always
         // returns everything in the lookback window), but the ledger has
         // already recorded it, so nothing is resubmitted.
@@ -466,6 +463,102 @@ struct PhoneDiaryStoreTests {
 
         await visit(store(asked: true))
         #expect(await sent.all().count == 110)
+    }
+
+    /// Two players who sign in on one phone read the same Health.
+    @Test("An outing goes to the diary of the player it was read for, and never to the next one to sign in")
+    func outingsStayWithTheirPlayer() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        let began = Date(timeIntervalSince1970: 1_780_000_000)
+        func run(_ index: Int, hours: Double) -> DiaryOutingPayload {
+            let end = began.addingTimeInterval(hours * 3_600)
+            return DiaryOutingPayload(id: Self.outingID(index), kind: .running, startedAt: end.addingTimeInterval(-1_800),
+                                      endedAt: end, durationSeconds: 1_700, distanceMetres: 5_000, ascentMetres: nil)
+        }
+        let older = run(1, hours: -48), first = run(2, hours: 1), second = run(3, hours: 2)
+        let sent = CallRecorder()
+        func visit(_ player: String, health: [DiaryOutingPayload], hasSignal: Bool = true) async {
+            settings.readKey = "\(player)-read"
+            settings.appWriteKey = player
+            let book = DiariesPayload(catalogueVersion: 1, evidenceSince: began, diaries: [], notices: [], wantsOlderOutings: true)
+            let store = PhoneDiaryStore(
+                settings: settings, persistence: PhoneDiaryPersistence(rootOverride: root.appendingPathComponent("cache")),
+                fetchDiaries: { _, _ in book }, healthEnabled: { true }, health: DatedHealthOutings(all: health),
+                outingLedger: PhoneDiaryOutingLedger(rootOverride: root.appendingPathComponent("ledger")),
+                submitOutings: { _, _, writeKey, outings in
+                    guard hasSignal else { throw URLError(.notConnectedToInternet) }
+                    for outing in outings { await sent.record(writeKey, outing.id) }
+                    return DiaryOutingReceipt(recorded: outings.count, duplicates: 0, conflicts: [], newlyCompleted: [])
+                })
+            await store.refresh()
+            await store.olderOutingsTask?.value
+        }
+
+        // Read for Ann, whose signal goes before they are sent.
+        await visit("ann", health: [older, first], hasSignal: false)
+        await visit("ben", health: [older, first, second])
+        #expect(await sent.all(named: "ben") == [second.id])
+        await visit("ann", health: [older, first, second])
+        #expect(await sent.all(named: "ann") == [first.id, older.id])
+        #expect(await sent.all(named: "ben") == [second.id])
+    }
+
+    @Test("A player who signs in as the last one's book arrives is sent none of their outings")
+    func signingInAsTheBookArrives() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "ann-read"
+        settings.appWriteKey = "ann"
+        let book = Self.book(taskDone: false)
+        let hike = DiaryOutingPayload(id: Self.outingID(1), kind: .hiking, startedAt: Date(timeIntervalSince1970: 100),
+                                      endedAt: Date(timeIntervalSince1970: 2_000), durationSeconds: 1_900,
+                                      distanceMetres: 8_000, ascentMetres: 350)
+        let start = Date(), clock = Clock(start)
+        let sent = CallRecorder()
+        let store = PhoneDiaryStore(
+            settings: settings, persistence: PhoneDiaryPersistence(rootOverride: root.appendingPathComponent("cache")),
+            fetchDiaries: { _, _ in clock.advance(seconds: 1); return book },
+            healthEnabled: { true }, health: FakeHealthOutingReader(outings: [hike], recorder: nil),
+            outingLedger: PhoneDiaryOutingLedger(rootOverride: root.appendingPathComponent("ledger")),
+            submitOutings: { _, _, writeKey, outings in
+                for outing in outings { await sent.record(writeKey, outing.id) }
+                return DiaryOutingReceipt(recorded: outings.count, duplicates: 0, conflicts: [], newlyCompleted: [])
+            },
+            // The store looks at the clock as it takes the book, before it saves it and reads Health.
+            now: {
+                if clock.now > start {
+                    MainActor.assumeIsolated {
+                        settings.readKey = "ben-read"
+                        settings.appWriteKey = "ben"
+                    }
+                }
+                return clock.now
+            })
+        await store.refresh()
+        #expect(settings.appWriteKey == "ben")
+        #expect(await sent.all(named: "ben").isEmpty)
+    }
+
+    @Test("An outing the server has from someone else is left for them, and another server's players take none")
+    func outingsAreLetGo() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let ledger = PhoneDiaryOutingLedger(rootOverride: root)
+        let ann = "https://one.example.test#credential-ann", ben = "https://one.example.test#credential-ben"
+        let ids = [Self.outingID(1), Self.outingID(2)]
+
+        #expect(try await ledger.claim(ids, scope: ben) == Set(ids))
+        #expect(try await ledger.claim(ids, scope: ann).isEmpty)
+        #expect(try await ledger.claim(ids, scope: "https://two.example.test#credential-ann") == Set(ids))
+
+        try await ledger.record(ids, refused: [ids[0]], scope: ben)
+        #expect(try await ledger.claim(ids, scope: ben).isEmpty)
+        #expect(try await ledger.claim(ids, scope: ann) == [ids[0]])
     }
 
     /// Review N3: an uploaded outing's tick should show this same visit —
@@ -555,7 +648,7 @@ struct PhoneDiaryStoreTests {
         // Every outing the client saw this visit is now in the ledger: the
         // two delivered ones, and the refused one quarantined so it is
         // never retried.
-        #expect(Set(try await ledger.sentIDs(scope: scope)) == [good1.id, refused.id, good2.id])
+        #expect(try await ledger.claim([good1.id, refused.id, good2.id], scope: scope).isEmpty)
 
         // A second refresh sees the same three Health outings again, but
         // nothing new is submitted: the good ones are already recorded and

@@ -42,7 +42,7 @@ struct PadTrainMap: View {
 
     private var controls: some View {
         let kit = JourneyKit.kit(for: run.activity)
-        return TrainGhostControls(ghost: run.race?.race.ghost, kit: kit, offers: offers, isLarge: true, step: race.step,
+        return TrainGhostControls(ghost: run.race?.race.ghost, kit: kit, offers: offers, isLarge: true, isOnMap: true, step: race.step,
                                   choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: kit)) })
     }
 

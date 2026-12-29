@@ -442,6 +442,11 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertTrue(text.contains("skills grown") && text.contains("skill xp"), text)
         XCTAssertFalse(text.contains("total level"), text)
         XCTAssertNotNil(text.range(of: "[vy]iew le[vy]els", options: .regularExpression), text)
+        // The mark is sent by a task of its own, which a busy Mac can hold back past the drawing.
+        let marking = ContinuousClock.now + workoutTestWaitLimit
+        while await api.markedEventIDs().isEmpty, ContinuousClock.now < marking {
+            try await Task.sleep(for: .milliseconds(20))
+        }
         let firstMarks = await api.markedEventIDs()
         XCTAssertEqual(firstMarks, [outcome.id])
         XCTAssertEqual(inbox.unseenCount, 0)

@@ -20,9 +20,22 @@ public enum WatchRunBadge: Equatable, Sendable {
             self = .inFront
             return
         }
-        let gap = race.instant(atRaceSeconds: seconds).gap
-        self = .ghost(name: ghost.name, gap: RaceWords.gap(gap), isInFront: gap.rounded() >= 0,
-                      edge: GhostScale.isOnScreen(gap: gap) ? nil : gap > 0 ? .behind : .ahead)
+        self.init(name: ghost.name, gap: race.instant(atRaceSeconds: seconds).gap, kit: race.kit)
+    }
+
+    /// From the road itself, where the iPhone does the measuring.
+    public init?(_ instant: RaceInstant, kit: JourneyKit) {
+        if let front = instant.inFrontFor, front < Self.frontSeconds {
+            self = .inFront
+            return
+        }
+        guard let name = instant.name else { return nil }
+        self.init(name: name, gap: instant.gap, kit: kit)
+    }
+
+    private init(name: String, gap: Double, kit: JourneyKit) {
+        self = .ghost(name: name, gap: RaceWords.gap(gap), isInFront: gap.rounded() >= 0,
+                      edge: GhostScale.isOnScreen(gap: gap / kit.metresToOne) ? nil : gap > 0 ? .behind : .ahead)
     }
 }
 

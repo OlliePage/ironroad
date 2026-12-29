@@ -206,8 +206,8 @@ struct SQLiteAccountStoreTests {
         #expect(text == """
             Players
             owner\tlabel: (none)\tApple Account: not linked\tsign-in: never\tshared keys last used: 2026-12-22T09:00:00Z
-            9c858901\tlabel: Kit\tApple Account: not linked\tsign-in: ended 2026-12-21T09:00:00Z (the account was closed), last used 2026-12-11T14:40:00Z\tclosed: 2026-12-21T09:00:00Z
-            6f9619ff\tlabel: Sam\tApple Account: linked\tsign-in: open, last used 2026-12-22T08:00:00Z
+            9c858901\tlabel: Kit\tApple Account: not linked\tsign-in: iPhone ended 2026-12-21T09:00:00Z (the account was closed), last used 2026-12-11T14:40:00Z\tclosed: 2026-12-21T09:00:00Z
+            6f9619ff\tlabel: Sam\tApple Account: linked\tsign-in: iPhone open, last used 2026-12-22T08:00:00Z
             3f2504e0\tlabel: Tom\tApple Account: not linked\tsign-in: never\tclosed: 2026-12-21T09:00:00Z, to be erased
 
             Waiting to be let in
@@ -231,7 +231,7 @@ struct SQLiteAccountStoreTests {
             "closed": "the account was closed", "a_later_reason": "a_later_reason"
         ]
         let ending = try #require(words[reason], "\(reason) needs words")
-        #expect(text.contains("\tsign-in: ended 2026-12-22T09:00:00Z (\(ending)), last used 2026-12-21T09:00:00Z\t"))
+        #expect(text.contains("\tsign-in: iPhone ended 2026-12-22T09:00:00Z (\(ending)), last used 2026-12-21T09:00:00Z\t"))
     }
 
     @Test("account-list says so when nobody plays or waits")

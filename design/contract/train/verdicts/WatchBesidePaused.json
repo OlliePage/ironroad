@@ -1,0 +1,21 @@
+{
+ "board": "cef03fb2ae57b01aecd40f40f4b6039a9d8139b1601bea620ec5269edbc30f84",
+ "source": "38e20ed772adda3b1bea2e714ad306a3c77580749400f4d86f10fe4b5962b45f",
+ "photo": "93934096b3e3e73129c8675c22f9619695e8c57e843e870796a92aaf686fa18e",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "paused": {
+   "verdict": "match",
+   "note": "\"Paused\" in amber where the zone was.",
+   "asked": "'Paused' in amber where the zone was."
+  },
+  "stands": {
+   "verdict": "match",
+   "note": "The time is grey and is worked out to the moment of the pause, so it stands.",
+   "asked": "The time is grey and stands still."
+  }
+ }
+}

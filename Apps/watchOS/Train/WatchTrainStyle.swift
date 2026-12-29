@@ -137,7 +137,8 @@ struct WatchExerciseArt: View {
 
     var body: some View {
         if let name = ExercisePicture.assetName(templateID: templateID) {
-            ExercisePictureImage(assetName: name)
+            // As large as it is drawn. On whole pixels it would be three quarters of that here, and small in its frame.
+            Image(name).resizable().interpolation(.none).scaledToFit()
         } else {
             WholePixelImage(assetName: "NavTrain", grid: 50, most: 1.1)
         }

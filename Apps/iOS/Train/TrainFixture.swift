@@ -48,6 +48,7 @@ enum TrainFixture {
         case setsHeart = "SetsHeart", setsHeartLost = "SetsHeartLost", setsHeartAsking = "SetsHeartAsking"
         case firstTime = "SetsFirst", firstTimeSum = "SetsFirstSum", lastOfExercise = "SetsLastOfExercise", outOfOrder = "SetsOutOfOrder"
         case doneListed = "DoneListed", setRemoved = "SetRemoved"
+        case padDoneListed = "PadDoneListed", padDoneListedTall = "PadDoneListedTall", padDoneListedNarrow = "PadDoneListedNarrow"
         case allDone = "SetsAllDone", padAllDone = "PadSetsAllDone"
         case save = "Save", finishEmpty = "FinishEmpty", finishDiscard = "FinishDiscard", finishNoSignal = "FinishNoSignal"
         case finishWaiting = "FinishWaiting", finishTwice = "FinishTwice", logRowWaiting = "LogRowWaiting"
@@ -88,6 +89,8 @@ enum TrainFixture {
         case runPlain = "RunPlain", runBare = "RunBare", runLooking = "RunLooking", runClock = "RunClock", runHeld = "RunHeld"
         case runDoneRun = "RunDoneRun", runDoneWalk = "RunDoneWalk", runDoneAsk = "RunDoneAsk", runDoneNoSignal = "RunDoneNoSignal"
         case runDoneSame = "RunDoneSame", runDoneDiscard = "RunDoneDiscard", runSavedRun = "RunSavedRun", runSavedWalk = "RunSavedWalk", runDonePlain = "RunDonePlain"
+        /// Its Kinetics: before the forge, after it, and too little XP for one.
+        case kinForge = "KinForge", kinForged = "KinForged", kinShort = "KinShort"
         // Theirs are in `WrittenRace`.
         case run = "Run", runBehind = "RunBehind", runFar = "RunFar", runPass = "RunPass", runPause = "RunPause", runGhost = "RunGhost"
         /// On the drawn map.
@@ -101,9 +104,15 @@ enum TrainFixture {
         /// A ride on a gym's bike that says how far, on one that says nothing, and one outdoors before START.
         case ride = "Ride", rideBehind = "RideBehind", rideLevel = "RideLevel", ridePause = "RidePause", rideGhost = "RideGhost", ridePlain = "RidePlain"
         case rideDone = "RideDone", padRideDone = "PadRideDone"
+        /// On an iPad beside a machine that says how far: a treadmill, whose numbers alone are `padRunPlain`, and a bike.
+        case padRun = "PadRun", padRunPause = "PadRunPause", padRide = "PadRide", padRidePause = "PadRidePause", padRidePlain = "PadRidePlain"
         case ridePick = "RidePick", rideClock = "RideClock", rideDoneAsk = "RideDoneAsk"
         /// A row on a machine. Those on the way are in `WrittenRow`.
         case row = "Row", rowBehind = "RowBehind", rowPause = "RowPause", rowGhost = "RowGhost", rowPlain = "RowPlain"
+        /// Whose are the metres that came after five minutes with nobody there?
+        case machineWho = "MachineWho", padMachineWho = "PadMachineWho"
+        /// Before a run on a treadmill: those nearby, one that shares no distance, and one that is joined.
+        case machineList = "MachineList", padMachineList = "PadMachineList", machineNone = "MachineNone", machineJoined = "MachineJoined"
         case padRow = "PadRow", padRowPause = "PadRowPause", padRowPlain = "PadRowPlain"
         case rowDone = "RowDone", runDoneRow = "RunDoneRow", runSavedRow = "RunSavedRow", padRowDone = "PadRowDone"
         case pickNobody = "PickNobody", pickRun = "PickRun"
@@ -116,6 +125,8 @@ enum TrainFixture {
         case padMedalGold = "PadMedalGold", padMedalDone = "PadMedalDone"
         case medalPick = "MedalPick", medalTwo = "MedalTwo", medalOne = "MedalOne", medalNear = "MedalNear", medalNone = "MedalNone", medalNew = "MedalNew"
         case medalRun = "MedalRun", medalNumbers = "MedalNumbers", medalPause = "MedalPause"
+        /// The medals on the river, on a wide iPad's road and corner map, and on an iPhone's map.
+        case medalRow = "MedalRow", medalPad = "MedalPad", medalMap = "MedalMap"
 
         var isOnMap: Bool { rawValue.hasSuffix("Map") || [.runNear, .padRunGhost].contains(self) }
 
@@ -161,8 +172,10 @@ enum TrainFixture {
         case .rush, .padRush: 0.75
         case .padRushUp: 2.6
         case .rushUp: 4.3
+        // You have just gone past, and the words are up.
+        case .runPass: 0.5
         // As dark as it gets, and long after the two presses.
-        case .runPause, .ridePause, .rowPause, .padRowPause: 0.4
+        case .runPause, .ridePause, .rowPause, .padRowPause, .padRunPause, .padRidePause: 0.4
         case .medalPause: 64
         case .runGhost, .rideGhost, .rowGhost, .runNear, .padRunGhost: 42
         // Of the climb: each with its medal in the sky.
@@ -207,12 +220,14 @@ enum TrainFixture {
                 place.run.source = RunProof(board, at: instant)
             }
             // The boards of the numbers are the slice before the road's.
-            place.run.showsRoad = (board.isRow || board == .rideClock || board.isRace) && ![.runPlain, .medalNumbers, .ridePlain, .rowPlain, .padRowPlain].contains(board)
+            place.run.showsRoad = (board.isRow || board == .rideClock || board.isRace) && ![.runPlain, .medalNumbers, .ridePlain, .rowPlain, .padRowPlain, .padRunPlain, .padRidePlain].contains(board)
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             if board.isOnMap { place.run.view = .map }
             place.run.isChoosing = board == .runDoneDiscard
+            place.run.findsMachine = board.machineScript != nil
             if board.setsUpRun {
                 var aim = RunAim()
+                if board.machineScript != nil { aim.kind = .init(activity: .running, isIndoor: true) }
                 if board == .exerciseSwim {
                     aim.kind = .init(activity: .swimming, isIndoor: true)
                     (aim.choice, aim.target) = (.time, .seconds(1_200))
@@ -228,8 +243,8 @@ enum TrainFixture {
         switch board {
         case .exercises, .padExercises:
             place.run.source = RunProof(speed: 3)
-            place.exercises = .ten
-        case .padPick: place.chosenRoutineID = "pull-b"
+            place.list = .exercises
+        case .padPick: place.ticked = [.routine("pull-b")]
         case .padPlan, .routine, .routineEdit, .routineLoad, .routineStart, .padRoutine, .padRoutineSets:
             place.isRoutineOpen = true
             guard let routine, [.routineEdit, .routineLoad, .padRoutineSets].contains(board) else { return }
@@ -242,12 +257,12 @@ enum TrainFixture {
         case .hevysVersion, .padHevysVersion, .folders, .padFolders:
             place.isRoutineOpen = true
             place.panel = [.folders, .padFolders].contains(board) ? .folders : .hevysVersion
-        case .update: break
+        // The list itself, which TRAIN is.
+        case .update, .routines, .firstRoutines, .padRoutines: break
         case .some(let board) where board.isOwnInRoutine || board == .pick:
             place.isRoutineOpen = true
             if board != .padOwn { place.panel = .addExercises }
             place.ownExercise = TrainBoards.form(for: board)
-        case .routines, .firstRoutines, .padRoutines: place.isRoutineListOpen = true
         case .shrunkOnHome, .shrunkOnLog: break
         default:
             place.isWorkoutOpen = scene != nil
@@ -358,7 +373,7 @@ enum TrainFixture {
     case .padPlan: TrainBoards.planned
     case .routine, .routineEdit, .routineLoad, .padRoutine, .padRoutineSets, .pick: TrainBoards.own(TrainBoards.planned)
     case .some(let board) where board.isOwnInRoutine: TrainBoards.own(TrainBoards.planned)
-    case .routineStart: TrainBoards.own(TrainBoards.starter)
+    case .routineStart: TrainBoards.starter.carrying(StarterRoutines.all[1].document(at: instant))
     case .newer, .hevysVersion, .folders, .padNewer, .padHevysVersion, .padFolders: TrainBoards.own(TrainBoards.planned, id: "push-a")
     default: nil
     }
@@ -421,7 +436,7 @@ enum TrainFixture {
             }
             return TrainHomePayload(schemaVersion: 1, parts: home.parts, suggested: home.suggested.flatMap(card), routines: home.routines.compactMap(card),
                                     problem: nil, fetchedAt: home.fetchedAt,
-                                    folders: folders.map { RoutineFolder(folderID: $0.id, title: $0.title, count: count($0.id)) }.filter { $0.count > 0 })
+                                    folders: folders.map { RoutineFolder(folderID: $0.id, title: $0.title, count: count($0.id)) }.filter { $0.count > 0 }, planned: home.planned)
         }
     }
 
@@ -547,10 +562,11 @@ enum TrainFixture {
             routines.append(card("shoulders", "Shoulders, Arms and a Bit of Core", source: "ironroad", sets: 12, minutes: 29,
                                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]))
         }
+        let running: Set<TrainPart> = board?.machineScript == nil ? [.lift, .run] : [.lift, .run, .machines]
         return TrainHomePayload(
             schemaVersion: 1, parts: .init(board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
                                            : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
-                                           : board == .train || board?.isRun == true || runSpeed != nil ? [.lift, .run] : [.lift]),
+                                           : board == .train || board?.isRun == true || runSpeed != nil ? running : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),
                                            .init(skill: Skill.triceps.rawValue, from: 50, to: 51)]),
             routines: routines, problem: nil, fetchedAt: instant)

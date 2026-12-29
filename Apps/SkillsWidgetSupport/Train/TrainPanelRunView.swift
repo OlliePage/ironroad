@@ -46,7 +46,7 @@ struct TrainPanelRunFigures: View {
             TrainPanelRunDistance(run: run, size: large * scale)
             if run.figures.isEmpty { Spacer(minLength: 0) }
             ForEach(run.figures, id: \.self) { figure in
-                Spacer(minLength: scale < 0.7 ? 8 : 10)
+                Spacer(minLength: 8)
                 TrainPanelRunFigure(figure: figure, run: run, size: small * scale, breaksName: breaksName)
             }
         }

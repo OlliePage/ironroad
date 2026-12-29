@@ -11,8 +11,7 @@
 ## the half-height achievement sheet; the owner asked for this one
 Apps/iOS/PhoneDiaryViews.swift: .sheet(item: $openedTask) { task in
 
-## the XP forecast's own day picker and its full-screen reveal
-Apps/iOS/XPForecast/XPForecastPlanScreen.swift: .sheet(item: $pickerDay, onDismiss: tellWhatWasNotAdded) { day in
+## the XP forecast's full-screen reveal
 Apps/iOS/XPForecast/XPForecastPlanScreen.swift: .fullScreenCover(isPresented: $showsReveal) {
 
 ## the root screen's full-screen moments: the workout result, a random event and the diary celebration

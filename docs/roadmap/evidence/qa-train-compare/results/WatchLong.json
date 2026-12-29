@@ -1,0 +1,22 @@
+{
+ "rest-as-set": {
+  "verdict": "match",
+  "note": "Picture: drums, tick, arrows, rosette and stone are where WatchSet has them, at the same size."
+ },
+ "name-whole": {
+  "verdict": "match",
+  "note": "A name of more than 17 letters is set on two lines of 14 points in the same 26 points, with nothing cut off and no scrolling."
+ },
+ "name-smaller": {
+  "verdict": "match",
+  "note": "Picture: two lines of smaller type between the back button and the drums, touching neither them nor the clock."
+ },
+ "first-set-pips": {
+  "verdict": "match",
+  "note": "Picture: yellow, brown, brown, brown."
+ },
+ "holds-at-40mm": {
+  "verdict": "match",
+  "note": "From the code, not a photograph: the whole page, its type included, is drawn by one scale (WatchBoardScale), so at 162 by 197 points it is this picture at 78 parts in 100."
+ }
+}

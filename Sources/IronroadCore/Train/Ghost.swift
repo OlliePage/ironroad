@@ -34,6 +34,8 @@ public struct Ghost: Codable, Sendable, Equatable {
     public var joined: Join?
     /// The past run it replays, as `RunHistoryItem.id`. Nil for a pace.
     public let runID: String?
+    /// The medal that run holds, which its name wears, switched on or not. Missing in a run that an older app began.
+    public var medal: Medal?
 
     public init(kind: GhostKind, name: String, track: [Double] = [], raceSeconds: Double, distanceMetres: Double,
                 headStartMetres: Double, joined: Join? = nil, runID: String? = nil) {

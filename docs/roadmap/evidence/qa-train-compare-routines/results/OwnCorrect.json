@@ -1,0 +1,14 @@
+{
+  "save": {
+    "verdict": "match",
+    "note": "Read. \"SAVE\" in the place of ADD."
+  },
+  "count-fixed": {
+    "verdict": "match",
+    "note": "Read. Plain words, and the form refuses a change of it. OwnExerciseFormTests."
+  },
+  "remove": {
+    "verdict": "match",
+    "note": "Read. \"Remove exercise\" in red #FF8A73, as the board's source has it. Nothing is asked. IronroadTrainOwnExerciseTests."
+  }
+}

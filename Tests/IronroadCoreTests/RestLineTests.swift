@@ -66,22 +66,71 @@ struct RestLineTests {
         #expect(workout.linesShown == ["note:Elbows in.", "c1", "t1"])
     }
 
-    @Test("The player's own past, by the days since and by what the last time was", arguments: [
-        (365, 62.5, .yearAgo(best(62.5), isToday: true)), (363, 62.5, .yearAgo(best(62.5), isToday: false)), (369, 62.5, .longGap(days: 369)),
-        (365, nil, .longGap(days: 365)), (28, 80, .longGap(days: 28)), (27, 80, .lastTime(best(80))), (3, nil, nil),
-    ] as [(Int, Double?, RestHistory?)])
-    func ownPast(days: Int, kilograms: Double?, expected: RestHistory?) throws {
+    @Test("From a server that sends no facts, the past is what last time's sets say", arguments: [
+        (365, 62.5, "yearAgo 62.5 0"), (363, 62.5, "yearAgo 62.5 2"), (369, 62.5, "longGap 369"),
+        (365, nil, "longGap 365"), (28, 80, "longGap 28"), (27, 80, "lastTime 80.0"), (3, nil, nil),
+    ] as [(Int, Double?, String?)])
+    func ownPast(days: Int, kilograms: Double?, expected: String?) throws {
         let workout = try Self.workout(doneDaysAgo: days, kilograms: kilograms)
-        #expect(workout.restHistory(of: workout.blocks[0], timeZone: .gmt) == expected)
+        #expect(workout.restHistory(of: workout.blocks[0]).first.map(Self.words) == expected)
+    }
+
+    @Test("Figures read on another day say nothing of the past, for last time may be another time by now")
+    func readOnAnotherDay() throws {
+        let sent = LiftHistoryFact(.bestSet, date: Self.six, weightKilograms: 90, repetitions: 5)
+        for facts in [nil, [sent]] as [[LiftHistoryFact]?] {
+            let workout = try Self.workout(doneDaysAgo: 27, kilograms: 80, facts: facts)
+            #expect(workout.restHistory(of: workout.blocks[0]).count == 1)
+            let later = try Self.workout(doneDaysAgo: 27, kilograms: 80, facts: facts, at: Self.six + 86_400)
+            #expect(later.restHistory(of: later.blocks[0]).isEmpty)
+        }
+    }
+
+    @Test("The server's facts are said in its order: a round number of days once today has a set, and no kind the app does not know")
+    func serversFacts() throws {
+        func said(_ facts: [LiftHistoryFact], warmUpFirst: Bool = false) throws -> [String?] {
+            var workout = try Self.workout(doneDaysAgo: 43, kilograms: 80, facts: facts)
+            let before = workout.restHistory(of: workout.blocks[0]).first.map(Self.words)
+            if warmUpFirst { workout.setKind("warmup", .init(block: workout.blocks[0].id, row: workout.blocks[0].rows[0].id)) }
+            try workout.log(.repetitions(8), at: Self.six)
+            workout.chooseRestLine(facts: [], timeZone: .gmt) { $0.knownKind == nil ? nil : Self.words($0) }
+            return [before, workout.restLine?.text]
+        }
+        let gap = LiftHistoryFact(.longGap, count: 43), best = LiftHistoryFact(.bestSet, weightKilograms: 90, repetitions: 5)
+        let round = LiftHistoryFact(.timesDone, count: 50)
+        let later = try JSONDecoder().decode(LiftHistoryFact.self, from: Data(#"{"kind":"later","count":2}"#.utf8))
+        #expect(try said([gap, best]) == ["longGap 43", "bestSet 90.0"])
+        #expect(try said([round, best]) == [nil, "timesDone 50"])
+        #expect(try said([round, best], warmUpFirst: true) == [nil, nil])
+        #expect(try said([later, best]) == ["later 2", "bestSet 90.0"])
+        #expect(try said([]) == [nil, nil])
+    }
+
+    @Test("Two lifts of one workout never have the same words")
+    func noWordsTwice() throws {
+        let facts = [LiftHistoryFact(.risingRun, count: 4), LiftHistoryFact(.bestSet, weightKilograms: 90, repetitions: 5)]
+        let sample = TrainSample.start([.init("a", sets: 2, rest: 90), .init("b", sets: 2, rest: 90)])
+        var workout = LiveWorkout(TrainStartPayload(
+            schemaVersion: 1, routineID: "r", title: "A", exercises: sample.exercises,
+            figures: .init(player: sample.figures.player, exercises: ["a", "b"].map {
+                .init(templateID: $0, title: $0, entryKind: .weighted, shares: [], marks: .init(standing: nil, history: facts))
+            }), lastXP: nil), id: UUID(), at: Self.six)
+        var said: [String?] = []
+        for minute in 0..<3 {
+            try workout.log(.repetitions(8), at: Self.six + Double(minute) * 180)
+            workout.chooseRestLine(facts: [], timeZone: .gmt, history: Self.words)
+            said.append(workout.restLine?.text)
+        }
+        #expect(said == ["risingRun 4", "bestSet 90.0", nil])
     }
 
     @Test("It is said once of an exercise, before any fact, and a long gap only before its first set")
     func ownPastInAWorkout() throws {
         var workout = try Self.workout(doneDaysAgo: 43, kilograms: 80)
-        #expect(workout.restHistory(of: workout.blocks[0], timeZone: .gmt) == .longGap(days: 43))
+        #expect(workout.restHistory(of: workout.blocks[0]).map(Self.words) == ["longGap 43", "lastTime 80.0"])
         func rest(_ minute: Double) throws -> RestLine? {
             try workout.log(.repetitions(8), at: Self.six + minute * 60)
-            workout.chooseRestLine(facts: Self.facts, timeZone: .gmt) { $0 == .lastTime(best(80)) ? "Last time." : "Not this." }
+            workout.chooseRestLine(facts: Self.facts, timeZone: .gmt) { $0.knownKind == .lastTime && $0.weightKilograms == 80 ? "Last time." : "Not this." }
             return workout.restLine
         }
         #expect(try rest(0) == RestLine(id: "history:a", kind: .history, text: "Last time."))
@@ -91,13 +140,21 @@ struct RestLineTests {
 
     private static let six = Date(timeIntervalSince1970: 1_798_394_400)
 
-    /// One lift of five sets, last done so long ago: a warm-up, a set of eight and a lighter one.
-    private static func workout(doneDaysAgo days: Int, kilograms: Double?) throws -> LiveWorkout {
+    /// "yearAgo 62.5 2": the kind, the weight if it has one, and the count.
+    private static func words(_ fact: LiftHistoryFact) -> String {
+        let figures = [fact.weightKilograms.map { "\($0)" }, fact.count.map { "\($0)" }]
+        return ([fact.kind] + figures.compactMap(\.self)).joined(separator: " ")
+    }
+
+    /// One lift of five sets, last done so long ago: a warm-up, a set of eight and
+    /// a lighter one. `facts` are the server's.
+    private static func workout(doneDaysAgo days: Int, kilograms: Double?, facts: [LiftHistoryFact]? = nil, at start: Date = RestLineTests.six) throws -> LiveWorkout {
         let last = kilograms.map { [LoggedSet(kind: "warmup", weightKilograms: 100, repetitions: 5), best($0), best($0 - 20)] } ?? []
         let sample = TrainSample.start([.init("a", sets: 5, rest: 90, kilograms: 80)])
         let figures = TrainExerciseFigures(templateID: "a", title: "a", entryKind: .weighted, shares: [], lastSets: last,
-                                           lastDoneAt: six.addingTimeInterval(-Double(days) * 86_400))
+                                           lastDoneAt: six.addingTimeInterval(-Double(days) * 86_400),
+                                           marks: facts.map { TrainRecordMarks(standing: nil, history: $0) })
         return LiveWorkout(TrainStartPayload(schemaVersion: 1, routineID: "r", title: "A", exercises: sample.exercises,
-                                             figures: .init(player: sample.figures.player, exercises: [figures]), lastXP: nil), id: UUID(), at: six)
+                                             figures: .init(player: sample.figures.player, exercises: [figures]), lastXP: nil), id: UUID(), at: start)
     }
 }
