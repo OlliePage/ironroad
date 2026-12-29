@@ -773,7 +773,8 @@ func readStoredWorkoutOutcome(
         kinetics: try readKineticsReceipt(workoutID: row["source_workout_id"], in: db, for: user),
         bonusWeekend: try readBonusWeekend(workoutID: row["source_workout_id"], in: db, for: user),
         comeback: try readComeback(sourceID: row["source_workout_id"], in: db, for: user),
-        petWins: try readAcceptedWorkoutPetWins(workoutID: row["source_workout_id"], for: user, from: db)
+        petWins: try readAcceptedWorkoutPetWins(workoutID: row["source_workout_id"], for: user, from: db),
+        brokenGear: try readBrokenGear(workoutID: row["source_workout_id"], in: db, for: user)
     )
     do {
         return try outcome.validated()

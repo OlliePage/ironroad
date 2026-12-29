@@ -237,6 +237,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         case seenAt
         case kinetics
         case petWins
+        case brokenGear
     }
 
     public let schemaVersion: Int
@@ -263,6 +264,8 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
     /// Accepted permanent pet rows for this exact source workout, terminal only.
     /// Empty for legacy payloads; carries evidence, never a fresh reward roll.
     public let petWins: [Skill]
+    /// The gear this workout wore to 0, now off the body (`GearWear`).
+    public let brokenGear: [ItemID]
 
     public init(
         schemaVersion: Int = 1,
@@ -285,7 +288,8 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         kinetics: KineticsForgeReceipt? = nil,
         bonusWeekend: BonusWeekend? = nil,
         comeback: Comeback? = nil,
-        petWins: [Skill] = []
+        petWins: [Skill] = [],
+        brokenGear: [ItemID] = []
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -308,6 +312,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         self.seenAt = seenAt
         self.kinetics = kinetics
         self.petWins = petWins
+        self.brokenGear = brokenGear
     }
 
     @discardableResult
@@ -319,6 +324,8 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
     /// Leaves `bonusWeekend`, `comeback` and `petWins` out, for an installed
     /// app that refuses an outcome with a key it does not know.
     public static let omitExtrasFromEncoding = CodingUserInfoKey(rawValue: "ironroad.omitOutcomeExtras")!
+    /// Leaves `brokenGear` out, for one that knows those three and not this.
+    public static let omitBrokenGearFromEncoding = CodingUserInfoKey(rawValue: "ironroad.omitBrokenGear")!
 
     /// An activity that settled after its own XP had landed was stored with the
     /// same totals before and after, so its result claims no change and no
@@ -358,7 +365,8 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
             totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore }, totalLevelAfter: totalLevelAfter,
             skillAwards: awards, reward: reward, presentation: presentation, seenAt: seenAt,
             progression: WorkoutOutcomeProgressionSnapshot(asOf: progression.asOf, skills: rows),
-            kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins
+            kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins,
+            brokenGear: brokenGear
         )
         return (try? restored.validated()) ?? self
     }
@@ -386,6 +394,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
         seenAt = try container.decodeIfPresent(Date.self, forKey: .seenAt)
         kinetics = try container.decodeIfPresent(KineticsForgeReceipt.self, forKey: .kinetics)
         petWins = try container.decodeIfPresent([Skill].self, forKey: .petWins) ?? []
+        brokenGear = try container.decodeIfPresent([ItemID].self, forKey: .brokenGear) ?? []
         try validateWorkoutOutcome(self)
     }
 
@@ -405,6 +414,9 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
             try container.encodeIfPresent(bonusWeekend, forKey: .bonusWeekend)
             try container.encodeIfPresent(comeback, forKey: .comeback)
             if !petWins.isEmpty { try container.encode(petWins, forKey: .petWins) }
+        }
+        if !brokenGear.isEmpty, encoder.userInfo[Self.omitBrokenGearFromEncoding] as? Bool != true {
+            try container.encode(brokenGear, forKey: .brokenGear)
         }
         try container.encode(totalXP, forKey: .totalXP)
         try container.encode(totalLevelBefore, forKey: .totalLevelBefore)

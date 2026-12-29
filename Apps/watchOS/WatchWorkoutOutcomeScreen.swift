@@ -265,6 +265,11 @@ struct WatchWorkoutOutcomeScreen: View {
             guard !Task.isCancelled else { return }
             await coordinator.didRenderCanonical(accepted)
         }
+        // What broke is off the body, so the character and the bag are read again.
+        .task(id: presentation) {
+            guard presentation.canonical?.item.workoutOutcome?.brokenGear.isEmpty == false else { return }
+            await hub?.reread([.equipment, .bag])
+        }
         // The player may open the box on the iPhone with this page still open, so each raise of the wrist asks again.
         .task(id: scenePhase) {
             guard scenePhase == .active, sealedBox != nil else { return }
@@ -295,6 +300,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 ForEach(WatchLevelUpGain.gains(in: .outcome(outcome)), id: \.subject) { gain in
                     WatchLevelUpDialog(gain: gain)
                 }
+                BrokenGearPanel(items: outcome.brokenGear, picture: 40, size: 16)
                 finalSummary(outcome)
                 if let opened = result.opened, let casket = result.reveal?.casket {
                     WatchResultBoxPlate(casket: casket, opened: opened)

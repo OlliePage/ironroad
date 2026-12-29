@@ -113,6 +113,7 @@ enum AccountTableManifest {
         .account("game_event_reward"),
         .account("game_event_skill_award"),
         .account("gear_drop_roll"),
+        .account("gear_wear"),
         .special("grdb_migrations", "The migrations this database has had. An export names the last one; an erase leaves them all.",
                  columns: ["identifier"]),
         .account("hevy_source_change"),

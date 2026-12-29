@@ -2787,6 +2787,10 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v113-achievement-rank") { db in
             try migrateAchievementRanks(in: db)
         }
+        // `it-degradation`: what is left of each piece of gear (`GearWear`).
+        migrator.registerMigration("v116-gear-wear") { db in
+            try migrateGearWear(in: db)
+        }
         // `sh-finish-truth`: the distance or the time set before a recorded
         // outing, so that the Log can say it stopped short. Tracks from before
         // this, from an app that does not say, and with no target keep NULL.

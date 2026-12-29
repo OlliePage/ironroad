@@ -137,6 +137,7 @@ struct WatchDoneButton: View {
 /// The workout paid: its bars fill one skill at a time, and a level is told
 /// here for the first time.
 struct WatchSavedScreen: View {
+    private static let brokenID = "broken"
     let outcome: WorkoutOutcomePayload
     let plan: WorkoutPourPlan
     /// How much more it paid than last time, or how much less.
@@ -178,6 +179,9 @@ struct WatchSavedScreen: View {
                     VStack(spacing: scale(8)) {
                         ForEach(frame.rows, id: \.skill) { row in line(row, scale).id(row.skill) }
                         if frame.isFinished {
+                            BrokenGearPanel(items: outcome.brokenGear, picture: scale(40), size: scale(17))
+                                .frame(width: scale(180))
+                                .id(Self.brokenID)
                             ForEach(outcome.petWins, id: \.self) { pet in petLine(pet, scale) }
                             WatchShortfallLines(groups: shortfalls, name: scale(17), line: scale(16)).frame(width: scale(180))
                         }
@@ -189,8 +193,14 @@ struct WatchSavedScreen: View {
                 .onChange(of: frame.pouring) { _, skill in
                     if let skill { withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(skill) } }
                 }
-                .onChange(of: frame.isFinished) { _, isFinished in
-                    if isFinished, let pet = outcome.petWins.last { withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(Self.petID(pet)) } }
+                // What broke is told on the page, and not left below its edge. A won pet comes after it.
+                .onChange(of: frame.isFinished, initial: true) { _, isFinished in
+                    guard isFinished else { return }
+                    if !outcome.brokenGear.isEmpty {
+                        withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(Self.brokenID, anchor: .bottom) }
+                    } else if let pet = outcome.petWins.last {
+                        withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(Self.petID(pet)) }
+                    }
                 }
             }
             // Between the total and Done, so that neither has a row beneath it.

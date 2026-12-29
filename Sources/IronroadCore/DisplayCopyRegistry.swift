@@ -362,7 +362,7 @@ public enum DisplayCopyRegistry {
         for skill in [Skill.prayer, .endurance] {
             strings += EquipmentCatalog.activeEffects(for: skill, equippedItemIDs: [], skillGear: raised).flatMap { [$0.title, $0.detail] }
         }
-        strings += SkillGearCopy.guide()
+        strings += SkillGearCopy.guide() + GearWearCopy.samples()
         strings += ItemCatalog.all.filter { $0.slot != nil }.flatMap {
             EquipmentBoostSummary.facts($0, liftingXPMultiplier: OutfitLadder.live.multiplier(for: $0.id), skillGear: .live)
         }

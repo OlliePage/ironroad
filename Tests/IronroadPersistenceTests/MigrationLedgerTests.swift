@@ -122,6 +122,7 @@ struct MigrationLedgerTests {
         "v109-fight-leg",
         "v112-planned-outing",
         "v113-achievement-rank",
+        "v116-gear-wear",
         "v117-outing-target"
     ]
 

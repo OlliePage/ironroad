@@ -267,6 +267,11 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 baseXPBySkill: [request.skill: request.xp], draws: draws,
                 roadwarden: roadwarden, opensOutcome: true, eventID: eventIDGenerator()
             )
+            if let skillGear = version.skillGear {
+                try wearGear(skillGear.used(worn: worn, levelsBySkill: peakLevels(beforeTotals),
+                                            inSessionEarning: [request.skill: request.xp], activity: nil),
+                             by: .workout, id: request.awardID, at: receivedAt, in: db, for: user)
+            }
             try recordSessionRewards(
                 context,
                 rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
