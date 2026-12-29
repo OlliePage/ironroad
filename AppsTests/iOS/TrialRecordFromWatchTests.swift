@@ -46,6 +46,38 @@ struct TrialRecordFromWatchTests {
         #expect(try watch.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
     }
 
+    @Test("With a deleted account both records and the machines' logs go, and what this iPhone still had in mind is not written again")
+    func goesWithAccount() throws {
+        let train = folder.appendingPathComponent("Train", isDirectory: true), suite = "record-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: folder) }
+        let own = TrialRecordFile(directory: train), machines = MachineRawLogFile(folder: train.appendingPathComponent("Machines", isDirectory: true))
+        own.begin(kind: "running", startedAt: Self.start)
+        own.add(.session(.started), at: Self.start, of: Self.start)
+        machines.begin(besideRoute: URL(fileURLWithPath: "/route-a-workout.jsonl"))
+        TrialRecordFile.keep(fromTheWatch: try sent(Self.record("walking")), in: train)
+        #expect(TrialRecordFile.toShare(own: own.toShare, in: train).count == 2 && machines.files.count == 1)
+
+        #expect(PlayerTraces(folder: folder, defaults: defaults).clear("a-player", withTrialRecords: true))
+        #expect(TrialRecordFile.toShare(own: own.toShare, in: train).isEmpty && machines.files.isEmpty)
+        // The workout goes on for a moment, and says nothing of what was there before.
+        own.add(.session(.finished), at: Self.start + 60, of: Self.start)
+        #expect(own.text.isEmpty)
+        own.begin(kind: "walking", startedAt: Self.start + 600)
+        own.add(.session(.started), at: Self.start + 600, of: Self.start + 600)
+        #expect(own.text.split(separator: "\n").count == 2 && !own.text.contains("running"))
+    }
+
+    @Test("A record that set out before its player's account was deleted is not taken when it arrives")
+    func lateRecord() {
+        let sent = [ConnectionSettings.trialRecordKey: BesideState.mark(of: "a-player")]
+        #expect(ConnectionSettings.takesTrialRecord(sent, deletedPlayer: nil))
+        #expect(ConnectionSettings.takesTrialRecord(sent, deletedPlayer: "another-player"))
+        #expect(!ConnectionSettings.takesTrialRecord(sent, deletedPlayer: "a-player"))
+        #expect(ConnectionSettings.takesTrialRecord([ConnectionSettings.trialRecordKey: true], deletedPlayer: "a-player"), "an older app on the Watch")
+        #expect(!ConnectionSettings.takesTrialRecord(["else": true], deletedPlayer: nil) && !ConnectionSettings.takesTrialRecord(nil, deletedPlayer: nil))
+    }
+
     @Test("Anything that is not a trial record leaves the last one as it was", arguments: ["", "12.0, place 51.45 -2.58\n"])
     func somethingElse(text: String) throws {
         TrialRecordFile.keep(fromTheWatch: try sent(Self.record("running")), in: folder)

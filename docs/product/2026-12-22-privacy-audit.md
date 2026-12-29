@@ -95,7 +95,8 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   record: when the app slept, when readings stopped, and what each
   step of saving answered. The player can send that record to somebody; it has no place, distance or heart rate in it. The Watch
   passes its own to the iPhone it belongs to, and it goes no further until the player sends it from there (`WatchTrialRecordSending.swift`).
-  Neither is in a backup.
+  Neither is in a backup. Both go from the device when an account is deleted there, with whatever they hold of anybody
+  else's workouts, because they do not say whose any of it was (`PlayerTraces.swift`).
 - **A lift is in the trial record too** (added 28 December 2026): the time of each set and whether it was logged in the app, on the Lock
   Screen or on the Watch, a set taken back, when each rest and hold began and ended and what said so, a press on the Lock Screen that did
   nothing and why, START, Finish and Discard, and what saving answered. No weight, repetition, exercise or routine is in it
@@ -112,7 +113,8 @@ player then deletes it in Health (`CardioAwardStore.swift:445-448`, `BodyMassHea
   writes one byte, which asks a Concept2 to send four readings a second. The server gets the same as of a run, with `machine` as
   what measured it. The heart rate is shown only when nothing worn gives one, and is not kept. On the device stay the last ten
   machines (`KnownMachines.swift`) and what the last three sent (`MachineRawLogFile.swift`), with the heart rate blanked
-  (`MachineRawLog`) and no name. The player can send those with the trial record: they do hold distances.
+  (`MachineRawLog`) and no name. The player can send those with the trial record: they do hold distances. What the
+  last three sent goes with a deleted account, as the trial record does.
 - **On the locked iPhone** (added 28 December 2026): while a run goes on, its distance, pace, heart rate and the gap to the ghost
   show on the Lock Screen and in the Dynamic Island, where anybody who can see the iPhone can read them. iOS holds the panel on
   the device and nothing of it is sent (`TrainPanelActivities.swift`). It goes at Finish. The "Lock Screen panel" switch in
@@ -134,7 +136,8 @@ for the player.
   the key opens (`NearbyRelay.swift`).
 - **The key** is made on the iPhone when the switch is turned on. iCloud Keychain brings it to the player's other devices. Each
   player has one of their own, and it is never sent to the server. Turning the switch off deletes it from all of them
-  (`NearbyKey.swift`).
+  (`NearbyKey.swift`), and so does deleting the account, on whichever iPhone or iPad that is done. Signing out leaves it. A
+  device that finds no key has the switch off.
 - **With the switch off,** as it is to begin with, the iPhone does not advertise, the iPad does not look, and neither asks for
   Bluetooth for it. `NearbyRelayTests.swift` and `PadBesideLinkTests.swift` hold them to it. A yes to Bluetooth for a rowing machine
   does not turn it on.
