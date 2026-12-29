@@ -43,6 +43,9 @@ PIECES = {
     "linen_vest": ([], 30),
     "hobnailed_boots": ([(700, 285)], 30),
     "linen_wrist_wraps": ([(382, 804)], 30),
+    "bumper_plate_buckler": ([(581, 455)], 60),
+    "iron_plate_targe": ([], 30),
+    "basalt_tower_shield": ([], 30),
 }
 
 

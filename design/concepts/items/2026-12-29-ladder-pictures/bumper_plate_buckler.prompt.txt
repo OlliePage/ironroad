@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:09
+item-id: bumper_plate_buckler
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one round shield made from a thick charcoal grey rubber weight plate, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the whole shield. It faces the front with a slight turn so that its thick edge shows. A wide smooth matte charcoal grey rubber disc with clear light and shade and one raised ring near the rim, a plain steel hub in the middle with a round hole through it, and the cream background showing through the hole. One brown leather strap, held by two iron rivets, shows at the left edge. The face is quite bare. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.

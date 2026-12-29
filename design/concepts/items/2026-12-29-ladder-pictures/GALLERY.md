@@ -1,32 +1,37 @@
 # Which pictures to save from Image Playground
 
 Made in the night of 28 to 29 December 2026. They wait in Image Playground's own gallery on this Mac, because an agent may not
-press Share. The newest is first in the gallery, so this list runs from the oldest up.
+press Share. **14 to save.** The list runs as the pictures lie in the gallery: the newest first, from left to right and then
+down. A stack counts as one place.
 
-| Made at | Piece | What it shows | Save it? |
-|---|---|---|---|
-| 01:39 | Star-Iron Barbell | Black mace with pale crossing lines and a **red** grip | **Yes.** It is the second of two in one stack ("+1"): the one with the thick dark outline and **no shadow** |
-| 01:41 | Lodestone Barbell | Black mace with **gold** rims and gold wire on the grip | **Yes** |
-| 01:41 | hatchet, first try | A small hand printed on the handle; its stack ("+1") ends in a white fist | No |
-| 01:42 | Chalked Hatchet | A hatchet whose lower half is **white**, standing alone and not in a stack | **Yes** |
-| 01:43 | Sandbag Cosh | A stitched bag on a brown handle, tied with rope | **Yes** |
-| 01:45 and 01:46 | two maps | Mountains and a valley, from another agent's tries | No |
-| 01:50 and 01:53 | lash, first tries | A nearly **black** cord; two in one stack ("+1") | No |
-| 01:54 and 01:55 | halberd, first tries | A **square** iron frame and two hooks; two in one stack ("+1") | No |
-| 01:56 | halberd, third try | A thick nut with a **round** hole | No |
-| 01:57 | Skipping-Rope Lash | A **tan** cord with one big loop and two handles | **Yes** |
-| 01:58 | Hex-Bar Halberd | A **six-sided** iron frame you can look through, with one axe blade | **Yes** |
-| 01:59 | Larch Caber | A pale tree trunk with an iron hoop and a rope grip | **Yes** |
-| 02:00 | Wheelwright's Axle | Two spoked cartwheels on an iron axle with a gold band | **Yes** |
-| 02:01 | Linen Vest | A pale sleeveless vest with one square patch | **Yes** |
+| Place | Made at | Piece | What it shows | What to do |
+|---|---|---|---|---|
+| 1 | 02:13 | Basalt Tower Shield | A tall **stone** slab with two riveted bands | **Save** |
+| 2 | 02:12 | Iron Plate Targe | A round **leather** shield with brass studs and knotwork | **Save** |
+| 3 | 02:09 | Bumper-Plate Buckler | A blue-grey weight plate with a steel hub and two leather straps | **Save** |
+| 4 | 02:06 | Linen Wrist-Wraps | Two rolls of pale cloth, one with a loose strip | **Save** |
+| 5 | 02:05 | Hobnailed Boots | Two brown boots, one on its side with nails in the sole | **Save** |
+| 6 | 02:01 | Linen Vest | A pale sleeveless vest with one square patch | **Save** |
+| 7 | 02:00 | Wheelwright's Axle | Two spoked cartwheels on an iron axle with a gold band | **Save** |
+| 8 | 01:59 | Larch Caber | A pale tree trunk with an iron hoop and a rope grip | **Save** |
+| 9 | 01:58 | Hex-Bar Halberd | A **six-sided** iron frame you can look through, with one axe blade | **Save** |
+| 10 | 01:57 | Skipping-Rope Lash | A **tan** cord with one big loop and two handles | **Save** |
+| 11 | 01:56 | try for the halberd | A thick nut with a **round** hole | May go |
+| 12 | 01:54 | tries for the halberd | A **square** iron frame with hooks. Two in one stack ("+1") | May go |
+| 13 | 01:50 | tries for the lash | A nearly **black** cord. Two in one stack ("+1") | May go |
+| 14 | 01:46 | try for a map | Woods, a river and a lake from above | May go |
+| 15 | 01:45 | try for a map | A valley between mountains | May go |
+| 16 | 01:43 | Sandbag Cosh | A stitched bag on a brown handle, tied with rope | **Save** |
+| 17 | 01:42 | Chalked Hatchet | A hatchet whose lower half is **white**, alone and not in a stack | **Save** |
+| 18 | 01:41 | tries for the hatchet | A white hand on the handle. Two in one stack ("+1") | May go |
+| 19 | 01:41 | Lodestone Barbell | Black mace with **gold** rims and gold wire on the grip | **Save** |
+| 20 | 01:39 | Star-Iron Barbell | Black mace with pale crossing lines and a **red** grip. Two in one stack ("+1") | **Save** the second: the one with **no shadow**. The first is a try |
 
-Save every one marked **Yes**.
-| 02:05 | Hobnailed Boots | Two brown boots, one on its side with nails in the sole | **Yes** |
-| 02:06 | Linen Wrist-Wraps | Two rolls of pale cloth, one with a loose strip | **Yes** |
+What lies below these is older and is not part of this list.
 
 ## Three steps
 
-1. In Image Playground click the first picture, then hold ⌘ and click the others marked **Yes**. *The app has a "Select All" in
+1. In Image Playground click the first picture, then hold ⌘ and click the others marked **Save**. *The app has a "Select All" in
    its Edit menu, so it can choose several; that ⌘ and a click does it too is not checked. If not, do steps 1 and 2 for each.*
 2. Press **Share** (top right), then **Add to Photos**.
 3. In Photos choose the same pictures, then **File → Export → Export Unmodified Original**, into
@@ -34,6 +39,9 @@ Save every one marked **Yes**.
 
 Then say "the pictures are in the folder". An agent reads what Apple wrote in each file, keeps the file as it came, cuts the
 picture out, holds it against the check in [BRIEFS.md](BRIEFS.md) once more and puts it into the app.
+
+**Before you delete a try:** a stack goes as a whole, so leave the Star-Iron Barbell's stack until its picture is saved. What you
+delete here also goes from your other devices.
 
 ## Still to make
 
