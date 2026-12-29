@@ -370,7 +370,9 @@ struct FinishSheet<Content: View>: View {
 
 /// "Discard 16 sets?"
 struct DiscardQuestion: View {
-    let title: String, detail: String, keepWords: String
+    let title: String
+    let detail: String
+    let keepWords: String
     let isCard: Bool
     /// A run's buttons are flat, as `RunDoneDiscard` draws them.
     let isFlat: Bool

@@ -355,7 +355,7 @@ struct RandomEventRecordList: View {
                 VStack(alignment: .leading, spacing: 3) {
                     pair(visit.name, visit.mark, ink: visit.isMet ? ParchmentInk.doneGreen : ParchmentInk.struckRed)
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        if let reached = visit.reached { Text(reached) }
+                        if let howFar = visit.howFar { Text(howFar) }
                         Spacer(minLength: 0)
                         Text(visit.endedAt.formatted(.dateTime.day().month(.abbreviated).year()))
                     }
