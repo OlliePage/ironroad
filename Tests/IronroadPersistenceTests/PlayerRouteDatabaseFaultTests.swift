@@ -60,9 +60,9 @@ struct PlayerRouteDatabaseFaultTests {
                 #expect(!opened.isEmpty, "\(route.method) \(uri)")
                 // A made-up address or an empty body may be refused before the
                 // database is asked. A plain read has nothing else to find
-                // fault with, except these two, which want a query.
+                // fault with, except these three, which want a query.
                 let isPlainRead = route.method == .get && !uri.contains("test-value")
-                    && !["/forecast", "/outcomes"].contains(uri)
+                    && !["/forecast", "/forecast/exercise", "/outcomes"].contains(uri)
                 let expected: [HTTPResponse.Status] = isPlainRead
                     ? [.serviceUnavailable] : [.serviceUnavailable, .badRequest, .notFound]
                 #expect(opened.allSatisfy(expected.contains), "\(route.method) \(uri) said \(opened)")
