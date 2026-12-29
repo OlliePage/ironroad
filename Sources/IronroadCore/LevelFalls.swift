@@ -52,12 +52,14 @@ public struct LevelFall: Codable, Sendable, Equatable {
             let sessions = trained[fall.skill] ?? []
             return LevelFall(skill: fall.skill, day: fall.evaluatedDay, level: fall.level, lastTrainedAt: fall.lastFedAt,
                              trainedAgainAt: sessions.first { $0.occurredAt > fall.lastFedAt }?.occurredAt,
-                             sessionsToWinBack: state.totals[fall.skill].flatMap { held in
-                                 guard held.level < fall.level else { return nil }
-                                 return XPForecast.repeats(remaining: Double(LevelCurve.xp(forLevel: fall.level)) - held.total,
-                                                           rate: rates[fall.skill] ?? 0)
-                             })
+                             sessionsToWinBack: state.totals[fall.skill].flatMap { winBack(fall.level, from: $0, rate: rates[fall.skill] ?? 0) })
         }
+    }
+
+    /// Sessions of `rate` XP from `held` up to `level`. Nil when it is held, or when a session pays nothing.
+    private static func winBack(_ level: Int, from held: SkillTotals, rate: Double) -> Int? {
+        guard held.level < level else { return nil }
+        return XPForecast.repeats(remaining: Double(LevelCurve.xp(forLevel: level)) - held.total, rate: rate)
     }
 }
 

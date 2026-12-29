@@ -88,8 +88,8 @@ public enum RunCopy {
     }
     /// "of 5 km", under how far it went, where that is all there is room for.
     public static func ofTarget(_ short: StoppedShort) -> String {
-        if short.isTime { return of(WorkoutLogCopy.clock(short.target)) }
-        return short.activity == .rowing ? "of \(metres(short.target))" : of(kilometres(short.target / 1_000))
+        if short.isTime { return "of \(WorkoutLogCopy.clock(short.target))" }
+        return "of \(short.activity == .rowing ? metres(short.target) : kilometres(short.target / 1_000))"
     }
     /// Of one that was left going. `last` and `end` are times of the day.
     public static func leftGoing(after last: String, until end: String) -> String { "Nothing was measured after \(last), so it ended at \(end)." }
