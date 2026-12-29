@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Deadlift (Band), Hevy template 99507114
+status: in the app (AD-056)
+prompt: The man of the barbell deadlift, a band from his hands to his feet in place of the bar.

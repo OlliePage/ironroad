@@ -80,6 +80,9 @@ public enum ExerciseArtworkCoverage {
         // Gym-floor cardio, sleds and cables, put together the same way (AD-056).
         "3303376C", "7757171F", "AC0A1BF3", "7D1BD41D", "5D99A2FA", "A0D8FA1B", "FFABC123",
         "DBB91A3C", "BD86EFD5", "C469EA70", "22578A94",
+        // Bands, put together the same way (AD-056).
+        "47B036EF", "DF200976", "1D4B3D6B", "99507114", "D2FE7B2E", "EA820646",
+        "F1258206", "EAC7D9C5", "DDB7C19F", "10313AFD",
     ]
     /// Deliberate owner exclusions, not an allowlist for unreviewed candidates.
     /// Source: docs/art/2026-09-28-approved-lift-art.json (AD-036).
