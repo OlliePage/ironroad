@@ -111,7 +111,8 @@ workout, weight, place, time, email address or anything from Apple Health.
 
 You choose the name, and can change it in Settings, Your name. It does not have to be your real one. Until you choose,
 you show as "New player". The app may suggest the name I typed when I let you in. Nobody else sees that unless you save it.
-You leave the list when your account is deleted.
+You leave the list when your account is deleted. Each player's iPhone or iPad remembers the order of the names from
+the last time they looked, to tell them who has passed them.
 
 ## My legal reason
 
