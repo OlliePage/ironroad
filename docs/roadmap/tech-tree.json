@@ -1538,7 +1538,7 @@
       "title": "Cosmetics applied",
       "status": "active",
       "size": "M",
-      "summary": "What is left of cosmetics: a skill-grid border at 100 per cent of a diary, which needs a drawing and a phone screen, and pictures for 13 of the 14 cosmetics, the three foods and the three draughts, which are a plain box on both devices until then. They can already be worn. The seven Elite rewards get simpler names under it-diary-reward-names. Tile frames, alternative icons and palettes bought with fragments were rejected on 3 October, and Ollie parked fragments on 4 October; what fragments are for is question 44. Pure prestige.",
+      "summary": "What is left of cosmetics: pictures for 13 of the 14 cosmetics, the three foods and the three draughts, which are a plain box on both devices until then. They can already be worn. The skill-grid border for a whole diary is struck: Ollie turned it down on 29 December, \"you shouldn't change the border of the entire skill thing\". The seven Elite rewards get simpler names under it-diary-reward-names. Tile frames, alternative icons and palettes bought with fragments were rejected on 3 October, and Ollie parked fragments on 4 October; what fragments are for is question 44. Pure prestige.",
       "depends": [
         "it-drop-table",
         "it-diaries",
@@ -1549,7 +1549,7 @@
         "ironroad-app-spec.md#what-drops"
       ],
       "updated": "2026-12-28",
-      "session": "claude/it-cosmetics — Pictures for the 13 cosmetics, the foods and the draughts, and the skill-grid border at a whole diary"
+      "session": "claude/it-cosmetics — Pictures for the 13 cosmetics, the foods and the draughts"
     },
     {
       "id": "it-quests-ui",
