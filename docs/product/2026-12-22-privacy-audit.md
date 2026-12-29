@@ -183,7 +183,7 @@ for the player.
   activity, the distance at every ten seconds (`POST /activities/track`) and one outing, by the Watch's own key, and
   never a place or a heart rate. The seconds in each of five heart zones stay in the run's file on the Watch. They are
   counted by the player's highest and resting heart rates, which the iPhone sends to its own Watch beside the
-  connection (`WatchHeartReference.swift`), and to nobody else.
+  connection (`WatchHeartReference.swift`), and to nobody else. Each keeps them in a file left out of backups.
 
 ### 2. Heart rate
 
@@ -232,8 +232,8 @@ for the player.
 - **Kept:** samples in one iPhone file, left out of backups, with no age limit while the switch is on
   (`RecoveryEnergyPersistence.swift:20,203-206`, `RecoveryEnergyStore.swift:655-714`). For each night that
   counted, the same file keeps the time asleep, when the sleep ended and, if it earned a bonus, the minutes
-  of deep sleep (`SleepRecovery.swift:239-267`). The list of 20 is in the settings of both devices, which a
-  backup can hold (`ConnectionSettings.swift:871,1528`).
+  of deep sleep (`SleepRecovery.swift:239-267`). The list of 20 is in a file of its own on both devices,
+  left out of backups (`BodyFigures`).
 - **Erased:** turning the switch off deletes the samples at once (`RecoveryEnergyStore.swift:180-194`), except in
   [fault 7](#faults-found-for-other-work). What the file keeps for each counted night stays until the app is
   deleted.
@@ -263,7 +263,7 @@ for the player.
 - **Leaves the phone:** the weight, when, whether from Health or typed, and an id
   (`BodyMassPayloads.swift:15-19`, `WebhookRouter.swift:2632`).
 - **Also kept:** the weight in use stays with each scored workout (`ScoringWorkoutProcessor.swift:1049-1054`,
-  `Database.swift:1611-1617`). The iPhone keeps the last figures it loaded, in a file a backup can hold
+  `Database.swift:1611-1617`). The iPhone keeps the last figures it loaded, in a file left out of backups
   (`PhoneBodyMassStore.swift:63`, `ReadSnapshotCache.swift:36-38`), and the server's seven-day average in its
   workout file, which is left out (`CardioAwardPersistence.swift:214-217`, `CardioAwardStore.swift:737-756`).
 
@@ -476,8 +476,8 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   visitors (`RandomEventPayloads.swift:120`). At night a silent one carries ids and no words
   (`APNsPushProvider.swift:205-216`).
 - **Kept:** Apple may hold one it cannot deliver for up to 24 hours (`APNsPushProvider.swift:106`). The
-  server keeps a record of each (`Database.swift:886-939`). The iPhone keeps a history, in files a backup
-  can hold (`PhoneNotificationArchive.swift:11-22`).
+  server keeps a record of each (`Database.swift:886-939`). The iPhone keeps a history, in files left out
+  of backups (`PhoneNotificationArchive.swift:11-22`).
 
 ### 19. Logs
 
@@ -529,19 +529,27 @@ stays on the player's own devices.
 
 ## What an iPhone backup can hold
 
-- **Left out** (`isExcludedFromBackup`): the files for workouts, Energy and sleep, weigh-in sync, mindful
-  minutes, diaries, outings and visitors (`CardioAwardPersistence.swift:435`,
-  `RecoveryEnergyPersistence.swift:205`, `BodyMassHealthSyncPersistence.swift:206`,
-  `PrayerAwardPersistence.swift:177`, `PhoneDiaryPersistence.swift:56`, `PhoneDiaryOutingLedger.swift:77`,
-  `PhoneRandomEventPersistence.swift:94`). Apple calls this guidance to the system, not a guarantee.
-- **Can be in it:** saved copies of server answers, including workout history and weight
-  (`ReadSnapshotCache.swift:36-38,73-74`), weights not yet sent (`PhoneBodyMassIntentPersistence.swift:34-35`),
-  notification history (`PhoneNotificationArchive.swift:21-22`), opened results
-  (`PhoneOutcomeReceiptPersistence.swift:40-41`), unfinished mixes and lamps
-  (`ItemMixIntentStorage.swift:9-10`, `PhoneLampSpendBook.swift:18-19`) and the settings, which hold the
-  last 20 Energy changes. Since 29 December 2026 also a copy of each finished workout that has not been sent
-  (`LiveWorkoutFiles`, `Train/ToSend`), so that a new iPhone can send it: its sets, times, distance, pace and watts,
-  with no heart rate, no route and no weight. It goes once the server has the workout.
+`BackupListTests` names every place the apps write to, in a backup or not, and why. A new file or setting fails it until
+somebody has said which it is. An iPhone's backup has its Watch in it too.
+
+- **Left out** (`isExcludedFromBackup`, which Apple calls guidance to the system and not a guarantee): everything that
+  came from Apple Health or says something of the player's body. The files for workouts, routes, Energy and sleep,
+  weigh-in sync, mindful minutes, diaries, outings and visitors always were. Since 29 December 2026
+  (`sh-health-not-in-backup`, `OutOfBackups`) so are the saved copies of server answers, weights not yet sent, notification
+  history, past runs with their tracks, what a gym machine sent and the widget's picture. Three things left the
+  settings, which no app can keep out of a backup, for a file that is left out (`BodyFigures`): the last 20 Energy
+  changes, the highest and resting heart rate, and how far each gym machine had counted. What older builds left is
+  marked or moved at the next launch, and goes with the next backup.
+- **In it:** opened results, by id (`PhoneOutcomeReceiptPersistence`), a mix, a lamp and a purchase that nobody has
+  answered (`ItemMixIntentStorage`, `PhoneLampSpendBook`, `PhoneShopStore`), the game's maps (`RegionDocumentFiles`), and
+  the settings: switches, how pages are shown, how the next workout is set up, pets, levels and the road.
+- **In it on purpose:** a copy of each finished workout that has not been sent (`LiveWorkoutFiles`, `Train/ToSend`), so that a
+  new iPhone can send it: its sets, times, distance, pace and watts, with no heart rate, no route and no weight. It
+  goes once the server has the workout, and its track if it is a run.
+- **What a new iPhone is without:** the workout in hand, a run that had not been given to Apple Health yet, a route that
+  Health did not take, a weight typed with no signal, and read notices. The rest is asked of the server or of Health.
+- **Not known:** where iOS keeps the last message between an iPhone and its Watch, which carries the Energy changes and
+  the heart rates.
 
 ## Who receives it
 
@@ -764,9 +772,10 @@ Swift, `project.yml` and the app spec were out of bounds for the audit, so these
    before Sign in with Apple (`PrivacyCopy.swift`). `PrivacyPageTests` names every table that holds something of a
    player's, with the line that covers it. The link itself waits for the policy's address.
 5. **One set of keys opens everything**, so nobody else can join until sign-in is built.
-6. **Weight and workout history can reach iCloud** in a device backup. Apple's guideline 5.1.3(ii) says apps
-   may not store personal health information there. Leaving `Ironroad/ReadSnapshots`, `BodyMassIntents` and
-   `NotificationHistory` out of backups, and moving the Energy list out of the settings, would settle it.
+6. *Fixed, 29 December 2026 (`sh-health-not-in-backup`), and not released yet.* **Weight and workout history could
+   reach iCloud** in a device backup. Apple's guideline 5.1.3(ii) says apps may not store personal health information
+   there. The heart rates for the zones were in the settings too, which this audit had missed. See
+   [what a backup can hold](#what-an-iphone-backup-can-hold).
 7. **A damaged Energy file is set aside and never deleted** (`RecoveryEnergyPersistence.swift:178-187`).
    Any sleep samples in it survive turning Sleep recovery off.
 8. **Removing a workout only hides it** on the server (entry 7). The app should say so, or delete it. Deleting all that

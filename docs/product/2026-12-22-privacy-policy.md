@@ -163,8 +163,9 @@ Other players see [the three things above](#what-other-players-see). Nobody else
 - **On your iPhone, iPad and Watch:** until you delete the app. Your Watch also keeps an outing it has not been able to
   send yet, until it is sent, or you turn off Apple Health in Every workout counts or "Watch can make changes". What an iPhone or iPad keeps
   includes how long you slept on each night that counted, and when it ended, even after you switch Sleep recovery
-  off. A backup of the device may still hold some of what the app keeps, such as recent workouts, your weight and past
-  notifications. The app's connection details, the levels shown on your Watch face, and the key for "Heart rate on your
+  off. The app keeps your weight, sleep, heart rate, routes and past workouts out of the device's backups. A backup does
+  hold a finished workout that has not been sent yet, without your heart rate, weight or route, so that a new iPhone can
+  send it. The app's connection details, the levels shown on your Watch face, and the key for "Heart rate on your
   iPad" if you leave that on, can stay in the Keychain, where your devices store passwords.
 
 ## Your rights
