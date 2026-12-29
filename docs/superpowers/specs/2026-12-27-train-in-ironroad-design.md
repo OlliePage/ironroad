@@ -296,7 +296,8 @@ a stationary bike is a bicycle on the road, racing the ghost in the same way. Th
 - **One screen, four parts that change:** the figure (runner, boat, bicycle), the ground (road or river), the
   units (km and /km, m and /500 m, km and km/h) and the third figure (last kilometre, strokes a minute, rpm).
   Everything else is the run screen: three views, the strip, the ghost, pausing, changing the ghost, finishing.
-- A kind of cardio that has no figure of its own uses the runner on the road. Walking and stairs do.
+- A kind of cardio that has no figure of its own uses the runner on the road. Stairs do. Walking did, until Ollie asked for
+  a walk of its own (29 December 2026): the figure `walker`, twelve drawings, 1.4 m of road to a stride.
 - The rower sits with their back to the way they are going, as in a real boat, so a ghost you are beating is in view.
 - On the map, indoor running and cycling follow the painted road and rowing follows a dashed course that stays on the water.
 - **Where the distance comes from:** a live race needs the machine to send its distance. Many gym machines

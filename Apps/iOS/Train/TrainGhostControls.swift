@@ -139,6 +139,7 @@ private struct GhostTile: View {
     private var part: (x: CGFloat, y: CGFloat, across: CGFloat) {
         switch figure {
         case .runner: (39 - side / 2, -2, side)
+        case .walker: (37 - side / 2, -2, side)
         case .boat: (54, 12, 30)
         case .bicycle: (37 - side / 2, -2, side)
         }
@@ -155,7 +156,7 @@ private struct GhostTile: View {
     }
 }
 
-/// One drawing of the runner, the boat or the rider, in the ghost's colour.
+/// One drawing of whoever is on foot, the boat or the rider, in the ghost's colour.
 struct GhostFigure: View {
     var figure = JourneyKit.Figure.runner
     var brightness: Float = 1
@@ -164,7 +165,7 @@ struct GhostFigure: View {
 
     private var drawings: CGFloat {
         switch figure {
-        case .runner: 12
+        case .runner, .walker: 12
         case .boat: 4
         case .bicycle: 8
         }

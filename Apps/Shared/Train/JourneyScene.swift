@@ -6,6 +6,7 @@ extension JourneyKit.Figure {
     var strip: String {
         switch self {
         case .runner: "TrainRunStride"
+        case .walker: "TrainWalkStride"
         case .boat: "TrainRowStroke"
         case .bicycle: "TrainRideTurn"
         }
@@ -15,6 +16,7 @@ extension JourneyKit.Figure {
     fileprivate var bust: CGPoint {
         switch self {
         case .runner: CGPoint(x: 21, y: 2)
+        case .walker: CGPoint(x: 20, y: 1)
         case .boat: CGPoint(x: 54, y: 12)
         case .bicycle: CGPoint(x: 25, y: 0)
         }
@@ -34,7 +36,7 @@ struct JourneyArt: Sendable {
 
     static func load(_ kit: JourneyKit = .running) async -> JourneyArt {
         await Task.detached(priority: .userInitiated) {
-            let paused = kit.figure == .runner ? picture("TrainRunPaused") : nil
+            let paused = kit.figure.isOnFoot ? picture("TrainRunPaused") : nil
             return JourneyArt(far: picture("TrainRunFar"), ground: picture(kit.ground == .river ? "TrainRowRiver" : "TrainRunGround"), stone: picture("TrainRunStone"),
                               stride: strip(kit.figure.strip, of: kit.drawings),
                               fireworks: strip("TrainRunFireworks", of: JourneyFrame.bursts.drawings),
@@ -216,7 +218,7 @@ struct JourneyScene: View {
             let badge = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(Self.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: sizes.text)))
             let medal = runner.ghost.medal, mark = medal == nil ? 0 : sizes.small + 6
             let room = badge.measure(in: CGSize(width: size.width - 32 - mark, height: 60))
-            let top: CGFloat = size.height - CGFloat(kit.figure.top.ghost * frame.scale) - (kit.figure == .runner ? sizes.name : sizes.name - 6)
+            let top: CGFloat = size.height - CGFloat(kit.figure.top.ghost * frame.scale) - (kit.figure.isOnFoot ? sizes.name : sizes.name - 6)
             let width = room.width + 2 * sizes.inset.width + mark
             let left = min(max(runner.middle + head - width / 2, 8), end(size, at: top) - 8 - width)
             let box = whole(CGRect(x: left, y: top, width: width, height: room.height + sizes.taller))

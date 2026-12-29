@@ -1,40 +1,39 @@
 import IronroadCore
 import SwiftUI
 
-/// How the runner comes in at the end of a run: from off the left edge, at a
-/// run, then slowing until he stands where the paused road has him. His feet
+/// How the player comes in at the end of a run or a walk: from off the left edge, at
+/// that pace, then slowing until he stands where the paused road has him. His feet
 /// hold the ground, because the drawing, the road and the hills all go by the
 /// same metres.
 struct RunArrival: Equatable {
-    /// Art pixels of road to a metre, and metres to one round of twelve drawings.
-    static let pixelsPerMetre = 29.0, round = 2.2
-    /// Stops on a drawing with the feet together, which passes into standing.
-    static let metres = 2.2 * 5.29
-    private static let speed = 3.6, slowest = 1.0, slowing = 1.6
-    private static let steady = (metres - (speed + slowest) / 2 * slowing) / speed
-    static let duration = steady + slowing
+    /// Art pixels of road to a metre.
+    static let pixelsPerMetre = 29.0
+
+    /// Metres to one round of twelve drawings, and how he goes. He stops on a drawing with the feet together, which passes into standing.
+    private struct Gait {
+        let round: Double, rounds: Double, speed: Double, slowest: Double, slowing: Double
+        var metres: Double { round * rounds }
+        var steady: Double { (metres - (speed + slowest) / 2 * slowing) / speed }
+
+        init(_ kit: JourneyKit) {
+            round = kit.metresPerCycle
+            (rounds, speed, slowest, slowing) = kit.figure == .walker ? (5.79, 2.2, 0.8, 1.4) : (5.29, 3.6, 1.0, 1.6)
+        }
+    }
 
     /// Metres he has come since he was off the edge.
     let run: Double
     let isStanding: Bool
+    /// Which of the twelve drawings he is at.
+    let drawing: Int
 
-    init(at seconds: Double) {
-        isStanding = seconds >= Self.duration
-        guard !isStanding else {
-            run = Self.metres
-            return
-        }
-        let time = max(0, seconds)
-        if time <= Self.steady {
-            run = Self.speed * time
-        } else {
-            let slowed = time - Self.steady
-            run = Self.speed * Self.steady + Self.speed * slowed - (Self.speed - Self.slowest) / Self.slowing * slowed * slowed / 2
-        }
+    init(at seconds: Double, _ kit: JourneyKit) {
+        let gait = Gait(kit), time = max(0, seconds), slowed = time - gait.steady
+        isStanding = slowed >= gait.slowing
+        run = isStanding ? gait.metres : slowed <= 0 ? gait.speed * time
+            : gait.speed * time - (gait.speed - gait.slowest) / gait.slowing * slowed * slowed / 2
+        drawing = Int((run / gait.round * 12).rounded(.down)) % 12
     }
-
-    /// The drawing at this many metres.
-    static func drawing(_ metres: Double) -> Int { Int((metres / round * 12).rounded(.down)) % 12 }
 
     /// How much of the way was his own, across the picture, before the road
     /// began to move under him: both in art pixels.
@@ -68,7 +67,7 @@ struct RunRoad: View {
     static let figure = CGSize(width: 72, height: 56)
     private static let far = CGSize(width: 536, height: 180)
     private var ground: JourneyKit.Ground { kit.ground }
-    private var isSeated: Bool { kit.figure != .runner }
+    private var isSeated: Bool { !kit.figure.isOnFoot }
 
     @State private var began: Date?
     @State private var isOver = false
@@ -80,12 +79,12 @@ struct RunRoad: View {
             let scale = Self.scale(height: proxy.size.height, displayScale: displayScale)
             if figure == .arrives, !isSeated, moment == nil, !isOver {
                 TimelineView(.animation) { timeline in
-                    let arrival = RunArrival(at: began.map(timeline.date.timeIntervalSince) ?? 0)
+                    let arrival = RunArrival(at: began.map(timeline.date.timeIntervalSince) ?? 0, kit)
                     picture(arrival, scale)
                         .onChange(of: arrival.isStanding) { _, isStanding in if isStanding { finish() } }
                 }
             } else {
-                picture(RunArrival(at: figure == .arrives && !isSeated ? moment ?? .infinity : .infinity), scale)
+                picture(RunArrival(at: figure == .arrives && !isSeated ? moment ?? .infinity : .infinity, kit), scale)
             }
         }
         .clipped()
@@ -134,8 +133,8 @@ struct RunRoad: View {
             } else {
                 var cut = context
                 cut.clip(to: Path(box))
-                cut.draw(Image("TrainRunStride").interpolation(.none), in: CGRect(
-                    x: box.minX - box.width * CGFloat(RunArrival.drawing(arrival.run)), y: box.minY, width: box.width * 12, height: box.height))
+                cut.draw(Image(kit.figure.strip).interpolation(.none), in: CGRect(
+                    x: box.minX - box.width * CGFloat(arrival.drawing), y: box.minY, width: box.width * 12, height: box.height))
             }
         }
     }
