@@ -2,7 +2,8 @@
 
 **Date:** 2026-10-03. **Status:** idea, approved in principle by Ollie on 3 October 2026
 ("I like your idea about a boss that is your own traveller from 90 days ago. I think that's
-really strong. Let's save that."). No design decisions are taken here and nothing is built.
+really strong. Let's save that."). No design decisions are taken here. Built on 28 December 2026: the
+answers to the questions below are in `docs/superpowers/specs/2026-12-28-former-self-design.md`.
 **Roadmap:** `fi-former-self`, which depends on `fi-e2e` (a full fight on the phone) and
 `fi-bosses` (boss encounters), and feeds the living-world gate.
 **Source:** the 3 October design review,

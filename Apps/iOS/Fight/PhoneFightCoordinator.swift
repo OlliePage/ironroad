@@ -31,6 +31,14 @@ enum FightEncounter: Equatable {
         }
     }
 
+    /// Whose card it is, when it is the player's own former self.
+    var formerSelf: FormerSelf? {
+        switch self {
+        case .preview(let preview): preview.formerSelf
+        case .resuming(let ticket): ticket.input.formerSelf
+        }
+    }
+
     /// What `open` would snapshot right now, or already did. Lets the card's
     /// Flee lock line read the rules a real fight would, before one opens.
     var rulesVersion: Int {
@@ -235,8 +243,10 @@ final class PhoneFightCoordinator: ObservableObject {
         }
     }
 
+    /// Nothing is hidden about a former self: the player was it.
     private func revealState(of speciesID: SpeciesID, client: SkillsAPIClient) async -> RevealState {
-        (try? await client.fightRecords())?
+        if speciesID == FormerSelf.speciesID { return .killedRepeatedly }
+        return (try? await client.fightRecords())?
             .records.first { $0.speciesID == speciesID.rawValue }?.revealState ?? .undiscovered
     }
 

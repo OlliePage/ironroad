@@ -61,12 +61,12 @@ public struct FightState: Sendable, Equatable {
     /// so a log replays under the version it was opened with whatever the
     /// current default.
     public init(input: FightInput, rules: CombatRules? = nil) throws {
-        guard let species = SpeciesRegistry.species(input.speciesID) else {
-            throw FightError.unknownSpecies(input.speciesID)
-        }
         guard let rules = rules ?? CombatRules.supported(schemaVersion: input.rulesVersion),
               input.rulesVersion == rules.schemaVersion else {
             throw FightError.unsupportedRules(input.rulesVersion)
+        }
+        guard let species = input.opponent(rules: rules) else {
+            throw FightError.unknownSpecies(input.speciesID)
         }
         if let weaponID = input.weapon {
             guard let weapon = ItemCatalog.item(weaponID), weapon.kind == .weapon,
@@ -271,7 +271,7 @@ public struct FightState: Sendable, Equatable {
             attackerMaxHit: figure,
             attackerAccuracy: input.character.accuracy + activeBuffPercent(.accuracy),
             defenderDefence: species.defence,
-            defenderRating: species.defence,
+            defenderRating: species.defence + (species.armourDefence ?? 0),
             multipliersPercent: DamageArithmetic(rules: rules).characterMultipliersPercent(
                 effectivenessPercent: TypeChart.multiplierPercent(effectiveness, rules: rules),
                 strengthBuffPercent: activeBuffPercent(.strength)
@@ -530,7 +530,7 @@ public struct FightState: Sendable, Equatable {
         }
         let result = resolve(
             power: move.power,
-            attackerMaxHit: species.maxHit,
+            attackerMaxHit: move.maxHit ?? species.maxHit,
             attackerAccuracy: species.accuracy,
             defenderDefence: input.character.defence,
             defenderRating: input.character.defence + input.armourDefence,
