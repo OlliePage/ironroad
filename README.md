@@ -4,23 +4,66 @@
 
 <h1 align="center">Ironroad</h1>
 
-<h3 align="center">The gym is the controller.</h3>
+<h3 align="center">Get stronger, and your character gets bigger.</h3>
 
 <p align="center">
   A role-playing game for iPhone, iPad and Apple Watch that you play by training.
 </p>
 
 <p align="center">
-  <img src="docs/images/brochure/hero.jpg" alt="A run on iPhone, iPad and Apple Watch: a pixel-art runner racing the ghosts of earlier runs">
+  <img src="docs/images/brochure/growth.jpg" alt="Six drawings of the same character at levels 1, 20, 40, 60, 80 and 99, from skin and bone to enormous">
 </p>
 
+You start at level 1: all ribs, in a loincloth. Every muscle you train has a level, and the level is how big that
+muscle is on your character. Bench for a year and it grows a chest. Skip legs for a year and everybody can see.
+
+You can't buy a bigger body or pick one from a menu. You have to go and lift something.
+
+> **The growing body isn't in the app yet.** The levels are real and work today. The bodies on this page are the
+> approved design, and the face is still to be drawn. [What's built and what isn't](#whats-built-and-what-isnt) has
+> the rest.
+
+[Quick start](#quick-start) · [What's built and what isn't](#whats-built-and-what-isnt) · [Licence](#licence)
+
+## Your body, muscle by muscle
+
+<p align="center">
+  <img src="docs/images/brochure/mixed.jpg" width="640" alt="Two characters: one with a level 80 upper body on level 20 legs, and one with a level 20 upper body on level 80 legs">
+</p>
+
+Chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves and core each have a level of
+their own, and each will grow by itself. Two people with the same total level can look nothing alike.
+
+It goes the other way too. Leave a muscle alone for long enough and its level drops, and your character will shrink
+with it. The level comes back quicker the second time.
+
+Whatever you equip goes on top, so your armour will sit on the shoulders you built. That's the character you'll see
+everywhere: running when you run, sitting on the wall while you rest, and standing in front of whatever wants to
+fight you.
+
+## Fifteen skills
+
+<p align="center">
+  <img src="docs/images/brochure/progress.jpg" alt="iPhone: the fifteen skills, a workout in the log, and an opened loot box">
+</p>
+
+The eleven muscles are joined by endurance, conditioning, flexibility and prayer. Prayer is mindful minutes. Skills
+run from 1 to 99, and 99 takes 13,034,431 XP. That is a lot of squats.
+
 If you've ever stayed up chopping one more tree because the next level was close, you know the feeling.
-Ironroad does that with your bench press.
 
-You finish a set and it's worth 1,747 XP. Chest goes up to level 56. There's a chest to open at the end,
-and it might have something good in it.
+There are no streaks, and the app never tells you what to train.
 
-[Quick start](#quick-start) · [What's still locked](#whats-still-locked) · [Licence](#licence)
+## Loot
+
+<p align="center">
+  <img src="docs/images/brochure/gear.jpg" alt="Four lifting outfits, Leather, Ironbound, Plate and Blackiron, each with a helmet, body, gloves, legs and boots">
+</p>
+
+There's a chest at the end of a workout, and it might have something good in it. These are the four outfits for
+lifters. You have to be strong enough to wear them: the Plate Cuirass asks for level 55 in any muscle, and the Blackiron one for 80. Wear an outfit and your lifting pays more XP.
+
+Workouts also drop potions, lamps that you rub for XP in a skill you choose, and, very rarely, one of fifteen pets.
 
 ## Lifting
 
@@ -28,8 +71,8 @@ and it might have something good in it.
   <img src="docs/images/brochure/gym.jpg" alt="iPhone: a set landing for 1,747 XP, the rest timer, a new record, and a finished workout with a chest to open">
 </p>
 
-Every rep count shows its XP before you pick the bar up, and a rosette marks the one that would be a record.
-While you rest, your character sits on a wall and waits for you.
+You finish a set and it's worth 1,747 XP. Every rep count shows its XP before you pick the bar up, and a rosette marks
+the one that would be a record. Sleep refills your energy, and tired workouts pay less.
 
 ## Running, riding and rowing
 
@@ -37,25 +80,8 @@ While you rest, your character sits on a wall and waits for you.
   <img src="docs/images/brochure/road.jpg" alt="iPhone: a run on a parchment map, a bike ride, a rowing race and a gold medal for 6 km">
 </p>
 
-You race your own ghost: last time, your best, or a pace you choose. Your three fastest runs at a distance hold
-the gold, silver and bronze, and they come along too. If the ghost beats you, it cheers and tells you by
-how much.
-
-Outdoors, your route is inked onto a paper map as you go.
-
-## Skills and loot
-
-<p align="center">
-  <img src="docs/images/brochure/progress.jpg" alt="iPhone: the fifteen skills, a workout in the log, and an opened loot box">
-</p>
-
-There are fifteen skills: eleven muscle groups, plus endurance, conditioning, flexibility and prayer. They
-run from 1 to 99, and 99 takes 13,034,431 XP. That is a lot of squats.
-
-Workouts drop gear, lamps, potions and, very rarely, a pet. Sleep refills your energy, and tired workouts pay
-less. Skip a muscle for long enough and its level drops, though it comes back quicker the second time.
-
-There are no streaks, and the app never tells you what to train.
+Cardio counts too. You race your own ghost: last time, your best, or a pace you choose. If it beats you, it cheers and
+tells you by how much. Outdoors, your route is inked onto a paper map as you go.
 
 ## On each device
 
@@ -79,21 +105,25 @@ character.
 It's the same character on all three. If you already log in [Hevy](https://www.hevyapp.com) or record workouts
 with Apple Health, those count too.
 
-## What's still locked
+## What's built and what isn't
 
 <p align="center">
   <img src="docs/images/brochure/gate.jpg" alt="The locked gate in the app today, the design for the fight screen, and the design for the bestiary">
 </p>
 
-Ironroad isn't finished. Behind the Map tab there's a locked gate, and behind that is half the game. The gate
-is the real app. The fight and the bestiary beside it are designs.
+Ironroad isn't finished, and the biggest missing piece is the one at the top of this page. Today the figure on the
+running, lifting and rest screens is a stand-in. It looks the same at level 1 as it does at level 99, and it doesn't
+wear your gear. Your own character will take its place on every one of those screens.
+
+The other missing piece is behind the Map tab, where there's a locked gate and half the game behind it. The gate in the
+picture is the real app. The fight and the bestiary beside it are designs.
 
 | | |
 |---|---|
 | **You can play now** | Lifting, running, riding and rowing. Skills, loot, gear, pets, achievements and random visitors. iPhone, iPad and Watch. |
 | **Being tested** | Joining gym treadmills, bikes and rowers, so the distance comes from the machine. |
-| **Built, behind the gate** | The road, the map, campfires, the shop, and turn-based fights with what you've trained as your strength. |
-| **Still to make** | Your character in 3D, with the muscles you've trained. Art for eighteen creatures, nine of them bosses. |
+| **Built, behind the gate** | The road, the map, campfires, the shop, and turn-based fights with what you've trained as your strength. A rough 3D character whose upper and lower body grow with your levels. |
+| **Still to make** | A character good enough to be yours: every muscle growing by itself, your gear on it, and on every screen. Art for eighteen creatures, nine of them bosses. |
 | **Then** | Letting other people in. It's in private testing on TestFlight and isn't on the App Store. |
 
 The gate opens when the 3D world is good enough to walk around in. There's no date. The

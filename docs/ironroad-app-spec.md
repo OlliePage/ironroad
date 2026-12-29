@@ -77,6 +77,20 @@ must not assume a fixed count.
 
 Anything beyond level 99 is out of scope. Skills cap there and stay there.
 
+## The character
+
+**This is what the game is for** (Ollie, 29 December 2026): "your avatar gets physically stronger and bigger in
+proportion to how you get physically bigger in real life. Your avatar grows as you grow."
+
+- Each of the eleven lifting skills sets the size of its own muscle, at today's level: high Quads give big quads, a low
+  Chest gives a small chest. A level that fades takes the size with it.
+- The character wears what the player has equipped, and nothing else.
+- It is one character everywhere. It is to replace the stand-in figure on the running, cardio, lifting and rest screens
+  as well as stand in the World and its fights (`ch-train-own-body`).
+
+None of this is in a released app. The body and its growth are approved and the face is not (AD-046). The hidden 3D
+character grows as two halves, upper and lower; growth for each muscle is `ch-muscle-growth`.
+
 ## Lifting XP
 
 > The formulas below are the unchanged registered v2 behavior. The
