@@ -491,7 +491,7 @@ public struct XPForecastService: Sendable {
     /// One lift as a routine of its own, with the sets TRAIN would start it with.
     private func lift(_ templateID: String, for user: UserID) async throws -> HevyRoutine {
         guard !templateID.isEmpty, templateID.count <= 128,
-              let template = try await templates.knownTemplates(forIDs: [templateID], for: user)[templateID] else {
+              let template = try await templates.shown(templateID, to: user) else {
             throw XPForecastServiceError.invalidRequest("templateID")
         }
         let title = template.title ?? templateID, last = try await workouts?.lastSets(templateIDs: [templateID], for: user)[templateID]

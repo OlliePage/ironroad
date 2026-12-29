@@ -32,13 +32,18 @@ final class PhoneJourneyStore: ObservableObject {
 
     let region: WorldMapRegion
     private let makeClient: (() throws -> SkillsAPIClient)?
-    private let pendingStore: JourneyPendingSpendStore
+    /// `ConnectionSettings.accountScope`: whose journey this is now.
+    private let player: () -> String
+    /// Whose `state` and `pendingStore` are.
+    private var owner: String
+    private var pendingStore: JourneyPendingSpendStore
+    private let makePendingStore: (String) -> JourneyPendingSpendStore
     private let isDemo: Bool
     private var queue: [JourneyArrivalStep] = []
     private var noticeAfterWalk: String?
 
     convenience init(settings: ConnectionSettings, region: WorldMapRegion = .lowlands, defaults: UserDefaults = .standard) {
-        self.init(region: region, defaults: defaults, makeClient: {
+        self.init(region: region, defaults: defaults, player: { settings.accountScope }, makeClient: {
             guard let read = settings.configuration else { throw SkillsAPIError.notConfigured }
             let write = settings.writeConfiguration
             return SkillsAPIClient(
@@ -48,9 +53,17 @@ final class PhoneJourneyStore: ObservableObject {
         })
     }
 
-    init(region: WorldMapRegion, defaults: UserDefaults, makeClient: @escaping () throws -> SkillsAPIClient) {
+    init(region: WorldMapRegion, defaults: UserDefaults, player: @escaping () -> String,
+         makeClient: @escaping () throws -> SkillsAPIClient) {
         self.region = region
-        pendingStore = UserDefaultsJourneyPendingSpendStore(defaults: defaults)
+        self.player = player
+        let makePendingStore: (String) -> JourneyPendingSpendStore = {
+            UserDefaultsJourneyPendingSpendStore(player: $0, defaults: defaults)
+        }
+        let owner = player()
+        self.makePendingStore = makePendingStore
+        self.owner = owner
+        pendingStore = makePendingStore(owner)
         self.makeClient = makeClient
         isDemo = false
         displayedLeg = 0
@@ -58,6 +71,9 @@ final class PhoneJourneyStore: ObservableObject {
 
     private init(demoAt leg: Int, region: WorldMapRegion) {
         self.region = region
+        player = { "demo" }
+        makePendingStore = { _ in MemoryJourneyPendingSpendStore() }
+        owner = "demo"
         pendingStore = MemoryJourneyPendingSpendStore()
         makeClient = nil
         isDemo = true
@@ -78,9 +94,20 @@ final class PhoneJourneyStore: ObservableObject {
     // MARK: Reading
 
     func refresh() async {
-        guard !isDemo, let client = try? makeClient?() else { return }
-        guard let read = try? await client.journey() else { return }
+        guard !isDemo else { return }
+        let asker = player()
+        if asker != owner { begin(for: asker) }
+        guard let client = try? makeClient?(), let read = try? await client.journey(), asker == player() else { return }
         accept(read)
+    }
+
+    /// Somebody else has signed in on this phone: the last player's place, and
+    /// what they had left to spend, say nothing about theirs.
+    private func begin(for player: String) {
+        owner = player
+        pendingStore = makePendingStore(player)
+        (state, displayedLeg, phase) = (nil, 0, .idle)
+        (queue, noticeAfterWalk) = ([], nil)
     }
 
     private func accept(_ read: JourneyStatePayload) {
@@ -97,6 +124,7 @@ final class PhoneJourneyStore: ObservableObject {
     /// A tap decided on a stale read (nothing loaded yet, or Move Points
     /// earned since) reads again before it answers.
     func tap(_ node: WorldMapNode) async {
+        if player() != owner { await refresh() }
         guard phase == .idle else { return }
         var decision = state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region) }
         if JourneySpender.wantsFreshRead(decision), !isDemo {
@@ -135,6 +163,8 @@ final class PhoneJourneyStore: ObservableObject {
     }
 
     func confirm() async {
+        // Agreed to by somebody who has since signed out.
+        guard player() == owner else { return await refresh() }
         guard case .confirming(let plan) = phase, let state else { return }
         phase = .spending(plan)
         if isDemo {
@@ -153,11 +183,13 @@ final class PhoneJourneyStore: ObservableObject {
             phase = .failed(plan, message(for: error))
             return
         }
+        let walker = owner
         let outcome = await JourneySpender.walk(
             plan, state: state, region: region, store: pendingStore,
             send: { try await client.spendJourney($0) },
             read: { try await client.journey() }
         )
+        guard walker == owner else { return }
         switch outcome {
         case .walked(let after, let steps):
             self.state = after
@@ -239,27 +271,6 @@ final class PhoneJourneyStore: ObservableObject {
         case .writeNotConfigured: JourneyWalkCopy.writeKey
         case .transport: JourneyWalkCopy.unreachable
         default: JourneyWalkCopy.failed
-        }
-    }
-}
-
-/// The unanswered spend, in `UserDefaults` so it outlives the app.
-private final class UserDefaultsJourneyPendingSpendStore: JourneyPendingSpendStore {
-    static let key = "ironroad.journey.pendingSpend"
-    private let defaults: UserDefaults
-
-    init(defaults: UserDefaults) { self.defaults = defaults }
-
-    var pendingSpend: JourneyPendingSpend? {
-        get {
-            defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(JourneyPendingSpend.self, from: $0) }
-        }
-        set {
-            if let newValue, let data = try? JSONEncoder().encode(newValue) {
-                defaults.set(data, forKey: Self.key)
-            } else {
-                defaults.removeObject(forKey: Self.key)
-            }
         }
     }
 }
