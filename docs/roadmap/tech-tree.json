@@ -15540,16 +15540,19 @@
       "id": "sh-train-steps",
       "area": "shell",
       "title": "The iPhone measures a treadmill run from your steps",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A treadmill run or walk with no machine joined is measured by the iPhone's own step counter, raced, and put right at the finish.",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "session": "claude/sh-train-steps — Building the step counter for treadmill runs",
       "depends": [
         "sh-train-machines-look"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "AppsTests/iOS/StepDistanceSourceTests.swift",
+        "Tests/IronroadAppOrchestrationTests/RunPresentationTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/sh-train-steps"
     },
     {
       "id": "sh-train-watch-reasons",
