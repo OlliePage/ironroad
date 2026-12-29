@@ -39,9 +39,13 @@ struct WatchGearJourneyTests {
 
     // MARK: A server
 
-    private static func ended(_ id: String) -> Date { start.addingTimeInterval(id == "first" ? 0 : 86_400) }
+    /// "first", "second", and then "day-2" and on.
+    private static func ended(_ id: String) -> Date {
+        let day = id == "first" ? 0 : id == "second" ? 1 : Int(id.dropFirst(4)) ?? 0
+        return start.addingTimeInterval(Double(day) * 86_400)
+    }
 
-    /// The same lift on both days.
+    /// The same lift every day.
     private static func workout(_ id: String) -> HevyWorkout {
         let formatter = ISO8601DateFormatter()
         return HevyWorkout(
@@ -103,7 +107,9 @@ struct WatchGearJourneyTests {
 
         func send(_ method: HTTPRequest.Method, _ path: String, _ body: String? = nil, key: String) async throws -> Answer {
             let response = try await client.execute(
-                uri: path, method: method, headers: [.authorization: key, .contentType: "application/json"],
+                uri: path, method: method,
+                // The last says that this app knows a result can name what broke.
+                headers: [.authorization: key, .contentType: "application/json", .init("X-Ironroad-Broken-Gear")!: "1"],
                 body: body.map { ByteBuffer(string: $0) })
             return Answer(status: response.status, body: Data(buffer: response.body))
         }
@@ -126,6 +132,40 @@ struct WatchGearJourneyTests {
         /// The bag as each of the player's devices reads it.
         func bag() async throws -> BagPayload { try await send(.get, "/bag", key: readKey).decoded(as: BagPayload.self) }
 
+        func gear() async throws -> WornBag.Gear? {
+            try await send(.get, "/bag", key: readKey).decoded(as: WornBag.self).gear
+        }
+
+        /// What the hood reads, from 100 down to 0. A piece the bag does not name reads 100.
+        func hoodLeft() async throws -> Int { try await gear()?.pieces.first { $0.itemID == "leather_hood" }?.left ?? 100 }
+
+        /// What a workout's result says broke in it.
+        func broke(in id: String) async throws -> [String] {
+            struct Page: Decodable {
+                struct Outcome: Decodable { let workoutID: String?, brokenGear: [String]? }
+                let outcomes: [Outcome]
+            }
+            let page = try await send(.get, "/outcomes?state=unseen&limit=50", key: readKey).decoded(as: Page.self)
+            return try #require(page.outcomes.first { $0.workoutID == id }).brokenGear ?? []
+        }
+
+        /// What the hood multiplied a workout's XP by, or nil if it was not on.
+        func hoodPaid(in id: String) async throws -> Double? {
+            try await database.writer.read { db in
+                try Double.fetchOne(db, sql: """
+                    SELECT json_extract(piece.value, '$.multiplier') FROM workout_scoring_input input
+                    JOIN json_each(input.input_json, '$.outfit.worn') piece
+                    WHERE input.workout_id = ? AND json_extract(piece.value, '$.itemID') = 'leather_hood'
+                    """, arguments: [id])
+            }
+        }
+
+        func repairHood(_ number: Int, for thousandths: Int64, key: String) async throws -> Answer {
+            try await send(.post, "/bag/repairs", """
+                {"itemID":"leather_hood","thousandths":\(thousandths),"transactionID":"repair-11111111-1111-4111-8111-00000000000\(number)"}
+                """, key: key)
+        }
+
         func paid(for id: String) async throws -> Paid {
             let page = try await send(.get, "/outcomes?state=unseen&limit=50", key: readKey).decoded(as: WorkoutOutcomeListPayload.self)
             let outcome = try #require(page.outcomes.first { $0.workoutID == id })
@@ -138,6 +178,16 @@ struct WatchGearJourneyTests {
                         """, arguments: [outcome.id]) ?? 0)
             }
         }
+    }
+
+    /// What wear adds to the bag (`it-degradation`), by its names on the wire.
+    private struct WornBag: Decodable, Sendable {
+        struct Gear: Decodable, Sendable {
+            struct Piece: Decodable, Sendable { let itemID: String, left: Int, repairThousandths: Int64 }
+            let kineticsThousandths: Int64
+            let pieces: [Piece]
+        }
+        let gear: Gear?
     }
 
     private struct Paid: Sendable {
@@ -264,6 +314,72 @@ struct WatchGearJourneyTests {
             #expect(heavy.status == .conflict)
             #expect(try heavy.errorCode() == "requirement_not_met")
             #expect(try await server.bag().worn == [WornItemPayload(slot: "head", itemID: "leather_hood")])
+        }
+    }
+
+    // MARK: Break, and be repaired
+
+    @Test("Worn out, a piece is off the body and pays nothing until Kinetics repair it, and then the Watch puts it back on")
+    func breakAndRepair() async throws {
+        let full = try #require(OutfitLadder.live.multiplier(for: "leather_hood"))
+        try await withServer { server in
+            try await server.finish("first")
+            try await server.pack("leather_hood", in: "first")
+            let watch = try await server.watchKey()
+            _ = try await server.send("openBox", key: watch)
+            #expect(try await server.send("wearHood", key: watch).status == .ok)
+
+            // Workout after workout, until it is no longer on the head.
+            var day = 1
+            var readings = [try await server.hoodLeft()]
+            while try await !server.bag().worn.isEmpty, day < 60 {
+                day += 1
+                try await server.finish("day-\(day)")
+                let paid = try #require(try await server.hoodPaid(in: "day-\(day)"))
+                #expect(abs(paid - full) < 1e-12, "it gives all it has until it breaks, day \(day)")
+                let left = try await server.hoodLeft()
+                if left != readings.last { readings.append(left) }
+            }
+            #expect(readings == [100, 75, 50, 25, 0])
+            #expect(day == 21, "twenty workouts")
+            #expect(try await server.broke(in: "day-20").isEmpty)
+            #expect(try await server.broke(in: "day-21") == ["leather_hood"], "the player is told, by the workout that did it")
+            #expect(try await server.bag().stacks.contains { $0.itemID == "leather_hood" }, "broken, and still the player's")
+
+            // The Watch cannot put it on, and the next workout pays nothing for it.
+            let broken = try await server.send("wearHood", key: watch)
+            #expect(broken.status == .conflict)
+            #expect(try broken.errorCode() == "item_broken")
+            #expect(try await server.bag().worn.isEmpty)
+            try await server.finish("day-\(day + 1)")
+            #expect(try await server.hoodPaid(in: "day-\(day + 1)") == nil)
+
+            // A Watch may not spend Kinetics
+            // (`docs/superpowers/specs/2026-12-26-watch-key-design.md`), and asking costs nothing.
+            let before = try #require(try await server.gear())
+            let price = try #require(before.pieces.first { $0.itemID == "leather_hood" }).repairThousandths
+            #expect(price > 0 && before.kineticsThousandths >= price)
+            let asked = try await server.repairHood(1, for: price, key: watch)
+            #expect(asked.status == .forbidden)
+            #expect(try asked.errorCode() == "key_not_allowed")
+            #expect(try await server.gear()?.kineticsThousandths == before.kineticsThousandths)
+            #expect(try await server.hoodLeft() == 0)
+
+            // The iPhone's key repairs it, once, however often it asks.
+            for _ in 0..<2 { #expect(try await server.repairHood(2, for: price, key: Self.iPhoneKey).status == .ok) }
+            #expect(try await server.hoodLeft() == 100)
+            let spent = try await server.database.writer.read { db in
+                try Int64.fetchOne(db, sql: "SELECT SUM(thousandths) FROM kinetics_ledger WHERE item_id = 'leather_hood'")
+            }
+            #expect(spent == -price)
+            #expect(try await server.bag().worn.isEmpty, "it stays off until the player puts it on")
+
+            let again = try await server.send("wearHood", key: watch)
+            #expect(again.status == .ok)
+            #expect(try again.head() == "leather_hood")
+            try await server.finish("day-\(day + 2)")
+            let paidAgain = try #require(try await server.hoodPaid(in: "day-\(day + 2)"))
+            #expect(abs(paidAgain - full) < 1e-12)
         }
     }
 }
