@@ -12059,7 +12059,7 @@
       "status": "active",
       "size": "M",
       "summary": "Every screen of the joined release beside its drawing, by somebody who built none of it, and what differs mended.",
-      "session": "claude/qa-train-compare-watch — comparing records, swap and the Lock Screen with their drawings",
+      "session": "claude/qa-train-agreed-2 — every screen still without a passing verdict, and what differs mended",
       "depends": [
         "pl-release-1228"
       ],
