@@ -109,7 +109,8 @@ struct ExercisePage: View {
         .overlay {
             if let question, let machine {
                 FinishSheet(isOpen: question.isOpen, width: isPad ? 520 : nil, putAway: question.putAway) {
-                    MachineStartQuestion(session: machine, start: question.start)
+                    // Beside the list it ends at its own panel's edge, with no foot of the screen under it.
+                    MachineStartQuestion(session: machine, start: question.start).padding(.bottom, isBeside ? 12 : 0)
                 }
             }
         }
