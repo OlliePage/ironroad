@@ -9,6 +9,8 @@ struct WorldRunNotes: Sendable {
     private struct Open {
         let part: WorldRunPlan.Part
         let at: Double
+        /// How many readings there were before it. By their time the last of the part before could be this one's too.
+        let readingsBefore: Int
         var frames = WorldRunFrames()
         var firstSeenAt: Double?
         var isLowPower: Bool
@@ -29,7 +31,7 @@ struct WorldRunNotes: Sendable {
     // MARK: Parts
 
     mutating func begin(_ part: WorldRunPlan.Part, at now: Double, isLowPower: Bool) {
-        open = Open(part: part, at: now, isLowPower: isLowPower)
+        open = Open(part: part, at: now, readingsBefore: record.moments.count, isLowPower: isLowPower)
     }
 
     mutating func drawn(at now: Double, isSeen: Bool) {
@@ -47,7 +49,7 @@ struct WorldRunNotes: Sendable {
         guard let open else { return }
         self.open = nil
         let since = open.at - begunAt
-        let during = record.moments.filter { $0.at >= since }
+        let during = record.moments.dropFirst(open.readingsBefore)
         let road = during.compactMap(\.ease)
         record.parts.append(WorldRunRecord.Part(
             round: open.part.round, place: open.part.place, light: open.part.light, purpose: open.part.purpose,

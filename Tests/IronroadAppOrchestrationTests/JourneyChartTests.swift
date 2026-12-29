@@ -127,7 +127,7 @@ struct JourneyChartTests {
         #expect(ways.map(\.by) == ["By The Mill", "By The Cave"] && ways.map(\.offer.way.stops) == [["mill"], ["cave"]])
         #expect(ways.map(\.offer.odds) == [["Encounter 27% · Spoils ×1"], ["Encounter 51% · Spoils ×3"]])
         #expect(ways.map(\.offer.warning) == [
-            "Walk it and the other closes for good.", "The harder way. Walk it and the other closes for good."])
+            "It closes the way not taken for good.", "The harder way. It closes the way not taken for good."])
         #expect(ways.map(\.offer.price) == ["2 Move Points", "2 Move Points"] && ways[1].offer.shortfall == "You have 1")
 
         // Both come to the ford, and a place on one of them has only its own way there.

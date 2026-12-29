@@ -113,8 +113,8 @@ public struct RouteChartOffer: Sendable, Equatable {
         odds = way.signs.map { "Encounter \(($0.encounterPerMille + 5) / 10)% · Spoils ×\($0.spoils)" }
         switch way.signs.count {
         case 0: warning = nil
-        case 1: warning = (way.signs[0].isHarder ? "The harder way. " : "") + "Walk it and the other closes for good."
-        default: warning = "Walk it and the others close for good."
+        case 1: warning = (way.signs[0].isHarder ? "The harder way. " : "") + "It closes the way not taken for good."
+        default: warning = "It closes the ways not taken for good."
         }
     }
 

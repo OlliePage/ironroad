@@ -62,7 +62,8 @@ struct PhoneKeepsPlayersApartTests {
         "SettingsPlace": "whether this device shows Developer settings",
         "SettingsLockScreenPanelRow": "a setting of this device",
         "TrainPanelController": "a setting of this device, and the panel now on it", "TrainRunHost": "how the page of a run is drawn here",
-        "MorningEnergyMoment": "one time for each account inside"
+        "MorningEnergyMoment": "one time for each account inside",
+        "WorldRunPhone": "how fast this phone drew the closed world, and nothing of a player; only iOS clears it"
     ]
 
     @Test("A saved name says whose it is, or is on the list of those that are nobody's")
