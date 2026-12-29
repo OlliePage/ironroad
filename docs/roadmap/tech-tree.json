@@ -1816,8 +1816,8 @@
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md#route-map--consulted"
       ],
-      "updated": "2026-12-28",
-      "session": "claude/wd-route-map — the map of places and roads for the 3D world, opened from the road, behind the closed world"
+      "updated": "2026-12-29",
+      "session": "claude/wd-route-map — the chart opened from the 3D road: painted Lowlands, bare paper after, short cuts and their price, what beat you; written and parsed, waiting for its first compile in batch 4"
     },
     {
       "id": "wd-composer",
