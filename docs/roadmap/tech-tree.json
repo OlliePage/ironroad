@@ -16267,7 +16267,8 @@
       "summary": "On a gym bike that shares no distance, your heart rate moves you along the road, against an earlier ride moved by yours of that day.",
       "depends": [
         "sh-train-watch-beside",
-        "sh-train-treadmill-bike"
+        "sh-train-treadmill-bike",
+        "in-train-heart-trace"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-29-train-race-by-heart-rate.md"
@@ -17282,6 +17283,21 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-heart-trace",
+      "area": "ingest",
+      "title": "A ride's heart rate is kept on the iPhone",
+      "status": "active",
+      "size": "S",
+      "summary": "Every heart-rate reading of a ride is kept, on the iPhone alone, and becomes a road that a ghost can be raced on.",
+      "session": "claude/in-train-heart-trace — Task 1: the speed rule and the trace",
+      "depends": [
+        "sh-train-watch-beside"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "pl-open-sign-up",

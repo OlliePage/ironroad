@@ -54,6 +54,24 @@ struct GhostTests {
         #expect(ghost.secondsPerKilometre == 330)
     }
 
+    @Test("One that was kept by the second is raced by the second")
+    func bySeconds() {
+        let ghost = Ghost(kind: .lastTime, name: "Last time", track: [2, 8, 8, 9], stepSeconds: 1, raceSeconds: 4.5, distanceMetres: 10, headStartMetres: 9)
+        #expect([0.5, 1, 1.5, 2, 2.5, 4, 4.25, 4.5].map { ghost.metres(atRaceSeconds: $0, you: 0) } == [1, 2, 5, 8, 8, 9, 9.5, 10])
+        #expect([0.5, 2.5, 3.5].map { ghost.isStanding(atRaceSeconds: $0) } == [false, true, false])
+        #expect([1, 5, 9.5].map { ghost.raceSeconds(atMetres: $0) } == [0.5, 1.5, 4.25])
+    }
+
+    @Test("One that an older app kept goes by tens of seconds, and is written as it was")
+    func olderStep() throws {
+        let ghost = Self.ghost(track: [30, 50], seconds: 25, metres: 60)
+        let data = try JSONEncoder().encode(ghost)
+        #expect(ghost.stepSeconds == 10 && !String(decoding: data, as: UTF8.self).contains("step"))
+        #expect(try JSONDecoder().decode(Ghost.self, from: data) == ghost)
+        let fine = Ghost(kind: .lastTime, name: "", track: [1], stepSeconds: 1, raceSeconds: 1, distanceMetres: 1, headStartMetres: 0)
+        #expect(try JSONDecoder().decode(Ghost.self, from: JSONEncoder().encode(fine)) == fine)
+    }
+
     @Test("One put down part way starts there and adds only its own metres")
     func joined() {
         var ghost = Self.run(Self.speeds((30, 2), (30, 4)))
