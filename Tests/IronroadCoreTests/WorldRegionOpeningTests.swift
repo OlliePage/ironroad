@@ -7,6 +7,13 @@ import Testing
 /// does is `WorldGeneratorParityTests`' to say: its sweep has these very roads.
 @Suite("What a beaten boss opens")
 struct WorldRegionOpeningTests {
+    @Test("A region made in turns with everybody else's requests is the one made in one go", arguments: ["player-0", "player-3"])
+    func madeInTurns(player: String) async throws {
+        let user = try UserID(player), levels: [Skill: Int] = [.chest: 99, .back: 40]
+        let inTurns = try await WorldRegionOpening.regionInTurns(index: 1, for: user, levels: levels)
+        #expect(try inTurns == WorldRegionOpening.region(index: 1, for: user, levels: levels))
+    }
+
     @Test("Eight players' regions at every price build, by either way of every fork, with a last campfire three stops from the boss",
           arguments: [(1, 2), (2, 4), (3, 7), (4, 10), (5, 10), (11, 10)])
     func everyPriceBuilds(index: Int, price: Int) throws {

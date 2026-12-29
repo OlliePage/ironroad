@@ -2706,6 +2706,17 @@ what a walk already on record met there, since encounters are rolled again and n
 stored. `GET /journey/region` still has the whole document, both ways with it: it
 is what the 3D road is laid from. There a fork is only ever decided on the chart.
 
+**The next region is made aside (`wd-region-made-aside`, 2026-12-29).** A win is
+saved by itself and answered at once. The region it earned is made by the next
+request that asks about the road (`openNextRegion` in `WebhookRouter`), and the app
+sends one while the ending is still up. It is made outside any database write, with a
+turn for other requests after each seed, and stored in a second short write that
+checks again (`SQLiteJourneyRegions.openNext`). One is made at a time for each player,
+and others who ask wait for that one. If the server stops in between, the next look
+at the road makes it, or the next start, which goes through the players beside the
+server's own work. It is made from the ninety days before the win, however late that
+is, so it comes out the same.
+
 **Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg
 gated behind a skill level) and wild encounters on the walk (`WildEncounter`

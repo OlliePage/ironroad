@@ -94,6 +94,9 @@ private struct NeverCalledWorkoutEnergyXPStore: WorkoutEnergyXPStore {
 }
 
 private struct NeverCalledJourneyStore: JourneyStore {
+    func openNextRegion(for user: UserID) async throws {
+        Issue.record("journey.openNextRegion should not be reached with an unconfigured write key")
+    }
     func state(for user: UserID) async throws -> JourneyStatePayload {
         Issue.record("journey.state should not be reached with an unconfigured write key")
         return JourneyStatePayload(balance: 0, position: 0, regionID: "lowlands", spendable: 0)
