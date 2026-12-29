@@ -877,6 +877,19 @@ struct LiveRunTests {
         #expect(device.server.runs.count == 1 && device.server.tracks.count == 1)
     }
 
+    @Test("Neither is asked about for ever: a month after the run they are let go", arguments: [true, false])
+    func afterAMonth(isTrack: Bool) async {
+        let device = Device(), run = await finished(device)
+        if isTrack { device.server.track = 403 } else { device.server.outing = 503 }
+        await run.save()
+        device.now += 29 * 86_400
+        await run.sendUnsent()
+        #expect(device.kept("run-").count == 1)
+        device.now += 2 * 86_400
+        await run.sendUnsent()
+        #expect(device.kept("run-").isEmpty && device.server.runs.count == 1)
+    }
+
     @Test("One the server will never take is kept, said, and not sent for ever")
     func setAside() async throws {
         let device = Device(), run = await finished(device)
