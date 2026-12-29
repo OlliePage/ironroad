@@ -178,8 +178,6 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let signIn: SignInMode
     /// `WATCH_KEYS_ENABLED`, on here too unless it says otherwise.
     public let watchKeysEnabled: Bool
-    /// `IRONROAD_FRIENDS`, off here too unless it says otherwise.
-    public let friendsEnabled: Bool
     public let publicURL: String?
     /// `POST /content` (Task 7). Optional, exactly as production's own is:
     /// `nil` when the operator has not set one, so a QA server can boot
@@ -241,7 +239,6 @@ public struct QAServerConfiguration: Sendable, Equatable {
         ownersReadKey: String?,
         signIn: SignInMode,
         watchKeysEnabled: Bool,
-        friendsEnabled: Bool,
         publicURL: String?,
         contentPublishAPIKey: String?,
         operatorAPIKey: String?,
@@ -279,7 +276,6 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.ownersReadKey = ownersReadKey
         self.signIn = signIn
         self.watchKeysEnabled = watchKeysEnabled
-        self.friendsEnabled = friendsEnabled
         self.publicURL = publicURL
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
@@ -366,7 +362,6 @@ public struct QAServerConfiguration: Sendable, Equatable {
             operatorAPIKey: operatorAPIKey,
             signIn: signIn,
             watchKeysEnabled: watchKeysEnabled,
-            friendsEnabled: friendsEnabled,
             publicURL: publicURL,
             bodyMassKilograms: bodyMassKilograms,
             failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
@@ -447,7 +442,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         // typo is rejected exactly as it would be in production.
         derived["DIARIES_ENABLED"] = environment["DIARIES_ENABLED"] ?? "true"
         derived["IRONROAD_XP_FORECAST"] = environment["IRONROAD_XP_FORECAST"] ?? "true"
-        derived["IRONROAD_TRAIN_PARTS"] = environment["IRONROAD_TRAIN_PARTS"] ?? "lift,run,watch,watchRun,machines"
+        derived["IRONROAD_TRAIN_PARTS"] = environment["IRONROAD_TRAIN_PARTS"] ?? "lift,run,watch,watchRun,machines,stretch"
         // Activity scoring defaults ON for a different reason: the current
         // scoring version carries activity rules, so with the flag off the
         // server refuses to boot at all.
@@ -494,7 +489,6 @@ public struct QAServerConfiguration: Sendable, Equatable {
             ownersReadKey: base.ownersReadKey,
             signIn: base.signIn,
             watchKeysEnabled: base.watchKeysEnabled,
-            friendsEnabled: base.friendsEnabled,
             publicURL: base.publicURL,
             contentPublishAPIKey: base.contentPublishAPIKey,
             operatorAPIKey: base.operatorAPIKey,

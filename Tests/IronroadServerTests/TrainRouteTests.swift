@@ -580,4 +580,13 @@ struct TrainRouteTests {
             #expect(home == TrainHomePayload(schemaVersion: 1, parts: TrainParts([part])))
         }
     }
+
+    @Test("So does a stretch, which has a part of its own")
+    func stretchAlone() async throws {
+        try await withServer(parts: [.stretch]) { server in
+            #expect(try await server.ask(.get, "/train/figures").status == .ok)
+            let home = try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train").body)
+            #expect(home == TrainHomePayload(schemaVersion: 1, parts: TrainParts([.stretch])))
+        }
+    }
 }

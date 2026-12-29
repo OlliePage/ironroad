@@ -11,7 +11,7 @@ struct TrainPayloadTests {
         #expect(newer == TrainParts([.lift]))
         #expect(newer[.lift] && !newer[.run])
         let sent = try JSONDecoder().decode([String: Bool].self, from: APIJSONCoding.encode(TrainParts([.run, .lockScreen])))
-        #expect(sent == ["lift": false, "run": true, "watch": false, "lockScreen": true, "watchRun": false, "machines": false])
+        #expect(sent == ["lift": false, "run": true, "watch": false, "lockScreen": true, "watchRun": false, "machines": false, "stretch": false])
     }
 
     @Test("A field a later server adds, at any depth, leaves this app reading all that it knows")

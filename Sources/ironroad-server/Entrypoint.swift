@@ -475,7 +475,6 @@ struct Entrypoint {
             operatorAPIKey: configuration.operatorAPIKey,
             signIn: configuration.signIn,
             watchKeysEnabled: configuration.watchKeysEnabled,
-            friendsEnabled: configuration.friendsEnabled,
             publicURL: configuration.publicURL,
             bodyMassKilograms: configuration.bodyMassKilograms,
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),
@@ -587,6 +586,9 @@ struct Entrypoint {
                 xpForecastNudges: configuration.xpForecastNudgesEnabled
                     ? SQLiteXPForecastNudgeStore(database: database, pushEnabled: configuration.pushEnabled) : nil,
                 fetchAppleKeys: { try await appleKeys.fetch($0) },
+                appleRemoval: configuration.appleRemovalKey.map {
+                    AppleRemoval(key: $0, transport: { try await appleKeys.send($0) }, logger: logger)
+                },
                 sendHealthHeartbeat: ServerConfiguration.healthHeartbeatURL(logger: logger)
                     .map(healthHeartbeat(to:)),
                 logger: logger

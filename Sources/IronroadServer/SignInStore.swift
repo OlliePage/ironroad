@@ -37,13 +37,12 @@ public enum SignInEnd: String, Sendable, CaseIterable {
 public struct AccountUpkeep: Sendable, Equatable {
     public let signInsEnded: Int
     public let requestsForgotten: Int
-    /// To be friends, which nobody took up in time.
-    public let invitationsForgotten: Int
+    /// Of players who had asked for that. The account itself is gone.
+    public var accountsErased = 0
 
-    public init(signInsEnded: Int, requestsForgotten: Int, invitationsForgotten: Int = 0) {
+    public init(signInsEnded: Int, requestsForgotten: Int) {
         self.signInsEnded = signInsEnded
         self.requestsForgotten = requestsForgotten
-        self.invitationsForgotten = invitationsForgotten
     }
 }
 
@@ -87,7 +86,6 @@ public protocol SignInStore: Sendable {
     func noteSharedKeyUse(for user: UserID, at date: Date) async throws
     /// Everyone whose account is open, the longest here first.
     func players() async throws -> [UserID]
-    /// Ends every sign-in that has run out, and forgets old requests to join and
-    /// old invitations to be friends.
+    /// Ends every sign-in that has run out, and forgets old requests to join.
     func upkeep(at date: Date) async throws -> AccountUpkeep
 }

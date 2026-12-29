@@ -257,10 +257,9 @@ properties. The trial also had one plain Live Activity in the `IronroadSkillsWid
 extension, in a `WidgetBundle` beside today's widget. The bundles stayed six, and
 nothing needed a new entitlement or a change to the App ID.
 
-Each key enters the real app only with the feature that uses it. When one does, two
-checks of `scripts/verify-push-build-metadata.py --baseline-info` will say no, on
-purpose: `allExistingInfoValuesPreserved` for the changed Health words and the
-iPhone's background modes, and `onlyPushEnvironmentAdded` for every new key above.
+Each key enters the real app only with the feature that uses it. `scripts/verify-push-build-metadata.py`,
+which `make update-local` runs on the signed apps, then expects it by itself: it compares each app with
+its own `Info.plist` in the source, and names what is missing or different under `notAsDeclared`.
 
 The check reads the app's contents. It does not show how the permissions behave on a
 device, and it is not App Review, which internal TestFlight builds do not go through.

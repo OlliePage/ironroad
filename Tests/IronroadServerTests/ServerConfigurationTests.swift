@@ -1,3 +1,4 @@
+import Crypto
 import IronroadCore
 import Foundation
 import Testing
@@ -67,11 +68,11 @@ struct ServerConfigurationTests {
 
     /// Ollie, 27 December 2026: "Let's try and deliver a slice at a time". An
     /// unknown name here would stop the live server starting.
-    @Test("The live server has Train's lifts, runs, Lock Screen, Watch, Watch runs and machines on, and nothing unbuilt")
+    @Test("The live server has Train's lifts, runs, Lock Screen, Watch, Watch runs, machines and stretches on, and nothing unbuilt")
     func productionRunsTrainsFinishedParts() throws {
         let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).trainParts
-            == [.lift, .run, .lockScreen, .watch, .watchRun, .machines])
+            == [.lift, .run, .lockScreen, .watch, .watchRun, .machines, .stretch])
     }
 
     /// New workouts are scored under version 9, which outfits bring. Version 8
@@ -979,20 +980,6 @@ struct ServerConfigurationTests {
         #expect(try productionEnvironment()["WATCH_KEYS_ENABLED"] == "true")
     }
 
-    /// Turned on only when the privacy policy says that friends see levels, and
-    /// every player has agreed to it.
-    @Test("Friends are off unless they are switched on, in production too, and anything but a yes or a no is refused")
-    func friends() throws {
-        #expect(try !ServerConfiguration.fromEnvironment(environment()).friendsEnabled)
-        for (value, expected) in [("true", true), ("TRUE", true), ("1", true), ("false", false), ("False", false), ("0", false)] {
-            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_FRIENDS": value])).friendsEnabled == expected)
-        }
-        for value in ["", "on", "yes", "true "] {
-            #expect(refused(environment(extra: ["IRONROAD_FRIENDS": value]), "\(value)") == "IRONROAD_FRIENDS")
-        }
-        #expect(try productionEnvironment()["IRONROAD_FRIENDS"] == nil)
-    }
-
     @Test("Push startup obeys the disabled and enabled credential truth table")
     func pushTruthTable() throws {
         let disabled = try ServerConfiguration.fromEnvironment(environment(extra: [
@@ -1046,6 +1033,28 @@ struct ServerConfigurationTests {
                 ]))
             }
             #expect(!String(describing: error).contains(invalidPrivateKey))
+        }
+    }
+
+    @Test("The key for having Apple forget a player is whole or not there at all, and is never repeated in an error")
+    func appleRemovalKey() throws {
+        #expect(try ServerConfiguration.fromEnvironment(environment()).appleRemovalKey == nil)
+        let pem = P256.Signing.PrivateKey().pemRepresentation
+        let whole = environment(extra: [
+            "APNS_TEAM_ID": "TEAM123", "APPLE_SIGN_IN_KEY_ID": "KEY456",
+            "APPLE_SIGN_IN_PRIVATE_KEY_BASE64": Data(pem.utf8).base64EncodedString()
+        ])
+        let key = try #require(try ServerConfiguration.fromEnvironment(whole).appleRemovalKey)
+        #expect(key == (try AppleRemoval.Key(teamID: "TEAM123", keyID: "KEY456", privateKeyPEM: pem)))
+        for missing in ["APNS_TEAM_ID", "APPLE_SIGN_IN_KEY_ID", "APPLE_SIGN_IN_PRIVATE_KEY_BASE64"] {
+            var part = whole
+            part[missing] = nil
+            #expect(refused(part, "without \(missing)") == missing)
+        }
+        for bad in ["not base64", Data("not a key".utf8).base64EncodedString()] {
+            let values = whole.merging(["APPLE_SIGN_IN_PRIVATE_KEY_BASE64": bad]) { $1 }
+            let error = #expect(throws: ServerConfiguration.ConfigurationError.self) { try ServerConfiguration.fromEnvironment(values) }
+            #expect(error.map { "\($0)" }?.contains(bad) == false)
         }
     }
 

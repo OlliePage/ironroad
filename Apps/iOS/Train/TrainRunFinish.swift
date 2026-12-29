@@ -209,7 +209,7 @@ struct TrainRunFinish: View {
 
     private func picture(_ sizes: RunFinishSizes) -> some View {
         let dark = Color(hex: 0x141109)
-        return RunFinishPicture(reading: reading) { RunRoad(metres: reading.body.distance ?? 0, kit: .kit(for: reading.body.activity), figure: .arrives) }
+        return RunFinishPicture(reading: reading) { ground }
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { pictureFrame = $0 }
             .overlay(alignment: .top) {
                 LinearGradient(colors: [dark.opacity(0.85), dark.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)
@@ -219,6 +219,16 @@ struct TrainRunFinish: View {
                     LinearGradient(colors: [dark.opacity(0), dark], startPoint: .top, endPoint: .bottom).frame(height: 50)
                 }
             }
+    }
+
+    /// A stretch has no road to have come along.
+    @ViewBuilder
+    private var ground: some View {
+        if reading.body.stretches != nil {
+            StretchFigure()
+        } else {
+            RunRoad(metres: reading.body.distance ?? 0, kit: .kit(for: reading.body.activity), figure: .arrives)
+        }
     }
 
     private func name(_ sizes: RunFinishSizes) -> some View {
@@ -526,12 +536,15 @@ struct TrainRunFinish: View {
             .disabled(!page.canSave)
             .accessibilityIdentifier("train.finish.save")
             HStack(spacing: 12) {
-                Button(WorkoutLogCopy.keepGoing) {
-                    typing = nil
-                    actions.keepGoing()
+                // After the last of the stretches there is nothing to go on with.
+                if reading.body.stretches?.isOver != true {
+                    Button(WorkoutLogCopy.keepGoing) {
+                        typing = nil
+                        actions.keepGoing()
+                    }
+                    .buttonStyle(TrainQuietButtonStyle(height: sizes.keep, text: sizes.keepText))
+                    .accessibilityIdentifier("train.finish.keep-going")
                 }
-                .buttonStyle(TrainQuietButtonStyle(height: sizes.keep, text: sizes.keepText))
-                .accessibilityIdentifier("train.finish.keep-going")
                 Button(WorkoutLogCopy.discard) {
                     typing = nil
                     isDiscarding = true

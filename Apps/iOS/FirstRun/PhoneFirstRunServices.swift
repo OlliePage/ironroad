@@ -25,6 +25,10 @@ struct FirstRunServices {
     /// Where the privacy policy is on the web. With no address there is no
     /// link, rather than one that opens nothing.
     var privacyPolicy: URL?
+    /// What to start the player's name with, if there is anything.
+    var suggestedName: () -> String?
+    /// Nil once everybody else sees it; otherwise what to say.
+    var saveName: (String) async -> String?
     /// Nil when the weight is recorded or safely queued; otherwise what to say.
     var saveWeight: (Double) async -> String?
     var connectHevy: (String) async -> FirstRunHevyResult
@@ -44,7 +48,7 @@ extension FirstRunServices {
     static func live(settings: ConnectionSettings, joining: FirstRunJoining?, bodyMass: PhoneBodyMassStore,
                      notifications: PhoneNotificationCoordinator, cardio: CardioAwardStore,
                      prayer: PrayerAwardStore, energy: RecoveryEnergyStore,
-                     bodyMassSync: BodyMassHealthSyncStore) -> FirstRunServices {
+                     bodyMassSync: BodyMassHealthSyncStore, friends: FriendsStore) -> FirstRunServices {
         let newestSession: () -> FirstRunSession? = {
             notifications.inbox.items.compactMap(\.workoutOutcome)
                 .max { $0.occurredAt < $1.occurredAt }
@@ -56,6 +60,7 @@ extension FirstRunServices {
                 return FirstRunFacts(
                     isConnected: joining?.isIn ?? (settings.configuration != nil),
                     offersSignIn: joining != nil,
+                    needsName: friends.friends.map { $0.name == nil } ?? false,
                     needsWeight: bodyMass.hasNoneRecorded,
                     liftsCount: session != nil,
                     alertsUndecided: notifications.authorizationState == .notDetermined,
@@ -65,16 +70,20 @@ extension FirstRunServices {
             signIn: {
                 guard let joining else { return .cancelled }
                 let result = await joining.ask()
-                // Whether to ask their weight is the new player's own answer.
+                // Whether to ask their name and weight is the new player's own answer.
                 if result == .letIn {
+                    async let everybody: Void = friends.refresh()
                     await bodyMass.refresh()
                     // The game behind may have asked at the same moment, and
                     // then only the later of the two is listened to.
                     if bodyMass.snapshot == nil, bodyMass.readError == nil { await bodyMass.refresh() }
+                    await everybody
                 }
                 return result
             },
             privacyPolicy: nil,
+            suggestedName: { friends.friends?.suggestedName },
+            saveName: { await friends.setName($0).map(FriendsCopy.problem) },
             saveWeight: { await saveWeight($0, in: bodyMass) },
             connectHevy: { _ in .refused },
             copiedKey: { nil },

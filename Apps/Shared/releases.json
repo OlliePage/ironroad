@@ -31,6 +31,8 @@
         "A rare new find: a Whetstone doubles one skill's XP until it has added half a level.",
         "Find gear that raises your Prayer and Endurance XP: when you sit, and when you run, row or swim.",
         "No level promises you a pet any more, and one can still turn up long after level 99.",
+        "In the morning, the moon refills the ring around your boot and shows what your sleep restored.",
+        "Stretch is in Train's Exercises: eight guided holds, about 7 minutes, and they pay Flexibility.",
         "Reaching level 99 now feels far bigger on your iPhone and Watch than any level before it.",
         "On your Watch, the better the lamp you rub, the stronger the tap you feel.",
         "Equip something the moment you find it, and the page now tells you it is on.",
@@ -38,15 +40,17 @@
         "Win a skill's pet and your workout's result now says so, on iPhone, iPad and Watch.",
         "Last night's planned workout, finished after midnight, no longer ticks off today's plan.",
         "Find an exercise by what it uses or works: type barbell or legs, or tap the new equipment row.",
-        "Each achievement is now worth points, and your score climbs through six ranks on that page."
+        "Each achievement is now worth points, and your score climbs through six ranks on that page.",
+        "Sign in with Apple in Settings, Connection: no codes, and your iPhone and iPad both stay signed in.",
+        "Your Apple Watch can sign in with Apple by itself, so it no longer needs your iPhone to be set up.",
+        "Tap Total level under your skills to see everybody who plays, ranked, and who has passed you.",
+        "When somebody else signs in on your iPhone or iPad, they start fresh and get the welcome."
       ]
     },
     {
       "date": "2026-12-28",
-      "label": "Server v56",
+      "label": "Server v55",
       "notes": [
-        "Sign in with Apple in Settings, Connection: no codes, and your iPhone and iPad both stay signed in.",
-        "Your Apple Watch can sign in with Apple by itself, so it no longer needs your iPhone to be set up.",
         "Pick your rowing machine in Train and its distance, pace and time come straight from it.",
         "Ride in Train: outdoors by GPS, or on a gym bike with your distance and watts typed at the end.",
         "As a skill levels up after a workout, its new bar starts with a sliver of green, not empty.",

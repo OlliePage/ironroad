@@ -200,9 +200,9 @@ struct QAServerConfigurationTests {
         #expect(try await stash.routineLibrary(fetchedAt: .now).isEmpty)
     }
 
-    @Test("QA can log a lift, a run and a row on a machine by default, on the iPhone and on the Watch, unlike production, and still honours an explicit override")
+    @Test("QA can log a lift, a run, a row on a machine and a stretch by default, on the iPhone and on the Watch, unlike production, and still honours an explicit override")
     func trainParts() throws {
-        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).trainParts == [.lift, .run, .watch, .watchRun, .machines])
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).trainParts == [.lift, .run, .watch, .watchRun, .machines, .stretch])
         #expect(try QAServerConfiguration.fromEnvironment(
             environment(extra: ["IRONROAD_TRAIN_PARTS": ""]), fileExists: alwaysExists).trainParts == [])
         expectSameErrorAsProduction(["IRONROAD_TRAIN_PARTS": "lifts"])
@@ -435,17 +435,6 @@ struct QAServerConfigurationTests {
             #expect(settings.watchKeysEnabled == isOn)
         }
         expectSameErrorAsProduction(["WATCH_KEYS_ENABLED": "on"])
-    }
-
-    @Test("Friends are off here too, unless they are switched on")
-    func friendsPassThrough() throws {
-        for (value, isOn) in [(nil, false), ("true", true), ("false", false)] as [(String?, Bool)] {
-            let settings = try QAServerConfiguration.fromEnvironment(
-                environment(extra: value.map { ["IRONROAD_FRIENDS": $0] } ?? [:]), fileExists: alwaysExists
-            ).serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
-            #expect(settings.friendsEnabled == isOn)
-        }
-        expectSameErrorAsProduction(["IRONROAD_FRIENDS": "on"])
     }
 
     @Test("QA refuses every other sign-in setting that production refuses", arguments: [

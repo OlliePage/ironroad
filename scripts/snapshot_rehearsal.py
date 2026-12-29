@@ -2021,6 +2021,9 @@ def boot_environment(path):
         "READ_API_KEY": token(),
         "APP_WRITE_API_KEY": token(),
         "NOTIFICATION_WRITE_API_KEY": token(),
+        # The checks ask with the three keys above, on this copy alone, also once
+        # the live server has retired its own.
+        "IRONROAD_SHARED_KEYS": "true",
         "PUSH_ENABLED": "false",
         "IRONROAD_IMPORT_INTERVAL_SECONDS": "0",
         "IRONROAD_RECONCILE_INTERVAL_SECONDS": "0",
@@ -2033,6 +2036,9 @@ def boot_environment(path):
         "DATABASE_PATH": "/data/ironroad.sqlite",
         "WEBHOOK_ARCHIVE_DIR": "/data/webhook-archive",
     }
+    if values.get("IRONROAD_SIGN_IN", "").lower() == "friends":
+        # The server refuses to start with that and the shared keys together.
+        values["IRONROAD_SIGN_IN"] = "owner"
     private_file(path, "".join(f"{key}={value}\n" for key, value in values.items()))
     return sorted(values)
 

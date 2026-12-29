@@ -18,6 +18,8 @@ public enum ConnectionCopy {
     public static let bundledConnectionUnreadable = "This build's connection could not be read."
     public static let replaceTitle = "Replace your current connection?"
     public static let replaceAction = "Replace connection"
+    public static let startCleanTitle = "Sign in as somebody new?"
+    public static let startCleanAction = "Sign in"
     public static let replaceHint = "Your current connection stays in place until you confirm."
     public static let readOnlyCode = "This code can show your progress but cannot change anything, so lamps, drops and Health XP stay locked. Sign in with Apple to unlock them."
 
@@ -25,6 +27,13 @@ public enum ConnectionCopy {
     public static let signedIn = "Signed in with Apple."
     public static let signOut = "Sign out"
     public static let signOutHint = "Your progress stays safe. Sign in again to carry on."
+    public static let deleteAccount = "Delete my account"
+    public static let deleteTitle = "Delete your Ironroad account?"
+    public static let deleteHint = "Everything Ironroad keeps about you is deleted for good: your levels and items, all you have lifted and run, and your weight. It can't be brought back. What is in Apple Health or Hevy stays there. Apple will ask you to sign in once more."
+    public static let deleteAction = "Delete for good"
+    public static let deleted = "Your account is deleted, and nothing of it is left here. The server clears the rest within a day, and its safety copies within 30 days. If you also played on another iPhone or iPad, delete Ironroad there too."
+    /// Apple's own list, for when the server could not take Ironroad off it.
+    public static let deletedAtApple = "If your Apple Account still lists Ironroad, you can take it off: open the Settings app, tap your name, then Sign in with Apple, then Ironroad."
     public static let joinAsNew = "Play as a new player"
     public static let signInEndedOnWatch = "Sign in again, here or on your iPhone."
     public static let signInHintOnWatch = "Sign in here to play without your iPhone. It stays signed in as well."
@@ -37,14 +46,37 @@ public enum ConnectionCopy {
     public static let staticCopy = [setupCodeHeader, setupCodeHint, setupCodeField, setupCodeConnect,
                                     connectedProduction, connectedTest, connectedOther, notConnectedYet, notConnected,
                                     connectProduction, connectTest, bundledConnectionUnreadable,
-                                    replaceTitle, replaceAction, replaceHint, readOnlyCode,
+                                    replaceTitle, replaceAction, replaceHint, startCleanTitle, startCleanAction, readOnlyCode,
                                     signInWaiting, signedIn,
                                     signOut, signOutHint, joinAsNew, signInEndedOnWatch,
+                                    deleteAccount, deleteTitle, deleteHint, deleteAction, deleted, deletedAtApple,
                                     signInHintOnWatch, signOutHintOnWatch, signInTestWorld,
                                     promptTitle, promptAction]
 
     public static func signInReplaceHint(on device: String) -> String {
         "Someone else plays on this \(device) now. Their progress stays safe on the server."
+    }
+
+    public static func signInUnsentHint(on device: String) -> String {
+        "Something the last player did on this \(device) was never sent to the server. If you go on, it is lost."
+    }
+
+    /// The welcome has nowhere to ask, so it sends the player to Settings.
+    public static func signInUnsentElsewhere(on device: String) -> String {
+        "Something the last player did on this \(device) was never sent. To go on, sign in from Settings → Connection."
+    }
+
+    /// Asked before a sign-in takes somebody else's place on a device.
+    public struct Question: Sendable, Equatable {
+        public let title: String
+        public let lines: [String]
+        public let action: String
+
+        public init(on device: String, isConnected: Bool, losesUnsent: Bool) {
+            title = isConnected ? replaceTitle : startCleanTitle
+            lines = (isConnected ? [signInReplaceHint(on: device)] : []) + (losesUnsent ? [signInUnsentHint(on: device)] : [])
+            action = isConnected ? replaceAction : startCleanAction
+        }
     }
 
     public static func joinAsNewHint(on device: String) -> String {
