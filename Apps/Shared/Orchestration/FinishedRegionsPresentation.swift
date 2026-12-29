@@ -30,7 +30,7 @@ public struct FinishedRegionsPresentation: Sendable, Equatable {
             let boss = SpeciesRegistry.species(SpeciesID(rawValue: region.bossSpeciesID))?.name ?? "Its boss"
             return Row(
                 id: region.regionID, name: region.name ?? WorldMapRegion.lowlands.name,
-                ended: "\(boss) was beaten on \(region.endedAt.formatted(day)).",
+                ended: "\(boss) was beaten on \(day.format(region.endedAt)).",
                 legs: "\(region.legs) \(region.legs == 1 ? "leg" : "legs")",
                 lossTitle: region.lost.isEmpty ? Self.nothingLost : Self.lostForGood,
                 lost: region.lost

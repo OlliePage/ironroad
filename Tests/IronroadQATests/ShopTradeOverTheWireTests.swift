@@ -56,7 +56,7 @@ struct ShopTradeOverTheWireTests {
 
     /// The retry comes at once, the next day, or once the shop has shut.
     @Test("A lost answer is paid once, whenever the player tries again",
-          arguments: [(0.0, true), (86_400, true), (0, false), (86_400 * 40, false)])
+          arguments: [(0, true), (86_400, true), (0, false), (86_400 * 40, false)] as [(Double, Bool)])
     func lostAnswer(wait: Double, shopOpen: Bool) async throws {
         let database = try await database(bread: 5), saved = SavedTrade()
         let trade = ShopTrade(kind: .sell, itemID: "bread", quantity: 3, thousandths: 750)

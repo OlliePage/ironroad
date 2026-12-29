@@ -78,7 +78,7 @@ struct PhoneFirstRunReviewScreen: View {
         return progress
     }
 
-    private static let connection = FirstRunHevyConnection(title: "Full Body", day: "Yesterday")
+    private static let connection = FirstRunHevyConnection(title: "Full Body", whenDone: "Yesterday")
 
     @MainActor
     private final class Model {

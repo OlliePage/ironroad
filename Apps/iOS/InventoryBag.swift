@@ -142,11 +142,12 @@ struct InventoryBag {
             let verb = BagWearAction.verb(for: ItemID(rawValue: item.item.id.rawValue)) ?? "Equip"
             return (item.item.name,
                     PhoneBagItemMenu.rows(itemName: item.item.name, equipVerb: verb, isUpdating: isChangingKit,
-                                          isBroken: gearLeft(id) == 0))
+                                          isBroken: gearLeft(id) == 0, canRepair: gear?.repairsStopped != true))
         }
         guard let stack = stack(id) else { return nil }
         if BagWearAction.action(for: stack.itemID) != nil,
-           let rows = PhoneBagItemMenu.wearRows(for: stack.itemID, isUpdating: wearIsUpdating, isBroken: gearLeft(id) == 0) {
+           let rows = PhoneBagItemMenu.wearRows(for: stack.itemID, isUpdating: wearIsUpdating, isBroken: gearLeft(id) == 0,
+                                                canRepair: gear?.repairsStopped != true) {
             return (ItemCatalog.name(of: stack.itemID), rows)
         }
         if mixingAvailable,
@@ -280,9 +281,10 @@ struct InventoryBag {
         }
     }
 
-    /// The button that repairs a piece, wherever it lies. Nil while it reads 100.
+    /// The button that repairs a piece, wherever it lies. Nil while it reads
+    /// 100, and for every piece while the server has repairs stopped.
     func repairVerb(_ itemID: ItemID) -> PadKitVerb? {
-        guard let gear, let piece = gear.condition(of: itemID) else { return nil }
+        guard let gear, gear.repairsStopped != true, let piece = gear.condition(of: itemID) else { return nil }
         return PadKitVerb(title: place.repairing == itemID ? GearWearCopy.repairing : GearWearCopy.repair(for: piece.repairThousandths),
                           isEnabled: !isChangingKit && !place.mixIsUpdating && gear.kineticsThousandths >= piece.repairThousandths,
                           identifier: "gear.repair") { repair(piece) }
@@ -369,7 +371,7 @@ struct InventoryBag {
     func opensOnPhone(isActive: Bool) {
         guard place.takesOver(.phone), isActive, place.choiceIsThePlayers, case .held(let id)? = place.choice,
               place.casket == nil, place.rubbingLamp == nil, place.pendingDrop == nil, place.menuIndex == nil,
-              place.mixingFrom == nil, !place.showsOverflow, !place.showsLampRecovery, !place.showsStall else { return }
+              place.mixingFrom == nil, !place.showsOverflow, !place.showsLampRecovery, !place.showsStall, !place.showsWhetstone else { return }
         if equipment(id) != nil { place.examinedCopyID = id }
         else if let stack = stack(id) { place.selectedBagItem = .init(stack: stack) }
         else if clue(id)?.kind == .scroll { place.readingClueID = id }
@@ -425,10 +427,12 @@ struct InventoryBag {
 
     /// The player has gone to another page.
     func left() {
-        place.menuIndex = nil; place.pendingDrop = nil; place.readingClueID = nil
+        place.menuIndex = nil; place.pendingDrop = nil; place.readingClueID = nil; place.selectedBagItem = nil
         place.mixingFrom = nil; place.bagNotice = nil; place.repairNotice = nil; place.showsStall = false
         // Part of the iPad's page, and sheets of their own over the iPhone's.
         if place.shown == .pad { place.showsOverflow = false; place.showsLampRecovery = false }
+        // One being used stays until its answer has come.
+        if whetstones?.isSending != true { place.showsWhetstone = false }
         // An opening one stays, so its items are there to come back to.
         if place.casket?.chest.reveal.isShut == true { place.casket = nil }
     }

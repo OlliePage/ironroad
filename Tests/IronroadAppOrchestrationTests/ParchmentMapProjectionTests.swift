@@ -60,11 +60,11 @@ struct ParchmentMapProjectionTests {
     // MARK: Short cuts (`wd-shortcuts`)
 
     /// Nine stops up the middle of the chart, with a short cut from the third
-    /// to the sixth.
+    /// to the sixth, and the campfire that no road is drawn without.
     private func moor(best: Int) throws -> WorldMapRegion {
         let stops = (0..<9).map { leg in
             JourneyRegionPayload.Stop(
-                id: "stop\(leg)", name: "Stop \(leg)", kind: leg == 8 ? "boss" : "waypoint", x: 50, y: 90 - leg * 10,
+                id: "stop\(leg)", name: "Stop \(leg)", kind: leg == 8 ? "boss" : leg == 1 ? "campfire" : "waypoint", x: 50, y: 90 - leg * 10,
                 speciesID: leg == 8 ? "moss_witch" : nil)
         }
         let rope = JourneyRegionPayload.Shortcut(
