@@ -321,7 +321,7 @@ struct FinishExtraRow: View {
 }
 
 /// The prizes of the workout, side by side: a best, the Kinetics and the sets
-/// that beat last time. Each has as much of the width as the others.
+/// that beat last time or fell short of it. Each has as much of the width as the others.
 struct FinishPrizes: View {
     struct Sizes {
         let art: CGFloat, figure: CGFloat, note: CGFloat, name: CGFloat, gap: CGFloat
@@ -354,8 +354,12 @@ struct FinishPrizes: View {
             column(WorkoutLogCopy.newBests(count), nil) { PhoneNewBestRosette(size: sizes.art) }
         case .kinetics(let count):
             column(WorkoutLogCopy.kinetics(count), WorkoutLogCopy.struck) { Image("KineticsThreeCoins").resizable().interpolation(.none).scaledToFit() }
-        case .setsBeaten(let count):
-            column(WorkoutLogCopy.sets(count), WorkoutLogCopy.beatLastTime) { PhoneLogIcon.journal }
+        case .setsBeaten(0, short: let short):
+            column(WorkoutLogCopy.sets(short), WorkoutLogCopy.fellShort) { PhoneLogIcon.journal }
+        case .setsBeaten(let count, short: let short):
+            column(WorkoutLogCopy.sets(count), WorkoutLogCopy.beatLastTime, name: short > 0 ? WorkoutLogCopy.setsShort(short) : nil) {
+                PhoneLogIcon.journal
+            }
         }
     }
 

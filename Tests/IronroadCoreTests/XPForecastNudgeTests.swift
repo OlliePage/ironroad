@@ -132,8 +132,8 @@ struct XPForecastNudgeTests {
             planID: "p2", title: "Pull A", missedOn: date("2026-10-06T17:00:00Z"), with: with, without: without,
             at: now, calendar: calendar))
         #expect(nudge.kind == .sessionSlipped)
-        #expect(nudge.title == "Pull A can still count")
-        #expect(nudge.body == "Fit it in today and Power 36 still lands on Thursday.")
+        #expect(nudge.title == "You missed Pull A")
+        #expect(nudge.body == "Do it today and Power 36 still lands on Thursday.")
         #expect(nudge.sendAt == date("2026-10-07T07:00:00Z"))
         #expect(nudge.push == .init(nudge: .sessionSlipped, day: "2026-10-07", planID: "p2"))
     }
@@ -146,11 +146,11 @@ struct XPForecastNudgeTests {
         let nudge = try #require(XPForecastNudges.slipped(
             planID: "p2", title: "Pull A", missedOn: date("2026-10-06T17:00:00Z"),
             with: forecast(sessions: [moved]), without: forecast(sessions: []), at: now, calendar: calendar))
-        #expect(nudge.body == "Fit it in today and two skills still level.")
+        #expect(nudge.body == "Do it today and two skills still level.")
         let plain = try #require(XPForecastNudges.slipped(
             planID: "p2", title: "Pull A", missedOn: date("2026-10-06T17:00:00Z"),
             with: forecast(sessions: []), without: forecast(sessions: []), at: now, calendar: calendar))
-        #expect(plain.body == "Fit it in today and it still counts this week.")
+        #expect(plain.body == "Do it today and it still counts this week.")
     }
 
     @Test("A session missed last week cannot count towards this one")

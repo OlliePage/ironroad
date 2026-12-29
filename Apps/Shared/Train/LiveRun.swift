@@ -528,6 +528,8 @@ final class LiveRun {
 
     private func showPreview() {
         guard let body else { return }
+        // Nobody knows how far a machine out of reach has gone, so nothing is lost yet.
+        if !isFinishing, signal == .lost, distance?.kind == .machine, case .figures = preview { return }
         preview = RunPreview.read(body, at: now)
         if !isFinishing, case .figures(let figures) = preview { self.body?.keep(figures) }
     }

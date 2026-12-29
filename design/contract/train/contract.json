@@ -496,7 +496,7 @@
     {
      "id": "more-than-last",
      "kind": "words",
-     "text": "The caption reads 'XP, 879 more than last time'. When the workout earned less it says only 'XP' and never mentions less."
+     "text": "The caption reads 'XP, 879 more than last time'. When the workout earned less it says by how much: 'XP, 571 less than last time'."
     },
     {
      "id": "levels-green",
@@ -7028,7 +7028,7 @@
     {
      "id": "xp-line",
      "kind": "words",
-     "text": "Just under the scene, \"25,377 XP\" is in gold at the left and \"62 in 820 m\" in green at the right, on one line. The XP climbs as you run and never goes down, even when you slow."
+     "text": "Just under the scene, \"25,377 XP\" is in gold at the left and \"62 in 820 m\" in green at the right, on one line. The XP climbs as you run and falls when the run pays less, as when you stand still."
     },
     {
      "id": "strip",

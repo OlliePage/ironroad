@@ -716,9 +716,11 @@ final class WatchTrain {
         skillsBefore = after
         guard let hit = store.hit, hit.id != seenHit else { return }
         seenHit = hit.id
-        if hit.gain >= 0.5 {
-            let gains = Dictionary(uniqueKeysWithValues: after.map { ($0.key, $0.value - (before[$0.key] ?? 0)) })
-            strike = Strike(xp: hit.gain, shares: SetXPShares.shown(total: hit.gain, gains: gains), until: now.addingTimeInterval(Self.strikeSeconds))
+        if abs(hit.gain) >= 0.5 {
+            // What a set cost the others is shown as what one brings, with the muscles that lost it.
+            let way: Double = hit.gain < 0 ? -1 : 1, skills = Set(after.keys).union(before.keys)
+            let gains = Dictionary(uniqueKeysWithValues: skills.map { ($0, way * ((after[$0] ?? 0) - (before[$0] ?? 0))) })
+            strike = Strike(xp: hit.gain, shares: SetXPShares.shown(total: abs(hit.gain), gains: gains), until: now.addingTimeInterval(Self.strikeSeconds))
         }
         guard hit.row != nil, let workout else { return }
         if let next = workout.current { show(next) } else { hasLoggedAll = true }

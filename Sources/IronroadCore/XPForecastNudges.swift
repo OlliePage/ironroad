@@ -150,21 +150,21 @@ public enum XPForecastNudges {
            calendar.weekOffset(of: reached, from: now) == 0,
            (without.nextPower?.reachedAt).map({ $0 > reached || (without.nextPower?.power ?? 0) < power.power }) ?? true {
             if power.planID == planID {
-                body = "Fit it in today and it takes Power to \(power.power)."
+                body = "Do it today and it takes Power to \(power.power)."
             } else {
-                body = "Fit it in today and Power \(power.power) still lands on \(weekday(reached, calendar: calendar))."
+                body = "Do it today and Power \(power.power) still lands on \(weekday(reached, calendar: calendar))."
             }
         } else if let moved, !moved.levelUps.isEmpty {
             ups = leading(moved.levelUps, limit: 3)
             body = moved.levelUps.count == 1
-                ? "Fit it in today and \(name(moved.levelUps[0].skill)) still levels."
-                : "Fit it in today and \(countWord(moved.levelUps.count, capitalised: false)) skills still level."
+                ? "Do it today and \(name(moved.levelUps[0].skill)) still levels."
+                : "Do it today and \(countWord(moved.levelUps.count, capitalised: false)) skills still level."
         } else {
-            body = "Fit it in today and it still counts this week."
+            body = "Do it today and it still counts this week."
         }
         return XPForecastNudge(
             kind: .sessionSlipped, sendAt: at(slippedTime, on: today, calendar: calendar),
-            day: dayString(today), planID: planID, title: "\(title) can still count", body: body,
+            day: dayString(today), planID: planID, title: "You missed \(title)", body: body,
             leadSkill: ups.first.flatMap { Skill(rawValue: $0.skill) }, levelUps: ups)
     }
 

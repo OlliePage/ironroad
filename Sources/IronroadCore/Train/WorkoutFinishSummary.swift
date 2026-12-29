@@ -10,12 +10,14 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
     /// What the same routine paid last time. Nil when there was none.
     public let lastXP: Double?
     public let setsBeaten: Int
+    /// Those that fell short of last time's. Nil in one kept by an older build.
+    public let setsShort: Int?
     /// The rows of the finish, from the top down.
     public let skills: [Skill]
     /// A run, row or ride inside it, which is paid as an award of its own.
     public let hasDistance: Bool
 
-    public init(workoutID: String, title: String, minutes: Int, sets: Int, lastXP: Double?, setsBeaten: Int,
+    public init(workoutID: String, title: String, minutes: Int, sets: Int, lastXP: Double?, setsBeaten: Int, setsShort: Int? = nil,
                 skills: [Skill], hasDistance: Bool) {
         self.workoutID = workoutID
         self.title = title
@@ -23,29 +25,38 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
         self.sets = sets
         self.lastXP = lastXP
         self.setsBeaten = setsBeaten
+        self.setsShort = setsShort
         self.skills = skills
         self.hasDistance = hasDistance
     }
 
-    /// A row that says what went up beside last time's has beaten it. Warm-ups are not counted.
+    /// A row that says what went up beside last time's has beaten it, and one that says what fell is short of it.
+    /// Warm-ups are not counted.
     /// - Parameter figures: the ones the finish shows, where they are newer than the workout's own.
     public init(_ workout: LiveWorkout, finishedAt: Date, figures: TrainFiguresPayload? = nil) {
         let done = workout.blocks.filter { $0.loggedCount > 0 }
         let known = done.map { block in workout.figures.exercises.first { $0.templateID == block.templateID } }
+        func count(_ compare: (LoggedSet, LoggedSet?, LiftEntryKind) -> String?) -> Int {
+            zip(done, known).reduce(0) { count, exercise in
+                guard let figures = exercise.1 else { return count }
+                let rows = exercise.0.rows, sets = rows.map(\.set)
+                return count + rows.indices.count { index in
+                    rows[index].loggedAt != nil && !sets[index].isWarmUp
+                        && compare(sets[index], LastTime.set(index, of: sets, in: figures.lastSets), figures.entryKind) != nil
+                }
+            }
+        }
         let seconds = workout.endedAt(finishedAt: finishedAt).timeIntervalSince(workout.startedAt(finishedAt: finishedAt))
         self.init(
             workoutID: LoggedWorkouts.workoutID(for: workout.id.uuidString.lowercased()), title: workout.title,
             minutes: max(1, Int((seconds / 60).rounded())), sets: workout.setsDone, lastXP: workout.lastXP,
-            setsBeaten: zip(done, known).reduce(0) { count, exercise in
-                guard let figures = exercise.1 else { return count }
-                let rows = exercise.0.rows, sets = rows.map(\.set)
-                return count + rows.indices.count { index in
-                    rows[index].loggedAt != nil && !sets[index].isWarmUp && SetComparison.line(
-                        sets[index], last: LastTime.set(index, of: sets, in: figures.lastSets), kind: figures.entryKind) != nil
-                }
-            },
+            setsBeaten: count { SetComparison.line($0, last: $1, kind: $2) }, setsShort: count { SetComparison.fall($0, last: $1, kind: $2) },
             skills: Self.order(workout, figures ?? workout.figures), hasDistance: known.contains { $0?.entryKind == .distance })
     }
+
+    /// How much more it paid than last time, or how much less, for a workout of `total`. Nil the first time, and with a
+    /// run in it, because last time's figure is of the lifts alone.
+    public func gainOnLastTime(total: Double) -> Int? { hasDistance ? nil : WorkoutPourPlan.gainOnLastTime(total: total, last: lastXP) }
 
     /// The skills in the order the workout came to them: down its exercises, and
     /// each one's largest share first. A run, ride or row has no share here.
@@ -58,7 +69,7 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
     }
 }
 
-/// The small prizes under the skills. One that was not won is left out.
+/// The small prizes under the skills. One that was not won is left out, but sets that fell short of last time are told.
 public enum FinishTile: Equatable, Sendable {
     /// The one record of the workout. The weight is the set's own.
     case record(name: String, kind: LiftRecordKind, figure: Double, weightKilograms: Double, load: LiftLoadKind = .load)
@@ -67,7 +78,8 @@ public enum FinishTile: Equatable, Sendable {
     /// From a server that says only which one-rep maxes went up.
     case bests(count: Int)
     case kinetics(Int64)
-    case setsBeaten(Int)
+    /// How many sets beat last time's, and how many fell short of it.
+    case setsBeaten(Int, short: Int = 0)
 
     public static func tiles(_ outcome: WorkoutOutcomePayload, detail: WorkoutDetailPayload?,
                              summary: WorkoutFinishSummary?) -> [FinishTile] {
@@ -86,7 +98,9 @@ public enum FinishTile: Equatable, Sendable {
                           weightKilograms: only.best.weightKilograms))
         }
         if let forged = outcome.kinetics?.forged, forged > 0 { tiles.append(.kinetics(forged)) }
-        if let beaten = summary?.setsBeaten, beaten > 0 { tiles.append(.setsBeaten(beaten)) }
+        if let summary, summary.setsBeaten + (summary.setsShort ?? 0) > 0 {
+            tiles.append(.setsBeaten(summary.setsBeaten, short: summary.setsShort ?? 0))
+        }
         return tiles
     }
 }

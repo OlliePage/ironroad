@@ -167,7 +167,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// as a draft of an earlier version has none.
     var announced: [String: Double]?
     public var figures: TrainFiguresPayload
-    /// The XP figure on screen, which never falls because of a sum done again.
+    /// The XP figure on screen. It falls when what the workout pays falls. Only the sum of a lift never done before,
+    /// opened again, is not lost but waited for (`LiveWorkoutStore.change`).
     public var shownXP: Double
     /// The exercises that joined on the day and whose figures have not come from
     /// the server. Optional, as older drafts have none.
@@ -250,6 +251,12 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         let done = blocks.flatMap(\.rows).filter { $0.loggedAt != nil }
         let working = done.count { !$0.set.isWarmUp }
         return working == 0 ? done.count : working
+    }
+
+    /// Those and the ones not done, counted the same way.
+    public var setsPlanned: Int {
+        let rows = blocks.flatMap(\.rows)
+        return rows.contains { $0.loggedAt != nil && !$0.set.isWarmUp } ? rows.count { !$0.set.isWarmUp } : rows.count
     }
 
     var lastLoggedAt: Date? { blocks.flatMap(\.rows).compactMap(\.loggedAt).max() }

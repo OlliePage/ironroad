@@ -16,6 +16,8 @@ struct WatchTrainFinishScreen: View {
     var body: some View {
         if let outcome = train.result?.workoutOutcome {
             WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: WorkoutFinishSummary.order(finish.workout, finish.figures)),
+                             gain: WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? .now, figures: finish.figures)
+                                 .gainOnLastTime(total: outcome.totalXP),
                              since: train.resultAt ?? .now, time: train.time) { leave(outcome) }
         } else if train.isAskingToDiscard {
             WatchDiscardScreen(sets: finish.workout.setsDone, xp: finish.reading?.total,
@@ -51,7 +53,7 @@ struct WatchTrainFinishScreen: View {
         }
         Group {
             if finish.workout.hasLoggedSets {
-                IronroadStyle.wordsText(caption, size: scale(16))
+                IronroadStyle.wordsText(caption, size: scale(16)).lineLimit(1).minimumScaleFactor(0.75)
             } else {
                 Text(WorkoutLogCopy.noSetsYet).font(IronroadStyle.gameFont(size: scale(20)))
             }
@@ -60,10 +62,8 @@ struct WatchTrainFinishScreen: View {
         .placed(scale, 4, 77, 200, 20)
     }
 
-    /// "XP waiting, 16 sets".
-    private var caption: String {
-        [page.caption, WorkoutLogCopy.sets(finish.workout.setsDone)].filter { !$0.isEmpty }.joined(separator: ", ")
-    }
+    /// "XP waiting, 16 sets", or "XP waiting, 16 of 20 sets".
+    private var caption: String { [page.caption, page.sets ?? ""].filter { !$0.isEmpty }.joined(separator: ", ") }
 
     @ViewBuilder
     private func ask(_ scale: WatchBoardScale, canSave: Bool) -> some View {
@@ -138,6 +138,8 @@ struct WatchDoneButton: View {
 struct WatchSavedScreen: View {
     let outcome: WorkoutOutcomePayload
     let plan: WorkoutPourPlan
+    /// How much more it paid than last time, or how much less.
+    var gain: Int?
     let since: Date
     let time: (Date) -> Date
     let done: () -> Void
@@ -168,13 +170,24 @@ struct WatchSavedScreen: View {
                 }
             }
             // Between the total and Done, so that neither has a row beneath it.
-            .placed(scale, 0, 60, 208, 132, alignment: .top)
+            .placed(scale, 0, gain == nil ? 60 : 78, 208, gain == nil ? 132 : 114, alignment: .top)
             IronroadStyle.numberText("+\(XPFormat.whole(outcome.totalXP)) XP", size: scale(30))
                 .foregroundStyle(WatchTrainColour.figure).outlined(scale(1.5))
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .placed(scale, 20, 28, 176, 28, alignment: .leading)
+            if let gain { onLastTime(gain, scale) }
             if let notice = frame.banner { banner(notice, scale) }
         }
+    }
+
+    private func onLastTime(_ gain: Int, _ scale: WatchBoardScale) -> some View {
+        let words = WorkoutLogCopy.onLastTime(gain)
+        return IronroadStyle.wordsText(words.prefix(1).uppercased() + words.dropFirst(), size: scale(15))
+            .font(IronroadStyle.gameFont(size: scale(15)))
+            .foregroundStyle(gain > 0 ? WatchTrainColour.done : gain < 0 ? WatchTrainColour.amber : WatchTrainColour.quiet)
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .accessibilityIdentifier("watch.train.saved.last")
+            .placed(scale, 20, 57, 176, 18, alignment: .leading)
     }
 
     private func line(_ row: WorkoutPourPlan.Row, _ scale: WatchBoardScale) -> some View {
