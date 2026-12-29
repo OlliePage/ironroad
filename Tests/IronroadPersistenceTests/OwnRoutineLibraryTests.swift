@@ -449,11 +449,12 @@ struct OwnRoutineLibraryTests {
         #expect(try await forecasts.routineDetail(
             routineID: "starter-push", planID: nil, plannedAt: nil, timeZone: "UTC", energy: nil, for: .owner).exercises.map(\.sets.count) == [4, 3, 3, 3])
 
-        func plan(_ id: String) async throws -> XPForecastPlanPayload {
-            try await forecasts.createPlan(.init(routineID: id, plannedAt: Self.now.addingTimeInterval(3_600), timeZone: "UTC"), for: .owner)
+        // An hour apart: two for the same moment, made in the same moment, come in no order.
+        func plan(_ id: String, inHours hours: Double) async throws -> XPForecastPlanPayload {
+            try await forecasts.createPlan(.init(routineID: id, plannedAt: Self.now.addingTimeInterval(hours * 3_600), timeZone: "UTC"), for: .owner)
         }
-        let push = try await plan("starter-push")
-        _ = try await plan("starter-legs")
+        let push = try await plan("starter-push", inHours: 1)
+        _ = try await plan("starter-legs", inHours: 2)
         #expect(push.source == .current && push.routineTitle == "Push")
         #expect(try await world.home().planned?.map(\.routineID) == ["starter-push", "starter-legs"])
         let start = try await world.train.start(planID: push.id, energy: nil, for: .owner)
