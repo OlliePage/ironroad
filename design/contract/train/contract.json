@@ -14217,7 +14217,7 @@
     {
      "id": "look",
      "kind": "behaviour",
-     "text": "LOOK and Move to a folder open on the left, where the card is. The list and START stay on the right."
+     "text": "LOOK opens Hevy's newer version on the left, where the card is. The list and START stay on the right, and ticking another routine brings that one's card back."
     }
    ]
   },

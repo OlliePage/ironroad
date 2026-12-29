@@ -78,6 +78,10 @@ final class TrainPlace {
     }
     var pastPage: PastPage?
 
+    /// On an iPad with the list beside it, the routine whose newer version in Hevy
+    /// stands in the place of its card.
+    var lookedAtID: String?
+
     /// What is open is on its way into the week.
     var isAddingToWeek = false
 
@@ -151,6 +155,7 @@ final class TrainPlace {
         openedRoutineID = nil
         planningDay = nil
         pastPage = nil
+        lookedAtID = nil
         closeExercise()
         run.close()
     }

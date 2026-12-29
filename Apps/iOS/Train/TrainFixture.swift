@@ -270,7 +270,8 @@ enum TrainFixture {
                 place.panel = .weight(.init(block: open.id, row: set.id))
             }
         case .newer, .padNewer, .routineInTrain: place.isRoutineOpen = true
-        case .hevysVersion, .padHevysVersion, .folders, .padFolders:
+        case .padHevysVersion: place.lookedAtID = ChooserBoards.newerID
+        case .hevysVersion, .folders, .padFolders:
             place.isRoutineOpen = true
             place.panel = [.folders, .padFolders].contains(board) ? .folders : .hevysVersion
         // The list itself, which TRAIN is, or the week, which is `ChooserBoards.arrange`'s.

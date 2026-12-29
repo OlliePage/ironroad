@@ -129,7 +129,8 @@ gone from ours. Their files are that canvas's own, byte for byte. Its `Main.dc.h
 
 - 07 and 12 were drawn before Routines and Exercises stood at the top. Their lines ask for the top as 02 and 06 have it, and the picture is judged from the search down.
 - 11, a past swim that cannot be started, was dropped by 13 to 18 and is not here.
-- `PadNewer`, `PadHevyVersion` and `PadFolders` open in the app and were never drawn, so they are not here. `look` of `PadUpdate` asks where they stand.
+- `PadNewer`, `PadHevyVersion` and `PadFolders` open in the app and were never drawn, so they are not here. `look` of `PadUpdate` says where Hevy's version stands.
+  The folders open on the routine's own page, because that is where Move to a folder is (`foot`).
 
 `Routines`, `RoutineFirst` and `PadRoutineList` were taken out that day, because the pages they draw are gone: TRAIN itself is now the list of routines, with New
 routine at its top (rule 6 of that design), and Push, Pull and Legs stand in it for a player who has none (rule 8). `Train`, `TrainHome`, `PadTrainHome` and

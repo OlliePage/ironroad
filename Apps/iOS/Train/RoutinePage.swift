@@ -670,6 +670,7 @@ extension TrainPlace {
     /// A row of the list, in full: from TRAIN, or for `day` of the week.
     func open(_ row: ChooserModel.Row, _ store: LiveWorkoutStore, for day: Date? = nil) {
         if isRoutineOpen { closeRoutine(store) }
+        leaveLook(store)
         closeExercise()
         planningDay = day
         if case .routine(let id) = row.id {
@@ -694,6 +695,7 @@ extension TrainPlace {
     func makeRoutine(_ store: LiveWorkoutStore, for day: Date? = nil) {
         Task {
             guard await store.newRoutine() else { return }
+            lookedAtID = nil
             closeExercise()
             pastPage = nil
             openedRoutineID = nil
@@ -753,6 +755,25 @@ extension TrainPlace {
         return ticked
     }
 
+    /// The list has one name or the other, by whether it has been read since.
+    private func keepTick(on old: String, as new: String) {
+        if ticked?.contains(.routine(old)) == true { ticked = [.routine(new), .routine(old)] }
+    }
+
+    /// LOOK on the card: Hevy's newer version in its place, and the list and START where they are.
+    func look(at id: String, _ store: LiveWorkoutStore) {
+        lookedAtID = id
+        store.openRoutine(id)
+    }
+
+    /// Back to the card, which has Hevy's name for it once Hevy's was taken.
+    func leaveLook(_ store: LiveWorkoutStore) {
+        guard let old = lookedAtID else { return }
+        lookedAtID = nil
+        if let new = store.routines.page?.document.id, new != old { keepTick(on: old, as: new) }
+        store.routines.close()
+    }
+
     func closeRoutine(_ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore? = nil) {
         // Its own version has another name than the one it was opened by, and a
         // new one is what the player means to do next.
@@ -760,8 +781,7 @@ extension TrainPlace {
             if planningDay != nil {
                 if let opened = openedRoutineID, let forecast, forecast.pickedRoutineIDs.remove(opened) != nil { forecast.pickedRoutineIDs.insert(id) }
             } else if let opened = openedRoutineID {
-                // The list has one or the other, by whether it has been read since.
-                if ticked?.contains(.routine(opened)) == true { ticked = [.routine(id), .routine(opened)] }
+                keepTick(on: opened, as: id)
             } else {
                 ticked = [.routine(id)]
             }

@@ -111,6 +111,35 @@ struct RoutineSubheading: View {
     }
 }
 
+/// What LOOK opens on a wide iPad, in the place of the card it was pressed on.
+struct HevyVersionBesideList: View {
+    let store: LiveWorkoutStore
+    let place: TrainPlace
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8), close = { place.leaveLook(store) }
+        Group {
+            if let page = store.routines.page {
+                HevyVersionPage(store: store.routines, page: page, margin: 14, close: close)
+            } else {
+                // Never read here, and it is on its way.
+                VStack(spacing: 12) {
+                    RoutineSubheading(caption: WorkoutLogCopy.hevysVersion, title: store.home?.routines.first { $0.routineID == place.lookedAtID }?.title ?? "",
+                                      backIdentifier: "train.hevy.back", back: close)
+                    ProgressView().tint(IronroadStyle.muted).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .padding(.horizontal, 14)
+            }
+        }
+        .padding(.top, 12)
+        .background { TrainPalette.card.opacity(0.93) }
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(TrainPalette.edge) }
+        // Deleted on another device while it was open.
+        .onChange(of: store.routines.page == nil) { _, isGone in if isGone { close() } }
+    }
+}
+
 /// Hevy's newer version of a routine the player has changed too, to be taken or
 /// left. Nothing on it can be changed, and nothing starts from it.
 struct HevyVersionPage: View {
