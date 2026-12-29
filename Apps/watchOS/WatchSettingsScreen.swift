@@ -96,7 +96,7 @@ struct WatchSettingsScreen: View {
     private var hevyStatus: String {
         guard let value = source.value else { return "Unknown" }
         if source.failure != nil { return "Unverified · saved status" }
-        if !value.configured { return "Not configured" }
+        if !value.configured { return "Not connected" }
         if value.failureCode != nil || value.failedCount > 0 { return "Needs attention" }
         return value.lastCompletedSourceCheckAt == nil ? "Waiting for check" : "Configured"
     }

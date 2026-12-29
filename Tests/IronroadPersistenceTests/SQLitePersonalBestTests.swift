@@ -61,6 +61,29 @@ import Testing
         #expect(try await marks()?.heaviestKilograms == 80)
         #expect(try await store.recordMarks(templateIDs: ["BB"], historyEnabled: false, for: .owner).isEmpty)
     }
+    @Test("A player with no Hevy of their own has nothing older to wait for, and one who gives a key waits until it is counted")
+    func nothingOlderToWaitFor() async throws {
+        let database = try await fixture(), store = SQLiteLiftRecordsStore(database: database), other = try UserID("other")
+        func heaviest(_ user: UserID) async throws -> Double? {
+            try await store.recordMarks(templateIDs: ["BB"], historyEnabled: true, for: user)["BB"]?.heaviestKilograms
+        }
+        func history() async throws -> LiftHistoryState { try await store.skillLifts(.chest, historyEnabled: true, for: other).history.state }
+        #expect(try await heaviest(.owner) == nil)
+        #expect(try await heaviest(other) == 100)
+        #expect(try await history() == .complete)
+
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES ('other', ?, 1)", arguments: [String(repeating: "f", count: 64)])
+            try db.execute(sql: """
+                INSERT INTO hevy_connection (user_id, sealed_key, fingerprint, state, connected_at, checked_at) VALUES ('other', x'00', 'one', 'connected', 1, 1)
+                """)
+        }
+        #expect(try await heaviest(other) == nil)
+        #expect(try await history() == .waiting)
+        try await SQLiteLiftHistoryImportStore(database: database).complete(at: Date(timeIntervalSince1970: 10), for: other)
+        #expect(try await heaviest(other) == 100)
+        #expect(try await history() == .complete)
+    }
     /// A weigh-in since must not take a record out of the Log, or put one in.
     @Test func aDipWithHelpIsMeasuredByThePlayersWeightOnItsOwnDay() async throws {
         let database = try await fixture()

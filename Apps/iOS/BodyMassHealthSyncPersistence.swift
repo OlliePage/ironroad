@@ -26,7 +26,7 @@ enum BodyMassHealthSyncConnectionState: String, Codable, Sendable, Equatable {
         case .notEnabled:
             "Weigh-ins recorded in Apple Health are not read. Enter your weight below instead."
         case .enabledNoData:
-            "Apple Health access is on. The next weigh-in recorded there is sent to your server."
+            "Apple Health access is on. The next weigh-in recorded there is sent to Ironroad."
         case .active:
             "Your recorded weight keeps strength scoring current automatically."
         case .needsAttention:

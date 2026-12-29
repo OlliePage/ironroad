@@ -140,7 +140,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
 
     private static func readPersonalBestHistoryStatus(historyEnabled: Bool, from db: Database, for user: UserID) throws -> LiftHistoryStatusPayload {
         let status = try readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
-        guard status.state == .complete else { return status }
+        guard status.state == .complete, try hasHevy(user, in: db) else { return status }
         let row = try Row.fetchOne(db, sql: "SELECT scan_completed_at, failure_code FROM lift_history_import WHERE user_id = ?", arguments: [user.rawValue])
         let completed: Double? = row?["scan_completed_at"]
         let failure: String? = row?["failure_code"]
@@ -242,6 +242,9 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
         let countedFrom = try Double.fetchOne(
             db, sql: "SELECT MIN(ended_at) FROM lift_history_workout WHERE user_id = ?", arguments: [user.rawValue]
         ).map(Date.init(timeIntervalSince1970:))
+        guard try hasHevy(user, in: db) else {
+            return LiftHistoryStatusPayload(state: .complete, workoutsCounted: workoutsCounted, countedFrom: countedFrom)
+        }
 
         guard let row = try Row.fetchOne(
             db, sql: "SELECT completed_at, failure_code FROM lift_history_import WHERE user_id = ?", arguments: [user.rawValue]
@@ -253,5 +256,12 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
         let failureCode: String? = row["failure_code"]
         let state: LiftHistoryState = completedAt != nil ? .complete : (failureCode != nil ? .failed : .counting)
         return LiftHistoryStatusPayload(state: state, workoutsCounted: workoutsCounted, countedFrom: countedFrom)
+    }
+
+    /// Whether there are older workouts to wait for before anything is a record.
+    /// The owner's Hevy is the server's own. Nobody else has one until they give
+    /// their key, nor once they take it back: what is here is then all there is.
+    private static func hasHevy(_ user: UserID, in db: Database) throws -> Bool {
+        try user == .owner || Row.fetchOne(db, sql: "SELECT 1 FROM hevy_connection WHERE user_id = ?", arguments: [user.rawValue]) != nil
     }
 }

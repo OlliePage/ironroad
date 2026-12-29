@@ -80,7 +80,8 @@ struct SQLiteAccountDeletionStoreTests {
                         AND erase_requested_at = \(Self.asked.timeIntervalSince1970) AND apple_subject IS NULL AND label IS NULL
                     """),
                 ("notifications", "SELECT COUNT(*) FROM device_push_registration WHERE user_id = 'friend' AND enabled = 1"),
-                ("Watch keys", "SELECT COUNT(*) FROM watch_key WHERE user_id = 'friend'")
+                ("Watch keys", "SELECT COUNT(*) FROM watch_key WHERE user_id = 'friend'"),
+                ("the key to their Hevy", "SELECT COUNT(*) FROM hevy_connection WHERE user_id = 'friend'")
             ] {
                 #expect(try await server.database.writer.read { try Int.fetchOne($0, sql: sql) } == 0, "\(what)")
             }
