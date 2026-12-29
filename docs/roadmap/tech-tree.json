@@ -3337,11 +3337,8 @@
       "summary": "Everything a second player needs, joined into one branch: signing in, the welcome, their own Hevy, lifting without Hevy, and nobody seeing anybody else's workouts. One page says what a friend sees and what Ollie does.",
       "session": "claude/pl-second-player — Joining the branches about a second player, with one scoring queue for each; written, not compiled yet",
       "depends": [
-        "pl-sign-in-every-device",
         "pl-hevy-per-user",
-        "qa-two-user-isolation",
-        "sh-train-friends",
-        "sh-first-run-on"
+        "qa-two-user-isolation"
       ],
       "evidence": [],
       "updated": "2026-12-29"
@@ -4408,7 +4405,8 @@
         "pl-privacy-policy",
         "pl-data-deletion",
         "pl-friend-build",
-        "qa-two-user-isolation"
+        "qa-two-user-isolation",
+        "pl-second-player"
       ],
       "evidence": [],
       "updated": "2026-09-08"
