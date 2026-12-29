@@ -294,74 +294,8 @@ struct SettingsScreen: View {
                         .accessibilityIdentifier("phone.settings.connection.status")
                 }
                 .listRowBackground(IronroadStyle.inset)
-                if let world = form.endedWorld { signInSection(world) }
+                if let world = form.worldToSignInTo { signInSection(world) }
                 if settings.isSignedIn { PhoneSignedInSection(hasEnded: form.endedWorld != nil, signIn: form.signIn) }
-                Section {
-                    HStack {
-                        SetupCodeField(setupCode: $form.setupCode)
-                            .focused($isSetupCodeFocused)
-                            .id("phone.settings.setup-code")
-                            .preference(key: PhoneSettingsFocusedField.self,
-                                        value: isSetupCodeFocused ? "phone.settings.setup-code" : nil)
-                            .onChange(of: form.setupCode) { _, _ in form.pendingReplacement = nil }
-                            .submitLabel(.go)
-                            // Return connects. One less control to find, and
-                            // the button below can sit under the keyboard.
-                            .onSubmit { finish(form.apply(form.setupCode)) }
-
-                        Button(SettingsCopy.paste) {
-                            guard let pasted = UIPasteboard.general.string else {
-                                form.say(failure: SettingsCopy.nothingToPaste)
-                                return
-                            }
-                            finish(form.apply(pasted))
-                        }
-                        .settingsRowButton(width: 96)
-                        .accessibilityIdentifier("phone.settings.setup-code.paste")
-                    }
-
-                    if let message = form.setupCodeMessage {
-                        Label(
-                            message,
-                            systemImage: setupCodeFailed
-                                ? "exclamationmark.triangle.fill"
-                                : "checkmark.circle.fill"
-                        )
-                        .font(.footnote)
-                        .foregroundStyle(setupCodeFailed ? .red : IronroadStyle.progress)
-                        .accessibilityIdentifier("phone.settings.setup-code.message")
-                    }
-
-                    if !form.setupCode.isEmpty {
-                        Button(ConnectionCopy.setupCodeConnect) {
-                            finish(form.apply(form.setupCode))
-                        }
-                        .settingsRowButton(.quiet)
-                        .accessibilityIdentifier("phone.settings.setup-code.apply")
-                    }
-                } header: {
-                    Text(ConnectionCopy.setupCodeHeader).font(IronroadStyle.gameFont(size: 17))
-                } footer: {
-                    Text(ConnectionCopy.setupCodeHint)
-                }
-                .listRowBackground(IronroadStyle.inset)
-                if let pending = form.pendingReplacement {
-                    Section {
-                        Text(ConnectionCopy.replaceTitle).font(IronroadStyle.font(.body))
-                        Text(pending.canWrite ? ConnectionCopy.replaceHint : ConnectionCopy.readOnlyCode)
-                            .font(IronroadStyle.font(.body))
-                        Button(ConnectionCopy.replaceAction) {
-                            finish(form.apply(pending.code,
-                                replacingConfigurationVersion: pending.configurationVersion))
-                        }
-                        .settingsRowButton()
-                        .accessibilityIdentifier("phone.settings.setup-code.confirm-replacement")
-                        Button(SettingsCopy.cancel) { form.pendingReplacement = nil }
-                            .settingsRowButton(.quiet)
-                            .accessibilityIdentifier("phone.settings.setup-code.cancel-replacement")
-                    }
-                    .listRowBackground(IronroadStyle.inset)
-                }
                 if let world = form.selectedBundledWorld {
                     Section {
                         if form.connectionLayout.showsWorldPicker {
@@ -465,6 +399,72 @@ struct SettingsScreen: View {
                 .listRowBackground(IronroadStyle.inset)
             if form.showsDeveloperSettings {
                 Section {
+                    HStack {
+                        SetupCodeField(setupCode: $form.setupCode)
+                            .focused($isSetupCodeFocused)
+                            .id("phone.settings.setup-code")
+                            .preference(key: PhoneSettingsFocusedField.self,
+                                        value: isSetupCodeFocused ? "phone.settings.setup-code" : nil)
+                            .onChange(of: form.setupCode) { _, _ in form.pendingReplacement = nil }
+                            .submitLabel(.go)
+                            // Return connects. One less control to find, and
+                            // the button below can sit under the keyboard.
+                            .onSubmit { finish(form.apply(form.setupCode)) }
+
+                        Button(SettingsCopy.paste) {
+                            guard let pasted = UIPasteboard.general.string else {
+                                form.say(failure: SettingsCopy.nothingToPaste)
+                                return
+                            }
+                            finish(form.apply(pasted))
+                        }
+                        .settingsRowButton(width: 96)
+                        .accessibilityIdentifier("phone.settings.setup-code.paste")
+                    }
+
+                    if let message = form.setupCodeMessage {
+                        Label(
+                            message,
+                            systemImage: setupCodeFailed
+                                ? "exclamationmark.triangle.fill"
+                                : "checkmark.circle.fill"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(setupCodeFailed ? .red : IronroadStyle.progress)
+                        .accessibilityIdentifier("phone.settings.setup-code.message")
+                    }
+
+                    if !form.setupCode.isEmpty {
+                        Button(ConnectionCopy.setupCodeConnect) {
+                            finish(form.apply(form.setupCode))
+                        }
+                        .settingsRowButton(.quiet)
+                        .accessibilityIdentifier("phone.settings.setup-code.apply")
+                    }
+                } header: {
+                    Text(ConnectionCopy.setupCodeHeader).font(IronroadStyle.gameFont(size: 17))
+                } footer: {
+                    Text(ConnectionCopy.setupCodeHint)
+                }
+                .listRowBackground(IronroadStyle.inset)
+                if let pending = form.pendingReplacement {
+                    Section {
+                        Text(ConnectionCopy.replaceTitle).font(IronroadStyle.font(.body))
+                        Text(pending.canWrite ? ConnectionCopy.replaceHint : ConnectionCopy.readOnlyCode)
+                            .font(IronroadStyle.font(.body))
+                        Button(ConnectionCopy.replaceAction) {
+                            finish(form.apply(pending.code,
+                                replacingConfigurationVersion: pending.configurationVersion))
+                        }
+                        .settingsRowButton()
+                        .accessibilityIdentifier("phone.settings.setup-code.confirm-replacement")
+                        Button(SettingsCopy.cancel) { form.pendingReplacement = nil }
+                            .settingsRowButton(.quiet)
+                            .accessibilityIdentifier("phone.settings.setup-code.cancel-replacement")
+                    }
+                    .listRowBackground(IronroadStyle.inset)
+                }
+                Section {
                     // Next to what it saves. Below the ways to sign in, it lay
                     // under the keyboard. The reason stands where Save was pressed:
                     // by the address, it went in out of sight while a key was
@@ -479,7 +479,6 @@ struct SettingsScreen: View {
                         .settingsRowButton()
                         .accessibilityIdentifier("phone.settings.save")
                 }.listRowBackground(IronroadStyle.inset)
-                if let world = form.worldToSignInTo { signInSection(world) }
                 if let world = form.worldToJoinAsNew {
                     Section {
                         Button(ConnectionCopy.joinAsNew) { joinAsNewPlayer(world) }

@@ -2749,6 +2749,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v101-routine-library") { db in
             try migrateRoutineLibrary(in: db)
         }
+        // `pl-sign-in-every-device`: an iPhone and an iPad signed in side by side
+        // (`SQLiteSignInStore`).
+        migrator.registerMigration("v102-sign-in-devices") { db in
+            try migrateSignInDevices(in: db)
+        }
         // `wd-move-point-economy`: what has been sold and bought, in Kinetics
         // (`KineticsLedger.swift`). v102 to v106 belong to other branches.
         migrator.registerMigration("v107-kinetics-ledger") { db in
