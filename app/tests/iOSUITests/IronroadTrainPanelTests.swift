@@ -17,7 +17,7 @@ final class IronroadTrainPanelTests: XCTestCase {
         try server.connect(app)
         tap(app, "phone.navigation.train")
         see(app, "chooser.press", 20)
-        app.routineRow("r-legs-a").tap()
+        app.tickRoutine("r-legs-a")
         tap(app, "chooser.press")
         allowHealth()
         tap(app, "train.rep.8")

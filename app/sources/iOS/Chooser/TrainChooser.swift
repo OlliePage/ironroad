@@ -48,7 +48,7 @@ struct TrainChooser: View {
             } else {
                 ChooserScreen(model: model, look: look, search: $place.search, list: hasExercises ? $place.list : nil,
                               actions: ChooserActions(
-                                tick: { place.ticked = ChooserModel.tick($0, in: place.ticked ?? [], way: .training) },
+                                tick: { place.ticked = ChooserModel.tick($0, in: model.ticked, way: .training) },
                                 open: { place.open($0, store) },
                                 press: { press(model) },
                                 refresh: refresh,

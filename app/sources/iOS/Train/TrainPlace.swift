@@ -49,7 +49,7 @@ final class TrainPlace {
 
     // The list of what there is to start.
 
-    /// What the player has ticked. Nil until then, and TRAIN ticks for itself.
+    /// What the player has ticked, or empty once they have unticked it. Nil until then, and TRAIN ticks for itself.
     var ticked: Set<ChooserPick>?
     var search = ""
     /// Which of its two lists is open.
