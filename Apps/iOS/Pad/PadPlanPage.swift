@@ -80,7 +80,7 @@ struct PadPlanPage: View {
             XPForecastPeriodNavigator(
                 label: store.weekModel.label, isCurrent: store.weekOffset == 0, canGoBack: store.weekOffset > 0,
                 back: { show(week: store.weekOffset - 1) }, forward: { show(week: store.weekOffset + 1) },
-                home: { show(week: 0) }, identifier: "phone.forecast.plan.week", labelSize: 20, spacing: 0)
+                home: { show(week: 0) }, identifier: "phone.forecast.plan.week", labelSize: 20, spacing: 0, keepsHome: true)
                 .fixedSize()
                 .frame(maxWidth: .infinity)
             PadPlanBack(identifier: "pad.plan.back", action: close)

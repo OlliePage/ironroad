@@ -55,7 +55,8 @@ struct PadHomeForecastHeader: View {
     private func navigator(labelSize: CGFloat) -> some View {
         XPForecastPeriodNavigator(
             label: label, isCurrent: isCurrent, canGoBack: canGoBack, back: { turn(-1) }, forward: { turn(1) }, home: today,
-            identifier: showing == .week ? "phone.home.forecast.week" : "phone.forecast.month.period", labelSize: labelSize, spacing: -2)
+            identifier: showing == .week ? "phone.home.forecast.week" : "phone.forecast.month.period", labelSize: labelSize, spacing: -2,
+            keepsHome: true)
     }
 
     private func controls(padding: CGFloat) -> some View {
