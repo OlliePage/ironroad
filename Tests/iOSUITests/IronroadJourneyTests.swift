@@ -838,6 +838,26 @@ final class IronroadJourneyTests: XCTestCase {
         gone("phone.diary.chest.continue")
     }
 
+    /// The 3D road, the chart opened from it, and a walk begun on the chart.
+    func testTheChartOnTheRoad() {
+        open("--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-journey-view", "--ironroad-demo-journey-leg=8")
+        see("phone.vista.purse", 30)
+        tap("phone.vista.chart")
+        see("phone.route-map.screen")
+        tap("phone.route-map.zoom-in")
+        see("phone.route-map.zoom-150")
+        tap("phone.route-map.fit")
+        see("phone.route-map.zoom-100")
+        tap("phone.route-map.close")
+        gone("phone.route-map.screen")
+        // Where they stood, with the chart to open again.
+        tap("phone.vista.chart")
+        touch(element("phone.route-map.node.shallows"), "The next stop")
+        tap("phone.route-map.walk")
+        gone("phone.route-map.screen")
+        see("phone.vista.purse")
+    }
+
     /// Every tab, a den, Settings, a turn of a fight and the pause.
     /// A release runs this one: nothing in it needs a server.
     func testTheMapAFightAndSettings() {
@@ -856,12 +876,9 @@ final class IronroadJourneyTests: XCTestCase {
         }
         tap("phone.skills.chest")
         see("phone.skill.chest.detail")
+        // The Map is the world, under every page.
         tap("phone.navigation.map")
-        see("phone.route-map.screen")
-        tap("phone.route-map.zoom-in")
-        see("phone.route-map.zoom-150")
-        tap("phone.route-map.fit")
-        see("phone.route-map.zoom-100")
+        gone("phone.shell.overlay")
         tap("phone.navigation.settings")
         see(Self.settings)
         for (row, page) in [("body-mass", "phone.body-mass.screen"), ("notifications", "phone.settings.notifications.screen"),

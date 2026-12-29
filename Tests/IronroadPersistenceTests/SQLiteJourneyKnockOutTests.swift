@@ -110,7 +110,10 @@ struct SQLiteJourneyKnockOutTests {
         }
         let won = try await fight(world, level: 99, seed: 5, at: Self.minute(3), for: .owner)
         guard case .won = won.outcome else { throw UnexpectedAnswer(answer: "\(won.outcome)") }
-        #expect(try await world.journey.state(for: .owner) == atTheDen)
+        let after = try await world.journey.state(for: .owner)
+        #expect(after.position == atTheDen.position)
+        #expect(after.respawnLeg == atTheDen.respawnLeg)
+        #expect(after.balance == atTheDen.balance)
 
         guard case .opened = try await world.fights.open(
             speciesID: "reeve", levelsBySkill: SQLiteFightStoreTests.uniform(1), seed: 8,
@@ -632,6 +635,32 @@ struct SQLiteJourneyKnockOutTests {
             try Double.fetchOne(db, sql: "SELECT submitted_at FROM fight WHERE user_id = 'owner'")
         }
         #expect(stamped == Self.minute(2).timeIntervalSince1970)
+    }
+
+    @Test("The road keeps the score at a den and at the boss, and leaves out what was met in the wild and other players")
+    func theScoreAtEachStop() async throws {
+        let other = try UserID("other-user")
+        let world = try await makeWorld(users: [.owner, other])
+        for user in [UserID.owner, other] { try await walk(world, to: 11, ordinal: 1, at: Self.minute(1), for: user) }
+        #expect(try await world.journey.state(for: .owner).stopRecords == [])
+
+        for minute in 2...4 { try await knockOut(world, onLeg: 8, at: Self.minute(Double(minute))) }
+        try await knockOut(world, onLeg: 8, at: Self.minute(5), for: other)
+        let won = try await fight(world, onLeg: 8, level: 99, seed: 5, at: Self.minute(6), for: .owner)
+        guard case .won = won.outcome else { throw UnexpectedAnswer(answer: "\(won.outcome)") }
+        try await world.database.writer.write { db in
+            try db.execute(sql: "UPDATE fight SET species_id = 'moor_bandit'")
+            // One was met on the open road, and one is from before fights kept their leg.
+            try db.execute(sql: "UPDATE fight SET leg = 5 WHERE id = 3")
+            try db.execute(sql: "UPDATE fight SET leg = NULL, region_id = NULL WHERE id = 1")
+        }
+        let anvil = try await fight(world, "anvil", onLeg: 11, level: 1, seed: 8, at: Self.minute(7), for: .owner)
+        try #require(anvil.outcome == .knockedOut)
+
+        #expect(try await world.journey.state(for: .owner).stopRecords == [
+            JourneyStopRecordPayload(leg: 8, lost: 2, won: 1), JourneyStopRecordPayload(leg: 11, lost: 1, won: 0)
+        ])
+        #expect(try await world.journey.state(for: other).stopRecords == [JourneyStopRecordPayload(leg: 8, lost: 1, won: 0)])
     }
 
     @Test("An old knock-out already walked on from moves nobody")

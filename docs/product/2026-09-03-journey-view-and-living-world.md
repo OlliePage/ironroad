@@ -75,6 +75,11 @@ This is what makes the reveal requirement easy again. A chart can show three leg
 and every branch inside them trivially, because it is a diagram and not a camera.
 The world view no longer has to satisfy it.
 
+**Built 29 December 2026 (`wd-route-map`), behind the closed world.** The chart lies folded at the edge of the
+3D road and opens nowhere else. The Lowlands have their painted chart. A later region is on bare paper, with its
+road, stops and short cuts drawn on it, until there is a chart composed for its kind of country
+(`wd-region-charts`). A way is chosen on it and walked on the road.
+
 The two need not share an orientation. The chart runs bottom-to-top as the concept
 plates draw it; the world runs however it runs.
 

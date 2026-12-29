@@ -38,11 +38,14 @@ public enum JourneyTapDecision: Sendable, Equatable {
 }
 
 public enum JourneyWalkPlanner {
+    /// `chosen` names the open short cuts to take. Left out, it is all of them,
+    /// which is the cheapest way.
     public static func decide(
         tapped node: WorldMapNode,
         state: JourneyStatePayload,
         region: WorldMapRegion,
-        revealLegs: Int = WorldMapReveal.defaultRevealLegs
+        revealLegs: Int = WorldMapReveal.defaultRevealLegs,
+        taking chosen: Set<String>? = nil
     ) -> JourneyTapDecision {
         // The boss just beaten opened another region, and this is still the
         // last one's road: its legs say nothing about the new one.
@@ -52,15 +55,16 @@ public enum JourneyWalkPlanner {
             in: region, atLegIndex: state.position, furthestLeg: state.furthestLeg, revealLegs: revealLegs
         )
         guard revealed.contains(where: { $0.id == node.id }) else { return .notRevealed }
-        let route = JourneyRoute(from: state.position, to: node.legIndex, on: region.shortcuts)
+        let shortcuts = region.shortcuts.filter { !$0.isOpen || chosen?.contains($0.id) ?? true }
+        let route = JourneyRoute(from: state.position, to: node.legIndex, on: shortcuts)
         let plan = JourneyWalkPlan(
             fromLeg: state.position, destination: node,
             cost: state.movePointsPerLeg.map { route.cost(movePointsPerLeg: $0) },
-            shortcuts: JourneyRoute.along(region.shortcuts, from: state.position, to: node.legIndex)
+            shortcuts: JourneyRoute.along(shortcuts, from: state.position, to: node.legIndex)
         )
         guard isAffordable(route, state: state) else {
             let furthest = (state.position..<node.legIndex)
-                .map { JourneyRoute(from: state.position, to: $0, on: region.shortcuts) }
+                .map { JourneyRoute(from: state.position, to: $0, on: shortcuts) }
                 .last { isAffordable($0, state: state) }
             return .cannotAfford(plan, affordableLegs: furthest?.arrivals.count ?? 0)
         }
@@ -392,6 +396,15 @@ public enum JourneySpendOutcome {
     case unanswered(any Error)
 }
 
+private extension JourneyStatePayload {
+    /// `goneRoundLegs` once a walk has been paid for: what it stood on is
+    /// taken off, and what it was the first to go round is added.
+    func goneRound(after route: JourneyRoute) -> [Int]? {
+        guard let goneRoundLegs, let furthestLeg else { return nil }
+        return Set(goneRoundLegs + route.skippedLegs.filter { $0 > furthestLeg }).subtracting(route.arrivals).sorted()
+    }
+}
+
 /// The double-spend protection, kept out of the view layer so `swift test`
 /// holds it. The pending ordinal is written before the request leaves, kept
 /// through any failure that leaves the outcome unknown (transport, a server
@@ -433,7 +446,8 @@ public enum JourneySpender {
                 movePointsPerLeg: state.movePointsPerLeg, bossDefeated: response.bossDefeated ?? state.bossDefeated,
                 region: state.region,
                 furthestLeg: state.furthestLeg.map { max($0, response.position) }, archive: state.archive,
-                regionDocument: state.regionDocument
+                regionDocument: state.regionDocument, stopRecords: state.stopRecords,
+                goneRoundLegs: state.goneRound(after: plan.route)
             )
             return .walked(after, JourneyArrivalSteps.steps(
                 for: response.arrivals, region: region, bossDefeated: after.bossDefeated
