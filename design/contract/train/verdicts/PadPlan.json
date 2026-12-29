@@ -19,8 +19,9 @@
    "asked": "The TRAIN tab carries a drawn dumbbell with steel heads and a brown handle, at the same size and finish as the drawings on the other tabs. It is not a plain symbol."
   },
   "exercises-down-left": {
-   "verdict": "differs",
-   "note": "Measured: five rows in order with name, '4 sets, 80 kg × 8' and XP, but each drawn picture is 64 by 64 and not 60 by 60, so it fills its row from line to line. The page asks for 56, which the later board of this page, PadRoutine, has (RoutineExerciseCard.swift:29), and it is drawn at 64 so that every drawn dot is a whole number of the screen's (ExercisePicture.swift, WholePixelImage).",
+   "verdict": "agreed",
+   "note": "Measured: five rows in order with name, '4 sets, 80 kg × 8' and XP, but each drawn picture is 64 by 64 and not 60 by 60, so it fills its row from line to line. The page asks for 56, which the later board of this page, PadRoutine, has (RoutineExerciseCard.swift:29), and it is drawn at 64 so that every drawn dot is a whole number of the screen's (ExercisePicture.swift, WholePixelImage). Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "The routine's five exercises run down the left column in order, each row with its own drawn picture (60 × 60), its name, \"4 sets, 80 kg × 8\" under the name, and its XP in figures at the right."
   },
   "pays-card": {

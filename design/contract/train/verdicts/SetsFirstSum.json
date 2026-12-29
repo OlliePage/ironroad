@@ -18,8 +18,9 @@
    "asked": "All three rows are green and ticked, say 'First time' and have no XP, before and after the sum. The sum is never split between them."
   },
   "next-invites": {
-   "verdict": "differs",
-   "note": "Measured: the card, its words, 1,661 and the button are as drawn, but the picture is 64 points and not 58. It is asked for at 58 and drawn at the nearest size that gives every drawn dot a whole number of the screen's (ExercisePicture.swift, WholePixelImage).",
+   "verdict": "agreed",
+   "note": "Measured: the card, its words, 1,661 and the button are as drawn, but the picture is 64 points and not 58. It is asked for at 58 and drawn at the nearest size that gives every drawn dot a whole number of the screen's (ExercisePicture.swift, WholePixelImage). Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "With every set done, the next exercise is in the bronze-edged card under 'Add a set': its 58-point picture, 'Overhead Press', '3 sets, 45 kg', 1,661 in grey and a gold-edged 'NEXT EXERCISE' button 58 high."
   },
   "rest-starts": {

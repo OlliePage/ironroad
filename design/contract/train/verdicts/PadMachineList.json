@@ -1,0 +1,26 @@
+{
+ "board": "4dac03cf54c6d70e5b73b3e58d7493729dcdcac6666db187c55e9d57e9108cbe",
+ "source": null,
+ "photo": "da33cbe923e2b9af02c0bb4537d91f68156d6299baaffc646e893495c3412276",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 15",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "card": {
+   "verdict": "match",
+   "note": "Picture: a card 420 wide hanging from \"Join a machine\" with a point up to it, whole on the page.",
+   "asked": "A card 420 wide hangs from the row 'Join a machine', with a point up to it, and all of it is on the page: with the iPad on its side it is as high as the room under the row."
+  },
+  "same": {
+   "verdict": "match",
+   "note": "Code: one panel for both, with the words and rows of MachineList and the same row at its foot (MachineListPanel.swift).",
+   "asked": "The words and the rows are those of MachineList, and 'Carry on without a machine' is at its foot."
+  },
+  "beside": {
+   "verdict": "match",
+   "note": "Code: a tap on the dark beside the card closes it (MachineListPanel.swift).",
+   "asked": "A tap beside the card closes it."
+  }
+ }
+}

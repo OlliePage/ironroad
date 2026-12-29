@@ -1,0 +1,56 @@
+{
+ "board": "025ba51c53ab42c0920c0c8dd158968341ae6330315271f0bf34b2c01a277fab",
+ "source": "88c5b2e7475297760fa780344962957579d080ba3f77105586a007bcd19b601e",
+ "photo": "a92a4c2c95214a0ec50c6300b3cd7336c48bff7db472c76271e931564a58a8f8",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 15",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-matches-padrun": {
+   "verdict": "match",
+   "note": "Picture: the figures, the heart, the zones, the line of levels, the corner and the switch are PadRun's.",
+   "asked": "What is not named here matches PadRun, including \"nothing-made-up\" and, when there is a reading, \"heart-and-zones\"."
+  },
+  "paused-clock": {
+   "verdict": "match",
+   "note": "Code: \"Paused 0:42\" at the top left in yellow at 56 points, counting up, while the run's own time stands (TrainRunRoad; test \"A pause stops the clock and says how long it has lasted\").",
+   "asked": "\"Paused 0:42\" stands at the top left in yellow, in 56-point letters, and counts up. The run's own time stands still."
+  },
+  "scene-stops": {
+   "verdict": "match",
+   "note": "Picture: the road is dusky blue, and you stand and stretch in a drawing of your own.",
+   "asked": "The road stops and goes to dusk under a blue tint. Your runner stands and stretches in a drawing made for it, not one frozen in mid-stride."
+  },
+  "resume-is-gold": {
+   "verdict": "match",
+   "note": "Code: RESUME is first in gold and Finish second and plain, the other way round from running (RunButtons). It goes on from the same second, and a belt that ran on in the pause adds nothing (MachineSessionTests: \"A treadmill drives the run, and a belt that runs on in a pause adds nothing\").",
+   "asked": "RESUME is on the left with the yellow border and Finish on the right is plain: the other way round from running. RESUME carries on from the same time."
+  },
+  "ghost-waits": {
+   "verdict": "match",
+   "note": "Code: the ghost runs on while you stand, by what it ran in that time, and one just changed to waits for RESUME (JourneyFrameTests: whileYouStandTheGhostRunsOn; GhostRaceTests: theOneYouHadIsNeverMovedByAPause, aChangedOneWaitsNineMetresAheadUntilResume).",
+   "asked": "The ghost runs on while you stretch. After a minute's pause the gap has fallen by as far as it ran in that minute. A ghost you have just changed to waits for RESUME."
+  },
+  "change-the-ghost": {
+   "verdict": "match",
+   "note": "Code: in the chart's place Slower, the ghost's picture with \"5:38 /km\" on one line, and Faster, over one row of Last time, Usual, Best and Just ahead with the one in use in brown (TrainGhostControls). A choice there is no run for is left out.",
+   "asked": "Where the chart was: Slower, the ghost's picture with 5:38 /km, and Faster, then one row of Last time, Usual, Best and Just ahead, with the one in use filled in brown."
+  },
+  "faster-moves-it": {
+   "verdict": "match",
+   "note": "Code: 338 to 335 to 330 seconds and on in fives; ghost and badge go on one curve of 0.45 s, still paused, and wait there until RESUME, 9 m ahead, named by its pace with the gap in amber (GhostRaceTests: fiveSecondsAtATime, aChangedOneWaitsNineMetresAheadUntilResume, aSlideHasBothEnds). Not filmed.",
+   "asked": "From last time's 5:38, Faster gives 5:35, then 5:30, then on in fives. At each press, while still paused, the ghost and its badge slide to 9 m in front of you in about half a second, and the badge then reads its pace and \"−9 m\" in amber."
+  },
+  "kept-or-put-back": {
+   "verdict": "match",
+   "note": "Code: the ghost you leave is kept until RESUME, and choosing it again puts it back in its own place with that gap (GhostRaceTests: theFirstOneComesBackToItsOwnPlace, choosingTheOneInUseTakesTheChangeBack).",
+   "asked": "RESUME keeps the new ghost. Pressing Last time before RESUME slides that ghost to where it has got to by then, with that gap."
+  },
+  "just-ahead": {
+   "verdict": "match",
+   "note": "Code: 9 m in front at your own speed, and a press makes it a set pace from your present one (GhostRaceTests: fasterFromJustAheadStartsFromYourOwnPace).",
+   "asked": "Just ahead slides the ghost to 9 m in front, keeping your own speed. Slower and Faster stay: a press turns it into a set pace, starting from your present one."
+  }
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "board": "10ff8e0ae3f73c08442e8cb11f7f5f8983b18d1b0d7867696530ee2256d9ed74",
+ "source": "e30228ef44b80afaea1ecd4350018fd67b5cd61dd1c899aec214555f2e18c6db",
+ "photo": "73e6fa1fb348229fc7fa9d498b7401b3f91344c33b680090a6509a7ece82c9f2",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "title": {
+   "verdict": "match",
+   "note": "Code: \"Rowing machine\" at the top left (RunCopy.rowingMachine).",
+   "asked": "The gold title at the top left reads \"Rowing machine\", on one line, and does not run under the switch."
+  },
+  "distance-metres": {
+   "verdict": "match",
+   "note": "Picture: \"3,483\" with a small \"m\" is the biggest thing, over the zone columns, and whole.",
+   "asked": "\"3,483\" with a small \"m\" is the biggest thing on the screen, over the zone columns, and all four digits and the comma fit without touching the edge."
+  },
+  "figures": {
+   "verdict": "match",
+   "note": "Code: Time, \"Pace /500 m\" and the gap over \"Last time\", the last two green when quicker and in front (test \"Beside a ghost the third figure is the gap, and its pace is the one to be quick by\").",
+   "asked": "The row beneath the zones reads 15:53 \"Time\", 2:02 \"Pace /500 m\" and \"+10 m\" \"Last time\", with the last two green."
+  },
+  "splits": {
+   "verdict": "match",
+   "note": "Picture: three rows, 1, 2 and 3, each with its bar and 2:18 in amber. Code: one as fast as the ghost is green.",
+   "asked": "One row for each finished 1,000 m, with its number, a bar and its pace for 500 m. At 3,483 m there are three, 1, 2 and 3, each 2:18 and amber because it is slower than the ghost's 2:17. A row as fast as the ghost is green."
+  },
+  "water-switch": {
+   "verdict": "match",
+   "note": "Picture: two waves first, and \"12\" filled brown.",
+   "asked": "The switch shows two waves as its first part and has \"12\" filled brown."
+  },
+  "rest-as-runplain": {
+   "verdict": "match",
+   "note": "Picture: no scene, the zones behind the figures, the large heart and 158, the strip and the buttons are RunPlain's.",
+   "asked": "Everything else matches RunPlain: no-picture, zones-backdrop, zones-grow, heart-large, strip-here-too and buttons."
+  }
+ }
+}

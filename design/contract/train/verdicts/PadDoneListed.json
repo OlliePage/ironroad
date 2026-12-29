@@ -1,0 +1,42 @@
+{
+ "board": "1e9d344134a08e0c7ebe4529ccdd9949e35637e79f2bec12c8cdb5c37043eda5",
+ "source": "67e50ed83d1148723f8c710fc7e90bea81d2475c12a22efcf7f18f8bd7ec75c4",
+ "photo": "3663a8d206cadfec3eac811713f33b8de565d8133433e84972118c48460deb32",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 21",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "green-row": {
+   "verdict": "agreed",
+   "note": "Picture: Bench Press is a green row with a thin green edge, as high as the rows under it, its name cream and \"Finished\" beneath. But its picture is 64 points and not 60, as on every page, so that each drawn dot is a whole number of the screen's. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
+   "asked": "Bench Press, which is finished, is a green row (#1B3421) with a thin green edge, 76 high like the rows under it. Its drawn picture is 60 points, its name cream, and 'Finished' stands under it in muted letters."
+  },
+  "paid": {
+   "verdict": "match",
+   "note": "Picture: 7,188 in yellow at the right, as large as the figures under it, and the green tick.",
+   "asked": "At the right of it '7,188' in yellow, as large as the figures under it, and then the green tick a logged set has."
+  },
+  "keeps-its-place": {
+   "verdict": "match",
+   "note": "Picture: it is the first of the five.",
+   "asked": "It keeps its own place in the workout's order, here the first of the five. Nothing in the list moves when an exercise is finished."
+  },
+  "others-unchanged": {
+   "verdict": "match",
+   "note": "Picture: Incline Press has the yellow border, \"Set 2 of 3\" and 751; the three to come are brown with grey figures and no tick. Under them the app has its \"+ Add exercises\", as on every workout's page.",
+   "asked": "Incline Press, in hand, has the yellow border and 'Set 2 of 3' with 751. The three to come are brown with grey figures and no tick."
+  },
+  "opens": {
+   "verdict": "match",
+   "note": "Code: a tap opens it beside the list with its sets ticked, one can be put right or added, and the rest and the next set stay (LiveWorkoutStoreTests: \"A set of a finished exercise put right is paid once, as if it had been logged so, and the next set is still the next\").",
+   "asked": "A tap on the green row opens it beside the list (above it in one column) with all its sets ticked. A tap on a set there puts its weight or count right, and 'Add a set' adds one. The total, the rest clock and the set that comes next stay as they were."
+  },
+  "in-hand-and-finished": {
+   "verdict": "match",
+   "note": "Code: open and finished it is green with the yellow border and a yellow name, and keeps its tick (PadTrainWorkout).",
+   "asked": "A finished exercise that is open is green with the yellow border and a yellow name, and keeps its tick."
+  }
+ }
+}

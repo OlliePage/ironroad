@@ -1,0 +1,66 @@
+{
+ "board": "2648da29c3f763371d5427161769acd32e8ef3ee9891505200490b13bca3e9d6",
+ "source": "88c5b2e7475297760fa780344962957579d080ba3f77105586a007bcd19b601e",
+ "photo": "92bb719f6adb08a8d6a26be9e7e595e1cb626ceb7371a56a57721123654dab58",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 16",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "map-fills-left": {
+   "verdict": "match",
+   "note": "Picture: parchment over all but the column at the right and the bar along the foot, with 25,377 XP and \"62 in 820 m\".",
+   "asked": "A drawn parchment map fills the window but for a column 247 wide at the right and a bar along the foot with 25,377 XP and \"62 in 820 m\"."
+  },
+  "ink-in-the-road": {
+   "verdict": "match",
+   "note": "Picture: red ink inside the road, behind the trees and between the rails; the rest is plain.",
+   "asked": "The part you have run is red ink inside the drawn road. It passes behind trees and between the bridge's rails, and does not lie flat on top of them. The rest of the road is still plain."
+  },
+  "levels-are-mountains": {
+   "verdict": "match",
+   "note": "Picture: Calves 48 in red rock with a red flag, Endurance 62 in brown. The name and its number touched; a79c824b2 has mended that since.",
+   "asked": "Each level is one of the map's own mountains with a flag and its name and number in the map's lettering: Calves 48 in red rock with a red flag because it is reached, Endurance 62 in brown because it is not."
+  },
+  "you-and-badge": {
+   "verdict": "match",
+   "note": "Picture: the yellow square on the road with \"Last time +14 m\" beside it, whole. Code: the ghost is a smaller pale dot beneath it, and the badge changes side near an edge.",
+   "asked": "You are a yellow square on the road with the badge \"Last time +14 m\" beside it. The ghost is a smaller pale round dot with a dark rim, on the same road and beneath your square. The badge changes side near an edge and is always whole on the map."
+  },
+  "road-in-corner": {
+   "verdict": "match",
+   "note": "Picture: the road with both runners is in the square. Code: it goes by the same metres as the full road, so 200 ms on both are at another drawing.",
+   "asked": "The corner square now shows the road. Photograph it twice, 200 ms apart: both runners have moved to a different drawing of the stride."
+  },
+  "square-keeps-place": {
+   "verdict": "match",
+   "note": "Picture: the square and the switch are where PadRun has them, at the same size. Code: one corner for both (PadTrainRow).",
+   "asked": "Press the square to go to the road and press it again to come back. It, and the switch beneath it, are in the same place and the same size both times."
+  },
+  "three-views": {
+   "verdict": "match",
+   "note": "Picture: road, map and \"12\" under the square, the map lit. Code: one switch for every view.",
+   "asked": "The switch under the square has three parts, road, map and \"12\", with the map lit. Each opens its view in one press, and the same three are offered on the road and numbers views."
+  },
+  "column-order": {
+   "verdict": "match",
+   "note": "Picture: 4.18 km the largest, then 23:28 and 4:55 with their labels at the left, and Pause over FINISH at the foot.",
+   "asked": "Under the switch, from the top: 4.18 km as the largest figure, Time 23:28 and Pace 4:55, with Pause above FINISH at the foot. Each figure has its small label at the left."
+  },
+  "heart-and-zones": {
+   "verdict": "differs",
+   "note": "Picture: the red heart and the beats are between the distance and the time, and the five bars between the pace and Pause, but 28 high where 84 is drawn. Mended after this photograph (47f494dd9); for somebody else to judge.",
+   "asked": "When there is a reading, the red heart and 159 stand in the column between the distance and the time, and the five zone bars, without numbers, between the pace and Pause. With no reading neither is there."
+  },
+  "ink-soaks-forward": {
+   "verdict": "match",
+   "note": "Code: the ink is cut at your own metres, and growing only ever uncovers more (InkedMapLayoutTests: growingOnlyRemoves). The paper is painted once. Not filmed.",
+   "asked": "Photograph at three points along the run. The ink only ever grows forward, easing over about a second, and the drawing beneath it does not shift."
+  },
+  "needs-live-distance": {
+   "verdict": "match",
+   "note": "Code: the switch has its map part only once a distance is measured (TrainRunHost: the page has no desk before).",
+   "asked": "With no machine joined there is no map and no map part on the switch."
+  }
+ }
+}

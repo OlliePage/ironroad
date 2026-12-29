@@ -1,0 +1,41 @@
+{
+ "board": "a7525317e0afe17295599d812e2106e411f62922cfa89dd60bba01597789fee1",
+ "source": "a57fa0b83f8b0b088960f682963932bd88cae1e98465528f3e79a09d16351d8f",
+ "photo": "ec778f6942282c9eac82df22fe6d2b8af0a1c69bcd2d309dff2e2f13c122b992",
+ "commit": "d91b908ca",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "question": {
+   "verdict": "match",
+   "note": "\"Discard this workout?\" is the whole of the first line.",
+   "asked": "The question is \"Discard this workout?\" in cream, centred, on one line at 46 mm."
+  },
+  "what-goes": {
+   "verdict": "match",
+   "note": "\"16 sets and 12,450 XP will go\", from the sets done and the XP waiting. With no figures it says the sets alone.",
+   "asked": "Straight beneath, smaller and grey, it says what would be lost: \"16 sets and 12,450 XP will go\"."
+  },
+  "reads-as-one": {
+   "verdict": "match",
+   "note": "Picture: the two lines are close together, with a clear gap before the buttons.",
+   "asked": "The two lines sit close together as one message, with a clear gap before the buttons."
+  },
+  "two-buttons": {
+   "verdict": "match",
+   "note": "Picture: two equal buttons, \"Discard\" in dark red over \"Keep it\" in dark brown.",
+   "asked": "Two equal buttons (184 by 44 points): \"Discard\" in dark red above, \"Keep it\" in dark brown below. Neither is gold."
+  },
+  "keep-it": {
+   "verdict": "match",
+   "note": "\"Keep it\" only closes the question; the workout is not touched.",
+   "asked": "\"Keep it\" returns to the workout with every set still there."
+  },
+  "asks-once": {
+   "verdict": "match",
+   "note": "Discard throws the draft away at once. Nothing is sent, so there is no XP and no entry in the Log. WatchTrainTests has it.",
+   "asked": "\"Discard\" ends the workout at once with no second question, no XP is paid, and it is not in the Log."
+  }
+ }
+}

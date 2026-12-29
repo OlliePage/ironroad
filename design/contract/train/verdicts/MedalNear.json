@@ -9,7 +9,7 @@
  "results": {
   "from": {
    "verdict": "differs",
-   "note": "Out of sight below START: you have to scroll to it. The choices over it stand lower than on the board. The words and the amber are in the code (MedalGhostsTests.words).",
+   "note": "Picture: out of sight below START. The words and the amber are in the code (MedalGhostsTests). Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
    "asked": "\"From 12 km\" stands in amber where the distance was."
   },
   "same-race": {
@@ -19,7 +19,7 @@
   },
   "rest-as-two": {
    "verdict": "differs",
-   "note": "As MedalTwo: the medals are out of sight below START.",
+   "note": "Picture: as MedalTwo, the medals are out of sight below START. Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
    "asked": "Everything else matches MedalTwo."
   }
  }

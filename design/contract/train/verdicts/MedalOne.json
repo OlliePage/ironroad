@@ -1,0 +1,21 @@
+{
+ "board": "dbeeca67c169f7e4a42ae4a70eb987b05a7a02890e1395aef624a2424dba5401",
+ "source": "f5cfd34cab7efdbda1005c22c80c0684230286fe4763380dd3d6ee04c6a54ff0",
+ "photo": "f0e16cfb572b34595e01f1d3521d94568682bdf9d08631607965020cce6096fc",
+ "commit": "d91b908ca",
+ "builtBy": "medals builder",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "to-win": {
+   "verdict": "match",
+   "note": "Picture: silver and bronze are dark coins in dashed boxes with \"To win\".",
+   "asked": "Silver and bronze are both dark coins in dashed boxes with \"To win\"."
+  },
+  "rest-as-pick": {
+   "verdict": "match",
+   "note": "Picture: the rows, 4 apart, the heading with its distance and the gold switch with 5:38 and 22 Dec are MedalPick's, and all of it is over START.",
+   "asked": "Everything else matches MedalPick."
+  }
+ }
+}

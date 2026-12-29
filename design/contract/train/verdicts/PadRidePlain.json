@@ -1,0 +1,41 @@
+{
+ "board": "16fc4809176d817ddf70e58680e75968fa21a90cdd8fe58148ec117d4aafd097",
+ "source": "180d22600e7aa821b8b69e3783cd44fcc990686a1d8402564633a8276eb061d0",
+ "photo": "440c51d17edb0258aa4766e0c94965ded7bf69684ebee31dfcaa645125aa0b1b",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 15",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "matches-run-plain": {
+   "verdict": "match",
+   "note": "Picture: no scene, the switch at the top right, the strip on top with \"62 in 0.7 km\" and one circle, the winged shoe. Code: nothing moves.",
+   "asked": "The page matches PadRunPlain, including its \"nothing-moving\", \"switch-top-right\", \"no-reading\" and \"strip-on-top\", with \"62 in 0.7 km\" and one circle on the line, the winged shoe."
+  },
+  "heart-and-zones": {
+   "verdict": "match",
+   "note": "Picture: five columns behind the figures, 4:26 to 0:00, the fourth lit, with the heart and 161 over them.",
+   "asked": "When there is a reading, the five zone columns stand behind the large figures, 1 4:26 to 5 0:00, with zone 4 lit, and the heart and 161 over them right of the middle, as on PadRunPlain (\"zones-backdrop\", \"zones-grow\", \"heart-large\")."
+  },
+  "kilometres-dominate": {
+   "verdict": "match",
+   "note": "Picture: \"13.9\" with \"km\" is by far the largest thing on the page.",
+   "asked": "13.9 is by far the largest thing on the page (236-point letters, yellow), with one figure after the point and \"km\" beside it."
+  },
+  "three-figures": {
+   "verdict": "match",
+   "note": "Code: 27:45 Time, 35.4 km/h and \"+54 m\" over \"Last time\" in green (test \"A ride is told in tenths of a kilometre and km/h, with a split every five\").",
+   "asked": "Beneath: 27:45 Time, 35.4 \"km/h\", and \"+54 m\" over \"Last time\" in green."
+  },
+  "splits-each-5-km": {
+   "verdict": "match",
+   "note": "Picture: 5 and 10, 29.5 and 29.6 in amber, the second bar a little longer.",
+   "asked": "There is one bar for each 5 km, numbered 5 and 10, with its speed in km/h at the right. A longer bar is a faster one; green is faster than the ghost and amber slower."
+  },
+  "buttons-same-place": {
+   "verdict": "match",
+   "note": "Picture: Pause and FINISH are where PadRide has them, at the same size.",
+   "asked": "Pause and FINISH are in the same place and the same size as on PadRide."
+  }
+ }
+}

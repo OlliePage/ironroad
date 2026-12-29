@@ -8,8 +8,9 @@
  "checkedOn": "2026-12-28",
  "results": {
   "green-row": {
-   "verdict": "differs",
-   "note": "Picture: the band is as drawn, #1B3421, 64 high, as wide as the panel and the last row of the list, with the name in cream and \"Finished\" under it. But its picture is 64 points and not 54, as every exercise's picture in the app is, so that each drawn dot is a whole number of the screen's (WholePixelImage). It sticks out to the left by 5 points. For Ollie, with the pictures of Main.",
+   "verdict": "agreed",
+   "note": "Picture: the band is as drawn, #1B3421, 64 high, as wide as the panel and the last row of the list, with the name in cream and \"Finished\" under it. But its picture is 64 points and not 54, as every exercise's picture in the app is, so that each drawn dot is a whole number of the screen's (WholePixelImage). It sticks out to the left by 5 points. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "Bench Press, which is finished, is the last row of the list, on a green band (#1B3421) as wide as the set's panel, 64 high and 4 under the row above it. It has its own drawn picture at 54 points, its name in cream and 'Finished' in muted under it."
   },
   "paid": {

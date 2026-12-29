@@ -1,0 +1,34 @@
+{
+ "top": {
+  "verdict": "match",
+  "note": "As on PadTrainRoutines, with the switch."
+ },
+ "says": {
+  "verdict": "match",
+  "note": "The same line and the same marks as on Update."
+ },
+ "folded": {
+  "verdict": "match",
+  "note": "The count is muted on a folder with nothing ticked in it and gold on the other."
+ },
+ "card": {
+  "verdict": "match",
+  "note": "The whole name, the facts, \"Last time\", the skills and six exercises in two columns."
+ },
+ "band": {
+  "verdict": "match",
+  "note": "Inside the card between the facts and the exercises, with LOOK."
+ },
+ "foot": {
+  "verdict": "match",
+  "note": "The card has none. Both are on the routine's own page."
+ },
+ "in-reach": {
+  "verdict": "match",
+  "note": "The tiles follow the card and move down as it grows."
+ },
+ "look": {
+  "verdict": "differs",
+  "note": "LOOK opens the routine's own page over both columns: Hevy's version is on the right, and the routine with START at its foot on the left. The list is gone meanwhile. \"Move to a folder\" is on the right too (PadTrainPage's look, PadTrainRoutine)."
+ }
+}

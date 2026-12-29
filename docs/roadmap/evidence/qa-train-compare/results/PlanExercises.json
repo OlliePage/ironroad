@@ -1,0 +1,22 @@
+{
+ "same": {
+  "verdict": "match",
+  "note": "It is the same list."
+ },
+ "heading": {
+  "verdict": "match",
+  "note": "\"ADD TO MONDAY 28\" after the arrow and nothing at its right. HOME is lit."
+ },
+ "one-back": {
+  "verdict": "match",
+  "note": "There is no other."
+ },
+ "opens": {
+  "verdict": "match",
+  "note": "The page has \"Add to Monday\" on its button."
+ },
+ "lift": {
+  "verdict": "match",
+  "note": "It goes on the day at once with last time's sets. A run opens its page."
+ }
+}

@@ -8,8 +8,9 @@
  "checkedOn": "2026-12-28",
  "results": {
   "name-whole": {
-   "verdict": "differs",
-   "note": "Whole, on two lines, but it breaks after GRIP: REVERSE GRIP, then TRICEPS PUSHDOWN, though the first line has room for TRICEPS. The app leaves the break to iOS. For Ollie to say.",
+   "verdict": "agreed",
+   "note": "Whole, on two lines, but it breaks after GRIP: REVERSE GRIP, then TRICEPS PUSHDOWN, though the first line has room for TRICEPS. The app leaves the break to iOS. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "The lift's name is at the top in yellow capitals of 22 points beside its picture. A long one takes a second line and is whole: 'REVERSE GRIP TRICEPS' and 'PUSHDOWN' here."
   },
   "words": {

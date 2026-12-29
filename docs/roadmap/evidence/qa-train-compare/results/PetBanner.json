@@ -1,0 +1,22 @@
+{
+ "after-the-levels": {
+  "verdict": "match",
+  "note": "PhoneLevelUpSequenceTests has the order and the closing."
+ },
+ "same-banner": {
+  "verdict": "match",
+  "note": "It is the levels' own notice and decoration, with the small pet added on the icon."
+ },
+ "banner-words": {
+  "verdict": "match",
+  "note": "Blue at 21 over dark at 18."
+ },
+ "opens-the-result": {
+  "verdict": "match",
+  "note": "A tap opens the result, and the large feel comes once for the workout. PhoneClaimedResultTests has it."
+ },
+ "once": {
+  "verdict": "match",
+  "note": "One seen elsewhere leaves the queue, and a workout scored again brings no new banner."
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "board": "ad04e39323fd8198816f9ca62a0a2c58f1d6b3dafb0df69325b262aba23c9446",
+ "source": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
+ "photo": "20a339a3e21a4a245ee18eaec68d08c6e5f9916c34f4086dac21450770afe20e",
+ "commit": "d91b908ca",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "Picture: the order, the sizes, \"XP waiting\", the muted gains and the three buttons are RunDoneRun's.",
+   "asked": "Order, sizes, 'XP waiting', muted gains and the three buttons match the run's finish (RunDoneRun: order, xp-waiting, nothing-paid, buttons)."
+  },
+  "boat": {
+   "verdict": "match",
+   "note": "Picture: the river, the rower in a wooden boat, reeds, mountains and a low sun. No machine.",
+   "asked": "The picture is the river the race was rowed on: a rower in a wooden boat, reeds, mountains and a low sun. A rowing machine is never drawn."
+  },
+  "title": {
+   "verdict": "match",
+   "note": "Code: \"Rowing machine\" (RunCopy.rowingMachine).",
+   "asked": "The gold title over the foot of the picture reads 'Rowing machine', on one line."
+  },
+  "back-first": {
+   "verdict": "match",
+   "note": "Picture: the rower's back is to the way the boat goes, the oars in hand.",
+   "asked": "The rower sits with their back to the way the boat is going, holding the oars, as real rowers do."
+  },
+  "row-figures": {
+   "verdict": "match",
+   "note": "Code: whole metres with a comma, the time, \"Pace /500 m\" and signed metres over \"Last time\" (test \"A row is typed in metres, with its pace for 500 m\").",
+   "asked": "The four figures are '5,000 m', '22:40' Time, '2:16' Pace /500 m and '+44 m' Last time, a signed gap in metres and never in seconds. The distance is in metres, not kilometres."
+  },
+  "gap-green": {
+   "verdict": "match",
+   "note": "Picture: \"+44 m\" in green.",
+   "asked": "The gap has a plus and is green, because this row was the quicker."
+  },
+  "row-skills": {
+   "verdict": "match",
+   "note": "Picture: Endurance, Back, Hamstrings and Core, and the buttons are where they are after a run.",
+   "asked": "Four rows: Endurance, Back, Hamstrings, Core. With four instead of five, the buttons stay where they are on the run's finish."
+  },
+  "matches-machine": {
+   "verdict": "match",
+   "note": "Code: the metres are the machine's own total, its last reading taken at Finish, and nothing is asked (testARowOnAMachineIsKeptAndPaid finds no field). The time is Ironroad's own clock from START, moved back by the seconds of a piece begun before it, so it can be a second off the machine's screen; the pace is the two together.",
+   "asked": "The metres, time and pace here are what the joined machine itself counted, to the metre. Nothing on this page was typed."
+  }
+ }
+}
