@@ -3,4 +3,4 @@ tool: composed in code from existing app art; no image model (tools/art/compose_
 date: 2026-12-29
 subject: Boxing, Hevy template A0D8FA1B
 status: in the app (AD-056)
-prompt: The man of the plate front raise with a glove on the straight arm and the other at his chin.
+prompt: The man of the lateral band walks without the band, one fist at his chin; the other arm, straight out, is that of the arm circles with the fist of the step up.

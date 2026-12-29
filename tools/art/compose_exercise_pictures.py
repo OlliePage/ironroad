@@ -844,17 +844,27 @@ def trap_bar():
     return centred(stack(moved(ends, 0, 1), painted(empty(), far), man, painted(empty(), near)))
 
 
-def glove(left, top):
-    dark, light = (52, 53, 58), (92, 93, 99)
-    rows = ((1, 6), (0, 7), (0, 7), (0, 7), (0, 7), (1, 6))
-    return {(left + x, top + y): light if y in (1, 2) and x in (3, 4, 5) else (24, 24, 27) if x == end - 1 or y == 5 else dark
-            for y, (start, end) in enumerate(rows) for x in range(start, end)}
-
-
 def boxing():
-    """One straight punch, the other fist up at the chin."""
-    man = without(art("PlateFrontRaise"), (38, 0, 64, 25))
-    return centred(painted(man, {**glove(25, 5), **glove(37, 11)}))
+    """The man of the lateral band walks without the band, one fist at his chin, the other arm of the arm circles straight out."""
+    man = art("LateralBandWalks")
+    out = man.copy()
+    for y in range(39, 44):
+        for x in range(14 if y > 39 else 33, 46):
+            if is_metal(out.getpixel((x, y))):
+                out.putpixel((x, y), (0, 0, 0, 0))
+    legs = {}
+    for y, left, right in ((40, 15, 22), (41, 14, 21), (42, 14, 20), (39, 32, 39), (40, 31, 41), (41, 33, 42), (42, 35, 43), (43, 36, 43)):
+        legs.update({(x, y): OUTLINE if x in (left, right) else SHADED_SKIN if x == right - 1 else SKIN for x in range(left, right + 1)})
+    out = painted(out, legs)
+    for y in range(27, 40):
+        for x in range(12, 34):
+            red, green, blue, alpha = out.getpixel((x, y))
+            if alpha and green < red * 0.55 or alpha and red < 130 and red - blue > 8 and y < 37:
+                out.putpixel((x, y), (*(SHORTS if red > 180 else DARK_SHORTS), 255))
+    jab = moved(part(art("ArmCircles"), (40, 13, 57, 20), lambda pixel: is_skin(pixel) and not is_red(pixel) and pixel[1] > pixel[0] * 0.4), 1, -2)
+    hand = moved(part(art("StepUp"), (42, 16, 49, 22), is_skin), 14, -5)
+    out = working(out, 13, ((23, 26), (22, 26), (21, 26), (21, 25), (22, 24)))
+    return centred(stack(jab, hand, out))
 
 
 def leaning(lean):
@@ -936,17 +946,30 @@ def elliptical():
     return centred(stack(painted(empty(), pole), moved(wheel, 5, 3), painted(empty(), pedals), lever, man))
 
 
+def outlined(picture, colour=(20, 20, 22)):
+    """A dark line round it, to stand clear of what is behind."""
+    edge = {(x + dx, y + dy): colour for x in range(1, 63) for y in range(1, 63) if picture.getpixel((x, y))[3]
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if not picture.getpixel((x + dx, y + dy))[3]}
+    return painted(picture, edge)
+
+
+def fist(left, top):
+    return {(left + x, top + y): OUTLINE if x in (0, 4) or y == 4 else SHADED_SKIN if y == 0 else SHADED_SKIN if x == 3 or y == 3 else SKIN
+            for x in range(5) for y in range(5) if (x, y) not in ((0, 0), (4, 0), (0, 4), (4, 4))}
+
+
 def spider_barbell():
-    man = on_canvas(drawn_again(RECORDS + "spider-curl-dumbbell.png", 52), (0, 0, 52, 52))
-    man = without(man, (32, 22, 54, 30), only=is_metal)
-    arms = {**{(x, y): OUTLINE if y == 28 else SHADED_SKIN if y == 27 else SKIN for x in range(33, 36) for y in (25, 26, 27, 28)},
-            **{(x, y): OUTLINE if y == 27 else SHADED_SKIN if y == 26 else SKIN for x in range(43, 46) for y in (24, 25, 26, 27)}}
-    for left, top in ((36, 24), (46, 23)):  # two fists
-        arms.update({(left + x, top + y): OUTLINE if x == 3 or y == 5 else SHADED_SKIN if x == 0 or y == 4 else SKIN
-                     for x in range(4) for y in range(6) if (x, y) not in ((3, 0), (3, 5))})
+    """At the start of the curl, the arms hanging straight down from the bench."""
+    man = on_canvas(drawn_again(RECORDS + "spider-curl-dumbbell.png", 54), (0, 0, 54, 54))
+    man = without(without(man, (34, 23, 54, 33), only=is_metal), (37, 24, 42, 30), (47, 23, 54, 30))
+    man = without(man, (31, 27, 37, 30), (42, 26, 48, 30))
+    lunge = on_canvas(drawn_again(RECORDS + "lunge-dumbbell.png", 54), (0, 0, 54, 54))
+    arm = part(lunge, (19, 26, 25, 36), lambda pixel: is_skin(pixel) and not is_red(pixel))
+    arm = without(arm, (24, 27, 25, 36), only=lambda pixel: pixel[1] < 60 and pixel[0] > 90)
     weights = art("OverheadPressBarbell")
     near, far = part(weights, (6, 0, 19, 14), is_metal), part(weights, (45, 0, 58, 14), is_metal)
-    return centred(stack(moved(far, 6, 19), bar((28, 53), y=25), painted(man, arms), moved(near, 13, 21)))
+    held = stack(moved(arm, 23, -2), moved(arm, 11, -1), man, moved(far, 5, 28), bar((26, 52), y=34), outlined(moved(near, 7, 28)))
+    return centred(painted(held, {**fist(31, 32), **fist(43, 32)}))
 
 
 def lateral_raise_machine():
