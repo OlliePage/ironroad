@@ -74,6 +74,50 @@ public struct SQLiteAccountErasure: Sendable {
         return (erased, cleanUp())
     }
 
+    // MARK: While the server runs
+
+    /// Everything but the `account` row, for a player who has asked from the app
+    /// (`SQLiteAccountDeletionStore`). The row stays for now, closed, so that a
+    /// request already under way still finds its account and nothing new gets in.
+    ///
+    /// There is no `VACUUM`: it stops every save while it runs and moves the row
+    /// numbers the Energy check keeps its place by. `secure_delete` has written
+    /// over the rows already (`IronroadDatabase`), and emptying the write-ahead
+    /// log takes away the only other copy.
+    ///
+    /// - Throws: Also if a reader holds up the log. The rows are gone then, and
+    ///   the next call empties it.
+    func eraseWhileServing(_ user: UserID) throws {
+        guard user != .owner else { throw ErasureError.ownerProtected }
+        try database.writer.write { db in
+            guard try holdsMoreThanAccount(user, in: db) else { return }
+            let erased = try deleteRows(of: user, keepingAccount: true, in: db)
+            // One of them may have been another player's that they have yet to
+            // use. This makes the server ask Hevy for its list again.
+            if erased.customExercisesRemoved > 0 { try db.execute(sql: "UPDATE exercise_template SET fetched_at = 0") }
+        }
+        _ = try database.writer.writeWithoutTransaction { try $0.checkpoint(.truncate) }
+    }
+
+    /// Takes the `account` row of a player who has asked, once nothing else of
+    /// theirs is left.
+    ///
+    /// - Returns: False if there is more of theirs, which `eraseWhileServing` has
+    ///   to take first, or no such row.
+    func removeAccount(_ user: UserID) throws -> Bool {
+        try database.writer.write { db in
+            guard try user != .owner && !holdsMoreThanAccount(user, in: db) else { return false }
+            try db.execute(sql: "DELETE FROM account WHERE user_id = ? AND erase_requested_at IS NOT NULL", arguments: [user.rawValue])
+            return db.changesCount == 1
+        }
+    }
+
+    private static let account = "account"
+
+    private func holdsMoreThanAccount(_ user: UserID, in db: Database) throws -> Bool {
+        try AccountTableManifest.rowCounts(for: user, in: db).contains { $0.key != Self.account && $0.value > 0 }
+    }
+
     // MARK: In one transaction
 
     private func count(_ user: UserID, in db: Database) throws -> Contents {
@@ -109,7 +153,7 @@ public struct SQLiteAccountErasure: Sendable {
             .subtracting(AccountTableManifest.customExercises(usedBy: .others, user, in: db))
     }
 
-    private func deleteRows(of user: UserID, in db: Database) throws -> Contents {
+    private func deleteRows(of user: UserID, keepingAccount: Bool = false, in db: Database) throws -> Contents {
         let contents = try count(user, in: db)
         guard contents.rows > 0 else { return contents }
         let schema = try readSchema(of: db)
@@ -129,7 +173,8 @@ public struct SQLiteAccountErasure: Sendable {
             try db.execute(sql: "DELETE FROM \(table.quotedDatabaseIdentifier) WHERE \(Self.toThisAccountsPhones)",
                            arguments: ["user": user.rawValue])
         }
-        for table in try AccountTableManifest.deletionOrder(in: db) {
+        let kept: Set<String> = keepingAccount ? [Self.account] : []
+        for table in try AccountTableManifest.deletionOrder(in: db) where !kept.contains(table) {
             try db.execute(sql: "DELETE FROM \(table.quotedDatabaseIdentifier) WHERE user_id = ?", arguments: [user.rawValue])
         }
         for id in try unsharedExercises(besides: user, in: db) {
@@ -143,7 +188,8 @@ public struct SQLiteAccountErasure: Sendable {
         guard changed.isEmpty else {
             throw ErasureError.rolledBack("the schema did not come back as it was: \(list(changed))")
         }
-        let left = try AccountTableManifest.rowCounts(for: user, in: db).filter { $0.value > 0 }.map(\.key)
+        let left = try AccountTableManifest.rowCounts(for: user, in: db)
+            .filter { $0.value > 0 && !kept.contains($0.key) }.map(\.key)
         guard left.isEmpty else {
             throw ErasureError.rolledBack("these tables still hold rows of \(user): \(list(left))")
         }

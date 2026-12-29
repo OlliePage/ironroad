@@ -14,7 +14,8 @@ final class PhoneSignIn: ObservableObject {
         case waiting([String])
         /// The player closed Apple's sheet; nothing is said.
         case cancelled
-        /// Somebody else is on this phone. `replace` goes ahead.
+        /// Somebody else is on this phone, or left something unsent on it.
+        /// `replace` goes ahead.
         case replacesSomebody
         /// The server is letting nobody new in, and trying again will not help.
         case shut(String)
@@ -36,6 +37,8 @@ final class PhoneSignIn: ObservableObject {
         let appleUser: String
         let world: ServerWorld
         let configurationVersion: Int
+        /// Something the last player did here was never sent, and would be lost.
+        let losesUnsent: Bool
     }
 
     private static let waitingWordsKey = "ironroad.signIn.waitingWords.v1"
@@ -48,6 +51,11 @@ final class PhoneSignIn: ObservableObject {
     /// Let in, but somebody else's connection is in the way.
     @Published private var arrival: Arrival?
     var isWaitingToReplace: Bool { arrival != nil }
+    /// What is asked before somebody else's place is taken.
+    var question: ConnectionCopy.Question? {
+        arrival.map { .init(on: DeviceWords.kind, isConnected: !settings.isUnconnected, losesUnsent: $0.losesUnsent) }
+    }
+    var losesUnsent: Bool { arrival?.losesUnsent == true }
 
     private let settings: ConnectionSettings
     private let services: Services
@@ -109,10 +117,11 @@ final class PhoneSignIn: ObservableObject {
             case .signedIn(let keys):
                 remember(waitingWords: nil, for: world)
                 let arrival = Arrival(keys: keys, appleUser: note.user, world: world,
-                                      configurationVersion: settings.configurationVersion)
+                                      configurationVersion: settings.configurationVersion,
+                                      losesUnsent: settings.losesUnsent(signingIn: keys, to: world))
                 // Their own new keys change nothing they can see. The server has
                 // ended the old ones already, so there is nothing to go back to.
-                if settings.isUnconnected || settings.isSamePlayer(keys, in: world) { return connect(arrival) }
+                if settings.isSamePlayer(keys, in: world) || settings.isUnconnected && !arrival.losesUnsent { return connect(arrival) }
                 self.arrival = arrival
                 return .replacesSomebody
             }
