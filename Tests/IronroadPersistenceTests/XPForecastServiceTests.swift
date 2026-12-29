@@ -545,11 +545,16 @@ struct XPForecastServiceTests {
 
         // One that says which plan it was from is that plan's, though midnight came before its end.
         let calendar = XPForecastCalendar(timeZone: try #require(TimeZone(identifier: london)))
-        let overMidnight = XPForecastPastSession(id: "workout:late", title: "Legs A", occurredAt: instant("2026-10-09T23:30:00Z"),
-                                                 content: .workout(routine("done", title: "Legs A", template: "SQUAT", weight: 115)),
-                                                 planID: ended[2].planID)
-        let named = try await later.endedPlans(from: monday, to: sunday, after: [overMidnight], at: days(20), calendar: calendar, for: .owner)
-        #expect(named.map(\.isDone) == [false, false, true])
+        func done(_ plan: Int, endedAt: String) async throws -> [Bool] {
+            let session = XPForecastPastSession(id: "workout:late", title: "Legs A", occurredAt: instant(endedAt),
+                                                content: .workout(routine("done", title: "Legs A", template: "SQUAT", weight: 115)),
+                                                planID: ended[plan].planID)
+            return try await later.endedPlans(from: monday, to: sunday, after: [session], at: days(20), calendar: calendar, for: .owner)
+                .map(\.isDone)
+        }
+        #expect(try await done(2, endedAt: "2026-10-09T23:30:00Z") == [false, false, true])
+        // Wednesday's, ended on Thursday, is not Thursday's as well.
+        #expect(try await done(0, endedAt: "2026-10-07T23:30:00Z") == [true, false, false])
     }
 
     @Test("A failed refresh keeps the last complete library and names the problem")

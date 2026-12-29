@@ -917,7 +917,8 @@ public struct XPForecastService: Sendable {
     func endedPlans(from: Date, to: Date, after sessions: [XPForecastPastSession]? = nil, at asOf: Date,
                     calendar: XPForecastCalendar, for user: UserID) async throws -> [XPForecastEndedPlanPayload] {
         let end = min(to, calendar.day(containing: asOf).start)
-        let plans = try await store.plans(for: user).filter { $0.plannedAt >= from && $0.plannedAt < end }
+        let every = try await store.plans(for: user)
+        let plans = every.filter { $0.plannedAt >= from && $0.plannedAt < end }
             .sorted { ($0.plannedAt, $0.createdAt, $0.id) < ($1.plannedAt, $1.createdAt, $1.id) }
         guard !plans.isEmpty else { return [] }
         let finished: [XPForecastPastSession] = if let sessions { sessions } else {
@@ -929,7 +930,10 @@ public struct XPForecastService: Sendable {
         let standing = mayChoose ? try await currentLibrary(for: user)?.standing ?? [:] : [:]
         var missed: Set<String> = []
         for (day, planned) in plansByDay {
-            missed.formUnion(Self.waiting(planned, after: finishedByDay[day] ?? [], standing: standing).map(\.id))
+            // Begun from an earlier day's plan and finished after midnight, it was that plan and none of this day's.
+            let earlier = Set(every.filter { $0.plannedAt < day }.map(\.id))
+            let done = (finishedByDay[day] ?? []).filter { !earlier.contains($0.planID ?? "") }
+            missed.formUnion(Self.waiting(planned, after: done, standing: standing).map(\.id))
         }
         missed.subtract(finished.compactMap(\.planID))
         return plans.map {
