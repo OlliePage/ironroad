@@ -201,6 +201,12 @@ From the [study with wear](../analysis/2026-12-28-gear-wear-study.md), for someb
 - **Workouts from before.** Everything owned reads 100 on the day this first runs.
 - **Rest.** It counts sessions, never days.
 
+### The way to stop it
+
+One setting on the server, `IRONROAD_GEAR_WEAR`, on as shipped. Off, nothing wears and no repair can be paid, and the app says so.
+What is worn, broken or paid for stays as it is, and wear goes on from there when it is on again. The production runbook has the
+steps, in section 7.
+
 ---
 
 ## The first tasks after the answers

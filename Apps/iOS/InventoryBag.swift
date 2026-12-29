@@ -142,11 +142,12 @@ struct InventoryBag {
             let verb = BagWearAction.verb(for: ItemID(rawValue: item.item.id.rawValue)) ?? "Equip"
             return (item.item.name,
                     PhoneBagItemMenu.rows(itemName: item.item.name, equipVerb: verb, isUpdating: isChangingKit,
-                                          isBroken: gearLeft(id) == 0))
+                                          isBroken: gearLeft(id) == 0, canRepair: gear?.repairsStopped != true))
         }
         guard let stack = stack(id) else { return nil }
         if BagWearAction.action(for: stack.itemID) != nil,
-           let rows = PhoneBagItemMenu.wearRows(for: stack.itemID, isUpdating: wearIsUpdating, isBroken: gearLeft(id) == 0) {
+           let rows = PhoneBagItemMenu.wearRows(for: stack.itemID, isUpdating: wearIsUpdating, isBroken: gearLeft(id) == 0,
+                                                canRepair: gear?.repairsStopped != true) {
             return (ItemCatalog.name(of: stack.itemID), rows)
         }
         if mixingAvailable,
@@ -280,9 +281,10 @@ struct InventoryBag {
         }
     }
 
-    /// The button that repairs a piece, wherever it lies. Nil while it reads 100.
+    /// The button that repairs a piece, wherever it lies. Nil while it reads
+    /// 100, and for every piece while the server has repairs stopped.
     func repairVerb(_ itemID: ItemID) -> PadKitVerb? {
-        guard let gear, let piece = gear.condition(of: itemID) else { return nil }
+        guard let gear, gear.repairsStopped != true, let piece = gear.condition(of: itemID) else { return nil }
         return PadKitVerb(title: place.repairing == itemID ? GearWearCopy.repairing : GearWearCopy.repair(for: piece.repairThousandths),
                           isEnabled: !isChangingKit && !place.mixIsUpdating && gear.kineticsThousandths >= piece.repairThousandths,
                           identifier: "gear.repair") { repair(piece) }
