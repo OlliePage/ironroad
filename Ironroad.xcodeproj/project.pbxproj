@@ -1257,6 +1257,7 @@
 		F0675794F35D61C85C8F4D05 /* WorldMapReveal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0C937A5722CE12D35E9FDE7 /* WorldMapReveal.swift */; };
 		F09165B0E706F154D8F50EB2 /* PhoneSkillTileLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52D950043FED9529C81E908B /* PhoneSkillTileLayoutTests.swift */; };
 		F0CA2D8F7FF572B0C8E3AA64 /* SkillsWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DE997A4E6FBDC487EECB941 /* SkillsWidgetView.swift */; };
+		F0EA3A7A548DCCD4B692135F /* VistaMaterialsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB146F9FF5EED62003CEBAE3 /* VistaMaterialsTests.swift */; };
 		F0ED98E2F7491E9A8246DD99 /* WatchRunRoadPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFAD4C14FAA9576AC0D8370 /* WatchRunRoadPage.swift */; };
 		F1342C82C09F1DD9DF659566 /* WatchResultBoxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2896A7610049A7157D1F1708 /* WatchResultBoxTests.swift */; };
 		F155E0804F5BD4C2E0EAC2E3 /* WorldMeshes.json in Resources */ = {isa = PBXBuildFile; fileRef = 1445B68B72E8B8DD25B46CB1 /* WorldMeshes.json */; };
@@ -2156,6 +2157,7 @@
 		B9D95EFE2857D91B316B2442 /* SkillsAPIClient+Train.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SkillsAPIClient+Train.swift"; sourceTree = "<group>"; };
 		BA3C3321761DDDC4A209D2BC /* PhoneActivityReceiptPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneActivityReceiptPresentationTests.swift; sourceTree = "<group>"; };
 		BAE1C40D2179D8549C11D590 /* PhoneItemLogStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneItemLogStore.swift; sourceTree = "<group>"; };
+		BB146F9FF5EED62003CEBAE3 /* VistaMaterialsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VistaMaterialsTests.swift; sourceTree = "<group>"; };
 		BB445E1585D411193873D411 /* WatchNotificationRetryProof.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchNotificationRetryProof.swift; sourceTree = "<group>"; };
 		BB507FA23176136166909DF3 /* KnownMachines.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnownMachines.swift; sourceTree = "<group>"; };
 		BBA47208EB79E70B45D4EE87 /* PadKitReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadKitReview.swift; sourceTree = "<group>"; };
@@ -2719,6 +2721,7 @@
 				567362FC1CC779789E899869 /* TrainRecordsTests.swift */,
 				EE6B17D7CAB0DFBCC5C78E83 /* TrainShellTests.swift */,
 				26511048C4412F469F0514CC /* TrialRecordFromWatchTests.swift */,
+				BB146F9FF5EED62003CEBAE3 /* VistaMaterialsTests.swift */,
 				3979676A0D71D7DBB3DC996A /* WatchGrantKeeperTests.swift */,
 				C4301AD4640B1B98D9C46F2C /* WorkoutLogDropTests.swift */,
 				78D874D0EB99ADEA4C8123CC /* WorkoutPourScreenTests.swift */,
@@ -4593,6 +4596,7 @@
 				6FA9A1AE1963DDE1BBAF1910 /* TrainRecordsTests.swift in Sources */,
 				533C58C66EAB2FB72E07D523 /* TrainShellTests.swift in Sources */,
 				0C1A5604597AABDB7DDBC0D8 /* TrialRecordFromWatchTests.swift in Sources */,
+				F0EA3A7A548DCCD4B692135F /* VistaMaterialsTests.swift in Sources */,
 				FA7CD4CEE3CE28CD0C7D65F8 /* WatchConnectionOwnershipTests.swift in Sources */,
 				3157D39E1685619BD6D16A23 /* WatchGrantKeeperTests.swift in Sources */,
 				AE7F8F6A25C40191CC3A78F2 /* WorkoutLogDropTests.swift in Sources */,
