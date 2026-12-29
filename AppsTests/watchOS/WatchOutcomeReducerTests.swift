@@ -877,6 +877,15 @@ struct WatchOutcomeFactsTests {
         #expect(WatchOutcomeFeedback.haptic(for: outcome) == WatchOutcomeHaptic(.large))
     }
 
+    @Test("A won pet has the largest tap, with a level or without, and a corrected workout none")
+    func wonPetHaptic() throws {
+        for outcome in [try watchOrdinaryOutcome(), try watchLevelOutcome(), try watchZeroOutcome()] {
+            #expect(WatchOutcomeFeedback.haptic(for: outcome) != WatchOutcomeHaptic(.large))
+            #expect(WatchOutcomeFeedback.haptic(for: watchOutcomeCopy(outcome, seenAt: nil, petWins: [.chest])) == WatchOutcomeHaptic(.large))
+        }
+        #expect(WatchOutcomeFeedback.haptic(for: .correction(try watchCorrection())) == .none)
+    }
+
     @Test("A lamp taps by its size, and one found to have landed already does not tap again")
     func lampHaptics() {
         func rub(_ grade: LampGrade, duplicate: Bool = false) -> LampSpendResponse {
@@ -1011,6 +1020,18 @@ struct WatchOutcomeFactsTests {
         #expect(WatchOutcomeFeedback.haptic(for: outcome) == .success)
         let followsTheSentence = try summaryPicture(watchRowOnlyOutcome(earned: "744")) != summaryPicture(outcome)
         #expect(followsTheSentence)
+    }
+
+    @Test("A result that won a pet names it, one line a pet")
+    @MainActor
+    func wonPets() throws {
+        let outcome = try watchOrdinaryOutcome()
+        func picture(_ pets: [Skill]) throws -> Data { try summaryPicture(watchOutcomeCopy(outcome, seenAt: nil, petWins: pets)) }
+        // Each line makes the summary taller.
+        let sizes = try [[], [.chest], [.chest, .back]].map { try picture($0).count }
+        #expect(sizes == sizes.sorted() && Set(sizes).count == 3)
+        let namesTheSkill = try picture([.chest]) != picture([.back])
+        #expect(namesTheSkill)
     }
 
     /// A result keeps the words it was stored with, which say that its box waits. The player may
@@ -1504,7 +1525,8 @@ func watchOutcomeCopy(
     _ outcome: WorkoutOutcomePayload,
     seenAt: Date?,
     occurredAt: Date? = nil,
-    finalizedAt: Date? = nil
+    finalizedAt: Date? = nil,
+    petWins: [Skill]? = nil
 ) -> WorkoutOutcomePayload {
     WorkoutOutcomePayload(
         schemaVersion: outcome.schemaVersion,
@@ -1523,7 +1545,8 @@ func watchOutcomeCopy(
         reward: outcome.reward,
         presentation: outcome.presentation,
         seenAt: seenAt,
-        progression: outcome.progression
+        progression: outcome.progression,
+        petWins: petWins ?? outcome.petWins
     )
 }
 
