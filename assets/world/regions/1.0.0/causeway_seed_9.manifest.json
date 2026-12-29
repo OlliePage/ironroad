@@ -25,7 +25,7 @@
     "W-STAGE-01": "pass"
   },
   "contract": "1.0.0",
-  "fingerprint": "7006c0269f0607eb6ba47a514fc209afdda47a95cb5a99bd1524249abfc303dd",
+  "fingerprint": "6720117d11fe1ca1b4ce40a3338e66d4758b49cb1bd78c75c8f58d7ff8c6a7b9",
   "inputs": [
     {
       "path": "assets/world/specs/regions/causeway_seed_9.spec.json",
@@ -65,7 +65,7 @@
     },
     {
       "path": "tools/world/ironroad_world/contract.py",
-      "sha256": "c824e61653cf48dd94be6ca597644732d1a3bd6afe3222c1bcb783ecd8432e31"
+      "sha256": "79e3c311330990a051c8acc34eb5a085226b8daf0664cf89216f5fc996c4ab57"
     },
     {
       "path": "tools/world/ironroad_world/copy.py",

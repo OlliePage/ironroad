@@ -738,10 +738,10 @@ private struct Step: Sendable {
         Step("POST /drops/{workoutID}/open", or: [409], parts: latest),
         // Coins are retired, so the merchant refuses everybody.
         Step("POST /shop/sell", or: [409], body: { mine, _ in
-            try wire(ShopTransactionRequest(transactionID: "shop-\(mine.uuid(28))", itemID: "lamp_lesser", quantity: 1))
+            try wire(ShopTransactionRequest(transactionID: "shop-\(mine.uuid(28))", itemID: "lamp_lesser", quantity: 1, thousandths: 1))
         }),
         Step("POST /shop/buy", or: [409], body: { mine, _ in
-            try wire(ShopTransactionRequest(transactionID: "shop-\(mine.uuid(29))", itemID: "lamp_lesser", quantity: 1))
+            try wire(ShopTransactionRequest(transactionID: "shop-\(mine.uuid(29))", itemID: "lamp_lesser", quantity: 1, thousandths: 1))
         }),
         Step("POST /journey/spend", or: [400, 409], body: { _, _ in try wire(JourneySpendRequest(regionID: "lowlands", toLeg: 5, ordinal: 3)) })
     ]
