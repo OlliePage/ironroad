@@ -51,7 +51,7 @@
     "equipDelayWorkouts": 0,
     "fixturePaths": [
       "qa/fixtures/full-body-a.json",
-      "qa/fixtures/oli-and-chris.json",
+      "qa/fixtures/full-body-b.json",
       "qa/fixtures/exercise-templates.json",
       "qa/calibration/fixtures/2026-09-04-verified-workout.json",
       "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json"

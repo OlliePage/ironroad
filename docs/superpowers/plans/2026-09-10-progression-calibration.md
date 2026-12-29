@@ -98,7 +98,7 @@ adapt/validate the existing raw fixtures and add executable baseline assertions:
 |---|---|
 | Fresh 3×8 above | Synthetic controlled input, explicitly labelled; reproduce actual v2 and the no-P table |
 | `qa/fixtures/full-body-a.json` | Actual September 1 fixture, 6 exercises / 21 sets; retain its exercise-template fixture |
-| `qa/fixtures/oli-and-chris.json` | Actual August 28 fixture, 5 exercises / 16 sets; **not** September 4 |
+| `qa/fixtures/full-body-b.json` | Actual August 28 fixture, 5 exercises / 16 sets; **not** September 4 |
 | September 4 `45c1caf4-fe86-47ba-be36-3d4290d2ba1b` | Archived in `qa/calibration/fixtures/2026-09-04-verified-workout.json`, database-derived rather than original HTTP. Four exercises / 14 sets, mass 109 kg, v2. Original neutral award 26,032.29738911912 XP; total level 15→126 |
 | September 9 deleted test `3bca9dbb-b2f0-4985-ae7d-6ba221f5a101` | Archived in `qa/calibration/fixtures/2026-09-09-deleted-test-workout.json`: six raw sets, exact scoring provenance, before totals and baseline. Original award 12,533.342458229146; Back 22→31, not 1→31. Lifecycle records its later deletion |
 
@@ -137,7 +137,7 @@ records all of the following; defaults may not hide a rule.
 | Roll model | Nine independent entry rolls. `p = density × r × Q/(Q+Qref)`, tier `r = 0.20,0.05,0.01`; density 0.5,1,2. All remain below certainty. Duplicate unique-item wins do not reroll or stack a duplicate effect. |
 | Quality Q | Gear-adjusted earned training XP including residual P, before Energy, MM and grants. Qref is exactly the fresh unequipped **3×8×32 kg, mass 80 kg, Chest-only, level 1** workout defined above, scored under that candidate and fixed at scenario start. Zero eligible XP gives zero chance in this experiment. |
 | Equipment action | Best eligible owned item per slot, stable item-ID tie break, active from the **next** workout. Compare never-equip and a one-workout delay separately. |
-| Scheduling | Start Unix second 1700000000. Generalist Chest hit every 5 days; specialist every 7/3 days, using the existing five-set trajectory. Separate whole-workout case alternates `full-body-a` then `oli-and-chris` every 7/3 days from day 0. Use their raw loads/reps with a constant **synthetic 80 kg mass**; adapt bodyweight sets accordingly. This last case holds raw loads fixed. Actual September 4/9 baselines separately retain recorded 109 kg. |
+| Scheduling | Start Unix second 1700000000. Generalist Chest hit every 5 days; specialist every 7/3 days, using the existing five-set trajectory. Separate whole-workout case alternates `full-body-a` then `full-body-b` every 7/3 days from day 0. Use their raw loads/reps with a constant **synthetic 80 kg mass**; adapt bodyweight sets accordingly. This last case holds raw loads fixed. Actual September 4/9 baselines separately retain recorded 109 kg. |
 | Sources / modifiers | Workout-only primary economy; neutral Energy; no lamps, potions, events, Whetstones or combat rewards. Disclose this omission prominently. Paired sensitivities may add them only with explicit manifest parameters. |
 | Horizon | Ten years with a five-year checkpoint. Persist nonfinishers as censored, not removed from summaries. |
 

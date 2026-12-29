@@ -3630,6 +3630,28 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pl-share-source",
+      "area": "platform",
+      "title": "The source can be shared with friends",
+      "status": "done",
+      "size": "S",
+      "summary": "The repository has a licence that lets friends change and share it and not sell it, the test workouts carry nobody's name, and master is protected once GitHub's plan allows it.",
+      "depends": [
+        "pl-one-version"
+      ],
+      "evidence": [
+        ".github/CODEOWNERS",
+        "LICENSE.md",
+        "PR #762 merged; waits for master to be protected, which needs a paid GitHub plan",
+        "Public since 29 December 2026; ruleset Protect master is active",
+        "README.md",
+        "SETUP.md",
+        "teardown 2026-12-29: kept resources — a cloud session with no SSD; nothing was built"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for it on 29 December 2026 for friends who want the source; the iPhone game does not wait for it."
+    },
+    {
       "id": "pl-sign-in-every-device",
       "area": "platform",
       "title": "Sign in with Apple on every device",
@@ -3828,6 +3850,23 @@
       "releaseExemption": "Tests only: players receive nothing from it."
     },
     {
+      "id": "pl-v60-last-mends",
+      "area": "platform",
+      "title": "Version 60's last five tests",
+      "status": "branch",
+      "size": "S",
+      "summary": "The journey through the closed fight guards first. The scan of whose rows are read knows the XP logs' shared condition. Three tests of Hevy's list no longer lose patience on a busy Mac.",
+      "depends": [
+        "fi-fights-souls"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadJourneyTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Tests only: players receive nothing from it.",
+      "branch": "claude/pl-v60-last-mends"
+    },
+    {
       "id": "pl-notification-scoping",
       "area": "platform",
       "title": "Scope the five notification stores",
@@ -3844,6 +3883,24 @@
         "Tests/IronroadPersistenceTests/MultiUserScopingTests.swift"
       ],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "pl-one-version",
+      "area": "platform",
+      "title": "One version number everywhere",
+      "status": "merged",
+      "size": "S",
+      "summary": "TestFlight, Settings, What's new and every session say the same release number: 60, then 60.1 for an app-only release. The upload script works it out.",
+      "depends": [
+        "pl-testflight-upload"
+      ],
+      "evidence": [
+        "PR #761 merged 09c237b6f",
+        "scripts/tests/test_release_version.py",
+        "teardown 2026-12-29: kept resources — made in a cloud session with no SSD; its one build folder, on the M4 Mac mini, was deleted by hand on 29 December 2026"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for one version number on 29 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "pl-one-xp-figure",
@@ -15483,6 +15540,24 @@
       "releaseExemption": "Part of an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-steps",
+      "area": "shell",
+      "title": "The iPhone measures a treadmill run from your steps",
+      "status": "branch",
+      "size": "S",
+      "summary": "A treadmill run or walk with no machine joined is measured by the iPhone's own step counter, raced, and put right at the finish.",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "depends": [
+        "sh-train-machines-look"
+      ],
+      "evidence": [
+        "AppsTests/iOS/StepDistanceSourceTests.swift",
+        "Tests/IronroadAppOrchestrationTests/RunPresentationTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/sh-train-steps"
+    },
+    {
       "id": "sh-train-watch-reasons",
       "area": "shell",
       "title": "The Watch understands why it was refused",
@@ -16126,12 +16201,13 @@
       "title": "Train looks for gym machines by itself",
       "status": "branch",
       "size": "S",
-      "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. Nothing is joined without a tap.",
+      "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. START then asks: join and start, or start without it. Nothing is joined without a tap.",
       "depends": [
         "sh-train-treadmill"
       ],
       "evidence": [
-        "AppsTests/iOS/MachineSessionTests.swift"
+        "AppsTests/iOS/MachineSessionTests.swift",
+        "Tests/iOSUITests/TrainRunTests.swift"
       ],
       "updated": "2026-12-29",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",

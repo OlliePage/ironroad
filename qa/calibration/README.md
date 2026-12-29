@@ -155,8 +155,11 @@ for completed gates, results, exact hashes and the outstanding Linux checks.
 
 | File | Original recorded v2 award | SHA-256 |
 |---|---:|---|
-| `fixtures/2026-09-04-verified-workout.json` | 26,032.29738911912 XP | `c10123c7da12f01e446915d70af64a24444097b7c773dac88ac8ecccd5b56f49` |
+| `fixtures/2026-09-04-verified-workout.json` | 26,032.29738911912 XP | `dd041fa17fb1e19478c742337abc002a19a6adca3d998a749d97530bf6265d53` |
 | `fixtures/2026-09-09-deleted-test-workout.json` | 12,533.342458229146 XP | `dd0376d9559eba53a43779ddab931053abfdd5d7365b9096b0829e556e7c0b47` |
+
+On 29 December 2026 two workouts lost the names in their titles, and one its file name; nothing that is
+scored changed. Records in `docs/analysis` from before that day keep the fingerprints of the files as they were.
 
 Both schema-version-1 files are explicitly **database-reconstructed** from a
 verified read-only copy taken before September 9's test deletion. They preserve
@@ -178,7 +181,7 @@ arithmetic/source verification, **not a fresh Swift scoring test**; E0 adds that
 test through the actual shared scorer.
 
 The existing raw fixtures `qa/fixtures/full-body-a.json` and
-`qa/fixtures/oli-and-chris.json` are September 1 and August 28 respectively.
+`qa/fixtures/full-body-b.json` are September 1 and August 28 respectively.
 Neither is the September 4 workout. Use their companion template fixture and
 the existing pure adapter with E0's declared synthetic mass; do not infer load
 types from exercise names.

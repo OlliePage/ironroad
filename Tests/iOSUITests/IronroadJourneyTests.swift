@@ -913,6 +913,10 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.fight.screen")
         check(!button("phone.navigation.map").exists, "The Map can be opened in a fight")
         let turn = words("phone.fight.turn")
+        // The heavy blow that opens the fight takes more than all 180 health, and a guard stops 22 of it. This stops it whole.
+        see("phone.fight.hand")
+        if !isLost { element("phone.fight.hand").swipeLeft() }
+        tap("phone.fight.card.prayer-stone_skin")
         tap("phone.fight.end-turn")
         read("phone.fight.turn", "!= '\(turn)'")
         tap("phone.navigation.bag")

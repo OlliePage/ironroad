@@ -2,9 +2,10 @@ import Foundation
 
 /// The dated "What's new" log shown in Settings on iPhone and Watch.
 ///
-/// The log is keyed by date, not by app version: many releases share one
-/// `MARKETING_VERSION` (0.2.0 since Train's first look), and a server release
-/// has none. The content lives in
+/// The log is keyed by date, because a day can hold several releases. A day's
+/// label is the newest one it had, "Version 60", and the app built from it
+/// takes its own version from there (`scripts/release_version.py`). The
+/// content lives in
 /// `Apps/Shared/releases.json`, bundled into both apps the same way
 /// `SkillAssets.manifest.json` is; see `CLAUDE.md`'s "Release log (What's
 /// new)" section for who updates it and when.

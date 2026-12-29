@@ -127,7 +127,7 @@ public enum CalibrationSensitivities {
                     note: "Registered v2 constants explicitly supplied. Flexibility rate25 is the code baseline, not a newly approved release rate."))
             }
         }
-        for name in ["2026-09-04-verified-workout", "2026-09-09-deleted-test-workout", "full-body-a", "oli-and-chris"] {
+        for name in ["2026-09-04-verified-workout", "2026-09-09-deleted-test-workout", "full-body-a", "full-body-b"] {
             let fixture = try CalibrationFixtures.load(named: name, repositoryRoot: repositoryRoot)
             let score = try WorkoutScoring.calculate(exercises: fixture.exercises, at: fixture.occurredAt,
                 version: c.version, totalsBefore: fixture.totalsBefore, bodyMassKilograms: fixture.bodyMassKilograms)

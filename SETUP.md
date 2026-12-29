@@ -13,9 +13,8 @@ any of them. Don't start a stage until the one before it passes its check.
 | 3 | Your own server scores your own workouts | Hevy Pro and a host | Hevy Pro, and roughly a few pounds a month for the host |
 | 4 | The app is on your iPhone and Watch | An iPhone, and a paid Apple Developer account | Apple's yearly fee |
 
-**Tested so far:** the practice server scored the sample workout on Linux in December
-2026, and the server started with the settings stage 3 uses. `try-it.sh`, which does
-stage 1 in one command, has not yet been run from start to finish. Stages 2 and 4, and
+**Tested so far:** stage 1 was run from start to finish on a clean Linux machine on 29 December 2026, and took 14
+minutes. The server has also started with the settings stage 3 uses. Stages 2 and 4, and
 putting stage 3 online, come from the owner's own working setup and have not been
 tried on anyone else's machine. Expect to fix a thing or two.
 
@@ -151,7 +150,7 @@ To see it in the app, make a setup code with
 One server is for one person. Accounts for several players are not finished, so don't
 share yours with someone else.
 
-[The server reference](docs/server-reference.md) lists every setting. Back up the
+[The server reference](docs/technical-guide.md) lists every setting. Back up the
 database from time to time: it holds your whole training history.
 
 ## Stage 4: on your iPhone and Watch

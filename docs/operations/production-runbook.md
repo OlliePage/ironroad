@@ -65,7 +65,7 @@ Past releases are recorded in three places:
   `python3 scripts/snapshot_rehearsal.py report --label <label>` prints it from
   `.git/ironroad-rehearsals/<label>/state.json`;
 - `Apps/Shared/releases.json`, where a day with a server release can carry the
-  label players see, such as `Server v37`.
+  label players see, such as `Version 60` (`Server v37` in releases before it).
 
 The 3 September cutover began with an empty database. That old R&D decision is
 not permission to reset today's data. The server it replaced was permanently
@@ -491,6 +491,9 @@ after eight minutes each:
 ./scripts/test.sh --filter 'Scan|Register'
 ```
 
+First see that the newest label in `Apps/Shared/releases.json` on `master` is this release's number, `Version N`:
+the app takes its own version from it ("One version number" in `CLAUDE.md`).
+
 Start both halves together, in two terminals on the Mac, from the same up-to-date
 `master`. Give the rehearsal the new server's number: without a name it takes up any older one that was left
 unfinished, and stops:
@@ -657,7 +660,7 @@ cards still said they were waiting. Give the commit
 each half runs now, even if only one was released. `--dry-run` shows the moves first:
 
 ```sh
-python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --label "Server vN, TestFlight build N"
+python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --label "Version N, TestFlight build N"
 ```
 
 Work that is still hidden from players needs `--switched-off ID "what keeps it off"`.

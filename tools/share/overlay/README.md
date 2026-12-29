@@ -83,7 +83,7 @@ Worth reading:
 
 - [The pitch](docs/product/2026-09-06-ironroad-pitch.md), for what it is trying to be
 - [The spec](ironroad-app-spec.md), for every formula and constant
-- [The server reference](docs/server-reference.md), for every setting and address
+- [The server reference](docs/technical-guide.md), for every setting and address
 - [The practice server](docs/operations/qa-rig.md), for testing without real workouts
 
 Some documents mention files that are not in this copy. It is a snapshot of a

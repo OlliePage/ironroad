@@ -4,8 +4,7 @@
     python3 tools/share/export_friends_copy.py <new-folder>
 
 Takes the committed files at HEAD, keeps only what `INCLUDE` names, and lays
-`tools/share/overlay/` on top (the friends' README, setup guide and agent
-instructions). A new file in this repository therefore stays private until it
+`tools/share/overlay/` on top (the friends' README and agent instructions). A new file in this repository therefore stays private until it
 is named here. No Git history is written: this repository's history, release
 receipts, design reviews and handover belong to one person.
 
@@ -33,6 +32,7 @@ INCLUDE = (
     "Package.swift", "Package.resolved", "project.yml", "Dockerfile", "Dockerfile.dev",
     ".dockerignore", ".gitignore", ".gitattributes", "fly.toml", "fly.dev.toml",
     "ironroad-app-spec.md",
+    "SETUP.md", "scripts/try-it.sh", "scripts/make-env.py", "scripts/personalise.py",
     "scripts/test.sh", "scripts/check_brand.py", "scripts/regenerate-project.sh",
     "scripts/image_stub_sources.py", "scripts/make-qa-certificate.sh", "scripts/qa-teardown.sh",
     "scripts/approved_ssd.py", "scripts/verify-hevy.sh", "scripts/linux-migration-gate.sh", "scripts/verify-sqlite-backup.sh",
@@ -60,8 +60,8 @@ EXCLUDE = {
     "tools/content/test_content.py",
 }
 
-# The working README is mostly server reference; friends get that part of it.
-REFERENCE = "docs/server-reference.md"
+# The technical guide is mostly server reference; friends get that part of it.
+REFERENCE = "docs/technical-guide.md"
 REFERENCE_STARTS = "### Running the webhook receiver\n"
 REFERENCE_INTRO = """# Server reference
 
@@ -73,7 +73,7 @@ this copy. To set up your own, start with [SETUP.md](../SETUP.md).
 
 # source -> destination, for files that move.
 COPIES = {
-    "README.md": REFERENCE,
+    REFERENCE: REFERENCE,
     "design/branding/exports/iron-road-icon-256.png": "docs/images/icon.png",
     "design/reviews/2026-10-14-live-proof/home/home-routes.jpg": "docs/images/home.jpg",
     "design/reviews/2026-10-14-live-proof/skills/skills-grid.jpg": "docs/images/skills.jpg",
@@ -144,7 +144,7 @@ def main() -> int:
         place(ROOT / source, OUT / destination)
     _, found, reference = (OUT / REFERENCE).read_text(encoding="utf-8").partition(REFERENCE_STARTS)
     if not found:
-        sys.exit(f"README.md no longer has the heading {REFERENCE_STARTS.strip()!r}")
+        sys.exit(f"{REFERENCE} no longer has the heading {REFERENCE_STARTS.strip()!r}")
     (OUT / REFERENCE).write_text(REFERENCE_STARTS[1:] + reference, encoding="utf-8")
     for source in (p for p in OVERLAY.rglob("*") if p.is_file()):
         place(source, OUT / source.relative_to(OVERLAY))
@@ -168,7 +168,7 @@ def main() -> int:
             private.append(f"  {name}: {hit.group().decode(errors='replace')[:24]}")
         # Tests compare the generated reports under qa/ with their generators, letter for letter.
         if path.suffix == ".md" and not name.startswith("qa/"):
-            unlink_missing(path, Path("README.md") if name == REFERENCE else None)
+            unlink_missing(path)
     (OUT / REFERENCE).write_text(REFERENCE_INTRO + (OUT / REFERENCE).read_text(encoding="utf-8"), encoding="utf-8")
     if private:
         shutil.rmtree(OUT)
