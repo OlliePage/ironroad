@@ -18,7 +18,7 @@ public struct InkedMapLayout: Equatable, Sendable {
     public let isWhole: Bool
     public let seed: UInt64
     /// The peaks asked for, with those there was no room for.
-    private let asked: Set<String>
+    let asked: Set<String>
 
     public static func make(course: MapCourse, height: Double, peaks: [MapPeak] = [], seed: UInt64, previous: InkedMapLayout? = nil) -> InkedMapLayout {
         let height = min(4_000, max(300, height.isFinite ? height : 300))
@@ -77,7 +77,7 @@ public struct InkedMapLayout: Equatable, Sendable {
 
     // MARK: where roads meet
 
-    private static func patches(_ lines: [[PagePoint]], height: Double) -> [[PagePoint]] {
+    static func patches(_ lines: [[PagePoint]], height: Double) -> [[PagePoint]] {
         var near = MapNear(height: height), patches: [[PagePoint]] = []
         // Points of different lines are never neighbours along the road, however close they lie.
         let apart = 1_000_000

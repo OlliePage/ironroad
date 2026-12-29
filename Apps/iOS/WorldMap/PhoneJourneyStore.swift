@@ -30,7 +30,9 @@ final class PhoneJourneyStore: ObservableObject {
     @Published private(set) var displayedLeg: Int
     @Published private(set) var phase: Phase = .idle
 
-    let region: WorldMapRegion
+    /// The region the server has the player in. The one this store was opened with is the Lowlands, which the app brings itself.
+    var region: WorldMapRegion { state.flatMap(WorldMapRegion.init(opened:)) ?? home }
+    private let home: WorldMapRegion
     private let makeClient: (() throws -> SkillsAPIClient)?
     private let pendingStore: JourneyPendingSpendStore
     private let isDemo: Bool
@@ -49,7 +51,7 @@ final class PhoneJourneyStore: ObservableObject {
     }
 
     init(region: WorldMapRegion, defaults: UserDefaults, makeClient: @escaping () throws -> SkillsAPIClient) {
-        self.region = region
+        home = region
         pendingStore = UserDefaultsJourneyPendingSpendStore(defaults: defaults)
         self.makeClient = makeClient
         isDemo = false
@@ -57,7 +59,7 @@ final class PhoneJourneyStore: ObservableObject {
     }
 
     private init(demoAt leg: Int, region: WorldMapRegion) {
-        self.region = region
+        home = region
         pendingStore = MemoryJourneyPendingSpendStore()
         makeClient = nil
         isDemo = true

@@ -1595,10 +1595,7 @@ struct PhoneRootScreen: View {
                 .allowsHitTesting(!workoutIsInFront)
         case .map:
             if Self.previewsWorld {
-                PhoneParchmentMapScreen(
-                    region: .lowlands, avatarLegIndex: journey.displayedLeg,
-                    bossDefeated: journey.state?.bossDefeated
-                )
+                RouteChartPage3D(journey: journey, canWalk: fight.phase == .idle, close: { shell.dismiss() })
             } else {
                 PhoneClosedWorldView()
             }
