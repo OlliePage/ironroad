@@ -13872,15 +13872,17 @@
       "id": "qa-train-last-faults",
       "area": "quality",
       "title": "Three faults the photographs found",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A level's mountain keeps clear of the medal on a run's finish, the cyclist fits inside its box, and Settings has whole commas.",
-      "session": "claude/qa-train-last-faults — Mending the three faults found in batch 6's photographs",
       "depends": [
         "qa-train-compare"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "Tests/IronroadCoreTests/InkedMapLayoutTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/qa-train-last-faults"
     },
     {
       "id": "qa-train-lift-agreed",
