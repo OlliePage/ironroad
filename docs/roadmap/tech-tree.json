@@ -9110,6 +9110,7 @@
       "evidence": [
         "docs/operations/2026-12-29-rehearsal-without-a-copy.md",
         "docs/operations/production-runbook.md",
+        "docs/product/2026-12-22-decisions-made-for-ollie.md",
         "tools/scripts/tests/test_rehearsal_room.py",
         "tools/scripts/tests/test_rehearse_on_fly.py"
       ],

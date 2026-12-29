@@ -630,8 +630,6 @@ EXCHANGED = {
     "preflight": preflight,
     "command": command,
     "parse_arguments": parse_arguments,
-    # Nothing is copied here, so there is nothing to keep from an assistant.
-    "refuse_a_copy_to_an_assistant": lambda state: None,
 }
 for _name, _part in EXCHANGED.items():
     if not hasattr(old, _name):

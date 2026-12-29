@@ -151,7 +151,8 @@ I can see your record on my server. These companies handle some of it too:
   feedback you send. Apple keeps most of what it holds in the United States.
 - **Hevy**, in Spain, is where your workouts come from. Ironroad asks it for them and tells it nothing else.
 
-I use AI assistants to write Ironroad's code. They are not given players' records.
+I use AI assistants, made by Anthropic and OpenAI, to write Ironroad's code. Claude, Anthropic's, also tests each new
+version of the server on a copy of the database before it goes live, and that copy holds players' records.
 
 Any company that holds your information for me must protect it at least as well as this policy says.
 
@@ -230,7 +231,8 @@ I will ask you again before using your health information in any new way.
 ## Not part of the policy: take this section out before publishing
 
 **Do first** ([details](2026-12-22-privacy-audit.md#what-only-the-owner-can-do)): sign Fly.io's agreement. Confirm or change the year for which each written yes is kept, and that you will run exports
-and erases yourself, because this page says no AI assistant sees a player's records (D9). Also check that the app
+and erases yourself (D9). Since 29 December 2026 the page says that Claude tests releases on a copy that holds players'
+records: the [audit](2026-12-22-privacy-audit.md#what-only-the-owner-can-do) lists, in its point 2, what it found that this asks for. Also check that the app
 no longer has the [two lines](2026-12-22-privacy-audit.md#faults-found-for-other-work) that say less leaves the
 phone than does.
 

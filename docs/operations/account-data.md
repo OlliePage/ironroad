@@ -309,8 +309,8 @@ them by its number in the
   new player. The server scores their latest workout from the last 14 days and
   every later one, and copies older ones for counting only, so the XP they had
   does not come back.
-- **D9, who runs these.** Ollie, by command at first. AI assistants never see
-  friends' records, or a copy of the live database once a friend is on it. A player
+- **D9, who runs these.** Ollie, by command at first. Assistants may
+  run release rehearsals on a copy of the live database (Ollie, 29 December 2026). A player
   who signs in with Apple deletes their own account with the button in the app.
 - **Taking a Hevy key back.** It is deleted at once, and nothing more is read. What
   was already read stays, with the XP it earned.

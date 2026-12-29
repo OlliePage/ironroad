@@ -1,16 +1,13 @@
 # A release rehearsal that copies nobody's data
 
 29 December 2026. **Built and tested on made-up data. Never run on Fly.** Ollie
-has said yes to trying it at the next server release, beside the ordinary one that he
-runs: `tools/scripts/snapshot_rehearsal.py` stays the way to release until he says
-otherwise. Since the first friend joined, that one refuses to run for an AI
-assistant, so until then Ollie runs each rehearsal himself.
+has said yes to trying it at the next server release, beside the ordinary one:
+`tools/scripts/snapshot_rehearsal.py` stays the way to release until he says otherwise.
 
 Today every server release copies the whole live database to the Mac that
-releases, and agents work on that copy. The privacy policy says the assistants
-"are not given players' records, or a copy of them". With a friend in the
-database, the old way breaks that promise. `tools/scripts/rehearse_on_fly.py` does the
-same rehearsal, and the data stays on Fly.
+releases, and agents work on that copy. Since a friend joined, it holds that friend's
+records too. `tools/scripts/rehearse_on_fly.py` does the same rehearsal, and the data
+stays on Fly.
 
 ```sh
 python3 tools/scripts/rehearse_on_fly.py all --label v<N> --preapprove-rehearsal
@@ -122,8 +119,8 @@ Nothing here deletes anything.
 ### Copies there are today, from the old way
 
 Ollie decides about these. None has been deleted, and none was opened: this list was
-made on 29 December 2026 at 20:46 from names, dates and sizes alone. The privacy policy
-promises that a copy made by hand goes within 30 days, so by then a copy that holds a
+made on 29 December 2026 at 20:46 from names, dates and sizes alone. The draft privacy policy
+says that a copy made by hand goes within 30 days, so by then a copy that holds a
 friend must be gone. The first friend joined on 29 December 2026: copies from before
 that day hold only Ollie's records, and those of that day may hold the friend's.
 
@@ -152,7 +149,7 @@ is live and checked, because it holds the way back.
 2. **Ollie says so.** Then the runbook names this script.
 
 Done on 29 December 2026: the way back for a release that only changes settings, the
-XP logs, and the refusal in the old script (below).
+XP logs.
 
 ### Tried in Docker, with the real servers and a made-up database
 
@@ -173,25 +170,12 @@ servers in it ran with it.
 A second commit in one release needs a new `--label`, because the Machine holds the
 room of the first.
 
-## The old way refuses an assistant
+## Who may run the old way
 
-Decision D9 says that AI assistants never see other players' records, or a copy of the
-live database once one is on it. `snapshot_rehearsal.py` now keeps to that by itself.
-Before `restore`, `fetch`, `rehearse` and `bootcheck`, and again right before the
-download, it looks at who started it. For an AI assistant it asks the live server how
-many people have an account, and shows only the number. If anybody but Ollie has one, or
-if it cannot tell, it stops before anything is made, and prints the command for Ollie.
-`all` stops there too, before the snapshot. The count was tried on the live server on
-29 December 2026, and gave its number.
-
-An assistant is known by the marks that Claude Code and Codex put on every command they
-run, or by there being no person at a terminal. Ollie in a terminal is asked nothing
-new. Like the rest it is a rule and not a lock: an assistant could take the marks off,
-and is told not to.
-
-`tools/scripts/recovery_drill.py` still opens the copy of the last rehearsal, and has no
-such refusal. A rehearsal in the room leaves no copy for it, so the quarterly drill is
-Ollie's to run, on a rehearsal of his own.
+Anybody who releases, assistants included. For an hour on 29 December 2026
+`snapshot_rehearsal.py` refused an AI assistant while a friend had an account, because
+of decision D9. Claude had made that decision and Ollie had never approved it. He had
+the refusal taken out the same evening.
 
 ## Tests
 
