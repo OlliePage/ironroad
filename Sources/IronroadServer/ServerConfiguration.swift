@@ -1140,18 +1140,23 @@ extension ServerConfiguration {
     ) -> URL? {
         let value = environment["HEALTH_HEARTBEAT_URL"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !value.isEmpty else { return nil }
-        // `URL` would quietly encode a space inside a mangled paste, and takes
-        // two addresses that crash the client: a host that is nothing but
-        // brackets, and a numeric host with a port no machine has.
+        guard let url = httpsAddress(value) else {
+            logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
+            return nil
+        }
+        return url
+    }
+
+    /// `URL` would quietly encode a space inside a mangled paste, and takes
+    /// two addresses that crash the client: a host that is nothing but
+    /// brackets, and a numeric host with a port no machine has.
+    static func httpsAddress(_ value: String) -> URL? {
         guard !value.contains(where: \.isWhitespace),
               let url = URL(string: value),
               url.scheme?.lowercased() == "https",
               url.host?.contains(where: { $0 != "[" && $0 != "]" }) == true,
               (1...65_535).contains(url.port ?? 443)
-        else {
-            logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
-            return nil
-        }
+        else { return nil }
         return url
     }
 }
