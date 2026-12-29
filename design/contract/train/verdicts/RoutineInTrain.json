@@ -1,0 +1,46 @@
+{
+ "board": "c3d2fb07d0724339e0e7a71da7ef7c7dd6b470a10e82ed6363dc966e7c45f686",
+ "source": "6967fddf243c64b5420690969b0924a3660e9f857656b9576d3242d5a02e7fa2",
+ "photo": "0261d522ea5d6891446f42c88267ab5aa796fcafba23d1513fd32c17a78c5243",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "page": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "It is the page of RoutinePage, over the whole screen with no tabs: a cream back arrow, the name in gold, the facts, the skills, the exercises and a fixed button."
+  },
+  "facts": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"26 sets, about 71 min\" is in muted letters at the left and \"13,010 XP\" in large gold ones at the right. The XP is the row's, to the figure, without its \"≈\", as on RoutinePage."
+  },
+  "skills": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The skills it raises stand in the order of their XP, four at the most: Back, Biceps and Forearms. Each has its drawn icon, its XP and a bar under them, as on RoutinePage, and no name."
+  },
+  "cards": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Each exercise is one card with its drawn picture, its name, its sets and a three-line handle at the right. The names are Hevy's without the brackets: \"Bent Over Row\", not \"Bent Over Row (Barbell)\"."
+  },
+  "button": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "From TRAIN the button says \"START\". Opened from the week, the same page has \"Add to Monday\" there and nothing else that differs."
+  },
+  "last-time": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Once the routine has been done, its last XP stands here in muted letters, as Newer has it: \"Last time 42,646 XP\". Day 5 has not been."
+  },
+  "presses": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/iOS/Train/RoutinePage.swift:795, Apps/iOS/Train/RoutinePage.swift:730, Apps/iOS/Train/RoutinePage.swift:773; not seen moving.",
+   "asked": "START begins this routine, whether it was the one ticked or not. \"Add to Monday\" adds it and goes back to the week, in one press. The arrow goes back to the list, where it was."
+  }
+ }
+}

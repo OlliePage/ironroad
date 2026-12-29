@@ -1,0 +1,26 @@
+{
+ "board": "8270dd952c4af932f644fbfe7994ff4a68f93f199414c305ee03758ecf6ab518",
+ "source": "3575d6474586cec8ace1dcadd9062e46bb0e4dae91c191fd36669900ef321e20",
+ "photo": "28dfa3aa84dceef7005823d2339ba920bcdc1941d6776bff5017769ff582a71a",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "after-to-do": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The cards under the sets are in two columns, 74 high with 8 between them: first the three still to do, then Bench Press, which is finished."
+  },
+  "green-card": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Bench Press is green with a thin green edge, 'Finished' under its name, then '7,188' in yellow and the green tick on one line."
+  },
+  "opens": {
+   "verdict": "match",
+   "note": "Held by \"A set of a finished exercise is changed where it stands\" (WatchTrainTests.swift), \"A finished exercise says what it was paid\" (LiveWorkoutPresentationTests.swift).",
+   "asked": "A tap on the green row opens it beside the list (above it in one column) with all its sets ticked. A tap on a set there puts its weight or count right, and 'Add a set' adds one. The total, the rest clock and the set that comes next stay as they were."
+  }
+ }
+}

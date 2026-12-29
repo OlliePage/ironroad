@@ -1,0 +1,66 @@
+{
+ "board": "3a2000a207462eb8d1c4bf56b3b8d39f6ae22bf0134768a192879e4ac1ba28e0",
+ "source": "6967fddf243c64b5420690969b0924a3660e9f857656b9576d3242d5a02e7fa2",
+ "photo": "8830e82deed096e2bbde8f1ed756fe4a693a0ebc383df8a82458a6d18eb665bd",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "same-screen": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. Laid beside PlanRoutines everything stands at the same height now.",
+   "asked": "It is the screen of PlanRoutines: the same switch, box, search, folders and rows, in the same places and sizes. Laid over each other, only the first line, the ticked row's reason, the button and the lit tab differ."
+  },
+  "heading": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The first line says \"TRAIN NOW\" in cream, with no arrow before it, and \"+ New routine\" at the right."
+  },
+  "reason": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The ticked row has a third line in gold, \"Planned for today\", with a small calendar before it. No other row has a reason."
+  },
+  "start": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The button at the foot says \"START\", and the TRAIN tab is lit."
+  },
+  "gone": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "There is no big card of today's workout, no Run tile, no Routines tile and no list of levels under them."
+  },
+  "ticks-plan": {
+   "verdict": "match",
+   "note": "Held by \"TRAIN ticks today\" (ChooserModelTests.swift), \"The list opens with something whole at its head\" (ChooserModelTests.swift).",
+   "asked": "It opens with the first workout planned for today that is not done yet ticked, its folder open and its row in view."
+  },
+  "one": {
+   "verdict": "match",
+   "note": "Held by \"In TRAIN a tick takes the last one\" (ChooserModelTests.swift).",
+   "asked": "Only one is ticked at a time: pressing another row moves the tick there, and the box says what that one brings. The reason stays on the row it is of. Pressing a row never starts a workout."
+  },
+  "week": {
+   "verdict": "match",
+   "note": "Held by \"THIS WEEK is the week if the ticked one is done now\" (ChooserModelTests.swift).",
+   "asked": "THIS WEEK is the week if the ticked workout is done now. Ticking another counts that one in place of today's plan."
+  },
+  "starts": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/Shared/Orchestration/ChooserModel.swift:229; not seen moving.",
+   "asked": "START begins the ticked routine, with the sets, reps and weights changed for that day."
+  },
+  "settles": {
+   "verdict": "match",
+   "note": "Held by \"TRAIN ticks today\" (ChooserModelTests.swift). Read in the code at Apps/Shared/Orchestration/ChooserModel.swift:72; not seen moving.",
+   "asked": "With two workouts planned today, finishing one leaves the other planned, and it is ticked next."
+  },
+  "train-icon": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The TRAIN tab's icon is a drawn iron dumbbell with a leather grip and bronze caps, with the same thick dark outline and top-left light as the four icons beside it."
+  }
+ }
+}

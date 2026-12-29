@@ -1,0 +1,21 @@
+{
+ "board": "de0350278926260c8c37405ff1d019a29e9fdd80d6af8d32ff866b8065470b44",
+ "source": "3c8142a42a273c8dcdad5584bc773070fb9e2ba4299fa8567ed63749b677cf04",
+ "photo": "b1964394b9b4fc299954ea547f984fa37c130203d9eb4da287f41fe174417c41",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "column-larger": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The iPhone's clock, heart rate and five zones, 1.8 times as large, in the middle of the page. Without a reading it is PadRunTall."
+  },
+  "zones-add-up": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The five times add up to the clock."
+  }
+ }
+}

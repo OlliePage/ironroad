@@ -1,0 +1,26 @@
+{
+ "board": "6c04b6bef2ca6aaba93fae22fd052f958fabf6d55766825e93fb4f5220faecda",
+ "source": null,
+ "photo": "a5bda8d64882093fcebce669bb2197d8079eb68fd9eea328762d8ed11dd116f9",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "beside": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. Read in the code at Apps/iOS/Chooser/TrainChooser.swift:73; not seen moving.",
+   "asked": "The five stretches stand at the left where a run's target does, and the list and START at the right do not move when it is chosen."
+  },
+  "chosen": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The row 'Stretch' has the gold edge and gold name of the one that is open."
+  },
+  "five": {
+   "verdict": "differs",
+   "note": "Five rows with their figures, but the first says \"Left side\" where \"0:45 each side\" is drawn, before anything has started: Apps/Shared/Orchestration/StretchPresentation.swift:55.",
+   "asked": "All five rows are there at once, with figures 96 across on whole pixels."
+  }
+ }
+}
