@@ -68,10 +68,10 @@ def land(at: np.ndarray, ground: np.ndarray, earth: np.ndarray, road: np.ndarray
     worn = _step(0.30, 0.70, broad) * _mix(0.35, 1.0, fine)
     rut = np.exp(-((side - 0.34) / 0.08) ** 2) * worn
     lip = np.exp(-((side - 0.50) / 0.07) ** 2) * worn
-    soil = earth * (_mix(0.76, 1.20, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.17 * rut + 0.07 * lip)
+    soil = earth * (_mix(0.66, 1.28, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.24 * rut + 0.12 * lip)
                     * _mix(0.70, 1.0, _step(0.45, 0.95, road)))[:, None]
     grey = earth.mean(axis=1, keepdims=True)
-    for scale, chance in ((6.5, 0.20), (14.0, 0.34)):
+    for scale, chance in ((5.5, 0.26), (13.0, 0.42)):
         cover, bed, light = stones(at * scale + 3, chance * _mix(1.25, 0.55, _step(0.5, 1.0, road)) * (1 - 0.6 * rut))
         soil = soil * (1 - 0.42 * bed)[:, None]
         soil = _mix(soil, _mix(earth, grey, 0.62) * light[:, None], cover[:, None])

@@ -45,7 +45,7 @@ struct WorldPalette: Sendable {
 /// 180,000 triangles a scene may have; the others are stand-ins.
 enum WorldGrowth {
     static let perTile: [String: [Int]] = [
-        "lowland_moor": [620, 240, 95, 150],
+        "lowland_moor": [760, 230, 170, 200],
         "basalt_quarry": [16, 2, 4, 90],
         "pine_scarp": [60, 14, 20, 40],
         "flooded_causeway": [50, 5, 6, 40],
@@ -55,7 +55,7 @@ enum WorldGrowth {
         "high_fell": [70, 14, 10, 60],
     ]
     static let heights: [WorldGroundTile.Scatter.Kind: ClosedRange<Int>] = [
-        .grass: 180...460, .flower: 240...520, .shrub: 400...900, .pebble: 25...110,
+        .grass: 200...520, .flower: 220...460, .shrub: 400...950, .pebble: 25...150,
     ]
     /// How many ways one draw can fall: a place, a turn, a size, whether it is
     /// kept and which look it has.

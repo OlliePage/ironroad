@@ -76,13 +76,13 @@ static float3 vista_stones(float2 at, float chance) {
     float2 fromEach = (side - float2(0.34, 0.50)) / float2(0.08, 0.07);
     float2 track = exp(-fromEach * fromEach) * worn;
     float rut = track.x, lip = track.y;
-    float3 soil = earth * mix(0.76, 1.20, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.17 * rut + 0.07 * lip)
+    float3 soil = earth * mix(0.66, 1.28, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.24 * rut + 0.12 * lip)
         * mix(0.70, 1.0, smoothstep(0.45, 0.95, road));
     float3 stone = mix(earth, float3((earth.r + earth.g + earth.b) / 3), 0.62);
     float often = mix(1.25, 0.55, smoothstep(0.5, 1.0, road)) * (1 - 0.6 * rut);
-    float3 large = vista_stones(at * 6.5 + 3, 0.20 * often);
+    float3 large = vista_stones(at * 5.5 + 3, 0.26 * often);
     soil = mix(soil * (1 - 0.42 * large.y), stone * large.z, large.x);
-    float3 small = vista_stones(at * 14.0 + 3, 0.34 * often);
+    float3 small = vista_stones(at * 13.0 + 3, 0.42 * often);
     soil = mix(soil * (1 - 0.42 * small.y), stone * small.z, small.x);
 
     // What grows: dark between the tufts and lit on them, never one flat green.

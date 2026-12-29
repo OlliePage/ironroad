@@ -82,7 +82,7 @@ def _bend(rng, foot: float, high: float, lean: float, steps: int = 5) -> np.ndar
 
 def _blades(card: Card, rng, many: int, low: float, high: float, dry: float, spread: float = 0.26, wide: float = 0.040) -> None:
     ramps = [[tint(c) for c in row] for row in (
-        (0x12160C, 0x2A321A, 0x4C562A, 0x767A3A), (0x181A0D, 0x3E3E1C, 0x6E6A30, 0x9E9046), (0x241D10, 0x5C4822, 0x9A7A3A, 0xD2B068))]
+        (0x12160C, 0x2A321A, 0x4C562A, 0x767A3A), (0x181A0D, 0x424019, 0x7C7430, 0xB5A24A), (0x241D10, 0x5C4822, 0x9A7A3A, 0xD2B068))]
     for i in range(many):
         # The tallest at the back and the middle, the lowest in front.
         back = 1 - i / many
@@ -105,30 +105,30 @@ def grass_card(rng, look: int) -> Card:
 
 def flower_card(rng, look: int) -> Card:
     card = Card()
-    _blades(card, rng, 16, 0.22, 0.62, 0.25, spread=0.24, wide=0.034)
+    _blades(card, rng, 26, 0.24, 0.72, 0.35, spread=0.26, wide=0.034)
     stem = np.array([tint(c) for c in (0x23240F, 0x474A1E, 0x6E6E30)])
-    for i in range(13 if look != 2 else 9):
+    for i in range((15, 10, 6)[look]):
         foot = rng.normal(0, 0.07)
         tall, lean = rng.uniform(0.55, 0.93), rng.normal(0, 0.24)
         line = _bend(rng, foot, tall, np.clip(lean, -0.45, 0.45))
         card.stroke(line, np.full(5, 0.016), stem[[0, 1, 1, 2, 2]] * rng.uniform(0.8, 1.1))
-        shades = [tint(c) for c in ((0xC98A1E, 0xEDB834, 0xF8D764), (0xCFC3AC, 0xF0E8D6, 0xFFFBF0), (0x6E3D66, 0x9A5E90, 0xC48ABA))[look]]
+        shades = [tint(c) for c in ((0xC98A1E, 0xEDB834, 0xF8D764), (0xCFC3AC, 0xF0E8D6, 0xFFFBF0), (0x54344F, 0x7A4F70, 0xA57C98))[look]]
         if look == 2:         # Heather: a spike of small bells.
             for k in range(15):
                 t = 1 - k / 15 * 0.55
                 at = np.array([np.interp(t, np.linspace(0, 1, 5), line[:, j]) for j in (0, 1)])
                 card.dot(at + (rng.uniform(-1, 1) * 0.026 * (1.3 - t), 0.02), rng.uniform(0.030, 0.046), shades[rng.integers(3)])
         else:                 # A loose head of small flowers.
-            for _ in range(7 if look == 0 else 5):
+            for _ in range(5 if look == 0 else 4):
                 at = line[-1] + (rng.normal(0, 0.050), rng.normal(0, 0.030) + 0.01)
-                card.dot(at, rng.uniform(0.036, 0.060), shades[rng.integers(3)])
+                card.dot(at, rng.uniform(0.028, 0.046), shades[rng.integers(3)])
     return card
 
 
 def shrub_card(rng, look: int) -> Card:
     card = Card()
-    leaf = np.array([tint(c) for c in ((0x0C110A, 0x1C2616, 0x374327, 0x5E673A), (0x0F130B, 0x242C18, 0x434B28, 0x6E7038), (0x10120C, 0x242619, 0x413F26, 0x6C663A))[look]])
-    turned = [tint(c) for c in ((0xC98A1E, 0xF0BE3C), (0xD8C8A0, 0xFFF6E0), (0x7C4672, 0xB87FAE))[look]]
+    leaf = np.array([tint(c) for c in ((0x0E130A, 0x263019, 0x4C572C, 0x7F8344), (0x11150B, 0x2E351B, 0x5A602F, 0x908C44), (0x12140C, 0x2C2D1B, 0x55512D, 0x887C44))[look]])
+    turned = [tint(c) for c in ((0xC98A1E, 0xF0BE3C), (0xD8C8A0, 0xFFF6E0), (0x5E3C58, 0x94688A))[look]]
     for i in range(26):
         back = 1 - i / 26
         foot = rng.normal(0, 0.10)
@@ -147,11 +147,11 @@ def shrub_card(rng, look: int) -> Card:
             light = np.clip(0.25 + 0.55 * t + rng.uniform(-0.12, 0.16), 0, 1) * 3
             tone = leaf[int(light)] + (leaf[min(int(light) + 1, 3)] - leaf[int(light)]) * (light % 1)
             card.stroke(np.array([at, (at + end) / 2 + (0, 0.008), end]), np.array([0.012, 0.042, 0.010]) * (1.15 - 0.45 * t), np.stack([tone * 0.7, tone, tone * 1.15]) * dim)
-        if rng.random() < 0.70:
-            for _ in range(6):
+        if rng.random() < (0.85, 0.45, 0.45)[look]:
+            for _ in range(5):
                 t = rng.uniform(0.70, 1.0)
                 at = np.array([np.interp(t, np.linspace(0, 1, 9), line[:, j]) for j in (0, 1)])
-                card.dot(at + (rng.uniform(-0.035, 0.035), rng.uniform(-0.01, 0.03)), rng.uniform(0.024, 0.040), turned[rng.integers(2)])
+                card.dot(at + (rng.uniform(-0.035, 0.035), rng.uniform(-0.01, 0.03)), rng.uniform(0.026, 0.044), turned[rng.integers(2)])
     return card
 
 
@@ -195,7 +195,7 @@ def bough_card(rng, light: float) -> Card:
     """A bough from above, running up the card from the trunk: small plump
     fingers of needles down both sides of every twig, light at their ends."""
     card = Card(192, BOUGH)
-    deep, mid, lit, gold = (tint(c) for c in (0x0B110D, 0x22301F, 0x4F6240, 0xC79A3C))
+    deep, mid, lit, gold = (tint(c) for c in (0x0B0F09, 0x232B18, 0x565E35, 0xB8923F))
     wood = tint(0x33251A)
     reach = lambda t: 0.40 * np.interp(t, (0, 0.14, 0.42, 0.78, 1.0), (0.30, 0.74, 1.0, 0.62, 0.16))
     card.stroke(np.array([(0, 0), (0.004, 0.5), (0, 0.93)]), np.array([0.030, 0.020, 0.010]), np.tile(wood, (3, 1)) * light)
