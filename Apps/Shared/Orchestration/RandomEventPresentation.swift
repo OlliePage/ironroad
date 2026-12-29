@@ -75,6 +75,14 @@ public enum RandomEventPresentationCopy {
     public static let keepsakeCollected = "Keepsake collected"
     public static let complete = "COMPLETE"
     public static let casketOnPhone = "Open your casket in Ironroad on iPhone."
+    // A visitor who left with their challenge unmet (Ollie, 28 December 2026:
+    // no soft landings). Facts only: failed, how far it got, what it cost.
+    public static let failed = "Challenge failed"
+    public static func lost(_ rewards: [String]) -> String { "You lost: " + rewards.joined(separator: ", ") }
+    public static let recordHeading = "Your record"
+    public static let metMark = "Met"
+    public static let failedMark = "Failed"
+    public static func tally(met: Int, failed: Int) -> String { "Met \(met) of \(met + failed)" }
     public static func leaves(days: Int) -> String { "Leaves in \(days) \(days == 1 ? "day" : "days")" }
     /// How much longer a visitor stays.
     public static func stay(until departsAt: Date?, at now: Date) -> String {
@@ -82,7 +90,8 @@ public enum RandomEventPresentationCopy {
         let days = max(0, Int(ceil(departsAt.timeIntervalSince(now) / 86_400)))
         return days < 1 ? leavesToday : leaves(days: days)
     }
-    public static let all = [casketOnPhone, progressUnknown, visitorsTab, leavesToday, leaves(days: 1), leaves(days: 3), visitor, arrival, greeting, checking, verified, recorded, bag,
+    public static let all = [failed, lost(["Greater lamp", "Roadwarden's Boots"]), recordHeading, metMark, failedMark,
+        tally(met: 2, failed: 3), casketOnPhone, progressUnknown, visitorsTab, leavesToday, leaves(days: 1), leaves(days: 3), visitor, arrival, greeting, checking, verified, recorded, bag,
         quiet, quietDetail, "Continue", "Skip", "Return", "Open casket", bestOuting,
         guaranteedReward, possibleKeepsake, keepsakeCollected, complete,
         "A promise kept", "Your reward awaits.", "A rare keepsake", "Cosmetic",
@@ -107,7 +116,7 @@ public struct RandomEventGlance: Sendable {
     public let lamp: ItemID?
     public let status: String
 
-    /// Nil when nobody is here and no reward waits.
+    /// Nil when nobody is here, no reward waits and nobody has just left unmet.
     public init?(_ visits: RandomEventsPayload, at now: Date) {
         if let kept = visits.completed.first(where: {
             $0.seenAt == nil && !$0.reward.isEmpty
@@ -121,14 +130,104 @@ public struct RandomEventGlance: Sendable {
             return
         }
         guard let visit = visits.active, visits.shows(visit.visitorID), visit.completedAt == nil,
-              now >= visit.arrivedAt, !visit.hasDeparted(at: now) else { return nil }
+              now >= visit.arrivedAt, !visit.hasDeparted(at: now) else {
+            guard let failed = Self.justFailed(in: visits, at: now) else { return nil }
+            name = RandomEventVisitors.visitor(for: failed.visitorID).name
+            words = RandomEventPresentationCopy.failed
+            progress = Self.count(of: failed, quickestMinutes: visits.quickestMinutes(ofVisit: failed.id))
+            lamp = nil
+            status = RandomEventPresentationCopy.lost(failed.reward.map { ItemCatalog.name(of: ItemID(rawValue: $0.itemID)) })
+            return
+        }
         name = RandomEventVisitors.visitor(for: visit.visitorID).name
         words = visit.conditionText
-        progress = visit.progress.map {
-            .init(templateID: visit.templateID, progress: $0, target: visit.params.target, repetitions: visit.params.reps)
-        }
+        progress = Self.count(of: visit)
         lamp = visit.lampGrade.itemID
         status = RandomEventPresentationCopy.stay(until: visit.departsAt, at: now)
+    }
+
+    private static func count(of visit: RandomEventPayload, quickestMinutes: Int? = nil) -> RandomEventChallengeProgress? {
+        visit.progress.map {
+            .init(templateID: visit.templateID, progress: $0, target: visit.params.target, repetitions: visit.params.reps,
+                  quickestMinutes: quickestMinutes, limitMinutes: visit.params.limitMinutes)
+        }
+    }
+
+    /// The last visitor to leave unmet, until a device has shown it or it is old news.
+    private static func justFailed(in visits: RandomEventsPayload, at now: Date) -> RandomEventPayload? {
+        (visits.departed + [visits.active].compactMap { $0 })
+            .filter { visit in
+                visit.seenAt == nil && visits.shows(visit.visitorID) && visit.hasDeparted(at: now)
+                    && visit.departsAt.map { now.timeIntervalSince($0) < freshRewardWindow } == true
+            }
+            .max { ($0.departsAt ?? .distantPast) < ($1.departsAt ?? .distantPast) }
+    }
+}
+
+/// The visits that have ended, for the visitors' board: who came, whether
+/// their challenge was met and how far it got. The server keeps and counts
+/// them; nothing is counted here.
+public struct RandomEventRecordPage: Equatable, Sendable {
+    public struct Visit: Equatable, Sendable, Identifiable {
+        public let id: Int64
+        public let visitorID: RandomEventVisitorID
+        public let isMet: Bool
+        /// How far it got against what was asked, or nil where nobody knows.
+        public let reached: String?
+        public let endedAt: Date
+        public init(id: Int64, visitorID: RandomEventVisitorID, isMet: Bool, reached: String?, endedAt: Date) {
+            self.id = id
+            self.visitorID = visitorID
+            self.isMet = isMet
+            self.reached = reached
+            self.endedAt = endedAt
+        }
+        public var name: String { RandomEventVisitors.visitor(for: visitorID).name }
+        public var mark: String { isMet ? RandomEventPresentationCopy.metMark : RandomEventPresentationCopy.failedMark }
+    }
+    public struct Tally: Equatable, Sendable, Identifiable {
+        public let visitorID: RandomEventVisitorID
+        public let met: Int
+        public let failed: Int
+        public init(visitorID: RandomEventVisitorID, met: Int, failed: Int) {
+            self.visitorID = visitorID
+            self.met = met
+            self.failed = failed
+        }
+        public var id: RandomEventVisitorID { visitorID }
+        public var name: String { RandomEventVisitors.visitor(for: visitorID).name }
+        public var words: String { RandomEventPresentationCopy.tally(met: met, failed: failed) }
+    }
+    /// Newest first, as the server sends them.
+    public let visits: [Visit]
+    public let tallies: [Tally]
+    public init(visits: [Visit] = [], tallies: [Tally] = []) {
+        self.visits = visits
+        self.tallies = tallies
+    }
+    public var isEmpty: Bool { visits.isEmpty && tallies.isEmpty }
+
+    /// The server's own record, one entry for each visitor who has come and gone, put in one list for the board.
+    public init(_ records: [RandomEventVisitorRecord]) {
+        visits = records.flatMap { visitor in
+            visitor.visits.map { visit in
+                Visit(id: visit.id, visitorID: visitor.visitorID, isMet: visit.isMet,
+                    reached: visit.reached.map {
+                        RandomEventChallengeProgress(templateID: visit.templateID, progress: $0, target: visit.params.target,
+                            repetitions: visit.params.reps, quickestMinutes: visit.reachedMinutes,
+                            limitMinutes: visit.params.limitMinutes).label
+                    }, endedAt: visit.endedAt)
+            }
+        }
+        .sorted { ($0.endedAt, $0.id) > ($1.endedAt, $1.id) }
+        tallies = records.map { Tally(visitorID: $0.visitorID, met: $0.met, failed: $0.failed) }
+    }
+}
+
+extension RandomEventsPayload {
+    /// The quickest time for a distance that was covered, but too slowly. Nil for every other visit.
+    public func quickestMinutes(ofVisit id: Int64) -> Int? {
+        records?.flatMap(\.visits).first { $0.id == id }?.reachedMinutes
     }
 }
 
@@ -164,17 +263,25 @@ public struct RandomEventChallengeProgress: Sendable {
     public let progress: Int?
     public let target: Int
     public let repetitions: Int
-    public init(templateID: RandomEventTemplateID, progress: Int?, target: Int, repetitions: Int = 0) {
+    /// Set only where the distance was covered but too slowly: the quickest time for it, and the time allowed.
+    public let quickestMinutes: Int?
+    public let limitMinutes: Int
+    public init(templateID: RandomEventTemplateID, progress: Int?, target: Int, repetitions: Int = 0,
+                quickestMinutes: Int? = nil, limitMinutes: Int = 0) {
+        self.quickestMinutes = quickestMinutes.map { max(0, $0) }
+        self.limitMinutes = max(0, limitMinutes)
         self.templateID = templateID
         self.progress = progress.map { max(0, $0) }
         self.target = max(0, target)
         self.repetitions = max(0, repetitions)
     }
     public var fraction: Double {
+        if let quickestMinutes, quickestMinutes > 0 { return min(1, Double(limitMinutes) / Double(quickestMinutes)) }
         guard let progress, target > 0 else { return 0 }
         return min(1, Double(progress) / Double(target))
     }
     public var label: String {
+        if let quickestMinutes { return "\(quickestMinutes) / \(limitMinutes) minutes" }
         guard let progress else { return RandomEventPresentationCopy.progressUnknown }
         switch templateID {
         case .distanceOuting, .pacedDistance:

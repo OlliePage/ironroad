@@ -8,6 +8,7 @@ struct PadVisitorsBoard: View {
     let stage: RandomEventPresentationStage
     let isActive: Bool
     let continueVisit: () -> Void
+    var record = RandomEventRecordPage()
     @State private var stampLanded = false
 
     private static let padding: CGFloat = 16
@@ -96,9 +97,19 @@ struct PadVisitorsBoard: View {
                 }
             } else {
                 PadNoticePaper { quiet }
-                Text(RandomEventPresentationCopy.nothingToHurry)
-                    .font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                    .padding(.top, 14)
+                if record.isEmpty {
+                    Text(RandomEventPresentationCopy.nothingToHurry)
+                        .font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
+                        .padding(.top, 14)
+                } else {
+                    PadNoticePaper(isShort: true) {
+                        ViewThatFits(in: .vertical) {
+                            RandomEventRecordList(record: record, isPad: true, most: 5)
+                            ScrollView { RandomEventRecordList(record: record, isPad: true) }
+                                .contentMargins(.bottom, 0, for: .scrollContent)
+                        }
+                    }
+                }
             }
         }
         .frame(maxWidth: widest)
@@ -118,6 +129,7 @@ struct PadVisitorsBoard: View {
     private func departure(_ notice: RandomEventNotice) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(notice.title).font(IronroadStyle.gameFont(size: 36))
+            RandomEventFailure(notice: notice, isPad: true)
             Text(notice.visitor.farewellLine).font(IronroadStyle.gameFont(size: 22)).lineSpacing(6)
         }
         .fixedSize(horizontal: false, vertical: true)

@@ -1715,8 +1715,8 @@ does not know stops it starting. It has been `"lift"` since the first look
 
 ### The three Health visitors: switch on, and stop them with their switch
 
-`HEALTH_VISITORS_ENABLED` in `fly.toml` brings the Floating Llama, the Stoker and the Withy (id `willow`). It is
-off until Ollie has approved their names and pictures (`it-random-events-ui`). It has nothing to do
+`HEALTH_VISITORS_ENABLED` in `fly.toml` brings the Floating Llama, the Stoker and the Withy (id `willow`). Their
+names and pictures are in the app since 29 December 2026 (`it-visitors-three-pictures`). It has nothing to do
 with `ROADWARDEN_ENABLED`: neither changes what the other does.
 
 **Before it goes on:** migration `v111-health-visitors` has run, and the app that players have is one

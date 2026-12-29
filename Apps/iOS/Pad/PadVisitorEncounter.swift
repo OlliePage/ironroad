@@ -296,7 +296,11 @@ private struct PadVisitorNote: View {
 
     @ViewBuilder private var content: some View {
         if notice.isDeparture {
-            words(notice.visitor.farewellLine)
+            VStack(alignment: .leading, spacing: isRoomy ? 24 : 16) {
+                name
+                RandomEventFailure(notice: notice, isPad: true)
+                line(notice.visitor.farewellLine, size: isRoomy ? 27 : 22)
+            }
         } else if notice.showsBoard(at: stage) {
             board
         } else if stage == .challenge {

@@ -68,9 +68,9 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     /// 2026-09-24), filtered by `SQLiteRandomEventStore.events` to the same
     /// path/flag visibility `active` already applies — a visit hidden behind
     /// a switched-off capability never surfaces later as a farewell either.
-    /// Departure stays otherwise silent — no failure notice, no streak — but
-    /// it is no longer invisible: a departed visit is exposed here so the
-    /// notice board can show the visitor's farewell line
+    /// There is no push for it, but it is not hidden: a departed visit is
+    /// exposed here so that the notice board can say the challenge failed, how
+    /// far it got and what was lost, with the visitor's farewell line
     /// (`RandomEventVisitors.visitor(for:).farewellLine`, looked up by
     /// `visitorID`, the same way an arrival's content is). This bucket is
     /// listed on *every* `GET /events` for as long as the visit stays

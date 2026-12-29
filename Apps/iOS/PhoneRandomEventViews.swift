@@ -21,6 +21,9 @@ struct RandomEventNotice {
     var departsAt: Date?
     /// False on a device whose reading of Health is off: it has measured nothing, so it must not say "0".
     var measuredHere = true
+    /// Only for a distance that was covered too slowly: the quickest time for it, and the time allowed.
+    var quickestMinutes: Int?
+    var limitMinutes = 0
 
     var visitor: RandomEventVisitor { RandomEventVisitors.visitor(for: visitorID) }
     /// Judged from this device's own Health, not from the sets the server holds.
@@ -36,8 +39,10 @@ struct RandomEventNotice {
     }
     var challengeProgress: RandomEventChallengeProgress {
         .init(templateID: templateID,
-            progress: isJudgedHere ? (measuredHere || bestMetres > 0 ? bestMetres : nil) : serverProgress,
-            target: targetMetres, repetitions: targetRepetitions)
+            progress: isDeparture && serverProgress != nil ? serverProgress
+                : isJudgedHere ? (measuredHere || bestMetres > 0 ? bestMetres : nil) : serverProgress,
+            target: targetMetres, repetitions: targetRepetitions,
+            quickestMinutes: quickestMinutes, limitMinutes: limitMinutes)
     }
     var lampName: String {
         switch lampGrade {
@@ -65,12 +70,20 @@ struct RandomEventNotice {
     var keepsakeLine: String {
         cosmeticAlreadyOwned ? RandomEventPresentationCopy.keepsakeCollected : RandomEventPresentationCopy.possibleKeepsake
     }
+    /// How far a failed challenge got: the server's own figure, so that both devices say the same. Nil where nobody
+    /// can tell, and then no figure is shown.
+    var failedProgress: String? { serverProgress == nil ? nil : challengeProgress.label }
+    /// The rewards as they were fixed on the day of arrival, so a keepsake is named only where it would have been given.
+    var lostLine: String {
+        RandomEventPresentationCopy.lost([lampName] + (cosmeticAwarded ? [cosmeticName] : []))
+    }
     /// The board's one button, when there is something to go on to.
     var boardAction: String? { isDeparture ? "Return" : verified ? "Continue" : nil }
 }
 
 extension RandomEventNotice {
-    init(event: RandomEventPayload, bestMetres: Int, checking: Bool, isDeparture: Bool, measuredHere: Bool = true) {
+    init(event: RandomEventPayload, bestMetres: Int, checking: Bool, isDeparture: Bool, measuredHere: Bool = true,
+         quickestMinutes: Int? = nil) {
         let visitor = RandomEventVisitors.visitor(for: event.visitorID)
         self.init(title: visitor.name, visitorID: event.visitorID, templateID: event.templateID,
             targetRepetitions: event.params.reps, serverProgress: event.progress, isDeparture: isDeparture,
@@ -78,7 +91,8 @@ extension RandomEventNotice {
             bestMetres: bestMetres, targetMetres: event.params.target, checking: checking,
             verified: event.completedAt != nil && !(event.rewardWorkoutID?.isEmpty ?? true) && !event.reward.isEmpty,
             cosmeticAwarded: event.reward.contains { $0.itemID == visitor.cosmeticItemID.rawValue },
-            cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt, measuredHere: measuredHere)
+            cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt, measuredHere: measuredHere,
+            quickestMinutes: quickestMinutes, limitMinutes: event.params.limitMinutes)
     }
 }
 
@@ -185,6 +199,7 @@ struct PhoneRandomEventBoard: View {
     var referenceDate: Date? = nil
     /// It came down before this board was drawn, in the iPad's own layout.
     var stampHasLanded = false
+    var record = RandomEventRecordPage()
     @Environment(\.scenePhase) private var scenePhase
     @State private var stampLanded = false
 
@@ -197,6 +212,7 @@ struct PhoneRandomEventBoard: View {
                     if notice.isDeparture {
                         EventParchment(artwork: artwork) {
                             Text(notice.title).font(IronroadStyle.font(.title))
+                            RandomEventFailure(notice: notice)
                             Text(notice.visitor.farewellLine).font(IronroadStyle.font(.body))
                         }
                     } else {
@@ -213,6 +229,9 @@ struct PhoneRandomEventBoard: View {
                     Text(RandomEventPresentationCopy.nothingToHurry)
                         .font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.cream)
                         .padding(20)
+                }
+                if !record.isEmpty, stage != .stamp {
+                    EventParchment(artwork: artwork) { RandomEventRecordList(record: record) }.padding(16)
                 }
             }
             .background(Color(red: 0.25, green: 0.20, blue: 0.13))
@@ -297,6 +316,69 @@ struct PhoneRandomEventBoard: View {
     }
 }
 
+/// A visit that ended unmet, said plainly above the visitor's last words.
+struct RandomEventFailure: View {
+    let notice: RandomEventNotice
+    var isPad = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: isPad ? 14 : 10) {
+            Text(RandomEventPresentationCopy.failed)
+                .font(IronroadStyle.font(.title, size: isPad ? 30 : nil)).foregroundStyle(ParchmentInk.struckRed)
+            Text(notice.challenge).font(IronroadStyle.font(.body, size: isPad ? 22 : nil))
+            if let reached = notice.failedProgress {
+                Text(reached).font(IronroadStyle.font(.number, size: isPad ? 22 : nil))
+                RandomEventHouseProgressBar(fraction: notice.barFraction)
+            }
+            Text(notice.lostLine).font(IronroadStyle.font(.body, size: isPad ? 22 : nil))
+            Divider().overlay(IronroadStyle.phoneBronze)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .containerIdentifier("event.failed")
+    }
+}
+
+/// Every visit that has ended, under the visitors' board: how often each
+/// visitor's challenge was met, then the visits themselves, newest first.
+struct RandomEventRecordList: View {
+    let record: RandomEventRecordPage
+    var isPad = false
+    /// The most visits shown, where the page does not scroll.
+    var most = Int.max
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: isPad ? 12 : 10) {
+            Text(RandomEventPresentationCopy.recordHeading).font(IronroadStyle.font(.title, size: isPad ? 30 : nil))
+            ForEach(record.tallies) { tally in
+                pair(tally.name, tally.words)
+            }
+            Divider().overlay(IronroadStyle.phoneBronze)
+            ForEach(record.visits.prefix(most)) { visit in
+                VStack(alignment: .leading, spacing: 3) {
+                    pair(visit.name, visit.mark, ink: visit.isMet ? ParchmentInk.doneGreen : ParchmentInk.struckRed)
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        if let reached = visit.reached { Text(reached) }
+                        Spacer(minLength: 0)
+                        Text(visit.endedAt, format: .dateTime.day().month(.abbreviated).year())
+                    }
+                    .font(IronroadStyle.font(.label, size: isPad ? PadPanes.Size.small : nil))
+                    .foregroundStyle(ParchmentInk.secondaryText)
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .containerIdentifier("event.record")
+    }
+
+    private func pair(_ name: String, _ value: String, ink: Color = IronroadStyle.darkLabel) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(name)
+            Spacer(minLength: 0)
+            Text(value).foregroundStyle(ink)
+        }
+        .font(IronroadStyle.font(.body, size: isPad ? 20 : nil))
+    }
+}
+
 struct PhoneRandomEventEncounter: View {
     var notice: RandomEventNotice
     var stage: RandomEventPresentationStage
@@ -373,6 +455,7 @@ struct PhoneRandomEventEncounter: View {
                             }
                             EventParchment(artwork: artwork) {
                                 heading
+                                if notice.isDeparture, stage == .farewell { RandomEventFailure(notice: notice) }
                                 Text(notice.words(at: stage)).font(IronroadStyle.font(.body)).fixedSize(horizontal: false, vertical: true)
                                 if stage == .challenge {
                                     Text(notice.familyLabel).font(IronroadStyle.font(.label))
