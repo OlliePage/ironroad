@@ -1902,7 +1902,7 @@
       "status": "active",
       "size": "M",
       "summary": "A region's chart is drawn from its own document: its bands, water, road, dens and gathering places, in the Lowlands' chart's own hand.",
-      "session": "claude/wd-region-charts — three trial charts beside the Lowlands' chart",
+      "session": "claude/wd-region-charts — three trial charts drawn in Python; they are below the Lowlands' chart, so nothing goes into the app until the lead decides",
       "depends": [
         "wd-any-region-road"
       ],
