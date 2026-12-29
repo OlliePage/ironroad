@@ -52,7 +52,7 @@ kilometres, because it has none.
 | 30 to 100% | usual x share / 70 |
 | above 100% | as at 100%, until the maximum is found to be higher |
 
-- **No zones in it.** By MyZone's points, or by ours, one beat over a border would make you a quarter to a third faster at once.
+- **No zones in it.** By MyZone's points, or by ours, one beat over a border would make you at least a quarter faster at once.
 - **It rises to the very top.** MyZone's red pays no more than its yellow. Ollie chose otherwise for XP (decision 38), and the road follows that.
 - **It stands below 20%,** so that sitting on the bike before you begin gets you nowhere.
 - **Example,** resting 55 and maximum 190 (made-up figures, used in every test here): 150 beats is 70.4% and 25.1 km/h; 155 is 26.5 km/h.
