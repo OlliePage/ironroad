@@ -398,7 +398,7 @@ struct DiscardQuestion: View {
                 .foregroundStyle(IronroadStyle.cream)
                 .frame(height: isCard ? 32 : 34)
                 .padding(.top, isCard ? 26 : 12)
-            Text(detail)
+            IronroadStyle.wordsText(detail, size: isCard ? 21 : 20)
                 .font(IronroadStyle.gameFont(size: isCard ? 21 : 20))
                 .foregroundStyle(IronroadStyle.muted)
                 .frame(height: 24)

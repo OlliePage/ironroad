@@ -357,7 +357,7 @@ struct RandomEventRecordList: View {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         if let reached = visit.reached { Text(reached) }
                         Spacer(minLength: 0)
-                        Text(visit.endedAt, format: .dateTime.day().month(.abbreviated).year())
+                        Text(visit.endedAt.formatted(.dateTime.day().month(.abbreviated).year()))
                     }
                     .font(IronroadStyle.font(.label, size: isPad ? PadPanes.Size.small : nil))
                     .foregroundStyle(ParchmentInk.secondaryText)
