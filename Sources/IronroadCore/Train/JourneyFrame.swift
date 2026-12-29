@@ -66,7 +66,8 @@ public struct JourneyFrame: Sendable, Equatable {
     public let dust: [Dust]
     public let dusk: Double
 
-    public var middle: Double { size.width / 2 }
+    /// Where you run, in points from the left: in the middle, or a little to the left of it on a wide road, as the iPad's boards have it.
+    public var middle: Double { Self.middle(size.width) }
     public var isOnWrist: Bool { scale == 1 }
     /// Points to one pixel of the hills. The wrist has them at half size, or the
     /// clock would stand on bare rock and no sky would show.
@@ -76,8 +77,10 @@ public struct JourneyFrame: Sendable, Equatable {
 
     /// `yourCycles` is for a machine that counts strokes or turns. On foot the
     /// stride comes from the metres, so that a foot on the ground stays there.
-    public init(_ instant: RaceInstant, kit: JourneyKit, yourCycles: Double? = nil, width: Double, height: Double) {
+    /// `covered` is how much of the road's right end something stands over: nobody is drawn under it.
+    public init(_ instant: RaceInstant, kit: JourneyKit, yourCycles: Double? = nil, width: Double, height: Double, covered: Double = 0) {
         size = (width, height)
+        let middle = Self.middle(width)
         scale = Self.scale(width: width, height: height)
         let gone = max(0, instant.you) * kit.roadPixels
         ground = gone.truncatingRemainder(dividingBy: Self.groundLength)
@@ -98,13 +101,17 @@ public struct JourneyFrame: Sendable, Equatable {
         func pose(_ cycles: Double, isStanding: Bool) -> Pose { isStanding && kit.figure != .bicycle ? .standing : .stride(kit.drawing(cycles)) }
         you = pose(cycles, isStanding: instant.isStanding)
         let here = place(cycles, isStanding: instant.isStanding)
-        yourMiddle = width / 2 + here.x
+        yourMiddle = middle + here.x
         yourTop = kit.figure.top.you + here.y
 
         // A bicycle is long. On a page it is off the road as soon as the road, less the boards' ten points, does not hold all of it.
-        let fits = kit.figure == .bicycle && width >= Self.widestWrist ? width / 2 - kit.figure.size.width * pixel / 2 - 10 : .infinity
+        let half = kit.figure == .bicycle && width >= Self.widestWrist ? kit.figure.size.width * pixel / 2 + 10 : nil
+        let behind = half.map { middle - $0 } ?? .infinity
+        // Where the map stands at the right, a coin over a head is clear of it as well.
+        let ahead = half == nil && covered == 0 ? .infinity : width - covered - middle - (half ?? Self.coinRoom)
         func isOnRoad(_ gap: Double) -> Bool {
-            GhostScale.isOnScreen(gap: gap / squeeze) && abs(GhostScale.offset(gap: gap / squeeze, width: width)) <= fits
+            let far = GhostScale.offset(gap: gap / squeeze, width: width)
+            return GhostScale.isOnScreen(gap: gap / squeeze) && -far <= behind && far <= ahead
         }
         let ghosts = instant.ghosts.map { (ghost: $0, gap: instant.gap(to: $0)) }
             .sorted { $0.ghost.isMain == $1.ghost.isMain ? abs($0.gap) > abs($1.gap) : $1.ghost.isMain }
@@ -114,7 +121,7 @@ public struct JourneyFrame: Sendable, Equatable {
             let on = isAfloat ? 1.0 / 3 : 1 / Double(kit.drawings)
             let cycles = ghost.metres / kit.metresPerCycle + on, there = place(cycles, isStanding: ghost.isStanding)
             return Runner(ghost: ghost, pose: pose(cycles, isStanding: ghost.isStanding),
-                          middle: width / 2 + GhostScale.offset(gap: gap / squeeze, width: width) + there.x,
+                          middle: middle + GhostScale.offset(gap: gap / squeeze, width: width) + there.x,
                           top: kit.figure.top.ghost + Self.further(ghost, kit, onWrist: width < Self.widestWrist) + there.y)
         }
         var rows: [Side: Int] = [:]
@@ -127,18 +134,24 @@ public struct JourneyFrame: Sendable, Equatable {
         // Half a stone, which is drawn at the runners' own size.
         let room = 30 * scale
         stones = instant.stones.map {
-            Stone(skill: $0.skill, level: $0.level, middle: width / 2 + GhostScale.stoneOffset(gap: (instant.you - $0.atMetres) / squeeze, width: width))
+            Stone(skill: $0.skill, level: $0.level, middle: middle + GhostScale.stoneOffset(gap: (instant.you - $0.atMetres) / squeeze, width: width))
         }.filter { $0.middle > -room && $0.middle < width + room }
         fireworks = instant.bursts.compactMap { burst in
             let drawing = Int(burst.seconds / Self.bursts.seconds)
             guard (0..<Self.bursts.drawings).contains(drawing) else { return nil }
-            return Burst(middle: width / 2 + GhostScale.stoneOffset(gap: (instant.you - burst.atMetres) / squeeze, width: width), drawing: drawing)
+            return Burst(middle: middle + GhostScale.stoneOffset(gap: (instant.you - burst.atMetres) / squeeze, width: width), drawing: drawing)
         }
         dust = instant.isStanding || kit.figure != .runner ? [] : Self.dust(cycles: cycles)
     }
 
     /// A road narrower than this is a Watch's.
     static let widestWrist = 260.0
+    /// From an iPad on its side on. Boards `PadRun`, `PadRow` and `MedalPad` have you 518 along their 1,194.
+    static let narrowestWide = 1_100.0
+    /// From the middle of a runner to the far side of the coin over its head on a wide road, and a little over.
+    private static let coinRoom = 30.0
+
+    static func middle(_ width: Double) -> Double { width * (width < narrowestWide ? 0.5 : 0.434) }
 
     /// Points to the right of the middle that everybody is drawn. A boat is long, and on the wrist a boat or a bicycle leaves room for whoever is behind.
     public static func aside(_ kit: JourneyKit, width: Double, height: Double) -> Double {

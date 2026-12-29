@@ -410,6 +410,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
 
         var derived = environment
         derived["HEVY_API_KEY"] = defaults.absentHevyKeyPlaceholder
+        // The stash stands in for Hevy, so there always is one.
+        derived["IRONROAD_HEVY"] = nil
         // Fixture tests opt into periodic discovery deliberately, or trigger
         // /dev/sync after staging a complete source. Production defaults to 5m.
         derived["IRONROAD_IMPORT_INTERVAL_SECONDS"] = environment["IRONROAD_IMPORT_INTERVAL_SECONDS"] ?? "0"

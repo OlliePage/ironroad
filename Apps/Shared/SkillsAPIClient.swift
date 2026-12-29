@@ -740,6 +740,7 @@ struct SkillsAPIClient: Sendable {
         case 410: throw SkillsAPIError.fightRetired
         case 412: throw SkillsAPIError.stale
         case 422: throw SkillsAPIError.replayMismatch
+        case 503 where code == "diaries_unavailable": throw SkillsAPIError.diariesDisabled
         default: throw SkillsAPIError.server(status: http.statusCode)
         }
         do {

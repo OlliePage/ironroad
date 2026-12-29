@@ -849,9 +849,13 @@ final class IronroadJourneyTests: XCTestCase {
     // MARK: - Steps
 
     private static let settings = "phone.settings.screen", connection = "phone.settings.connection.screen"
-    /// Built by tools/connection/setup_code.py, for the test world, with made-up keys;
-    /// the same one that SetupCodeTests pins.
-    private static let setupCode = "IRONROAD1.eyJhIjoiYXBwa2V5MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsIm4iOiJub3RpZmtleTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiciI6InJlYWRrZXkwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1IjoiaHR0cHM6Ly9pcm9ucm9hZC1kZXYuZmx5LmRldiIsInYiOjF9"
+    /// As tools/connection/setup_code.py builds one, for the test world, with made-up
+    /// keys. The address stands here as itself, so that a friend's copy can rename it.
+    private static let setupCode = "IRONROAD1." + Data(#"""
+        {"a":"appkey0000000000000000000000000000000000000000000","n":"notifkey00000000000000000000000000000000000000",\#
+        "r":"readkey000000000000000000000000000000000000000000","u":"https://ironroad-dev.fly.dev","v":1}
+        """#.utf8).base64EncodedString()
+        .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
 
     /// The four opening screens of the welcome, each with what it asks for.
     private func walkTheOpening() {

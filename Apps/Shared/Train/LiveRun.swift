@@ -820,6 +820,14 @@ final class LiveRun {
         settle()
     }
 
+    /// The player's own word, for one the server will never take. One that only waits is never taken away.
+    func removeUnsent(_ runID: UUID) {
+        guard unsent.contains(where: { $0.runID == runID && $0.setAsideReason != nil }),
+              (try? services.files.removeUnsentRun(runID, scope: scope)) != nil else { return }
+        try? FileManager.default.removeItem(at: services.files.routeFile(runID, scope: scope))
+        readUnsent()
+    }
+
     private func willSend(_ runID: UUID, _ activityID: String) {
         services.recorded.add(activityID)
         guard ending?.runID == runID else { return }

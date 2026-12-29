@@ -158,7 +158,7 @@ public struct SQLiteStoreSet: Sendable {
         // The lifting outfits that count for XP. Give `ServerComposition.build`
         // the same ones.
         outfits: OutfitLadder? = nil,
-        refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
+        refreshExerciseTemplates: (@Sendable () async throws -> [HevyExerciseTemplate])?
     ) {
         let bodyMassProvider = SQLiteBodyMassProvider(database: database, configured: projectionBodyMassResolver)
         let datedBodyMassResolver = bodyMassProvider.resolver
@@ -258,7 +258,8 @@ public struct SQLiteStoreSet: Sendable {
             }
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
-        self.liftRecords = SQLiteLiftRecordsStore(database: database, bodyMass: datedBodyMassResolver)
+        self.liftRecords = SQLiteLiftRecordsStore(database: database, bodyMass: datedBodyMassResolver,
+                                                  hasHevy: refreshExerciseTemplates != nil)
         self.liftHistoryImport = SQLiteLiftHistoryImportStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,

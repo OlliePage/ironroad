@@ -168,6 +168,12 @@ final class RunSender {
                     } catch SkillsAPIError.transport {
                         note(.diary, .noSignal, of: run.body)
                         return false
+                    } catch SkillsAPIError.unauthorised {
+                        note(.diary, .serverError, of: run.body)
+                        return true
+                    } catch SkillsAPIError.server(let status) where status == 408 || status == 429 || status >= 500 {
+                        note(.diary, .serverError, of: run.body)
+                        return true
                     } catch {
                         note(.diary, .dropped, of: run.body)
                     }
