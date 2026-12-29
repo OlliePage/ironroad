@@ -169,6 +169,7 @@ extension SQLitePlayerDataStore {
         let entries = try takeOut(whole.going, at: now, in: db, for: user, beforeReplay: { entries in
             gave.energySpent = try energySpent(on: entries, in: db, for: user)
             gave.whetstoneAwards = try removeWhetstonePay(on: entries, in: db, for: user)
+            try removeScrolls(of: entries, into: &gave, in: db, for: user)
         }, alongside: { entries in
             for award in gave.whetstoneAwards { try DeletedSessions.clearHistory(of: award, kind: "grant", in: db, for: user) }
             try removeWinnings(of: entries, at: now, into: &gave, in: db, for: user)
@@ -246,8 +247,23 @@ extension SQLitePlayerDataStore {
         return awards
     }
 
-    /// The loot, the pet and the clue scrolls. Loot in a chest still shut went
-    /// with the replay.
+    /// A scroll this solved is open again, and its prize was in this workout's
+    /// chest. That goes before the replay, which keeps the prize of every scroll
+    /// it finds solved, and refuses one whose prize is not there.
+    private func removeScrolls(of entries: Set<String>, into gave: inout Gave, in db: Database, for user: UserID) throws {
+        for id in entries.sorted() {
+            try db.execute(sql: """
+                UPDATE clue_scroll SET completed_at = NULL, completed_workout_id = NULL WHERE user_id = ? AND completed_workout_id = ?
+                """, arguments: [user.rawValue, id])
+            gave.scrollsReopened += db.changesCount
+            // One found here and solved since keeps the prize of the workout that solved it.
+            try db.execute(sql: "DELETE FROM clue_scroll WHERE user_id = ? AND source = ? AND source_ref = ? AND completed_at IS NULL",
+                           arguments: [user.rawValue, ClueScrollSource.session.rawValue, id])
+            gave.scrollsLost += db.changesCount
+        }
+    }
+
+    /// The loot and the pet. Loot in a chest still shut went with the replay.
     private func removeWinnings(of entries: Set<String>, at now: Date, into gave: inout Gave, in db: Database, for user: UserID) throws {
         var won: [ItemID: Int] = [:]
         for id in entries.sorted() {
@@ -257,15 +273,6 @@ extension SQLitePlayerDataStore {
             try removeBarbells(wonBy: id, at: now, into: &gave, in: db, for: user)
             gave.pets += try String.fetchAll(db, sql: "SELECT skill FROM skill_pet WHERE user_id = ? AND source_workout_id = ?",
                                              arguments: [user.rawValue, id])
-            // Its prize was in this workout's chest.
-            try db.execute(sql: """
-                UPDATE clue_scroll SET completed_at = NULL, completed_workout_id = NULL WHERE user_id = ? AND completed_workout_id = ?
-                """, arguments: [user.rawValue, id])
-            gave.scrollsReopened += db.changesCount
-            // One found here and solved since keeps the prize of the workout that solved it.
-            try db.execute(sql: "DELETE FROM clue_scroll WHERE user_id = ? AND source = ? AND source_ref = ? AND completed_at IS NULL",
-                           arguments: [user.rawValue, ClueScrollSource.session.rawValue, id])
-            gave.scrollsLost += db.changesCount
         }
         for (item, quantity) in won.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
             let there = min(quantity, try held(item, in: db, for: user))
@@ -450,7 +457,9 @@ extension SQLitePlayerDataStore {
         }
     }
 
-    /// Each one that still says what it was, and when it ended.
+    /// Each one that still says what it was, and when it ended. One whose Energy is
+    /// not settled yet, with cardio in the Log that waits to be paid at it, is left
+    /// for later: without its result it could never be settled.
     private func hiddenEntries(in db: Database, for user: UserID) throws -> [String: Double] {
         try Row.fetchAll(db, sql: """
             SELECT workout_id, ended_at FROM workout_log log WHERE user_id = ? AND deleted_at IS NOT NULL AND (title <> 'Workout'
@@ -458,6 +467,10 @@ extension SQLitePlayerDataStore {
                 OR EXISTS (SELECT 1 FROM activity held WHERE held.user_id = log.user_id AND held.activity_id = log.workout_id)
                 OR EXISTS (SELECT 1 FROM derived_award held WHERE held.user_id = log.user_id AND held.award_id = log.workout_id)
                 OR EXISTS (SELECT 1 FROM logged_workout held WHERE held.user_id = log.user_id AND held.workout_id = log.workout_id))
+              AND NOT EXISTS (SELECT 1 FROM recovery_energy_xp_outcome outcome JOIN activity stands
+                    ON stands.user_id = outcome.user_id AND stands.energy_workout_id = outcome.workout_id
+                WHERE outcome.user_id = log.user_id AND outcome.workout_id = log.workout_id AND outcome.status = 'pending'
+                  AND NOT \(activityIsDeletedSQL("stands")))
             """, arguments: [user.rawValue]).reduce(into: [:]) { $0[$1["workout_id"] as String] = $1["ended_at"] as Double }
     }
 

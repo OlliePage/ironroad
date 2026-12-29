@@ -128,7 +128,10 @@ struct WorkoutDeletionTests {
             // What is left of it is that it was there, that it is gone, and what it cost.
             let left = try await tables(naming: sort.names(of: user), of: user, database)
             #expect(left.subtracting(DeletedSessions.leftByOne).subtracting(DeletedSessions.blanked.map(\.table)) == [])
-            #expect(try !Fixture.rows(of: user, in: database).values.joined().contains { $0.contains("Logged here") } == (sort == .lift))
+            // What the two lifts were called is nowhere in what is left of this player's.
+            let still = try Fixture.rows(of: user, in: database).values.joined()
+            #expect(!still.contains { $0.contains("Logged here") } == (sort == .lift))
+            #expect(!still.contains { $0.contains("Workout latest-\(user)") } == (sort == .hevys))
 
             // Worked out from the start, it comes to the same.
             let total = try await xp(set, user), banked = try await units(database, user)
@@ -208,8 +211,8 @@ struct WorkoutDeletionTests {
         }
     }
 
-    @Test("Its pet leaves, a clue scroll it solved is open again, and one it found is lost")
-    func petAndScrolls() async throws {
+    @Test("Its pet leaves, a clue scroll it solved is open again with its prize gone, and one it found is lost", arguments: [true, false])
+    func petAndScrolls(prizeIsInItsChest: Bool) async throws {
         try await shared.played { database, set in
             let user = UserID.owner, id = Sort.lift.id(of: user)
             let skill = try await database.writer.write { db in
@@ -231,6 +234,13 @@ struct WorkoutDeletionTests {
                                          solvedBy.map { _ in Fixture.day(4).timeIntervalSince1970 }, solvedBy,
                                          #"[{"itemID":"bread","quantity":1}]"#])
                 }
+                try db.execute(sql: "DELETE FROM session_drop WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, id])
+                if prizeIsInItsChest {
+                    try db.execute(sql: """
+                        INSERT INTO session_drop (user_id, workout_id, item_id, quantity, roll, chance, occurred_at, opened_at)
+                        VALUES (?, ?, 'bread', 1, 0, 1, ?, NULL)
+                        """, arguments: [user.rawValue, id, Fixture.day(4).timeIntervalSince1970])
+                }
                 return skill
             }
 
@@ -238,6 +248,7 @@ struct WorkoutDeletionTests {
             #expect(deleted.pets == [skill] && deleted.scrollsReopened == 1 && deleted.scrollsLost == 1)
             #expect(deleted.items == [] && deleted.charges == [], "the prize was in a chest that was never opened")
             #expect(try await !shared.ids("skill_pet", "skill", of: user, in: database).contains(skill))
+            #expect(try await !shared.ids("session_drop", "workout_id", of: user, in: database).contains(id))
             let scrolls = try await database.writer.read { db in
                 try Row.fetchAll(db, sql: "SELECT source_ref, completed_at FROM clue_scroll WHERE user_id = ? AND source_ref IN ('another', ?)",
                                  arguments: [user.rawValue, id]).map { "\($0["source_ref"] as String) \(($0["completed_at"] as Double?) == nil)" }
@@ -347,9 +358,9 @@ struct WorkoutDeletionTests {
         try await shared.played { database, set in
             let user = UserID.owner, store = set.playerData
             #expect(try await store.hiddenWorkouts(at: Self.now, for: user).count == 1, "one that was deleted in Hevy")
-            for sort in [Sort.run, .lift] { #expect(try await set.workoutHistory.removeWorkout(id: sort.id(of: user), for: user)) }
+            for sort in [Sort.run, .lift, .hevys] { #expect(try await set.workoutHistory.removeWorkout(id: sort.id(of: user), for: user)) }
             let asked = try await store.hiddenWorkouts(at: Self.now, for: user)
-            #expect(asked.count == 3 && asked.firstAt == Fixture.day(-10) && asked.lastAt == Fixture.day(4))
+            #expect(asked.count == 4 && asked.firstAt == Fixture.day(-10) && asked.lastAt == Fixture.day(4))
 
             try await delete(Sort.sitting.id(of: user), set, user)
             try await replay(set, user)
@@ -365,7 +376,9 @@ struct WorkoutDeletionTests {
             for table in ["xp_event", "kinetics_forge", "kinetics_ledger", "bag_item", "session_drop", "equipment_drop", "skill_pet"] {
                 #expect(after[table] == before[table], "\(table)")
             }
-            #expect(!after.values.joined().contains { $0.contains("Logged here") || $0.contains("Workout custom-\(user)") })
+            for name in ["Logged here", "Workout custom-\(user)", "Workout latest-\(user)"] {
+                #expect(!after.values.joined().contains { $0.contains(name) }, "\(name)")
+            }
             await #expect(throws: PlayerDataRefusal.nothingThere) { try await store.hiddenWorkouts(at: Self.now, for: user) }
 
             // And they stay out, as they did while they were only hidden.
@@ -375,6 +388,39 @@ struct WorkoutDeletionTests {
             #expect(receipt.duplicate)
             try await replay(set, user)
             #expect(try await abs(xp(set, user) - xpLeft) < 1e-6)
+        }
+    }
+
+    /// The rowing machine of a hidden workout stands in the Log by itself, and is
+    /// paid at the Energy that workout was done on.
+    @Test("Cardio that outlives its workout keeps its XP when that goes, and takes the last of its Energy with it", arguments: Fixture.users)
+    func cardioThatOutlivesItsWorkout(user: UserID) async throws {
+        try await shared.played { database, set in
+            let store = set.playerData, workout = Sort.hevys.id(of: user), row = "activity-hevy-\(workout)-2"
+            func energy() async throws -> String? {
+                try await database.writer.read { db in
+                    try Row.fetchOne(db, sql: """
+                        SELECT status, pre_workout_balance, multiplier_numerator, multiplier_denominator
+                        FROM recovery_energy_xp_outcome WHERE user_id = ? AND workout_id = ?
+                        """, arguments: [user.rawValue, workout]).map {
+                        let (status, balance) = ($0["status"] as String, $0["pre_workout_balance"] as Int?)
+                        return "\(status) \(balance ?? -1) \($0["multiplier_numerator"] as Int)/\($0["multiplier_denominator"] as Int)"
+                    }
+                }
+            }
+            #expect(try await set.workoutHistory.removeWorkout(id: workout, for: user))
+            let xpBefore = try await xp(set, user), energyBefore = try #require(try await energy())
+            #expect(energyBefore.hasPrefix("applied 7 ") && !energyBefore.hasSuffix(" 1/1"), "it was done on next to none")
+
+            let hidden = try await store.hiddenWorkouts(at: Self.now, for: user)
+            _ = try await store.deleteHiddenWorkouts(stamp: hidden.stamp, at: Self.now, for: user)
+            #expect(try await energy() == energyBefore)
+            try await replay(set, user)
+            #expect(try await abs(xp(set, user) - xpBefore) < 1e-6)
+
+            let deleted = try await delete(row, set, user)
+            #expect(deleted.xpAfter < deleted.xpBefore)
+            #expect(try await energy() == "neutralUnavailable -1 1/1")
         }
     }
 

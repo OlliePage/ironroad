@@ -214,7 +214,7 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
                 GROUP BY workout_id
                 """, arguments: ["user": user.rawValue]) where isHevys(row["workout_id"]) {
                 // One deleted before has nothing left but its id.
-                guard try !isCleared(row["workout_id"], in: db, for: user) else { continue }
+                guard try !DeletedSessions.isCleared(row["workout_id"], in: db, for: user) else { continue }
                 found.entries.insert(row["workout_id"])
                 found.samples[row["workout_id"]] = EndedSession(endedAt: row["ended_at"])
             }
@@ -229,15 +229,6 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
             break
         }
         return found
-    }
-
-    /// Whether a workout of Hevy's has been deleted by this before.
-    private func isCleared(_ id: String, in db: Database, for user: UserID) throws -> Bool {
-        try Bool.fetchOne(db, sql: """
-            SELECT EXISTS (SELECT 1 FROM workout_log WHERE user_id = :user AND workout_id = :id AND deleted_at IS NOT NULL AND title = 'Workout')
-                AND NOT EXISTS (SELECT 1 FROM workout_exercise WHERE user_id = :user AND workout_id = :id)
-                AND NOT EXISTS (SELECT 1 FROM workout_scoring_input WHERE user_id = :user AND workout_id = :id)
-            """, arguments: ["user": user.rawValue, "id": id]) ?? false
     }
 
     private func removeSessions(_ kind: PlayerDataKind, at now: Date, in db: Database, for user: UserID) throws -> Gone {

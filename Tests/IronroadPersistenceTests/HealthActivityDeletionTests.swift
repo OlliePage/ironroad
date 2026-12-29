@@ -163,6 +163,8 @@ struct HealthActivityDeletionTests {
     @Test("One that Hevy has too is deleted whole, and none of it is left to count", arguments: [false, true])
     func aRowThatHevyHasToo(hidesHevysFirst: Bool) async throws {
         let database = try IronroadDatabase.inMemory(), row = "activity-health-a"
+        // A server makes the owner's account before it answers anybody.
+        try await SQLiteAccountStore(database: database).prepareOwner(readKey: "a-read-key", at: Self.morning)
         try logHevyWorkout(in: database)
         try arrive(healthRow(), database)
         try arrive(hevyRow(), database)
