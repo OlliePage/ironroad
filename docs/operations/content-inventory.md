@@ -66,7 +66,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 | Pictures of items | 174 | Made for us with an image tool | an image tool, from prompts we wrote and kept; approved piece by piece from September to October 2026 |
 | Diary and visitor rewards, the food and the draughts | 48 | Ours | eleven recoloured by script from the approved item pictures, and five drawn by script, 29 December 2026 (AD-058, AD-060) |
 | The things beside the 3D road | 16 | Ours | modelled and painted by script, 29 December 2026 (AD-062) |
-| The fell wolf in the fights | 7 | Ours | modelled and drawn by script, 29 December 2026 (AD-067) |
+| The fell wolf in the fights | 7 | Ours | modelled and drawn by script, 29 December 2026 (AD-068) |
 | Five visitors, and the ring, the sash and the scarf | 14 | Made for us with an image tool | Apple Image Playground in its Any Style, which is Apple's own and not ChatGPT's, from words we wrote and kept, 28 and 29 December 2026; the scarf is cut from the llama's painting |
 | Six recoloured leather and plate pieces | 18 | Ours | recoloured by script from the approved item pictures (AD-048) |
 | The Ironbound Barbell | 3 | Given to us by Ollie | cut from the icon Ollie gave us on 2 September 2026 |
