@@ -79,6 +79,7 @@ public struct SQLiteStoreSet: Sendable {
     /// it at boot rather than the fallback passing unnoticed.
     public let contentFallback: (version: Int, problems: [ContentProblem])?
     public let lamps: SQLiteLampStore
+    public let whetstones: SQLiteWhetstoneStore
     public let signIns: SQLiteSignInStore
     public let accountDeletion: SQLiteAccountDeletionStore
     public let watchKeys: SQLiteWatchKeyStore
@@ -193,6 +194,8 @@ public struct SQLiteStoreSet: Sendable {
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
+            bodyMassResolver: datedBodyMassResolver)
+        self.whetstones = SQLiteWhetstoneStore(database: database, liveDecay: decayDigestEnabled,
             bodyMassResolver: datedBodyMassResolver)
         let ledger: @Sendable (UserID) -> SQLiteIngestLedger = { SQLiteIngestLedger(database: database, now: now, user: $0) }
         self.ingestLedger = ledger(user)
@@ -439,6 +442,7 @@ public struct SQLiteStoreSet: Sendable {
             diaries: diaries,
             content: content,
             lamps: lamps,
+            whetstones: whetstones,
             mixing: mixing,
             drinking: drinking,
             signIns: signIns,

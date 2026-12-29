@@ -461,6 +461,17 @@ struct SkillsAPIClient: Sendable {
         )
     }
 
+    /// `GET /bag/whetstones`: the stones at work, and what they paid lately.
+    func whetstones() async throws -> WhetstonesPayload {
+        try await sendAPI(readRequest(path: ["bag", "whetstones"]), as: WhetstonesPayload.self)
+    }
+
+    /// The request id makes a retry safe, as a lamp's does.
+    func useWhetstone(_ request: WhetstoneUseRequest) async throws -> WhetstoneUseResponse {
+        try await sendAPI(try writeRequest(path: ["bag", "whetstones", "use"], method: "POST", body: request),
+                          as: WhetstoneUseResponse.self, identifiesMixRefusal: true)
+    }
+
     func pile() async throws -> PilePayload {
         try await sendAPI(readRequest(path: ["pile"]), as: PilePayload.self)
     }

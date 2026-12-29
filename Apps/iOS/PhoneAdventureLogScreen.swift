@@ -624,7 +624,7 @@ struct PhoneWorkoutRow: View {
 
             PhoneWorkoutXPContext(debit: workout.recoveryEnergyDebit,
                                   outcome: workout.recoveryEnergyXP, bonuses: workout.bonuses,
-                                  drinks: workout.drinks)
+                                  drinks: workout.drinks, workoutID: workout.id)
 
             // Ollie, 10 Oct 2026: replay adjustment lines never show on a
             // row; the workout detail keeps them inside a fold.
@@ -808,7 +808,7 @@ struct PhoneWorkoutDetailScreen: View {
             PhoneWorkoutXPContext(debit: detail.recoveryEnergyDebit ?? summary.recoveryEnergyDebit,
                                   outcome: detail.recoveryEnergyXP ?? summary.recoveryEnergyXP,
                                   bonuses: detail.bonuses,
-                                  drinks: detail.drinks ?? summary.drinks)
+                                  drinks: detail.drinks ?? summary.drinks, workoutID: detail.id)
 
             if detail.sourceRemoved == true {
                 Text(detail.detailMessage ?? "This entry was removed. Its original result is preserved here.")
@@ -1008,11 +1008,14 @@ struct PhoneWorkoutXPContext: View {
     let outcome: RecoveryEnergyXPOutcomePayload?
     var bonuses: [SessionBonus] = []
     var drinks: [WorkoutDrinkPayload]? = nil
+    /// Whose Whetstone lines to show, read apart from the workout.
+    var workoutID: String? = nil
     @Environment(\.logLook) private var look
 
     var body: some View {
         ForEach(bonuses) { PhoneBonusWeekendReceiptLine(bonus: $0) }
         ForEach(drinks ?? [], id: \.itemID) { PhoneWorkoutDrinkLine(drink: $0) }
+        if let workoutID { PhoneWhetstonePayments(workoutID: workoutID) }
         if hasReceipt { receipt }
     }
 

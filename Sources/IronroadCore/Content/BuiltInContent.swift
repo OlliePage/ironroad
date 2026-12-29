@@ -17049,6 +17049,24 @@ enum BuiltInContent {
           "twoHanded" : false
         },
         {
+          "assetName" : "Item_whetstone",
+          "defence" : 0,
+          "examine" : "Use it on a skill. All the XP that skill earns counts twice, until the stone has added half a level.",
+          "heals" : 0,
+          "id" : "whetstone",
+          "kind" : "whetstone",
+          "ledgerSide" : true,
+          "logGroup" : "workouts",
+          "logWhenFound" : true,
+          "name" : "Whetstone",
+          "position" : 557,
+          "potionPercent" : 0,
+          "rarity" : "legendary",
+          "sellPrice" : 0,
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
           "assetName" : "Item_abbey_cowl",
           "defence" : 1,
           "heals" : 0,

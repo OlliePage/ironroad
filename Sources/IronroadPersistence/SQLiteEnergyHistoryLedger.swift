@@ -55,7 +55,7 @@ func readEnergyHistoryLedger(skill: Skill, limit: Int, includeDecay: Bool, after
             }
             let title: String
             if kind == "grant" {
-                title = LampSpend.grade(fromAwardID: id).flatMap { ItemCatalog.item($0.itemID)?.name } ?? "Granted XP"
+                title = grantTitle(forAwardID: id)
             } else { title = display.title }
             var entries: [SkillLedgerEntryPayload] = []
             func entry(component: String, xp: Double, label: String, entryKind: String) -> SkillLedgerEntryPayload {

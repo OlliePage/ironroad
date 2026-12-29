@@ -2784,6 +2784,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v109-fight-leg") { db in
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
         }
+        // `it-charged-items`: Whetstones in use, and each session's roll for
+        // one (`SQLiteWhetstoneStore`).
+        migrator.registerMigration("v110-whetstone") { db in
+            try migrateWhetstones(in: db)
+        }
         // `it-random-events-health`: which of the Floating Llama, the Stoker and
         // the Willow each player's phone can judge, and since when
         // (`SQLiteRandomEventStore`). The Roadwarden's own row stays where it is.

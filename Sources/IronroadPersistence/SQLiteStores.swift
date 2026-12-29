@@ -1026,6 +1026,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 ) else {
                     throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
                 }
+                if kind == .earned {
+                    try applyWhetstones(sessionID: workoutID, occurredAt: occurredAt, at: committedAt,
+                                        deferEnergyHistoryUntilScoreCommit: true, in: db, for: user)
+                }
                 _ = try outcomeFinalizer.finalizeWorkoutOutcome(
                     workoutID: workoutID, terminalEnergy: energy,
                     finalizedAt: committedAt, for: user, in: db, beforeTotals: beforeTotals

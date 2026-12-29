@@ -1509,7 +1509,7 @@
       "id": "it-charged-items",
       "area": "items",
       "title": "The Whetstone",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The late-game carrot, settled 2026-09-06: a Whetstone holds half a level of bonus XP and doubles earned XP only, so lamps and bonus events pass through untouched and burn no charge; one charge size whatever the rarity; no rarer 3x tier; the player picks the skill; it is never guaranteed, because the 10 September plan withdrew every certain drop, so its odds are open (question 31). Re-winnable, so the chase survives being caught.",
       "depends": [
@@ -1519,7 +1519,8 @@
         "ironroad-app-spec.md#the-whetstone-is-the-late-game-carrot",
         "docs/superpowers/plans/2026-12-22-next-features/whetstone.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/it-charged-items — the Whetstone, server and app, handed in to the compile queue"
     },
     {
       "id": "it-degradation",

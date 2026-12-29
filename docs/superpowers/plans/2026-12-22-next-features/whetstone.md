@@ -76,7 +76,36 @@ What it would copy is already there:
 - The shake's factor, on master since: readDrinkFactors in Sources/IronroadPersistence/SQLiteItemDrinkStore.swift.
 - An operator command that can put any catalogue item in a bag: Sources/IronroadPersistence/SQLiteOperatorItemGrantStore.swift.
 
-## What a Mac still has to do afterwards (list it in your notes, corrected if you changed anything)
+## The picture still to be painted
+`Item_whetstone`, for `Apps/Shared/SkillAssets.xcassets/Items`, 768 x 768 with a transparent
+ground, lit from the upper left like the lamps and the kit:
+
+> One worn hand whetstone, lying at a slight angle, its long side running from lower left to upper right. A blunt,
+> oblong bar of blue-grey slate, about four times as long as it is thick, its corners rounded and its top face hollowed
+> by years of blades. Three or four pale scratches run along the hollow. Its lower third is bound in a dark leather grip,
+> held by two bands of the game's own bronze (#8B6A35), with a short loop of cord at the end. A thin, warm gold light
+> (#FFE93F, softened) lies along the hollow, as if the edge just drawn over it had left it there: the one sign that it is no common
+> stone. Painted as the lamps are, thick dark outline, few flat planes of colour, no writing, no sparks, no blade, no
+> hand, no shadow on the ground. It must still read as a whetstone at 44 points, beside the Greater Lamp.
+
+When it is in, strike `whetstone` off `Tests/Allowlists/catalogue-art-gaps.txt`.
+
+## Built on 28 December 2026
+Both halves are built. The server's is `Whetstone.swift`, `SQLiteWhetstoneStore.swift` and migration `v110-whetstone`.
+The app's is Use on the stone's menu in the bag, a sheet that asks for the skill, the charge left on the skill's page, and
+a line for each skill it paid on the workout's result and in the Log (`WhetstoneBook.swift`, `PhoneWhetstoneSheet.swift`).
+It is on in `fly.toml`: Ollie, 28 December 2026, "if it's merged and deployed, it should be switched on by default, and that
+applies to every feature" (`docs/product/2026-12-28-owner-answers-train.md`). This replaces the first ruling's "switched off".
+
+The XP Forecast counts a stone at work: every planned session's XP, levels and dates hold what it will add until it runs
+out, the session's page says how much of its XP that is, and a day already done counts it too. In TRAIN a workout's figure is
+its own XP, as on its result, where the stone has a line of its own.
+
+Two things differ from the steps above. A find is written straight into the session's shut box, because running the whole
+reconcile again there would have taken away an outfit found in the same session; later corrections do judge it again from
+`whetstone_roll`. And the Watch cannot use one: its key may not call the route.
+
+## What a Mac still had to do when this was written
 - A "use" button on the stone in the bag and a skill picker. Model: Apps/iOS/PhoneLampSpendSheet.swift.
 - The stone at work and its charge left, shown on the skill page.
 - A line on the workout result saying what the stone paid. Read it from GET /bag/whetstones, because installed phones refuse new fields on the result itself.

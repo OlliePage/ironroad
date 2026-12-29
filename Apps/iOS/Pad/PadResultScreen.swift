@@ -67,7 +67,8 @@ extension PhoneWorkoutOutcomeScreen {
             facts: { width in
                 VStack(alignment: .leading, spacing: 18) {
                     if let payload = saved(by: outcome) { StillFadingCard(payload: payload) }
-                    PadDetails(title: "WORKOUT DETAILS", bonuses: outcome.bonuses, facts: facts, width: width)
+                    PadDetails(title: "WORKOUT DETAILS", bonuses: outcome.bonuses, workoutID: outcome.workoutID ?? outcome.sourceWorkoutID,
+                              facts: facts, width: width)
                 }
                 .padArrives(displayedPhase >= 3)
             },
