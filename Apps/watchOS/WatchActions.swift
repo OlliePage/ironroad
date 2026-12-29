@@ -93,7 +93,7 @@ final class WatchActions {
     /// Anything worn but the Barbell. Nil takes off what is in the slot.
     func wear(itemID: String?, slot: WornSlot) async -> WatchActionResult<BagPayload, String> {
         await send { try await $0.client.wear(itemID: itemID, slot: slot) } refused: { error, _ in
-            (error as? WearRefusal)?.message
+            (error as? WearRefusal).map { $0.code == "item_broken" ? GearWearCopy.repairOnPhone : $0.message }
         }
     }
 

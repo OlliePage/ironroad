@@ -132,7 +132,7 @@ func repairGear(_ request: GearRepairRequest, at date: Date, in db: Database, fo
 }
 
 /// What a workout's result says broke in it, the activities it holds included,
-/// in the catalogue's order. A workout deleted since says nothing.
+/// in the catalogue's order.
 func readBrokenGear(workoutID: String, in db: Database, for user: UserID) throws -> [ItemID] {
     let broken = Set(try String.fetchAll(db, sql: """
         SELECT wear.item_id FROM gear_wear wear

@@ -130,6 +130,8 @@ final class WatchGearStore: ObservableObject {
         case .refused(let sentence):
             unanswered[piece] = nil
             notes[piece] = sentence
+            // It broke since the bag was last read.
+            if sentence == GearWearCopy.repairOnPhone { await reread(after: offer) }
             return false
         case .notSent(let reason):
             notes[piece] = WatchActionCopy.message(for: reason, isRetry: isRetry)
