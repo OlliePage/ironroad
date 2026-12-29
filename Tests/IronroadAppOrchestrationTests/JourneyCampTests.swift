@@ -68,6 +68,68 @@ struct JourneyCampTests {
         #expect(camp(at: 9, wakesAt: 9).gear.isEmpty)
     }
 
+    @Test("Under the gear's heading stands what there is to pay with, unless a piece says it is too little")
+    func gearLine() {
+        func line(_ held: Int64, _ pieces: [GearConditionPayload]) -> String? {
+            camp(at: 9, wakesAt: 9, worn: GearPayload(kineticsThousandths: held, pieces: pieces)).gearLine
+        }
+        let hood = GearConditionPayload(itemID: "leather_hood", left: 0, repairThousandths: 3_000)
+        #expect(line(3_000, [hood]) == "You have 3 Kinetics")
+        #expect(line(2_000, [hood]) == nil)
+        #expect(camp(at: 9, wakesAt: 9).gearLine == JourneyCampCopy.nothingWorn)
+    }
+
+    @Test("While repairs are stopped the campfire says so, with no piece, price or payment")
+    func stopped() {
+        let page = camp(at: 9, wakesAt: 9, worn: GearPayload(kineticsThousandths: 9_000, pieces: [
+            GearConditionPayload(itemID: "leather_hood", left: 0, repairThousandths: 3_000)], repairsStopped: true))
+        #expect(page.repairsAreStopped && page.gear.isEmpty && page.kineticsThousandths == nil)
+        #expect(page.gearLine == GearWearCopy.repairsStopped)
+    }
+
+    private func piece(left: Int, price: Int64, held: Int64) throws -> JourneyCamp.Piece {
+        try #require(camp(at: 9, wakesAt: 9, worn: GearPayload(kineticsThousandths: held, pieces: [
+            GearConditionPayload(itemID: "leather_hood", left: left, repairThousandths: price)])).gear.first)
+    }
+
+    @Test("Why a repair did not happen is said in the bag's own words, and never as a repair",
+          arguments: GearRepairRefusal.allCases.map(GearWearCopy.refusal) + [GearWearCopy.unconfirmed])
+    @MainActor func refused(reason: String) async throws {
+        let repairs = JourneyCampRepairs()
+        // Even when the bag has nothing below 100 by then.
+        await repairs.pay(for: try piece(left: 0, price: 3_000, held: 3_000), repair: { _, _ in reason }, isWhole: { _ in true })
+        #expect(repairs.said == JourneyCampRepairs.Said(line: reason, isRefusal: true))
+        #expect(repairs.repairing == nil)
+    }
+
+    @Test("A repair is sent once at the price shown, and says that a broken piece is still off")
+    @MainActor func paid() async throws {
+        let repairs = JourneyCampRepairs()
+        let broken = try piece(left: 0, price: 3_000, held: 3_000)
+        var sent: [Int64] = []
+        await repairs.pay(for: broken, repair: { _, price in
+            sent.append(price)
+            #expect(repairs.repairing == broken.id && !repairs.canPay(for: broken))
+            // A second tap while the first is being answered.
+            await repairs.pay(for: broken, repair: { _, price in sent.append(price); return nil }, isWhole: { _ in true })
+            return nil
+        }, isWhole: { $0 == broken.id })
+        #expect(sent == [3_000])
+        #expect(repairs.said == JourneyCampRepairs.Said(line: "Leather Hood reads 100. It is off until you put it on.", isRefusal: false))
+        #expect(repairs.canPay(for: broken))
+    }
+
+    @Test("What is too dear is never sent, and a repair the bag let go of says nothing")
+    @MainActor func silent() async throws {
+        let repairs = JourneyCampRepairs()
+        let dear = try piece(left: 0, price: 3_000, held: 2_750)
+        #expect(dear.shortfall == "You have 2.75 Kinetics. You need 0.25 more.")
+        await repairs.pay(for: dear, repair: { _, _ in Issue.record("it was sent"); return nil }, isWhole: { _ in true })
+        #expect(repairs.said == nil)
+        await repairs.pay(for: try piece(left: 25, price: 3_000, held: 3_000), repair: { _, _ in nil }, isWhole: { _ in false })
+        #expect(repairs.said == nil && repairs.repairing == nil)
+    }
+
     @Test("Every line passes the display vocabulary scan")
     func words() {
         let page = camp(

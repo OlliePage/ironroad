@@ -2013,7 +2013,7 @@
       "title": "Campfire services",
       "status": "active",
       "size": "S",
-      "summary": "A campfire has a page of its own: where a fall wakes you and how far back that is, the food you carry, and your worn gear, repaired there for Kinetics by the same route and at the same price as on the piece's own page in the inventory (Ollie: gear wears out, and only Kinetics repair it). It restores neither Energy nor hit points, and nothing is free or cheaper there. Closed with the world.",
+      "summary": "A campfire has a page of its own: where a fall wakes you and how far back that is, the food you carry, and your worn gear, repaired there for Kinetics by the same route and at the same price as on the piece's own page in the inventory (Ollie: gear wears out, and only Kinetics repair it). While wear and repair are switched off on the server, it says so and offers nothing. It restores neither Energy nor hit points, and nothing is free or cheaper there. Closed with the world.",
       "depends": [
         "it-degradation",
         "wd-nodes"
@@ -2022,7 +2022,7 @@
         "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
       ],
       "updated": "2026-12-29",
-      "session": "claude/wd-campfire-services — The page at a campfire: where a fall brings you back to, the food you carry, and your gear repaired for Kinetics"
+      "session": "claude/wd-campfire-repairs — Repairs at a campfire: a test for each refusal, and the switch that stops them"
     },
     {
       "id": "wd-region-lifecycle",
