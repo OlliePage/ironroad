@@ -391,6 +391,13 @@ struct TrainRunFinish: View {
                         .offset(y: 4 - 130 * (1 - down))
                         .opacity(down)
                         .allowsHitTesting(false)
+                } else if let frame, let pet = frame.pet {
+                    let down = PourMotion.bannerDown(frame.petElapsed, of: WorkoutPourPlan.petTime)
+                    PourBanner(pet: pet, isPad: isPad)
+                        .padding(.horizontal, 12)
+                        .offset(y: 4 - 130 * (1 - down))
+                        .opacity(down)
+                        .allowsHitTesting(false)
                 }
             }
             .coordinateSpace(.named(Self.space))
@@ -403,13 +410,19 @@ struct TrainRunFinish: View {
             .onChange(of: frame?.banner, initial: true) { _, banner in
                 if let banner, pour?.celebrates(banner) == true { feedback.celebrate(.forLevel(banner.finalLevel)) }
             }
+            .onChange(of: frame?.pet, initial: true) { _, pet in if pet != nil { celebratePets() } }
         }
     }
 
     private func poured() {
         guard moment == nil, let pour else { return }
         pour.finishNow()
+        celebratePets()
         if !forges { seen(pour.outcome) }
+    }
+
+    private func celebratePets() {
+        if pour?.celebratesPets() == true { feedback.celebrate(.large) }
     }
 
     private func total(_ frame: WorkoutPourPlan.Frame?, _ sizes: RunFinishSizes) -> some View {
@@ -468,6 +481,12 @@ struct TrainRunFinish: View {
         Group {
             if let frame {
                 VStack(spacing: 10) {
+                    // It comes with the end of the pour: until then the last skills have its place.
+                    if frame.isFinished, let pets = pour?.outcome.petWins, !pets.isEmpty {
+                        PetWinCard(pets: pets, look: isPad ? .padFinish : .run).modifier(FinishCardGround())
+                            // An iPad's chest that stands alone is taller than its line.
+                            .padding(.bottom, isPad && card == nil && hasChest ? 8 : 0)
+                    }
                     HStack(alignment: .bottom, spacing: 14) {
                         if let card { RunKineticCard(card: card, sizes: sizes) }
                         // It comes after the forge. Until then the card has the whole width.
