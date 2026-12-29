@@ -5685,7 +5685,7 @@
       "id": "qa-release-rehearsal",
       "area": "quality",
       "title": "Full-game release and recovery rehearsal",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "One release evidence bundle pins server/app/Watch commits, schema/scoring/asset versions, device evidence and content sign-off. Rehearse installed-version upgrade, migration failure recovery, backup restore with gameplay/XP intact, alert delivery and operator-approved rollback. No unapproved deploy/destructive action implied.",
       "depends": [
@@ -5705,8 +5705,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-23",
-      "releaseRequired": true
+      "updated": "2026-12-28",
+      "releaseRequired": true,
+      "session": "claude/qa-release-rehearsal — the way a release fails and comes back, tried on copies, and one page of what a release was"
     },
     {
       "id": "qa-device-refresh-20260908",

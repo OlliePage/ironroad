@@ -45,6 +45,7 @@ class Journey:
     alone: bool = False          # It goes by a clock, by GPS or on the Lock Screen, so a busy Mac fails it.
     script: str = 'check_train.py'
     seconds: int = SECONDS       # With its server and its player.
+    updates: bool = False        # It begins on the app of the release before, which only --before can give.
 
 
 JOURNEYS = (
@@ -52,6 +53,8 @@ JOURNEYS = (
             r'/Train/|LoggedWorkout|LiftingXP|WorkoutScoring|SessionBonus|AdventureLog|ConnectionSettings|SetupCode|PhoneRootScreen'
             '|PracticeServer', LEGS),
     Journey('IronroadJourneyTests/testTheAppClosedBeforeTheResult', 'Outbox|Pour|SavedResult|OutcomeInbox|OutcomeBanner', LEGS),
+    Journey('IronroadJourneyTests/testAnUpdateInTheMiddle', 'Outbox|SavedWorkout|LiveWorkout|Keychain|StoredWorld|ConnectionSettings', LEGS,
+            updates=True),
     Journey('IronroadTrainOwnExerciseTests/testAnExerciseOfYourOwnFromItsNameToItsXP',
             'OwnExercise|ExerciseList|TrainExercise|RoutinePage|RoutineExercise|OwnRoutine'),
     Journey('TrainRunTests/testARunPlannedForTodayIsWhatTrainOpensAt', 'Chooser|XPForecast|ExercisesPage', LEGS),
@@ -107,6 +110,14 @@ def touched(journey: Journey, files: list[str]) -> bool:
 
 
 def chosen(options: argparse.Namespace) -> list[Journey]:
+    """Those asked for that can be run."""
+    those = asked_for(options)
+    ready = [journey for journey in those if options.before or not journey.updates]
+    require(ready or not those, 'an update needs the app of the release before: --before <its Ironroad.app>.')
+    return ready
+
+
+def asked_for(options: argparse.Namespace) -> list[Journey]:
     if options.all:
         return list(JOURNEYS)
     if not options.names:
@@ -163,10 +174,14 @@ def find_server(scratch: Path) -> Path:
 def require_app(derived_data: Path) -> None:
     require(not derived_data.is_relative_to(app_check.TESTS_HANG_ON), f'tests hang when the app is on {app_check.TESTS_HANG_ON}.')
     app = built_tests(derived_data).parent / 'Debug-iphonesimulator/Ironroad.app'
+    require_signed(app)
+    print(f'The app was built {datetime.fromtimestamp(app.stat().st_mtime):%d %B at %H:%M}: {derived_data}', flush=True)
+
+
+def require_signed(app: Path) -> None:
     signature = subprocess.run(['codesign', '--display', '--verbose', str(app)], capture_output=True, text=True)
     require(signature.returncode == 0 and 'linker-signed' not in signature.stderr,
-            f'{app} was built with CODE_SIGNING_ALLOWED=NO, so it cannot keep the key to a server. Build it signed.')
-    print(f'The app was built {datetime.fromtimestamp(app.stat().st_mtime):%d %B at %H:%M}: {derived_data}', flush=True)
+            f'{app} is not there, or was built with CODE_SIGNING_ALLOWED=NO, so it cannot keep the key to a server. Build it signed.')
 
 
 # MARK: Running them
@@ -192,8 +207,8 @@ def end(child: subprocess.Popen) -> None:
 
 
 class Run:
-    def __init__(self, node: str, server: Path, derived_data: Path, certificates: Path, output: Path):
-        self.node, self.server, self.derived_data, self.output = node, server, derived_data, output
+    def __init__(self, node: str, server: Path, derived_data: Path, certificates: Path, output: Path, before: Path | None = None):
+        self.node, self.server, self.derived_data, self.output, self.before = node, server, derived_data, output, before
         self.certificate, self.key = certificates / 'localhost.crt', certificates / 'localhost.key'
         self.passed: dict[Journey, bool] = {}
         self._children: set[subprocess.Popen] = set()
@@ -249,7 +264,10 @@ class Run:
         if journey.script == 'check_notification_surfaces.py':   # No server, and a Simulator like this one that it makes.
             return [*script, '--template-simulator', simulator, *files]
         files += ['--server', str(self.server), '--simulator', simulator]
-        return [*script, *files] if journey.script != 'check_train.py' else [*script, 'phone', '--test', journey.test, *journey.needs, *files]
+        if journey.script != 'check_train.py':
+            return [*script, *files]
+        before = ['--before', str(self.before)] if journey.updates else []
+        return [*script, 'phone', '--test', journey.test, *journey.needs, *before, *files]
 
     def _one(self, journey: Journey, simulator: str) -> None:
         prefix = self.output / re.sub(r'\W+', '-', label(journey)).strip('-')
@@ -295,6 +313,7 @@ def add_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument('--build', action='store_true', help='compile the app and the server first; otherwise nothing is compiled')
     parser.add_argument('--node', help="the roadmap card whose build and Simulators are used (this branch's)")
     parser.add_argument('--derived-data', type=Path, help='the built app (~/Library/Caches/ironroad-<card>)')
+    parser.add_argument('--before', type=Path, help='the Ironroad.app of the release before, built signed for the Simulator, to update from')
     parser.add_argument('--server', type=Path, help="the built ironroad-qa-server (from the card's Scratch folder, or .build)")
 
 
@@ -319,13 +338,15 @@ def main(options: argparse.Namespace) -> None:
         build(derived_data, scratch)
     server = options.server or find_server(scratch)
     require_app(derived_data)
+    if options.before:
+        require_signed(options.before)
     lanes, load = 2, os.getloadavg()[0]
     if load > BUSY:
         lanes = 1
         print(f'This Mac is busy (load {load:.0f}), so they run one at a time.', flush=True)
     with tempfile.TemporaryDirectory(prefix='ironroad-journeys-') as folder:
         subprocess.run([str(REPOSITORY / 'scripts/make-qa-certificate.sh'), folder], check=True, capture_output=True, timeout=60)
-        run = Run(node, runnable(server, Path(folder)), derived_data, Path(folder), output)
+        run = Run(node, runnable(server, Path(folder)), derived_data, Path(folder), output, options.before)
         run.all(those, lanes)
     for journey in those:
         if journey not in run.passed:

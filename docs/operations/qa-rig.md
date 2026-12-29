@@ -1033,6 +1033,8 @@ in the background, and never in front of a release.
 - Each has five minutes, with its server and its player; the strong player has eight, and the workout's one ten.
   `IRONROAD_SLOW_MAC=2` doubles that. A journey that hangs is stopped, and the next one runs.
 - The logs hold the practice keys, so they stay on this Mac.
+- `testAnUpdateInTheMiddle` begins on the app of the release before, so it runs only with `--before <that Ironroad.app>`,
+  built signed for the Simulator. `--all` leaves it out without one.
 
 A new screen test that calls `PracticeServer()` gets a row in `JOURNEYS` in `tools/qa/journeys.py`: which code it goes through,
 and what `phone` below must be given for it. The command names any test without one.

@@ -2257,10 +2257,9 @@ def routines_lost(old, back):
     return missing
 
 
-def boot_on_copy(image, name, data, log_path, record, expected):
-    """Start one server image on a copy of the snapshot, wait until it
-    listens, stop it, then read what it left behind."""
-    tables, before = record["protected_tables"], record["fingerprints_before"]
+def start_on_copy(image, name, data, record, *command):
+    """Start one server image on a copy of the snapshot, with no network. With
+    a command, that instead of the server."""
     run(
         [
             DOCKER,
@@ -2278,8 +2277,16 @@ def boot_on_copy(image, name, data, log_path, record, expected):
             "--mount",
             f"type=bind,source={data},target=/data",
             image,
+            *command,
         ]
     )
+
+
+def boot_on_copy(image, name, data, log_path, record, expected):
+    """Start one server image on a copy of the snapshot, wait until it
+    listens, stop it, then read what it left behind."""
+    tables, before = record["protected_tables"], record["fingerprints_before"]
+    start_on_copy(image, name, data, record)
 
     def watch(seconds, words=None, pause=POLL_SECONDS):
         """Follow the server until it says `words`, has crashed, has ended or is

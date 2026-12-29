@@ -275,6 +275,56 @@ final class IronroadJourneyTests: XCTestCase {
         }
     }
 
+    /// An iPhone that is updated in the middle of everything: connected by the app of the release before, with one
+    /// workout saved while there was no signal and another under way.
+    /// `tools/qa/check_train.py journeys testAnUpdateInTheMiddle --before <that release's Ironroad.app>`.
+    func testAnUpdateInTheMiddle() async throws {
+        continueAfterFailure = false
+        let server = try PracticeServer()
+        try await server.installTheAppBefore()
+        open("--ironroad-home-first")
+        try server.connect(app)
+        tap("phone.navigation.train")
+        see("chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
+        startWorkout()
+        log(8, rows: 1)
+        allowAlerts()
+        keepToTheSets()
+        log(6, rows: 2)
+        tap("train.finish")
+        see("train.finish.save")
+        let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
+        try await server.stop()
+        tap("train.finish.save")
+        see("train.finish.saved", 15)
+        tap("train.finish.done")
+        see("chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
+        tap("chooser.press")
+        see("train.workout", 20)
+        log(8, rows: 1)
+        photograph("update-1 before")
+        app.terminate()
+
+        // The new app is still connected and has both. What was under way goes on.
+        try await server.updateTheApp()
+        open("--ironroad-home-first")
+        tap("train.bar")
+        if element("train.rest-road").waitForExistence(timeout: 4) { tap("train.road.back") }
+        rows(are: 1)
+        log(6, rows: 2)
+        photograph("update-2 after")
+        // What waited is sent by itself, and paid what the app before it had shown.
+        app.terminate()
+        try await server.start()
+        open("--ironroad-home-first")
+        see("phone.home.screen", 20)
+        XCTAssertTrue(app.homeSays(shown), "What was saved before the update is not on Home")
+        try await server.check(ironroad: 1, shown: shown)
+        photograph("update-3 paid")
+    }
+
     /// Rests on the real app and a real server, with short ones:
     /// `tools/qa/check_train.py phone --routines qa/practice/short-rests.json --test IronroadJourneyTests/testRestsOnTheRoad`.
     func testRestsOnTheRoad() throws {
