@@ -94,11 +94,10 @@ struct FightEndingView: View {
     private var rows: some View {
         switch session.outcome {
         case .won(let drops)?:
-            // Coins are retired: `drops` here is the phone's own raw log and
-            // still names a coins stack (`DropRoll` is unchanged, on
-            // purpose — see `FightSpoilsProjection`); filter it before it
-            // ever reaches the player.
-            stacks(FightSpoilsProjection.visible(drops), empty: "Nothing fell.")
+            // `drops` is the phone's own raw log. It still names a coins stack
+            // (`DropRoll` is unchanged, on purpose) and knows nothing of the
+            // armour the server rolled for: see `FightSpoilsProjection`.
+            stacks(FightSpoilsProjection.visible(drops, credited: result), empty: "Nothing fell.")
         case .knockedOut?:
             if let result {
                 Text("KEPT").font(IronroadStyle.gameFont(size: 11)).foregroundStyle(IronroadStyle.header)

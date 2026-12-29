@@ -56,8 +56,9 @@ Basalt Tower Shield is common at Endurance 60 because it is only a very heavy sl
 set is uncommon at levels 75 to 85 so end-game progress never waits on luck alone; the Tin Whistle
 is rare with no requirement at all.
 
-**Fights never pay XP gear.** *(Reversed by Ollie on 24 Sep 2026; see "Decisions for Ollie",
-item 11, below.)* The fight design forbids a monster from dropping anything that
+**Fights never pay XP gear.** *(Reversed by Ollie on 24 Sep 2026 and settled on 28 Dec: fights may
+leave lifting outfit pieces, and nothing else that raises XP. See "Decisions for Ollie", item 11,
+below. What follows is the rule as it stood.)* The fight design forbids a monster from dropping anything that
 changes real-life XP. Every item with a real-life XP boost therefore comes only from workouts,
 and so does every ingredient of a mix that touches XP: a monster can drop the empty shaker flask
 but never the creatine. This session also proposes that gear boosting a Health-recorded skill
@@ -234,7 +235,11 @@ Actually adding any of this to the game is separate, later work (`it-item-concep
     XP-boosting drop — including how it interacts with answer 6 above (Health-recorded-skill gear
     drops only from that skill's own kind of workout). The amendment pass must settle, for example,
     whether a monster can ever drop monk's robes, or whether Health-skill gear stays workout-only
-    even after this reversal for everything else.
+    even after this reversal for everything else. **Settled 28 Dec 2026** by the amendment pass
+    (`docs/superpowers/specs/2026-12-28-fight-gear-design.md`): the lifting outfits come from both;
+    monk's robes and the rest of the Health-skill gear stay workout-only, because answer 6 says
+    where they are found and answer 11 did not take it back. The "Gear per fight kill" column above
+    is about fighting gear and does not set these odds; `FightGearOdds` does.
 
 ## How this was checked
 

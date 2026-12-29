@@ -175,6 +175,10 @@ struct PhoneBestiaryDetail: View {
             if let note = card.drops.note {
                 Text(note).font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.muted)
             }
+            if let gearNote = card.drops.gearNote {
+                IronroadStyle.wordsText(gearNote, size: 14).foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

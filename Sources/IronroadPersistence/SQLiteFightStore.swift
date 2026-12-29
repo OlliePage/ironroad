@@ -27,19 +27,23 @@ public struct SQLiteFightStore: FightStore, Sendable {
     let database: IronroadDatabase
     let equipment: any EquipmentStore
     let rules: CombatRules
-    /// A lost fight never takes these pieces.
+    /// A lost fight never takes these pieces, and a won one may leave one
+    /// (`FightGearOdds`). Nil where gear does not count for XP.
     let outfits: OutfitLadder?
+    let gearRoll: @Sendable () -> Double
 
     public init(
         database: IronroadDatabase,
         equipment: any EquipmentStore,
         rules: CombatRules = .default,
-        outfits: OutfitLadder? = nil
+        outfits: OutfitLadder? = nil,
+        gearRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
     ) {
         self.database = database
         self.equipment = equipment
         self.rules = rules
         self.outfits = outfits
+        self.gearRoll = gearRoll
     }
 
     // MARK: FightStore
@@ -218,7 +222,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 db,
                 sql: """
                     SELECT input_json, submitted_at, rules_version, abandoned_at,
-                        choices_json, fingerprint, result_json
+                        choices_json, fingerprint, result_json, opened_at, leg
                     FROM fight WHERE id = ? AND user_id = ?
                     """,
                 arguments: [fightID, user.rawValue]
@@ -295,14 +299,21 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 // replay, keep matching (see `DropRoll.swift`). Nothing
                 // past this point credits it, records it in `fight_drop`,
                 // or shows it to the player.
-                var creditedDrops: [ItemStack] = []
-                for drop in drops where drop.itemID != ItemCatalog.coins {
+                //
+                // Outfit pieces go the same way where they count for lifting
+                // XP. The species tables still name some, at rates from before
+                // they counted; `FightGearOdds` decides those finds instead.
+                let withheld = (outfits?.itemIDs ?? []).union([ItemCatalog.coins])
+                var creditedDrops = drops.filter { !withheld.contains($0.itemID) }
+                if let find = try gearFind(db, from: input.speciesID, openedAt: row["opened_at"], leg: row["leg"], for: user) {
+                    creditedDrops.append(ItemStack(itemID: find, quantity: 1))
+                }
+                for drop in creditedDrops {
                     try adjust(db, item: drop.itemID, by: drop.quantity, at: date, for: user)
                     try db.execute(
                         sql: "INSERT INTO fight_drop (fight_id, user_id, item_id, quantity) VALUES (?, ?, ?, ?)",
                         arguments: [fightID, user.rawValue, drop.itemID.rawValue, drop.quantity]
                     )
-                    creditedDrops.append(drop)
                 }
                 responseOutcome = .won(drops: creditedDrops)
             case .knockedOut:
@@ -358,6 +369,30 @@ public struct SQLiteFightStore: FightStore, Sendable {
             )
             return .accepted(result)
         }
+    }
+
+    /// The outfit piece this win leaves, if any. Rolled here and nowhere else,
+    /// on the server's own chance: the phone holds the fight's seed, so a roll
+    /// taken from that could be read before the fight and tried again.
+    ///
+    /// Each creature the road holds is rolled for once: on the first win
+    /// against it, where it stands, since the walk that met it.
+    private func gearFind(
+        _ db: Database, from speciesID: SpeciesID, openedAt: Double, leg: Int?, for user: UserID
+    ) throws -> ItemID? {
+        guard let outfits, let leg, let species = SpeciesRegistry.species(speciesID),
+              let walk = try journeyLastWalk(db, by: openedAt, for: user), leg > walk.fromLeg, leg <= walk.toLeg,
+              Journey.roadHolds(species, regionID: walk.regionID, leg: leg, ordinal: walk.ordinal, constants: journey.constants)
+        else { return nil }
+        let wins = try Double.fetchAll(
+            db,
+            sql: "SELECT opened_at FROM fight WHERE user_id = ? AND species_id = ? AND leg = ? AND outcome = 'won'",
+            arguments: [user.rawValue, speciesID.rawValue, leg]
+        )
+        guard try !wins.contains(where: { try journeyLastWalk(db, by: $0, for: user)?.ordinal == walk.ordinal }) else {
+            return nil
+        }
+        return FightGearOdds.proposed.find(from: species, in: outfits, findRoll: gearRoll(), pickRoll: gearRoll())
     }
 
     public func hasOpenFight(for user: UserID) async throws -> Bool? {

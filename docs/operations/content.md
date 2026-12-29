@@ -185,7 +185,8 @@ set must ask for at least two skills between them.
 Some things still need Swift. Food, potions, lamps, fragments and new mixing recipes need a rule that gives
 them out or uses them. What a creature or a gathering spot drops is in `SpeciesRegistry` and `GatherTables`,
 and is a separate piece of work: the phone works out a fight's loot itself, so a new row there fails fights
-on every phone that has not updated.
+on every phone that has not updated. Outfit pieces from fights are apart from that: the server rolls for them, and
+`FightGearOdds` in `Sources/IronroadCore/FightGear.swift` is the whole table.
 
 **Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. To give
 an item another name, change its `name` and never its `id`. The check refuses all of these, each with the

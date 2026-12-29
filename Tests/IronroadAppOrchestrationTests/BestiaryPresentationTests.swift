@@ -314,6 +314,26 @@ struct BestiaryPresentationTests {
         #expect(try Self.shown(.killedRepeatedly, won: 5, table: [entry]).drops.rows.map(\.quantity) == [quantity])
     }
 
+    @Test("Armour a win may leave is a row for each grade, and a creature met again says when it falls")
+    func gear() throws {
+        func drops(_ id: SpeciesID, won: Int, seen: [ItemID] = []) throws -> BestiaryPresentation.Drops {
+            let sent = Compendium.build(records: [Self.counts(id, fought: won, won: won, seen: seen)], outfits: .live)
+            let book = try BestiaryPresentation(payload: sent)
+            return try #require(book.slots.first { $0.id == id.rawValue }?.card).drops
+        }
+        let bandit = try drops("moor_bandit", won: 5, seen: ["leather_jerkin"])
+        let row = try #require(bandit.rows.last)
+        #expect(row.name == "Any Leather piece" && row.quantity == "1" && row.rate != nil && row.isSeen)
+        #expect(bandit.rows.filter { $0.name == "Leather Jerkin" }.map(\.rate) == [nil], "found, and its old rate is gone")
+        #expect(bandit.gearNote != nil)
+
+        let boss = try drops("anvil", won: 1)
+        #expect(boss.rows.suffix(2).map(\.name) == ["Any Leather piece", "Any Ironbound piece"])
+        #expect(boss.rows.suffix(2).allSatisfy { !$0.isSeen })
+        #expect(boss.gearNote == nil, "a boss is beaten once")
+        #expect(try drops("moor_bandit", won: 1).rows.isEmpty)
+    }
+
     // MARK: Nothing early, and some things never
 
     /// The builder holds most of this back itself, so it also runs under rules
@@ -433,9 +453,9 @@ struct BestiaryPresentationTests {
         let titles = [BestiaryPresentation.title, BestiaryPresentation.landsTitle, BestiaryPresentation.movesTitle]
         #expect(Set(entries).isSuperset(of: titles))
         #expect(entries.contains { $0.hasSuffix(" MET") })
-        for (fought, won) in [(1, 0), (1, 1), (5, 5)] {
+        for (fought, won, outfits) in [(1, 0, nil), (1, 1, nil), (5, 5, nil), (5, 5, OutfitLadder.live)] as [(Int, Int, OutfitLadder?)] {
             let book = try BestiaryPresentation(payload: Compendium.build(
-                records: SpeciesRegistry.all.map { Self.counts($0.id, fought: fought, won: won) }
+                records: SpeciesRegistry.all.map { Self.counts($0.id, fought: fought, won: won) }, outfits: outfits
             ))
             let words = book.slots.flatMap(\.visibleText).filter { !$0.allSatisfy(\.isNumber) }
             let missing = Set(words).subtracting(entries)

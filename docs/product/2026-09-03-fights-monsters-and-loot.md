@@ -29,6 +29,15 @@ been calibrated against real training data.
 > language. The *Run* and *statistics* sections below stand only until
 > `fi-flee`, `fi-damage-skills`, `fi-hit-points` and `fi-telegraph` land.
 
+> **Amended 2026-12-28 (`fi-progression-loot-sources`).** Ollie, 24 September
+> 2026, asked whether monsters and bosses may drop gear that raises real-workout
+> XP: *"monsters & bosses as well as from workouts."* They may: a win can leave a
+> piece of the four lifting outfits, once for each creature a walk meets. Fights
+> still pay no XP themselves, and lamps, XP potions, pets, the Barbells and the
+> Prayer and Endurance gear still never come from one. How it works, and the
+> proposed odds with a worked example:
+> `docs/superpowers/specs/2026-12-28-fight-gear-design.md`.
+
 **Related product authority:** `ironroad-app-spec.md`, especially the
 no-coaching boundary, the fifteen skills, Headline numbers, Drops and the Bag;
 the Energy document for what Energy is and is not; the world contract
@@ -576,10 +585,18 @@ Layout is a design task and is not decided here.
 Workouts keep rolling the spec's drop table, and that table may hold anything:
 lamps and XP potions as now, and also gear, food and fight potions. Fights roll
 species drop tables, which hold gear, coins, food, fight potions and cosmetics
-and **never anything that touches the ledger**. No lamp, no XP potion, no
-Barbell-style boost, no pet, ever, from a fight. The free source is restricted;
+and **never anything that pays XP by itself**. No lamp, no XP potion, no
+Barbell, no pet, ever, from a fight. The free source is restricted;
 the effort-priced source is not. That is the same guarantee the spec built with
 session-scaled rolls, restated for a source that has no session.
+
+Since 28 December 2026 a win may also leave a **lifting outfit piece**, which
+raises the XP of workouts done afterwards in it. That is not free either: only a
+creature the road put there counts, once for each walk, and walks are paid for
+with Move Points, which are training. The server rolls for it apart from the
+species table, from `FightGearOdds`. The Leather and Plate pieces that some
+species tables have named since 4 September are from before outfits raised XP;
+where outfits count, the server holds those back, so there is one set of odds.
 
 ### Gear stats
 
@@ -592,7 +609,7 @@ and widens the middle:
 | Appearance | The character | No |
 | Damage, with a type | Weapons, in every fight | No |
 | Defence | Armour, in every fight | No |
-| XP boost | Scoring, as today | Yes, and only ever from the workout route |
+| XP boost | Scoring, as today | Yes. Lifting outfits come from workouts and fights, everything else only from workouts |
 
 An item may carry any combination. "Boss damage" becomes fight damage, since
 there are now things to fight that are not bosses.
@@ -812,8 +829,9 @@ fixture that beats the Anvil is a fixture that beats the Anvil.
 - **Requirement mapping and spread.** Over the item registry, every item names a
   skill that feeds the statistic it affects, no skill carries more than a
   configurable share of requirements, and no set's pieces all name one skill.
-- **Route disjointness.** No species drop table contains an item with an XP
-  boost stat or a ledger-side consumable.
+- **Route disjointness.** No creature leaves a ledger-side item or a piece of
+  Prayer or Endurance gear, and the only pieces that raise XP are the outfits in
+  `FightGearOdds` (`FightGearTests`).
 - **Escape gate.** Run is locked below the species threshold and its success
   rate is monotone in escape.
 - **Tells.** In every fight log a move that carries a tell is preceded by that
@@ -905,7 +923,9 @@ Numbered on from the world map document's twenty-one.
     signature enforces it.
 23. Fighting never earns XP, a level, a collection log entry, a pet or a
     strength standard.
-24. No item that touches the ledger is ever dropped by a fight.
+24. No item that pays XP by itself is ever dropped by a fight. A lifting outfit
+    piece may be, and raises only the workouts done in it afterwards (amended
+    2026-12-28).
 25. Every weapon and armour piece names one skill and a level to equip; the
     skill feeds the statistic the item affects, and requirements spread across
     skills.
