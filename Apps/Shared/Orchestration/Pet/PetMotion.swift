@@ -89,7 +89,7 @@ struct PetMotion: Sendable {
         let resting = shape
         return rig.pose(lively(rig), paws: zip(rig.legs, now).map { leg, paw in
             let moved = resting.paw(leg.corner)
-            return PetRig.Paw(at: place.local(paw.at) + moved.at, pitch: paw.pitch + moved.pitch)
+            return PetRig.Paw(at: place.local(paw.at) + moved.at, heel: paw.heel + moved.heel, hang: paw.hang)
         })
     }
 
@@ -148,20 +148,20 @@ struct PetMotion: Sendable {
         } else {
             // It came down a moment ago, and the body has gone on since. After a
             // picture that took too long, a whole step may have gone by unseen.
-            let spot = place.point(rig.legs[index].paw)
-                + place.way * ((rig.halfStep - (turn - Self.air) * rig.stride) * reach)
+            let ahead = rig.legs[index].middle + rig.halfStep - (turn - Self.air) * rig.stride
+            let spot = place.point(rig.legs[index].paw) + place.way * (ahead * reach)
             if feet[index].step != nil || (feet[index].spot - spot).long > 1.2 * rig.halfStep { feet[index].spot = spot }
             feet[index].step = nil
         }
     }
 
-    /// Where a paw in the air will come down: half a step ahead of its place, once
+    /// Where a paw in the air will come down: half a step ahead of the middle, once
     /// the body has gone as far as it has still to go.
     private func landing(_ index: Int, _ place: VistaLie, _ rig: PetRig) -> SIMD3<Double> {
         let home = place.point(rig.legs[index].paw)
         guard isGoing else { return home }
         let left = max(0, Self.air - round(index, rig))
-        return home + place.way * ((left * rig.stride + rig.halfStep) * reach)
+        return home + place.way * ((left * rig.stride + rig.legs[index].middle + rig.halfStep) * reach)
     }
 
     /// Standing still, whichever paws are out of place are put right, no more
@@ -181,15 +181,20 @@ struct PetMotion: Sendable {
         feet[index].step == nil && (feet[index].spot - place.point(rig.legs[index].paw)).long < 0.05 * rig.height
     }
 
-    /// Where a paw is now, and by how much its toes hang.
+    /// Where a paw is now, and how it is turned.
     private func paw(_ index: Int, _ place: VistaLie, _ rig: PetRig) -> PetRig.Paw {
         let foot = feet[index]
-        guard let step = foot.step else { return PetRig.Paw(at: foot.spot) }
+        // The heel lifts as the body goes on past it, and the toes reach out ahead.
+        func heel(_ spot: SIMD3<Double>) -> Double {
+            -26 * (place.local(spot).z - rig.legs[index].paw.z) / rig.halfStep
+        }
+        guard let step = foot.step else { return PetRig.Paw(at: foot.spot, heel: heel(foot.spot)) }
         let way = landing(index, place, rig) - foot.spot
         // A short step is a low one.
         let arc = sin(.pi * step) * min(1, 0.35 + way.long / (2 * rig.halfStep))
-        let over = SIMD3<Double>(place.up) * (0.24 * rig.height * arc)
-        return PetRig.Paw(at: foot.spot + way * PetPosture.eased(step) + over, pitch: 42 * arc)
+        let over = foot.spot + way * PetPosture.eased(step)
+        let lift = SIMD3<Double>(place.up) * (0.2 * rig.height * arc)
+        return PetRig.Paw(at: over + lift, heel: heel(over), hang: 42 * arc)
     }
 
     // MARK: - At rest
@@ -219,10 +224,10 @@ struct PetMotion: Sendable {
         drawn.trunk.z += 0.7 * breath * still + 1.6 * sin(2 * beat) * going
         drawn.roll += 1.8 * sin(beat) * going
         drawn.neck -= 2.2 * sin(2 * beat) * going
-        // It looks about, and up at the traveller, who stands ahead to its right.
+        // It watches the traveller, who stands ahead to its right, and the road.
         let glance = sin(clock * 0.41) + 0.6 * sin(clock * 0.93 + 1)
-        let turned: Double = still * (1 - lying) * (11 * glance - 10)
-        drawn.head.y += turned + 5 * lying * glance
+        let turned: Double = still * (1 - lying) * (16 * glance - 30)
+        drawn.head.y += turned + lying * (8 * glance - 10) - 8 * going
         drawn.head.x -= 6 * still * (1 - lying)
         drawn.head.z += 3 * sin(clock * 0.6) * still
         // A tail says how it feels.
@@ -261,7 +266,8 @@ enum PetPosture: Sendable, Equatable, CaseIterable {
         let high = rig.height
         switch self {
         case .standing:
-            break
+            // The tail is carried to one side: from behind it would hide the rest.
+            shape.tail = SIMD2(9, 13)
         case .sitting:
             // Down on its haunches, with the shoulders no lower than they were.
             let drop = min(high - 1.05 * rig.belly, 0.62 * high)
@@ -271,7 +277,8 @@ enum PetPosture: Sendable, Equatable, CaseIterable {
             shape.trunk = SIMD3(-lean * 0.8, -lean * 0.2, 0)
             shape.neck = lean * 0.75
             shape.hind = SIMD3(0.10 * high, 0, back + 0.30 * high)
-            shape.tail = SIMD2(lean * 0.45, 14)
+            shape.tail = SIMD2(lean * 0.6, 14)
+            shape.heels = SIMD2(0, -68)
         case .lying:
             // The whole underside is on the ground, a little sunk into the coat.
             let hips = high - 0.94 * rig.belly
@@ -281,10 +288,10 @@ enum PetPosture: Sendable, Equatable, CaseIterable {
             shape.trunk = SIMD3(-lean, 0, 0)
             shape.neck = 16
             shape.head = SIMD3(6, 0, 0)
-            shape.tail = SIMD2(-4, 26)
-            shape.front = SIMD3(0.02 * high, 0.02 * high, 0.42 * high)
-            shape.hind = SIMD3(0.16 * high, 0.02 * high, 0.34 * high)
-            shape.toes = SIMD2(-12, -50)
+            shape.tail = SIMD2(7, 26)
+            shape.front = SIMD3(0.02 * high, 0, 0.17 * high)
+            shape.hind = SIMD3(0.16 * high, 0, 0.30 * high)
+            shape.heels = SIMD2(-40, -70)
         }
         return shape
     }
