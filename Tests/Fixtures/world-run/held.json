@@ -163,7 +163,8 @@
    "highestMemoryMB": 742.5,
    "memoryAtEndMB": 730,
    "heatAtEnd": 1,
-   "isLowPower": true
+   "isLowPower": true,
+   "simplerPercent": 100
   }
  ],
  "moments": [
@@ -211,7 +212,6 @@
   "awaySeconds": 12.3,
   "firstPictureMS": 120
  },
- "whenHot": "nothing yet",
  "measured": {
   "median_frame_ms": 16.67,
   "worst_percent_frame_ms": 17.4,
@@ -231,6 +231,7 @@
   "battery_percent_per_hour": 16,
   "low_power_median_frame_ms": 33.33,
   "low_power_late_ms_per_second": 4,
+  "low_power_simpler_percent": 100,
   "return_first_picture_ms": 120,
   "return_late_ms_per_second": 3,
   "faults": 0
