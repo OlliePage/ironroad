@@ -87,14 +87,14 @@ private struct NeverCalledJourneyStore: JourneyStore {
         Issue.record("journey.state should not be reached with an unconfigured write key")
         return JourneyStatePayload(balance: 0, position: 0, regionID: "lowlands", spendable: 0)
     }
-    func regionDocument(for user: UserID) async throws -> String {
-        Issue.record("journey.regionDocument should not be reached with an unconfigured write key")
-        return "{}"
-    }
     func spend(regionID: String, fromLeg: Int?, toLeg: Int, ordinal: Int64, at date: Date,
                for user: UserID) async throws -> JourneySpendResult {
         Issue.record("journey.spend should not be reached with an unconfigured write key")
         return .unknownRegion
+    }
+    func regionDocument(for user: UserID) async throws -> String {
+        Issue.record("journey.regionDocument should not be reached with an unconfigured write key")
+        return "{}"
     }
 }
 
