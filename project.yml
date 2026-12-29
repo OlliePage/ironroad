@@ -17,7 +17,9 @@ settings:
   base:
     CURRENT_PROJECT_VERSION: 1
     DEVELOPMENT_TEAM: 4YXXQUP56L
-    MARKETING_VERSION: 0.2.0
+    # Only a build started by hand in Xcode uses this. A release works its own out from
+    # What's new: scripts/release_version.py.
+    MARKETING_VERSION: 60
     IRONROAD_SOURCE_REVISION: local
     SWIFT_VERSION: 6.0
 

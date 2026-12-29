@@ -40,6 +40,9 @@ class UpdateTests(unittest.TestCase):
         self.directory = self.root / "state"
         self.run_directory = self.directory / "runs" / "test"
         self.run_directory.mkdir(parents=True)
+        log = self.root / "Apps/Shared/releases.json"
+        log.parent.mkdir(parents=True)
+        log.write_text('{"releases": [{"date": "2026-12-29", "label": "Version 60", "notes": ["x"]}]}')
         self.output = io.StringIO()
         self.capture = redirect_stdout(self.output)
         self.capture.__enter__()
@@ -1019,6 +1022,7 @@ class UpdateTests(unittest.TestCase):
             if "rev-list" in words:
                 return "100"
             if words[0] == "xcodebuild":
+                self.assertIn("MARKETING_VERSION=60", words)
                 builds.append(next(word for word in words if word.startswith("CURRENT_PROJECT_VERSION=")))
                 raise up.UpdateError("Stop before a real build")
             return ""

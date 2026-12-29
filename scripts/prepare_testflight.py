@@ -26,6 +26,7 @@ from approved_ssd import approved_volume
 from update_apps import UpdateError, RunOutput, atomic_json, command, raw_output, command_diagnostics, run_concurrently
 from release_progress import Progress
 from slow_mac import time_limit
+from release_version import VersionError, release_number
 
 ROOT = Path(__file__).resolve().parents[1]
 VOLUME, VOLUME_UUID = approved_volume()
@@ -123,7 +124,7 @@ def export_options(for_friends=False):
                 manageAppVersionAndBuildNumber=False, uploadSymbols=True)
 
 
-def archive_command(run, revision, number):
+def archive_command(run, revision, number, version):
     return ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad',
             '-configuration', 'Release', '-destination', 'generic/platform=iOS',
             '-archivePath', str(run / 'Ironroad.xcarchive'),
@@ -136,6 +137,7 @@ def archive_command(run, revision, number):
             'SWIFT_ENABLE_EXPLICIT_MODULES=NO', 'COMPILER_INDEX_STORE_ENABLE=NO',
             'CLANG_MODULE_CACHE_PATH=' + str(run / 'module-cache'),
             'SWIFT_MODULE_CACHE_PATH=' + str(run / 'module-cache'),
+            'MARKETING_VERSION=' + version,
             'CURRENT_PROJECT_VERSION=' + number, 'IRONROAD_SOURCE_REVISION=' + revision, 'archive']
 
 
@@ -193,7 +195,8 @@ def check_source(source, for_friends=False):
         require_privacy_policy(plistlib.loads((source / 'Apps/iOS/Info.plist').read_bytes()))
 
 
-def audit(app, revision, number, *, distribution=False, signed=signed_entitlements, for_friends=False):
+def audit(app, revision, number, *, distribution=False, signed=signed_entitlements, for_friends=False,
+          expected_version=None):
     if any(path.name == 'BundledWorlds.json' or path.name.startswith('.env')
            or path.suffix.lower() in {'.p8', '.p12', '.pfx', '.key', '.xctest'}
            for path in app.rglob('*')):
@@ -221,6 +224,8 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
             version = info.get('CFBundleShortVersionString')
         if not isinstance(version, str) or not version or info.get('CFBundleShortVersionString') != version:
             raise UpdateError('Marketing versions differ between bundles.')
+        if expected_version is not None and version != expected_version:
+            raise UpdateError(f'The app says version {version}, but this release is {expected_version}.')
         if relative in ('', 'Watch/Ironroad.app'):
             if info.get('ITSAppUsesNonExemptEncryption') is not False:
                 raise UpdateError('Missing exempt-encryption metadata: ' + identifier)
@@ -308,11 +313,13 @@ def storage_snapshot(run):
 
 
 def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, resume=False,
-            for_friends=False):
+            for_friends=False, choose_version=None):
     """Only local export. Every externally signed product is audited after export.
 
     `gate(source, revision, cancel)` is the release test gate. It runs beside the archive build and
-    is joined before anything is audited or exported; if it fails the archive is discarded."""
+    is joined before anything is audited or exported; if it fails the archive is discarded.
+
+    `choose_version(source)` gives the app's version from What's new in the merged source."""
     prior = {}
     if resume:
         prior = json.loads((run / 'receipt.json').read_text())
@@ -320,6 +327,8 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, re
     receipt = dict(phase='starting', buildNumber=prior.get('buildNumber', number), uploadPerformed=False, directory=str(run),
                    forFriends=for_friends, storageBefore=storage_snapshot(run))
     audience = dict(for_friends=True) if for_friends else {}
+    if prior.get('version'):
+        receipt['version'] = prior['version']
     if prior.get('revision'):
         receipt['revision'] = prior['revision']
     if prior.get('archiveSHA256'):
@@ -363,6 +372,14 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, re
             raise UpdateError('Clean archive source unexpectedly contains local credentials.')
         execute([source / 'scripts/regenerate-project.sh', '--check'], cwd=source)
         check_source(source, for_friends)
+        if not receipt.get('version') and not prior.get('archiveSHA256'):
+            try:
+                receipt['version'] = (choose_version or (lambda where: str(release_number(where))))(source)
+            except VersionError as error:
+                raise UpdateError(str(error)) from error
+            print('App version:', receipt['version'], flush=True)
+        # None only for an archive kept by a run from before versions were worked out here.
+        audience['expected_version'] = receipt.get('version')
         for name in ('DerivedData', 'packages', 'module-cache'):
             (run / name).mkdir(exist_ok=resume)
         PACKAGE_CACHE.mkdir(parents=True, exist_ok=True)
@@ -387,7 +404,7 @@ def prepare(run, number, execute=logged_command, inspect=audit, *, gate=None, re
                 warm_swift_packages(source, run, execute, PACKAGE_CACHE)
             phase('archiving', testsBesideArchive=gate is not None)
             def build_archive():
-                execute(archive_command(run, revision, number), cwd=source, timeout=3600, build=True, cancel=cancel)
+                execute(archive_command(run, revision, number, receipt['version']), cwd=source, timeout=3600, build=True, cancel=cancel)
             try:
                 run_concurrently(cancel, [build_archive] + ([tests] if gate is not None else []))
             except BaseException:

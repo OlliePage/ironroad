@@ -4,6 +4,10 @@
 > [the handover of 28 December 2026](docs/handover/2026-12-28-train/README.md): what is designed and not built, the
 > plans, the designs and the worktrees. Players have **build 3640 and Server v54** ([the record](docs/operations/2026-12-28-train-v54-release.md)).
 
+**ONE VERSION NUMBER, 2026-12-29 (`pl-one-version`).** Ollie saw three numbers for one release: 0.2.0 in TestFlight, a
+build number, and "Server v60" in What's new. Now it is version 60 in all of them. Rules in "One version number" in
+`CLAUDE.md`; the sum is in `scripts/release_version.py`.
+
 **SIGN IN WITH APPLE ON EVERY DEVICE, 2026-12-28 (`pl-sign-in-every-device`).** Ollie: "I just want to be able to
 sign in with Apple, and it just works", and the Watch is to be "a first-class citizen". `IRONROAD_SIGN_IN` is `owner`
 in `fly.toml`. Rules a later change must keep:

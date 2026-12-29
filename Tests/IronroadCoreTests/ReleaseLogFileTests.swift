@@ -81,6 +81,12 @@ struct ReleaseLogFileTests {
                     """
                 )
             }
+            if let label = entry.label, label != "Welcome" {
+                #expect(
+                    label.range(of: "^Version [1-9][0-9]*$", options: .regularExpression) != nil,
+                    "releases.json: \(entry.date) label is \"\(label)\"; write it as \"Version 60\""
+                )
+            }
             previousDate = parsed
             previousDateString = entry.date
 
