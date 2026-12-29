@@ -73,11 +73,11 @@ static float3 vista_stones(float2 at, float chance) {
 
     // Two ruts where carts have gone, coming and going, and the earth they threw up.
     float side = abs(across + (broad - 0.5) * 0.22 + (middle - 0.5) * 0.10);
-    float worn = smoothstep(0.30, 0.70, broad) * mix(0.35, 1.0, fine);
+    float worn = smoothstep(0.18, 0.58, broad) * mix(0.50, 1.0, fine);
     float2 fromEach = (side - float2(0.34, 0.50)) / float2(0.08, 0.07);
     float2 track = exp(-fromEach * fromEach) * worn;
     float rut = track.x, lip = track.y;
-    float3 soil = earth * mix(0.66, 1.28, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.24 * rut + 0.12 * lip)
+    float3 soil = earth * mix(0.66, 1.28, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.32 * rut + 0.14 * lip)
         * mix(0.70, 1.0, smoothstep(0.45, 0.95, road));
     float3 stone = mix(earth, float3((earth.r + earth.g + earth.b) / 3), 0.62);
     float often = mix(1.25, 0.55, smoothstep(0.5, 1.0, road)) * (1 - 0.6 * rut);

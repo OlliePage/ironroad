@@ -65,10 +65,10 @@ def land(at: np.ndarray, ground: np.ndarray, earth: np.ndarray, road: np.ndarray
 
     # Two ruts where carts have gone, coming and going, and the earth they threw up.
     side = np.abs(across + (broad - 0.5) * 0.22 + (middle - 0.5) * 0.10)
-    worn = _step(0.30, 0.70, broad) * _mix(0.35, 1.0, fine)
+    worn = _step(0.18, 0.58, broad) * _mix(0.50, 1.0, fine)
     rut = np.exp(-((side - 0.34) / 0.08) ** 2) * worn
     lip = np.exp(-((side - 0.50) / 0.07) ** 2) * worn
-    soil = earth * (_mix(0.66, 1.28, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.24 * rut + 0.12 * lip)
+    soil = earth * (_mix(0.66, 1.28, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.32 * rut + 0.14 * lip)
                     * _mix(0.70, 1.0, _step(0.45, 0.95, road)))[:, None]
     grey = earth.mean(axis=1, keepdims=True)
     for scale, chance in ((5.5, 0.26), (13.0, 0.42)):

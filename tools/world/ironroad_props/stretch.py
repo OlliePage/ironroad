@@ -37,14 +37,14 @@ class Thing:
 ROADS = [[(-1.5, -9), (-1, -5), (-0.25, -1.5), (0.1, 1.5), (0.0, 4), (0.9, 7.5), (2.4, 11), (3.6, 15), (4, 20), (3, 26), (1, 34), (0.0, 43)],
          [(0.0, 4), (-1, 7.0), (-2.4, 9.6), (-3.3, 13), (-2.8, 17), (-1.2, 21), (-0.2, 26), (-2, 34), (-4, 43)]]
 THINGS = [
-    Thing("spruce_full", 0.85, -4.6, 40, 3.0, 0.15), Thing("spruce_wind", -3.35, -0.6, 80, 2.9, 0.15), Thing("spruce_full", -3.9, 1.6, 200, 2.6, 0.15),
+    Thing("spruce_full", 0.6, -4.9, 40, 3.0, 0.15), Thing("spruce_wind", -3.35, -0.6, 80, 2.9, 0.15), Thing("spruce_full", -3.9, 1.6, 200, 2.6, 0.15),
     Thing("spruce_wind", 3.4, 7.4, 10, 2.8, 0.15), Thing("spruce_full", -4.8, 6.6, 90, 2.9, 0.15), Thing("spruce_full", -0.9, 12.6, 20, 2.7, 0.15),
     Thing("spruce_wind", 0.9, 14.8, 130, 2.9, 0.15), Thing("spruce_full", 6.4, 14.5, 60, 3.1, 0.15), Thing("spruce_full", -6.2, 14.2, 10, 3.2, 0.15),
     Thing("spruce_wind", 0.6, 20.0, 70, 2.9, 0.15), Thing("spruce_full", -5.2, 19.5, 45, 3.0, 0.15), Thing("spruce_full", 7, 20.5, 160, 3.2, 0.15),
     Thing("boulder_dome", 2.6, 5.4, 20, 0.78, 0.56), Thing("boulder_pair", 2.1, -0.9, 170, 0.76, 0.56), Thing("boulder_ledge", -2.6, -3.4, 120, 0.72, 0.56),
     Thing("boulder_dome", -0.1, 10.4, 300, 0.74, 0.56), Thing("boulder_pair", -1.6, 14.6, 40, 0.78, 0.56), Thing("boulder_ledge", 3.4, 0.9, 210, 0.7, 0.56),
     Thing("boulder_dome", -5, 10.6, 100, 0.7, 0.56),
-    Thing("lantern_post", -0.35, 6.6, 175, 2.05, 0.10), Thing("campfire", 1.75, -2.9, 0, 0.80, 0.40), Thing("cairn", 2.75, 2.7, 0, 1.0, 0.45),
+    Thing("lantern_post", -0.35, 6.6, 175, 2.05, 0.10), Thing("campfire", 2.0, -2.5, 0, 0.80, 0.40), Thing("cairn", 2.75, 2.7, 0, 1.0, 0.45),
     Thing("milestone", -1.75, 2.6, 165, 0.66, 0.20), Thing("field_gate", -3.1, 4.6, 205, 1.45, 0.35), Thing("drystone_wall", 4.2, 10.6, 35, 1.22, 0.35),
     Thing("bothy", -5.4, 16.6, 215, 3.25, 1.0),
 ]
