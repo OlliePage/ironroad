@@ -540,7 +540,8 @@ final class IronroadJourneyTests: XCTestCase {
         see("train.rep.8")
         if !isLost {
             let here = button("train.rep.8").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            let place = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: here.screenPoint.x, dy: here.screenPoint.y))
+            // 8 is near the left edge, so both ends of the drag are to its right: one off the screen moves nothing.
+            let place = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: here.screenPoint.x + 180, dy: here.screenPoint.y))
             let along = place.withOffset(CGVector(dx: -120, dy: 0))
             place.press(forDuration: 0.05, thenDragTo: along, withVelocity: .slow, thenHoldForDuration: 0.3)
             along.press(forDuration: 0.05, thenDragTo: place, withVelocity: .slow, thenHoldForDuration: 0.3)
