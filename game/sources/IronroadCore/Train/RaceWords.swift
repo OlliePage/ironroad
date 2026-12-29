@@ -3,7 +3,7 @@ import Foundation
 /// What is said about whoever you race, the same on every screen.
 public enum RaceWords {
     public static let lastTime = "Last time", usual = "Your usual", setPace = "Set a pace", nobody = "Nobody", justAhead = "Just ahead"
-    public static let history = "History", justTheRoad = "Just the road"
+    public static let history = "History"
     public static let inFront = "You are past it", behind = "Your ghost is past you", withYou = "With you", stepsOfPace = "5 seconds at a time"
     /// How far one press takes "Set a pace".
     public static func steps(of unit: PaceUnit) -> String {
@@ -24,8 +24,13 @@ public enum RaceWords {
     }
     /// Under it, before the first ride of its kind.
     public static let noRides = "No rides to race yet. This one will be here next time."
-    /// Over the medals that can run along, and in the place of one that nobody holds yet.
-    public static let alsoOnTheRoad = "Also on the road", toWin = "To win"
+    /// Under "Nobody": what is left with nobody to race. A row and a swim have no road.
+    public static func alone(_ activity: ActivityType) -> String { "Just the \(way(activity))" }
+    /// Over the medals that can run along.
+    public static func alsoOnTheWay(_ activity: ActivityType) -> String { "Also on the \(way(activity))" }
+    /// In the place of a medal that nobody holds yet.
+    public static let toWin = "To win"
+    private static func way(_ activity: ActivityType) -> String { activity == .rowing || activity == .swimming ? "water" : "road" }
     /// The four choices while paused, which share one row.
     public static let usualShort = "Usual", bestShort = "Best"
     public static let slower = "Slower", faster = "Faster"
@@ -34,9 +39,9 @@ public enum RaceWords {
     public static func nearest(_ metres: Double, _ activity: ActivityType = .running) -> String { "Nearest \(distance(metres, activity))" }
 
     /// Every sentence there is, for the check on what the app says.
-    public static let all = [lastTime, usual, setPace, nobody, justAhead, history, with(.running), with(.walking), with(.rowing), with(.cycling), justTheRoad, inFront, behind,
+    public static let all = [lastTime, usual, setPace, nobody, justAhead, history, with(.running), with(.walking), with(.rowing), with(.cycling), alone(.running), alone(.rowing), inFront, behind,
                              withYou, stepsOfPace, steps(of: .kilometresPerHour), noRides, count(3, activity: .cycling),
-                             alsoOnTheRoad, toWin,
+                             alsoOnTheWay(.running), alsoOnTheWay(.rowing), toWin,
                              usualShort, bestShort, slower, faster, newest, fastest, nearest(6_000), nearest(5_000, .rowing), steps(of: .per500Metres),
                              finish(pace: 274, metres: 5_000, .rowing), reach(pace: 274, seconds: 900, .rowing), gap(14), gap(-9), kilometre(4),
                              finish(pace: 330, metres: 6_000), reach(pace: 330, seconds: 900), count(47, activity: .running), last(10, activity: .walking), best(6_000, kind: .running),

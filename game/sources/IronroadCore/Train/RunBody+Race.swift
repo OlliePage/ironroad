@@ -19,9 +19,12 @@ extension RunBody {
     @discardableResult
     public mutating func reachRace(at now: Date, isLooking: Bool, worth: RunPreviewFigures?) -> [LevelPassed] {
         guard let worth, let metres else { return reachRace(at: now, isLooking: isLooking) }
-        let ahead = worth.nextLevel.map { [LevelAhead(skill: $0.skill, level: $0.level, atMetres: metres + $0.metresAway)] } ?? []
+        let coming = worth.ahead.isEmpty ? worth.nextLevel.map { [$0] } ?? [] : worth.ahead
+        let ahead = coming.map { LevelAhead(skill: $0.skill, level: $0.level, atMetres: metres + $0.metresAway) }
         let reached = (figures?.totalsBefore ?? []).compactMap { row -> (skill: Skill, level: Int)? in
-            guard let skill = Skill(rawValue: row.skill), let xp = worth.bySkill[skill] else { return nil }
+            guard let skill = Skill(rawValue: row.skill) else { return nil }
+            // A skill that is no longer paid stands where it did at START, so a level it had reached is taken back.
+            let xp = worth.bySkill[skill] ?? 0
             let total = SkillTotals(skill: skill, earned: row.earned, granted: row.granted, decayed: row.decayed, muscleMemory: row.muscleMemory).total
             return (skill, SkillTotals.level(forTotal: total + xp))
         }
@@ -54,7 +57,8 @@ extension RunBody {
 
     /// The strip under the road as it is just now. Nil in a run with no race in it.
     public func strip(at now: Date) -> RunStrip? {
-        race.map { $0.strip($0.instant(atRaceSeconds: clock.raceSeconds(at: now)), flagMetres: flagMetres(at: now)) }
+        race.map { $0.strip($0.instant(atRaceSeconds: clock.raceSeconds(at: now)), flagMetres: flagMetres(at: now),
+                              done: plannedMetres == nil ? reached(at: now) : nil) }
     }
 
     /// The line under the figures. Nil with no distance.

@@ -411,7 +411,7 @@ final class WatchRun {
     var raceFinish: RaceFinish? { live.ending.map { runsToRace($0.activity).finish(of: $0, at: now) } }
 
     /// The winner's page, for as long as it is due.
-    var racePage: RaceFinish.Page? { live.owesRace ? raceFinish?.page : nil }
+    var racePage: RaceFinish.Page? { live.owesRace ? raceFinish?.pageOfItsOwn : nil }
 
     func partyIsAt(_ cue: GhostParty.Cue, of end: RaceEnd) {
         services.haptic(cue == .pass ? .overtake : end.moment == .ghostWins ? .ghostWins : .record)

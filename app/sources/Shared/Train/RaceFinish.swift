@@ -7,15 +7,15 @@ struct RaceFinish: Equatable {
     /// "Your ghost won by 0:41.", "Ghost 3, you 1." Empty with nobody raced.
     let race: [String]
     let isLost: Bool
-    /// `race` says where the run stopped, of how far, so nothing else on the page does.
-    let tellsStop: Bool
     /// "5th of 10 at 6 km.", "Down from gold last time." It is for a run with no medal.
     let place: [String]
-    /// The winner's page. Nil for an ordinary win, which has the line alone.
+    /// Who won, in words of its own. Nil with nobody raced.
     let page: Page?
 
-    /// Every line of them, where the winner's page has not said who won.
-    func notes(hasMedal: Bool) -> [String] { (page == nil ? race : []) + (hasMedal ? [] : place) }
+    /// The page that a wrist puts in front of the XP. An ordinary win has the line alone.
+    var pageOfItsOwn: Page? { page?.end.moment == nil ? nil : page }
+    /// Every line of them, where that page has not said who won.
+    func notes(hasMedal: Bool) -> [String] { (pageOfItsOwn == nil ? race : []) + (hasMedal ? [] : place) }
 
     struct Page: Equatable {
         let end: RaceEnd
@@ -31,12 +31,9 @@ extension RunsToRace {
         if let stands, let kind {
             place = [MedalWords.place(stands, kind: kind), MedalWords.down(stands)].compactMap { $0 }.map { $0 + "." }
         }
-        let page = end.flatMap { end in
-            end.moment.map { _ in
-                RaceFinish.Page(end: end, words: GhostPage(end, activity: body.activity, ran: day(of: end.result.ghost), now: now, calendar: .current))
-            }
+        let page = end.map { end in
+            RaceFinish.Page(end: end, words: GhostPage(end, activity: body.activity, ran: day(of: end.result.ghost), now: now, calendar: .current))
         }
-        return RaceFinish(race: end.map { GhostWords.lines($0, body.activity) } ?? staysAhead, isLost: end?.result.ghostWon == true,
-                          tellsStop: end?.result.stop != nil, place: place, page: page)
+        return RaceFinish(race: end.map { GhostWords.lines($0, body.activity) } ?? staysAhead, isLost: end?.result.ghostWon == true, place: place, page: page)
     }
 }

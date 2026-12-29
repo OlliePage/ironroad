@@ -159,6 +159,8 @@ enum TrainFixture {
 
         /// `RunDoneAsk` after a treadmill run that the iPhone's steps came to 4.83 km of.
         case stepsDone = "PhotoStepsDone"
+        /// A row of ten minutes behind last time and one in front of it, by the app's own scorer. FINISH and SAVE WORKOUT go on to its result.
+        case rowTimed = "PhotoRowTimed", rowTimedWon = "PhotoRowTimedWon"
 
         var hasPressedStart: Bool { [.startAsks, .startAsksWhich, .padStartAsks].contains(self) }
         var isOnPad: Bool { [.padMachineNear, .padStartAsks].contains(self) }
@@ -171,6 +173,7 @@ enum TrainFixture {
             case .machineNear, .machineFar, .startAsks, .startAsksWhich: .machineList
             case .padMachineNear, .padStartAsks: .padExercises
             case .stepsDone: .runDoneAsk
+            case .rowTimed, .rowTimedWon: .rowBehind
             }
         }
     }

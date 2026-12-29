@@ -43,7 +43,7 @@ struct ChooserScreen<Exercises: View>: View {
         }
         .overlay(alignment: .topLeading) { held }
         .coordinateSpace(.named(ChooserHold.space))
-        .sensoryFeedback(.impact, trigger: carried == nil) { _, isDown in !isDown }
+        .sensoryFeedback(.impact, trigger: carried == nil) { _, isDown in !isDown && Vibration.isOn() }
         // Its button stands under the rows, so they end at it.
         .contentMargins(.bottom, 0, for: .scrollContent)
         .containerIdentifier("chooser")

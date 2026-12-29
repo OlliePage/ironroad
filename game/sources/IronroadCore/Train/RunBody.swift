@@ -155,13 +155,16 @@ public struct RunBody: Codable, Sendable, Equatable {
     }
 
     /// How far off the flag stands: the distance set, or as far as the pace of
-    /// the run so far goes in the time set. Nil with no target, and with a time
+    /// the last half minute goes in what is left of the time set. Nil with no target, and with a time
     /// while nothing measures the way.
     public func flagMetres(at now: Date) -> Double? {
         guard let planned = plannedSeconds, plannedMetres == nil else { return plannedMetres }
-        // The first metres are too few to foretell anything by.
-        return metres.flatMap {
-            $0 < 50 ? JourneyKit.kit(for: activity).usualSpeed * planned : wholeMetres(metres: $0, seconds: clock.activeSeconds(at: end(at: now)))
+        return metres.flatMap { metres in
+            // The first metres are too few to foretell anything by.
+            guard metres >= 50 else { return JourneyKit.kit(for: activity).usualSpeed * planned }
+            let active = clock.activeSeconds(at: end(at: now))
+            guard active > 0 else { return nil }
+            return metres + max(0, planned - active) * (pace.pace.map { 1_000 / $0 } ?? metres / active)
         }
     }
 

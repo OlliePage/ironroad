@@ -169,13 +169,22 @@ struct TrainRunRace: View {
                     .padding(.horizontal, isPad ? 0 : -6)
                     .padding(.top, 8)
             }
-        } else if let points = body.raceChart(at: reading.now) {
-            TrainGapChart(points: points, caption: showsMap ? nil : RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: JourneyKit.kit(for: body.activity).pace),
-                          reaches: body.reached(at: reading.now) ?? 1, medals: body.medalLines(at: reading.now),
-                          isPace: body.chartIsPace)
-                .frame(maxHeight: showsMap ? 104 : nil)
-                .padding(.top, showsMap ? 14 : 26)
+        } else {
+            let skills = showsMap ? [] : page.skills
+            if !skills.isEmpty { RunSkillRows(rows: skills, scale: isPad ? 1.6 : 1).padding(.top, isPad ? 24 : 8) }
+            if let points = body.raceChart(at: reading.now) { chart(points, reading, isLow: !skills.isEmpty && !isPad) }
         }
+    }
+
+    /// Under the skills on an iPhone it is low and has no words: the gap itself stands on the road.
+    @ViewBuilder
+    private func chart(_ points: [GapPoint], _ reading: RunReading, isLow: Bool) -> some View {
+        let body = reading.body
+        TrainGapChart(points: points, caption: showsMap || isLow ? nil : RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: JourneyKit.kit(for: body.activity).pace),
+                      reaches: body.reached(at: reading.now) ?? 1, medals: body.medalLines(at: reading.now),
+                      isPace: body.chartIsPace, isLow: isLow)
+            .frame(maxHeight: showsMap ? 104 : nil)
+            .padding(.top, isLow ? 6 : showsMap ? 14 : 26)
     }
 
     /// The clock is all there is to tell, so it is nearly as wide as the page: boards `RowClock` and `PadRowClock`.

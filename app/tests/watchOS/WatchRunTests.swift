@@ -579,7 +579,7 @@ struct WatchRunTests {
         #expect(run.racePage == nil, "It is not over before it is saved")
         await save(run, practice)
         let page = try #require(run.racePage)
-        #expect(page.words.title == "YOUR GHOST THRASHED YOU" && page.words.by == "by 0:22" && page.end.score.ghost == 1)
+        #expect(page.words.title == "Your ghost made it look easy" && page.words.by == "by 0:22" && page.end.score.ghost == 1)
         run.partyIsAt(.arrive, of: page.end)
         #expect(practice.haptics.last == .ghostWins)
         run.raceAgain(page.end.result)

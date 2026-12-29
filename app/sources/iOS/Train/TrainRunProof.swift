@@ -13,8 +13,6 @@ final class RunProof: RunSource {
     private(set) var result: PhoneClaimedResult?
     private(set) var win: MedalWin?
     private(set) var owesClimb = false
-    /// Of a run that goes by itself. A board has its own page open.
-    private(set) var owesRace = false
     private var body: RunBody?
     private var signal: DistanceReading.Signal?
     private var heart: Double?
@@ -48,7 +46,6 @@ final class RunProof: RunSource {
     }
 
     func climbStarted() { owesClimb = false }
-    func raceSeen() { owesRace = false }
 
     // MARK: - One that goes by itself
 
@@ -67,7 +64,6 @@ final class RunProof: RunSource {
             },
             type: { self.body?.typedMetres = $0 }, typeWatts: { self.body?.typedWatts = $0 },
             save: {
-                self.owesRace = true
                 self.stage = .finish(.waiting)
                 Task {
                     try? await Task.sleep(for: .seconds(0.4))
@@ -137,7 +133,7 @@ final class RunProof: RunSource {
 
     private func end() {
         going?.cancel()
-        (stage, body, result, win, owesClimb, owesRace) = (nil, nil, nil, nil, false, false)
+        (stage, body, result, win, owesClimb) = (nil, nil, nil, nil, false)
     }
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async {
@@ -175,7 +171,7 @@ final class RunProof: RunSource {
         // The board's figures at the board's distance, and in proportion elsewhere.
         let share = metres / whole
         if activity == .running, !isDone, abs(metres - RunBoards.running) < 1 {
-            return RunWorth(total: 25_377, bySkill: [:], next: .init(level: 62, metres: 820))
+            return RunWorth(total: 25_377, bySkill: Dictionary(uniqueKeysWithValues: awards.map { ($0.skill, $0.xp * share) }), next: .init(level: 62, metres: 820))
         }
         return RunWorth(total: RunBoards.total(activity) * share, bySkill: Dictionary(uniqueKeysWithValues: awards.map { ($0.skill, $0.xp * share) }),
                         next: metres < level.atMetres ? .init(level: level.level, metres: max(10, level.atMetres - metres)) : nil)
@@ -439,7 +435,8 @@ enum RunBoards {
         if activity == .stretching { return [(.flexibility, 1_037.8, 41, 2_995.5)] }
         if activity == .cycling { return [(.endurance, 13_036, 61, 18_490), (.quads, 4_302, 55, 3_500), (.glutes, 4_302, 51, 4_100)] }
         guard activity != .rowing else {
-            return [(.endurance, 12_167, 61, 18_490), (.back, 4_013, 56, 16_020), (.hamstrings, 4_014, 49, 1_450), (.core, 4_014, 44, 2_100)]
+            return [(.endurance, 12_167, 61, 18_490), (.quads, 3_612, 54, 3_500), (.back, 3_010, 56, 16_020), (.glutes, 2_408, 51, 4_100),
+                    (.hamstrings, 1_204, 48, 14_050), (.biceps, 602, 44, 5_600), (.core, 602, 44, 2_100), (.calves, 603, 47, 5_905)]
         }
         return activity == .walking
             ? [(.endurance, 8_602, 61, 18_490), (.calves, 2_839, 47, 5_905), (.quads, 2_839, 55, 3_500), (.glutes, 2_840, 51, 4_100)]
