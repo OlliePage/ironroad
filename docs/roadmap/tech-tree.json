@@ -17298,7 +17298,7 @@
       "status": "active",
       "size": "S",
       "summary": "Every heart-rate reading of a ride is kept, on the iPhone alone, and becomes a road that a ghost can be raced on.",
-      "session": "claude/in-train-heart-trace — Task 1: the speed rule and the trace",
+      "session": "claude/in-train-heart-trace — Task 2: every reading kept on the iPhone; its app tests are next",
       "depends": [
         "sh-train-watch-beside"
       ],
