@@ -6194,6 +6194,27 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-xp-history",
+      "area": "platform",
+      "title": "Two XP logs per account, compared by themselves",
+      "status": "branch",
+      "size": "M",
+      "summary": "One history of every change to a skill's XP, one record of the XP that the phone was sent, and a comparison that names the first entry where they part.",
+      "depends": [
+        "pl-delete-one-workout"
+      ],
+      "evidence": [
+        "Sources/IronroadPersistence/SQLiteXPLogs.swift",
+        "Sources/IronroadServer/XPLogs.swift",
+        "Tests/IronroadPersistenceTests/XPLogTests.swift",
+        "docs/product/2026-12-29-xp-history.md",
+        "scripts/snapshot_rehearsal.py"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-xp-history"
+    },
+    {
       "id": "pl-watch-visual-device-acceptance",
       "area": "platform",
       "title": "Accepted Watch visual build on physical devices",
@@ -16069,6 +16090,23 @@
       ],
       "updated": "2026-12-29",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-machines-look",
+      "area": "shell",
+      "title": "Train looks for gym machines by itself",
+      "status": "branch",
+      "size": "S",
+      "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. Nothing is joined without a tap.",
+      "depends": [
+        "sh-train-treadmill"
+      ],
+      "evidence": [
+        "AppsTests/iOS/MachineSessionTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-machines-look"
     },
     {
       "id": "sh-train-treadmill-bike",

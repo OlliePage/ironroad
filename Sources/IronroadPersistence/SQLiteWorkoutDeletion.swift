@@ -445,7 +445,7 @@ extension SQLitePlayerDataStore {
             for (id, endedAt) in hidden { try addSource(of: id, endedAt: endedAt, to: &whole, in: db, for: user) }
             try add(all, to: &whole, in: db, for: user)
             try withTriggersAside(in: db) {
-                try DeletedSessions.clear(whole.going.entries, in: db, for: user)
+                try DeletedSessions.clear(whole.going.entries, at: date, in: db, for: user)
                 try DeletedSessions.clearBonuses(ofRecords: whole.going.records, in: db, for: user)
                 try DeletedSessions.clearOutings(whole.going.outings, in: db, for: user)
                 try DeletedSessions.clearRecorded(records: whole.going.records, loggedHere: whole.loggedHere, in: db, for: user)

@@ -17,7 +17,7 @@ struct AccountCommandRunnerTests {
         ["account-list"], ["account-admit", "--words", "amber-otter", "--label", "Sam"],
         ["account-link", "--words", "amber-otter", "--user", "friend"], ["account-refuse", "--words", "amber-otter"],
         ["account-sign-out", "--user", "friend"], ["account-sign-out", "--all"], ["account-close", "--user", "friend"],
-        ["account-usage"], ["account-export", "--user", "friend", "--to", "/nowhere/at/all"], ["account-erase", "--user", "friend"]
+        ["account-usage"], ["account-xp", "--user", "friend"], ["account-export", "--user", "friend", "--to", "/nowhere/at/all"], ["account-erase", "--user", "friend"]
     ]
 
     @Test("Both programs' usage lists these commands, and the test server's lists no others")
