@@ -370,7 +370,9 @@ struct FinishSheet<Content: View>: View {
 
 /// "Discard 16 sets?"
 struct DiscardQuestion: View {
-    let title: String, detail: String, keepWords: String
+    let title: String
+    let detail: String
+    let keepWords: String
     let isCard: Bool
     /// A run's buttons are flat, as `RunDoneDiscard` draws them.
     let isFlat: Bool
@@ -398,7 +400,7 @@ struct DiscardQuestion: View {
                 .foregroundStyle(IronroadStyle.cream)
                 .frame(height: isCard ? 32 : 34)
                 .padding(.top, isCard ? 26 : 12)
-            Text(detail)
+            IronroadStyle.wordsText(detail, size: isCard ? 21 : 20)
                 .font(IronroadStyle.gameFont(size: isCard ? 21 : 20))
                 .foregroundStyle(IronroadStyle.muted)
                 .frame(height: 24)

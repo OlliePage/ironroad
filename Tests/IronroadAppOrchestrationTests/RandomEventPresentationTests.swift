@@ -164,7 +164,7 @@ extension RandomEventPresentationTests {
         #expect(page.tallies.first?.line == "Your record: met 2 of 5")
         #expect(page.visits.map(\.id) == [41, 30, 12])
         // Too slow is told in minutes, nothing done is a nought, and what nobody knows has no figure.
-        #expect(page.visits.map(\.reached) == ["31 / 25 minutes", "0 / 60 seconds", nil])
+        #expect(page.visits.map(\.howFar) == ["31 / 25 minutes", "0 / 60 seconds", nil])
         #expect(page.visits.allSatisfy { $0.mark == "Failed" })
         #expect(RandomEventRecordPage([RandomEventVisitorRecord]()).isEmpty)
     }
