@@ -147,9 +147,12 @@ public struct ServerStores: Sendable {
     public let trainExercises: (any TrainExerciseStore)?
     /// `GET` and `PUT /workout-sources`. Nil serves both as 503, and Hevy is on.
     public let workoutSources: (any WorkoutSourceStore)?
-    /// `/friends`. Its routes also need `ServerSettings.friendsEnabled`.
+    /// Everybody who plays (`/friends`). Nil serves both its routes as 503.
     public let friends: (any FriendStore)?
     public let signIns: (any SignInStore)?
+    /// `POST /account/delete`, and finishing what one began. Without it nobody
+    /// can delete their account from the app.
+    public let accountDeletion: (any AccountDeletionStore)?
     /// `POST` and `DELETE /watch/key`, and every request made with such a key.
     /// Without it a Watch has none, as with `WATCH_KEYS_ENABLED` off.
     public let watchKeys: (any WatchKeyStore)?
@@ -210,6 +213,7 @@ public struct ServerStores: Sendable {
         mixing: (any ItemMixStore)? = nil,
         drinking: (any ItemDrinkStore)? = nil,
         signIns: (any SignInStore)? = nil,
+        accountDeletion: (any AccountDeletionStore)? = nil,
         watchKeys: (any WatchKeyStore)? = nil,
         usage: (any UsageStore)? = nil,
         loggedWorkouts: (any LoggedWorkoutStore)? = nil,
@@ -229,6 +233,7 @@ public struct ServerStores: Sendable {
         self.content = content
         self.lamps = lamps
         self.signIns = signIns
+        self.accountDeletion = accountDeletion
         self.watchKeys = watchKeys
         self.usage = usage
         self.loggedWorkouts = loggedWorkouts

@@ -44,9 +44,6 @@ struct PhoneKeepsPlayersApartTests {
         ]
     }()
 
-    /// A Watch that signs in by itself is on its way (`sign-in-every-device`). Empty this once it has joined.
-    private static let onTheirWay: Set<String> = ["ironroad.watchSignIn.v1"]
-
     /// Files that keep something and never say whose.
     private static let sharedFiles: [String: String] = [
         "LevelUpNotificationService": "which notices this device has shown, by ids no two players share",
@@ -75,7 +72,7 @@ struct PhoneKeepsPlayersApartTests {
         }
         let unlisted = found.filter { Self.sharedNames[$0.key] == nil }.map { "\($0.key) in \($0.value)" }.sorted()
         #expect(unlisted.isEmpty, "Name it after ConnectionSettings.accountScope, or say on the list why not:\n\(unlisted.joined(separator: "\n"))")
-        #expect(Self.sharedNames.keys.filter { found[$0] == nil && !Self.onTheirWay.contains($0) }.sorted() == [],
+        #expect(Self.sharedNames.keys.filter { found[$0] == nil }.sorted() == [],
                 "On the list, but no longer in the code")
     }
 

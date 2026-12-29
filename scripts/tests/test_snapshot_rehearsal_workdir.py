@@ -582,6 +582,15 @@ class BootEnvironmentTests(unittest.TestCase):
         self.assertEqual(env["DECAY_DIGEST_ENABLED"], "true")
         self.assertEqual(env["PUSH_ENABLED"], "false")
 
+    def test_the_copy_takes_its_own_keys_once_the_live_server_takes_none(self):
+        for live, rehearsed in [("friends", "owner"), ("owner", "owner")]:
+            with self.subTest(live=live):
+                env = self.read(
+                    '[env]\n  IRONROAD_SHARED_KEYS = "false"\n  IRONROAD_SIGN_IN = "' + live + '"\n'
+                )
+                self.assertEqual(env["IRONROAD_SHARED_KEYS"], "true")
+                self.assertEqual(env["IRONROAD_SIGN_IN"], rehearsed)
+
     def test_rehearsal_policy_comes_from_fly_toml(self):
         for policy in ["energyEvidence", "immediateNeutral"]:
             with self.subTest(policy=policy):

@@ -14,10 +14,11 @@ public struct SQLiteUsageStore: UsageStore {
         try await database.writer.write { db in
             for (user, usage) in count.accounts {
                 // An account can be erased while the server is still running,
-                // and must not come back as a row here.
+                // and must not come back as a row here. One that is being
+                // erased is left alone too: its last request was to ask for that.
                 try db.execute(sql: """
                     INSERT INTO account_usage_day (user_id, day, cpu_seconds, requests, jobs, sent_bytes)
-                    SELECT user_id, ?, ?, ?, ?, ? FROM account WHERE user_id = ?
+                    SELECT user_id, ?, ?, ?, ?, ? FROM account WHERE user_id = ? AND erase_requested_at IS NULL
                     ON CONFLICT (user_id, day) DO UPDATE SET
                         cpu_seconds = cpu_seconds + excluded.cpu_seconds, requests = requests + excluded.requests,
                         jobs = jobs + excluded.jobs, sent_bytes = sent_bytes + excluded.sent_bytes

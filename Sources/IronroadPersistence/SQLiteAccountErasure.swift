@@ -29,9 +29,6 @@ public struct SQLiteAccountErasure: Sendable {
         /// Other accounts' deliveries to a phone that is now registered to this
         /// one, which go too. Named as in `rowsOfOthers`, and usually empty.
         public let deliveriesOfOthers: [String: Int]
-        /// Other accounts' side of being friends with this one, which goes too:
-        /// it names this account, and holds what they called this player.
-        public let friendshipsOfOthers: [String: Int]
         public var rows: Int { rowsByTable.values.reduce(0, +) }
         fileprivate var isOwner: Bool { user == .owner }
     }
@@ -77,6 +74,50 @@ public struct SQLiteAccountErasure: Sendable {
         return (erased, cleanUp())
     }
 
+    // MARK: While the server runs
+
+    /// Everything but the `account` row, for a player who has asked from the app
+    /// (`SQLiteAccountDeletionStore`). The row stays for now, closed, so that a
+    /// request already under way still finds its account and nothing new gets in.
+    ///
+    /// There is no `VACUUM`: it stops every save while it runs and moves the row
+    /// numbers the Energy check keeps its place by. `secure_delete` has written
+    /// over the rows already (`IronroadDatabase`), and emptying the write-ahead
+    /// log takes away the only other copy.
+    ///
+    /// - Throws: Also if a reader holds up the log. The rows are gone then, and
+    ///   the next call empties it.
+    func eraseWhileServing(_ user: UserID) throws {
+        guard user != .owner else { throw ErasureError.ownerProtected }
+        try database.writer.write { db in
+            guard try holdsMoreThanAccount(user, in: db) else { return }
+            let erased = try deleteRows(of: user, keepingAccount: true, in: db)
+            // One of them may have been another player's that they have yet to
+            // use. This makes the server ask Hevy for its list again.
+            if erased.customExercisesRemoved > 0 { try db.execute(sql: "UPDATE exercise_template SET fetched_at = 0") }
+        }
+        _ = try database.writer.writeWithoutTransaction { try $0.checkpoint(.truncate) }
+    }
+
+    /// Takes the `account` row of a player who has asked, once nothing else of
+    /// theirs is left.
+    ///
+    /// - Returns: False if there is more of theirs, which `eraseWhileServing` has
+    ///   to take first, or no such row.
+    func removeAccount(_ user: UserID) throws -> Bool {
+        try database.writer.write { db in
+            guard try user != .owner && !holdsMoreThanAccount(user, in: db) else { return false }
+            try db.execute(sql: "DELETE FROM account WHERE user_id = ? AND erase_requested_at IS NOT NULL", arguments: [user.rawValue])
+            return db.changesCount == 1
+        }
+    }
+
+    private static let account = "account"
+
+    private func holdsMoreThanAccount(_ user: UserID, in db: Database) throws -> Bool {
+        try AccountTableManifest.rowCounts(for: user, in: db).contains { $0.key != Self.account && $0.value > 0 }
+    }
+
     // MARK: In one transaction
 
     private func count(_ user: UserID, in db: Database) throws -> Contents {
@@ -84,8 +125,7 @@ public struct SQLiteAccountErasure: Sendable {
         guard problems.isEmpty else { throw ErasureError.schemaMismatch(problems) }
         let rows = try AccountTableManifest.rowCounts(for: user, in: db)
         guard rows.values.contains(where: { $0 > 0 }) else {
-            return Contents(user: user, rowsByTable: rows, customExercisesRemoved: 0, customExercisesKept: 0, deliveriesOfOthers: [:],
-                            friendshipsOfOthers: [:])
+            return Contents(user: user, rowsByTable: rows, customExercisesRemoved: 0, customExercisesKept: 0, deliveriesOfOthers: [:])
         }
         let own = try AccountTableManifest.customExercises(usedBy: .own, user, in: db)
         let others = try AccountTableManifest.customExercises(usedBy: .others, user, in: db)
@@ -93,11 +133,8 @@ public struct SQLiteAccountErasure: Sendable {
                         customExercisesRemoved: try unsharedExercises(besides: user, in: db).count,
                         customExercisesKept: own.intersection(others).count,
                         deliveriesOfOthers: try rowsOfOthers(besides: user, from: Self.deliveryTables,
-                                                             where: Self.toThisAccountsPhones, in: db),
-                        friendshipsOfOthers: try rowsOfOthers(besides: user, from: ["friendship"], where: Self.withThisAccount, in: db))
+                                                             where: Self.toThisAccountsPhones, in: db))
     }
-
-    private static let withThisAccount = "user_id <> :user AND friend_id = :user"
 
     /// A phone has one registration, which passes to whoever signs in on it.
     /// What was sent to it before, for another account, still points at it, and
@@ -116,16 +153,14 @@ public struct SQLiteAccountErasure: Sendable {
             .subtracting(AccountTableManifest.customExercises(usedBy: .others, user, in: db))
     }
 
-    private func deleteRows(of user: UserID, in db: Database) throws -> Contents {
+    private func deleteRows(of user: UserID, keepingAccount: Bool = false, in db: Database) throws -> Contents {
         let contents = try count(user, in: db)
         guard contents.rows > 0 else { return contents }
         let schema = try readSchema(of: db)
         // What every other account must still have at the end: all it has now,
-        // less the deliveries that have to go with this account's phones, and
-        // being friends with it.
+        // less the deliveries that have to go with this account's phones.
         let others = try rowsOfOthers(besides: user, from: AccountTableManifest.tablesWithUser(in: db), in: db)
-            .merging(contents.deliveriesOfOthers, uniquingKeysWith: -)
-            .merging(contents.friendshipsOfOthers, uniquingKeysWith: -).filter { $0.value > 0 }
+            .merging(contents.deliveriesOfOthers, uniquingKeysWith: -).filter { $0.value > 0 }
         let danglingBefore = try danglingRows(in: db)
 
         // Workout receipts refuse every deletion, by trigger. All triggers step
@@ -138,8 +173,8 @@ public struct SQLiteAccountErasure: Sendable {
             try db.execute(sql: "DELETE FROM \(table.quotedDatabaseIdentifier) WHERE \(Self.toThisAccountsPhones)",
                            arguments: ["user": user.rawValue])
         }
-        try db.execute(sql: "DELETE FROM friendship WHERE \(Self.withThisAccount)", arguments: ["user": user.rawValue])
-        for table in try AccountTableManifest.deletionOrder(in: db) {
+        let kept: Set<String> = keepingAccount ? [Self.account] : []
+        for table in try AccountTableManifest.deletionOrder(in: db) where !kept.contains(table) {
             try db.execute(sql: "DELETE FROM \(table.quotedDatabaseIdentifier) WHERE user_id = ?", arguments: [user.rawValue])
         }
         for id in try unsharedExercises(besides: user, in: db) {
@@ -153,7 +188,8 @@ public struct SQLiteAccountErasure: Sendable {
         guard changed.isEmpty else {
             throw ErasureError.rolledBack("the schema did not come back as it was: \(list(changed))")
         }
-        let left = try AccountTableManifest.rowCounts(for: user, in: db).filter { $0.value > 0 }.map(\.key)
+        let left = try AccountTableManifest.rowCounts(for: user, in: db)
+            .filter { $0.value > 0 && !kept.contains($0.key) }.map(\.key)
         guard left.isEmpty else {
             throw ErasureError.rolledBack("these tables still hold rows of \(user): \(list(left))")
         }
@@ -314,7 +350,6 @@ public struct SQLiteAccountErasure: Sendable {
             counts.filter { $0.value > 0 }.sorted { $0.key < $1.key }.map { "  \($0.key): \($0.value)" }.joined(separator: "\n")
         }
         let deliveries = contents.deliveriesOfOthers
-        let friendships = contents.friendshipsOfOthers.values.reduce(0, +)
         return lines(contents.rowsByTable) + (deliveries.isEmpty ? "" : """
 
 
@@ -322,11 +357,6 @@ public struct SQLiteAccountErasure: Sendable {
             registration cannot be deleted while the records of them point at it, so those go too, \
             \(deliveries.values.reduce(0, +)) in all:
             \(lines(deliveries))
-            """) + (friendships == 0 ? "" : """
-
-
-            \(contents.user) has friends. Their side of it names this account, so that goes too, \(friendships) in all. They \
-            lose nothing else, and nobody is told.
             """) + """
 
 
