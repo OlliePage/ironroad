@@ -4,16 +4,18 @@ Ollie, 29 December 2026: "We should be able to compare two easy logs in our data
 the app. Given that it all rests on XP building up levels, it should be easy to compare them and see the history on each
 account."
 
-**When:** as soon as the cause of the gap below is known. It comes before any new feature.
+**When:** straight after version 59. It comes before any new feature.
 
 ## Why
 
-On 29 December the phone was sent about 84,000 XP more than the stored records add up to: chest at level 56 beside 55.
-Nothing noticed. Finding out took hand-written queries over six tables, because:
+On 29 December a practice copy of the live data worked out about 84,000 XP more for the phone than its stored records add
+up to: chest at level 56 beside 55. The live app was right. The copy ran with a made-up body weight of 80 kg, and the
+phone's figure scores the oldest workouts again with that setting at each request. Nothing named the weight, and the same
+trap had been met on 27 December. Finding out took hand-written queries over six tables, because:
 
 - The XP of one skill is spread over `xp_event`, `recovery_energy_xp_outcome`, `muscle_memory_event` and `skill_decay_event`.
 - Those rows are written again when history is worked out again, so what a skill had last week is gone.
-- The phone's figure is worked out afresh at each request and never kept.
+- The phone's figure is worked out afresh at each request and never kept, nor is the body weight it used.
 
 ## What is kept
 
@@ -23,7 +25,7 @@ won back, fading (one line a day for each skill), a lamp or other grant, a corre
 A correction is a line of its own with the difference. It does not rewrite the line it corrects.
 
 **2. What the phone was sent (`xp_sent`).** The XP and level of each skill as the app received them, with the server's
-version. One set is kept whenever the first log gains a line, and one a day.
+version, the scoring version and the body weight it used. One set is kept whenever the first log gains a line, and one a day.
 
 **3. The comparison (`xp_check`).** Both are worked out for the same second and set side by side, skill by skill:
 
@@ -32,7 +34,7 @@ version. One set is kept whenever the first log gains a line, and one a day.
 - at each start of the server, and in the rehearsal of every release.
 
 They must agree to within 1 XP in every skill. If they do not, the line names the skill, the difference and **the first
-entry where they part**. A release does not go out while its rehearsal shows a difference.
+entry where they part**, with the body weight and scoring version on each side. A release does not go out while its rehearsal shows a difference.
 
 ## How it is read
 
@@ -56,3 +58,11 @@ skill or all. With `--since` it starts at a date. The answer to "why is chest 56
 - A test saves, corrects, fades, grants and deletes, and the lines add up to the total after each step.
 - The rehearsal of a release stops on a planted difference.
 - On a copy of the live data, both logs agree in all fifteen skills.
+- On that copy with a made-up body weight, the comparison names the first September workout and the two weights.
+
+## Where the figures are already
+
+`ProjectionState.xpEvents`, `.muscleMemoryEvents` and `.decayEvents` (`Sources/IronroadCore/Projection.swift`) have the
+XP of each entry as the phone's figure counts it, in the units of `xp_event`, `muscle_memory_event` and
+`skill_decay_event`. `readDecayedStanding` works them out and drops them. No new scoring code is needed. Grants are only
+in `totals`, and the body weight used is on the stream's `WorkoutEntry.bodyMassKilograms`.
