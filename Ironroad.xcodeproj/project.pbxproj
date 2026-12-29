@@ -96,6 +96,7 @@
 		0D19628C613AD076BFFB6BA4 /* ChallengesPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F5D7F4B83B26606746101EF /* ChallengesPlace.swift */; };
 		0D2FECAA8E4389ACCA536320 /* SignInExchange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5964D25A47F8311C2052D39D /* SignInExchange.swift */; };
 		0D7071FAC3F5EC79C16B1F5B /* WatchStatComplicationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E2FFC92D9A1F9F4D7C7AB70 /* WatchStatComplicationTests.swift */; };
+		0D74848B5D03A7643A2E50AA /* TravellerBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C48B59DFA672C671D2C44F6 /* TravellerBuild.swift */; };
 		0D950F52C86FB53535A87794 /* ItemLogArtTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 193DE1EB133DF83A67A0F2C9 /* ItemLogArtTests.swift */; };
 		0DEFB88CFC9AAEAFDC83E03B /* ParchmentMapProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8249EE31DC55C633391730B /* ParchmentMapProjection.swift */; };
 		0E003BAC6AA97E81AB477E31 /* PhoneLogLiftsReviewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D531401D4F67C00659D8403 /* PhoneLogLiftsReviewScreen.swift */; };
@@ -184,6 +185,7 @@
 		1F814965CEB854AB583AE2B8 /* PhoneRoadwardenProof.swift in Sources */ = {isa = PBXBuildFile; fileRef = 564AC26B0FAEAFF516E523BB /* PhoneRoadwardenProof.swift */; };
 		1F8566DCB8508F677935CEB0 /* FightTellLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 719E17EF0340367A67E014CE /* FightTellLine.swift */; };
 		1F947A03477CAA7D382FCB12 /* RestAlerting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69DDBF769894BA3E3B1DE4C5 /* RestAlerting.swift */; };
+		1FD3EE0471F02B4AB8B8E5EA /* TravellerBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 069AA95429EF7E62B24B0CDE /* TravellerBody.swift */; };
 		202073B38BE5D6DABB46205F /* WorkoutSyncClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39FBFC7E9A8206571503CEEB /* WorkoutSyncClientTests.swift */; };
 		202403E217A5E021C8E80C55 /* WatchSkillComplicationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2DE4743A7A3D4B4EBC48740 /* WatchSkillComplicationView.swift */; };
 		204000B40521698956C6C286 /* TrainFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = E55113318F2EFC6BA7148BBD /* TrainFixture.swift */; };
@@ -216,6 +218,7 @@
 		24741C17FF13DE166AC62849 /* WatchHoneycombLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36A97B09CFB21892F94CEC31 /* WatchHoneycombLauncher.swift */; };
 		24ADAF33F0294C9C02A22CD4 /* PhoneNotificationArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22F7C2BD74FB5D97F57A283D /* PhoneNotificationArchive.swift */; };
 		25199BB1CFF86F055363AB41 /* StoredWorldCredentialsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90E826ECBE742D022C3E2E07 /* StoredWorldCredentialsTests.swift */; };
+		25455DA3EF87CE2EECF5E162 /* fire.glb in Resources */ = {isa = PBXBuildFile; fileRef = 2A1808DD434155589F327306 /* fire.glb */; };
 		260193154B006DD6965FC9B8 /* HomeRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07005ACFC9A5258FD1A095DE /* HomeRoutes.swift */; };
 		2627E20F49C7E079E5B24099 /* WatchBesideSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C343936EDFD8966C3C289732 /* WatchBesideSession.swift */; };
 		26357D8BDABA5F826F98A14C /* PhoneEquipmentDiscoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8139AFCBC5F829ABF96ADD40 /* PhoneEquipmentDiscoveryTests.swift */; };
@@ -238,6 +241,7 @@
 		28B98B017B94ACE9723196C2 /* WatchSetScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6E66CB29A1AA2814538B0E1 /* WatchSetScreen.swift */; };
 		28D63E8B99F8649F4F808C31 /* TrainPanelRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B98B5D2A7BB452D4CCE452B /* TrainPanelRun.swift */; };
 		2901DE3A879A6C00CE624960 /* StrengthStandardsReadValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BB4FB18FDAD7F5A2512A503 /* StrengthStandardsReadValidation.swift */; };
+		2929E3EE2EFFDD759154A579 /* TravellerFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A6F155BB7D384643C76490 /* TravellerFigure.swift */; };
 		2938281DD4E6A95F692CD18B /* FightActionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3850FEF299B29C2FFCB310CC /* FightActionRow.swift */; };
 		293CCDCE945B72D8D61F5F23 /* WatchNotificationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C71A84391A0DC97D09308BE /* WatchNotificationCoordinator.swift */; };
 		2952F21BD8A11E3EE373EF1D /* DiaryFireworksPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E2335487F84B1558B5C57E /* DiaryFireworksPlan.swift */; };
@@ -288,6 +292,7 @@
 		345D953E65F0F45420303BD9 /* PhoneLampRitualResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30A7D3C1E5C24C2C89496846 /* PhoneLampRitualResult.swift */; };
 		34758D113F527E2CC899BED7 /* DecayPauseClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89E52EB4E5AC874A170CCFEC /* DecayPauseClient.swift */; };
 		34DA5ABB17FFC2B8B23071E7 /* InventoryArrangement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AADD6EB6B57FAB651437DAB /* InventoryArrangement.swift */; };
+		350BDFD4E36A46553DE22061 /* pack_worn.glb in Resources */ = {isa = PBXBuildFile; fileRef = 5229ABDBAB620E2B448EEB5F /* pack_worn.glb */; };
 		3512B0A66C47CFCD09B38C21 /* SkillsAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6199965D811C39424C70D151 /* SkillsAPIClient.swift */; };
 		357491136677FE0AF4E83CB0 /* PadResultPieces.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95D9B1D3A4F97FB4E3827C5 /* PadResultPieces.swift */; };
 		36288E3BA2C6DC545AA20C0A /* FightYourPlate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A78F252C8CA95F29C5E2EE /* FightYourPlate.swift */; };
@@ -308,6 +313,7 @@
 		38FC010670F57A2F7CB47977 /* WorkoutOutbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 367BD1302AD749525E64B624 /* WorkoutOutbox.swift */; };
 		398181341B07DFF60DC577EF /* HouseCommaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D1617494FA0808F3983EE48 /* HouseCommaTests.swift */; };
 		3982CFD2FB3CCA5F5D6E1A16 /* WatchEquipmentScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06E3432718FF0410D9103F7E /* WatchEquipmentScreens.swift */; };
+		3A3A6267B02DC9BADDEF872C /* TravellerFigureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51F78A252DEA5FE627C43FCF /* TravellerFigureTests.swift */; };
 		3A416A4A38040CCDFEA6200E /* TrainRunPaused.swift in Sources */ = {isa = PBXBuildFile; fileRef = D27364396EC676DF7E1985EF /* TrainRunPaused.swift */; };
 		3A637B3734D52D49877DB84F /* KitPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = E60AF962CEEDB540107ED254 /* KitPlace.swift */; };
 		3A6517B8A8CD1739B2DD2B2B /* TrainRoad.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 30FDE5C7EEEB93873F20315F /* TrainRoad.xcassets */; };
@@ -501,6 +507,7 @@
 		60746C4AD715F0FC8B7D48D6 /* WatchEquipmentReadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F7154C850EDD39F04FFD5AB /* WatchEquipmentReadTests.swift */; };
 		60889DA0A1DDCF918C294575 /* RecoveryEnergyRefreshOrchestration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49A9726A0C5404AC1DC97521 /* RecoveryEnergyRefreshOrchestration.swift */; };
 		60DF460F46AFF204A667EC3B /* SettingsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BA49DAF0186E2150B268682 /* SettingsPages.swift */; };
+		61214A86034EF249EA7C9C4B /* TravellerTurn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95DE3138394DA9DA5EFC7B13 /* TravellerTurn.swift */; };
 		613AAFE1883605B73A17D519 /* FightEnemyPlate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C2CAAC969EB0BBD37761D01 /* FightEnemyPlate.swift */; };
 		61417C9E5BF6A8D2FEFFE22E /* PhoneDiaryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1675D0A023529A8659E2870D /* PhoneDiaryStoreTests.swift */; };
 		6189398B211BE2508FACE9A0 /* PetWinPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5600B1A9409CEC67870C7C49 /* PetWinPresentation.swift */; };
@@ -521,6 +528,7 @@
 		62CB8CFB24C43F3C2230DE19 /* LampRitualBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD0ECF0028E0B0CB3861984D /* LampRitualBar.swift */; };
 		62CC2730B979076EE7C2AF6C /* ItemSlotArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1373CB7B1E4BFB25F1B22E8 /* ItemSlotArtwork.swift */; };
 		62E287E5420C656453CB4A88 /* WatchGrantKeeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00CD9A7675F8DA4D9ABB5586 /* WatchGrantKeeper.swift */; };
+		62E5B2871FAA1FB9971A6963 /* TravellerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F68BDDC061DAF8D3C7DEA6DE /* TravellerModel.swift */; };
 		6331068BD95B98554E161F80 /* AppleSignInSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C25D12AB27A8B2007BECF4E7 /* AppleSignInSheet.swift */; };
 		6360882C5A79EC067AD1EFF8 /* PhoneLogCollectionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6BFA1C7186456F21424BF49 /* PhoneLogCollectionsTests.swift */; };
 		636CA5E101FE3F3EF9FF8E7E /* ReturnCelebrationEligibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC54CCD53315DFB2B3016D9E /* ReturnCelebrationEligibility.swift */; };
@@ -533,6 +541,7 @@
 		64C2135E785138708FF5CF3E /* ConnectionCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EB730320BC6D9303231A96D /* ConnectionCopy.swift */; };
 		64D8D92A23EEEE07F8D4DA72 /* PhoneLogCollections.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E3BF26350953B8058EF4A4 /* PhoneLogCollections.swift */; };
 		65252C93C85CD779BA6A6EF2 /* ChestOpeningTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 679E04AB560D3442CC2EE170 /* ChestOpeningTimeline.swift */; };
+		65293DDDD0D5EDD877D496BD /* pack_ground.glb in Resources */ = {isa = PBXBuildFile; fileRef = A2FED9D52FCBBE374A2BBA88 /* pack_ground.glb */; };
 		6555C589ACBD282DF8724B8A /* PhonePauseCurtainShellProof.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4110120C5418029CA9300D59 /* PhonePauseCurtainShellProof.swift */; };
 		65E4EBED711986E28445C25B /* PrayerAwardStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D9896CD8139D93E9B9F8111 /* PrayerAwardStore.swift */; };
 		65EAAF860E63120EDE6A903A /* WatchActionCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = F80BFA414821007AA04E36BD /* WatchActionCopy.swift */; };
@@ -601,6 +610,7 @@
 		711F967488FCF711D1FE2B2A /* JourneyWalk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BA3C4290A25FBC8C56963C5 /* JourneyWalk.swift */; };
 		7141575D7D9BE350408769F8 /* PhonePauseCurtainProof.swift in Sources */ = {isa = PBXBuildFile; fileRef = B98B7C4A47485E9B07F6E4B2 /* PhonePauseCurtainProof.swift */; };
 		71AF11C9E5E135AD73A5A52A /* XPForecastHomeBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63FBD8173BC0796B23E6FDD9 /* XPForecastHomeBlock.swift */; };
+		71BB3DC353C2500D2C1EB2EA /* base_body.glb in Resources */ = {isa = PBXBuildFile; fileRef = FDAFD5D703D7EB4216A01592 /* base_body.glb */; };
 		71C6CD4EDB39AE919AC65911 /* ActivityReceiptLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DA9D394E50A214A2BDC23F /* ActivityReceiptLookup.swift */; };
 		722C0331431C6C4017182B5C /* AvatarRuntimeProofScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEBAE93183B41D410FA5077A /* AvatarRuntimeProofScreen.swift */; };
 		724406868F02B1A2A05E3846 /* FadingOutlook.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECC6F02F29E1306B7A3E932F /* FadingOutlook.swift */; };
@@ -649,6 +659,7 @@
 		79D9D59168C76A49642FC6A7 /* PhoneFirstRunTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53EE7BE84FF521412AF0CDE8 /* PhoneFirstRunTests.swift */; };
 		79DD0AFF8A3CCE49B7F45341 /* PadLogWorkout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C84309870141936B75E36E0 /* PadLogWorkout.swift */; };
 		79EB9E040611AEED271F56F8 /* PersonalBestAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 884B3AD2541C52A65049DB6C /* PersonalBestAssets.xcassets */; };
+		7A7B0D4F55932F6D09F16B2F /* cuirass_iron.glb in Resources */ = {isa = PBXBuildFile; fileRef = 588B55307376954631D6CEB8 /* cuirass_iron.glb */; };
 		7ABA1ACAE143543C3D2C4D46 /* PadTrainPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5544D0B7FDE0B4AFD26EB29 /* PadTrainPage.swift */; };
 		7B026595609051419B6BED3A /* DiaryCelebrationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0117059B753B629E009B9C8C /* DiaryCelebrationPlan.swift */; };
 		7B40FDFE111CB32B9805B3C7 /* SkillsWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 585DAAC97D8A5AE93E98A791 /* SkillsWidgetData.swift */; };
@@ -700,6 +711,7 @@
 		849389BF8BCBACC383FFF18E /* WatchRecordScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAF1180A1EBAC47021C90842 /* WatchRecordScreen.swift */; };
 		84C5D7487A9345A237DCD76D /* IronroadStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 729481406210603BD2019ED3 /* IronroadStyle.swift */; };
 		84D1DB50FDC0CF7DCAA3EE7E /* ReadRequestIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D675DF071B7CD37D6F7B55C /* ReadRequestIdentity.swift */; };
+		84DA766CDC237871ADE1C0DE /* TravellerRig.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6469B4DDCEA89737BBAAC77 /* TravellerRig.swift */; };
 		8544E36EC46DA4BAEF78CD37 /* HealthKitBodyMassClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F4436DC595ADFE8C231D54 /* HealthKitBodyMassClientTests.swift */; };
 		8573BBF64363A90BBA10907B /* BesidePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6FA717AEC0A06F032B408B4 /* BesidePresentation.swift */; };
 		85FC1BAA0CE11FDB4ACA931A /* PhoneCorrectionPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE10286D3E484EDAD0812368 /* PhoneCorrectionPresentationTests.swift */; };
@@ -723,6 +735,7 @@
 		8ABC03B6ACCAEC0CFA0A605C /* ASSETS.md in Resources */ = {isa = PBXBuildFile; fileRef = A877B8EA5863232F851AED30 /* ASSETS.md */; };
 		8AC320018E7C14AEB9C1FBE1 /* RunPanelCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3175E7A164C02CD2D55569A5 /* RunPanelCopy.swift */; };
 		8AC3ECAB8D98FB48B9F897CE /* RecordPopUp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB40C7E269DDB6FF6F6744D7 /* RecordPopUp.swift */; };
+		8AF17BF2749B787E82A8E3F2 /* TravellerBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 069AA95429EF7E62B24B0CDE /* TravellerBody.swift */; };
 		8AF7B37C856FBE025F7A8506 /* AppSoundConnectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE33B64C668A39501CB48BDA /* AppSoundConnectionTests.swift */; };
 		8B5DA1CFACFACBFC4DC8AFFC /* WorkoutOutcomeClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BFE30920AE80FB23B08C03A /* WorkoutOutcomeClientTests.swift */; };
 		8B84A0B78D278AEBDE2F0009 /* PhoneLampRitualReveal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 825A030F44A065CF390B84CD /* PhoneLampRitualReveal.swift */; };
@@ -782,6 +795,7 @@
 		961C94E804AFAA9FBC8E1A8E /* WatchSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0272D9E48D43E38D03ADD7 /* WatchSignIn.swift */; };
 		9631C0F4E7E1D29690FCE52B /* CelebrationMetalFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71A42A15C34C3F4D1F7AAA81 /* CelebrationMetalFrame.swift */; };
 		9655BD07F5C6C177DDCB2B8C /* PadKitSubject.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EE24471332C1908E7BB730B /* PadKitSubject.swift */; };
+		9655EEFE5CE25CC39FD6BAE9 /* TravellerBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C48B59DFA672C671D2C44F6 /* TravellerBuild.swift */; };
 		96E821602C77E2D6B3E03654 /* PadHomeSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5B13763F9919F7EAB22667 /* PadHomeSession.swift */; };
 		976C4DD177475E1B26710966 /* EquipmentDiscoveryPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7052D36AAB5DE48E8E3BBA6E /* EquipmentDiscoveryPresentation.swift */; };
 		9782D719C9108764F23B8A5C /* FinishRecordList.swift in Sources */ = {isa = PBXBuildFile; fileRef = E15D3916B23F13B841B2C625 /* FinishRecordList.swift */; };
@@ -795,6 +809,7 @@
 		987717BDEFCD7A295A5F0000 /* ParchmentMapProjection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8249EE31DC55C633391730B /* ParchmentMapProjection.swift */; };
 		989C00A943BEBAB5422E3945 /* PhoneBodyMassPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 294C2F765E7B014AD7DC08A1 /* PhoneBodyMassPresentationTests.swift */; };
 		98B0C1C9FB1AAA9F81FCE2ED /* WorldMusicConductor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0137A747D94F5AF5E7512E75 /* WorldMusicConductor.swift */; };
+		98B60C323559197147FCB137 /* TravellerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F68BDDC061DAF8D3C7DEA6DE /* TravellerModel.swift */; };
 		98C7EB87DC734D129BF6FF79 /* LevelUpNotificationContentController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7593B1BEC9E27BA8BBB57B2E /* LevelUpNotificationContentController.swift */; };
 		9918C0DED4C544ED3994D1E4 /* PhoneEnergyFollowing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EAD46AFFA97E3DBEBB9EB73 /* PhoneEnergyFollowing.swift */; };
 		993EA8AD70C1792E7D7DAD90 /* PhoneVisitorsOnTwoDevicesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18924DC83B477586CABF5E74 /* PhoneVisitorsOnTwoDevicesTests.swift */; };
@@ -803,6 +818,7 @@
 		997C1D1094F8C82C99FE2B00 /* NearbyRadio.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DFC3F313F2CC74E839D7102 /* NearbyRadio.swift */; };
 		9A320166B8B337706E657243 /* ConnectionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C65BDDE670729810F9F0A874 /* ConnectionSettings.swift */; };
 		9A4D0F88DA37E78916292A77 /* LampRitualPadLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88B92BF87F296308585B6BEE /* LampRitualPadLayout.swift */; };
+		9A8522437E5190BCF1F1CA54 /* TravellerBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = 069AA95429EF7E62B24B0CDE /* TravellerBody.swift */; };
 		9B3CA046046D6B43E4005321 /* WatchOutingBench.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F65103B5184DE83901E1B0F /* WatchOutingBench.swift */; };
 		9B4622FF1FF86ECF8C03B4E1 /* EquipmentDiscoveryClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95ED7401C321A4022AD22520 /* EquipmentDiscoveryClient.swift */; };
 		9B61E3BFA59457CE6FBBD439 /* TrainChooser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14B3FE66F2065B4625950E88 /* TrainChooser.swift */; };
@@ -839,6 +855,7 @@
 		A23679BE895E6CF1C15449D9 /* NearbyKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26186B4B5153D1DAAEB40903 /* NearbyKey.swift */; };
 		A293B18B6919D88819A865A8 /* SkillIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 867255EF548316995810D2FD /* SkillIcon.swift */; };
 		A2CA326EF18CC9277881BED3 /* WatchLampRitualScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D7D837F0B3E570AEF59E1F /* WatchLampRitualScreen.swift */; };
+		A2D8569B1809FB286EF6E191 /* clips.glb in Resources */ = {isa = PBXBuildFile; fileRef = 56446A0CA493E398E574E77F /* clips.glb */; };
 		A2DAD91B7CB3AAB44D1D9A35 /* PhoneLampRitualStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B375D24EAD178D09670DDBB1 /* PhoneLampRitualStyle.swift */; };
 		A2E229F711072906CD2F1E84 /* TrainTargetPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1F3492DDB3B4BA1459AA57 /* TrainTargetPicker.swift */; };
 		A2E43D1F2F0D7BF7D27E2111 /* ItemArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D7403411ACFCCA2269D8A2 /* ItemArtwork.swift */; };
@@ -847,6 +864,7 @@
 		A36575AB1648D39244E6D329 /* KnownMachines.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB507FA23176136166909DF3 /* KnownMachines.swift */; };
 		A3EF55FEFCDA0ED0E1411571 /* MachineListPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42808BD1833F3A2E750DAFA8 /* MachineListPanel.swift */; };
 		A4B3DF94261AD353B06E6513 /* HoldRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F2D4859CBF349F96EFAE77B /* HoldRing.swift */; };
+		A4BDD0DFD91621DAA4FC1008 /* brigandine_leather.glb in Resources */ = {isa = PBXBuildFile; fileRef = 3207A6C45D1237E83ACEAE95 /* brigandine_leather.glb */; };
 		A4CFE4C107421CFE68A27239 /* HoldRingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9CB4EFAB15AC6222898D74A /* HoldRingTests.swift */; };
 		A52FCED1392B4CF6E137366D /* PhoneOutcomeReceiptPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E903A1C49BA8F9DE2667A48 /* PhoneOutcomeReceiptPersistence.swift */; };
 		A562ACE1232F25F133CBA49E /* IronroadCore in Frameworks */ = {isa = PBXBuildFile; productRef = CCE2DA7969BCEC93F07D2DF7 /* IronroadCore */; };
@@ -873,6 +891,7 @@
 		A9EE82FEAD90CB3609E94070 /* PhoneBonusWeekendProof.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D1112215E7B66FAAE10B5E /* PhoneBonusWeekendProof.swift */; };
 		AA60CF28B6E164D94030ED69 /* SessionHeartRateSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4C473DC7E9BA31A20A9E9B8 /* SessionHeartRateSource.swift */; };
 		AA7FB021745C1575A1C2C0C2 /* LogCollectionsPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E749A9A4C8B7E3C580F47CF /* LogCollectionsPresentation.swift */; };
+		AAA064B4CF0A0358D8CA1B1B /* spear_ash.glb in Resources */ = {isa = PBXBuildFile; fileRef = 292B16DA554F29C96188CEFF /* spear_ash.glb */; };
 		AB38CC57DCB1347AE24C9CA9 /* PhoneForecastNudgeRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08BDFF1BA36351B6D066DEE7 /* PhoneForecastNudgeRouter.swift */; };
 		AB3FE278A61DA6BF91021670 /* BodyMassClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EB363450EEB7F64E1A144F5 /* BodyMassClient.swift */; };
 		AB9229D4E65AC6314739766D /* CardioAwardStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1884BB8C58A3E93EA552F64 /* CardioAwardStoreTests.swift */; };
@@ -915,6 +934,7 @@
 		B1ACCCD8F4E2373692E10648 /* LogBadgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51B79532B1EA1C23F3E0F5B8 /* LogBadgeTests.swift */; };
 		B1AFE6A17FB9CADE93D22B54 /* RecoveryEnergyCarryOver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 424A7C14F605AA220E62775D /* RecoveryEnergyCarryOver.swift */; };
 		B1F229856D5DEC564859E466 /* RandomEventPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC72453454FD3DF54EDC7910 /* RandomEventPresentation.swift */; };
+		B26B310D9BA71929C131395D /* bedroll.glb in Resources */ = {isa = PBXBuildFile; fileRef = 865790B56066DE1BB12D271C /* bedroll.glb */; };
 		B270438F4EC8F44D158B51BF /* PhoneDecayPauseStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEBA45B9DCD5486DEB20DA6E /* PhoneDecayPauseStoreTests.swift */; };
 		B2B5DDFB8BC63DF097AC04B6 /* PhoneOutcomeInboxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57C323987D52FCB96D6D705E /* PhoneOutcomeInboxTests.swift */; };
 		B2BA1D61224D835C93C1B640 /* PlanPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B4B144A29AE2131A9BA8C77 /* PlanPlace.swift */; };
@@ -987,6 +1007,7 @@
 		BC8F0BA8725246E6197659B7 /* RewardCasketLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE7501C0F076BFA40B10C753 /* RewardCasketLayout.swift */; };
 		BC91061C4B0FF1E0853A26D0 /* SkillsPageLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A9BB020FDED9D5F4C9729D7 /* SkillsPageLayout.swift */; };
 		BCE1CF0B32C90515C8F92FB8 /* PadLogLifts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82C2C8DF25B50214C7D28B3 /* PadLogLifts.swift */; };
+		BD0E910B306EAC37B5FB2CD7 /* TravellerBuild.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C48B59DFA672C671D2C44F6 /* TravellerBuild.swift */; };
 		BD36D075BD670D23DA74DD4D /* ChooserModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0A9915B79E49EB5A245BC5 /* ChooserModel.swift */; };
 		BD46AF1BA124C80724675DCC /* SessionDropClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF2F8AD117E8EDF67C7EEFE1 /* SessionDropClientTests.swift */; };
 		BD66851039D4E974CCB1D62A /* PhoneItemLogStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4DB97A5C7DF6517656F3360 /* PhoneItemLogStoreTests.swift */; };
@@ -996,6 +1017,7 @@
 		BE4E8D58DE78FDFFDAF08C3E /* SkillGridViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 586A9ED966A0DA9DBB9D8A1A /* SkillGridViewModel.swift */; };
 		BE6E92C2A69AA93DB0CD6C3B /* WatchOutingActionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EBC69F7745ED833F0C4F741 /* WatchOutingActionsTests.swift */; };
 		BE8BE175BE3392877ED525E0 /* SettingsPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BA49DAF0186E2150B268682 /* SettingsPages.swift */; };
+		BEDEBF8E641C58EB6358DF09 /* TravellerRig.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6469B4DDCEA89737BBAAC77 /* TravellerRig.swift */; };
 		BF0ACFF723ECDF9475CC5FB7 /* ConnectionCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EB730320BC6D9303231A96D /* ConnectionCopy.swift */; };
 		BF643809D8EC34D530EC665A /* DiaryCelebrationHapticPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41A996CCADDDABD81D9BDF42 /* DiaryCelebrationHapticPlayer.swift */; };
 		BF710C43E727DCF193A28D4D /* WorldMusicScore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E0F75EB66759578332113B6 /* WorldMusicScore.swift */; };
@@ -1123,6 +1145,7 @@
 		D6E3DC32110BB64556462535 /* CelebrationFeedbackRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75EAAAFCEEC3D1FAD5A4D3D5 /* CelebrationFeedbackRecorder.swift */; };
 		D6FCD67911BCDBE65E5109B9 /* WatchRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = A64AE73AC7D72608528A5F0A /* WatchRun.swift */; };
 		D721B57E8EBADCB566A2798C /* ServerWorld.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F6AEBF3155D3037BB04FDB8 /* ServerWorld.swift */; };
+		D73CBDE8E54E7CF38D3EFBEA /* TravellerTurn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95DE3138394DA9DA5EFC7B13 /* TravellerTurn.swift */; };
 		D7400B4B56097D222182975C /* PhoneClueScrollViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ADC25B46CF8472B4AF78D0A /* PhoneClueScrollViews.swift */; };
 		D75B4CDD2B5637E8CEC34FEA /* HealthSourceNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9095C220975D8E95BE1C1255 /* HealthSourceNote.swift */; };
 		D773AEB05D550B549DBAAFF7 /* RemoteNotificationRouting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21330D8FAF15FD7840DB075C /* RemoteNotificationRouting.swift */; };
@@ -1216,6 +1239,7 @@
 		E87289B66DE942E67A99CB17 /* AvatarDirector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E9D98C2ACA26AA076E8053 /* AvatarDirector.swift */; };
 		E8B5D2157DEE826C29AD2A4C /* ScriptedMachineLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A416905C1A6F2FDC99E970 /* ScriptedMachineLink.swift */; };
 		E92F7BCDBD956563012A33F8 /* MedalClimbView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A44F505C9B3516BE23C5E6A /* MedalClimbView.swift */; };
+		E93745AB58000804244274FD /* tunic_linen.glb in Resources */ = {isa = PBXBuildFile; fileRef = CB8E370232B8029765BA10C2 /* tunic_linen.glb */; };
 		E981527B4872407C6A2F2043 /* PushRegistrationRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC7957624E3EA5B7C6D6CA36 /* PushRegistrationRecovery.swift */; };
 		E9BEB30DD23C319158B11137 /* ReleaseLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A29CA01E7B03058D2FB67F1 /* ReleaseLog.swift */; };
 		E9FD0C3648CADD2A51CCE8C0 /* WatchConnectivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 196EB9111CC3DC18B66BD259 /* WatchConnectivity.framework */; };
@@ -1270,6 +1294,7 @@
 		F5A631C225F1E3BB12DE84CB /* LevelUpNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09A4E73E19F0223C8667C065 /* LevelUpNotice.swift */; };
 		F600CF3C1A2E5C43713397B2 /* SealedRewardReveal.swift in Sources */ = {isa = PBXBuildFile; fileRef = D17AF872CFF6810E9B77A2F3 /* SealedRewardReveal.swift */; };
 		F6573394B079B66C256CA924 /* WorldMusicConductor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0137A747D94F5AF5E7512E75 /* WorldMusicConductor.swift */; };
+		F676DA99A51F7439E679E38B /* TravellerTurn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95DE3138394DA9DA5EFC7B13 /* TravellerTurn.swift */; };
 		F691757A33747B5C5744994A /* RewardLightView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD9D69BF2839466670275749 /* RewardLightView.swift */; };
 		F6F9188B75C0AB34F97A2524 /* FightStageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 679FE3E1953C8206CE1508A2 /* FightStageView.swift */; };
 		F73A43CD980AE5DDD3717B36 /* IronroadCore in Frameworks */ = {isa = PBXBuildFile; productRef = E431ECB1AD6663FE4B2062AC /* IronroadCore */; };
@@ -1277,6 +1302,7 @@
 		F7A4DE35DCA930BEC85EC3CB /* TrainRoad.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 30FDE5C7EEEB93873F20315F /* TrainRoad.xcassets */; };
 		F824EBE044A719A08F488F0D /* NearbyBench.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D34EC5EDCB21ECFD7F6B11 /* NearbyBench.swift */; };
 		F860FA2DF3B2E1930085291B /* WatchGearStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BE074A977F7EEF72061972F /* WatchGearStore.swift */; };
+		F8C56838A5184594E0EC2E82 /* TravellerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F68BDDC061DAF8D3C7DEA6DE /* TravellerModel.swift */; };
 		F8EDC510E87845C1A93C34DA /* TrainRunProof.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A292A9AD48F41FD71254EC8 /* TrainRunProof.swift */; };
 		F9133FBFBA0A6C808D85E644 /* WatchArt.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 56D9BC397BEBFC23C35862CD /* WatchArt.xcassets */; };
 		F952BE55EAAF5A0D05D90E2A /* AvatarSpriteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E577B2B753DFAE1FDC0C893 /* AvatarSpriteView.swift */; };
@@ -1300,6 +1326,7 @@
 		FB5B1DD850F889A57BDA3439 /* PhoneWorkoutPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53017C3546CE1246F09C3CDE /* PhoneWorkoutPresentationTests.swift */; };
 		FC3AF8812155D92BC67DC23D /* SmallCelebrationPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC2740DF825CBBFA71193F34 /* SmallCelebrationPresentation.swift */; };
 		FCF706BB8ECECEAFFE73F09D /* TrainPanelRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B98B5D2A7BB452D4CCE452B /* TrainPanelRun.swift */; };
+		FD10C2DBECBBBF77CA986CD8 /* TravellerRig.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6469B4DDCEA89737BBAAC77 /* TravellerRig.swift */; };
 		FD12FC590859A776CBE898B1 /* RunPanelCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3175E7A164C02CD2D55569A5 /* RunPanelCopy.swift */; };
 		FD271121CDFC88EB80AAF71E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 69EBE43DA767FEEA623591E3 /* PrivacyInfo.xcprivacy */; };
 		FD425248A1641CC95EB46562 /* PadChallengesBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B81FA0F07E5E8243B616A65 /* PadChallengesBook.swift */; };
@@ -1450,6 +1477,7 @@
 		05D9768F0BE9D0779030170D /* PadHomeMonth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadHomeMonth.swift; sourceTree = "<group>"; };
 		062A595560D32F61EDB1FD55 /* PadSettingsDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadSettingsDetail.swift; sourceTree = "<group>"; };
 		0632FBC362F58FCDFB6BEDEC /* IronroadWatchAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadWatchAppDelegate.swift; sourceTree = "<group>"; };
+		069AA95429EF7E62B24B0CDE /* TravellerBody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravellerBody.swift; sourceTree = "<group>"; };
 		06E3432718FF0410D9103F7E /* WatchEquipmentScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchEquipmentScreens.swift; sourceTree = "<group>"; };
 		06FA9E858AEDD6573C688BCD /* PhoneFitnessGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneFitnessGuide.swift; sourceTree = "<group>"; };
 		07005ACFC9A5258FD1A095DE /* HomeRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeRoutes.swift; sourceTree = "<group>"; };
@@ -1536,6 +1564,7 @@
 		1BDA1662890C8EA6C32997BB /* PhoneHomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneHomeScreen.swift; sourceTree = "<group>"; };
 		1BFB3048E6F1E2D720526F40 /* WatchJourneyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchJourneyTests.swift; sourceTree = "<group>"; };
 		1C307D23881D88F134DC66B4 /* PhoneResultsOnTwoDevicesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneResultsOnTwoDevicesTests.swift; sourceTree = "<group>"; };
+		1C48B59DFA672C671D2C44F6 /* TravellerBuild.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravellerBuild.swift; sourceTree = "<group>"; };
 		1C56F95414CEF2F32CCC2D10 /* MonthGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthGrid.swift; sourceTree = "<group>"; };
 		1C73D0E0F9DC89D3DFC1A093 /* RouteFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteFile.swift; sourceTree = "<group>"; };
 		1C85BBA5B06878892D3F805C /* LiveWorkoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveWorkoutStore.swift; sourceTree = "<group>"; };
@@ -1595,10 +1624,12 @@
 		28C0664CCE49875264C0F421 /* WatchActivityReceiptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchActivityReceiptTests.swift; sourceTree = "<group>"; };
 		28D145D930BCA533CF65254C /* ExerciseListPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseListPresentation.swift; sourceTree = "<group>"; };
 		292835C656C644F3BC86EB01 /* FadingSpeedClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FadingSpeedClient.swift; sourceTree = "<group>"; };
+		292B16DA554F29C96188CEFF /* spear_ash.glb */ = {isa = PBXFileReference; path = spear_ash.glb; sourceTree = "<group>"; };
 		294C2F765E7B014AD7DC08A1 /* PhoneBodyMassPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneBodyMassPresentationTests.swift; sourceTree = "<group>"; };
 		298E4FEF2CB821CA8A04F43B /* TrainRunTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainRunTests.swift; sourceTree = "<group>"; };
 		299311A3E8BA6F5558E0E234 /* PhoneLampSpendSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLampSpendSheet.swift; sourceTree = "<group>"; };
 		29FF1DF9D694EE0E03A329A5 /* PadLogRoutes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadLogRoutes.swift; sourceTree = "<group>"; };
+		2A1808DD434155589F327306 /* fire.glb */ = {isa = PBXFileReference; path = fire.glb; sourceTree = "<group>"; };
 		2A1DA07F206C6494B5E2B0F5 /* PhoneBesideScreensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneBesideScreensTests.swift; sourceTree = "<group>"; };
 		2A209E90F08A395AF1864BD3 /* PhonePetsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhonePetsScreen.swift; sourceTree = "<group>"; };
 		2A6B8649AC47D4FF6FD523EA /* HealthRunTrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthRunTrack.swift; sourceTree = "<group>"; };
@@ -1635,6 +1666,7 @@
 		31601CC83F9AF1D4997F149D /* PhoneSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSignIn.swift; sourceTree = "<group>"; };
 		3175E7A164C02CD2D55569A5 /* RunPanelCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunPanelCopy.swift; sourceTree = "<group>"; };
 		31E0EE07D5FAD2A5ABA850AD /* NextWearablePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextWearablePresentation.swift; sourceTree = "<group>"; };
+		3207A6C45D1237E83ACEAE95 /* brigandine_leather.glb */ = {isa = PBXFileReference; path = brigandine_leather.glb; sourceTree = "<group>"; };
 		335966939697076EC9505840 /* PadSettingsSamples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadSettingsSamples.swift; sourceTree = "<group>"; };
 		33C33710EFBCAB8A3D5DB23A /* WatchOutingFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchOutingFiles.swift; sourceTree = "<group>"; };
 		3404495E22F2E8ED70479FDE /* PhoneBesideLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneBesideLinkTests.swift; sourceTree = "<group>"; };
@@ -1752,6 +1784,8 @@
 		50BE5CAA6DAF43341FDFF379 /* ExercisePageCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePageCopy.swift; sourceTree = "<group>"; };
 		513369D9F37C378490DF4C87 /* LampHoldGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LampHoldGate.swift; sourceTree = "<group>"; };
 		51B79532B1EA1C23F3E0F5B8 /* LogBadgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogBadgeTests.swift; sourceTree = "<group>"; };
+		51F78A252DEA5FE627C43FCF /* TravellerFigureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravellerFigureTests.swift; sourceTree = "<group>"; };
+		5229ABDBAB620E2B448EEB5F /* pack_worn.glb */ = {isa = PBXFileReference; path = pack_worn.glb; sourceTree = "<group>"; };
 		52994A5287B4A17E4D009A55 /* PhoneOutcomeProgressionInboxTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneOutcomeProgressionInboxTests.swift; sourceTree = "<group>"; };
 		52D950043FED9529C81E908B /* PhoneSkillTileLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillTileLayoutTests.swift; sourceTree = "<group>"; };
 		53017C3546CE1246F09C3CDE /* PhoneWorkoutPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWorkoutPresentationTests.swift; sourceTree = "<group>"; };
@@ -1767,6 +1801,7 @@
 		5600B1A9409CEC67870C7C49 /* PetWinPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetWinPresentation.swift; sourceTree = "<group>"; };
 		560FB6B7F9F896F197DC1E1F /* PhoneWorkoutRefreshCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWorkoutRefreshCoordinator.swift; sourceTree = "<group>"; };
 		5615DAF6A194FE6ACD6F53C9 /* FinishWorkoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinishWorkoutTests.swift; sourceTree = "<group>"; };
+		56446A0CA493E398E574E77F /* clips.glb */ = {isa = PBXFileReference; path = clips.glb; sourceTree = "<group>"; };
 		564AC26B0FAEAFF516E523BB /* PhoneRoadwardenProof.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneRoadwardenProof.swift; sourceTree = "<group>"; };
 		567362FC1CC779789E899869 /* TrainRecordsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainRecordsTests.swift; sourceTree = "<group>"; };
 		56D9BC397BEBFC23C35862CD /* WatchArt.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = WatchArt.xcassets; sourceTree = "<group>"; };
@@ -1777,6 +1812,7 @@
 		585DAAC97D8A5AE93E98A791 /* SkillsWidgetData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsWidgetData.swift; sourceTree = "<group>"; };
 		586A9ED966A0DA9DBB9D8A1A /* SkillGridViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillGridViewModel.swift; sourceTree = "<group>"; };
 		587BF3EF6FE96C1ED8430A87 /* PhoneFirstRunJoining.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneFirstRunJoining.swift; sourceTree = "<group>"; };
+		588B55307376954631D6CEB8 /* cuirass_iron.glb */ = {isa = PBXFileReference; path = cuirass_iron.glb; sourceTree = "<group>"; };
 		58DE4B8626F090DA74C03335 /* RunsToRaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunsToRaceTests.swift; sourceTree = "<group>"; };
 		590DA89202D07C50AE128464 /* PhoneAdventureLogScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneAdventureLogScreen.swift; sourceTree = "<group>"; };
 		5926538DD529268736EAE59F /* RestEndAnnouncer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestEndAnnouncer.swift; sourceTree = "<group>"; };
@@ -1943,6 +1979,7 @@
 		84732036D75C57D89616B69C /* LampRitualOutcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LampRitualOutcome.swift; sourceTree = "<group>"; };
 		85BD43D778CD550A7135C5A0 /* WatchWorkoutStyleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutStyleTests.swift; sourceTree = "<group>"; };
 		85DB70504AEAFCDE9B907A55 /* PhoneShellNavigationDepth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneShellNavigationDepth.swift; sourceTree = "<group>"; };
+		865790B56066DE1BB12D271C /* bedroll.glb */ = {isa = PBXFileReference; path = bedroll.glb; sourceTree = "<group>"; };
 		867255EF548316995810D2FD /* SkillIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillIcon.swift; sourceTree = "<group>"; };
 		873EE038171C02CB127E75A0 /* TrainActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainActivityAttributes.swift; sourceTree = "<group>"; };
 		875228491CD2BFDEF1193A8B /* PhoneLampRitualFailure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLampRitualFailure.swift; sourceTree = "<group>"; };
@@ -2004,6 +2041,7 @@
 		94F9401B6A0CB989132BB429 /* MedalMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedalMark.swift; sourceTree = "<group>"; };
 		94FE70BCD0B59536C83D6A23 /* TrainPanelControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainPanelControllerTests.swift; sourceTree = "<group>"; };
 		95BBA7E5BFB903D1F093AA6B /* PadChallengesPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadChallengesPage.swift; sourceTree = "<group>"; };
+		95DE3138394DA9DA5EFC7B13 /* TravellerTurn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravellerTurn.swift; sourceTree = "<group>"; };
 		95ED7401C321A4022AD22520 /* EquipmentDiscoveryClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EquipmentDiscoveryClient.swift; sourceTree = "<group>"; };
 		9612CD69CC799B4F9B7C9166 /* PhoneBagStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneBagStore.swift; sourceTree = "<group>"; };
 		96E9042891FB4C40BCFFAC46 /* LogBadgeMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogBadgeMark.swift; sourceTree = "<group>"; };
@@ -2052,6 +2090,7 @@
 		A22E61BD32962B3C4D1C20C6 /* IronroadWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IronroadWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A23C3484A40B305243A38E3B /* ExercisePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePage.swift; sourceTree = "<group>"; };
 		A29A4FD5EBD8BA31AC610F71 /* RemoteNotificationRoutingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteNotificationRoutingTests.swift; sourceTree = "<group>"; };
+		A2FED9D52FCBBE374A2BBA88 /* pack_ground.glb */ = {isa = PBXFileReference; path = pack_ground.glb; sourceTree = "<group>"; };
 		A32DB683C304DA0F93AF73CB /* WatchComplicationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchComplicationTests.swift; sourceTree = "<group>"; };
 		A3303F07FE08846A61F73227 /* PhoneWorkoutSavedPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWorkoutSavedPanel.swift; sourceTree = "<group>"; };
 		A3694CA8149F2C724E3B0F9D /* WatchComplicationPublisher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchComplicationPublisher.swift; sourceTree = "<group>"; };
@@ -2190,6 +2229,7 @@
 		CAF1180A1EBAC47021C90842 /* WatchRecordScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRecordScreen.swift; sourceTree = "<group>"; };
 		CB330D962B1781D6D6728135 /* VisitorEncounterLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisitorEncounterLayout.swift; sourceTree = "<group>"; };
 		CB505BA2D85C5DB477029B92 /* WatchOutingReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchOutingReaderTests.swift; sourceTree = "<group>"; };
+		CB8E370232B8029765BA10C2 /* tunic_linen.glb */ = {isa = PBXFileReference; path = tunic_linen.glb; sourceTree = "<group>"; };
 		CBD19DC42A2B5AC93A0C2C7E /* LampRelay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LampRelay.swift; sourceTree = "<group>"; };
 		CC2740DF825CBBFA71193F34 /* SmallCelebrationPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmallCelebrationPresentation.swift; sourceTree = "<group>"; };
 		CC54CCD53315DFB2B3016D9E /* ReturnCelebrationEligibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReturnCelebrationEligibility.swift; sourceTree = "<group>"; };
@@ -2310,6 +2350,7 @@
 		EFF5DEF28AEACF993A4B12D2 /* HevyMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HevyMark.swift; sourceTree = "<group>"; };
 		F04EEE21737CC787DD222B36 /* DemoFixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DemoFixtures; path = Apps/iOS/XPForecast/DemoFixtures; sourceTree = SOURCE_ROOT; };
 		F0934C4A5A2AD34E5B9F80CC /* IronroadSkillsWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadSkillsWidget.swift; sourceTree = "<group>"; };
+		F0A6F155BB7D384643C76490 /* TravellerFigure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravellerFigure.swift; sourceTree = "<group>"; };
 		F0AB2F7C0B408114F4F343F4 /* IronroadJourneyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadJourneyTests.swift; sourceTree = "<group>"; };
 		F0EF2B59A81EB70E93048AD8 /* PhoneNotificationRetryProof.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneNotificationRetryProof.swift; sourceTree = "<group>"; };
 		F15DBFEE8E2CD0BE51E592A4 /* PhoneLampRitualTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLampRitualTile.swift; sourceTree = "<group>"; };
@@ -2334,7 +2375,9 @@
 		F54EC44D58C9C844E6DE0B25 /* PadKitPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadKitPage.swift; sourceTree = "<group>"; };
 		F55DE80A3FB68E7579D67DD6 /* AvatarProofManifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = AvatarProofManifest.json; sourceTree = "<group>"; };
 		F635CD685C3409B7ABF7C4F0 /* PhoneSkillsWidgetPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillsWidgetPresentationTests.swift; sourceTree = "<group>"; };
+		F6469B4DDCEA89737BBAAC77 /* TravellerRig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravellerRig.swift; sourceTree = "<group>"; };
 		F68B5EC5640D3EA5D633F818 /* WorkoutRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutRecorder.swift; sourceTree = "<group>"; };
+		F68BDDC061DAF8D3C7DEA6DE /* TravellerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravellerModel.swift; sourceTree = "<group>"; };
 		F6D4FB5B8B851E1D289A5D23 /* PhoneRoadwardenArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneRoadwardenArtwork.swift; sourceTree = "<group>"; };
 		F72739F03745C651A48075C5 /* HevyVersionPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HevyVersionPage.swift; sourceTree = "<group>"; };
 		F72EE24D99CF7FFCB83E0147 /* LampRitualWatch.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = LampRitualWatch.xcassets; sourceTree = "<group>"; };
@@ -2369,6 +2412,7 @@
 		FD172FEB4B4D852EB7B71FC7 /* PadBesideLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadBesideLinkTests.swift; sourceTree = "<group>"; };
 		FD18BC217F5037ABAEE03948 /* PadChallengesVisitors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadChallengesVisitors.swift; sourceTree = "<group>"; };
 		FD4130E98CED2470B680C51F /* RestRoadScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestRoadScreenTests.swift; sourceTree = "<group>"; };
+		FDAFD5D703D7EB4216A01592 /* base_body.glb */ = {isa = PBXFileReference; path = base_body.glb; sourceTree = "<group>"; };
 		FDBAF7FD8720A4DEA6E020A4 /* RecoveryEnergyPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryEnergyPersistence.swift; sourceTree = "<group>"; };
 		FDE84756D7043C9531EBC2F9 /* TrainRunFinish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainRunFinish.swift; sourceTree = "<group>"; };
 		FDFCE0DC55A8C8A76D9F78E0 /* WatchTrainPractice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTrainPractice.swift; sourceTree = "<group>"; };
@@ -2459,6 +2503,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0DBE995316B0102FE5CB2DE3 /* spear_ash */ = {
+			isa = PBXGroup;
+			children = (
+				292B16DA554F29C96188CEFF /* spear_ash.glb */,
+			);
+			path = spear_ash;
+			sourceTree = "<group>";
+		};
 		0E813CEBAF3615045730FEB5 /* NotificationContent */ = {
 			isa = PBXGroup;
 			children = (
@@ -2685,6 +2737,7 @@
 				01EF0C9B4C7AB5AA401ACA68 /* TrainPanelViewTests.swift */,
 				567362FC1CC779789E899869 /* TrainRecordsTests.swift */,
 				EE6B17D7CAB0DFBCC5C78E83 /* TrainShellTests.swift */,
+				51F78A252DEA5FE627C43FCF /* TravellerFigureTests.swift */,
 				26511048C4412F469F0514CC /* TrialRecordFromWatchTests.swift */,
 				3979676A0D71D7DBB3DC996A /* WatchGrantKeeperTests.swift */,
 				C4301AD4640B1B98D9C46F2C /* WorkoutLogDropTests.swift */,
@@ -2814,6 +2867,7 @@
 				1F162A3DC9A7B1B3A09320E4 /* WorldMapRegion.swift */,
 				A0C937A5722CE12D35E9FDE7 /* WorldMapReveal.swift */,
 				1369CF781F4F8D51E535B233 /* WornLoadout.swift */,
+				FB44B231028ED6531FDE15E6 /* Traveller */,
 				2D0C9642DF36F0379332DA14 /* WorldMusic */,
 			);
 			path = Orchestration;
@@ -2922,6 +2976,14 @@
 			path = WorldMusic;
 			sourceTree = "<group>";
 		};
+		2D232F5472E962426A0F353A /* cuirass_iron */ = {
+			isa = PBXGroup;
+			children = (
+				588B55307376954631D6CEB8 /* cuirass_iron.glb */,
+			);
+			path = cuirass_iron;
+			sourceTree = "<group>";
+		};
 		3B2505B65F605FD6AAA952E9 /* start */ = {
 			isa = PBXGroup;
 			children = (
@@ -2943,11 +3005,20 @@
 			children = (
 				9144FF71EF331D3980147242 /* Apps */,
 				2781AF63C491A4A66A12DA06 /* AppsTests */,
+				C915C523C6379ED838B03165 /* assets */,
 				7D1CE89A7761188C623A8893 /* Packages */,
 				98136A870C1BE668EE99D0FD /* Tests */,
 				F0D192FCAD7223DD7BFFEF8E /* Frameworks */,
 				A94A8E11B547F76400829095 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		40E76C52CB62298A8441EABE /* pack_worn */ = {
+			isa = PBXGroup;
+			children = (
+				5229ABDBAB620E2B448EEB5F /* pack_worn.glb */,
+			);
+			path = pack_worn;
 			sourceTree = "<group>";
 		};
 		4189AF9FABA1C7F779A8EC3C /* Forge */ = {
@@ -2972,6 +3043,15 @@
 				D097BC820D642234E22C3320 /* BakeStore.swift */,
 			);
 			path = Avatar;
+			sourceTree = "<group>";
+		};
+		49F9A8301E33DF969DBEE162 /* body */ = {
+			isa = PBXGroup;
+			children = (
+				FDAFD5D703D7EB4216A01592 /* base_body.glb */,
+				56446A0CA493E398E574E77F /* clips.glb */,
+			);
+			path = body;
 			sourceTree = "<group>";
 		};
 		5190D6F931F46297581631AC /* Fight */ = {
@@ -3003,6 +3083,22 @@
 				DC21672640D94489B37E78A9 /* catalogue-art-gaps.txt */,
 			);
 			path = Allowlists;
+			sourceTree = "<group>";
+		};
+		5D1A969E8F003656E0C4FC20 /* Traveller */ = {
+			isa = PBXGroup;
+			children = (
+				F0A6F155BB7D384643C76490 /* TravellerFigure.swift */,
+			);
+			path = Traveller;
+			sourceTree = "<group>";
+		};
+		5E6CB4FA890089CC8D41097C /* bedroll */ = {
+			isa = PBXGroup;
+			children = (
+				865790B56066DE1BB12D271C /* bedroll.glb */,
+			);
+			path = bedroll;
 			sourceTree = "<group>";
 		};
 		6022B0AF1D7B598D687E6B97 /* AvatarProof */ = {
@@ -3058,6 +3154,24 @@
 			path = watchOS;
 			sourceTree = "<group>";
 		};
+		677F4FC622DFECB520C03849 /* character */ = {
+			isa = PBXGroup;
+			children = (
+				49F9A8301E33DF969DBEE162 /* body */,
+				9549248EEE27133DB51DFC91 /* garments */,
+				7725A628DA32344E281A8A79 /* props */,
+			);
+			path = character;
+			sourceTree = "<group>";
+		};
+		6B3DB70AA8D8F430731E2F27 /* pack_ground */ = {
+			isa = PBXGroup;
+			children = (
+				A2FED9D52FCBBE374A2BBA88 /* pack_ground.glb */,
+			);
+			path = pack_ground;
+			sourceTree = "<group>";
+		};
 		6B48A3E250E06C6E7881D00D /* Shared */ = {
 			isa = PBXGroup;
 			children = (
@@ -3100,6 +3214,14 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		6CF80C5F3C930053D20B3E05 /* fire */ = {
+			isa = PBXGroup;
+			children = (
+				2A1808DD434155589F327306 /* fire.glb */,
+			);
+			path = fire;
+			sourceTree = "<group>";
+		};
 		6DB21D65DE4818033D25DB3B /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
@@ -3122,6 +3244,26 @@
 				15A416905C1A6F2FDC99E970 /* ScriptedMachineLink.swift */,
 			);
 			path = Machines;
+			sourceTree = "<group>";
+		};
+		75A4181A1B6BF36DDB9F9CE0 /* tunic_linen */ = {
+			isa = PBXGroup;
+			children = (
+				CB8E370232B8029765BA10C2 /* tunic_linen.glb */,
+			);
+			path = tunic_linen;
+			sourceTree = "<group>";
+		};
+		7725A628DA32344E281A8A79 /* props */ = {
+			isa = PBXGroup;
+			children = (
+				5E6CB4FA890089CC8D41097C /* bedroll */,
+				6CF80C5F3C930053D20B3E05 /* fire */,
+				6B3DB70AA8D8F430731E2F27 /* pack_ground */,
+				40E76C52CB62298A8441EABE /* pack_worn */,
+				0DBE995316B0102FE5CB2DE3 /* spear_ash */,
+			);
+			path = props;
 			sourceTree = "<group>";
 		};
 		77C31BB59EB222FB464CB5E4 /* NotificationService */ = {
@@ -3237,6 +3379,16 @@
 				DB2E606500C75E8B90EF88DB /* watchOS */,
 			);
 			path = Apps;
+			sourceTree = "<group>";
+		};
+		9549248EEE27133DB51DFC91 /* garments */ = {
+			isa = PBXGroup;
+			children = (
+				A8048D13BA4F37C905D0906E /* brigandine_leather */,
+				2D232F5472E962426A0F353A /* cuirass_iron */,
+				75A4181A1B6BF36DDB9F9CE0 /* tunic_linen */,
+			);
+			path = garments;
 			sourceTree = "<group>";
 		};
 		98136A870C1BE668EE99D0FD /* Tests */ = {
@@ -3367,6 +3519,14 @@
 				6F5C51D5A8AEC3D5461E634C /* Machines */,
 			);
 			path = Train;
+			sourceTree = "<group>";
+		};
+		A8048D13BA4F37C905D0906E /* brigandine_leather */ = {
+			isa = PBXGroup;
+			children = (
+				3207A6C45D1237E83ACEAE95 /* brigandine_leather.glb */,
+			);
+			path = brigandine_leather;
 			sourceTree = "<group>";
 		};
 		A94A8E11B547F76400829095 /* Products */ = {
@@ -3585,11 +3745,20 @@
 				DF202999EA9A0E53635923AF /* Resources */,
 				F417CFED3488DE0DCF9F68BE /* SignIn */,
 				A4D4C64E3959F9B1DFCF270B /* Train */,
+				5D1A969E8F003656E0C4FC20 /* Traveller */,
 				F9B38518C4C4B26F8A16E832 /* WorldMap */,
 				3D40866F22F99E423EFB7422 /* WorldMusic */,
 				14429277438EE98DD0746C82 /* XPForecast */,
 			);
 			path = iOS;
+			sourceTree = "<group>";
+		};
+		C915C523C6379ED838B03165 /* assets */ = {
+			isa = PBXGroup;
+			children = (
+				677F4FC622DFECB520C03849 /* character */,
+			);
+			path = assets;
 			sourceTree = "<group>";
 		};
 		CAB715FFBCDDFEEDC7744287 /* SkillsWidgets */ = {
@@ -3780,6 +3949,18 @@
 				2DB8153BF813B6144C4B3817 /* WorldMapView.swift */,
 			);
 			path = WorldMap;
+			sourceTree = "<group>";
+		};
+		FB44B231028ED6531FDE15E6 /* Traveller */ = {
+			isa = PBXGroup;
+			children = (
+				069AA95429EF7E62B24B0CDE /* TravellerBody.swift */,
+				1C48B59DFA672C671D2C44F6 /* TravellerBuild.swift */,
+				F68BDDC061DAF8D3C7DEA6DE /* TravellerModel.swift */,
+				F6469B4DDCEA89737BBAAC77 /* TravellerRig.swift */,
+				95DE3138394DA9DA5EFC7B13 /* TravellerTurn.swift */,
+			);
+			path = Traveller;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -4115,8 +4296,18 @@
 				606DE9006D7B92ABC0C4E4F0 /* TrainRunAssets.xcassets in Resources */,
 				84392B09D5AE4AA950E50B43 /* WatchArt.xcassets in Resources */,
 				641D964DD8184960C438EF3D /* WorldMapAssets.xcassets in Resources */,
+				71BB3DC353C2500D2C1EB2EA /* base_body.glb in Resources */,
+				B26B310D9BA71929C131395D /* bedroll.glb in Resources */,
+				A4BDD0DFD91621DAA4FC1008 /* brigandine_leather.glb in Resources */,
+				A2D8569B1809FB286EF6E191 /* clips.glb in Resources */,
+				7A7B0D4F55932F6D09F16B2F /* cuirass_iron.glb in Resources */,
+				25455DA3EF87CE2EECF5E162 /* fire.glb in Resources */,
+				65293DDDD0D5EDD877D496BD /* pack_ground.glb in Resources */,
+				350BDFD4E36A46553DE22061 /* pack_worn.glb in Resources */,
 				2272CD5C75BDBB9893D22D5B /* releases.json in Resources */,
 				B75AEBEACD3C3D08DB76C37D /* runescape_uf.ttf in Resources */,
+				AAA064B4CF0A0358D8CA1B1B /* spear_ash.glb in Resources */,
+				E93745AB58000804244274FD /* tunic_linen.glb in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4376,6 +4567,11 @@
 				14306D95F106CC0074FE9998 /* TrainPageLayout.swift in Sources */,
 				0ECE4A136DE22A78A429711E /* TrainPanelLift.swift in Sources */,
 				FCF706BB8ECECEAFFE73F09D /* TrainPanelRun.swift in Sources */,
+				8AF17BF2749B787E82A8E3F2 /* TravellerBody.swift in Sources */,
+				0D74848B5D03A7643A2E50AA /* TravellerBuild.swift in Sources */,
+				62E5B2871FAA1FB9971A6963 /* TravellerModel.swift in Sources */,
+				BEDEBF8E641C58EB6358DF09 /* TravellerRig.swift in Sources */,
+				D73CBDE8E54E7CF38D3EFBEA /* TravellerTurn.swift in Sources */,
 				02EF1CB4F2141B6511A6E0C6 /* VisitorEncounterLayout.swift in Sources */,
 				37B3E01D3411112B1DD19C9A /* WatchActionCopy.swift in Sources */,
 				CEB142EA0293988AC1410D0C /* WatchComplicationData.swift in Sources */,
@@ -4554,6 +4750,7 @@
 				0626E36C5E146525FEB3D0EF /* TrainPanelViewTests.swift in Sources */,
 				6FA9A1AE1963DDE1BBAF1910 /* TrainRecordsTests.swift in Sources */,
 				533C58C66EAB2FB72E07D523 /* TrainShellTests.swift in Sources */,
+				3A3A6267B02DC9BADDEF872C /* TravellerFigureTests.swift in Sources */,
 				0C1A5604597AABDB7DDBC0D8 /* TrialRecordFromWatchTests.swift in Sources */,
 				FA7CD4CEE3CE28CD0C7D65F8 /* WatchConnectionOwnershipTests.swift in Sources */,
 				3157D39E1685619BD6D16A23 /* WatchGrantKeeperTests.swift in Sources */,
@@ -4750,6 +4947,11 @@
 				33746C65B8E5A3DD24963384 /* TrainPageLayout.swift in Sources */,
 				767BD046CA7000F61D21D546 /* TrainPanelLift.swift in Sources */,
 				28D63E8B99F8649F4F808C31 /* TrainPanelRun.swift in Sources */,
+				1FD3EE0471F02B4AB8B8E5EA /* TravellerBody.swift in Sources */,
+				9655EEFE5CE25CC39FD6BAE9 /* TravellerBuild.swift in Sources */,
+				F8C56838A5184594E0EC2E82 /* TravellerModel.swift in Sources */,
+				84DA766CDC237871ADE1C0DE /* TravellerRig.swift in Sources */,
+				61214A86034EF249EA7C9C4B /* TravellerTurn.swift in Sources */,
 				76B692543D5EBFD7DE4A2A42 /* TrialRecordFile.swift in Sources */,
 				B529710817172DB9F96A303B /* VisitorEncounterLayout.swift in Sources */,
 				65EAAF860E63120EDE6A903A /* WatchActionCopy.swift in Sources */,
@@ -5456,6 +5658,12 @@
 				3F69AD6A0E71E163CE979675 /* TrainRunStrip.swift in Sources */,
 				C76590E5D6A142E45CAF2299 /* TrainScreen.swift in Sources */,
 				A2E229F711072906CD2F1E84 /* TrainTargetPicker.swift in Sources */,
+				9A8522437E5190BCF1F1CA54 /* TravellerBody.swift in Sources */,
+				BD0E910B306EAC37B5FB2CD7 /* TravellerBuild.swift in Sources */,
+				2929E3EE2EFFDD759154A579 /* TravellerFigure.swift in Sources */,
+				98B60C323559197147FCB137 /* TravellerModel.swift in Sources */,
+				FD10C2DBECBBBF77CA986CD8 /* TravellerRig.swift in Sources */,
+				F676DA99A51F7439E679E38B /* TravellerTurn.swift in Sources */,
 				DC1272E33228727DA107251F /* TrialRecordFile.swift in Sources */,
 				778DFA5B398DB193B8EE547C /* TypedEntryPanel.swift in Sources */,
 				91FCF47906CE12155B8E1C0E /* UndoStrip.swift in Sources */,
