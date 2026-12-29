@@ -72,7 +72,7 @@ struct ServerConfigurationTests {
     func productionRunsTrainsFinishedParts() throws {
         let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).trainParts
-            == [.lift, .run, .lockScreen, .watch, .watchRun, .machines])
+            == [.lift, .run, .lockScreen, .watch, .watchRun, .machines, .stretch])
     }
 
     /// New workouts are scored under version 9, which outfits bring. Version 8
