@@ -626,7 +626,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     /// Production initializer. Its store commits XP and rolling bests together.
     /// `isRepeat` says whether a workout from Hevy is its copy of one logged in
     /// Ironroad, which has been paid already and is never paid again. `leavesOut`
-    /// says whether it finished while the player had Hevy switched off.
+    /// says whether it finished before the player joined, or while they had Hevy
+    /// switched off.
     public init(
         fetchWorkout: @escaping @Sendable (String) async throws -> HevyWorkout,
         templates: any ExerciseTemplateProviding,
@@ -763,7 +764,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         // where the end is known. The claim still completes, so nothing asks again.
         if revision == nil, let leavesOut, !LoggedWorkouts.isLoggedHere(workoutID: workoutID),
            try await leavesOut(workoutID, occurredAt) {
-            logger.info("Finished while Hevy was switched off, not scored", metadata: ["workoutID": .string(workoutID)])
+            logger.info("Finished before the player joined or while Hevy was switched off, not scored", metadata: ["workoutID": .string(workoutID)])
             return nil
         }
 

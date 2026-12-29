@@ -349,7 +349,7 @@ public struct SQLiteXPLogStore: XPLogStore {
     private func firstPartings(of skills: Set<Skill>, _ occasion: XPCheckOccasion, at now: Date, in db: Database,
                                for user: UserID) throws -> [Skill: Parting] {
         let (stream, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
-        let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: now)
+        let pauses = SkillDecay.effectiveIntervals(try skillPauseIntervals(in: db, for: user), rules: .default, now: now)
         let state = try Projection.replay(stream: stream, versions: ScoringVersion.registry, evaluateDecayThrough: now,
                                           decayPauses: pauses, decaySpeeds: try decaySpeeds(in: db, for: user))
         // What the fold credits: a workout that waits for its Energy has none yet.
