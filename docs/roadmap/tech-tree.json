@@ -1525,7 +1525,7 @@
       "title": "Gear degrades with use",
       "status": "active",
       "size": "M",
-      "summary": "Worn gear wears out, which is what a campfire repairs and what gives Move Points a sink besides walking. The record pulls both ways: the world map design takes gear out of the game through death alone, and its 6 September amendment has campfires repairing it. No rule says what wears, how fast or what a worn-out item does. Question 28 asks Ollie whether wear is still wanted; Claude suggests dropping it.",
+      "summary": "Gear wears out as Barrows armour does in RuneScape (Ollie, 29 December 2026). A piece reads 100, 75, 50, 25, then 0, and works in full until 0: 20 sessions for gear that raises XP, 40 fights for the rest. Then it breaks, comes off the body, and the result of the workout that broke it says so. Only Kinetics repair it, on the piece's own page on iPhone and iPad; a whole outfit is 30 in Leather, 80 in Ironbound, 200 in Plate and 480 in Blackiron. It starts from the day it runs, past XP never changes, and there is no switch.",
       "depends": [
         "it-catalogue"
       ],

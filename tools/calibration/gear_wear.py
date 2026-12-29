@@ -4,8 +4,8 @@
 A separate calculation beside `ironroad-gear-calibrate --economy`: the server's
 lifting rules written out again, for players who train by the same diary with the
 same luck (the same seeded draws). `check` compares it, player by player, with
-that report. `study` then adds the wear in `GearWear.swift`, which the report
-does not have yet, and prints the tables in
+that report, and its wear with the numbers in `GearWear.swift`. `study` then
+adds that wear, which the report does not have, and prints the tables in
 `docs/analysis/2026-12-28-gear-wear-study.md`.
 
     python3 tools/calibration/gear_wear.py check
@@ -13,6 +13,8 @@ does not have yet, and prints the tables in
 """
 import calendar
 import math
+import os
+import re
 import sqlite3
 import sys
 import time
@@ -23,9 +25,9 @@ ROOT = Path(__file__).resolve().parents[2]
 MASK, DAY = (1 << 64) - 1, 86_400
 LIFTING = ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "quads", "hamstrings", "glutes", "calves", "core"]
 
-# GearWear.swift
-STEPS = [(0, 1.0), (20, 0.9), (40, 0.75)]
-MEND = [2, 4, 8, 16]
+# GearWear.swift: workouts to 0, and what a repair from 0 costs in each metal. The study of 29 December 2026 was made at half
+# these prices.
+LIFETIME, REPAIR = 20, [6, 16, 40, 96]
 # OutfitRules.v2
 TOTALS, OPENS = [1.5, 2.5, 4.5, 7], [1, 20, 50, 75]
 ODDS = [(20_000, 0.15), (30_000, 0.175), (40_000, 0.20)]
@@ -152,16 +154,18 @@ def found_grade(best, roll):
     return min(current + (roll >= 0.95), 3)
 
 
-def share(workouts):
-    return [left for start, left in STEPS if start <= workouts][-1]
+def left(uses):
+    """What a piece reads after so many workouts."""
+    return 100 - 25 * min(4, uses * 4 // LIFETIME)
 
 
-def career(style, seed, mend=None, level=None, trained=0, goal="best", horizon=5_000, outfits_only=False, today=False):
+def career(style, seed, repairs=None, level=None, trained=0, goal="best", horizon=5_000, outfits_only=False, today=False):
     """One player from their first workout, or from `level` with nothing on.
 
-    `mend` is the wear at which a worn piece is mended before the next workout:
-    None is the game without wear, and math.inf is a player who never mends. A
-    spare copy pays first, then Kinetics. A piece neither can pay for waits.
+    `repairs` None is the game without wear. True is a player who repairs a
+    piece before the next workout once it has broken, and False one who never
+    does. Either way a broken piece is off, and the next best that is whole goes
+    on in its place. Another copy of a broken piece is broken too.
     `today` is the game before the release of December 2026: no outfits, and no bonuses.
     """
     outfits_only = outfits_only or today
@@ -182,39 +186,38 @@ def career(style, seed, mend=None, level=None, trained=0, goal="best", horizon=5
     copies, wear = {}, {}
     salts = whey = potions = 0
     waiting, last_end, paid_until, last_paid = 1, None, None, None
-    result = dict(paid=[], best={}, all=None, forged=[], spent=0, price=0, spares=0, bought=0, refused=0, finds=0, weakest=0)
+    result = dict(paid=[], best={}, all=None, forged=[], level=[], spent=0, broke=[], repaired=0, unpaid=0, bare=0, finds=0, most=0)
     units = 0
 
     for index in range(horizon):
         date = start + index * rhythm * DAY
         levels = {skill: level_for(xp) for skill, xp in earned.items()}
         top = max(levels.values())
+        result["level"].append(top)
         worn = {}
-        for grade, pieces in enumerate(PIECES):
+        for grade, pieces in reversed(list(enumerate(PIECES))):
             for slot, piece in enumerate(pieces):
-                if copies.get(piece) and LEVELS[piece] <= top:
-                    worn[slot] = (piece, grade)
+                if slot in worn or not copies.get(piece) or LEVELS[piece] > top:
+                    continue
+                if left(wear.get(piece, 0)) == 0:
+                    if not repairs:
+                        continue
+                    if units // 4_000_000 - result["spent"] < REPAIR[grade]:
+                        result["unpaid"] += 1
+                        continue
+                    result["spent"] += REPAIR[grade]
+                    result["repaired"] += 1
+                    wear[piece] = 0
+                worn[slot] = (piece, grade)
+        result["bare"] += 5 - len(worn)
         outfit = 1.0
         for piece, grade in worn.values():
-            full = TOTALS[grade] ** 0.2
-            if mend is None:
-                outfit *= full
-                continue
-            if wear.get(piece, 0) >= mend:
-                if copies[piece] > 1:
-                    copies[piece] -= 1
-                    result["spares"] += 1
-                    wear[piece] = 0
-                elif units // 4_000_000 - result["spent"] >= MEND[grade]:
-                    result["spent"] += MEND[grade]
-                    result["bought"] += 1
-                    wear[piece] = 0
-                else:
-                    result["refused"] += 1
-            left = share(wear.get(piece, 0))
-            result["weakest"] = max(result["weakest"], wear.get(piece, 0))
-            outfit *= full if left == 1 else 1 + (full - 1) * left
-            wear[piece] = wear.get(piece, 0) + 1
+            outfit *= TOTALS[grade] ** 0.2
+            if repairs is not None:
+                wear[piece] = wear.get(piece, 0) + 1
+                result["most"] = max(result["most"], wear[piece])
+                if left(wear[piece]) == 0:
+                    result["broke"].append(index + 1)
         draws = luck.unit(), luck.unit(), luck.unit()
 
         bonus = 1.0
@@ -288,7 +291,7 @@ def run(arguments):
 
 
 def careers(count, **options):
-    with Pool() as pool:
+    with Pool(int(os.environ.get("JOBS", 0)) or None) as pool:
         return pool.map(run, [dict(options, seed=seed) for seed in range(count)])
 
 
@@ -299,6 +302,8 @@ def at(values, part):
 
 
 def spread(values, digits=0):
+    if None in values:
+        return "not in 5,000"
     low, middle, high = (at(values, part) for part in (0.1, 0.5, 0.9))
     return f"{middle:,.{digits}f} ({low:,.{digits}f}–{high:,.{digits}f})"
 
@@ -319,7 +324,7 @@ def check():
     def compare(name, got, want):
         nonlocal wrong
         wrong += got != want
-        print(f"{'agrees' if got == want else 'DIFFERS'}  {name}: {got}" + ("" if got == want else f", the report has {want}"))
+        print(f"{'agrees' if got == want else 'DIFFERS'}  {name}: {got}" + ("" if got == want else f", it should be {want}"))
 
     compare("Outfits only, players 0 to 2", [career(HARD, seed, outfits_only=True)["best"][99] for seed in range(3)], [311, 317, 326])
     compare("The release, players 0 to 2", [career(HARD, seed)["best"][99] for seed in range(3)], [279, 281, 299])
@@ -330,10 +335,21 @@ def check():
     compare("Kinetics, the next 100 from level 70", spread(forged(careers(50, goal=100, **existing(70)))), "4,028 (2,776–5,054)")
     compare("Kinetics, the next 100 from level 99", spread(forged(careers(50, goal=100, **existing(99)))), "8,194 (6,101–10,117)")
     compare("From level 70 to the first 99", spread([c["best"][99] for c in careers(50, **existing(70))]), "248 (227–269)")
+    # The rule this copies, and a piece worn for twenty workouts.
+    rule = (ROOT / "Sources/IronroadCore/GearWear.swift").read_text()
+    compare("Workouts to 0", LIFETIME, int(re.search(r"case \.workout: (\d+)", rule)[1]))
+    prices = re.search(r"repairPrices.*?= \[(.*?)\]", rule, re.S)[1]
+    compare("Repairs from 0, by the level a piece asks for", list(zip(OPENS, REPAIR)),
+            [(int(a), int(b.replace("_", "")) // 1_000) for a, b in re.findall(r"\((\d+), ([\d_]+)\)", prices)])
+    compare("What a piece reads after 0 to 20 workouts", [left(uses) for uses in range(LIFETIME + 1)],
+            [100] * 5 + [75] * 5 + [50] * 5 + [25] * 5 + [0])
+    alone = [career(HARD, seed, repairs=False, goal=300) for seed in range(20)]
+    compare("Never repaired, the most workouts any piece is worn for", max(c["most"] for c in alone), LIFETIME)
     sys.exit(1 if wrong else 0)
 
 
-HABITS = [("No wear", None), ("Mended when Worn", 20), ("Mended when Battered", 40), ("Never mended", math.inf)]
+HABITS = [("No wear", None), ("Repaired when it breaks", True), ("Never repaired", False)]
+METALS = ["Leather", "Ironbound", "Plate", "Blackiron"]
 
 
 def table(head, rows):
@@ -346,35 +362,48 @@ def table(head, rows):
 def study():
     names = [name for name, _ in HABITS]
     print("First level 99, in workouts")
-    first = {style: [careers(50, style=style, mend=mend) for _, mend in HABITS] for style in STYLES}
+    first = {style: [careers(50, style=style, repairs=repairs) for _, repairs in HABITS] for style in STYLES}
     table(["Play style"] + names, [[style] + [spread([c["best"][99] for c in runs]) for runs in habits] for style, habits in first.items()])
     print("Every lifting skill they train at 99, ten players each")
-    table(["Play style"] + names, [[style] + [spread([c["all"] for c in careers(10, style=style, mend=mend, goal="all")])
-                                              for _, mend in HABITS] for style in STYLES])
+    table(["Play style"] + names, [[style] + [spread([c["all"] for c in careers(10, style=style, repairs=repairs, goal="all")])
+                                              for _, repairs in HABITS] for style in STYLES])
     print("Hard style, from a level they already have to the first 99")
-    table(["Starting at"] + names, [[f"Level {level}"] + [spread([c["best"][99] for c in careers(50, mend=mend, **existing(level))])
-                                                          for _, mend in HABITS] for level in (20, 45, 70, 90)])
+    table(["Starting at"] + names, [[f"Level {level}"] + [spread([c["best"][99] for c in careers(50, repairs=repairs, **existing(level))])
+                                                          for _, repairs in HABITS] for level in (20, 45, 70, 90)])
     print("Lifting XP in the workouts shown, against the same player without wear")
     rows = []
     for title, options, workouts in [("A beginner's first 300", dict(style=HARD), 300), ("The next 300 from level 70", existing(70), 300),
                                      ("The next 300 from level 99", existing(99), 300)]:
-        plain, *worn = [careers(50, mend=mend, goal=workouts, **options) for _, mend in HABITS]
+        plain, *worn = [careers(50, repairs=repairs, goal=workouts, **options) for _, repairs in HABITS]
         rows.append([title] + [spread([100 * sum(a["paid"]) / sum(b["paid"]) for a, b in zip(runs, plain)], 1) + "%" for runs in worn])
     table([""] + names[1:], rows)
 
-    print("What mending as soon as a piece is Worn costs")
+    print("What a week forges while each metal is the best a player can wear, and what a whole outfit of it costs from 0")
+    longer = {style: careers(50, style=style, repairs=True, goal=600) for style in STYLES}
+    rows = []
+    for style, runs in longer.items():
+        row = [style]
+        for grade in range(4):
+            until = (OPENS + [100])[grade + 1]
+            weeks = [7 / STYLES[style][1] * sum(chosen) / len(chosen) for c in runs
+                     if (chosen := [coins for coins, level in zip(c["forged"], c["level"]) if OPENS[grade] <= level < until])]
+            row.append(spread(weeks) if weeks else "not reached")
+        rows.append(row)
+    table(["A week's Kinetics"] + METALS, rows + [["**A whole outfit from 0**"] + [f"**{5 * price}**" for price in REPAIR]])
+
+    print("What repairing each piece as it breaks costs")
     rows = []
     for title, runs in [(style, first[style][1]) for style in STYLES] + [
-            ("Hard style, the next 100 from level 70", careers(50, mend=20, goal=100, **existing(70))),
-            ("Hard style, the next 1,000 from level 99", careers(50, mend=20, goal=1_000, **existing(99)))]:
-        rows.append([title, spread([c["spares"] + c["bought"] for c in runs]), spread([c["spares"] for c in runs]),
-                     spread([c["spent"] for c in runs]), spread([100 * c["spent"] / sum(c["forged"]) for c in runs], 2) + "%",
-                     str(sum(c["refused"] for c in runs)), str(max(c["weakest"] for c in runs))])
-    table(["", "Pieces mended", "Of those, with a spare", "Kinetics spent", "Share of those forged", "Times nothing could pay", "Most worn"], rows)
+            ("Hard style, the next 100 from level 70", careers(50, repairs=True, goal=100, **existing(70))),
+            ("Hard style, the next 1,000 from level 99", careers(50, repairs=True, goal=1_000, **existing(99)))]:
+        rows.append([title, spread([c["repaired"] for c in runs]), spread([c["spent"] for c in runs]),
+                     spread([100 * c["spent"] / sum(c["forged"]) for c in runs], 1) + "%", str(sum(c["unpaid"] for c in runs))])
+    table(["", "Repairs", "Kinetics spent", "Share of those forged", "Times one was out of reach"], rows)
 
-    print("What one full piece multiplies by, Good, Worn and Battered")
-    table(["", "Good", "Worn", "Battered"], [[name] + [f"{1 + (total ** 0.2 - 1) * left:.3f}" for _, left in STEPS]
-                                             for name, total in zip(("Leather", "Ironbound", "Plate", "Blackiron"), TOTALS)])
+    print("Never repaired: a beginner of the hard style, over 300 workouts")
+    runs = careers(50, style=HARD, repairs=False, goal=300)
+    table(["", "Median"], [["Pieces broken", spread([len(c["broke"]) for c in runs])],
+                           ["Places on the body with nothing in them, of five, on average", spread([c["bare"] / 300 for c in runs], 1)]])
 
 
 if __name__ == "__main__":

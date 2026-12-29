@@ -94,20 +94,20 @@ struct GearWearPersistenceTests {
     func repairs() async throws {
         let player = try Player()
         try await player.give("leather_hood")
-        try await player.forge(5)
+        try await player.forge(8)
         try await player.use("leather_hood", times: 20)
         let gear = try #require(try await player.bag().gear)
-        #expect(gear.kineticsThousandths == 5_000)
-        #expect(gear.pieces == [GearConditionPayload(itemID: "leather_hood", left: 0, repairThousandths: 3_000)])
+        #expect(gear.kineticsThousandths == 8_000)
+        #expect(gear.pieces == [GearConditionPayload(itemID: "leather_hood", left: 0, repairThousandths: 6_000)])
 
         let id = GearRepairRequest.newTransactionID()
         for _ in 0..<2 {
-            guard case .repaired(let bag) = try await player.repair("leather_hood", for: 3_000, id: id) else {
+            guard case .repaired(let bag) = try await player.repair("leather_hood", for: 6_000, id: id) else {
                 Issue.record("not repaired"); return
             }
             #expect(bag.gearLeft("leather_hood") == 100 && bag.worn.isEmpty)
         }
-        #expect(try await player.ledger() == [-3_000])
+        #expect(try await player.ledger() == [-6_000])
         #expect(try await player.repair("leather_hood", for: 2_000, id: id) == .conflict)
         guard case .updated = try await player.wear("leather_hood", .head) else { Issue.record("not worn"); return }
         // It wears out again, from the start.
@@ -120,12 +120,12 @@ struct GearWearPersistenceTests {
     func refusals() async throws {
         let player = try Player()
         try await player.give("leather_hood")
-        try await player.forge(2)
-        #expect(try await player.repair("plate_greaves", for: 20_000) == .refused(.notHeld))
-        #expect(try await player.repair("leather_hood", for: 3_000) == .refused(.nothingToRepair))
+        try await player.forge(5)
+        #expect(try await player.repair("plate_greaves", for: 40_000) == .refused(.notHeld))
+        #expect(try await player.repair("leather_hood", for: 6_000) == .refused(.nothingToRepair))
         try await player.use("leather_hood", times: 20)
         #expect(try await player.repair("leather_hood", for: 1_000) == .refused(.priceChanged))
-        #expect(try await player.repair("leather_hood", for: 3_000) == .refused(.notEnoughKinetics))
+        #expect(try await player.repair("leather_hood", for: 6_000) == .refused(.notEnoughKinetics))
         #expect(try await player.ledger().isEmpty)
         #expect(try await player.bag().isBroken("leather_hood"))
     }

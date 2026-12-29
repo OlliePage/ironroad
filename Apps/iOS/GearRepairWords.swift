@@ -8,7 +8,7 @@ struct GearRepairNotice: Equatable {
 }
 
 /// What a worn piece's page says above its repair: that it is broken, what the
-/// player holds, and why the last try did not happen. Nothing for a piece at 100.
+/// player holds and is short of, and why the last try did not happen. Nothing for a piece at 100.
 struct GearRepairWords: View {
     let bag: InventoryBag
     let itemID: ItemID
@@ -19,7 +19,7 @@ struct GearRepairWords: View {
         if let gear = bag.gear, let piece = gear.condition(of: itemID) {
             VStack(alignment: alignment, spacing: 6) {
                 if piece.left == 0 { line(GearWearCopy.broken, IronroadStyle.lagging) }
-                line(GearWearCopy.holding(gear.kineticsThousandths),
+                line(GearWearCopy.paying(piece.repairThousandths, from: gear.kineticsThousandths),
                      gear.kineticsThousandths < piece.repairThousandths ? IronroadStyle.decayText : IronroadStyle.cream)
                 if let notice = bag.place.repairNotice, notice.itemID == itemID { line(notice.text, IronroadStyle.decayText) }
             }
