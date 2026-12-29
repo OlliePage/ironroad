@@ -234,7 +234,7 @@ public enum WorkoutOutcomePresenter {
             category: category,
             categoryIdentifier: categoryIdentifier,
             title: levelFalls.isEmpty || category != .workoutSummary ? rendered.title : fallenTitle(levelFalls),
-            body: rendered.body + fallenPart(levelFalls) + kineticsPart(of: facts, bothEarned: bothEarned),
+            body: rendered.body + levelsLost(levelFalls) + kineticsPart(of: facts, bothEarned: bothEarned),
             iconToken: rendered.iconToken,
             actionIdentifier: rendered.actionIdentifier,
             actionTitle: rendered.actionTitle,
@@ -254,8 +254,8 @@ public enum WorkoutOutcomePresenter {
     }
 
     /// " Chest fell from level 4 to 3." The two that fell furthest are named and the rest
-    /// counted, as for a gain.
-    private static func fallenPart(_ falls: [WorkoutOutcomeSkillProgression]) -> String {
+    /// counted, as for a gain. Nothing where none fell.
+    public static func levelsLost(_ falls: [WorkoutOutcomeSkillProgression]) -> String {
         guard !falls.isEmpty else { return "" }
         let worst = falls.enumerated().sorted { ($0.element.levelChange, $0.offset) < ($1.element.levelChange, $1.offset) }.map(\.element)
         var words = worst.prefix(2).map { "\($0.skill.displayName) fell from level \($0.levelBefore) to \($0.levelAfter)" }
