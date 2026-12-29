@@ -120,8 +120,10 @@ struct TrainRunRace: View {
                     if page.distance == nil {
                         unmeasured(page)
                     } else if showsMap, !isRaised(reading), reading.body.clock.isPaused {
-                        // Held under the map there is less room than there is to say.
-                        ScrollView { VStack(spacing: 0) { measured(reading, page) } }.scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+                        // Held under the map there is less room than there is to say. The buttons are wider than
+                        // the words over them, and a scroll view cuts off whatever is wider than itself.
+                        ScrollView { VStack(spacing: 0) { measured(reading, page) }.padding(.horizontal, 8) }
+                            .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).padding(.horizontal, -8)
                     } else {
                         measured(reading, page)
                     }
@@ -134,7 +136,7 @@ struct TrainRunRace: View {
             .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
             .animation(.easeOut(duration: 0.3), value: isRaised(reading))
             .ignoresSafeArea(edges: .top)
-            .safeAreaInset(edge: .bottom, spacing: 8) {
+            .safeAreaInset(edge: .bottom, spacing: showsMap && reading.body.clock.isPaused ? 6 : 8) {
                 RunButtons(isPaused: reading.body.clock.isPaused, height: 60, text: 24, gap: 12, actions: actions)
                     .padding(.horizontal, isPad ? 28 : 16)
                     .padding(.bottom, isPad ? 24 : 18)
@@ -160,7 +162,7 @@ struct TrainRunRace: View {
             TrainGhostControls(ghost: body.race?.race.ghost, kit: .kit(for: body.activity), offers: offers, step: race.step,
                                choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: .kit(for: body.activity))) })
                 .padding(.horizontal, isPad ? 0 : -6)
-                .padding(.top, hasMedals ? 14 : isLow && !isPad ? 0 : 46)
+                .padding(.top, hasMedals ? 14 : isLow && !isPad ? 8 : 46)
             if let medals, hasMedals, let race = body.race {
                 MedalSwitches(offer: medals, on: Set(race.medals.map(\.medal)), withYou: MedalGhosts.withYou(medals.holders, ghost: race.race.ghost),
                               hasDates: false, turn: turn)

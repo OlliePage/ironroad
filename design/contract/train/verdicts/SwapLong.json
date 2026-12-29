@@ -28,9 +28,10 @@
    "asked": "A long name breaks between words on to a second line at the same size as the short ones (26), and stays left-aligned beside the picture."
   },
   "card-grows": {
-   "verdict": "differs",
-   "note": "Nothing is squeezed and nothing overlaps, but the picture is 64, not 76, as on Swap. For Ollie to say.",
-   "asked": "A card with a two-line name is taller. Its picture stays 76 by 76 and is not squeezed, and nothing overlaps the next card."
+   "verdict": "agreed",
+   "note": "Nothing is squeezed and nothing overlaps, but the picture is 64, not 76, as on Swap.",
+   "asked": "A card with a two-line name is taller. Its picture stays 76 by 76 and is not squeezed, and nothing overlaps the next card.",
+   "ollieSaid": "28 December 2026, asked \"How big should the exercise pictures be when swapping?\": \"Smaller and sharp\" (docs/product/2026-12-28-owner-answers-train.md, 7)"
   },
   "its-own-muscles": {
    "verdict": "match",
@@ -38,9 +39,10 @@
    "asked": "The small drawn muscles beside the heading are now back, biceps and forearm, because the exercise is a row."
   },
   "rest-as-swap": {
-   "verdict": "differs",
-   "note": "As Swap in the app, so with its two differences from the board: pictures of 64, and Remove on the first card. For Ollie to say.",
-   "asked": "Everything else matches the board Swap."
+   "verdict": "agreed",
+   "note": "As Swap in the app, so with its two differences from the board: pictures of 64, and Remove on the first card.",
+   "asked": "Everything else matches the board Swap.",
+   "ollieSaid": "28 December 2026, asked \"How big should the exercise pictures be when swapping?\": \"Smaller and sharp\" (docs/product/2026-12-28-owner-answers-train.md, 7); 28 December 2026, asked \"Should the exercise being replaced have a red Remove button?\": \"Keep Remove\" (docs/product/2026-12-28-owner-answers-train.md, 8)"
   }
  }
 }

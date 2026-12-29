@@ -1,0 +1,41 @@
+{
+ "board": "7880411b4f4f2634b0556b35218248ef6825baeb00009114bb0e1f190d0d331b",
+ "source": "5457570538e84423931731a6d354713b52d75bbd0e25458fa3b32b66d51410f7",
+ "photo": "f119a8b5d96243668b3a9c4a9946372ea0c9148e725db0f5c1f15e65345082df",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 20",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "as-watch-set": {
+   "verdict": "match",
+   "note": "Picture: the back button, the blocks, the name, both drums and both arrows stand where they are drawn, at their sizes. The name is one point lower.",
+   "asked": "The page is WatchSet's: the back button and the blocks, the name, the two drums and the two arrows, each in its place and at its size."
+  },
+  "rests": {
+   "verdict": "match",
+   "note": "Picture: both drums have the dull edge and cream figures, 80 kg and × 8. Blocks one, two and four are green and the third is yellow.",
+   "asked": "Neither drum is lit: both have the dull edge and cream figures, 80 kg and × 8. The blocks beside the one shown are green, and the one shown, the third, is yellow."
+  },
+  "change": {
+   "verdict": "match",
+   "note": "Picture: \"Change\" on a dark button in the tick's place, at its size. Code: \"Change\" on every logged set of a finished exercise, but \"Undo\" on the one logged last of all, and on the last logged set of an exercise still going on. WatchTrainTests has it.",
+   "asked": "In the tick's place is a dark button of the same size, 'Change'. Every logged set of a finished exercise has it but the one logged last of all, which has 'Undo' wherever the Watch has turned to since. An exercise still going on keeps 'Undo' on its last logged set."
+  },
+  "opens": {
+   "verdict": "match",
+   "note": "The reps are lit, the crown turns them, and the tick or DONE is back. It begins at what was logged.",
+   "asked": "A tap makes it WatchSet as it opens: the reps lit, the crown turning them, and the gold tick, or DONE for a hold or a distance. It begins at what was logged."
+  },
+  "stands": {
+   "verdict": "match",
+   "note": "The set is changed where it stands. It keeps the time it was logged at, so no rest begins, no page of XP or of a record comes, and the next set stays the next.",
+   "asked": "The tick changes that set where it stands, and 'Change' is back. It is still one set, no rest starts, no page of XP or of a record comes, and the set that was next is still next."
+  },
+  "left": {
+   "verdict": "match",
+   "note": "An arrow or the way back shuts it, and the set is as it was.",
+   "asked": "An arrow or the back button without the tick leaves the set as it was."
+  }
+ }
+}

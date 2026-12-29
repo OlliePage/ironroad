@@ -515,11 +515,13 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.forecast.plan")
         tapInView("phone.forecast.plan.add")
         see("chooser")
-        let search = app.textFields["Search routines and past sessions"].firstMatch
+        photograph("The routines while planning")
+        let search = app.textFields["chooser.search"].firstMatch
         check(search.waitForExistence(timeout: 10), "There is no search")
         if !isLost {
             search.tap()
             search.typeText("swim")
+            photograph("The search with the keyboard up")
         }
         tap("chooser.row.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b")
         tap("chooser.press")
