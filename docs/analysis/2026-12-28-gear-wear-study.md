@@ -4,6 +4,9 @@
 `it-degradation`, with the rule Ollie set: a piece works in full for 20 workouts, breaks, comes off, and stays off until Kinetics
 repair it.
 
+**The prices were doubled after this was measured.** Every measured figure here is at 3, 8, 20 and 48 Kinetics a piece. They are now
+6, 16, 40 and 96. The study has not been run again: [what follows by arithmetic](#at-twice-the-price-by-arithmetic) is kept apart.
+
 A hard trainee who repairs each piece before the next workout reaches the first level 99 after 293 workouts, exactly as without
 wear. The target is 260 to 365 (EP11), so no price or lifetime has to change. One who never repairs takes 1,346.
 
@@ -73,6 +76,30 @@ Up to the first level 99, or over the workouts named.
 **Nobody was ever short of the price.** Pieces are found one by one, so they break on different days, and nothing else takes
 Kinetics yet. The shop will. The bite today is in noticing: the workout that breaks a piece says so, and every one after it pays
 less until the player acts.
+
+## At twice the price, by arithmetic
+
+**Not measured.** These are the figures above multiplied or divided, at 6, 16, 40 and 96 Kinetics a piece.
+
+If every repair is still paid at once, repairs take twice the share of the Kinetics forged: 24% for the hard trainee, 28% at three
+hours a week, 58% at half an hour four times a week, 30% for the bench specialist and 22% once every eight days, up to the first level
+99. From levels 70 and 99 the hard style pays 20%.
+
+| A whole outfit from 0, in weeks of forging | Leather | Ironbound | Plate | Blackiron |
+| --- | ---: | ---: | ---: | ---: |
+| **Kinetics** | **30** | **80** | **200** | **480** |
+| Hard hour-plus, most days | 2.1 | 2.2 | 1.3 | 0.8 |
+| An hour, three times a week | 5.0 | 5.3 | 3.2 | 1.8 |
+| Half an hour, four times a week | 7.5 | 7.3 | 4.3 | 3.0 |
+| Bench press specialist | 5.0 | 5.0 | 3.6 | 1.4 |
+| An hour, once every eight days | 10.0 | 16.0 | 9.5 | 4.8 |
+
+An outfit lasts 20 workouts. At half an hour four times a week that is five weeks, which forge about 20 Kinetics in Leather and 55 in
+Ironbound, against 30 and 80 to repair all five pieces. So that player cannot keep a whole outfit of either going, and has to choose
+what to repair. At the first prices, 15 and 40, they could. The bench specialist only just can: 30 and 80. The others forge enough.
+
+**What this cannot say:** how often anybody would be short, or how much XP that would cost. "Repaired when it breaks" loses no XP only
+while the player can pay, and "nobody was ever short" was found at half these prices.
 
 ## How it was measured
 

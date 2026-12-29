@@ -25,8 +25,9 @@ ROOT = Path(__file__).resolve().parents[2]
 MASK, DAY = (1 << 64) - 1, 86_400
 LIFTING = ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "quads", "hamstrings", "glutes", "calves", "core"]
 
-# GearWear.swift: workouts to 0, and what a repair from 0 costs in each metal
-LIFETIME, REPAIR = 20, [3, 8, 20, 48]
+# GearWear.swift: workouts to 0, and what a repair from 0 costs in each metal. The study of 29 December 2026 was made at half
+# these prices.
+LIFETIME, REPAIR = 20, [6, 16, 40, 96]
 # OutfitRules.v2
 TOTALS, OPENS = [1.5, 2.5, 4.5, 7], [1, 20, 50, 75]
 ODDS = [(20_000, 0.15), (30_000, 0.175), (40_000, 0.20)]

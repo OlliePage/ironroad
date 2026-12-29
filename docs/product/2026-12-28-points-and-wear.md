@@ -101,9 +101,10 @@ This replaces the proposal that stood here, in which gear lost a quarter of its 
 2. **It gives everything it has until 0.** The workout that takes it to 0 is paid in full too.
 3. **At 0 it breaks and comes off, there and then.** It is gone from the traveller on Home, the bag's figure and the Watch, and so
    is its bonus. It lies in the bag at 0, grey, and cannot be worn. It is not destroyed.
-4. **The workout that broke it says so,** in a panel of its own under the level cards: "Your Strongman's Harness broke."
+4. **The workout that broke it says so,** in a panel of its own under the level cards: "Your Ironbound Harness broke."
 5. **Kinetics repair it, and nothing else does.** Repair is on the piece's own page, on iPhone and iPad. Without enough Kinetics it
-   stays broken, and the page says the price and what the player holds. The Watch says to repair it on the iPhone.
+   stays broken: the button is grey, and the page says the price, what the player holds and how many are missing. The Watch says to
+   repair it on the iPhone.
 6. **It stays off until the player puts it on again.**
 
 | | Reads 0 after | Which gear |
@@ -117,10 +118,10 @@ Kinetics for one piece. The last column is all five pieces of an outfit.
 
 | Outfit, from level | At 75 | At 50 | At 25 | At 0 | Five from 0 |
 |---|---:|---:|---:|---:|---:|
-| Leather, 1 | 1 | 2 | 3 | 3 | 15 |
-| Ironbound, 20 | 2 | 4 | 6 | 8 | 40 |
-| Plate, 50 | 5 | 10 | 15 | 20 | 100 |
-| Blackiron, 75 | 12 | 24 | 36 | 48 | 240 |
+| Leather, 1 | 2 | 3 | 5 | 6 | 30 |
+| Ironbound, 20 | 4 | 8 | 12 | 16 | 80 |
+| Plate, 50 | 10 | 20 | 30 | 40 | 200 |
+| Blackiron, 75 | 24 | 48 | 72 | 96 | 480 |
 
 These are the prices on the day a piece first shows that number. Between two numbers the price goes on rising with each workout.
 Other gear costs what its own level says.
@@ -129,16 +130,17 @@ Other gear costs what its own level says.
 
 From the [study with wear](../analysis/2026-12-28-gear-wear-study.md), for somebody who trains hard six times a week:
 
-- **Every break repaired before the next workout:** no XP lost. It takes about a tenth of the Kinetics they forge, and nearly three
-  tenths from somebody who trains four half hours a week.
+- **Every break repaired before the next workout:** no XP lost. By arithmetic from the study, not measured, it takes about a quarter
+  of the Kinetics they forge on the way to the first level 99, and 58% from somebody who trains four half hours a week.
 - **One workout with a piece still broken** pays 8% less without a Leather piece, 17% Ironbound, 26% Plate and 32% Blackiron.
 - **Never repaired:** the first level 99 takes 1,346 workouts instead of 293. Over the first 300, they earn a fifth of the XP.
 
 ### What Claude chose, for Ollie to overrule
 
 - **20 workouts and 40 fights.** Forty is a guess until fights are open and can be measured.
-- **The four prices.** To somebody who trains hard six times a week, a whole outfit is a week's Kinetics in Leather and Ironbound,
-  five days' in Plate and under three in Blackiron. At three hours a week, Blackiron is a week's and the others are more.
+- **The four prices, doubled on 29 December.** At half of them the study found nobody ever short, so paying was not felt. To somebody
+  who trains hard six times a week, a whole outfit is now about two weeks' Kinetics in Leather and Ironbound, nine days' in Plate and
+  five in Blackiron. At three hours a week it is about five weeks', three weeks' and under two. The study has not been run again.
 - **Another copy is no way round.** Wear belongs to the piece by name, so a second Leather Hood is broken too.
 - **A second copy buys nothing.** Three finds in four are second copies, and they still do nothing.
 - **Deleting a workout gives its wear back,** because its XP goes too. A piece that has come off stays off.

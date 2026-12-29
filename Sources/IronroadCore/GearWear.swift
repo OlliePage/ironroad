@@ -30,11 +30,12 @@ public enum GearWear {
     private static let steps = 4
 
     /// What a repair from 0 costs, in thousandths of a Kinetic, by the level the
-    /// piece asks for. Five pieces come to about a week's forging for somebody
-    /// who trains in them: 15 in Leather, 40 in Ironbound, 100 in Plate and 240
-    /// in Blackiron.
+    /// piece asks for. Five pieces are 30 in Leather, 80 in Ironbound, 200 in
+    /// Plate and 480 in Blackiron. Somebody who trains hard six times a week
+    /// forges that in about two weeks in the first two, nine days in Plate and
+    /// five in Blackiron.
     static let repairPrices: [(fromLevel: Int, thousandths: Int64)] = [
-        (1, 3_000), (20, 8_000), (50, 20_000), (75, 48_000)
+        (1, 6_000), (20, 16_000), (50, 40_000), (75, 96_000)
     ]
 
     /// Gear that raises XP wears in the sessions it raises, and the rest of the
@@ -162,6 +163,11 @@ public enum GearWearCopy {
     public static func repair(for thousandths: Int64) -> String { "\(repair) for \(kinetics(thousandths))" }
     public static func holding(_ thousandths: Int64) -> String { "You have \(kinetics(thousandths))" }
 
+    /// The same beside a price, with what is missing when it is more.
+    public static func paying(_ price: Int64, from held: Int64) -> String {
+        held < price ? "\(holding(held)). You need \(amount(price - held)) more." : holding(held)
+    }
+
     /// The guide's paragraph.
     public static let guide = "Every piece starts at 100 and breaks at 0, after \(GearWear.lifetime(.workout)) sessions that it adds XP to. It works in full until then. A broken piece comes off, and stays off until you repair it with Kinetics."
 
@@ -177,15 +183,19 @@ public enum GearWearCopy {
     /// Prices are whole. What a player holds can end in a quarter, a half or
     /// three quarters once something has been sold.
     static func kinetics(_ thousandths: Int64) -> String {
+        "\(amount(thousandths)) \(thousandths == Kinetics.thousandthsPerCoin ? "Kinetic" : "Kinetics")"
+    }
+
+    private static func amount(_ thousandths: Int64) -> String {
         let coin = Kinetics.thousandthsPerCoin
         let whole = CountFormat.whole(thousandths / coin)
         let part = String(format: "%03d", Int(thousandths % coin)).replacingOccurrences(of: "0+$", with: "", options: .regularExpression)
-        return "\(part.isEmpty ? whole : "\(whole).\(part)") \(thousandths == coin ? "Kinetic" : "Kinetics")"
+        return part.isEmpty ? whole : "\(whole).\(part)"
     }
 
     static func samples() -> [String] {
         [named("Ironbound Harness", left: 0), broke("Ironbound Harness"), broken, repair, repairing, repairOnPhone, unconfirmed, guide,
-         repair(for: 1_000), repair(for: 48_000), holding(2_250)]
+         repair(for: 1_000), repair(for: 96_000), paying(16_000, from: 16_000), paying(16_000, from: 2_250)]
             + GearWear.Use.allCases.map(lifetime) + GearRepairRefusal.allCases.map(refusal)
     }
 }

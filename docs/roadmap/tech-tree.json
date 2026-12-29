@@ -1509,7 +1509,7 @@
       "title": "Gear degrades with use",
       "status": "active",
       "size": "M",
-      "summary": "Gear wears out as Barrows armour does in RuneScape (Ollie, 29 December 2026). A piece reads 100, 75, 50, 25, then 0, and works in full until 0: 20 sessions for gear that raises XP, 40 fights for the rest. Then it breaks, comes off the body, and the result of the workout that broke it says so. Only Kinetics repair it, on the piece's own page on iPhone and iPad; a whole outfit is 15 in Leather, 40 in Ironbound, 100 in Plate and 240 in Blackiron. It starts from the day it runs, past XP never changes, and there is no switch.",
+      "summary": "Gear wears out as Barrows armour does in RuneScape (Ollie, 29 December 2026). A piece reads 100, 75, 50, 25, then 0, and works in full until 0: 20 sessions for gear that raises XP, 40 fights for the rest. Then it breaks, comes off the body, and the result of the workout that broke it says so. Only Kinetics repair it, on the piece's own page on iPhone and iPad; a whole outfit is 30 in Leather, 80 in Ironbound, 200 in Plate and 480 in Blackiron. It starts from the day it runs, past XP never changes, and there is no switch.",
       "depends": [
         "it-catalogue"
       ],

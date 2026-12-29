@@ -25,8 +25,8 @@ struct GearWearTests {
         #expect(GearWear.left("leather_hood", in: nil) == 100)
     }
 
-    @Test("A whole outfit from 0 costs about a week's Kinetics of the player who trains in it", arguments: [
-        (.early, 15), (.mid, 40), (.late, 100), (.end, 240)
+    @Test("A whole outfit costs 30, 80, 200 or 480 Kinetics from 0", arguments: [
+        (.early, 30), (.mid, 80), (.late, 200), (.end, 480)
     ] as [(OutfitGrade, Int64)])
     func outfits(grade: OutfitGrade, kinetics: Int64) {
         let prices = OutfitLadder.live.pieces(in: grade).map { GearWear.repairThousandths($0.id, after: 20) ?? 0 }
@@ -34,7 +34,7 @@ struct GearWearTests {
     }
 
     @Test("Part-worn costs in proportion, in whole Kinetics, and never more than from 0", arguments: [
-        (4, nil), (5, 5_000), (10, 10_000), (13, 13_000), (19, 19_000), (20, 20_000), (31, 20_000)
+        (4, nil), (5, 10_000), (10, 20_000), (13, 26_000), (19, 38_000), (20, 40_000), (31, 40_000)
     ] as [(Int, Int64?)])
     func proportion(uses: Int, price: Int64?) {
         #expect(GearWear.repairThousandths("plate_greaves", after: uses) == price)
@@ -42,8 +42,8 @@ struct GearWearTests {
 
     @Test("A part of a Kinetic is rounded up, and what never wears has no price")
     func rounding() {
-        #expect(GearWear.repairThousandths("leather_hood", after: 5) == 1_000)
-        #expect(GearWear.repairThousandths("leather_hood", after: 7) == 2_000)
+        #expect(GearWear.repairThousandths("leather_hood", after: 5) == 2_000)
+        #expect(GearWear.repairThousandths("leather_hood", after: 7) == 3_000)
         #expect(GearWear.repairThousandths("bread", after: 20) == nil)
     }
 
@@ -52,7 +52,7 @@ struct GearWearTests {
         let old = try APIJSONCoding.decode(BagPayload.self, from: Data(#"{"coins":0,"stacks":[],"worn":[]}"#.utf8))
         #expect(old.gear == nil && old.gearLeft("leather_hood") == 100 && !old.isBroken("leather_hood"))
         let worn = BagPayload(stacks: [], worn: [], coins: 0, gear: GearPayload(kineticsThousandths: 2_250, pieces: [
-            .init(itemID: "leather_hood", left: 0, repairThousandths: 3_000)]))
+            .init(itemID: "leather_hood", left: 0, repairThousandths: 6_000)]))
         let read = try APIJSONCoding.decode(BagPayload.self, from: APIJSONCoding.encode(worn))
         #expect(read == worn && read.isBroken("leather_hood") && read.gearLeft("leather_jerkin") == 100)
     }
@@ -61,9 +61,11 @@ struct GearWearTests {
     func words() {
         #expect(GearWearCopy.broke("Strongman's Harness") == "Your Strongman's Harness broke.")
         #expect(GearWearCopy.named("Strongman's Harness", left: 0) == "Strongman's Harness 0")
-        #expect(GearWearCopy.repair(for: 8_000) == "Repair for 8 Kinetics")
+        #expect(GearWearCopy.repair(for: 16_000) == "Repair for 16 Kinetics")
         #expect(GearWearCopy.repair(for: 1_000) == "Repair for 1 Kinetic")
-        #expect(GearWearCopy.holding(2_250) == "You have 2.25 Kinetics")
-        #expect(GearWearCopy.holding(0) == "You have 0 Kinetics")
+        #expect(GearWearCopy.paying(16_000, from: 8_000) == "You have 8 Kinetics. You need 8 more.")
+        #expect(GearWearCopy.paying(16_000, from: 2_250) == "You have 2.25 Kinetics. You need 13.75 more.")
+        #expect(GearWearCopy.paying(1_000, from: 0) == "You have 0 Kinetics. You need 1 more.")
+        #expect(GearWearCopy.paying(16_000, from: 16_000) == "You have 16 Kinetics")
     }
 }
