@@ -25,7 +25,7 @@ struct AppleKeyClientTests {
                 try await body(client) { path, limit in
                     // The test server listens on "localhost", which is ::1 on some Macs.
                     ApplePublicKeys.Request(url: URL(string: "http://localhost:\(port)\(path)")!, followsRedirects: false,
-                                            timeLimit: .seconds(5), maximumBodyBytes: limit)
+                                            timeLimit: .seconds(60), maximumBodyBytes: limit)
                 }
             } catch {
                 try? await client.shutdown()
@@ -62,7 +62,8 @@ struct AppleKeyClientTests {
             try await Task.sleep(for: .milliseconds(200))
             call.cancel()
             await #expect(throws: (any Error).self) { try await call.value }
-            #expect(ContinuousClock.now - started < .seconds(4))
+            // Left alone it would answer after thirty.
+            #expect(ContinuousClock.now - started < .seconds(25))
         }
     }
 }

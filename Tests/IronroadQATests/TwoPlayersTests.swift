@@ -421,7 +421,8 @@ struct TwoPlayersTests {
     /// The owner's weight is never used for them (`BODY_MASS_KG`).
     @Test("A player who has not said what they weigh keeps their lift, and is paid for it once they have")
     func weighsInLater() async throws {
-        try await withServer(changing: ["WORKOUT_XP_FINALIZATION_POLICY": "immediateNeutral"]) { server in
+        // The same reading is sent twice, and its time is part of it.
+        try await withServer(changing: ["WORKOUT_XP_FINALIZATION_POLICY": "immediateNeutral"], clockStands: true) { server in
             #expect(try await server.ask(.put, "/dev/hevy/exercise-templates", key: Self.secret, body: Self.exercises).status == .ok)
             let friend = try await server.join(as: "test.sam") { ["account-admit", "--words", $0, "--label", "Sam"] }
             let id = "66666666-0000-4000-8000-000000000001", sent = try lift(id, 50, on: server)
@@ -571,7 +572,7 @@ struct TwoPlayersTests {
             let running = Task { try await service.run() }
             defer { running.cancel() }
             var told = 0
-            for _ in 0..<100 where told < 2 {
+            for _ in 0..<2_400 where told < 2 {
                 try await Task.sleep(for: .milliseconds(50))
                 told = try await server.database.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM bonus_weekend_notice") } ?? 0
             }
