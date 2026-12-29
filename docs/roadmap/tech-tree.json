@@ -14385,11 +14385,13 @@
         "pl-train-tonight"
       ],
       "evidence": [
-        "Apps/Shared/Orchestration/ServerRefusedKey.swift",
+        "Apps/iOS/AvatarProof/AvatarProofConfiguration.swift",
+        "Apps/iOS/IronroadApp.swift",
+        "Tests/IronroadPersistenceTests/OwnRoutineLibraryTests.swift",
         "docs/operations/2026-12-29-train-next-note.md"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-v57-closed-door"
+      "branch": "claude/pl-v57-door-on-the-phone"
     },
     {
       "id": "pl-train-release-route",

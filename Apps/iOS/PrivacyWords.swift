@@ -12,7 +12,7 @@ struct PrivacyWords: View {
         VStack(alignment: .leading, spacing: size * 1.4) {
             ForEach(PrivacyCopy.sections) { section in
                 VStack(alignment: .leading, spacing: size * 0.6) {
-                    IronroadStyle.wordsText(section.title.uppercased(), size: size)
+                    IronroadStyle.wordsText(section.heading, size: size)
                         .foregroundStyle(IronroadStyle.header)
                     ForEach(section.lines, id: \.self) { line in
                         IronroadStyle.wordsText(line.words, size: size)
