@@ -404,7 +404,7 @@ struct HealthActivityDeletionTests {
         let both = try IronroadDatabase.inMemory(), one = try IronroadDatabase.inMemory()
         for database in [both, one] { try await record(Self.first, .stretching, endingAt: Self.evening, metres: nil, minutes: 6, in: database) }
         guard case .recorded(let receipt) = try await record(
-            Self.second, .stretching, endingAt: Self.evening.addingTimeInterval(60), metres: nil, minutes: 6, in: both) else {
+            Self.second, .stretching, endingAt: Self.evening.addingTimeInterval(10), metres: nil, minutes: 6, in: both) else {
             Issue.record("The second was not kept to ask about")
             return
         }
