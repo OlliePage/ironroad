@@ -1799,7 +1799,7 @@
       "id": "wd-composer",
       "area": "world",
       "title": "World composer",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Framing trees, a focal landmark on the vanishing point, depth bands, weather by world day, light rigs by hour, and the node stages with their pedlar, pilgrim and sentry, all generated from the ninety-day skill vector and never announced in advance. Variety is not a hierarchy.",
       "depends": [
@@ -1810,7 +1810,8 @@
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md#the-world-must-be-composed-procedurally"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/wd-composer — A scene from a region's data and a seed: ground, road, water, light and the approved closer camera, with its rules as tests"
     },
     {
       "id": "wd-props-2d",
