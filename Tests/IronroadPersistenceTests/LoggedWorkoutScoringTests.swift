@@ -309,6 +309,75 @@ struct LoggedWorkoutScoringTests {
         try await world.expectNotPaid("hevy-1")
     }
 
+    @Test("Deleted for good, it is not paid again however it comes back: from the phone, or from Hevy hours later")
+    func deletedForGood() async throws {
+        let world = try World()
+        let server = try await world.start()
+        try await world.keep(Self.lift())
+        #expect(await server.ingest.submitLogged(workoutID: Self.ours) == .scored)
+        let data = world.stores.playerData
+        let asked = try await data.previewWorkout(Self.ours, at: Self.now, for: .owner)
+        #expect(asked.title == "Upper" && asked.xpAfter < asked.xpBefore && asked.copies == [])
+        _ = try await data.deleteWorkout(Self.ours, stamp: asked.stamp, at: Self.now, for: .owner)
+        #expect(try await world.count("logged_workout") == 0)
+        #expect(try await world.earned(Self.ours) == 0)
+
+        // The phone never heard the first answer.
+        let again = Self.lift()
+        #expect(try await world.logged.record(again, body: APIJSONCoding.encode(again), receivedAt: Self.now, for: .owner) == .duplicate)
+        #expect(try await world.count("logged_workout") == 0)
+
+        let copy = Self.hevys("hevy-1", 0, 62)
+        try await world.webhook(copy, to: server)
+        await world.reconcile([.updated(copy)], on: server)
+        #expect(try await world.count("xp_award", "hevy-1") == 0)
+        #expect(try await world.count("hevy_workout_left_out", "hevy-1") == 1)
+        #expect(try await world.count("workout_revision") == 0)
+        #expect(try await world.missing() == 0)
+        // Another workout in Hevy that evening is another workout.
+        try await world.webhook(Self.hevys("hevy-2", 120, 180), to: server)
+        #expect(try await world.earned("hevy-2") > 0)
+    }
+
+    @Test("Hevy's copy that was already known goes with it, and its later edit pays nothing")
+    func deletedWithItsCopy() async throws {
+        let world = try World()
+        let server = try await world.start()
+        try await world.keep(Self.lift())
+        #expect(await server.ingest.submitLogged(workoutID: Self.ours) == .scored)
+        try await world.webhook(Self.hevys("hevy-1", 0, 60), to: server)
+        let data = world.stores.playerData, asked = try await data.previewWorkout(Self.ours, at: Self.now, for: .owner)
+        #expect(asked.copies == [.hevy], "the player is told that Hevy has one")
+        _ = try await data.deleteWorkout(Self.ours, stamp: asked.stamp, at: Self.now, for: .owner)
+        #expect(try await world.count("logged_workout_repeat") == 0)
+        let edited = Self.hevys("hevy-1", 0, 60, updated: 300)
+        await world.hevy.keep(edited)
+        await world.reconcile([.updated(edited)], on: server)
+        #expect(try await world.count("xp_award", "hevy-1") == 0)
+        #expect(try await world.count("hevy_workout_left_out", "hevy-1") == 1)
+        #expect(try await world.count("workout_revision") == 0)
+    }
+
+    @Test("One from Hevy is not paid again when Hevy sends it, changes it or lists it in its history")
+    func hevysOwnDeleted() async throws {
+        let world = try World()
+        let server = try await world.start()
+        try await world.webhook(Self.hevys("hevy-1", 0, 60), to: server)
+        #expect(try await world.earned("hevy-1") > 0)
+        let data = world.stores.playerData, asked = try await data.previewWorkout("hevy-1", at: Self.now, for: .owner)
+        _ = try await data.deleteWorkout("hevy-1", stamp: asked.stamp, at: Self.now, for: .owner)
+
+        let edited = Self.hevys("hevy-1", 0, 60, updated: 300)
+        try await world.webhook(edited, to: server)
+        await world.reconcile([.updated(edited)], on: server)
+        let state = try await world.stores.liftHistoryImport.acceptPage([HistoricalWorkout(edited)], page: 1, pageCount: 1, cutoff: Self.now,
+                                                                        at: Self.now, for: .owner)
+        #expect(state.workoutsCounted == 0)
+        #expect(try await world.earned("hevy-1") == 0)
+        #expect(try await world.count("workout_exercise", "hevy-1") == 0)
+        #expect(try await world.missing() == 0)
+    }
+
     @Test("A run logged in a lift is still Ironroad's once the lift is removed")
     func runOutlivesItsLift() async throws {
         let world = try World()

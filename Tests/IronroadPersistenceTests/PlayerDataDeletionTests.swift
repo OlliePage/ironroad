@@ -14,19 +14,19 @@ import Testing
 struct PlayerDataDeletionTests {
     private typealias Fixture = AccountDataFixture
 
-    /// After everything the two have done.
-    private static let now = Fixture.day(31)
+    /// After everything the two have done. This and the next few are lent to `WorkoutDeletionTests`.
+    static let now = Fixture.day(31)
 
-    private static func uuid(_ n: Int, of user: UserID) -> String {
+    static func uuid(_ n: Int, of user: UserID) -> String {
         let index = user == .owner ? 1 : 2
         return HealthSessionTestSupport.uuid(index * 1_000 + n).uuidString.lowercased()
     }
 
-    private static func other(than user: UserID) -> UserID { user == .owner ? Fixture.friend : .owner }
+    static func other(than user: UserID) -> UserID { user == .owner ? Fixture.friend : .owner }
 
     /// Both players also have a mindful sitting, a weigh-in from Health, a run
     /// and a lift recorded in Ironroad, and Hevy switched off. Made once and copied.
-    private static let prepared = Task { () async throws -> Data in
+    static let prepared = Task { () async throws -> Data in
         try await Fixture.inFolder { folder in
             let path = try await Fixture.copy(in: folder)
             let database = try IronroadDatabase(path: path)
@@ -34,6 +34,8 @@ struct PlayerDataDeletionTests {
                 // Made-up rows the fixture adds, which no replay can read.
                 try db.execute(sql: "DELETE FROM decay_speed")
                 try db.execute(sql: "DELETE FROM worn_gear_record")
+                // Whatever day this runs on, what follows forges Kinetics.
+                try db.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0")
                 // A real one instead: a sitting and a run are paid by what was worn as they came.
                 for user in Fixture.users {
                     try db.execute(sql: "INSERT INTO worn_gear_record (user_id, worn_json, recorded_at) VALUES (?, ?, ?)", arguments: [
@@ -74,7 +76,7 @@ struct PlayerDataDeletionTests {
         _ = try await set.projection.replay(fromDate: nil, reason: .devReplay, now: now, for: user)
     }
 
-    private func played(_ body: (IronroadDatabase, SQLiteStoreSet) async throws -> Void) async throws {
+    func played(_ body: (IronroadDatabase, SQLiteStoreSet) async throws -> Void) async throws {
         try await Fixture.inFolder { folder in
             let path = folder.appendingPathComponent("server.sqlite").path
             try await Self.prepared.value.write(to: URL(fileURLWithPath: path))
@@ -98,14 +100,14 @@ struct PlayerDataDeletionTests {
         ).process(workoutID: id)
     }
 
-    private static func stores(_ database: IronroadDatabase, _ user: UserID) -> SQLiteStoreSet {
+    static func stores(_ database: IronroadDatabase, _ user: UserID) -> SQLiteStoreSet {
         SQLiteStoreSet(database: database, user: user, energyXPDeadlinePolicy: .default, now: { now },
                        projectionBodyMassResolver: { _, _, _ in 80 }, diariesEnabled: true,
                        refreshExerciseTemplates: { Fixture.templates })
     }
 
     @discardableResult
-    private static func sit(for user: UserID, in database: IronroadDatabase, id: Int = 22) async throws -> DerivedAwardRecordResult {
+    static func sit(for user: UserID, in database: IronroadDatabase, id: Int = 22) async throws -> DerivedAwardRecordResult {
         let version = ScoringVersion.current
         let xp = try PrayerCredit.awardXP(sessionMinutes: 10, dayMinutesBefore: 0, constants: version.cardio)
         let request = DerivedAwardRequest(awardID: "derived-\(uuid(id, of: user))", source: HealthSessionTestSupport.mindful.id,
@@ -118,7 +120,7 @@ struct PlayerDataDeletionTests {
                                 pilotDropRoll: { 0.999 })
     }
 
-    private func ids(_ table: String, _ column: String, of user: UserID, in database: IronroadDatabase) async throws -> Set<String> {
+    func ids(_ table: String, _ column: String, of user: UserID, in database: IronroadDatabase) async throws -> Set<String> {
         try await database.writer.read { db in
             try Set(String.fetchAll(db, sql: "SELECT \(column) FROM \(table) WHERE user_id = ?", arguments: [user.rawValue]))
         }
@@ -228,7 +230,7 @@ struct PlayerDataDeletionTests {
     private struct Conflict: Error {}
 
     /// One of what Ironroad can record itself, which ends at `end`.
-    private func send(_ activity: ActivityType, _ id: String, endedAt end: Date, at received: Date? = nil, isRecordedHere: Bool?, for user: UserID,
+    func send(_ activity: ActivityType, _ id: String, endedAt end: Date, at received: Date? = nil, isRecordedHere: Bool?, for user: UserID,
                       in database: IronroadDatabase) async throws -> HealthActivityReceiptPayload {
         var sent = HealthActivitySubmission(
             submissionID: ActivityAwards.healthRecordID(workoutUUID: id), workoutUUID: id, sourceRevision: 1, activity: activity,
@@ -245,7 +247,7 @@ struct PlayerDataDeletionTests {
         }
     }
 
-    private static func outing(_ kind: DiaryOutingKind, _ id: String, endedAt end: Date) -> DiaryOutingPayload {
+    static func outing(_ kind: DiaryOutingKind, _ id: String, endedAt end: Date) -> DiaryOutingPayload {
         DiaryOutingPayload(id: id, kind: kind, startedAt: end.addingTimeInterval(-1_800), endedAt: end, durationSeconds: 1_800,
                            distanceMetres: 5_000, ascentMetres: nil)
     }

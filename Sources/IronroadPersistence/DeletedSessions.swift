@@ -130,7 +130,8 @@ enum DeletedSessions {
     /// triggers aside: a workout's receipt refuses to go.
     static func clear(_ ids: some Sequence<String>, in db: Database, for user: UserID) throws {
         func run(_ sql: String, _ arguments: StatementArguments) throws { try db.cachedStatement(sql: sql).execute(arguments: arguments) }
-        for id in ids.sorted() {
+        let ids = ids.sorted()
+        for id in ids {
             guard try Bool.fetchOne(db, sql: "SELECT EXISTS (SELECT 1 FROM xp_event WHERE user_id = ? AND workout_id = ? AND kind = 'earned')",
                                     arguments: [user.rawValue, id]) == false else {
                 throw SQLitePlayerDataStoreError.stillPaid
@@ -148,6 +149,11 @@ enum DeletedSessions {
             for (table, column) in deleted { try run("DELETE FROM \(table) WHERE user_id = ? AND \(column) = ?", [user.rawValue, id]) }
             for (_, sql) in blanked { try run(sql, [user.rawValue, id]) }
         }
+        // A run that was in one of them and stays in the Log was saved with its name.
+        try run("""
+            UPDATE energy_history_source SET display_json = json_remove(display_json, '$.activity.parentWorkoutTitle')
+            WHERE user_id = ? AND json_extract(display_json, '$.activity.parentWorkoutID') IN (SELECT value FROM json_each(?))
+            """, [user.rawValue, String(decoding: JSONEncoder().encode(ids), as: UTF8.self)])
     }
 
     static func clearCorrection(_ eventID: String, in db: Database, for user: UserID) throws {
