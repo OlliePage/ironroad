@@ -1751,7 +1751,7 @@
       "id": "wd-journey-view",
       "area": "world",
       "title": "Journey view",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Approved Closer map framing: a large readable live traveller plus enough surrounding route to navigate, perspective follow camera in portrait. Calibrate on phone, not the old atlas. Parchment chart remains a separate route-choice surface.",
       "depends": [
@@ -1762,7 +1762,8 @@
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md#journey-view--home"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-12-28",
+      "session": "claude/wd-journey-view — the camera, the light, the ground and the traveller's steps in RealityKit, behind the closed gate"
     },
     {
       "id": "wd-route-map",
@@ -1906,7 +1907,7 @@
       "id": "wd-audio",
       "area": "world",
       "title": "Adaptive music",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The four-layer mix (weight, drone, tempo, air) with floor gains, driven by the skill vector and never announced: a change of training is a change of mix, never a switch.",
       "depends": [
@@ -1915,7 +1916,8 @@
       "evidence": [
         "docs/product/2026-09-03-journey-view-and-living-world.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-28",
+      "session": "claude/wd-audio — The four-layer mix as rules with tests, its sounds made in code, and the player that carries it out, silent while the world is closed"
     },
     {
       "id": "wd-campfire-services",

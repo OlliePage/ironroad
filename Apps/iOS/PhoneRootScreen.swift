@@ -71,6 +71,7 @@ struct PhoneRootScreen: View {
         #if DEBUG
         return CommandLine.arguments.contains("--ironroad-demo-world")
             || CommandLine.arguments.contains("--ironroad-demo-fight")
+            || VistaReview.isRequested
         #else
         return false
         #endif
@@ -103,6 +104,10 @@ struct PhoneRootScreen: View {
         FitnessLevelGuide(
             levelsBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) }),
             totalXPBySkill: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.totalXP) }))
+    }
+    private var worldMusic: WorldMusic {
+        WorldMusic(mix: WorldMusicMix(levels: Dictionary(uniqueKeysWithValues: viewModel.snapshots.map { ($0.skill, $0.level) })),
+                   isInFront: shell.isShowingJourney)
     }
     @State private var tabFrames: [ShellDestination: CGRect] = [:]
     /// The frame last drawn. It remembers which side of the iPad's width the
@@ -375,6 +380,19 @@ struct PhoneRootScreen: View {
                                             endTurn: { fight.endTurn() },
                                             flee: { fight.flee() }
                                         )
+                                    } else if #available(iOS 27.0, *), VistaReview.isRequested {
+                                        VistaView(
+                                            region: .lowlands,
+                                            music: worldMusic.mix,
+                                            stop: journey.displayedLeg,
+                                            isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
+                                            onTapRoad: {
+                                                guard journey.phase == .idle, fight.phase == .idle,
+                                                      let next = WorldMapRegion.lowlands.node(atLegIndex: journey.displayedLeg + 1)
+                                                else { return }
+                                                Task { await journey.tap(next) }
+                                            }
+                                        )
                                     } else {
                                         WorldMapView(
                                             region: .lowlands,
@@ -402,6 +420,8 @@ struct PhoneRootScreen: View {
                                     if Self.previewsWorld {
                                         fightOverlay
                                         journeyOverlay
+                                        // The 3D road brings its own.
+                                        if !VistaReview.isRequested { worldMusic }
                                     }
                                 }
                                 pauseCurtain(presentation)
