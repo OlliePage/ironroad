@@ -11678,16 +11678,18 @@
       "id": "pr-rowing-muscles",
       "area": "progression",
       "title": "Rowing trains the muscles it really uses",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "New rows share the same muscle XP by the work each muscle does: quads 30 per cent, back 25, glutes 20, hamstrings 10, and biceps, core and calves 5 each. Saved rows keep their XP (scoring version 10).",
-      "session": "claude/rowing-muscle-weights — Weighting rowing's muscle XP",
       "depends": [
         "pr-activity-scorer"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/research/2026-12-29-rowing-muscles.md"
+      ],
       "updated": "2026-12-29",
-      "releaseExemption": "Ollie asked for it on 29 December 2026; the production gates do not wait for it."
+      "releaseExemption": "Ollie asked for it on 29 December 2026; the production gates do not wait for it.",
+      "branch": "claude/rowing-muscle-weights"
     },
     {
       "id": "pr-xp-forecast-api",
