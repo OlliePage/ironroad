@@ -99,10 +99,14 @@ public struct GearConditionPayload: Codable, Sendable, Equatable {
 public struct GearPayload: Codable, Sendable, Equatable {
     public let kineticsThousandths: Int64
     public let pieces: [GearConditionPayload]
+    /// True while the server has wear and repairs switched off
+    /// (`IRONROAD_GEAR_WEAR`): nothing can be paid for, so no button offers it.
+    public let repairsStopped: Bool?
 
-    public init(kineticsThousandths: Int64, pieces: [GearConditionPayload]) {
+    public init(kineticsThousandths: Int64, pieces: [GearConditionPayload], repairsStopped: Bool? = nil) {
         self.kineticsThousandths = kineticsThousandths
         self.pieces = pieces
+        self.repairsStopped = repairsStopped
     }
 
     public func condition(of itemID: ItemID) -> GearConditionPayload? { pieces.first { $0.itemID == itemID } }
@@ -140,6 +144,7 @@ public enum GearRepairRefusal: String, Sendable, Equatable, CaseIterable {
     case nothingToRepair = "gear_not_worn"
     case priceChanged = "gear_price_changed"
     case notEnoughKinetics = "gear_not_enough_kinetics"
+    case repairsStopped = "gear_repairs_stopped"
 }
 
 /// Everything the app says about wear.
@@ -150,10 +155,11 @@ public enum GearWearCopy {
     /// At the end of the session that broke it.
     public static func broke(_ name: String) -> String { "Your \(name) broke." }
 
-    /// One of a piece's own facts.
+    /// One of a piece's own facts. It counts the times and names no workout:
+    /// a sitting wears Prayer gear, and gear's words never name training.
     public static func lifetime(_ use: GearWear.Use) -> String {
         switch use {
-        case .workout: "Breaks after \(GearWear.lifetime(use)) sessions that it adds XP to"
+        case .workout: "Breaks after adding XP \(GearWear.lifetime(use)) times"
         case .fight: "Breaks after \(GearWear.lifetime(use)) fights"
         }
     }
@@ -163,6 +169,10 @@ public enum GearWearCopy {
     public static let repairing = "Repairing…"
     /// The Watch shows a broken piece and repairs nothing.
     public static let repairOnPhone = "Broken. Repair it on your iPhone."
+
+    /// While the server has wear and repairs switched off, and the same on the Watch.
+    public static let repairsStopped = "Repairs are stopped for now, and nothing wears out."
+    public static let brokenAndStopped = "Broken. Repairs are stopped for now."
 
     /// A lost answer to a repair. Asking again pays once.
     public static let unconfirmed = "Couldn't confirm the repair. Try again: you will not pay twice."
@@ -177,7 +187,7 @@ public enum GearWearCopy {
     }
 
     /// The guide's paragraph.
-    public static let guide = "Every piece starts at 100 and breaks at 0, after \(GearWear.lifetime(.workout)) sessions that it adds XP to. It works in full until then. A broken piece comes off, and stays off until you repair it with Kinetics."
+    public static let guide = "Every piece starts at 100 and breaks at 0, once it has added XP \(GearWear.lifetime(.workout)) times. It works in full until then. A broken piece comes off, and stays off until you repair it with Kinetics."
 
     public static func refusal(_ refusal: GearRepairRefusal) -> String {
         switch refusal {
@@ -185,6 +195,7 @@ public enum GearWearCopy {
         case .nothingToRepair: "This piece reads 100. There is nothing to repair."
         case .priceChanged: "The price has changed. Look again before you pay."
         case .notEnoughKinetics: "You do not have enough Kinetics."
+        case .repairsStopped: repairsStopped
         }
     }
 
@@ -203,6 +214,7 @@ public enum GearWearCopy {
 
     static func samples() -> [String] {
         [named("Ironbound Harness", left: 0), broke("Ironbound Harness"), broken, repair, repairing, repairOnPhone, unconfirmed, guide,
+         repairsStopped, brokenAndStopped,
          repair(for: 1_000), repair(for: 96_000), paying(16_000, from: 16_000), paying(16_000, from: 2_250)]
             + GearWear.Use.allCases.map(lifetime) + GearRepairRefusal.allCases.map(refusal)
     }

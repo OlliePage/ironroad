@@ -82,6 +82,9 @@ struct WatchGearStoreTests {
             #expect(bench.gear.note(for: piece) == "Broken. Repair it on your iPhone.")
             #expect(await bench.gear.act(on: piece) == nil)
         }
+        bench.repairsStopped = true
+        await bench.readAll()
+        #expect(bench.gear.note(for: Self.hood) == "Broken. Repairs are stopped for now.")
         #expect(bench.writes.isEmpty)
     }
 

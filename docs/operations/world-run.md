@@ -33,13 +33,26 @@ battery or loading, so those are ours, and say so.
 The check refuses, by name, anything from a Simulator, and also a build for finding faults, a run cut short, and one that
 somebody left during the fifteen minutes. What was not measured does not pass.
 
+## When the phone is hot
+
+At Apple's "serious", and in Low Power Mode, the road goes to thirty pictures a second and leaves out the sun's shadows,
+the sparks, half the growth, more than half the rain and a third of the points along each side. At "critical" the walk is
+over at once, the picture is finished and then stands still, and nothing more is drawn until something changes. It comes
+back one step at a time, each after twenty seconds without a break in which less was enough. The rules are in
+`VistaEase.swift`. A fight does none of this yet.
+
+The run writes down once a second how the road was drawn. In the Low Power Mode round it must be the simpler one, which is
+a limit of its own. In the fifteen minutes it must not be: a phone that got there was hot, and fails by its heat.
+
+To look at each without a hot phone, a test build takes `--ironroad-journey-heat=2` or `=3`.
+
 ## What it cannot see
 
 - A picture that RealityKit made in time and the screen showed late. Instruments' Hitches would show it.
 - The pictures on the models that are still to come, and the reading of their files. Run it again when the art is in.
 - The battery to better than one in a hundred: the system tells an app only the nearest five, so it asks the person.
 - The Watch. RealityKit does not run on it and it draws nothing of the world, so there is nothing to hold.
-- What the game does when the phone is hot. It does nothing yet: fewer pictures and a simpler scene at "serious" are owed
-  by `wd-scene-motion`. If the run ends hot, that comes first.
+- A phone that is too hot. Nobody can make one so to order; Xcode can pretend, under Devices and Simulators, Device
+  Conditions, Thermal State. The next part says what must be seen then.
 
 The link is in every build, on no page. All of `Apps/iOS/WorldRun` goes before the app is offered to everybody.

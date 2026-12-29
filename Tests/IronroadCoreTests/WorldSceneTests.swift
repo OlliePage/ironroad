@@ -292,7 +292,7 @@ struct WorldSceneTests {
     func nothingHidesTheTraveller() throws {
         for place in Self.places(Self.wild, every: 4_000) {
             let scene = try Self.scene(Self.wilds, place.leg, place.sMM)
-            #expect(!scene.things.contains(where: \.veils), "\(place)")
+            #expect(!scene.things.contains { $0.veils }, "\(place)")
             // The same again from the picture itself, not from the lines of sight.
             let foot = scene.traveller.position
             let chest = try #require(scene.camera.project(WorldPoint(foot.x, foot.y + 1_300, foot.z), in: .approved))

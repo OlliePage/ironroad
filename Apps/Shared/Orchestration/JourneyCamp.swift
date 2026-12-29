@@ -101,7 +101,7 @@ public enum JourneyCampCopy {
 
     public static func fallAt(_ boss: String, legsBack: Int, movePoints: Int?) -> String {
         let cost = movePoints.map { ": \(JourneyWalkCopy.counted($0, "Move Point")) to walk again" }
-        return "Fall at \(boss) and you are \(JourneyWalkCopy.counted(legsBack, "leg")) back\(cost ?? "")."
+        return "Fall at \(boss) and you lose \(JourneyWalkCopy.counted(legsBack, "leg"))\(cost ?? "")."
     }
 
     public static func carried(_ food: [JourneyCamp.Food]) -> String {

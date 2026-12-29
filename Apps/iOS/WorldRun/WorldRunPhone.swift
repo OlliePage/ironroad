@@ -28,7 +28,7 @@ enum WorldRunPhone {
             picturesPerSecond: screen?.maximumFramesPerSecond ?? 0)
     }
 
-    static func moment(at seconds: Double) -> WorldRunRecord.Moment {
+    static func moment(at seconds: Double, ease: VistaEase?) -> WorldRunRecord.Moment {
         let level = UIDevice.current.batteryLevel
         return .init(
             at: WorldRunPace.tidy(seconds),
@@ -36,7 +36,7 @@ enum WorldRunPhone {
             memoryMB: WorldRunPace.tidy(memory().now), memoryLeftMB: WorldRunPace.tidy(Double(os_proc_available_memory()) / 1_000_000),
             batteryPercent: level < 0 ? nil : Int((level * 100).rounded()),
             isLowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
-            brightnessPercent: Int(((screen?.brightness ?? 0) * 100).rounded()))
+            brightnessPercent: Int(((screen?.brightness ?? 0) * 100).rounded()), ease: ease)
     }
 
     /// Megabytes the app has of its own, which is what the system's limit is on,

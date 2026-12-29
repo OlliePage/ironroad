@@ -14,17 +14,21 @@ struct TravellerSurface {
     int stuff;
     // How wet it is, 0 to 1.
     half wet;
+    // How much dust there is to lie on it, 0 to 1. Only the world has any.
+    half dust;
 };
 
 static TravellerSurface traveller_surface(realitykit::surface_parameters params) {
     constexpr sampler pictures(address::repeat, filter::linear, mip_filter::linear);
-    // As `TravellerMaterials` says it: the stuff, how wet, and whether a picture is laid over it.
+    // As `TravellerMaterials` says it: the stuff, how wet, whether a picture is
+    // laid over it, and how much dust.
     float4 said = params.uniforms().custom_parameter();
     float2 uv = params.geometry().uv0();
     TravellerSurface surface;
     surface.colour = half3(params.material_constants().base_color_tint());
     surface.stuff = int(said.x + 0.5);
     surface.wet = half(said.y);
+    surface.dust = half(said.w);
     // With no picture, the first number is the grain.
     surface.grain = half(uv.x);
     if (said.z > 0.5) {
@@ -42,6 +46,7 @@ static half traveller_rust(half grain) {
 }
 
 constant half3 traveller_rust_colour = half3(0.105, 0.042, 0.018);
+constant half3 traveller_dust_colour = half3(0.36, 0.29, 0.20);
 
 // The world: whatever light there is falls on it, and each stuff answers in
 // its own way. Skin is soft, linen drinks the light, leather is worn to a
@@ -84,6 +89,14 @@ constant half3 traveller_rust_colour = half3(0.105, 0.042, 0.018);
             roughness = mix(0.75h, 0.45h, wet);
             break;
     }
+    // Dust lies on what faces up, thickest where the stuff is worn hollow. It
+    // dulls whatever shone, and rain takes it off.
+    half up = half(normalize(params.geometry().normal()).y);
+    half dust = at.dust * (1 - wet) * smoothstep(-0.2h, 0.7h, up) * mix(1.0h, 0.65h, at.grain);
+    base = mix(base, traveller_dust_colour, 0.85h * dust);
+    metallic *= 1 - dust;
+    roughness = mix(roughness, 0.95h, dust);
+    specular = mix(specular, 0.1h, dust);
     auto surface = params.surface();
     surface.set_base_color(base);
     surface.set_metallic(metallic);

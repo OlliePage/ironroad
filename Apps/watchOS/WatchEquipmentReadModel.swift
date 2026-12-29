@@ -81,6 +81,7 @@ final class WatchBagReadModel: ObservableObject {
     var mixingAvailable: Bool { read.value?.mixingAvailable == true }
     /// What a held piece has left. Nil for a thing that never wears out.
     func gearLeft(_ itemID: ItemID) -> Int? { GearWear.left(itemID, in: read.value?.gear) }
+    var repairsStopped: Bool { read.value?.gear?.repairsStopped == true }
     /// Drinks the server says no lifting has used yet.
     var waitingDrinks: [ItemID] { read.value?.waitingDrinks ?? [] }
     var lastSuccessfulReadStartedAt: Date? { read.lastSuccessfulReadStartedAt }

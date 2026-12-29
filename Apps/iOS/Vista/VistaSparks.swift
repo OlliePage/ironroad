@@ -13,11 +13,11 @@ struct VistaBlaze {
     private static let lumens: Float = 9_000
     private static let colour = CGColor(srgbRed: 1, green: 0.66, blue: 0.34, alpha: 1)
 
-    init(_ thing: WorldThing, wind: SIMD3<Float>) {
+    init(_ thing: WorldThing, wind: SIMD3<Float>, hasSparks: Bool) {
         self.thing = thing
         entity.position = thing.position.metres + SIMD3(0, Float(thing.heightMM) / 1000 * 0.8, 0)
         // A lantern is behind glass.
-        if thing.kind == .fire { entity.components.set(Self.sparks(wind: wind)) }
+        if hasSparks, thing.kind == .fire { entity.components.set(Self.sparks(wind: wind)) }
         flicker(at: 0)
     }
 
