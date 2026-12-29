@@ -20,7 +20,7 @@ struct TrainRunPaused: View {
                         HStack(alignment: .bottom, spacing: 8) {
                             RunLead(page: page)
                             Spacer(minLength: 0)
-                            Self.heart(page)
+                            Self.heart(page, isHeld: true)
                         }
                         .frame(height: 78)
                         .padding(.top, 18)
@@ -33,7 +33,7 @@ struct TrainRunPaused: View {
                                 Text(page.ofTime ?? RunCopy.time).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
                             }
                             Spacer(minLength: 0)
-                            Self.heart(page)
+                            Self.heart(page, isHeld: true)
                         }
                         .padding(.top, 34)
                         if let line = page.line { TrainRunStrip(strip: .line(line)).padding(.top, 24) }
@@ -53,16 +53,18 @@ struct TrainRunPaused: View {
         .containerIdentifier("train.run.paused")
     }
 
-    /// The beats over five small bars.
+    /// The beats over five small bars: larger beside a race (board `Run`) than on this page (board `RunHeld`).
     @ViewBuilder
-    static func heart(_ page: RunNumbers) -> some View {
+    static func heart(_ page: RunNumbers, isHeld: Bool = false) -> some View {
         if let now = page.beats {
+            let across: CGFloat = isHeld ? 38 : 46
             VStack(alignment: .trailing, spacing: 6) {
                 HStack(spacing: 8) {
-                    SkillIcon(skill: .conditioning).frame(width: 38, height: 38)
-                    RunBigFigure(words: now, size: 52, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
+                    // The board's heart fills its frame, and an icon is drawn a little smaller than its own.
+                    SkillIcon(skill: .conditioning).scaleEffect(1 / Skill.conditioning.iconScale).frame(width: across, height: across)
+                    RunBigFigure(words: now, size: isHeld ? 52 : 62, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
                 }
-                .frame(height: 42)
+                .frame(height: isHeld ? 42 : 50)
                 if !page.zones.isEmpty {
                     HStack(alignment: .bottom, spacing: 4) {
                         ForEach(page.zones, id: \.number) { zone in
@@ -74,6 +76,8 @@ struct TrainRunPaused: View {
                     .frame(height: 30, alignment: .bottom)
                 }
             }
+            // The row is 78 high with the bars at its foot, and the larger beats rise above it.
+            .frame(height: page.zones.isEmpty ? nil : 78, alignment: .bottom)
         }
     }
 }

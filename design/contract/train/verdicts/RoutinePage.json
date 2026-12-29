@@ -1,0 +1,74 @@
+{
+ "board": "34a53b4601e0d7b853a2a4d9d77bfeb6ae0d2360d450049bb5b37d64ade0e676",
+ "source": "d6b5622a179ab91ddd0dfa2a50fbbcc5e9e1247f430f0e6321677f80d4cc2b51",
+ "photo": "3196829082d1195c851298d576281796fe6fdaeca25fbf2ad423acc367adb5ee",
+ "commit": "eea754530",
+ "builtBy": "the routines' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "drag": {
+   "verdict": "match",
+   "note": "Read, not photographed in motion. The card lifts with a shadow and follows the finger, the others make way in 0.18 s, and the order stays. RoutineStoreTests.drag.",
+   "asked": "Hold a handle and drag the card down one place; photograph at rest, lifted, half way and after letting go. The card lifts above the others and follows the finger, the neighbour slides into the gap in about 0.2 s, and the new order stays."
+  },
+  "no-save": {
+   "verdict": "match",
+   "note": "Read. Every change is on the device as it is made and goes to the server by itself. RoutineStoreTests.noSignal closes the app on one.",
+   "asked": "There is no Save button. A change is still there after leaving the page and closing the app."
+  },
+  "tap-card": {
+   "verdict": "match",
+   "note": "Read. Its sets open in the card.",
+   "asked": "Tapping a card opens its sets in place on this page and does not go to another."
+  },
+  "delete-undo": {
+   "verdict": "match",
+   "note": "Read. Nothing is asked first. The page closes and \"Routine deleted\" with Undo stands on the list for six seconds, once the server has answered; with no signal nothing goes and it says so (plan 09). RoutineStoreTests.delete.",
+   "asked": "Delete routine goes back to the list at once and shows 'Routine deleted' with Undo for about 6 seconds, with no question first. Undo brings the routine back whole."
+  },
+  "hevy-kept": {
+   "verdict": "agreed",
+   "note": "The badge stands beside the sets and minutes (read), and \"Delete routine\" is there too.",
+   "ollieSaid": "Yes, keep Delete: any routine can be deleted, wherever it came from (28 December 2026)",
+   "asked": "A routine still from Hevy shows Hevy's white badge beside its sets and minutes and has no 'Delete routine'."
+  },
+  "own-version": {
+   "verdict": "agreed",
+   "note": "The line is said and \"Delete routine\" is there. The badge went in this build and stays from the next one. Rule 6 of the design: \"The Hevy badge means 'came from Hevy'. It stays after a change.\"",
+   "asked": "The first change to a routine from Hevy makes it the player's own: the badge goes, 'Delete routine' appears, and a line says 'Your own version now. The one in Hevy stays as it was.'",
+   "ollieSaid": "28 December 2026, to the design of the routine library: \"Approve it\" (docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md:3)"
+  },
+  "xp-counts": {
+   "verdict": "match",
+   "note": "Read, not photographed in motion. It counts to the new figure in 0.4 s.",
+   "asked": "Change a set and photograph the total at 0, 200 and 500 ms: it counts to the new figure in about 0.4 s."
+  },
+  "top": {
+   "verdict": "match",
+   "note": "Seen. \"Push A\" between the way back and the pencil, \"16 sets, about 52 min\" and \"12,627 XP\", larger and gold. Names over 48 letters were cut in this build and are mended on this branch.",
+   "asked": "The name 'Push A' in gold (about 36 points) stands at the top between a back arrow and a pencil. Beneath are '16 sets, about 52 min' and '12,627 XP', with the XP larger and gold. A long name is set smaller on two lines and is whole."
+  },
+  "skill-bars": {
+   "verdict": "match",
+   "note": "Seen. Triceps, Chest and Shoulders with their icons, and bars that fit the figures.",
+   "asked": "Next come the skills it raises, biggest first, each a drawn icon with a gold bar and its XP. The bars' lengths match the figures."
+  },
+  "cards": {
+   "verdict": "match",
+   "note": "Seen and measured: 73 high, with the picture, name, sets, XP and the handle.",
+   "asked": "Each exercise is one card about 74 high: drawn picture, name, sets with weight and reps ('4 sets, 80 kg × 8'), its XP in gold, and a three-line handle at the right end."
+  },
+  "start-fixed": {
+   "verdict": "match",
+   "note": "Seen. 60 high at the foot, and \"Delete routine\" goes under its fade.",
+   "asked": "START, gold-bordered and about 60 high, stays fixed at the foot while the cards scroll beneath it."
+  },
+  "add-delete": {
+   "verdict": "agreed",
+   "note": "\"Move to a folder\" stands between \"+ Add exercises\" and \"Delete routine\". The red is #E8604A. Rule 5 of the design: \"Any routine can be changed, moved or deleted, wherever it came from\", and the list of its pictures says of the 8th: \"Move to a folder and Delete routine are below the list\".",
+   "asked": "Under the last card come a dashed '+ Add exercises' row and then 'Delete routine' as plain red text #E8604A.",
+   "ollieSaid": "28 December 2026, to the design of the routine library: \"Approve it\" (docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md:3); \"Build it\", the same day, to the pictures of its pages (design/concepts/2026-12-28-one-routine-screen/README.md)"
+  }
+ }
+}

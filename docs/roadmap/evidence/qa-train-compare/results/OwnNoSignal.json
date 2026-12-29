@@ -1,0 +1,10 @@
+{
+ "says-why": {
+  "verdict": "match",
+  "note": "\"That needs a signal. Nothing here is lost.\" in the middle over ADD."
+ },
+ "all-stays": {
+  "verdict": "match",
+  "note": "All that was typed stays and ADD can be pressed again. OwnExercisePageTests and OwnExerciseFormTests have it."
+ }
+}

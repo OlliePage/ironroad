@@ -1,0 +1,26 @@
+{
+ "board": "22996f99990d1b41c6488a7fbd8241e4b16fcc97752c7f12e06be5518a89b14a",
+ "source": "d74805362200c263f8e0f90dc97873c8999c140a399510424089ce9fc9d04b4d",
+ "photo": "e1745443698cdf364edf9350a7d5802792d4f2f39f50fcf05c0ce3eed9b76dea",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 20",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "undo": {
+   "verdict": "match",
+   "note": "Picture: \"Set removed\" with \"Undo\" at its right, in a routine's strip, just above the clock, one point higher than drawn. Code: it goes after six seconds, and on an iPad it is in the sets' own column. LiveWorkoutStoreTests has the time.",
+   "asked": "Over the foot of the sets, just above the clock: 'Set removed' with 'Undo' at its right, in the strip a routine's own Undo has. It goes by itself after six seconds. On an iPad it lies over the foot of the sets' own column."
+  },
+  "put-back": {
+   "verdict": "match",
+   "note": "The same set in its place with its figures and its time, and the total as it was. Nothing is announced. LiveWorkoutStoreTests has it.",
+   "asked": "Undo puts the same set back in its place with its figures and its time, and the total is what it was. No rest starts, and no plate or record comes."
+  },
+  "nothing-moves": {
+   "verdict": "match",
+   "note": "The rest is left as it was and the road is held shut while the strip is there. A set still to do has no strip. LiveWorkoutStoreTests has it.",
+   "asked": "The rest goes on as it was, and its road does not open over the strip. A set still to do goes without one."
+  }
+ }
+}

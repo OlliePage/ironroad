@@ -11,7 +11,7 @@ struct PadTrainRoutine: View {
     let shelf: RoutineShelf
     let exercises: [TrainExerciseListing]
     let layout: TrainPageLayout
-    let start: () -> Void
+    let button: RoutineButton
     let close: () -> Void
 
     private var sizes: RoutineSizes { .pad(work: layout.work.size) }
@@ -73,7 +73,7 @@ struct PadTrainRoutine: View {
             .scrollIndicators(.hidden)
             if !page.document.exercises.isEmpty {
                 summary
-                Button(WorkoutLogCopy.start, action: start)
+                Button(button.title, action: button.press)
                     .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
                     .accessibilityIdentifier("train.start")
             }

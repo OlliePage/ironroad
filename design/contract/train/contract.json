@@ -214,7 +214,19 @@
    "PadRunNarrowHeart.dc.html": "85a4b8f6521e97ccde3104219aa200a8c0bb02ead5d952eace8b3ba92e2bd8ad",
    "SettingsHeartOff.dc.html": "918a4454fafddf62086712d7f0c136c1d0eb5dbb8f648fecba6004a804c23fcb",
    "SettingsHeartOn.dc.html": "1fc44a07945cea53beeb430fa654337404ace24f89985bbf94a89612d2465618",
-   "SettingsHeartRefused.dc.html": "49e31537c45f6f952ffb004cd5a1a9a2ed3633e0583e4ed15c6ab8b7ee05b641"
+   "SettingsHeartRefused.dc.html": "49e31537c45f6f952ffb004cd5a1a9a2ed3633e0583e4ed15c6ab8b7ee05b641",
+   "PadDoneListed.dc.html": "67e50ed83d1148723f8c710fc7e90bea81d2475c12a22efcf7f18f8bd7ec75c4",
+   "PadDoneListedTall.dc.html": "b8f1d1ee14b3768dd5b9ce9639d36c92da295f117b7cc469920f0bdc9cbe442e",
+   "PadDoneListedNarrow.dc.html": "3575d6474586cec8ace1dcadd9062e46bb0e4dae91c191fd36669900ef321e20",
+   "WatchSetResting.dc.html": "d514643bef8c36324aeea83f604bf371deff1c1345fa3276cc3b0e85b1b6bfa8",
+   "KinForge.dc.html": "d3b6c03575d8df4861f6d1f76d1b929de95349a58cefd2ae779aa8d0544c8101",
+   "KinShort.dc.html": "577849d90331f79d7b2cc3f850694504c394f08d49a50d23d039c369a0e7059b",
+   "KinWatch.dc.html": "31ba9ff416d4f0374ba53e96253b4bfe39ed6289e60a1175aa4c5282718060e5",
+   "MedalWatch.dc.html": "661a29495a97642ca2d60c1ee513394b7aea7140397a6d103256315545f9075d",
+   "MedalWatchWon.dc.html": "32ce6304fefabc95128e5466878b3c5371ff119a97df497c8699f14249722ca1",
+   "MedalRow.dc.html": "2d2988d0239a6539a81745794a4193d77a4012384ea5892f6329e5fd268c9bc8",
+   "MedalPad.dc.html": "5c79720e8d2163afe29ba1fb3761cb259282054f7e24b52764ccb37f2e6e9378",
+   "MedalMap.dc.html": "5f5104d6cd114b397f3ee200a548f734cf7ba5252c964dc5bb2b54c99908d685"
   },
   "notScreens": [
    "Count.dc.html",
@@ -263,7 +275,8 @@
    "in-train-watch-save",
    "sh-train-watch-session",
    "sh-train-watch-lifting",
-   "sh-train-watch"
+   "sh-train-watch",
+   "sh-train-watch-row-ride"
   ],
   "9": [
    "in-train-routines",
@@ -295,12 +308,14 @@
    "sh-train-routine-road",
    "sh-train-river",
    "sh-train-row",
-   "sh-train-machines"
+   "sh-train-machines",
+   "sh-train-watch-row-ride"
   ],
   "15": [
    "in-train-ride-history",
    "sh-train-treadmill",
-   "sh-train-treadmill-bike"
+   "sh-train-treadmill-bike",
+   "sh-train-watch-row-ride"
   ],
   "16": [
    "sh-train-map-layout",
@@ -318,6 +333,15 @@
   ],
   "20": [
    "sh-train-watch-correct"
+  ],
+  "21": [
+   "sh-train-pad-finished"
+  ],
+  "23": [
+   "sh-train-watch-medals"
+  ],
+  "22": [
+   "sh-train-medals-everywhere"
   ]
  },
  "states": {
@@ -3335,7 +3359,7 @@
     {
      "id": "start-at-foot",
      "kind": "layout",
-     "text": "START is the full-width button at the foot of the left column. \"Delete routine\" is small and red above the card, and is absent on a routine that came from Hevy."
+     "text": "START is the full-width button at the foot of the left column. \"Delete routine\" is small and red above the card, on a routine that came from Hevy too. (The picture is older; changed on 29 December 2026.)"
     },
     {
      "id": "search-and-muscles",
@@ -5666,7 +5690,7 @@
    "board": "RidePick",
    "device": "iphone",
    "slice": "15",
-   "picture": "c3d348c0ddc0475ab4ad9db99b5e0f1657b0736b9adcde7f4b43f3c73b77b295",
+   "picture": "ea32e25b264f355f2537c032a41693951f59155a563926d923af2fb8e399d190",
    "title": "Before a ride outdoors: how far, and who to ride with",
    "figures": "20 km, about 41 min at the usual pace. Last time: Wednesday, 20 km, 30.0, chosen. Your usual: last five rides, 29.0. Your best 20 km: 23 December, 30.0. History: all 5 rides. Set a pace: 41:23 for 20 km, 29.0. Nobody: just the road. Medals at 20 km: gold 30.0, silver 28.9 on 12 December, bronze to win.",
    "clock": "06:58",
@@ -5674,7 +5698,7 @@
     {
      "id": "as-a-run",
      "kind": "layout",
-     "text": "The page is the one before a run: 'TRAIN NOW' over 'Outdoor cycle' in gold, the three choices with 'Distance' chosen, '20 km' between its two buttons, six rows of one size and one gold START."
+     "text": "The page is the one before a run: 'TRAIN NOW' over 'Outdoor cycle' in gold, the three choices with 'Distance' chosen, '20 km' between its two buttons, six rows of one size and one gold START. 'About 41 min at your usual pace' stands at the right end of the 'Ride with' line, in grey."
     },
     {
      "id": "words",
@@ -5709,7 +5733,7 @@
     {
      "id": "medals",
      "kind": "layout",
-     "text": "Under the rows is 'Also on the road' with the three places of MedalPick. The gold one is last time's own, so it reads 'With you'. The list scrolls to them under START."
+     "text": "Under the rows is 'Also on the road' with the three places of MedalPick. The gold one is last time's own, so it reads 'With you'. They stand just over START, and all of it is on the screen without scrolling. The space above them is what the open pace takes, so opening it does not move them."
     }
    ]
   },
@@ -6009,6 +6033,11 @@
      "id": "rest-as-runpause",
      "kind": "layout",
      "text": "Everything else matches RunPause (time-word, ghost-control, four-choices, buttons), with Ride's figures above."
+    },
+    {
+     "id": "medals-have-room",
+     "kind": "layout",
+     "text": "The board has no medals, because its figures have none. In the app a ride at a distance that has some shows their three switches under the four choices, where MedalPause has them for a run: 8 below the choices and 18 above RESUME, touching neither. With no medals there is no row and the controls stand where the board has them."
     }
    ]
   },
@@ -6387,12 +6416,12 @@
     {
      "id": "hevy-kept",
      "kind": "behaviour",
-     "text": "A routine still from Hevy shows Hevy's white badge beside its sets and minutes and has no 'Delete routine'."
+     "text": "A routine from Hevy shows Hevy's white badge beside its sets and minutes, and has 'Delete routine' like any other. (The picture is older; changed on 29 December 2026.)"
     },
     {
      "id": "own-version",
      "kind": "behaviour",
-     "text": "The first change to a routine from Hevy makes it the player's own: the badge goes, 'Delete routine' appears, and a line says 'Your own version now. The one in Hevy stays as it was.'"
+     "text": "The first change to a routine from Hevy makes it the player's own: the white badge stays, for it says that the routine came from Hevy, 'Delete routine' is there as before, and a line says 'Your own version now. The one in Hevy stays as it was.' (The picture is older; changed on 29 December 2026.)"
     },
     {
      "id": "xp-counts",
@@ -6868,6 +6897,11 @@
      "id": "rest-as-runpause",
      "kind": "layout",
      "text": "Everything else matches RunPause (time-word, ghost-control, four-choices, buttons), with Row's figures above."
+    },
+    {
+     "id": "medals-have-room",
+     "kind": "layout",
+     "text": "The board has no medals, because its figures have none. In the app a row at a distance that has some shows their three switches under the four choices, where MedalPause has them for a run: 8 below the choices and 18 above RESUME, touching neither. With no medals there is no row and the controls stand where the board has them."
     }
    ]
   },
@@ -7901,7 +7935,7 @@
     {
      "id": "row-shape",
      "kind": "layout",
-     "text": "Every row is the same size, about 370 by 58 with 8 between (70 in the picture; changed on 28 December 2026 to leave room for medals): a drawn figure at the left, the name in 25-point letters with a smaller muted line beneath it, and the pace in 32-point letters at the right. No name is cut off.",
+     "text": "Every row is the same size, about 370 by 58 with 4 between (70 in the picture; changed on 28 December 2026 to leave room for medals): a drawn figure at the left, the name in 25-point letters with a smaller muted line beneath it, and the pace in 32-point letters at the right. No name is cut off.",
      "slice": "7"
     },
     {
@@ -9896,6 +9930,207 @@
     }
    ]
   },
+  "MachineList": {
+   "board": "MachineList",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "752f252c6c70098e32116c776d59f6b8d2f4a1f5cfe91007bcd2bc0d609fabb9",
+   "title": "Machines near a treadmill",
+   "figures": "Treadmill run, 6 km. One machine, Treadmill 7.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "page-behind",
+     "kind": "layout",
+     "text": "Behind the sheet is the page before a treadmill run, dark: 'TRAIN NOW' over 'Treadmill run', the three choices, 6 km, and under them the row 'Join a machine' with 'Its own distance moves the runner'."
+    },
+    {
+     "id": "sheet",
+     "kind": "layout",
+     "text": "A sheet from the foot with a bronze edge at its top and a small bar. 'Machines near you' is in gold at 30, and under it in grey 'Start the machine first, and stand next to it. Not every machine shares its distance.'"
+    },
+    {
+     "id": "rows",
+     "kind": "layout",
+     "text": "Each machine is a row about 62 high with the name it gives itself. A Concept2 has the last four figures of its number at the right. No row moves from under a finger: the order changes every two seconds at most."
+    },
+    {
+     "id": "no-rowers",
+     "kind": "behaviour",
+     "text": "No Concept2 rowing machine is listed before a run. Before a ride a Concept2 bike is."
+    },
+    {
+     "id": "way-on",
+     "kind": "words",
+     "text": "'Carry on without a machine' is at the foot in every state of the list: Bluetooth off, not allowed, nothing found or nothing shared. It closes the list, and the distance is typed at the end."
+    },
+    {
+     "id": "radio",
+     "kind": "behaviour",
+     "text": "Bluetooth is not touched, and Apple's question about it is not asked, before this list is opened."
+    }
+   ]
+  },
+  "MachineNone": {
+   "board": "MachineNone",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "3d9c952122171346154d3004f1b13f24d8921882106a29814351f6e7d9af9542",
+   "title": "A treadmill that does not share its distance",
+   "figures": "LF 4021 was tapped, and shares nothing.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "says-so",
+     "kind": "words",
+     "text": "Over the rows, in orange: 'That machine does not share its distance. Carry on without one and type it at the end.'"
+    },
+    {
+     "id": "still-open",
+     "kind": "behaviour",
+     "text": "The list stays open and the machine is let go of, so another can be tapped at once."
+    },
+    {
+     "id": "never-made-up",
+     "kind": "behaviour",
+     "text": "No distance is worked out from the belt's speed. A treadmill that is joined and gives no distance in its first five seconds is let go of, and the run is typed."
+    },
+    {
+     "id": "way-on",
+     "kind": "words",
+     "text": "'Carry on without a machine' is at the foot in every state of the list: Bluetooth off, not allowed, nothing found or nothing shared. It closes the list, and the distance is typed at the end."
+    }
+   ]
+  },
+  "MachineJoined": {
+   "board": "MachineJoined",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "3861216eeb1089d07a36428ea951224a7745122c69c0820bbaeec48419e051ee",
+   "title": "A treadmill joined, with metres on it already",
+   "figures": "Treadmill 7, joined, 1,240 m on it at 8:00. 6 km. Runs on a treadmill only: last time Tuesday, 6 km, 5:38, chosen.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "joined",
+     "kind": "look",
+     "text": "The row has a gold edge, the machine's name in gold and 'Joined' in green."
+    },
+    {
+     "id": "whose",
+     "kind": "words",
+     "text": "Under it: '1,240 m on it already. Yours?' and two halves, 'Start from 0 m', chosen, and 'Count them'. With nothing on the machine neither is there."
+    },
+    {
+     "id": "nothing-before",
+     "kind": "behaviour",
+     "text": "Nothing on the machine before START counts unless 'Count them' is pressed."
+    },
+    {
+     "id": "run-with",
+     "kind": "layout",
+     "text": "The runs to race are there once a machine is joined, with the first one chosen, and scroll under START. Before that there is the picture, for nobody can be raced on a run that is typed."
+    },
+    {
+     "id": "own-kind",
+     "kind": "behaviour",
+     "text": "Only runs on a treadmill are offered, and only runs outdoors before one of those."
+    }
+   ]
+  },
+  "MachineWho": {
+   "board": "MachineWho",
+   "device": "iphone",
+   "slice": "15",
+   "picture": "dd448a9540b194093d901e998a675071fb280814a7199fd4c14ecde746f242e1",
+   "title": "Somebody is on the machine again: whose metres?",
+   "figures": "The row of RowPause, held at 3,483 m. 640 m came on the machine since.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "held",
+     "kind": "layout",
+     "text": "Behind the sheet the row stands still and dark, as on its pause page."
+    },
+    {
+     "id": "asks",
+     "kind": "words",
+     "text": "'640 m more on it since. Yours?' in cream at 28, then 'Count them' in gold and 'Leave them out' under it, both about 370 by 60."
+    },
+    {
+     "id": "when",
+     "kind": "behaviour",
+     "text": "It is asked when somebody moves the machine after it has stood still for five minutes, or five minutes after the player's piece on it ended or another began, with nothing pressed meanwhile. Out of reach, with its own clock stopped, three minutes are enough. A long row, ride or run without a stop is never asked about."
+    },
+    {
+     "id": "yes",
+     "kind": "behaviour",
+     "text": "'Count them' adds the metres and the time they took, and the workout goes on."
+    },
+    {
+     "id": "no",
+     "kind": "behaviour",
+     "text": "'Leave them out' adds neither, and nothing more counts until RESUME."
+    },
+    {
+     "id": "no-other-way",
+     "kind": "behaviour",
+     "text": "A tap beside the sheet does nothing. Saved from the Watch or the Lock Screen without an answer, the metres do not count."
+    },
+    {
+     "id": "no-metres",
+     "kind": "words",
+     "text": "A bike that tells no distance is asked about in other words: 'The machine is going again. Is it you?', 'Yes' and 'No'."
+    }
+   ]
+  },
+  "PadMachineWho": {
+   "board": "PadMachineWho",
+   "device": "ipad",
+   "slice": "15",
+   "picture": "03c26fdec38c05f136feec990c6929ef747a5bc7c5cadaf34799525f72d52eeb",
+   "title": "Whose metres, on iPad",
+   "figures": "As MachineWho, over PadRowPause.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "card",
+     "kind": "layout",
+     "text": "The same question and answers in a sheet 520 wide in the middle of the foot, with a bronze edge at its top and sides."
+    },
+    {
+     "id": "held",
+     "kind": "layout",
+     "text": "The held row fills the rest of the page, dark."
+    }
+   ]
+  },
+  "PadMachineList": {
+   "board": "PadMachineList",
+   "device": "ipad",
+   "slice": "15",
+   "picture": "4dac03cf54c6d70e5b73b3e58d7493729dcdcac6666db187c55e9d57e9108cbe",
+   "title": "Machines near a treadmill, on iPad",
+   "figures": "As MachineList.",
+   "clock": "06:58",
+   "must": [
+    {
+     "id": "card",
+     "kind": "layout",
+     "text": "A card 420 wide hangs from the row 'Join a machine', with a point up to it, and all of it is on the page: with the iPad on its side it is as high as the room under the row."
+    },
+    {
+     "id": "same",
+     "kind": "words",
+     "text": "The words and the rows are those of MachineList, and 'Carry on without a machine' is at its foot."
+    },
+    {
+     "id": "beside",
+     "kind": "behaviour",
+     "text": "A tap beside the card closes it."
+    }
+   ]
+  },
   "WatchRoutines": {
    "board": "WatchRoutines",
    "device": "watch",
@@ -11873,7 +12108,7 @@
     {
      "id": "fits",
      "kind": "layout",
-     "text": "The rows are 58 high, and all of it is on the screen without scrolling."
+     "text": "The rows are 58 high, and all of it is on the screen without scrolling, with the pace open as it is here. (The picture is older: its top is now RunPick's, the rows stand 4 apart, and how long it will take is at the right end of the 'Run with' line; changed on 28 December 2026.)"
     },
     {
      "id": "off-at-first",
@@ -12994,6 +13229,552 @@
      "id": "stays-on",
      "kind": "behaviour",
      "text": "The switch stays on, so that allowing Bluetooth later is all there is to do."
+    }
+   ]
+  },
+  "PadDoneListed": {
+   "board": "PadDoneListed",
+   "device": "ipad",
+   "slice": "21",
+   "picture": "1e9d344134a08e0c7ebe4529ccdd9949e35637e79f2bec12c8cdb5c37043eda5",
+   "title": "A finished exercise stays in the iPad's list, in green",
+   "figures": "Push A, 26:10. Bench Press finished, 7,188. Incline Press, Set 2 of 3, 751: row 1 28 × 10 = 751, set 2 at 28 kg, set 3 dim. Overhead Press 1,661, Lateral Raise 625, Rope Pushdown 1,080. Total 7,939 XP, last time 11,571. Rest 1:36.",
+   "must": [
+    {
+     "id": "green-row",
+     "kind": "look",
+     "text": "Bench Press, which is finished, is a green row (#1B3421) with a thin green edge, 76 high like the rows under it. Its drawn picture is 60 points, its name cream, and 'Finished' stands under it in muted letters."
+    },
+    {
+     "id": "paid",
+     "kind": "words",
+     "text": "At the right of it '7,188' in yellow, as large as the figures under it, and then the green tick a logged set has."
+    },
+    {
+     "id": "keeps-its-place",
+     "kind": "layout",
+     "text": "It keeps its own place in the workout's order, here the first of the five. Nothing in the list moves when an exercise is finished."
+    },
+    {
+     "id": "others-unchanged",
+     "kind": "look",
+     "text": "Incline Press, in hand, has the yellow border and 'Set 2 of 3' with 751. The three to come are brown with grey figures and no tick."
+    },
+    {
+     "id": "opens",
+     "kind": "behaviour",
+     "text": "A tap on the green row opens it beside the list (above it in one column) with all its sets ticked. A tap on a set there puts its weight or count right, and 'Add a set' adds one. The total, the rest clock and the set that comes next stay as they were."
+    },
+    {
+     "id": "in-hand-and-finished",
+     "kind": "look",
+     "text": "A finished exercise that is open is green with the yellow border and a yellow name, and keeps its tick."
+    }
+   ]
+  },
+  "PadDoneListedTall": {
+   "board": "PadDoneListedTall",
+   "device": "ipad-upright",
+   "slice": "21",
+   "picture": "1136fecba853623f9cdb39f2398ce7a58dc01be1422af22961b58e57dcde37fd",
+   "title": "The green row on an iPad held upright",
+   "figures": "834 x 1194. The same workout as PadDoneListed: Bench Press finished, 7,188; Incline Press, Set 2 of 3, 751; 1,661, 625 and 1,080 to come. Total 7,939 XP, last time 11,571. Rest 1:36.",
+   "must": [
+    {
+     "id": "green-row",
+     "kind": "look",
+     "text": "Bench Press is a green row 84 high and 258 wide, with a 48 point picture, its name at 19 points in cream and 'Finished' under it."
+    },
+    {
+     "id": "tick-under-figure",
+     "kind": "layout",
+     "text": "The tick stands under '7,188', at the same right edge, so a name has as much room as in the rows to come."
+    },
+    {
+     "id": "long-name",
+     "kind": "words",
+     "text": "A long name wraps inside the row and is whole."
+    }
+   ]
+  },
+  "PadDoneListedNarrow": {
+   "board": "PadDoneListedNarrow",
+   "device": "ipad-mini",
+   "slice": "21",
+   "picture": "8270dd952c4af932f644fbfe7994ff4a68f93f199414c305ee03758ecf6ab518",
+   "title": "The green card where the iPad has one column",
+   "figures": "744 x 1133. The same workout in one column: Incline Press open, set 2 of 3; Overhead Press 1,661, Lateral Raise 625, Rope Pushdown 1,080, then Bench Press finished, 7,188. Total 7,939 XP, last time 11,571. Rest 1:36.",
+   "must": [
+    {
+     "id": "after-to-do",
+     "kind": "layout",
+     "text": "The cards under the sets are in two columns, 74 high with 8 between them: first the three still to do, then Bench Press, which is finished."
+    },
+    {
+     "id": "green-card",
+     "kind": "look",
+     "text": "Bench Press is green with a thin green edge, 'Finished' under its name, then '7,188' in yellow and the green tick on one line."
+    },
+    {
+     "id": "opens",
+     "kind": "behaviour",
+     "text": "A tap on the green row opens it beside the list (above it in one column) with all its sets ticked. A tap on a set there puts its weight or count right, and 'Add a set' adds one. The total, the rest clock and the set that comes next stay as they were."
+    }
+   ]
+  },
+  "WatchSetResting": {
+   "board": "WatchSetResting",
+   "device": "watch",
+   "slice": "8",
+   "picture": "b9380bc1e5cfdffc5b531e6c3e040f88350d8de432f44c9a705d7a85cac01137",
+   "title": "Looking at the sets while a rest runs on",
+   "figures": "Clock 18:06. Bench Press, set 4 of 4, 80 kg × 8, three logged. 1:36 left of a 2:30 rest. The reps drum is the lit one, untouched.",
+   "must": [
+    {
+     "id": "as-watch-set",
+     "kind": "layout",
+     "text": "The page is WatchSet's: the back button and the blocks, the name, the two drums, the two arrows and the gold tick, each in its place and at its size."
+    },
+    {
+     "id": "time-under-clock",
+     "kind": "look",
+     "text": "What is left of the rest, \"1:36\", stands in amber (#E8A33D) right under the system's clock and ends where the clock does, in 17-point letters. It counts down each second, is \"Ready\" for the two seconds after the rest, and is then gone with the dots."
+    },
+    {
+     "id": "two-dots",
+     "kind": "look",
+     "text": "Two small cream dots are at the right edge, one above the other, level with the name. The lower one is lit here. On the rest's own page (WatchRest, whose still picture leaves them out) they are at the same height, just inside the amber line, with the upper one lit. With no rest running a set has none."
+    },
+    {
+     "id": "there-and-back",
+     "kind": "behaviour",
+     "text": "On the rest's page a swipe up brings the set up from below, and the rest runs on. On the set's page a swipe down, or a touch on the time, brings the road back with the right time. This can be done as often as is liked."
+    },
+    {
+     "id": "tap-still-ends-rest",
+     "kind": "behaviour",
+     "text": "A tap on the rest's page still ends the rest and opens the set, as before, and then the set has no time and no dots."
+    },
+    {
+     "id": "wrist-still-tapped",
+     "kind": "behaviour",
+     "text": "With a set on the page as the rest ends, the wrist is tapped once, as on the road, and the page stays where it is."
+    },
+    {
+     "id": "tick-ends-rest",
+     "kind": "behaviour",
+     "text": "The tick logs the set while the rest runs. Its XP is shown and its own rest begins, on the road."
+    }
+   ]
+  },
+  "KinForge": {
+   "board": "KinForge",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "95193c17798c438aaab866db9e65a6566492ac35e77f9d176867a79a12d6ef81",
+   "title": "The XP is in, and the Kinetics are still to be forged",
+   "figures": "Outdoor run, 6.00 km, 33:28, 5:35 /km, +58 m on Last time. 36,420 XP: Endurance 62 +15,698, Conditioning 58 +5,180, Calves 48 +5,180, Quads 55 +5,180, Hamstrings 49 +5,180. 1,500 XP carried over from the last forge.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "rest-as-saved",
+     "kind": "layout",
+     "text": "The picture, the name, the four figures, the total, the levels and the gains stand as on RunSavedRun."
+    },
+    {
+     "id": "card",
+     "kind": "layout",
+     "text": "Under the skills is one dark card with a thin bronze edge, the full width of the button and 62 high: the Kinetic coin at the left, 42 wide, then 'Next Kinetic' in gold at 24, a thin bar and '1,500 / 4,000 XP' in cream at 16."
+    },
+    {
+     "id": "bar",
+     "kind": "look",
+     "text": "The bar is gold and about three eighths full: 1,500 of 4,000. It shows what was carried over, and nothing of this run yet."
+    },
+    {
+     "id": "coin-cold",
+     "kind": "art",
+     "text": "The coin is the game's own drawn one, grey and half as bright, because it is still to be made."
+    },
+    {
+     "id": "no-chest-yet",
+     "kind": "layout",
+     "text": "There is no chest anywhere yet: it comes after the forge."
+    },
+    {
+     "id": "button",
+     "kind": "words",
+     "text": "The one button is 'FORGE YOUR EFFORT', where OPEN THE CHEST stands later."
+    },
+    {
+     "id": "forge-plays",
+     "kind": "motion",
+     "text": "Pressing it opens the forge Ollie approved ('a blow for every muscle'), full screen. It begins at the first blow and does not count the XP again. Film it: Conditioning, Calves, Quads, Hamstrings, and Endurance, the largest, last."
+    },
+    {
+     "id": "back-to-finish",
+     "kind": "behaviour",
+     "text": "'View rewards' at its end, and Skip at any time, both come back to this page as KinForged has it. It plays once: the same run opened in the Log is not forged again."
+    }
+   ]
+  },
+  "KinForged": {
+   "board": "KinForge",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "ca22ebdaeecf30e3e8fbfb4f94548fa3e4e7abd72d62ad5584382f8e2fd78fbd",
+   "title": "After the forge: what was made, beside the chest",
+   "figures": "Outdoor run, 6.00 km, 33:28, 5:35 /km, +58 m on Last time. 36,420 XP: Endurance 62 +15,698, Conditioning 58 +5,180, Calves 48 +5,180, Quads 55 +5,180, Hamstrings 49 +5,180. 9 Kinetics, 1,920 of 4,000 XP.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "rest-as-before",
+     "kind": "layout",
+     "text": "Everything above the card stands where it stood before the forge (KinForge)."
+    },
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "The card says '9 Kinetics' and '1,920 / 4,000 XP': 36,420 with 1,500 carried makes nine, and the rest is kept. One alone is '1 Kinetic'."
+    },
+    {
+     "id": "coin-lit",
+     "kind": "art",
+     "text": "The coin is now in its own gold and fire."
+    },
+    {
+     "id": "chest-beside",
+     "kind": "layout",
+     "text": "The card has drawn in to about 262 wide, and the drawn wooden chest, about 71 wide, stands at its right and a little lower, its foot on the button's edge."
+    },
+    {
+     "id": "no-chest",
+     "kind": "behaviour",
+     "text": "With no chest to open the card keeps the full width, and the button is DONE."
+    },
+    {
+     "id": "button",
+     "kind": "words",
+     "text": "The button is 'OPEN THE CHEST'."
+    }
+   ]
+  },
+  "KinShort": {
+   "board": "KinShort",
+   "device": "iphone",
+   "slice": "6",
+   "picture": "517781736fb5c7a5d48d0daa803621c57032cbf6059c53042ed7bcefdb4b567c",
+   "title": "Too short a run to make a Kinetic: it carries over",
+   "figures": "Outdoor run, 0.40 km, 2:18, 5:45 /km, −8 m on Last time. 2,428 XP: Endurance 61 +1,047, Conditioning 58 +345, Calves 47 +345, Quads 55 +345, Hamstrings 49 +345. 900 XP carried before, 3,328 of 4,000 now.",
+   "clock": "07:32",
+   "must": [
+    {
+     "id": "words",
+     "kind": "words",
+     "text": "After the forge the card still says 'Next Kinetic', with '3,328 / 4,000 XP'. It never says '0 Kinetics'."
+    },
+    {
+     "id": "bar",
+     "kind": "look",
+     "text": "The bar is about five sixths full, where it was under a quarter before the forge."
+    },
+    {
+     "id": "coin-cold",
+     "kind": "art",
+     "text": "The coin is still grey and half as bright."
+    },
+    {
+     "id": "chest-beside",
+     "kind": "layout",
+     "text": "The chest and OPEN THE CHEST are there all the same, as on KinForged."
+    },
+    {
+     "id": "forge-says",
+     "kind": "behaviour",
+     "text": "The forge is offered and plays here too. At its end it says 'Effort carried forward' and how much is left to go, and shows no coin."
+    },
+    {
+     "id": "behind",
+     "kind": "look",
+     "text": "'−8 m' over 'Last time' is orange, because this run was the slower."
+    }
+   ]
+  },
+  "WatchRunKinetics": {
+   "board": "KinWatch",
+   "device": "watch",
+   "slice": "13",
+   "picture": "dcdd5f48b877ccd05a29bb2f0c71140c1718564c22d59784562abdbb8f31a743",
+   "title": "The Kinetics of a run, on the Watch, after its XP",
+   "figures": "The board: 9 Kinetics, 1,920 of 4,000 XP. The Watch's own practice run pays more, so its photograph has other figures.",
+   "must": [
+    {
+     "id": "three-things",
+     "kind": "layout",
+     "text": "Three things and no more, from the top: the drawn Kinetic coin, 84 wide; how many were made, in yellow at 32 with a dark outline; and under them a bar 132 wide and 7 high over 'so many / 4,000 XP' in cream at 21."
+    },
+    {
+     "id": "no-forge",
+     "kind": "behaviour",
+     "text": "There is no forge on the Watch. This page comes after the last skill has filled, and only with a receipt from the server."
+    },
+    {
+     "id": "glow",
+     "kind": "look",
+     "text": "A warm brown glow lies behind the coin, over the Watch's dark stone."
+    },
+    {
+     "id": "light-round-edge",
+     "kind": "motion",
+     "text": "The light of WatchMedal goes once round the edge (WatchMedal: light-round-edge): amber with a bright yellow middle, off from the top at about 0.2 s, round by 1.7, then a wide soft glow, and all of it gone by 3. No dark track is drawn before it."
+    },
+    {
+     "id": "leaves",
+     "kind": "behaviour",
+     "text": "The page leaves by itself after about four seconds, or at a touch, and the chest is next."
+    },
+    {
+     "id": "none-made",
+     "kind": "words",
+     "text": "With none made it says 'Next Kinetic', and the coin is grey."
+    }
+   ]
+  },
+  "MedalWatch": {
+   "board": "MedalWatch",
+   "device": "watch",
+   "slice": "23",
+   "picture": "bb4db9b6e5df18f46fce399a5ae262ada8d8bb0555db638218bb15af2959f575",
+   "title": "A run on the Watch with medals on the road",
+   "figures": "Clock 07:21. 4.30 km of 6, heart rate 160, 4:53 /km, \"62 in 700 m\". The ghost, \"Last time +30 m\", holds silver. Gold is 34 m in front; bronze, 67 m behind, is off the road.",
+   "must": [
+    {
+     "id": "tinted",
+     "kind": "art",
+     "text": "Gold, silver and bronze are the same runner, faint, each in its own metal, a little further up the road than the ghost, with its coin over its head and no name."
+    },
+    {
+     "id": "no-tabs",
+     "kind": "behaviour",
+     "text": "A medal more than 48 m away is not on the road, and nothing at the edge says so. It is still on the strip."
+    },
+    {
+     "id": "coin-clear",
+     "kind": "layout",
+     "text": "A coin never lies over the ghost's name or over another coin. One that would goes up, straight above its runner, until it is clear."
+    },
+    {
+     "id": "strip",
+     "kind": "layout",
+     "text": "On the strip each coin is at its true distance. Those that would touch you or each other stand in a column: over the line when in front of you, under it when behind, the nearest closest to it. None is moved sideways, and you are drawn on top."
+    },
+    {
+     "id": "ghost-is-a-medal",
+     "kind": "behaviour",
+     "text": "A ghost that is also a medal is one runner: grey, with the coin inside its label before the name, and no second figure."
+    },
+    {
+     "id": "passing",
+     "kind": "motion",
+     "text": "Photograph at 0, 175, 350 and 700 ms after passing one. Its coin turns over once. There are no words, no sound and no buzz."
+    },
+    {
+     "id": "nothing-else-moved",
+     "kind": "layout",
+     "text": "All the rest of the page is where WatchRun has it, and with every medal switched off it is WatchRun exactly."
+    },
+    {
+     "id": "iphone-switches",
+     "kind": "behaviour",
+     "text": "Which medals run is what was last set on the iPhone for that kind of outing. The Watch has no switches of its own, and with none set it shows no medals."
+    }
+   ]
+  },
+  "MedalWatchWon": {
+   "board": "MedalWatchWon",
+   "device": "watch",
+   "slice": "23",
+   "picture": "353020324cea2d0c2e946de6688b2f89db265dcc07c059e8f7d065b0d94b52c2",
+   "title": "A medal won, on the Watch",
+   "figures": "Silver at 6 km, up from bronze.",
+   "must": [
+    {
+     "id": "three-things",
+     "kind": "words",
+     "text": "There are three things and no more, top to bottom: the medal, \"Silver\", and \"6 km, up from bronze\". No XP, no podium and no runner."
+    },
+    {
+     "id": "name-biggest",
+     "kind": "look",
+     "text": "\"Silver\" is the biggest, yellow with a dark outline (60-point letters), across the middle. The line beneath is cream and about a third of the size."
+    },
+    {
+     "id": "medal-art",
+     "kind": "art",
+     "text": "The medal is the drawn one, 69 by 87 points, every square whole and three points wide: blue ribbon with gold edges, the metal's own colour and the place's number on it."
+    },
+    {
+     "id": "light-round-edge",
+     "kind": "motion",
+     "text": "Photograph at 0.2, 0.9, 1.7, 1.9 and 3 s. The record's own light, in the medal's metal instead of gold: it sets off at the top, goes round clockwise, closes on itself with a spark by the medal, and has gone by 3 s. Once, and not again."
+    },
+    {
+     "id": "place-in-order",
+     "kind": "behaviour",
+     "text": "It comes when the XP has been counted out, and before the Kinetics. It leaves by itself after four seconds, or at a touch."
+    },
+    {
+     "id": "no-pay",
+     "kind": "behaviour",
+     "text": "A medal pays no XP. The figures before and after it are the same with it or without."
+    },
+    {
+     "id": "only-when-won",
+     "kind": "behaviour",
+     "text": "It is shown only for a medal the server says this run has won. A run that is still waiting for its XP shows none."
+    }
+   ]
+  },
+  "MedalRow": {
+   "board": "MedalRow",
+   "device": "iphone",
+   "slice": "22",
+   "picture": "5563c66e77e5f4db1297584d0ecf253e054987b2ba7763951dc150a4bbe799a1",
+   "title": "A row with three medals on the river",
+   "figures": "3,458 m, 15:47, 2:03 /500 m, 27 strokes a minute, 158 in zone 4, 16,744 XP, 57 in 530 m. Last time, 7 m behind, holds bronze. Silver 23 m in front, gold 75 m in front.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "tinted",
+     "kind": "art",
+     "text": "Each medal is the same boat and rower, faint, in its own metal, with its coin over the rower's head and no name. The quickest lies furthest up the river: gold 16 art pixels above the ghost's boat, silver 9, bronze 5."
+    },
+    {
+     "id": "ghost-wears-bronze",
+     "kind": "behaviour",
+     "text": "Last time is also bronze, so it is one grey boat and not two, and its name wears the coin: the coin, \"Last time\" and \"+7 m\" in green. The coin is not shown over the rower a second time."
+    },
+    {
+     "id": "badge-over-rower",
+     "kind": "layout",
+     "text": "The name stands over the middle of its rower's head, not over the middle of the boat, and touches neither the switch nor a coin."
+    },
+    {
+     "id": "tab",
+     "kind": "layout",
+     "text": "Gold, more than 48 m away, is a small tab low at the right edge: \"−75 m\" in amber, its coin and an arrow."
+    },
+    {
+     "id": "strip",
+     "kind": "layout",
+     "text": "On the strip silver stands over the line and gold a step above it, both in front of you. Bronze stands under the line. Each is at its true distance and none is moved sideways."
+    },
+    {
+     "id": "chart",
+     "kind": "layout",
+     "text": "The chart is the gap to Last time, with a thin line in gold and one in silver, each with its coin at the end. Gold is beyond the scale and waits along the edge. Bronze has no line, for it is the dotted one."
+    },
+    {
+     "id": "out-of-step",
+     "kind": "motion",
+     "text": "Photograph at 0, 500 and 1,000 ms. The boats row out of step with each other, and each coin moves with its rower."
+    },
+    {
+     "id": "one-list",
+     "kind": "behaviour",
+     "text": "The river, the strip, the numbers and the chart give the same metres at the same moment."
+    }
+   ]
+  },
+  "MedalPad": {
+   "board": "MedalPad",
+   "device": "ipad",
+   "slice": "22",
+   "picture": "078d9773c798f45350ad58e892956a6029186710b45572a41bb36c44a45d40d3",
+   "title": "A run on the iPad with three medals",
+   "figures": "4.30 km, 24:03, 4:53 /km, Km 4 5:26, 160 in zone 4, 26,105 XP, 62 in 700 m. The ghost, 5:35 /km, 8 m in front. Gold 34 m in front, silver 30 m behind, bronze 67 m behind. Zones 3:46, 6:24, 12:03, 1:50, 0:00.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "tinted",
+     "kind": "art",
+     "text": "Each medal is the same runner, faint, in its own metal, a little further up the road than the ghost, with its coin over its head (34 across) and no name."
+    },
+    {
+     "id": "larger",
+     "kind": "look",
+     "text": "What is written on the road is larger than on an iPhone: the ghost's name and gap in 28-point letters on a dark label, and \"+67 m\" of the tab in 28 beside a coin 25.5 across."
+    },
+    {
+     "id": "tab",
+     "kind": "layout",
+     "text": "Bronze, more than 48 m away, is a tab 46 high and low at the left edge: an arrow, its coin and \"+67 m\" in green."
+    },
+    {
+     "id": "corner-map",
+     "kind": "layout",
+     "text": "The square map has the medals as well, as coins 24 across at their true place on the route: gold a step above you, silver a step below you and bronze below silver. You are drawn over them, and no coin is wholly hidden."
+    },
+    {
+     "id": "clear-of-corner",
+     "kind": "layout",
+     "text": "No runner's coin, name or tab goes under the square map or the switch."
+    },
+    {
+     "id": "strip",
+     "kind": "layout",
+     "text": "On the strip the coins are 25.5 across, at their true distances: gold over the line, silver under it and bronze a step further down."
+    },
+    {
+     "id": "chart",
+     "kind": "layout",
+     "text": "The chart has a thin line in gold, one in silver and one in bronze, each with its coin at the end."
+    },
+    {
+     "id": "one-list",
+     "kind": "behaviour",
+     "text": "The road, the corner map, the strip and the chart give the same metres at the same moment."
+    }
+   ]
+  },
+  "MedalMap": {
+   "board": "MedalMap",
+   "device": "iphone",
+   "slice": "22",
+   "picture": "c5e0807e8b2f097d7caa3e0df148a552bcd2c948b9f1763a3451890fabbbb71c",
+   "title": "A run with three medals, on the map",
+   "figures": "4.35 km, 24:18, 4:59 /km, Km 4 5:26, 159 in zone 4, 26,409 XP, 62 in 650 m. The ghost, 5:35 /km, 3 m in front. Gold 29 m in front, silver 36 m behind, bronze 74 m behind.",
+   "clock": "07:21",
+   "must": [
+    {
+     "id": "coins-on-the-route",
+     "kind": "layout",
+     "text": "Each medal is its coin, 22 to 23 across, at its true place on the route. One that would touch you steps straight up when it is in front of you and straight down when it is behind: here gold above you, silver below and bronze below silver."
+    },
+    {
+     "id": "none-hidden",
+     "kind": "behaviour",
+     "text": "Whichever way the road runs, no coin is wholly behind you or right over another. One that is clear of you and of the others stands exactly on the road."
+    },
+    {
+     "id": "you-on-top",
+     "kind": "layout",
+     "text": "You are the gold square, on top of the coins, and the nearest coin lies on top of those further off. The badge \"5:35 /km −3 m\" is beside you, whole, with the gap in amber."
+    },
+    {
+     "id": "ghost-is-a-medal",
+     "kind": "behaviour",
+     "text": "A ghost that is also a medal is its coin and has no pale dot of its own."
+    },
+    {
+     "id": "held",
+     "kind": "behaviour",
+     "text": "Held, the map slides up by 76 in 0.3 seconds, and the strip, the figures, the ghost's controls, the three switches and the two buttons are all in sight without scrolling. Without medals the map stays where it is."
+    },
+    {
+     "id": "strip-agrees",
+     "kind": "behaviour",
+     "text": "The map, the strip, the numbers and the chart give the same metres at the same moment."
     }
    ]
   }

@@ -1,0 +1,56 @@
+{
+ "board": "9a7da2a1e571ccc90b8bfd7bac64879f7b7302c940bee4756bd81f5296927bce",
+ "source": "d994cd671cda29d182c9ad8d542156d07805bfd576b1e4245f84fcce194b9217",
+ "photo": "7042eea14a7e2496a664e3dcf751c4dc06ae0f07ba903f86c9fc036e4a99a6bd",
+ "commit": "eea754530",
+ "builtBy": "the routines' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "strip-sets-reps": {
+   "verdict": "match",
+   "note": "Read. A tap sets that count and its XP. Nothing on a routine's page is ever logged. RoutinePlanTests has the strip's XP.",
+   "asked": "Tapping a rep on the strip sets that row's reps and XP. It does not log anything, and no XP rises."
+  },
+  "change-carries-down": {
+   "verdict": "match",
+   "note": "Read. Later sets that still held the old figure take the new one, the others keep theirs. RoutineEditsTests.",
+   "asked": "Changing the weight or reps of set 1 changes the sets below it that matched, and leaves any that were different."
+  },
+  "foot-controls": {
+   "verdict": "match",
+   "note": "Read. −15, the time over \"rest\", +15, \"Swap\" and a red cross that takes it out with Undo.",
+   "asked": "At the foot: −15, \"2:30 rest\", +15, then Swap, then a red × that takes the exercise out with Undo."
+  },
+  "panels-from-foot": {
+   "verdict": "match",
+   "note": "Read, not photographed in motion. Up from the foot of the right side in 0.26 s, at most 402 wide. A tap above closes it.",
+   "asked": "Tapping 80 kg or a set's block opens its panel at the foot of the right-hand side, 402 wide, and not across the window. It slides up in about a quarter of a second, and a tap on the page closes it."
+  },
+  "weight-steps": {
+   "verdict": "match",
+   "note": "Read. 2 for a dumbbell and 2.5 for the rest (LoadEntry.step).",
+   "asked": "In the weight panel a barbell changes by 2.5 kg a press and a dumbbell exercise, such as Incline Press, by 2."
+  },
+  "routine-stays-left": {
+   "verdict": "match",
+   "note": "Seen. Bench Press bordered in yellow, no grips, and a dashed \"+ Add exercises\" in the place of \"Delete routine\".",
+   "asked": "The left column matches PadRoutine with the opened exercise bordered in yellow. The grips have gone, and a dashed \"+ Add exercises\" stands where \"Delete routine\" was."
+  },
+  "exercise-at-top": {
+   "verdict": "match",
+   "note": "Seen. The picture 92 wide in a place of 100, the name large, \"4 sets, 80 kg × 8\" and 6,825.",
+   "asked": "The right-hand side opens with the exercise's drawn picture (about 100 points), its name large, \"4 sets, 80 kg × 8\" and 6,825."
+  },
+  "one-set-open": {
+   "verdict": "match",
+   "note": "Seen. Set 1 is a framed panel with its weight and the strip, the others plain rows, and nothing is green or ticked.",
+   "asked": "The table is headed Set, kg, reps and XP. One set is open as a framed panel with a weight button and the rep strip; the others are plain rows. No row is green or ticked, because nothing has been lifted."
+  },
+  "no-rosette": {
+   "verdict": "match",
+   "note": "Seen. There is none.",
+   "asked": "No rosette stands on the strip here: it belongs to a set you are about to lift."
+  }
+ }
+}

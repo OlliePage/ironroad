@@ -1,0 +1,14 @@
+{
+ "on-words": {
+  "verdict": "match",
+  "note": "\"Keep this iPhone near. Both need iCloud Keychain.\""
+ },
+ "bronze": {
+  "verdict": "match",
+  "note": "Picture: the same bronze switch as \"Lock Screen panel\" above it."
+ },
+ "asks-then": {
+  "verdict": "match",
+  "note": "Turning it on makes the key and starts Bluetooth, which is what asks. Off, it stops at once and the key is deleted from iCloud Keychain, and so from every device."
+ }
+}

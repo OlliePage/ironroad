@@ -1,12 +1,13 @@
 import IronroadCore
 import SwiftUI
 
-/// A row that is measured, on a wide iPad: the river over the figures, or the
-/// figures alone, going and held (boards `PadRow`, `PadRowPause` and
-/// `PadRowPlain`). A narrower window has the iPhone's column.
+/// Anything that a machine measures, on a wide iPad: the river or the road over
+/// the figures, or the figures alone, going and held (boards `PadRow`, `PadRun`
+/// and `PadRide`, each with its `Pause` and `Plain`). A narrower window has the
+/// iPhone's column.
 struct PadTrainRow: View {
-    /// Of the whole window.
-    let height: CGFloat
+    /// The whole of it, under the bars as well.
+    let window: CGSize
     let read: (Date) -> RunReading
     /// Who can be changed to while it is held.
     let offers: [GhostOffer]
@@ -19,28 +20,55 @@ struct PadTrainRow: View {
     static let narrowest: CGFloat = 1_100
     private static let edge: CGFloat = 76
 
+    /// Nil where there is no map.
+    @Environment(RunDesk.self) private var desk: RunDesk?
+
+    /// The third way to see it, which is a page of its own (`PadTrainMap`).
+    private var showsMap: Bool { desk?.view == .map }
+    /// The square stands over the road, which is too low for it in a low window.
+    private var hasSquare: Bool { desk != nil && showsRoad && window.height >= 720 }
+    /// Of the whole map, which the square shows a part of. Both have the one picture.
+    private var map: CGSize { CGSize(width: window.width - PadTrainMap.beside, height: window.height - PadTrainMap.beneath) }
+
     var body: some View {
         RunTimeline(read: read) { reading in
             let page = RunNumbers(reading)
-            VStack(spacing: 0) {
-                if showsRoad { river(reading, page) } else { numbers(reading, page) }
-                Spacer(minLength: 0)
+            ZStack(alignment: .top) {
+                if let desk, showsMap {
+                    PadTrainMap(reading: reading, desk: desk, taken: hasSquare ? 298 : 84, offers: offers, ghost: ghost, actions: actions, race: race)
+                } else {
+                    figures(reading, page)
+                }
             }
-            // Never taller than its room, or the buttons would move when it is held (`TrainRunRace`).
-            .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
-            .ignoresSafeArea(edges: showsRoad ? .top : [])
-            .safeAreaInset(edge: .bottom, spacing: 8) {
-                RunButtons(isPaused: reading.body.clock.isPaused, height: 66, text: 28, gap: 16, actions: actions)
-                    .padding(.horizontal, Self.edge)
-                    .padding(.bottom, 14)
-            }
-            // In one place, whichever of the two it shows.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // In one place, whichever of them it shows.
             .overlay(alignment: .topTrailing) {
-                TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground, isFaint: true).padding(.top, 16).padding(.trailing, Self.edge)
+                VStack(spacing: 10) {
+                    if hasSquare, let desk { InkedMapCorner(run: reading.body, desk: desk, map: map) }
+                    TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground, isFaint: true)
+                }
+                .padding(.top, hasSquare ? 12 : 16)
+                .padding(.trailing, hasSquare || showsMap ? 22 : Self.edge)
             }
+            .modifier(FollowsMap(run: reading.body, desk: hasSquare || showsMap ? desk : nil, size: map))
         }
         .background(IronroadStyle.background.ignoresSafeArea())
         .containerIdentifier(showsRoad ? "train.run.race" : "train.run.numbers")
+    }
+
+    private func figures(_ reading: RunReading, _ page: RunNumbers) -> some View {
+        VStack(spacing: 0) {
+            if showsRoad { river(reading, page) } else { numbers(reading, page) }
+            Spacer(minLength: 0)
+        }
+        // Never taller than its room, or the buttons would move when it is held (`TrainRunRace`).
+        .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+        .ignoresSafeArea(edges: showsRoad ? .top : [])
+        .safeAreaInset(edge: .bottom, spacing: 8) {
+            RunButtons(isPaused: reading.body.clock.isPaused, height: 66, text: 28, gap: 16, actions: actions)
+                .padding(.horizontal, Self.edge)
+                .padding(.bottom, 14)
+        }
     }
 
     // MARK: - On the river
@@ -49,20 +77,24 @@ struct PadTrainRow: View {
     private func river(_ reading: RunReading, _ page: RunNumbers) -> some View {
         if let race = reading.body.race {
             // What is under it takes 404, with the room for the home bar.
-            TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns, isWide: true).frame(height: min(430, max(180, height - 404)))
+            TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns, isWide: true,
+                         corner: hasSquare ? CGSize(width: InkedMapCorner.side + 22, height: 312) : .zero)
+                .frame(height: min(430, max(180, window.height - 404)))
         }
         IronroadStyle.phoneBronze.frame(height: 5)
         VStack(spacing: 0) {
             RunXPLine(page: page, size: 36, next: 26).padding(.top, 15)
             strip(reading).padding(.top, 10)
+            // On foot it is larger (`PadRun`, `MedalPad`), up to the 10 km that would run into the heart.
+            let isLarge = JourneyKit.kit(for: reading.body.activity).figure == .runner && !page.isTimed && (page.distance ?? "").count <= 4
             HStack(alignment: .top, spacing: 44) {
-                VStack(spacing: 14) {
+                VStack(spacing: isLarge ? 16 : 14) {
                     HStack(alignment: .bottom, spacing: 12) {
-                        distance(page, size: 100, unit: 26)
+                        distance(page, size: isLarge ? 116 : 100, unit: 26)
                         Spacer(minLength: 0)
                         heart(page, picture: 50, size: 66).padding(.bottom, 4)
                     }
-                    .frame(height: 84, alignment: .bottom)
+                    .frame(height: isLarge ? 92 : 84, alignment: .bottom)
                     RaceFigures(page: page, size: 50, caption: 20)
                 }
                 .frame(width: 390)
@@ -86,7 +118,7 @@ struct PadTrainRow: View {
                           caption: RaceWords.caption(ghost: run.race?.race.ghost, average: TrainRunRace.average(reading),
                                                      unit: JourneyKit.kit(for: run.activity).pace),
                           reaches: run.reached(at: reading.now) ?? 1, medals: run.medalLines(at: reading.now),
-                          isPace: run.chartIsPace)
+                          isPace: run.chartIsPace, text: 20)
         }
     }
 
@@ -124,7 +156,7 @@ struct PadTrainRow: View {
 
     @ViewBuilder
     private func strip(_ reading: RunReading) -> some View {
-        if let strip = reading.body.strip(at: reading.now) { TrainRunStrip(strip: strip) }
+        if let strip = reading.body.strip(at: reading.now) { TrainRunStrip(strip: strip, isLarge: true) }
     }
 
     /// The clock in its place where a time was set, as on iPhone (`RunLead`).
@@ -161,24 +193,29 @@ struct PadTrainRow: View {
 }
 
 /// How long the heart has been in each zone, solid, with the one it is in now in full colour.
-private struct PadZoneBars: View {
+struct PadZoneBars: View {
     let zones: [RunNumbers.Zone]
+    var tall: CGFloat = 112, gap: CGFloat = 8
+    /// The bars alone, beside the map.
+    var isBare = false
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        HStack(alignment: .bottom, spacing: gap) {
             ForEach(zones, id: \.number) { zone in
                 let colour = RunZoneBars.colours[(zone.number - 1) % 5]
                 VStack(spacing: 3) {
                     RoundedRectangle(cornerRadius: 2).fill(zone.isEmpty ? TrainPalette.line : colour.opacity(zone.isNow ? 1 : 0.45))
-                        .frame(height: max(4, 112 * zone.share))
-                    Text(String(zone.number)).font(IronroadStyle.gameFont(size: 20))
-                    Text(zone.time).font(IronroadStyle.gameFont(size: 17)).lineLimit(1).minimumScaleFactor(0.6)
+                        .frame(height: max(4, tall * zone.share))
+                    if !isBare {
+                        Text(String(zone.number)).font(IronroadStyle.gameFont(size: 20))
+                        Text(zone.time).font(IronroadStyle.gameFont(size: 17)).lineLimit(1).minimumScaleFactor(0.6)
+                    }
                 }
                 .foregroundStyle(zone.isNow ? colour : IronroadStyle.muted)
                 .frame(maxWidth: .infinity)
             }
         }
-        .frame(height: 164, alignment: .bottom)
+        .frame(height: isBare ? tall : tall + 52, alignment: .bottom)
         .containerIdentifier("train.run.zones")
     }
 }

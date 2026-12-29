@@ -3082,7 +3082,7 @@
       "id": "sh-one-routine-screen",
       "area": "shell",
       "title": "One screen for choosing a routine",
-      "status": "designed",
+      "status": "branch",
       "size": "L",
       "summary": "Planning the week and TRAIN open the same Your routines screen, with the same folders, search, XP and past sessions. Only the line at the top, what is already ticked and the button differ. Beside the routines stands Exercises, for a one-off run, walk, cycle, swim, row or any single exercise, outdoors or in the gym, set by distance, by time or with no target, and never saved as a routine.",
       "depends": [
@@ -3090,12 +3090,16 @@
         "sh-train-routines-new"
       ],
       "evidence": [
-        "docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md",
+        "AppsTests/iOS/TrainShellTests.swift",
+        "Tests/IronroadAppOrchestrationTests/ChooserModelTests.swift",
+        "Tests/iOSUITests/IronroadJourneyTests.swift",
         "docs/superpowers/plans/2026-12-28-exercises.md",
-        "docs/superpowers/plans/2026-12-28-one-routine-screen.md"
+        "docs/superpowers/plans/2026-12-28-one-routine-screen.md",
+        "docs/superpowers/specs/2026-12-28-one-routine-library-and-screen-design.md"
       ],
-      "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "sh-complication",
@@ -3676,6 +3680,25 @@
       "releaseExemption": "Optional developer-only second app; the production game does not require it."
     },
     {
+      "id": "sh-diary-outings-one-player",
+      "area": "shell",
+      "title": "Outings stay in their own player's diary",
+      "status": "branch",
+      "size": "S",
+      "summary": "Where two players sign in on one iPhone or iPad, a walk or run from Health counts in the diary of the player it was read for, and never in the other's.",
+      "depends": [
+        "it-diaries",
+        "in-health-outings-paid"
+      ],
+      "evidence": [
+        "AppsTests/iOS/PhoneDiaryStoreTests.swift",
+        "Tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Part of an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-next"
+    },
+    {
       "id": "sh-drawer-quick-press",
       "area": "shell",
       "title": "Pages stay whole when tabs are pressed quickly",
@@ -3921,7 +3944,8 @@
         "pl-release-1228",
         "pl-train-join",
         "pl-train-mends",
-        "pl-train-tonight"
+        "pl-train-tonight",
+        "pl-train-next"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -6483,6 +6507,43 @@
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
       "updated": "2026-12-28"
+    },
+    {
+      "id": "sh-plan-exercises",
+      "area": "shell",
+      "title": "Exercises in the week",
+      "status": "branch",
+      "size": "M",
+      "summary": "Plan a run, walk, cycle, swim or row for a day, by distance or time.",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "depends": [
+        "sh-train-exercises",
+        "sh-one-routine-screen"
+      ],
+      "evidence": [
+        "AppsTests/iOS/XPForecastPhoneStoreTests.swift",
+        "Tests/iOSUITests/TrainRunTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-train-next"
+    },
+    {
+      "id": "sh-plan-one-lift",
+      "area": "shell",
+      "title": "One lift in the week",
+      "status": "branch",
+      "size": "S",
+      "summary": "Plan a single lift for a day from All exercises, with last time's sets.",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "depends": [
+        "sh-plan-exercises"
+      ],
+      "evidence": [
+        "AppsTests/iOS/XPForecastPhoneStoreTests.swift",
+        "Tests/IronroadAppOrchestrationTests/ChooserModelTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "sh-watch-progression-items",
@@ -11959,18 +12020,53 @@
       "updated": "2026-12-23"
     },
     {
+      "id": "qa-train-canvas-rest",
+      "area": "quality",
+      "title": "The last boards of the Train canvas compared",
+      "status": "branch",
+      "size": "S",
+      "summary": "Six boards of the Train canvas never joined the build contract, so nobody has compared them with the app: KinForge, KinShort, KinWatch, RestRoad, PadRest and RunDone. For each, say which contract states already cover its moments, check what they leave out, above all the motion between them, and join the rest to the contract.",
+      "depends": [
+        "sh-train-run"
+      ],
+      "evidence": [
+        "Apps/iOS/Train/TrainRunFinish.swift",
+        "design/contract/train/README.md",
+        "design/contract/train/contract.json"
+      ],
+      "updated": "2026-12-28",
+      "branch": "claude/qa-train-canvas-rest"
+    },
+    {
       "id": "qa-train-compare",
       "area": "quality",
       "title": "Train's joined screens compared",
       "status": "active",
       "size": "M",
       "summary": "Every screen of the joined release beside its drawing, by somebody who built none of it, and what differs mended.",
-      "session": "claude/qa-train-compare — photographing the built screens",
+      "session": "claude/qa-train-compare-watch — comparing records, swap and the Lock Screen with their drawings",
       "depends": [
         "pl-release-1228"
       ],
       "evidence": [],
       "updated": "2026-12-28"
+    },
+    {
+      "id": "qa-train-compare-wrist",
+      "area": "quality",
+      "title": "The Watch's Train screens match their drawings",
+      "status": "branch",
+      "size": "S",
+      "summary": "The Watch's lifting pages, a workout shared by Watch and iPhone, and runs on the Watch beside their drawings, checked by somebody who built none of it, with small differences mended.",
+      "depends": [
+        "sh-train-watch"
+      ],
+      "evidence": [
+        "AppsTests/watchOS/WatchTrainTests.swift",
+        "design/contract/train/contract.json"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "tf-coin-pouch-size",
@@ -12663,6 +12759,23 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "qa-train-second-player",
+      "area": "quality",
+      "title": "A second player's Train, checked before 1.0",
+      "status": "branch",
+      "size": "S",
+      "summary": "What a second player's Train may do and may not, on the server and in tests: their own run, priced by their own figures, and no lifting yet. And a saved workout sent twice still pays once.",
+      "depends": [
+        "qa-train-replay"
+      ],
+      "evidence": [
+        "Tests/IronroadPersistenceTests/TrainServiceTests.swift",
+        "Tests/IronroadQATests/TwoPlayersTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-train-next"
+    },
+    {
       "id": "qa-train-replay",
       "area": "quality",
       "title": "Every Train workout replayed together",
@@ -13217,15 +13330,17 @@
       "id": "pr-xp-forecast-wait-ends",
       "area": "progression",
       "title": "A planned session's page stops waiting once the session is gone",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A small fault the review of the release of 25 December 2026 found. When a planned session leaves the forecast (done, removed, or its day over) in the moment after Update was pressed on it, its page goes on saying WORKING IT OUT... until the player goes back. Nothing is lost. The page should stop waiting once the periods on show have been read since the change and none holds the session, and show the last figures.",
       "depends": [
         "pr-xp-forecast-screens"
       ],
-      "evidence": [],
-      "updated": "2026-12-28",
-      "session": "claude/pr-xp-forecast-wait-ends — A planned session's page stops waiting once the forecast no longer holds the session"
+      "evidence": [
+        "AppsTests/iOS/XPForecastPhoneStoreTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "pr-fading-speed",
@@ -13619,6 +13734,22 @@
         "teardown 2026-12-28: freed 4.4 GB; worktree removed"
       ],
       "updated": "2026-12-28"
+    },
+    {
+      "id": "pl-train-next",
+      "area": "platform",
+      "title": "The next pieces of Train, joined and tested once",
+      "status": "branch",
+      "size": "M",
+      "summary": "One branch for the pieces of Train that follow the release of 28 December 2026: the painted map, room for the medals above START, one player's diary on a shared phone and joining a treadmill, with one build and one sweep of tests before their release.",
+      "depends": [
+        "pl-train-tonight"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-29-train-next-note.md"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "pl-train-release-route",
@@ -14113,6 +14244,25 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-watch-row-ride",
+      "area": "shell",
+      "title": "A row and a ride on the wrist",
+      "status": "branch",
+      "size": "M",
+      "summary": "While the Watch helps an iPhone, a row shows a boat on the river and a ride a bicycle on the road, with the numbers that sport needs. The rest page can be left and come back to while it runs.",
+      "depends": [
+        "sh-train-watch-beside",
+        "sh-train-river"
+      ],
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "evidence": [
+        "AppsTests/watchOS/WatchBesideSessionTests.swift",
+        "Tests/IronroadCoreTests/BesideReaderTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-train-next"
+    },
+    {
       "id": "sh-train-map-proof",
       "area": "shell",
       "title": "Proof that a run can become a drawn map",
@@ -14173,6 +14323,43 @@
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-medals-everywhere",
+      "area": "shell",
+      "title": "Medals on the river, the iPad and the map",
+      "status": "branch",
+      "size": "M",
+      "summary": "Three boards of the Train canvas that the build contract never took in: MedalRow (the medals as boats on the river), MedalPad (the iPad's road with the medals on the corner map as well) and MedalMap (small medals at their true place on the route, stacked by MarkerStack). Each joins the contract, gets an example page in the app, is compared with the board line by line, and what is missing or differs is built.",
+      "depends": [
+        "sh-train-medals-road",
+        "sh-train-map"
+      ],
+      "evidence": [
+        "AppsTests/iOS/InkedMapViewTests.swift",
+        "Tests/IronroadCoreTests/MedalsTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-next"
+    },
+    {
+      "id": "sh-train-medals-fit",
+      "area": "shell",
+      "title": "The medals fit above START",
+      "status": "branch",
+      "size": "S",
+      "summary": "Everything before a run or a ride stands on an iPhone 17 Pro without scrolling, medals included, and a treadmill run on the Watch races treadmill runs.",
+      "depends": [
+        "sh-train-treadmill-bike"
+      ],
+      "evidence": [
+        "AppsTests/iOS/RunsToRaceTests.swift",
+        "AppsTests/watchOS/WatchRunTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-next"
+    },
+    {
       "id": "sh-train-medals-road",
       "area": "shell",
       "title": "Race your medals",
@@ -14192,6 +14379,25 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-needs-distance",
+      "area": "shell",
+      "title": "Say how far you went before you save",
+      "status": "branch",
+      "size": "S",
+      "summary": "With no distance measured, Save stays grey on every device until the player says how far they went, and no XP is shown.",
+      "depends": [
+        "sh-train-watch-row-ride",
+        "sh-train-exercises"
+      ],
+      "evidence": [
+        "AppsTests/iOS/LiveRunTests.swift",
+        "Tests/iOSUITests/TrainRunTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A rule Ollie decided on 28 December 2026 for his own app; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "sh-train-log-iphone",
@@ -14390,6 +14596,24 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-history-lines",
+      "area": "shell",
+      "title": "The rest tells you how you have done before",
+      "status": "branch",
+      "size": "M",
+      "summary": "While you rest, a line from your own record of the exercise that comes next: how often you have done it, how you did a year ago, your best days rising, a long gap, your best set, what you have added since the first time. Every line is worked out from stored sets, and none comes twice in one workout.",
+      "depends": [
+        "sh-train-records"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/LiftHistoryFactsTests.swift",
+        "Tests/IronroadCoreTests/RestLineTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "sh-train-hold-cards",
@@ -14616,19 +14840,22 @@
       "id": "sh-train-map",
       "area": "shell",
       "title": "The inked map",
-      "status": "designed",
+      "status": "branch",
       "size": "L",
       "summary": "The route as a drawn map, with levels waiting on it as mountains.",
       "depends": [
         "sh-train-map-painter"
       ],
       "evidence": [
+        "AppsTests/iOS/InkedMapViewTests.swift",
+        "Tests/IronroadCoreTests/MapCourseTests.swift",
         "design/concepts/train/map-proof/levels-city-blocks.png",
         "docs/handover/2026-12-28-train/README.md",
         "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
       ],
-      "updated": "2026-12-28",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "sh-train-stretches",
@@ -14833,6 +15060,23 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-set-pace-road",
+      "area": "shell",
+      "title": "The road keeps the pace you set",
+      "status": "branch",
+      "size": "S",
+      "summary": "When a joined machine turns out to share no distance, the road goes on at the pace that was set, as its drawing says, and not at an ordinary one.",
+      "depends": [
+        "sh-train-treadmill"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/JourneyFrameTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A mend of an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-next"
+    },
+    {
       "id": "sh-train-lifts-health",
       "area": "shell",
       "title": "Lifts in Apple Health",
@@ -14884,6 +15128,25 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-watch-medals",
+      "area": "shell",
+      "title": "Medals on the Watch",
+      "status": "branch",
+      "size": "M",
+      "summary": "Gold, silver and bronze run along on the Watch's road and its strip, by the switches last set on the iPhone. A medal won has the record's own screen, after the XP.",
+      "depends": [
+        "sh-train-watch-run",
+        "sh-train-medals-road"
+      ],
+      "evidence": [
+        "AppsTests/watchOS/WatchRunTests.swift",
+        "Tests/IronroadCoreTests/MedalsTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "sh-train-watch-mend",
@@ -15000,6 +15263,23 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-pad-finished",
+      "area": "shell",
+      "title": "Finished exercises stay green on the iPad",
+      "status": "branch",
+      "size": "S",
+      "summary": "On the iPad a finished exercise is a green row with its tick and what it paid. A tap opens it to fix a weight or add a set.",
+      "depends": [
+        "sh-train-finished-list"
+      ],
+      "evidence": [
+        "AppsTests/iOS/LiveWorkoutPresentationTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition to Train; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-next"
+    },
+    {
       "id": "sh-train-pad-heart-shown",
       "area": "shell",
       "title": "Turn on your Watch's heart rate for your iPad",
@@ -15114,17 +15394,19 @@
       "id": "sh-train-treadmill",
       "area": "shell",
       "title": "Join a treadmill",
-      "status": "designed",
+      "status": "branch",
       "size": "M",
       "summary": "The road follows the treadmill's own distance, on iPhone and iPad.",
       "depends": [
         "in-train-ride-history"
       ],
       "evidence": [
+        "AppsTests/iOS/MachineSessionTests.swift",
         "docs/superpowers/plans/2026-12-27-train-15-treadmill-and-bicycle.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "sh-train-map-layout",
@@ -15148,20 +15430,41 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-map-mends",
+      "area": "shell",
+      "title": "The painted map passes its tests",
+      "status": "branch",
+      "size": "S",
+      "summary": "Three faults that the tests found on 28 December 2026 in the painted map of a run: a level foretold, the rails of a bridge, and a name that the scan for system sheets took for one.",
+      "depends": [
+        "sh-train-map"
+      ],
+      "evidence": [
+        "Apps/iOS/Train/RunMap.swift",
+        "AppsTests/iOS/InkedMapPainterTests.swift",
+        "Tests/IronroadCoreTests/MapLevelsTests.swift"
+      ],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-map-mends"
+    },
+    {
       "id": "sh-train-map-painter",
       "area": "shell",
       "title": "The map is painted",
-      "status": "designed",
+      "status": "branch",
       "size": "M",
       "summary": "Draws the inked map from its pieces.",
       "depends": [
         "sh-train-map-layout"
       ],
       "evidence": [
+        "AppsTests/iOS/InkedMapPainterTests.swift",
         "docs/superpowers/plans/2026-12-27-train-16-the-inked-map.md"
       ],
-      "updated": "2026-12-27",
-      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-train-next"
     },
     {
       "id": "qa-train-first-look-contract",

@@ -1,0 +1,36 @@
+{
+ "board": "304ee536f6dfe504103f4f9aa35ffb289713aa5dae89c2e06b0e568be2b91e61",
+ "source": null,
+ "photo": "679b13067d9e8af027773884447b3a38a0049eb424d71ae3fa77da1dd107266f",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 4",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "words": {
+   "verdict": "match",
+   "note": "The iPhone's own words. \"First set on 14 Jan 2021\" has its year because it is another. LiftRecordCopyTests has them.",
+   "asked": "The words are the iPhone's. A biggest set that never beat another says 'First set on 14 Jan 2021', with its year because it is not this one."
+  },
+  "sets-whole": {
+   "verdict": "match",
+   "note": "Each weight and set is held together, so it goes to the next line whole.",
+   "asked": "Neither a weight nor a set is broken over two lines."
+  },
+  "one-best-gone": {
+   "verdict": "match",
+   "note": "No such card, and the volume has the whole width. An older server's lift, which has no records, still gets it.",
+   "asked": "There is no BEST E1RM card. LIFETIME VOLUME has a card as wide as the count's."
+  },
+  "two-columns": {
+   "verdict": "match",
+   "note": "The lift is joined to its page, with name, records and counts at the left of an upright line and HISTORY at its right. The app's own frame leaves less height than the drawn one, so the foot of LIFETIME VOLUME is a short scroll away.",
+   "asked": "The chosen lift is joined to its page. The page has the name, the records and the counts at the left, and HISTORY at the right of an upright line."
+  },
+  "four-tiles": {
+   "verdict": "match",
+   "note": "Two in a row and 12 apart under the name, in the brown of the other cards.",
+   "asked": "The four records are under the name, two in a row and 12 apart, in the brown of the iPad's other cards."
+  }
+ }
+}

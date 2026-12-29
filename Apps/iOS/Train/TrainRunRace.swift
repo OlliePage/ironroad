@@ -41,8 +41,9 @@ struct TrainRunRacePages: View {
             // The width decides, and never the device.
             GeometryReader { proxy in
                 if proxy.size.width >= PadTrainRow.narrowest {
-                    PadTrainRow(height: proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom, read: read, offers: runs?.offers ?? [],
-                                ghost: { runs?.ghost(for: $0) }, showsRoad: $showsRoad, actions: actions, race: race)
+                    let edges = proxy.safeAreaInsets
+                    PadTrainRow(window: CGSize(width: proxy.size.width + edges.leading + edges.trailing, height: proxy.size.height + edges.top + edges.bottom),
+                                read: read, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, showsRoad: $showsRoad, actions: actions, race: race)
                 } else {
                     column(isPad: proxy.size.width >= 700)
                 }
@@ -84,12 +85,29 @@ struct TrainRunRace: View {
     @Binding var showsRoad: Bool
     let actions: RunActions
     let race: RaceActions
+    /// Nil where there is no map.
+    @Environment(RunDesk.self) private var desk: RunDesk?
+
+    private var showsMap: Bool { desk?.view == .map }
+    /// The map begins under the clock, and the road behind it.
+    private static let overMap: CGFloat = 78
+    private var hasMedals: Bool { medals?.holders.isEmpty == false }
+
+    /// Held with its medals there is more to say than there is room for, so the map goes up behind the clock, where the road is.
+    private func isRaised(_ reading: RunReading) -> Bool { showsMap && hasMedals && reading.body.clock.isPaused }
 
     var body: some View {
         RunTimeline(read: read) { reading in
             let page = RunNumbers(reading)
             VStack(spacing: 0) {
-                if let race = reading.body.race {
+                if let desk, showsMap {
+                    TrainRunMap(run: reading.body, desk: desk)
+                        .frame(height: isPad ? 460 : 318)
+                        .padding(.top, isRaised(reading) ? 2 : Self.overMap)
+                        .overlay(alignment: .topTrailing) {
+                            TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
+                        }
+                } else if let race = reading.body.race {
                     TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns)
                         .frame(height: isPad ? 460 : 318)
                         .overlay(alignment: .topTrailing) {
@@ -99,7 +117,16 @@ struct TrainRunRace: View {
                 IronroadStyle.phoneBronze.frame(height: 4)
                 VStack(spacing: 0) {
                     if page.xp != nil { RunXPLine(page: page).padding(.top, 14) }
-                    if page.distance != nil { measured(reading, page) } else { unmeasured(page) }
+                    if page.distance == nil {
+                        unmeasured(page)
+                    } else if showsMap, !isRaised(reading), reading.body.clock.isPaused {
+                        // Held under the map there is less room than there is to say. The buttons are wider than
+                        // the words over them, and a scroll view cuts off whatever is wider than itself.
+                        ScrollView { VStack(spacing: 0) { measured(reading, page) }.padding(.horizontal, 8) }
+                            .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).padding(.horizontal, -8)
+                    } else {
+                        measured(reading, page)
+                    }
                 }
                 .padding(.horizontal, isPad ? 28 : 22)
                 Spacer(minLength: 0)
@@ -107,8 +134,9 @@ struct TrainRunRace: View {
             // Never taller than its room. It is measured before it goes under the status bar, and
             // held it is taller than that, which pushed RESUME below where Pause had been.
             .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+            .animation(.easeOut(duration: 0.3), value: isRaised(reading))
             .ignoresSafeArea(edges: .top)
-            .safeAreaInset(edge: .bottom, spacing: 8) {
+            .safeAreaInset(edge: .bottom, spacing: showsMap && reading.body.clock.isPaused ? 6 : 8) {
                 RunButtons(isPaused: reading.body.clock.isPaused, height: 60, text: 24, gap: 12, actions: actions)
                     .padding(.horizontal, isPad ? 28 : 16)
                     .padding(.bottom, isPad ? 24 : 18)
@@ -120,7 +148,7 @@ struct TrainRunRace: View {
 
     @ViewBuilder
     private func measured(_ reading: RunReading, _ page: RunNumbers) -> some View {
-        let body = reading.body
+        let body = reading.body, isLow = showsMap && !isRaised(reading)
         if let strip = body.strip(at: reading.now) { TrainRunStrip(strip: strip).padding(.top, 8) }
         HStack(alignment: .bottom, spacing: 8) {
             RunLead(page: page)
@@ -128,14 +156,13 @@ struct TrainRunRace: View {
             TrainRunPaused.heart(page)
         }
         .frame(height: 78)
-        .padding(.top, 18)
-        RaceFigures(page: page).padding(.top, 18)
+        .padding(.top, isLow ? 14 : 18)
+        RaceFigures(page: page).padding(.top, isLow ? 16 : 18)
         if body.clock.isPaused {
-            let hasMedals = medals?.holders.isEmpty == false
             TrainGhostControls(ghost: body.race?.race.ghost, kit: .kit(for: body.activity), offers: offers, step: race.step,
                                choose: { ghost($0).map(race.choose) }, stayAhead: { race.choose(.justAhead(kit: .kit(for: body.activity))) })
                 .padding(.horizontal, isPad ? 0 : -6)
-                .padding(.top, hasMedals ? 14 : 46)
+                .padding(.top, hasMedals ? 14 : isLow && !isPad ? 8 : 46)
             if let medals, hasMedals, let race = body.race {
                 MedalSwitches(offer: medals, on: Set(race.medals.map(\.medal)), withYou: MedalGhosts.withYou(medals.holders, ghost: race.race.ghost),
                               hasDates: false, turn: turn)
@@ -143,10 +170,11 @@ struct TrainRunRace: View {
                     .padding(.top, 8)
             }
         } else if let points = body.raceChart(at: reading.now) {
-            TrainGapChart(points: points, caption: RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: JourneyKit.kit(for: body.activity).pace),
+            TrainGapChart(points: points, caption: showsMap ? nil : RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: JourneyKit.kit(for: body.activity).pace),
                           reaches: body.reached(at: reading.now) ?? 1, medals: body.medalLines(at: reading.now),
                           isPace: body.chartIsPace)
-                .padding(.top, 26)
+                .frame(maxHeight: showsMap ? 104 : nil)
+                .padding(.top, showsMap ? 14 : 26)
         }
     }
 

@@ -1,0 +1,38 @@
+{
+  "strip-sets-reps": {
+    "verdict": "match",
+    "note": "Read. A tap sets that count and its XP. Nothing on a routine's page is ever logged. RoutinePlanTests has the strip's XP."
+  },
+  "change-carries-down": {
+    "verdict": "match",
+    "note": "Read. Later sets that still held the old figure take the new one, the others keep theirs. RoutineEditsTests."
+  },
+  "foot-controls": {
+    "verdict": "match",
+    "note": "Read. −15, the time over \"rest\", +15, \"Swap\" and a red cross that takes it out with Undo."
+  },
+  "panels-from-foot": {
+    "verdict": "match",
+    "note": "Read, not photographed in motion. Up from the foot of the right side in 0.26 s, at most 402 wide. A tap above closes it."
+  },
+  "weight-steps": {
+    "verdict": "match",
+    "note": "Read. 2 for a dumbbell and 2.5 for the rest (LoadEntry.step)."
+  },
+  "routine-stays-left": {
+    "verdict": "match",
+    "note": "Seen. Bench Press bordered in yellow, no grips, and a dashed \"+ Add exercises\" in the place of \"Delete routine\"."
+  },
+  "exercise-at-top": {
+    "verdict": "match",
+    "note": "Seen. The picture 92 wide in a place of 100, the name large, \"4 sets, 80 kg × 8\" and 6,825."
+  },
+  "one-set-open": {
+    "verdict": "match",
+    "note": "Seen. Set 1 is a framed panel with its weight and the strip, the others plain rows, and nothing is green or ticked."
+  },
+  "no-rosette": {
+    "verdict": "match",
+    "note": "Seen. There is none."
+  }
+}

@@ -1,10 +1,10 @@
 {
  "board": "5f7e46165065368cb5e0ac5beaad525a31abf7fa90ba32e36f0804681ce765ab",
  "source": "bdbb947b751a1ebf3881ed059a699878ecc41db07e55496915859900610237d9",
- "photo": "806a0e8cc16576b9c582b5d03d8e24fb1d1bd51d806ca89c9048beb615d36a75",
- "commit": "3e6b81d2bacb75d5920503fd51b9c1ad51a6b0a3",
- "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height",
- "checkedBy": "the lead alone, who changed nothing on this screen",
+ "photo": "afd11be236afafbbf8defdd7162064ce30f97cfdb634a34aded7c77174a4d917",
+ "commit": "eea754530",
+ "builtBy": "the rest road's builder, and the lead for the bar's plates and the row height, and the builder of records for the rosette",
+ "checkedBy": "a comparing agent, who built none of it",
  "checkedOn": "2026-12-28",
  "results": {
   "dumbbells-on-road": {
@@ -36,6 +36,11 @@
    "verdict": "match",
    "note": "As drawn.",
    "asked": "Everything else matches the board RestRoadMid, with the strip centred on 10."
+  },
+  "rosette-on-twelve": {
+   "verdict": "match",
+   "note": "Picture: whole over the top edge of 12, 30 points, and over no other cell. As drawn.",
+   "asked": "The record rosette hangs over 12 in the strip."
   }
  }
 }

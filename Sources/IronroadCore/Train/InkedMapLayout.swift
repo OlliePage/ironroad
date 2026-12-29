@@ -8,12 +8,15 @@ public struct InkedMapLayout: Equatable, Sendable {
     public let page: MapPage
     public let ground: MapCourse.Ground
     public let way: MapRoad
-    /// The roads to draw. On the lake they are the road round it, and the way is a line of dashes on the water.
+    /// The roads to draw, with a point every four units. On the lake they are the road round it, and the way is a line of dashes
+    /// on the water.
     public let roads: [[PagePoint]]
     /// Where two roads meet, the slivers between them are too thin to be land. Each is a short piece of road that fills one.
     public let patches: [[PagePoint]]
     public let country: MapCountry
-    private let seed: UInt64
+    /// False while a new route is still growing. Its road is where somebody has run, and no more.
+    public let isWhole: Bool
+    public let seed: UInt64
     /// The peaks asked for, with those there was no room for.
     private let asked: Set<String>
 
@@ -33,14 +36,19 @@ public struct InkedMapLayout: Equatable, Sendable {
         var land = MapLand(way: laid.way, roads: laid.roads, height: height, seed: seed, tip: isGrowing ? laid.way.points.last : nil,
                            paintedLake: course.ground == .route ? nil : lake(on: laid.page))
         if let before { land.keep(before.country, peaks) } else { land.lay(peaks) }
-        return InkedMapLayout(page: laid.page, ground: course.ground, way: laid.way, roads: land.roads,
-                              patches: patches(land.roads, height: height), country: land.country, seed: seed, asked: asked)
+        let roads = land.roads.map { MapGeometry.evenly($0, gap: MapRoad.step) }
+        return InkedMapLayout(page: laid.page, ground: course.ground, way: laid.way, roads: roads, patches: patches(roads, height: height),
+                              country: land.country, isWhole: course.isWhole, seed: seed, asked: asked)
     }
 
     public func point(atMetres metres: Double) -> PagePoint { way.point(atMetres: metres) }
 
-    /// Whether the still picture of the other would do for this one. The road of a new route grows without a new picture.
-    public func looksTheSame(as other: InkedMapLayout) -> Bool { page == other.page && country == other.country }
+    /// Whether the still picture of the other would do for this one. The road of a new route is not in its picture, so that it
+    /// can grow without a new one.
+    public func looksTheSame(as other: InkedMapLayout) -> Bool {
+        guard page == other.page, country == other.country, isWhole == other.isWhole, ground == other.ground else { return false }
+        return !isWhole || way == other.way
+    }
 
     private static func lay(_ course: MapCourse, height: Double, previous: InkedMapLayout?) -> (way: MapRoad, page: MapPage, roads: [[PagePoint]]?) {
         switch course.ground {
@@ -69,8 +77,7 @@ public struct InkedMapLayout: Equatable, Sendable {
 
     // MARK: where roads meet
 
-    private static func patches(_ roads: [[PagePoint]], height: Double) -> [[PagePoint]] {
-        let lines = roads.map { MapGeometry.evenly($0, gap: MapRoad.step) }
+    private static func patches(_ lines: [[PagePoint]], height: Double) -> [[PagePoint]] {
         var near = MapNear(height: height), patches: [[PagePoint]] = []
         // Points of different lines are never neighbours along the road, however close they lie.
         let apart = 1_000_000

@@ -57,6 +57,54 @@ struct WatchRunPresentationTests {
         #expect(badge(body, at: 5, signal: .looking) == nil)
     }
 
+    // MARK: - A row and a ride on the iPhone, on a Watch that helps
+
+    private func helped(_ kind: BesideState.Kind, seconds: Double, metres: Double, race: BesideState.Race?) -> BesideState {
+        BesideState(workoutID: "a", revision: 1, kind: kind, startedAt: Self.start, countsFrom: at(-seconds), metres: metres, race: race)
+    }
+
+    /// Board `WatchRowPlain`.
+    @Test("A row is told in metres and by its 500 m, with the Watch's own heart")
+    func aHelpedRow() throws {
+        let race = BesideState.Race(plannedMetres: 5_000, metresPerSecond: 500 / 122, usualSpeed: 4, ghostName: "Last time", ghostMetres: 3_473,
+                                    levels: [.init(skill: .back, level: 57, atMetres: 3_983, isReached: false)], at: 3_483)
+        let row = helped(.row, seconds: 953, metres: 3_483, race: race)
+        let numbers = try #require(RunNumbers(row, now: Self.start, beats: 158, zone: 4, zoneSeconds: [154, 260, 504, 35, 0]))
+        #expect(numbers.distance == "3,483" && numbers.distanceHead == "m" && numbers.clock == "15:53" && !numbers.isTimed)
+        #expect(numbers.pace == "2:02" && numbers.paceMark == "/500" && numbers.isFast && !numbers.isSlow)
+        #expect(numbers.next == "57 in 500 m" && numbers.gap?.words == "+10 m" && numbers.gap?.name == "Last time")
+        #expect(numbers.beats == "158" && numbers.zones.map(\.time) == ["2:34", "4:20", "8:24", "0:35", "0:00"] && numbers.zones.first(where: \.isNow)?.number == 4)
+        let alone = try #require(RunNumbers(row, now: Self.start))
+        #expect(alone.beats == nil && alone.zones.isEmpty)
+        #expect(RunNumbers(helped(.row, seconds: 953, metres: 3_483, race: nil), now: Self.start) == nil)
+    }
+
+    /// Board `WatchRide`.
+    @Test("A ride is told in km and by its km/h, and slower than the ghost it says so")
+    func aHelpedRide() throws {
+        func ride(_ speed: Double) -> RunNumbers? {
+            let race = BesideState.Race(plannedMetres: 20_000, metresPerSecond: speed / 3.6, usualSpeed: 9, cadence: 88, ghostName: "Last time", ghostMetres: 13_846,
+                                        levels: [.init(skill: .endurance, level: 62, atMetres: 14_600, isReached: false)], at: 13_900)
+            return RunNumbers(helped(.ride, seconds: 1_665, metres: 13_900, race: race), now: Self.start)
+        }
+        let quick = try #require(ride(35.4)), slow = try #require(ride(30))
+        #expect(quick.distance == "13.9" && quick.distanceHead == "km" && quick.clock == "27:45" && quick.cadence == "88")
+        #expect(quick.pace == "35.4" && quick.paceMark == "km/h" && quick.next == "62 in 0.7 km" && quick.gap?.words == "+54 m")
+        #expect(quick.isFast && !slow.isFast && slow.isSlow)
+    }
+
+    @Test("Over a ride four metres are drawn as one, so a ghost 100 m back is still on the road")
+    func aRidesBadge() {
+        func badge(_ gap: Double, _ kit: JourneyKit, inFrontFor: Double? = nil, name: String? = "Last time") -> WatchRunBadge? {
+            var instant = RaceInstant(you: 1_000)
+            (instant.name, instant.gap, instant.inFrontFor) = (name, gap, inFrontFor)
+            return WatchRunBadge(instant, kit: kit)
+        }
+        #expect(badge(100, .cycling) == .ghost(name: "Last time", gap: "+100 m", isInFront: true, edge: nil))
+        #expect(badge(100, .rowing) == .ghost(name: "Last time", gap: "+100 m", isInFront: true, edge: .behind))
+        #expect(badge(1, .rowing, inFrontFor: 1) == .inFront && badge(1, .rowing, inFrontFor: 3) != .inFront && badge(1, .rowing, name: nil) == nil)
+    }
+
     @Test("A tap as you go past, once, and none for a pass from before the app was closed")
     func theTap() {
         var body = begun(), tap = OvertakeTap(), taps: [Double] = []
@@ -80,5 +128,24 @@ struct WatchRunPresentationTests {
         #expect(WatchHeartReference(maximum: 184, resting: 20)?.resting == nil)
         #expect(WatchHeartReference.parse(nil) == nil && WatchHeartReference.parse(Data("{}".utf8)) == nil)
         #expect(WatchHeartReference.parse(Data(#"{"maximum":400,"resting":52}"#.utf8)) == nil)
+    }
+
+    @Test("The iPhone's medals are taken as they were last set, and an older iPhone has none")
+    func medalSwitches() {
+        let sent = WatchMedalSwitches([.running: [.gold, .bronze], .walking: []]), heard = WatchMedalSwitches.parse(sent?.data)
+        #expect(heard == sent && heard?.medals(.running) == [.gold, .bronze])
+        #expect(heard?.medals(.walking).isEmpty == true && heard?.medals(.rowing).isEmpty == true)
+        #expect(WatchMedalSwitches([:]) == nil && WatchMedalSwitches.parse(nil) == nil && WatchMedalSwitches.parse(Data("[]".utf8)) == nil)
+        let newer = WatchMedalSwitches.parse(Data(#"{"on":{"running":["gold","platinum"],"skating":["gold"]}}"#.utf8))
+        #expect(newer?.medals(.running) == [.gold])
+    }
+
+    @Test("A coin goes straight up until nothing is under it: over the name, and then over the coin that went before")
+    func coins() {
+        let name = CGRect(x: 14, y: 40, width: 134, height: 21)
+        let clear = CGRect(x: 165, y: 48, width: 17, height: 17), over = CGRect(x: 100, y: 48, width: 17, height: 17)
+        #expect(MedalCoinPlace.clear(clear, of: [name]) == clear)
+        let first = MedalCoinPlace.clear(over, of: [name]), second = MedalCoinPlace.clear(over, of: [name, first])
+        #expect(first == CGRect(x: 100, y: 21, width: 17, height: 17) && second == CGRect(x: 100, y: 2, width: 17, height: 17))
     }
 }

@@ -10,6 +10,7 @@ struct WatchSetScreen: View {
     @State private var notch = 0
     @State private var isChoosingKind = false
     @FocusState private var hasCrown: Bool
+    @Environment(\.isLuminanceReduced) private var isWristDown
 
     var body: some View {
         if isChoosingKind, let block = train.workout?.block(row.block), let index = block.rows.firstIndex(where: { $0.id == row.row }) {
@@ -33,7 +34,17 @@ struct WatchSetScreen: View {
                     drums(page, block, set, scale, clocked: nil)
                 }
                 foot(page.kind(block), set, scale)
+                if let rest = page.workout.rest {
+                    TimelineView(.periodic(from: rest.endsAt.addingTimeInterval(-3_600), by: 1)) { moment in
+                        resting(train.time(moment.date), above: page.name(block), scale)
+                    }
+                }
             }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 20).onEnded { drag in
+                guard drag.translation.height > 0, abs(drag.translation.height) > abs(drag.translation.width) else { return }
+                train.backToRest()
+            })
             .focusable(train.isOpen(row))
             .focused($hasCrown)
             .digitalCrownRotation($crown, from: -100_000, through: 100_000, by: 1, sensitivity: .low, isContinuous: false,
@@ -74,10 +85,38 @@ struct WatchSetScreen: View {
         }
     }
 
+    /// A rest that runs on behind the set: what is left of it, under the clock, and the way back to it.
+    @ViewBuilder
+    private func resting(_ now: Date, above name: String, _ scale: WatchBoardScale) -> some View {
+        if let rest = train.restBehind(at: now) {
+            let left = max(0, rest.endsAt.timeIntervalSince(now).rounded(.up))
+            ZStack(alignment: .topLeading) {
+                Color.clear.allowsHitTesting(false)
+                Button { train.backToRest() } label: {
+                    Text(left > 0 ? WatchRestScreen.clock(left, isWristDown: isWristDown) : WorkoutLogCopy.ready)
+                        .font(IronroadStyle.gameFont(size: scale(17))).foregroundStyle(WatchTrainColour.amber)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(width: scale(38), height: scale(24), alignment: .trailing)
+                        // Ends where the clock over it does. The corner beside it is touched as well.
+                        .padding(.trailing, scale(22))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                // The Watch's own clock ends 31.5 down, which is lower than it is drawn. The time is as far
+                // under it as on the board, or as far as a name of two lines leaves room for.
+                .placed(scale, 148, isLong(name) ? 26.5 : 30.5, 60, 24, alignment: .leading)
+                .accessibilityIdentifier("watch.train.set.rest")
+                WatchRunDots(isLower: true, scale: scale)
+            }
+        }
+    }
+
+    private func isLong(_ name: String) -> Bool { name.count > 17 }
+
     /// Always whole. A long one has two lines in the room of the short one's one.
     @ViewBuilder
     private func name(_ name: String, _ scale: WatchBoardScale) -> some View {
-        let isLong = name.count > 17
+        let isLong = self.isLong(name)
         let text = Text(name).font(IronroadStyle.gameFont(size: scale(isLong ? 16 : 22))).foregroundStyle(WatchTrainColour.cream)
             .lineLimit(2).minimumScaleFactor(0.6)
         if isLong, #available(watchOS 26, *) {

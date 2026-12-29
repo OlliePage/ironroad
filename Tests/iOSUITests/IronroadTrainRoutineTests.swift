@@ -50,12 +50,11 @@ final class IronroadTrainRoutineTests: XCTestCase {
         app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-train-fixture"]
         app.launch()
         if !element("train.page").exists { tap("phone.navigation.train") }
-        let title = app.staticTexts["train.card.title"].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 20))
-        // An iPad puts the page where the card was.
-        let name = title.label
-        title.tap()
-        XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10), "A tap on the card did not open its page")
+        // Ticked from the first, so its folder is open wherever it goes.
+        let row = app.buttons["chooser.open.routine.push-a"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        row.tap()
+        XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10), "A tap on its arrow did not open its page")
         let count = rows.count
         XCTAssertGreaterThan(count, 2)
         photograph("Page")
@@ -73,11 +72,11 @@ final class IronroadTrainRoutineTests: XCTestCase {
         wait("It did not say where the routine went") { notice.exists && notice.label.contains("Deload") }
         tap("train.routine.delete")
         XCTAssertTrue(element("train.routine-page").waitForNonExistence(timeout: 10), "One of Hevy's was not deleted")
-        wait("It is still the routine to start") { title.exists && title.label != name }
+        XCTAssertTrue(row.waitForNonExistence(timeout: 10), "It is still in the list")
         tap("train.routine.undo")
-        wait("Undo did not bring Hevy's back") { title.label == name }
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Undo did not bring Hevy's back")
         photograph("Undone")
-        title.tap()
+        row.tap()
         XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))
 
         // The weight of a set. It is this player's own version from here on.
@@ -103,9 +102,9 @@ final class IronroadTrainRoutineTests: XCTestCase {
         // Left and opened again, the change is there.
         tap("train.routine.back")
         XCTAssertTrue(element("train.routine-page").waitForNonExistence(timeout: 10))
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
         photograph("Left")
-        title.tap()
+        row.tap()
         rows.element(boundBy: 0).tap()
         XCTAssertTrue(weight.waitForExistence(timeout: 10))
         XCTAssertEqual(weight.label, after)

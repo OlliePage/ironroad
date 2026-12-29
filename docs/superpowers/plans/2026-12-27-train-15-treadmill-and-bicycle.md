@@ -40,7 +40,8 @@ tile and bikes in the list are not offered until 15c.
   machine shown on iPhone and iPad as a last resort and never saved, and the Watch's race drawn while it helps an iPhone, here as
   `WatchRide` and
   `WatchRidePlain`. With the machine on an iPad the Watch shows heart rate and time.
-- An indoor ride races indoor rides and an outdoor one races outdoor rides. A treadmill run races any run.
+- An indoor ride races indoor rides and an outdoor one races outdoor rides. A treadmill run races treadmill runs (Ollie, 28 December 2026: one
+  outdoors and one in the gym are two exercises, with a history each). Medals of a run still go by every run.
 - "treadmill" is a banned word in `DisplayCopyPolicy` at the strict tier. "Machine" and "bike" pass. The list's words go in
   `MachineCopy`, the moving screens' in `RunCopy`.
 - With no live distance the ride's road moves at the set pace, else at 25 km/h, on iPhone and iPad alike, with no ghost, badge,
@@ -135,6 +136,23 @@ rides); `scripts/prepare_testflight.py` if it checks those words; the two privac
 - `racesIndoor` keeps the History, the pace, the medals and the last time of rides indoors apart from those outdoors, on the device as on the server.
 - **Waits for other branches:** the Watch beside a ride (`BesideState`, `WatchBesideScreenTests`, `aRideAsksTheWatch`), which is slices 12 and 14b, and
   joining a bike, which is slice 14b and Task 5.
+- **15b, the treadmill and the link of a bike,** is cut from 15c (`sh-train-treadmill-bike`, pull request 574), not before it.
+  - `MachineSession` holds one machine for one sort of exercise (`isHeld(for:)`); `WorkoutRecordingKind.machine` says which. A PM5 is never in a treadmill's list.
+  - **Which to try first at the gym:** no ordinary treadmill at David Lloyd in Bristol is known to share its distance. Try whichever has a touchscreen, idle and
+    then moving, and note its badge. Of the bikes try a Wattbike first: they are at all three clubs, and send watts and turns but, as far as is known, no distance.
+  - So a bike with no distance is **not** let go of. It is kept for its watts, by which the ride is paid, the road has nobody to race on it, and the distance is typed.
+    A rower or a treadmill with none is let go of after 5 s of movement, as planned.
+  - Drawn for it, as they had no board: `MachineList`, `MachineNone`, `MachineJoined`, `MachineWho`, `PadMachineList` and `PadMachineWho`. Each opens
+    with `--ironroad-train-state`. They are not on the canvas yet, and nobody has compared the app with them.
+  - The iPad's race needed no new page: `TrainRunRacePages` already draws it with `PadTrainRow` where there is a distance and the room.
+  - The scripts are `treadmill`, `lfTreadmill`, `lfSilent`, `bike`, `wattsBike` and `concept2Bike`. A paused treadmill is a press in the test, not a script.
+  - The screen test is `TrainRunTests/testATreadmillRunIsKeptAndPaid`. The 30 s without the link are in `MachineSessionTests`, where they cost nothing.
+  - **A player who walks away still joined** (`MachineTurn`), on every machine: five minutes with no press since the machine stood still, or since its piece ended or
+    began again, and the next metres are held. So are those after three minutes out of reach with the machine's own clock stopped. The workout stands still from the
+    first of them, and the page asks "640 m more on it since. Yours?" Yes counts them and their time; no leaves both out and waits for RESUME; saved without an answer,
+    they are left out. An interval that a Concept2 counts by itself never asks. Within the five minutes a stranger's metres still count, and a belt that nobody stops
+    is never still, so nothing asks.
+  - Metres run while a treadmill is out of reach are lost if the player presses Pause before it is back: nobody can say on which side of the pause they were run.
 - An indoor ride now takes part in the medals of `MedalKind.indoorCycling`, which until now only Hevy's and older outings did.
 
 ## Tasks
@@ -239,15 +257,14 @@ zones as drawn while there is a reading;
 without one it stays as slice 7 left it. The lines of `PadRun`, `PadRunPause` and `PadRunPlain` that the contract gives to slice
 15 are built here.
 
-- [ ] Failing `NearbyMachinesTests`: `aNameStartingLFIsListed` ("LF 1234" with no services belongs; "Elf lamp", "lf" and no name
+- [x] Failing `NearbyMachinesTests`: `aNameStartingLFIsListed` ("LF 1234" with no services belongs; "Elf lamp", "lf" and no name
   do not; any name with `1826` does). `MachineSessionTests`, on two new scripts: `lfTreadmill` (joined by name, has `2ACD`) drives
   the run; `lfSilent` (joined by name, has neither) is let go, says so, and typing still works.
-- [ ] Failing `MachineSessionTests`: `aTreadmillDrivesTheRun`; `resumeIsOnlyByHand`; `aBikeIsRefusedForARun`;
+- [x] Failing `MachineSessionTests`: `aTreadmillDrivesTheRun`; `resumeIsOnlyByHand`; `aBikeIsRefusedForARun`;
   `noTotalFallsBackToTyping` after 5 s of movement. `RunPreviewTests`: 5,000 m in 1,500 s indoors is 7,560.00 base XP by
   `performanceDistance`, as outdoors.
-- [ ] Implement. Scripts `treadmill` and `treadmillPaused` for `ScriptedMachineLink`. `TrainTreadmillTests` by `check_train.py
-  phone`, on an iPhone 17 Pro and an iPad: join, race a set pace, drop for 30 s, finish, save, and the saved metres are the
-  script's. Photograph the iPad beside `PadRun`, `PadRunPause` and `PadRunPlain`, and mend. Commit. Review and merge 15b.
+- [x] Implement, with the scripts for `ScriptedMachineLink`.
+- [ ] Run `testATreadmillRunIsKeptAndPaid` by `check_train.py phone`, on an iPhone 17 Pro and an iPad. Photograph the iPad beside `PadRun`, `PadRunPause` and `PadRunPlain`, and mend. Commit. Review and merge 15b.
 
 ### Task 6: The ride, rules and recording
 **Produces:** `JourneyKit.cycling` with `Figure.bicycle`; `PaceUnit.kilometresPerHour`; `RunDistanceFilter(topSpeed: Double = 12)`;
@@ -266,6 +283,7 @@ and say km. The submission carries `averageWatts` and, indoors, no distance. The
 `BesideState.Kind.ride` and `isIndoor`, as slice 14 does with `row`, and sends `race` once a second, so that the
 Watch draws `WatchRide` and `WatchRidePlain` by slice 14's pages with `JourneyKit.cycling`. An iPad asks through slice 12's relay,
 with no `race`. If slice 11b is in, its panel reads km and km/h.
+**The Watch as built:** see slice 14's note of 28 December 2026 in Task 9 of its plan. The pedals go by `cadence` when the bike sends one.
 
 - [ ] Failing `RunPreviewTests`: indoors 150 W for 1,800 s is 4,200.00 base XP by `performancePower`: Endurance 4,200.00, Quads
   and Glutes 1,386.00 each, the same at 10 km and at 20 km. `noWattsPaysByTime`: 1,800 s with 20 km typed is 2,100.00 by
@@ -300,8 +318,8 @@ with no `race`. If slice 11b is in, its panel reads km and km/h.
 ### Task 8: Release
 - [ ] Privacy documents: the server also gets a ride's average watts and its track. Health and location wording says rides.
 - [ ] Do the steps in "The contract for this slice", with the states drawn for "Pictures to draw first" among them.
-- [ ] Review the branch, the programme's short check, merge, release, live check. Release the node `dark`, switched off by "waiting
-  for the machines: slice 17's four checks on a real treadmill and a real bike". Copy the hands-on list into slice 17's plan.
+- [ ] Review the branch, the programme's short check, merge, release, live check. It goes out switched on, like
+  every part (Ollie, 28 December 2026, `docs/product/2026-12-28-owner-answers-train.md`). Copy the hands-on list into slice 17's plan.
   Clear the workspace.
 
 ## Server, storage and release notes
@@ -326,6 +344,6 @@ with no `race`. If slice 11b is in, its panel reads km and km/h.
 
 ## Left for later
 
-Bikes that send only power and turns, such as some Wattbikes: they would pay but not race. Keiser bikes, which only broadcast.
+Racing on a bike that sends only power and turns. Keiser bikes, which only broadcast.
 Apple's own tap-to-pair, which no other app can read live. Stairs and cross-trainers as live kinds. Automatic pause when a belt
 stops. The painted road on the map is slice 16.

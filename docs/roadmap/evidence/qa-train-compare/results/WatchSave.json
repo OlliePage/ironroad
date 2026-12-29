@@ -1,0 +1,22 @@
+{
+ "xp-waiting": {
+  "verdict": "match",
+  "note": "\"XP waiting, 16 sets\"."
+ },
+ "three-buttons": {
+  "verdict": "match",
+  "note": "\"Save workout\", \"Keep going\", \"Discard\"."
+ },
+ "no-levels-yet": {
+  "verdict": "match",
+  "note": "There is a figure, its words and three buttons. No level, bar or praise."
+ },
+ "keep-going-returns": {
+  "verdict": "match",
+  "note": "The workout is taken up where it was left, with the drums and the rest as they stood. WatchTrainTests has it."
+ },
+ "save-without-signal": {
+  "verdict": "match",
+  "note": "\"Saved on this Watch\", \"Sends when there is signal\". It is kept on the Watch and sent once. WatchTrainTests has it."
+ }
+}

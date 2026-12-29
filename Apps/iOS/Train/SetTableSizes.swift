@@ -119,6 +119,16 @@ struct SetTableSizes {
         fitted.row = room.rounded(.down)
         return fitted
     }
+
+    /// Where the set in hand stands in less room than it is high, while its weight
+    /// is typed: from just over the weight's button to under the XP of the counts,
+    /// which follows every key. Nil where not even that fits. The card says the
+    /// weight, so the counts are then what is kept.
+    func typingWeight(in height: CGFloat) -> UnitPoint? {
+        let over = panelPadding.top - 2, xpFoot = panel - panelPadding.bottom - cellFoot
+        guard height < panel, height >= xpFoot - over else { return nil }
+        return UnitPoint(x: 0.5, y: min(1, over / (panel - height)))
+    }
 }
 
 extension TrainPalette {

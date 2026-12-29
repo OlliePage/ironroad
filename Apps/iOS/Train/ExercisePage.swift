@@ -9,46 +9,68 @@ struct ExercisePage: View {
     let runs: RunsToRace?
     /// Whether any of it can be raced: one that is measured, has a road and starts now.
     let hasGhosts: Bool
-    /// Before a row on a machine, where the player may join one.
-    let machine: MachineSession?
+    /// Before anything done on a machine, where the player may join one.
+    var machine: MachineSession?
     /// What this device was not allowed, one line each.
-    let refusals: [String]
-    /// Whether this device is one that can say how far.
-    let measures: Bool
+    var refusals: [String] = []
+    /// Whether this device is one that can say how far. Nil where it may be done with another.
+    let measures: Bool?
     let isPad: Bool
     var isBeside = false
     /// History is open from the first, in this order (contract).
     var history: RunHistoryList.Order?
+    /// So is the list of machines (contract).
+    var findsMachine = false
+    /// What it is for, over its name.
+    var purpose: String = WorkoutLogCopy.trainNow
+    /// What it would add to the week. Nil where it is done now.
+    var worth: Worth?
     let button: String
+    /// Something is being saved, and the button waits.
+    var isBusy = false
     let press: () -> Void
+    /// Takes it out of the week, for one that is planned.
+    var remove: (() -> Void)?
     let back: () -> Void
+
+    enum Worth: Equatable {
+        case reading
+        /// "≈ 3,070".
+        case xp(String)
+        /// Why there is none.
+        case words(String)
+    }
 
     @State private var showsHistory = false
     @State private var isFindingMachine = false
     @Environment(\.workoutInstant) private var still
 
     private var ghosts: RunsToRace? { hasGhosts ? runs : nil }
+    /// On an iPhone the six rows, the pace under one of them and the medals all stand over START
+    /// without scrolling. That takes every gap here: 778 points on an iPhone 17 Pro, 4 of them spare.
+    /// A machine's line takes more than there is, so under one they scroll instead (board `MachineJoined`).
+    private var isClose: Bool { ghosts != nil && machine == nil && !isPad }
     private var own: [RunHistoryItem] { runs.map { ExercisePageCopy.own(aim.kind, in: $0.runs) } ?? [] }
     /// The last time is all there is to go by before there are two.
     private var about: String? { aim.about(GhostChoices.usual(own) ?? own.first?.secondsPerKilometre) }
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: isPad ? 16 : 10) {
+            VStack(spacing: isPad ? 16 : isClose ? 4 : 10) {
                 heading
-                TrainTargetPicker(aim: $aim, about: about, isPad: isPad)
-                if let machine {
-                    TrainMachineLine(session: machine, isPad: isPad) { isFindingMachine = true }
+                TrainTargetPicker(aim: $aim, about: about, isPad: isPad, isClose: isClose)
+                if let machine, let kind = aim.kind.machine {
+                    TrainMachineLine(session: machine, kind: kind, isPad: isPad) { isFindingMachine = true }
                         .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isFindingMachine ? PanelAnchors(button: $0) : nil }
                 }
             }
             .modifier(ExerciseColumn(isPad: isPad))
-            .padding(.top, isPad ? 20 : 2)
+            .padding(.top, isPad ? 20 : isClose ? 0 : 2)
             if let ghosts {
                 ScrollView {
-                    TrainGhostPicker(runs: ghosts) { showsHistory = true }
+                    TrainGhostPicker(runs: ghosts, about: isClose ? about : nil, isClose: isClose, keepsPlace: refusals.isEmpty) { showsHistory = true }
                         .modifier(ExerciseColumn(isPad: isPad))
-                        .padding(.top, isPad ? 24 : 12)
+                        .padding(.top, isPad ? 24 : isClose ? 8 : 12)
                         .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -56,15 +78,17 @@ struct ExercisePage: View {
                 picture.modifier(ExerciseColumn(isPad: isPad)).padding(.top, isPad ? 24 : 16)
             }
             lines.modifier(ExerciseColumn(isPad: isPad))
+            if let worth { figure(worth).padding(.top, 10) }
             if isBeside {
                 Spacer().frame(height: 24)
             } else {
                 Button(button, action: press)
                     .buttonStyle(TrainStartButtonStyle(height: isPad ? 72 : 60, text: isPad ? 30 : 24))
+                    .opacity(isBusy ? 0.45 : 1)
+                    .disabled(isBusy)
                     .modifier(ExerciseColumn(isPad: isPad))
-                    // Every row and the medals under them are on an iPhone's screen at once.
                     .padding(.top, isPad ? 20 : ghosts == nil ? 16 : 6)
-                    .padding(.bottom, isPad ? 24 : 4)
+                    .padding(.bottom, isPad ? 24 : isClose ? 2 : 4)
                     .accessibilityIdentifier("train.run.start")
             }
         }
@@ -74,9 +98,12 @@ struct ExercisePage: View {
             if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
         }
         .onAppear { if history != nil { showsHistory = true } }
+        .onChange(of: machine != nil, initial: true) { if findsMachine, $1 { isFindingMachine = true } }
         .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
         .task(id: runs?.activity) { await runs?.refresh() }
-        .onChange(of: isFindingMachine) { _, isOpen in if isOpen { machine?.open(for: .rowing) } else { machine?.close() } }
+        .onChange(of: isFindingMachine) { _, isOpen in
+            if isOpen, let kind = aim.kind.machine { machine?.open(for: kind) } else { machine?.close() }
+        }
         .onChange(of: aim.kind) { isFindingMachine = false }
         .containerIdentifier("train.run.setup")
     }
@@ -86,7 +113,7 @@ struct ExercisePage: View {
             if !isBeside { RoutineBackButton(action: back, identifier: "train.run.close") }
             VStack(alignment: .leading, spacing: 0) {
                 if !isBeside {
-                    Text(WorkoutLogCopy.trainNow).font(IronroadStyle.gameFont(size: isPad ? 22 : 18)).foregroundStyle(IronroadStyle.cream)
+                    Text(purpose).font(IronroadStyle.gameFont(size: isPad ? 22 : 18)).foregroundStyle(IronroadStyle.cream)
                 }
                 Text(aim.kind.name).font(IronroadStyle.gameFont(size: isPad ? 40 : 30)).foregroundStyle(IronroadStyle.figure)
                     .accessibilityIdentifier("train.run.kind")
@@ -94,8 +121,32 @@ struct ExercisePage: View {
             .lineLimit(1)
             .fixedSize()
             Spacer(minLength: 0)
+            if let remove {
+                Button(action: remove) {
+                    Text(ChooserCopy.remove).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.decayText)
+                        .frame(minWidth: 60, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(isBusy)
+                .accessibilityIdentifier("train.run.remove")
+            }
         }
         .frame(minHeight: 50)
+    }
+
+    /// Its line is there from the first, so that nothing moves when the figure is in.
+    private func figure(_ worth: Worth) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            switch worth {
+            case .reading: EmptyView()
+            case .xp(let words):
+                IronroadStyle.numberText(words, size: 30).foregroundStyle(IronroadStyle.levelUp).accessibilityIdentifier("train.run.worth")
+                Text("XP").font(IronroadStyle.font(.label, size: 15)).tracking(1.2).foregroundStyle(IronroadStyle.muted)
+            case .words(let note):
+                Text(note).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.muted).lineLimit(1)
+            }
+        }
+        .frame(height: 34)
     }
 
     /// The list of machines nearby.
@@ -106,10 +157,12 @@ struct ExercisePage: View {
             if let machine { FinishSheet(isOpen: isFindingMachine, putAway: putAway) { MachineListPanel(session: machine, done: putAway) } }
         } else if let anchor, let machine, isFindingMachine {
             GeometryReader { proxy in
-                let size = CGSize(width: min(420, proxy.size.width - 16), height: min(MachineListPanel.height, proxy.size.height - 16))
+                // On an iPad on its side there is less room under the button than the list would take.
+                let button = proxy[anchor], room = max(button.minY, proxy.size.height - button.maxY) - 24
+                let size = CGSize(width: min(420, proxy.size.width - 16), height: min(MachineListPanel.height, room))
                 Color.black.opacity(0.6).ignoresSafeArea().contentShape(Rectangle()).onTapGesture(perform: putAway)
                     .accessibilityIdentifier("train.panel.scrim")
-                PadPanelCard(anchor: proxy[anchor], page: proxy.size, size: size, side: .above) {
+                PadPanelCard(anchor: button, page: proxy.size, size: size, side: .above) {
                     MachineListPanel(session: machine, width: size.width, done: putAway)
                 }
             }
@@ -134,16 +187,17 @@ struct ExercisePage: View {
                     line(ExercisePageCopy.lastTime(last, kind: aim.kind, now: still ?? .now, calendar: .current), IronroadStyle.muted)
                         .accessibilityIdentifier("train.run.last-time")
                 }
-                line(ExercisePageCopy.measuring(aim.kind, on: DeviceWords.kind, measures: measures), IronroadStyle.cream)
+                if let measures { line(ExercisePageCopy.measuring(aim.kind, on: DeviceWords.kind, measures: measures), IronroadStyle.cream) }
             }
-            ForEach(refusals, id: \.self) { line($0, IronroadStyle.muted) }
+            ForEach(refusals, id: \.self) { line($0, IronroadStyle.muted, size: isPad ? 22 : 17) }
         }
         .padding(.top, ghosts != nil && refusals.isEmpty ? 0 : 12)
     }
 
-    private func line(_ words: String, _ colour: Color) -> some View {
-        IronroadStyle.wordsText(words, size: isPad ? 22 : 19)
-            .font(IronroadStyle.gameFont(size: isPad ? 22 : 19))
+    private func line(_ words: String, _ colour: Color, size: CGFloat? = nil) -> some View {
+        let size = size ?? (isPad ? 22 : 19)
+        return IronroadStyle.wordsText(words, size: size)
+            .font(IronroadStyle.gameFont(size: size))
             .foregroundStyle(colour)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -155,7 +209,7 @@ extension ExercisePage {
     init(desk: RunDesk, source: any RunSource, isPad: Bool, isBeside: Bool = false) {
         self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts, machine: desk.machine,
                   refusals: source.refusals(for: desk.aim.kind), measures: source.measures, isPad: isPad, isBeside: isBeside,
-                  history: desk.history, button: WorkoutLogCopy.start, press: desk.start, back: desk.close)
+                  history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.start, back: desk.close)
     }
 }
 

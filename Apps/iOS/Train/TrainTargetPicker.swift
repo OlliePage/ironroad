@@ -1,6 +1,22 @@
 import IronroadCore
 import SwiftUI
 
+/// "About 41 min at your usual pace". It keeps its room when it has nothing to say.
+struct TargetAbout: View {
+    let words: String?
+    var isPad = false
+
+    var body: some View {
+        let size: CGFloat = isPad ? 20 : 18
+        IronroadStyle.wordsText(words ?? "", size: size)
+            .font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(IronroadStyle.muted)
+            .fixedSize()
+            .frame(height: size)
+            .accessibilityIdentifier("train.target.about")
+    }
+}
+
 /// How far, how long or neither, chosen before START: three choices over minus,
 /// the figure and plus. A press on the figure opens the number keys in its place.
 struct TrainTargetPicker: View {
@@ -8,6 +24,8 @@ struct TrainTargetPicker: View {
     /// "About 2.6 km at your usual pace". Nil where it is not known.
     let about: String?
     var isPad = false
+    /// Over the list on an iPhone, which has the words beside its heading instead.
+    var isClose = false
 
     /// Nil while the figure stands.
     @State private var typed: String?
@@ -23,14 +41,8 @@ struct TrainTargetPicker: View {
             }
             // It keeps its room with no target, so that nothing below it moves.
             .frame(height: isPad ? 64 : 48)
-            .padding(.top, 16)
-            IronroadStyle.wordsText(about ?? "", size: isPad ? 20 : 18)
-                .font(IronroadStyle.gameFont(size: isPad ? 20 : 18))
-                .foregroundStyle(IronroadStyle.muted)
-                .fixedSize()
-                .frame(height: isPad ? 20 : 18)
-                .padding(.top, 10)
-                .accessibilityIdentifier("train.target.about")
+            .padding(.top, isClose ? 8 : 16)
+            if !isClose { TargetAbout(words: about, isPad: isPad).padding(.top, 10) }
         }
         .onChange(of: isTyping) { _, isTyping in if !isTyping { typed = nil } }
         .onChange(of: aim.kind) { stopTyping() }
@@ -100,24 +112,37 @@ struct TrainTargetPicker: View {
     /// The figure's own place, with the unit beside it.
     private var field: some View {
         HStack(alignment: .firstTextBaseline, spacing: size / 5) {
-            TextField("", text: Binding(get: { typed ?? "" }, set: { change($0) }), prompt: prompt)
+            // The row is measured by these words, which are not seen: a field tells its own width late, and the unit was then placed by
+            // the width it had before (`TrainRunFinish.box`).
+            measure
                 .font(IronroadStyle.gameFont(size: size))
-                .foregroundStyle(IronroadStyle.figure)
-                .tint(IronroadStyle.figure)
-                .multilineTextAlignment(.trailing)
-                .keyboardType(isPad ? .numbersAndPunctuation : before.typedUnit == RunCopy.kilometresHead ? .decimalPad : .numberPad)
-                .autocorrectionDisabled()
                 .fixedSize()
-                .focused($isTyping)
-                .onSubmit { stopTyping() }
-                .onAppear { isTyping = true }
-                .accessibilityIdentifier("train.target.typed")
+                .hidden()
+                .overlay {
+                    TextField("", text: Binding(get: { typed ?? "" }, set: { change($0) }), prompt: prompt)
+                        .font(IronroadStyle.gameFont(size: size))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .tint(IronroadStyle.figure)
+                        .multilineTextAlignment(.trailing)
+                        .keyboardType(isPad ? .numbersAndPunctuation : before.typedUnit == RunCopy.kilometresHead ? .decimalPad : .numberPad)
+                        .autocorrectionDisabled()
+                        .fixedSize(horizontal: false, vertical: true)
+                        .focused($isTyping)
+                        .onSubmit { stopTyping() }
+                        .onAppear { isTyping = true }
+                        .accessibilityIdentifier("train.target.typed")
+                        // Room for the cursor, and for a figure as it is typed.
+                        .padding(.leading, -10)
+                }
             Text(before.typedUnit ?? "")
                 .font(IronroadStyle.gameFont(size: size))
                 .foregroundStyle(IronroadStyle.figure)
                 .fixedSize()
         }
     }
+
+    /// What stands in the field: what is typed, or else what it was.
+    private var measure: Text { typed.flatMap { $0.isEmpty ? nil : Text(verbatim: $0) } ?? prompt }
 
     private var prompt: Text {
         IronroadStyle.numberText(before.drum.map { before.words($0.value, isChosen: false) } ?? "", size: size)

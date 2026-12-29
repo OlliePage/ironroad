@@ -1,0 +1,36 @@
+{
+ "board": "247a030aacdb4147d564e3a82c07c7af66897e613f23d48cc21e70e558769cad",
+ "source": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
+ "photo": "f4d311ed0d6619fb3557c2351e01d99c170a0ee2a86bf6c8b47a0369e1166ff1",
+ "commit": "eea754530",
+ "builtBy": "race builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "reopens": {
+   "verdict": "match",
+   "note": "The arrow is there. By the code a press opens History again. No test presses it.",
+   "asked": "The row keeps its arrow at the right edge, and pressing it opens History again."
+  },
+  "takes-history-place": {
+   "verdict": "match",
+   "note": "Six rows, the fourth as asked.",
+   "asked": "The run just picked fills the fourth row, where History was: \"9 December\", \"4.2 km in 24:30\" beneath it, and 5:50 at the right. There are still six rows, not seven."
+  },
+  "chosen": {
+   "verdict": "match",
+   "note": "As asked.",
+   "asked": "That row has the gold edge with its name and pace in gold, and \"Last time\" has gone back to plain cream letters."
+  },
+  "figure-for-book": {
+   "verdict": "match",
+   "note": "The same pale runner.",
+   "asked": "The leather book in that row has become the pale running figure, drawn the same as in the other rows."
+  },
+  "rest-as-runpick": {
+   "verdict": "match",
+   "note": "Rows 58 high with 8 between, START at the foot. \"Also on the road\", which came after this board, stands under them and is cut by START until you scroll.",
+   "asked": "Everything else matches RunPick: distance-first, distance-buttons, row-shape and start."
+  }
+ }
+}

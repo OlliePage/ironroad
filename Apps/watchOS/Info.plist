@@ -41,6 +41,7 @@
 	<array>
 		<string>remote-notification</string>
 		<string>location</string>
+		<string>audio</string>
 	</array>
 	<key>WKBackgroundModes</key>
 	<array>
