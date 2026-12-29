@@ -55,7 +55,7 @@ beat you and thrash you". A player on a slow day is told so, and by how much: [N
 6. **Which three are offered:** those at the distance set. With none there, the nearest distance that has a medal, the shorter when equally
    near, and its name is shown ("5 km"). **With a time set**, those at the distance whose best finish lies nearest to that time, the shorter when
    two are as near: with a best 5 km of 26:35 and a best 10 km of 56:30, 15 and 30 minutes offer 5 km, and an hour offers 10 km. With no best
-   at all, the distance is as far as the usual pace goes in that time, or else the shortest. (29 December 2026, AD-069; until then a
+   at all, the distance is as far as the usual pace goes in that time, or else the shortest. (29 December 2026, AD-068; until then a
    time offered the distance done most often.) With neither set, the distance done most often. **"Your best" is always the quickest at that
    same distance**, so it and the switches never talk about different races.
 7. **Off until switched on,** then remembered on the device for each kind of workout.

@@ -144,7 +144,7 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
         #expect(try #require(Medals(level, kind: .running).offer(for: .none)).distance == 3_000)
     }
 
-    /// AD-069. Ten kilometres is run most often here, and goes with no time but its own.
+    /// AD-068. Ten kilometres is run most often here, and goes with no time but its own.
     @Test(arguments: [(15.0, 5_000.0, "5-1"), (30, 5_000, "5-1"), (41, 5_000, "5-1"), (42, 10_000, "10-0"), (60, 10_000, "10-0")])
     func aTimeIsRacedAtTheDistanceWhoseBestIsNearest(_ minutes: Double, distance: Double, best id: String) throws {
         let runs = [1_640.0, 1_595].enumerated().map { effort("5-\($0)", day: $0, km: 5, seconds: $1) }
