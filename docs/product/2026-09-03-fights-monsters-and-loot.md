@@ -38,6 +38,12 @@ been calibrated against real training data.
 > proposed odds with a worked example:
 > `docs/superpowers/specs/2026-12-28-fight-gear-design.md`.
 
+> **Amended 2026-12-29 (`fi-open-fight-kept`).** The server keeps every play of
+> an open fight as it is made, so no other device and no new install begins it
+> again from turn one: whoever is losing goes on losing from where they were. A
+> fight still open seven days after it was opened is lost in full. The card of
+> an open fight says when that is; no pause puts it off.
+
 **Related product authority:** `ironroad-app-spec.md`, especially the
 no-coaching boundary, the fifteen skills, Headline numbers, Drops and the Bag;
 the Energy document for what Energy is and is not; the world contract

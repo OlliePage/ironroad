@@ -197,7 +197,7 @@ struct SQLiteShopStoreTests {
             try state.apply(state.stamina >= state.attackMoves[0].staminaCost ? .play(.attack(0)) : .endTurn)
         }
         let log = try FightEngine.run(input: ticket.input, plays: state.plays)
-        _ = try await fights.submit(fightID: ticket.fightID, plays: state.plays,
+        _ = try await fights.finish(fightID: ticket.fightID, plays: state.plays,
                                     fingerprint: try log.fingerprint(), at: Self.now, for: .owner)
         _ = try recorded(try await store.sell(Self.request(3, "bread"), at: Self.now, for: .owner))
     }

@@ -308,6 +308,8 @@ public struct FightSession: Sendable, Equatable {
         latestEvents = try state.apply(.run)
     }
 
+    public mutating func loseByLeaving() { state.loseByLeaving() }
+
     /// The seed's plays and the log's fingerprint, once the fight is over.
     public func submitRequest() throws -> FightSubmitRequest? {
         guard state.isOver else { return nil }

@@ -65,6 +65,10 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// a client shows it before anything else on the road. Optional on the wire
     /// for the same reason; nil also when no fight is open.
     public let openFight: JourneyOpenFightPayload?
+    /// The last fight, when it was lost by leaving it open and nobody has
+    /// walked on since. No phone was there when it was lost, so this is how one
+    /// hears of it. Optional on the wire for the same reason.
+    public let lostFight: JourneyLostFightPayload?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
@@ -74,7 +78,7 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         bossDefeated: Bool? = nil, recentEncounters: [JourneyRecentEncounterPayload]? = nil,
         region: JourneyRegionPayload? = nil, furthestLeg: Int? = nil,
         archive: [JourneyArchivedRegionPayload]? = nil, regionDocument: JourneyRegionDocumentKey? = nil,
-        openFight: JourneyOpenFightPayload? = nil
+        openFight: JourneyOpenFightPayload? = nil, lostFight: JourneyLostFightPayload? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -92,6 +96,7 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.archive = archive
         self.regionDocument = regionDocument
         self.openFight = openFight
+        self.lostFight = lostFight
     }
 }
 
@@ -277,6 +282,17 @@ public struct JourneyOpenFightPayload: Codable, Sendable, Equatable {
     public init(speciesID: String, leg: Int) {
         self.speciesID = speciesID
         self.leg = leg
+    }
+}
+
+/// A fight lost by leaving it open: how far it had got, and what losing it cost.
+public struct JourneyLostFightPayload: Codable, Sendable, Equatable {
+    public let ticket: FightTicketPayload
+    public let result: FightResultPayload
+
+    public init(ticket: FightTicketPayload, result: FightResultPayload) {
+        self.ticket = ticket
+        self.result = result
     }
 }
 

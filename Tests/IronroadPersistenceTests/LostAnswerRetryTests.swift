@@ -79,6 +79,7 @@ struct LostAnswerRetryTests {
             speciesID: "anvil", levelsBySkill: SQLiteFightStoreTests.uniform(99), seed: 8, at: Self.start, for: .owner
         ) else { Issue.record("expected the fight to open"); return }
         let win = try SQLiteBeatenBossTests.play(ticket, to: .won)
+        _ = try await server.fights.keepPlays(fightID: ticket.fightID, plays: win.plays, at: Self.start, for: .owner)
 
         let sent = try await sendThreeTimes(
             PhoneRequest(.post, "/fights/\(ticket.fightID)/plays",

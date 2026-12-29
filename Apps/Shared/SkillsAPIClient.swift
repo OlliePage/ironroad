@@ -118,6 +118,12 @@ struct FightNotRecorded: Error, Equatable, LocalizedError {
     var errorDescription: String? { FightCopy.notRecorded }
 }
 
+/// The server holds other plays of an open fight than this phone does, or the
+/// bag no longer has what was used in them. What the server holds is the fight.
+struct FightPlaysNotKept: Error, Equatable, LocalizedError {
+    var errorDescription: String? { FightCopy.playsNotKept }
+}
+
 /// `POST /forecast/plans` answers 409 for two reasons: the routines have never
 /// been read, which stays `SkillsAPIError.conflict`, and the plan holds as many
 /// sessions as it can, which is this.
@@ -315,6 +321,19 @@ struct SkillsAPIClient: Sendable {
     /// The newest fight rules this build's engine plays; the server opens no
     /// newer, and a server that has not deployed them still opens v2.
     static let playableFightRules = String(CombatRules.default.schemaVersion)
+
+    /// Sends every play of an open fight so far. The server keeps those it does
+    /// not hold yet, so sending the same ones again changes nothing.
+    func keepFightPlays(fightID: Int64, plays: [FightPlay]) async throws {
+        let request = try writeRequest(
+            path: ["fights", String(fightID), "turns"], method: "PUT", body: FightTurnsPayload(plays: plays)
+        )
+        do {
+            guard try await sendAPI(request, as: FightTurnsPayload.self).plays == plays else { throw FightPlaysNotKept() }
+        } catch SkillsAPIError.invalidRequest {
+            throw FightPlaysNotKept()
+        }
+    }
 
     func submitFight(fightID: Int64, plays: [FightPlay], fingerprint: String) async throws -> FightResultPayload {
         let request = try writeRequest(

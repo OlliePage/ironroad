@@ -33,13 +33,48 @@ public struct FightTicketPayload: Codable, Sendable, Equatable {
     public let seed: String
     public let input: FightInput
     public let species: Species
+    /// Every play of it the server holds, which is where any device takes it
+    /// up. Optional on the wire: an older server keeps none.
+    public let plays: [FightPlay]?
+    /// When it is lost if it is still open. Optional for the same reason; nil
+    /// also for a fight opened before there was such a time.
+    public let lostAt: Date?
 
-    public init(fightID: Int64, seed: String, input: FightInput, species: Species) {
+    public init(
+        fightID: Int64, seed: String, input: FightInput, species: Species,
+        plays: [FightPlay]? = nil, lostAt: Date? = nil
+    ) {
         self.fightID = fightID
         self.seed = seed
         self.input = input
         self.species = species
+        self.plays = plays
+        self.lostAt = lostAt
     }
+
+    public func holding(_ plays: [FightPlay]) -> Self {
+        Self(fightID: fightID, seed: seed, input: input, species: species, plays: plays, lostAt: lostAt)
+    }
+}
+
+/// A fight nobody comes back to is not put off for ever.
+public enum OpenFight {
+    /// Counted from when it was opened, whatever has been played since.
+    public static let daysUntilLost = 7
+
+    public static func lostAt(openedAt: Date) -> Date {
+        openedAt.addingTimeInterval(Double(daysUntilLost) * 86_400)
+    }
+}
+
+/// `PUT /fights/{id}/turns`, both ways. The phone sends every play of the
+/// fight so far, and hears every play the server now holds. A play's place in
+/// the list is its number, so nothing is kept twice or out of order. Where the
+/// two lists part, the server's stands and nothing is written.
+public struct FightTurnsPayload: Codable, Sendable, Equatable {
+    public let plays: [FightPlay]
+
+    public init(plays: [FightPlay]) { self.plays = plays }
 }
 
 /// The encounter card before the player commits (invariant 9): the species
@@ -233,11 +268,14 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
     public let formerSelfLeg: Int?
     /// The gear this fight wore to 0, now off the body. Nil when none broke.
     public let broken: [ItemID]?
+    /// True for a fight lost by leaving it open (`OpenFight`). Absent for
+    /// every other.
+    public let leftOpen: Bool?
 
     public init(
         fightID: Int64, outcome: FightOutcome, turns: Int, fingerprint: String,
         kept: [ItemStack], dropped: [ItemStack], lostForGood: [ItemStack]? = nil, bag: BagPayload,
-        formerSelfLeg: Int? = nil, broken: [ItemID]? = nil
+        formerSelfLeg: Int? = nil, broken: [ItemID]? = nil, leftOpen: Bool? = nil
     ) {
         self.fightID = fightID
         self.outcome = outcome
@@ -249,6 +287,7 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
         self.bag = bag
         self.formerSelfLeg = formerSelfLeg
         self.broken = broken
+        self.leftOpen = leftOpen
     }
 }
 

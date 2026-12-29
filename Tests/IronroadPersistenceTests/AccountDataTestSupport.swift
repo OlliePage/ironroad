@@ -190,7 +190,7 @@ enum AccountDataFixture {
         if case .opened(let lost) = try await fights.open(
             speciesID: "reeve", levelsBySkill: SQLiteFightStoreTests.uniform(1), seed: 8, at: day(0), for: user) {
             let play = try SQLiteFightStoreTests.play(lost)
-            _ = try await fights.submit(fightID: lost.fightID, plays: play.plays, fingerprint: try play.log.fingerprint(),
+            _ = try await fights.finish(fightID: lost.fightID, plays: play.plays, fingerprint: try play.log.fingerprint(),
                                             at: day(0), for: user)
         }
 

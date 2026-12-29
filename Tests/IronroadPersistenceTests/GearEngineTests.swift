@@ -159,7 +159,7 @@ private struct Player {
             speciesID: "reeve", levelsBySkill: SQLiteFightStoreTests.uniform(1), seed: 8, at: today, for: .owner
         ) else { throw FightNotLost() }
         let fight = try SQLiteFightStoreTests.play(ticket)
-        guard fight.log.outcome == .knockedOut, case .accepted(let result) = try await store.submit(
+        guard fight.log.outcome == .knockedOut, case .accepted(let result) = try await store.finish(
             fightID: ticket.fightID, plays: fight.plays, fingerprint: fight.log.fingerprint(), at: today, for: .owner
         ) else { throw FightNotLost() }
         return result

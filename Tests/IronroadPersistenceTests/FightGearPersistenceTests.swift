@@ -50,12 +50,12 @@ struct FightGearPersistenceTests {
             for: user
         ) else { throw NotWon() }
         let fight = try SQLiteFightStoreTests.play(ticket), fingerprint = try fight.log.fingerprint()
-        let answer = try await store.submit(
+        let answer = try await store.finish(
             fightID: ticket.fightID, plays: fight.plays, fingerprint: fingerprint, at: Self.minute(minute + 0.5), for: user)
         guard case .won(let played) = fight.log.outcome, case .accepted(let result) = answer,
               case .won(let left) = result.outcome else { throw NotWon() }
         // A lost answer asked for again is the same one, and nothing is paid twice.
-        #expect(try await store.submit(
+        #expect(try await store.finish(
             fightID: ticket.fightID, plays: fight.plays, fingerprint: fingerprint, at: Self.minute(minute + 0.6), for: user) == answer)
         #expect(try await store.bag(for: user) == result.bag)
         return Win(played: played, left: left)
@@ -139,7 +139,7 @@ struct FightGearPersistenceTests {
         #expect(ticket.input.armourDefence == (ItemCatalog.item("still_hour_robe")?.defence ?? 0) + 3)
         // The phone plays from those numbers, so the server's own replay agrees.
         let fight = try SQLiteFightStoreTests.play(ticket)
-        guard case .accepted = try await fights.submit(
+        guard case .accepted = try await fights.finish(
             fightID: ticket.fightID, plays: fight.plays, fingerprint: fight.log.fingerprint(), at: Self.minute(1), for: .owner
         ) else { throw NotWon() }
     }

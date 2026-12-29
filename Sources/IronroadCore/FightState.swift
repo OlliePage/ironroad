@@ -98,7 +98,20 @@ public struct FightState: Sendable, Equatable {
         beginTurn()
     }
 
+    /// The same fight as far as these plays had taken it: one seed and the same
+    /// plays always come to the same place.
+    public init(input: FightInput, rules: CombatRules? = nil, replaying plays: [FightPlay]) throws {
+        try self.init(input: input, rules: rules)
+        for play in plays { try apply(play) }
+    }
+
     public var isOver: Bool { outcome != nil }
+
+    /// Nobody came back to it (`OpenFight.daysUntilLost`). Nothing is drawn
+    /// for it. A fight already over keeps the end it came to.
+    public mutating func loseByLeaving() {
+        if !isOver { end(.knockedOut) }
+    }
 
     /// The cards the character can play now: `hand(gear, bag) → cards`.
     public var hand: [Card] { FightHand.cards(input: input, bag: bag, rules: rules) }

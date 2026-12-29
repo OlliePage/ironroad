@@ -142,6 +142,13 @@ struct FightEndingView: View {
         case .knockedOut?:
             if let victor { margin(.lost, victor) }
             if let result {
+                if result.leftOpen == true {
+                    IronroadStyle.wordsText(FightCopy.lostByLeaving, size: 14)
+                        .foregroundStyle(IronroadStyle.decayText)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("phone.fight.ending.left-open")
+                }
                 Text("KEPT").font(IronroadStyle.gameFont(size: 11)).foregroundStyle(IronroadStyle.header)
                 stacks(result.kept, empty: "Nothing.")
                 Text("LEFT WHERE YOU FELL").font(IronroadStyle.gameFont(size: 11)).foregroundStyle(IronroadStyle.header)

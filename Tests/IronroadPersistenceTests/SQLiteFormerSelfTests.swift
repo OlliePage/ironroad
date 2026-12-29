@@ -250,7 +250,7 @@ struct SQLiteFormerSelfTests {
         var state = try FightState(input: ticket.input)
         try SQLiteFightStoreTests.fightOn(&state)
         let log = try FightEngine.run(input: ticket.input, plays: state.plays)
-        let submission = try await fights.submit(fightID: ticket.fightID, plays: state.plays,
+        let submission = try await fights.finish(fightID: ticket.fightID, plays: state.plays,
                                                  fingerprint: try log.fingerprint(), at: Self.day(days), for: .owner)
         guard case .accepted = submission else { throw UnexpectedAnswer(answer: "\(submission)") }
         let outcome = try await database.writer.read {
@@ -265,7 +265,7 @@ struct SQLiteFormerSelfTests {
         while !state.isOver { try state.apply(.endTurn) }
         #expect(state.outcome == .knockedOut)
         let log = try FightEngine.run(input: ticket.input, plays: state.plays)
-        let submission = try await fights.submit(fightID: ticket.fightID, plays: state.plays,
+        let submission = try await fights.finish(fightID: ticket.fightID, plays: state.plays,
                                                  fingerprint: try log.fingerprint(), at: Self.day(days), for: .owner)
         guard case .accepted(let result) = submission else { throw UnexpectedAnswer(answer: "\(submission)") }
         return result

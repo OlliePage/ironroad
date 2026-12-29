@@ -115,6 +115,7 @@ struct JourneyWalkTests {
     private final class MemoryPendingStore: JourneyPendingSpendStore {
         var pendingSpend: JourneyPendingSpend?
         var untoldWalk: JourneyUntoldWalk?
+        var toldLostFight: Int64?
         init(_ pending: JourneyPendingSpend? = nil) { pendingSpend = pending }
     }
 
@@ -163,6 +164,10 @@ struct JourneyWalkTests {
         UserDefaultsJourneyPendingSpendStore(player: "owner", defaults: defaults).untoldWalk = untold
         #expect(friends.untoldWalk == nil)
         #expect(UserDefaultsJourneyPendingSpendStore(player: "owner", defaults: defaults).untoldWalk == untold)
+
+        UserDefaultsJourneyPendingSpendStore(player: "owner", defaults: defaults).toldLostFight = 11
+        #expect(friends.toldLostFight == nil)
+        #expect(UserDefaultsJourneyPendingSpendStore(player: "owner", defaults: defaults).toldLostFight == 11)
     }
 
     // MARK: A walk paid for and not shown

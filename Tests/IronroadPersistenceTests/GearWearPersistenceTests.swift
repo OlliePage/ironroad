@@ -143,7 +143,7 @@ struct GearWearPersistenceTests {
             let ticket = try #require(try await player.store.openFresh(
                 speciesID: "moor_bandit", levelsBySkill: SQLiteFightStoreTests.uniform(99), seed: UInt64(seed), at: now, for: .owner))
             let played = try SQLiteFightStoreTests.play(ticket)
-            guard case .accepted(let result) = try await player.store.submit(
+            guard case .accepted(let result) = try await player.store.finish(
                 fightID: ticket.fightID, plays: played.plays, fingerprint: try played.log.fingerprint(), at: now, for: .owner
             ) else { Issue.record("fight \(seed) was refused"); return }
             broken.append(result.broken)
