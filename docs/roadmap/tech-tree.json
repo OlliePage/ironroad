@@ -6115,7 +6115,7 @@
       "title": "Every activity app is a swappable plugin",
       "status": "active",
       "size": "S",
-      "summary": "Stage 2 of docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md: each app (Hevy, Apple Health, future Strava or Garmin) becomes an adapter that reports a recorded activity with its evidence; one commit path replaces the Hevy and Health paths; rewards declare the evidence they need; workout wire names gain versioned activity aliases. Asked for by Ollie on 22 September 2026. The activity stages delivered the core of it: one activity record, an adapter for each app, one path that links and settles, and rewards that depend on evidence. The Watch's words no longer take Hevy for granted. What is left is renaming fields that installed apps read strictly, and merging the lifting path; neither gives a player anything, and the design says when each is worth doing.",
+      "summary": "Stage 2 of docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md: each app (Hevy, Apple Health, future Strava or Garmin) becomes an adapter that reports a recorded activity with its evidence; one commit path replaces the Hevy and Health paths; rewards declare the evidence they need; workout wire names gain versioned activity aliases. Asked for by Ollie on 22 September 2026. The activity stages delivered the core of it: one activity record, an adapter for each app, one path that links and settles, and rewards that depend on evidence. The Watch's words no longer take Hevy for granted. What is left is renaming fields that installed apps read strictly, and merging the lifting path; neither gives a player anything, the design says when each is worth doing, and the card closes with pull request 639.",
       "depends": [
         "nt-source-neutral-outcomes",
         "pr-activity-scoring"
@@ -6124,7 +6124,7 @@
         "docs/superpowers/specs/2026-09-22-source-neutral-outcomes-design.md",
         "https://github.com/OlliePage/ironroad/pull/228"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "branch": "claude/nt-source-plugins",
       "session": "claude/nt-source-plugins — words on the Watch that take Hevy for granted, and what is left of the card"
     },
