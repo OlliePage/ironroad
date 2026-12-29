@@ -1857,7 +1857,8 @@ public enum WebhookRouter {
                     expectedRevision: update.expectedRevision,
                     appVersion: update.appVersion,
                     at: now(),
-                    for: caller.user
+                    for: caller.user,
+                    signInID: caller.signInID
                 )
                 switch result {
                 case .updated(let registration):
