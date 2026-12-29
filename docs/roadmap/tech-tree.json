@@ -16144,7 +16144,7 @@
       "title": "Train looks for gym machines by itself",
       "status": "active",
       "size": "S",
-      "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. Nothing is joined without a tap.",
+      "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. START then asks: join and start, or start without it. Nothing is joined without a tap.",
       "depends": [
         "sh-train-treadmill"
       ],
@@ -16154,7 +16154,7 @@
       "updated": "2026-12-29",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
       "branch": "claude/sh-train-machines-look",
-      "session": "claude/sh-train-machines-look — Making Join a machine the page's call to action"
+      "session": "claude/sh-train-machines-look — START asks when a machine is near; Join a machine has a gold edge"
     },
     {
       "id": "sh-train-treadmill-bike",
