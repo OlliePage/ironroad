@@ -8,12 +8,16 @@ import XCTest
 /// Their shape is held to the bake's by `TravellerMeshTests`, in the package.
 @MainActor
 final class TravellerFigureTests: XCTestCase {
+    private func channels(_ level: Int) -> AvatarChannels {
+        AvatarChannels(levels: Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level) }))
+    }
+
     private func dress(_ level: Int, _ worn: [String: String]) -> TravellerDress {
-        TravellerDress(channels: AvatarChannels(levels: Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level) })), worn: worn)
+        TravellerDress(channels: channels(level), worn: worn)
     }
 
     func testTheAppCarriesATravellerThatBendsAtEveryJoint() async throws {
-        let figure = TravellerFigure(try await TravellerFigure.wardrobe())
+        let figure = try TravellerFigure(await TravellerFigure.wardrobe())
         let rig = figure.wardrobe.rig
         try await figure.wear(dress(50, ["body": "cuirass_iron", "weapon": "spear_ash"]))
 
@@ -49,7 +53,7 @@ final class TravellerFigureTests: XCTestCase {
     }
 
     func testANewLookTakesThePlaceOfTheOldAndKeepsWhatWasShown() async throws {
-        let figure = TravellerFigure(try await TravellerFigure.wardrobe())
+        let figure = try TravellerFigure(await TravellerFigure.wardrobe())
         figure.show(["pack_worn", "weapon"])
         try await figure.wear(dress(1, ["body": "tunic_linen", "weapon": "spear_ash"]))
         let first = try XCTUnwrap(figure.body)
@@ -62,6 +66,42 @@ final class TravellerFigureTests: XCTestCase {
         XCTAssertNil(figure.carried["weapon"])
         XCTAssertEqual(Set(figure.carried.filter { $0.value.isEnabled }.keys), ["pack_worn"])
         XCTAssertEqual(figure.entity.children.count, 1 + figure.carried.count)
+    }
+
+    func testOnTheRoadTheyWalkGetWetAndMakeCamp() async throws {
+        let figure = try TravellerFigure(await TravellerFigure.wardrobe())
+        let equipped = try ["plate_cuirass", "leather_leggings", "ash_spear"].map { try XCTUnwrap(ItemCatalog.item(ItemID(rawValue: $0))) }
+        try await figure.wear(figure.wardrobe.dress(channels: channels(40), equipped: equipped))
+        XCTAssertNotNil(figure.carried["weapon"])
+
+        var moment = TravellerMotion.Moment(seconds: 1.0 / 60, stepped: 0.3, speed: 1.2)
+        try figure.advance(moment)
+        let before = try XCTUnwrap(figure.body).jointTransforms
+        moment.stepped = 0.6
+        try figure.advance(moment)
+        XCTAssertNotEqual(try XCTUnwrap(figure.body).jointTransforms, before)
+        XCTAssertTrue(figure.isUp)
+
+        // Every surface is drawn by the world's shader and hears of the rain.
+        func wet() throws -> [Float] {
+            let drawn = [try XCTUnwrap(figure.body)] + Array(figure.carried.values)
+            return try drawn.flatMap { try XCTUnwrap($0.model).materials }.map { try XCTUnwrap($0 as? CustomMaterial).custom.value.y }
+        }
+        XCTAssertEqual(Set(try wet()), [0])
+        figure.treatment = .world(wet: 0.75)
+        XCTAssertEqual(Set(try wet()), [0.75])
+
+        moment.speed = 0
+        moment.camp = .camped
+        for _ in 0..<(20 * 60) { try figure.advance(moment) }
+        XCTAssertFalse(figure.isUp)
+        XCTAssertEqual(Set(figure.carried.filter { $0.value.isEnabled }.keys), ["pack_ground", "fire", "bedroll"])
+
+        // A wind from behind the way they face, whichever way that is.
+        figure.entity.orientation = simd_quatf(angle: .pi / 2, axis: SIMD3(0, 1, 0))
+        let felt = figure.feels(SIMD3(3, 0, 0))
+        XCTAssertEqual(felt.x, 0, accuracy: 0.001)
+        XCTAssertEqual(felt.y, 3, accuracy: 0.001)
     }
 
     private func entityBounds(_ figure: TravellerFigure) -> BoundingBox {

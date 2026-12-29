@@ -1,12 +1,11 @@
 import IronroadCore
 import RealityKit
 import simd
-import UIKit
 
 /// The traveller as RealityKit draws them.
 ///
-/// Whoever shows the traveller puts `entity` where they stand, turns it to face
-/// +Z the way they are going, and gives it a pose for every frame. It knows
+/// Whoever shows the traveller puts `entity` where they stand, turns its +Z the
+/// way they face, and says each frame how things stand (`advance`). It knows
 /// nothing of the road, the camera or the light.
 @MainActor
 final class TravellerFigure {
@@ -24,20 +23,30 @@ final class TravellerFigure {
     /// For each of RealityKit's joints, which of the rig's it is.
     private var order: [Int] = []
     private var pose: TravellerPose?
-    private var shown: Set<String> = []
+    private var shown: Set = ["pack_worn", "weapon", "shield"]
     private var wanted: TravellerDress?
+    private var worn: TravellerDress?
+    private var motion = TravellerMotion()
+    private let materials: TravellerMaterials
+    private var surfaces: [ObjectIdentifier: [TravellerMaterials.Surface]] = [:]
+
+    var treatment = TravellerTreatment.world(wet: 0) {
+        didSet { if treatment != oldValue { redraw() } }
+    }
 
     enum Fault: Error, Equatable { case noFile(String), differentJoints([String]) }
 
-    init(_ wardrobe: TravellerWardrobe) {
+    init(_ wardrobe: TravellerWardrobe) throws {
         self.wardrobe = wardrobe
+        materials = try TravellerMaterials()
     }
 
-    /// Every model there is so far, from the app itself. Reading them takes a
-    /// moment, so it is done away from the screen.
+    /// Every model the app carries for something that can be worn. Reading them
+    /// takes a moment, so it is done away from the screen.
     static func wardrobe(in bundle: Bundle = .main) async throws -> TravellerWardrobe {
         try await Task.detached(priority: .userInitiated) {
-            try TravellerWardrobe(things: ["tunic_linen", "cuirass_iron", "brigandine_leather", "spear_ash"]) { name in
+            let made = TravellerWardrobe.names.filter { bundle.url(forResource: $0, withExtension: "glb") != nil }
+            return try TravellerWardrobe(things: Array(made)) { name in
                 guard let file = bundle.url(forResource: name, withExtension: "glb") else { throw Fault.noFile(name) }
                 return try Data(contentsOf: file)
             }
@@ -56,20 +65,30 @@ final class TravellerFigure {
             let rig = wardrobe.rig
             let mesh = try await Task.detached(priority: .userInitiated) { try wardrobe.figure(dress) }.value
             guard dress == wanted else { return }
-            let body = ModelEntity(mesh: try .traveller(mesh.soft, rig: rig), materials: try mesh.soft.map { try Self.material($0) })
+            var surfaces: [ObjectIdentifier: [TravellerMaterials.Surface]] = [:]
+            func draw(_ parts: [TravellerFigureMesh.Part], rig: TravellerRig?) throws -> ModelEntity {
+                let made = try parts.map { try TravellerMaterials.Surface($0.material) }
+                let drawn = ModelEntity(
+                    mesh: try .traveller(parts, rig: rig), materials: try made.map { try materials.material($0, treatment) })
+                // The ground darkens under them even where the sun casts nothing.
+                drawn.components.set(GroundingShadowComponent(castsShadow: true))
+                surfaces[ObjectIdentifier(drawn)] = made
+                return drawn
+            }
+            let body = try draw(mesh.soft, rig: rig)
             let names = body.jointNames
             // A joint is known by its last name, whatever RealityKit puts before it.
             let order = names.compactMap { $0.split(separator: "/").last.flatMap { rig.number(of: String($0)) } }
             guard order.count == rig.joints.count, Set(order).count == order.count else { throw Fault.differentJoints(names) }
-            let carried = try mesh.carried.mapValues { thing in
-                ModelEntity(mesh: try .traveller(thing.parts, rig: nil), materials: try thing.parts.map { try Self.material($0) })
-            }
+            let carried = try mesh.carried.mapValues { try draw($0.parts, rig: nil) }
 
             self.body?.removeFromParent()
             self.carried.values.forEach { $0.removeFromParent() }
             self.body = body
             self.carried = carried
             self.order = order
+            self.surfaces = surfaces
+            worn = dress
             joints = mesh.carried.mapValues(\.joint)
             showsHalo = mesh.showsHalo
             entity.addChild(body)
@@ -89,7 +108,37 @@ final class TravellerFigure {
         for (name, thing) in carried { thing.isEnabled = names.contains(name) }
     }
 
+    /// The same figure in another light.
+    private func redraw() {
+        for drawn in [body].compactMap(\.self) + Array(carried.values) {
+            guard let made = surfaces[ObjectIdentifier(drawn)],
+                  let changed = try? made.map({ try materials.material($0, treatment) })
+            else { continue }
+            drawn.model?.materials = changed
+        }
+    }
+
     // MARK: How they stand
+
+    /// Whether they are on their feet. The road waits while they get up from camp.
+    var isUp: Bool { motion.isUp }
+
+    /// One frame further on: a step along the road, a shift of the weight, or a
+    /// little more of the camp.
+    func advance(_ moment: TravellerMotion.Moment) throws {
+        guard let worn else { return }
+        let rig = wardrobe.rig
+        hold(try motion.advance(moment, rig: rig, build: worn.build))
+        let shows = try motion.shows(rig)
+        if shows != shown { show(shows) }
+    }
+
+    /// A wind across the world, in metres a second, as the traveller feels it
+    /// the way they face: `TravellerMotion.Moment.wind`.
+    func feels(_ wind: SIMD3<Float>) -> SIMD2<Double> {
+        let felt = entity.convert(direction: wind, from: nil)
+        return SIMD2(Double(felt.x), Double(felt.z))
+    }
 
     func hold(_ pose: TravellerPose) {
         self.pose = pose
@@ -103,23 +152,6 @@ final class TravellerFigure {
             thing.transform = Transform(
                 rotation: simd_quatf(stance.turns[joint]), translation: SIMD3<Float>(stance.carry(SIMD3<Double>.zero, with: joint)))
         }
-    }
-
-    // MARK: Surfaces
-
-    /// As plain as the bake's: one colour, how rough, how metal. A treatment
-    /// says how light falls on them.
-    private static func material(_ part: TravellerFigureMesh.Part) throws -> any RealityKit.Material {
-        let source = part.material
-        let picture = try source.picture.flatMap { UIImage(data: $0)?.cgImage }.map {
-            MaterialParameters.Texture(try TextureResource(image: $0, options: .init(semantic: .color)))
-        }
-        let colour = UIColor(red: CGFloat(source.colour.x), green: CGFloat(source.colour.y), blue: CGFloat(source.colour.z), alpha: 1)
-        var made = PhysicallyBasedMaterial()
-        made.baseColor = .init(tint: colour, texture: picture)
-        made.roughness = .init(floatLiteral: source.roughness)
-        made.metallic = .init(floatLiteral: source.metallic)
-        return made
     }
 }
 
@@ -139,8 +171,10 @@ extension MeshResource {
             var part = Part(id: "\(index)-\(source.owner)-\(source.name)", materialIndex: index)
             part.positions = MeshBuffers.Positions(source.positions)
             part.normals = MeshBuffers.Normals(source.normals)
-            // RealityKit counts up from the bottom of a picture.
-            if !source.onPicture.isEmpty { part.textureCoordinates = MeshBuffers.TextureCoordinates(source.onPicture.map { SIMD2($0.x, 1 - $0.y) }) }
+            // RealityKit counts up from the bottom of a picture. With no picture
+            // the first number is the grain (`TravellerShaders.metal`).
+            part.textureCoordinates = MeshBuffers.TextureCoordinates(
+                source.onPicture.isEmpty ? source.grain.map { SIMD2($0, 0) } : source.onPicture.map { SIMD2($0.x, 1 - $0.y) })
             part.triangleIndices = MeshBuffers.TriangleIndices(source.triangles)
             if rig != nil {
                 part.skeletonID = "traveller"
