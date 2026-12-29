@@ -87,6 +87,9 @@ struct VistaMeshRegister: Sendable, Equatable {
         if growth.contains(where: { asset.hasPrefix($0 + "_") }) { return 24 }
         if asset.hasPrefix("boss_") { return 6_000 }
         if VistaMark.allCases.contains(where: { $0.asset == asset }) { return 300 }
+        // A monster and what grows at a stop are asked for by their own names.
+        if SpeciesRegistry.species(SpeciesID(rawValue: asset)) != nil { return triangleLimit(.monster) }
+        if GatherTables.table(asset) != nil { return triangleLimit(.yield) }
         let word = asset.prefix { $0 != "_" }
         return WorldThing.Kind(rawValue: String(word)).map(triangleLimit)
     }

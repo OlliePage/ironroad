@@ -74,7 +74,8 @@ static void vista_finish(realitykit::surface_parameters params, half3 base, half
     vista_finish(params, colour.rgb, 0.7h, air, colour.rgb * colour.a);
 }
 
-// An approved model, in its own colours.
+// An approved model, in its own colours. A flame or a lit window gives off light
+// of its own, by day and by night (`VistaMaterials.glowing`).
 [[stitchable]] void vista_model(realitykit::surface_parameters params, constant VistaHaze &air) {
     constexpr sampler textures(address::repeat, filter::linear, mip_filter::linear);
     float2 uv = params.geometry().uv0();
@@ -82,7 +83,11 @@ static void vista_finish(realitykit::surface_parameters params, half3 base, half
     uv.y = 1 - uv.y;
     half4 painted = params.textures().base_color().sample(textures, uv);
     half3 base = painted.rgb * half3(params.material_constants().base_color_tint());
-    vista_finish(params, base, half(params.material_constants().roughness_scale()), air);
+    // How strong its glow is, and whether a picture says where.
+    float4 own = params.uniforms().custom_parameter();
+    half3 glow = half3(params.material_constants().emissive_color());
+    if (own.y > 0.5) glow = params.textures().emissive_color().sample(textures, uv).rgb;
+    vista_finish(params, base, half(params.material_constants().roughness_scale()), air, glow * half(own.x));
 }
 
 // Water, seen through at the shore. The fourth number is its depth, to a metre.

@@ -41,7 +41,17 @@ struct VistaMaterials {
     func model(from source: any RealityKit.Material, sways: Bool) -> any RealityKit.Material {
         guard let material = try? CustomMaterial(
             from: source, surfaceShader: modelShader, geometryModifier: sways ? sway : nil) else { return source }
-        return Self.inAir(material, haze, sways: sways)
+        return Self.inAir(Self.glowing(material, as: source), haze, sways: sways)
+    }
+
+    /// With the light a model's own material gives off. RealityKit keeps the
+    /// strength of it apart, and a custom material has no place for that.
+    private static func glowing(_ material: CustomMaterial, as source: any RealityKit.Material) -> CustomMaterial {
+        guard let source = source as? PhysicallyBasedMaterial else { return material }
+        var material = material
+        material.emissiveColor = .init(source.emissiveColor)
+        material.custom.value = SIMD4(source.emissiveIntensity, source.emissiveColor.texture == nil ? 0 : 1, 0, 0)
+        return material
     }
 
     private static func inAir(_ material: CustomMaterial, _ haze: VistaLook.Haze, sways: Bool = false) -> CustomMaterial {

@@ -117,6 +117,15 @@ struct VistaWorldTests {
         #expect(VistaHour(Date(timeIntervalSince1970: 1_782_862_200), in: london) == VistaHour(day: 20_635, hour: 0))
     }
 
+    @Test("A model could be made for everything a region asks for")
+    func names() throws {
+        let wayside = try Self.world.get().composer.wayside
+        let asked = Set((wayside.roadside + wayside.staged).map(\.asset))
+            .union(WorldRegistry.biomes.flatMap { $0.assets.values.flatMap { $0 } + $0.markerAssets })
+        #expect(asked.contains("trailStone"))
+        #expect(asked.filter { VistaMeshRegister.triangleLimit(asset: $0) == nil }.isEmpty)
+    }
+
     @Test("The list of models in the app can be read, and every model on it is there")
     func manifest() throws {
         let folder = URL(fileURLWithPath: #filePath)

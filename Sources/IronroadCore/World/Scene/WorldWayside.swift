@@ -116,7 +116,6 @@ struct WorldWayside: Sendable {
                     case .boss: bossArt
                     case .monster: node.speciesID
                     case .yield: node.gatherTableID
-                    case .trailStone: "trail_stone"
                     default: nil
                     }
                     var position = socket.position
