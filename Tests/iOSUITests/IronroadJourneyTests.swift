@@ -989,7 +989,14 @@ final class IronroadJourneyTests: XCTestCase {
         bring(identifier, on: Self.connection, line: line)
         guard !isLost else { return }
         let field = app.textFields[identifier].firstMatch
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        // Letters sent before the keyboard is up count as typed on a real one, and then it
+        // never comes. A busy Mac can be that slow, so the keyboard is waited for first.
+        for _ in 0..<3 {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            if comes(app.keyboards.firstMatch) { break }
+        }
+        check(app.keyboards.firstMatch.exists, "No keyboard came up", line: line)
+        guard !isLost else { return }
         let old = field.value as? String ?? ""
         let rubbedOut = old == field.placeholderValue ? "" : String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)
         field.typeText(rubbedOut + text)
