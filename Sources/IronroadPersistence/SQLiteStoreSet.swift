@@ -53,7 +53,6 @@ public struct SQLiteStoreSet: Sendable {
     public let sessionDrops: SQLiteSessionDropStore
     public let equipmentDiscoveries: SQLiteEquipmentDiscoveryStore
     public let shop: SQLiteShopStore
-    public let gearMending: SQLiteGearMendStore
     public let reconciliation: SQLiteReconciliationStore
     public let clueScrolls: SQLiteClueScrollStore
     public let randomEvents: SQLiteRandomEventStore
@@ -123,8 +122,6 @@ public struct SQLiteStoreSet: Sendable {
         shopRules: ShopRules = .default,
         // `IRONROAD_SHOP_OPEN`: shut, the shop refuses every trade.
         shopOpen: Bool = false,
-        // `IRONROAD_GEAR_WEAR`: outfits wear out, and campfires mend them.
-        gearWears: Bool = false,
         // The event node's one configurable rule — see `ServerConfiguration`'s
         // `IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE`, which is where a real
         // deployment's value comes from; `.default` keeps every existing
@@ -203,8 +200,7 @@ public struct SQLiteStoreSet: Sendable {
             liftingVisitorsEnabled: liftingVisitorsEnabled,
             randomEventsEnabled: randomEventsEnabled,
             randomEventRules: randomEventRules,
-            mixingEnabled: mixingEnabled,
-            gearWears: gearWears
+            mixingEnabled: mixingEnabled
         )
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
             database: database,
@@ -294,7 +290,6 @@ public struct SQLiteStoreSet: Sendable {
         self.sessionDrops = SQLiteSessionDropStore(database: database)
         self.equipmentDiscoveries = SQLiteEquipmentDiscoveryStore(database: database)
         self.shop = SQLiteShopStore(database: database, rules: shopRules, isOpen: shopOpen)
-        self.gearMending = SQLiteGearMendStore(database: database, ladder: outfits, isOpen: gearWears)
         self.reconciliation = SQLiteReconciliationStore(database: database)
         self.clueScrolls = SQLiteClueScrollStore(database: database, rules: clueScrollRules)
         self.monitoring = SQLiteMonitoringStore(
@@ -405,7 +400,6 @@ public struct SQLiteStoreSet: Sendable {
             sessionDrops: sessionDrops,
             equipmentDiscoveries: equipmentDiscoveries,
             shop: shop,
-            gearMending: gearMending,
             reconciliation: reconciliation,
             clueScrolls: clueScrolls,
             randomEvents: randomEvents,

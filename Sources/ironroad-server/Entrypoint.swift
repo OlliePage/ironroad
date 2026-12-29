@@ -444,7 +444,6 @@ struct Entrypoint {
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
             shopOpen: configuration.shopOpen,
-            gearWears: configuration.gearWears,
             nodeRules: configuration.journeyNodeRules,
             monitoringThresholds: monitoringThresholds,
             workoutReconciliationIntervalSeconds: TimeInterval(
@@ -504,7 +503,7 @@ struct Entrypoint {
         // policy.
         let xpForecast = XPForecastService(
             store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver,
-                                         mixingEnabled: configuration.mixingEnabled, gearWears: configuration.gearWears),
+                                         mixingEnabled: configuration.mixingEnabled),
             templates: storeSet.stores.exerciseTemplates,
             fetchLibrary: { fetchedAt in
                 guard let hevy else { throw HevyError.unauthorised(status: 401) }

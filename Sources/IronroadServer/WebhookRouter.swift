@@ -140,8 +140,6 @@ public enum WebhookRouter {
         // built without it — every composition before `wd-coins-shop` —
         // serves all three routes as 503.
         shop: (any ShopStore)? = nil,
-        // `GET` and `POST /mending`. Without it both serve 503 and nothing wears.
-        gearMending: (any GearMendStore)? = nil,
         // `GET /quests`. Optional for the same reason every other read
         // projection here is: a router built without it — every composition
         // before `it-quests` — serves the route as 503.
@@ -1117,7 +1115,7 @@ public enum WebhookRouter {
         // 503, so one a release forgot to wire shows here before a player
         // meets it. `OperatorSummaryTests` holds this list to the routes.
         let writeStores: [Any?] = [
-            workoutHistory, equipment, gearMending, equipmentDiscoveries, bodyMass, decayPause, decaySpeed, derivedAwards,
+            workoutHistory, equipment, equipmentDiscoveries, bodyMass, decayPause, decaySpeed, derivedAwards,
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
             drinking, lamps, journey, shop, randomEvents, diaries, content, train, activityTracks,
@@ -1246,6 +1244,8 @@ public enum WebhookRouter {
                     return Response(status: .notFound)
                 case .slotMismatch:
                     return Response(status: .badRequest)
+                case .broken:
+                    return itemBroken()
                 }
             } catch {
                 logger.error("Could not update equipment slot", metadata: [
@@ -1599,7 +1599,8 @@ public enum WebhookRouter {
                             for: caller.user
                         )
                     ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
-                    outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1"
+                    outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
+                    brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1"
                 )
             } catch {
                 logger.error("Could not read unseen workout outcomes")
@@ -1623,7 +1624,8 @@ public enum WebhookRouter {
                 if let outcome = try await workoutOutcomes.outcome(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, outcome,
                         kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
-                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1")
+                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
+                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -1684,7 +1686,8 @@ public enum WebhookRouter {
                 if let outcome = try await workoutOutcomes.markSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, outcome,
                         kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
-                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1")
+                        outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
+                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -2032,8 +2035,8 @@ public enum WebhookRouter {
         // XP, so the app repeats what this server pays instead of working it out.
         @Sendable func withWornBoost(_ bag: BagPayload, for user: UserID) async throws -> BagPayload {
             guard let outfits else { return bag }
-            let worn = bag.wornBySlot, levels = try await wearLevels(for: user), wear = try await gearMending?.wear(for: user)
-            return bag.withLiftingXPMultiplier(outfits.wornPieces(worn, levelsBySkill: levels, wear: wear).liftingXPMultiplier)
+            let worn = bag.wornBySlot, levels = try await wearLevels(for: user)
+            return bag.withLiftingXPMultiplier(outfits.wornPieces(worn, levelsBySkill: levels).liftingXPMultiplier)
                 .withSkillGear(ScoringVersion.v9.skillGear?.boosts(worn: worn, levelsBySkill: levels))
         }
         @Sendable func withPieceBoost(_ find: EquipmentDiscoveryPayload) -> EquipmentDiscoveryPayload {
@@ -2367,6 +2370,8 @@ public enum WebhookRouter {
                 case .requirementNotMet(let requirement):
                     return apiError(.conflict, code: "requirement_not_met",
                         message: requirement.refusal)
+                case .broken:
+                    return itemBroken()
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -2376,6 +2381,37 @@ public enum WebhookRouter {
                     message: "The request does not match the bag contract.")
             } catch {
                 logger.error("Could not update the worn slot", metadata: ["error": .string(String(describing: error))])
+                return bagUnavailable()
+            }
+        }
+
+        // Pays Kinetics to make a worn piece whole again (`GearWear`). The
+        // answer is the bag, whose piece reads 100 and is still off. A Watch key
+        // spends no Kinetics.
+        players.post("/bag/repairs", .appWrite) { request, _, caller -> Response in
+            guard let bag else { return bagUnavailable() }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let repair = try decodeExactJSON(GearRepairRequest.self, from: data, keys: ["transactionID", "itemID", "thousandths"])
+                guard repair.transactionID.range(of: GearRepairRequest.transactionIDPattern, options: .regularExpression) != nil else {
+                    return apiError(.badRequest, code: "invalid_request",
+                        message: "transactionID must be a lowercase UUID prefixed with 'repair-'.", reason: "transactionID")
+                }
+                switch try await bag.repair(repair, at: now(), for: caller.user) {
+                case .repaired(let payload):
+                    return try apiJSONResponse(.ok, try await withWornBoost(payload.withMixingAvailable(canMix), for: caller.user))
+                case .refused(let refusal):
+                    return apiError(.conflict, code: refusal.rawValue, message: GearWearCopy.refusal(refusal))
+                case .conflict:
+                    return apiError(.conflict, code: "gear_repair_conflict",
+                        message: "This transaction id already paid for a different repair.")
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the repair contract.")
+            } catch {
+                logger.error("Could not repair a piece of gear", metadata: ["error": .string(String(describing: error))])
                 return bagUnavailable()
             }
         }
@@ -2441,6 +2477,7 @@ public enum WebhookRouter {
                 case .notOwned: return apiError(.conflict, code: "item_not_owned", message: "This item is no longer in your inventory.")
                 case .requirementNotMet(let requirement):
                     return apiError(.conflict, code: "requirement_not_met", message: requirement.refusal)
+                case .broken: return itemBroken()
                 case .staleSlot:
                     return apiError(.conflict, code: "stale_slot", message: "Your equipment changed. Refresh before equipping this item.")
                 case .operationConflict:
@@ -2898,48 +2935,6 @@ public enum WebhookRouter {
             }
         }
 
-        // Mending outfit pieces at a campfire (`it-degradation`). The same id
-        // sent again gets its first answer, as in the shop.
-        @Sendable func mendingUnavailable() -> Response {
-            apiError(.serviceUnavailable, code: "service_unavailable", message: "Mending is temporarily unavailable.")
-        }
-
-        players.get("/mending", .read) { _, _, caller -> Response in
-            guard let gearMending else { return mendingUnavailable() }
-            do {
-                return try apiJSONResponse(.ok, try await gearMending.mending(for: caller.user))
-            } catch {
-                logger.error("Could not read what can be mended", metadata: ["error": .string(String(describing: error))])
-                return mendingUnavailable()
-            }
-        }
-
-        players.post("/mending", .appWrite) { request, _, caller -> Response in
-            guard let gearMending else { return mendingUnavailable() }
-            do {
-                let data = try await collectAppMutationBody(request)
-                let mend = try decodeExactJSON(MendRequest.self, from: data, keys: ["transactionID", "itemID", "payWith"])
-                guard mend.isValid else {
-                    return apiError(.badRequest, code: "invalid_request", message: "The mending request is invalid.")
-                }
-                switch try await gearMending.mend(mend, at: now(), for: caller.user) {
-                case .mended(let receipt):
-                    return try apiJSONResponse(.ok, receipt)
-                case .conflict:
-                    return apiError(.conflict, code: "mend_request_conflict", message: "This mending request has already been used.")
-                case .refused(let refusal):
-                    return mendRefusalResponse(refusal)
-                }
-            } catch StrictJSONError.tooLarge {
-                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request exceeds 8 KiB.")
-            } catch is DecodingError, StrictJSONError.invalid {
-                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the mending contract.")
-            } catch {
-                logger.error("Could not mend a piece", metadata: ["error": .string(String(describing: error))])
-                return mendingUnavailable()
-            }
-        }
-
         @Sendable func shopUnavailable() -> Response {
             apiError(.serviceUnavailable, code: "service_unavailable",
                 message: "The shop is temporarily unavailable.")
@@ -3229,6 +3224,10 @@ private func healthActivityInvalidMessage(_ error: HealthActivityValidationError
     }
 }
 
+private func itemBroken() -> Response {
+    apiError(.conflict, code: "item_broken", message: GearWearCopy.broken)
+}
+
 private func collectShopBody(_ request: Request) async throws -> Data {
     do {
         let buffer = try await request.body.collect(upTo: ShopConstants.maximumBodyBytes)
@@ -3298,19 +3297,6 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
         // borrowing another case's meaning, which `"unknown_item"` would.
         return apiError(.conflict, code: "shop_refuses",
             message: "That item cannot be sold.", reason: "refused")
-    }
-}
-
-private func mendRefusalResponse(_ refusal: MendRefusal) -> Response {
-    func refused(_ code: String, _ message: String) -> Response { apiError(.conflict, code: code, message: message) }
-    return switch refusal {
-    case .closed: refused("mending_closed", "Nothing needs mending yet.")
-    case .noCampfire: refused("no_campfire", "Rest at a campfire first.")
-    case .notMendable: refused("not_mendable", "That does not wear out.")
-    case .notHeld: refused("item_not_owned", "That item is not in your inventory.")
-    case .stillGood: refused("still_good", "That is as good as new.")
-    case .noSpare: refused("no_spare", "There is no spare copy to use.")
-    case .insufficientKinetics: refused("insufficient_kinetics", "Not enough Kinetics to mend that.")
     }
 }
 
@@ -3521,11 +3507,13 @@ func apiJSONResponse<Value: Encodable>(
     _ status: HTTPResponse.Status,
     _ value: Value,
     kinetics: Bool = true,
-    outcomeExtras: Bool = true
+    outcomeExtras: Bool = true,
+    brokenGear: Bool = true
 ) throws -> Response {
     let encoder = APIJSONCoding.makeEncoder()
     encoder.userInfo[Kinetics.omitFromOutcomeEncoding] = !kinetics
     encoder.userInfo[WorkoutOutcomePayload.omitExtrasFromEncoding] = !outcomeExtras
+    encoder.userInfo[WorkoutOutcomePayload.omitBrokenGearFromEncoding] = !brokenGear
     return Response(
         status: status,
         headers: [.contentType: "application/json"],

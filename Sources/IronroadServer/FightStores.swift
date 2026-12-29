@@ -154,6 +154,16 @@ public enum BagUpdateResult: Sendable, Equatable {
     case notOwned
     case wrongSlot
     case requirementNotMet(EquipRequirement)
+    /// It has worn to 0 and has to be repaired first (`GearWear`).
+    case broken
+}
+
+public enum GearRepairResult: Sendable, Equatable {
+    /// The bag as it is now: also what the same request sent again is answered with.
+    case repaired(BagPayload)
+    case refused(GearRepairRefusal)
+    /// This `transactionID` already paid for something else.
+    case conflict
 }
 
 public protocol BagStore: Sendable {
@@ -168,6 +178,9 @@ public protocol BagStore: Sendable {
         at date: Date,
         for user: UserID
     ) async throws -> BagUpdateResult
+
+    /// Spends Kinetics to make a worn piece read 100 again.
+    func repair(_ request: GearRepairRequest, at date: Date, for user: UserID) async throws -> GearRepairResult
 
     /// What is lying where the character last fell, after rot.
     func pile(at date: Date, for user: UserID) async throws -> PilePayload

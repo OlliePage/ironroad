@@ -84,6 +84,7 @@ public struct SQLiteEquipmentStore: EquipmentStore {
                 arguments: [itemID.rawValue, user.rawValue, copyID, copyID]
             )
             guard let targetWorkoutID else { return .itemNotOwned }
+            if try isGearBroken(ItemID(rawValue: itemID.rawValue), in: db, for: user) { return .broken }
 
             if slot == .weapon {
                 try db.execute(sql: """

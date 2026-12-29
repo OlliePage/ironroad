@@ -2754,10 +2754,8 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v107-kinetics-ledger") { db in
             try migrateKineticsLedger(in: db)
         }
-        // `it-degradation`: outfit pieces mended at a campfire
-        // (`SQLiteGearMendStore`). Empty while `IRONROAD_GEAR_WEAR` is off.
-        migrator.registerMigration("v114-gear-mend") { db in
-            try migrateGearMending(in: db)
+        migrator.registerMigration("v116-gear-wear") { db in
+            try migrateGearWear(in: db)
         }
         return migrator
     }

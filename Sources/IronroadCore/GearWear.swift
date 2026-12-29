@@ -1,132 +1,182 @@
 import Foundation
 
-/// How gear that adds XP wears out, and what mending it costs
-/// (`docs/product/2026-12-28-points-and-wear.md`). A piece wears by one in each
-/// workout it adds to: never by a day, and never in a run it adds nothing to.
-/// It never breaks, comes off or leaves the bag, and one mending makes it as
-/// good as new.
-///
-/// Only the lifting outfits wear so far. Weapons and armour that matter in
-/// fights alone wait until fights are open and can be measured.
+/// How gear wears out, breaks and is repaired, as Barrows armour does in
+/// RuneScape (Ollie, 29 December 2026: "items should degrade to 0 … And you
+/// would need kinetics to repair them"). A piece reads 100, 75, 50, 25, then 0.
+/// It gives everything it has until 0. Then it is off the body until Kinetics
+/// repair it. Nothing else restores it, a second copy included, and rest never
+/// wears it (`docs/product/2026-12-28-points-and-wear.md`).
 public enum GearWear {
-    public enum Condition: String, Codable, Sendable, CaseIterable {
-        case good, worn, battered
+    /// What wears a piece by one.
+    public enum Use: String, Sendable, CaseIterable {
+        /// A session whose XP the piece raised.
+        case workout
+        /// A fight, for gear that matters nowhere else.
+        case fight
     }
 
-    struct Step: Sendable, Equatable {
-        let condition: Condition
-        /// The workouts behind a piece when the step begins.
-        let workouts: Int
-        /// How much is left of what the piece adds.
-        let share: Double
+    /// How many uses a piece lasts.
+    public static func lifetime(_ use: Use) -> Int {
+        switch use {
+        case .workout: 20
+        case .fight: 40
+        }
     }
 
-    /// Each step in turn. The last one lasts until the piece is mended.
-    static let steps = [
-        Step(condition: .good, workouts: 0, share: 1),
-        Step(condition: .worn, workouts: 20, share: 0.9),
-        Step(condition: .battered, workouts: 40, share: 0.75)
+    /// Below this a piece's number is drawn in amber.
+    public static let low = 25
+    public static let full = 100
+    private static let steps = 4
+
+    /// What a repair from 0 costs, in thousandths of a Kinetic, by the level the
+    /// piece asks for. Five pieces come to about a week's forging for somebody
+    /// who trains in them: 15 in Leather, 40 in Ironbound, 100 in Plate and 240
+    /// in Blackiron.
+    static let repairPrices: [(fromLevel: Int, thousandths: Int64)] = [
+        (1, 3_000), (20, 8_000), (50, 20_000), (75, 48_000)
     ]
 
-    /// What mending one piece costs, in thousandths of a Kinetic: what a shop
-    /// pays for one. No shop price is on record for Blackiron, so its 16 is
-    /// this table's own. A spare copy of the same piece pays instead.
-    static let mendThousandths: [OutfitGrade: Int64] = [.early: 2_000, .mid: 4_000, .late: 8_000, .end: 16_000]
+    /// Gear that raises XP wears in the sessions it raises, and the rest of the
+    /// weapons and armour in fights. Nil for anything else: what is worn for its
+    /// looks never wears out.
+    public static func use(of itemID: ItemID) -> Use? {
+        if OutfitLadder.live.itemIDs.contains(itemID) || SkillGearRules.live.itemIDs.contains(itemID)
+            || EquipmentItemID(rawValue: itemID.rawValue) != nil { return .workout }
+        guard let item = ItemCatalog.item(itemID), KineticsPrices.isGear(item.kind) else { return nil }
+        return .fight
+    }
 
-    private static func step(after workouts: Int) -> Step { steps.last { $0.workouts <= workouts } ?? steps[0] }
+    /// The number a piece shows after so many uses since it was new or repaired.
+    public static func left(after uses: Int, of use: Use) -> Int {
+        full - full / steps * min(steps, max(0, uses) * steps / lifetime(use))
+    }
 
-    public static func condition(after workouts: Int) -> Condition { step(after: workouts).condition }
-
-    /// The workouts at which a piece next loses strength. Nil at its weakest.
-    public static func nextStep(after workouts: Int) -> Int? { steps.first { $0.workouts > workouts }?.workouts }
-
-    /// What a piece multiplies XP by with so many workouts behind it. `full` is
-    /// what it multiplies by when it is good, and comes back untouched while it is.
-    public static func multiplier(_ full: Double, after workouts: Int) -> Double {
-        let share = step(after: workouts).share
-        return share == 1 ? full : 1 + (full - 1) * share
+    /// What repairing a piece costs now, in whole Kinetics, by how far it has
+    /// worn. Nil while it still reads 100.
+    public static func repairThousandths(_ itemID: ItemID, after uses: Int) -> Int64? {
+        guard let use = use(of: itemID), left(after: uses, of: use) < full else { return nil }
+        let level = ItemCatalog.item(itemID)?.requirement?.level ?? 1
+        let price = (repairPrices.last { $0.fromLevel <= level } ?? repairPrices[0]).thousandths
+        let lifetime = Int64(lifetime(use)), worn = min(lifetime, Int64(uses))
+        let coin = Kinetics.thousandthsPerCoin
+        return (price * worn + lifetime * coin - 1) / (lifetime * coin) * coin
     }
 }
 
-// MARK: - At a campfire
+/// One held piece that has worn below 100.
+public struct GearConditionPayload: Codable, Sendable, Equatable {
+    public let itemID: ItemID
+    /// 75, 50, 25 or 0.
+    public let left: Int
+    /// What a repair back to 100 costs now.
+    public let repairThousandths: Int64
 
-/// `GET /mending`: the outfit pieces a player owns, and what each needs.
-public struct MendingPayload: Codable, Sendable, Equatable {
-    /// False while nothing wears: the switch is off, or the player has not
-    /// rested at a campfire yet. There are no pieces then.
-    public let canMend: Bool
-    public let balanceThousandths: Int64
-    /// The strongest grade first, each from head to feet.
-    public let pieces: [MendingPiecePayload]
+    public init(itemID: ItemID, left: Int, repairThousandths: Int64) {
+        self.itemID = itemID
+        self.left = left
+        self.repairThousandths = repairThousandths
+    }
+}
 
-    public init(canMend: Bool, balanceThousandths: Int64, pieces: [MendingPiecePayload]) {
-        self.canMend = canMend
-        self.balanceThousandths = balanceThousandths
+/// `BagPayload.gear`: every held piece below 100, and what there is to repair
+/// them with. A piece that is not named here reads 100.
+public struct GearPayload: Codable, Sendable, Equatable {
+    public let kineticsThousandths: Int64
+    public let pieces: [GearConditionPayload]
+
+    public init(kineticsThousandths: Int64, pieces: [GearConditionPayload]) {
+        self.kineticsThousandths = kineticsThousandths
         self.pieces = pieces
     }
+
+    public func condition(of itemID: ItemID) -> GearConditionPayload? { pieces.first { $0.itemID == itemID } }
 }
 
-public struct MendingPiecePayload: Codable, Sendable, Equatable {
-    public let itemID: ItemID
-    public let condition: GearWear.Condition
-    /// Behind it since it was last mended, and where it next loses strength.
-    public let workouts: Int
-    public let nextStepAt: Int?
-    public let mendThousandths: Int64
-    /// Copies in the bag besides the one kept.
-    public let spares: Int
-
-    public init(itemID: ItemID, condition: GearWear.Condition, workouts: Int, nextStepAt: Int?, mendThousandths: Int64, spares: Int) {
-        self.itemID = itemID
-        self.condition = condition
-        self.workouts = workouts
-        self.nextStepAt = nextStepAt
-        self.mendThousandths = mendThousandths
-        self.spares = spares
+extension BagPayload {
+    /// What a piece reads now. Nil for something that never wears out.
+    public func gearLeft(_ itemID: ItemID) -> Int? {
+        GearWear.use(of: itemID).map { _ in gear?.condition(of: itemID)?.left ?? GearWear.full }
     }
+
+    public func isBroken(_ itemID: ItemID) -> Bool { gearLeft(itemID) == 0 }
 }
 
-public enum MendPayment: String, Codable, Sendable, CaseIterable {
-    case kinetics
-    /// Another copy of the same piece, which is used up.
-    case spare
-}
-
-/// `POST /mending`. The same id sent again gets the first answer.
-public struct MendRequest: Codable, Sendable, Equatable {
-    /// Its own prefix, because a mending paid in Kinetics shares the shop's ledger.
-    static let idPrefix = "mend-"
-
-    /// `mend-` and a lowercase UUID.
+/// `POST /bag/repairs`. The same `transactionID` sent again is one repair.
+public struct GearRepairRequest: Codable, Sendable, Equatable {
     public let transactionID: String
-    public let itemID: ItemID
-    public let payWith: MendPayment
+    public let itemID: String
+    /// The price the player agreed to. A workout can arrive between the two.
+    public let thousandths: Int64
 
-    public init(transactionID: String, itemID: ItemID, payWith: MendPayment) {
+    public init(transactionID: String, itemID: String, thousandths: Int64) {
         self.transactionID = transactionID
         self.itemID = itemID
-        self.payWith = payWith
+        self.thousandths = thousandths
     }
 
-    public var isValid: Bool {
-        guard transactionID.hasPrefix(Self.idPrefix), !itemID.rawValue.isEmpty, itemID.rawValue.utf8.count <= 128 else { return false }
-        let id = String(transactionID.dropFirst(Self.idPrefix.count))
-        return UUID(uuidString: id)?.uuidString.lowercased() == id
-    }
+    public static let transactionIDPrefix = "repair-"
+    /// Anchored as `ShopConstants.transactionIDPattern` is, for its reason.
+    public static let transactionIDPattern = #"\Arepair-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z"#
+    public static func newTransactionID() -> String { transactionIDPrefix + UUID().uuidString.lowercased() }
 }
 
-public struct MendReceipt: Codable, Sendable, Equatable {
-    public let itemID: ItemID
-    public let payWith: MendPayment
-    /// True when this id had already mended it.
-    public let duplicate: Bool
-    /// As everything stands now.
-    public let mending: MendingPayload
+/// Why a piece was not repaired. The raw value is the code the server answers with.
+public enum GearRepairRefusal: String, Sendable, Equatable, CaseIterable {
+    case notHeld = "gear_not_held"
+    case nothingToRepair = "gear_not_worn"
+    case priceChanged = "gear_price_changed"
+    case notEnoughKinetics = "gear_not_enough_kinetics"
+}
 
-    public init(itemID: ItemID, payWith: MendPayment, duplicate: Bool, mending: MendingPayload) {
-        self.itemID = itemID
-        self.payWith = payWith
-        self.duplicate = duplicate
-        self.mending = mending
+/// Everything the app says about wear.
+public enum GearWearCopy {
+    /// "Ironbound Harness 25", as the piece is named on its own page.
+    public static func named(_ name: String, left: Int) -> String { "\(name) \(left)" }
+
+    /// At the end of the session that broke it.
+    public static func broke(_ name: String) -> String { "Your \(name) broke." }
+
+    /// One of a piece's own facts.
+    public static func lifetime(_ use: GearWear.Use) -> String {
+        switch use {
+        case .workout: "Breaks after \(GearWear.lifetime(use)) sessions that it adds XP to"
+        case .fight: "Breaks after \(GearWear.lifetime(use)) fights"
+        }
+    }
+
+    public static let broken = "Broken. It cannot be worn until it is repaired."
+    public static let repair = "REPAIR"
+    public static let repairing = "Repairing…"
+    /// The Watch shows a broken piece and repairs nothing.
+    public static let repairOnPhone = "Broken. Repair it on your iPhone."
+
+    public static func price(_ thousandths: Int64) -> String { kinetics(thousandths) }
+    public static func holding(_ thousandths: Int64) -> String { "You have \(kinetics(thousandths))" }
+
+    /// The guide's paragraph.
+    public static let guide = "Every piece starts at 100 and breaks at 0, after \(GearWear.lifetime(.workout)) sessions that it adds XP to. It works in full until then. A broken piece comes off, and stays off until you repair it with Kinetics."
+
+    public static func refusal(_ refusal: GearRepairRefusal) -> String {
+        switch refusal {
+        case .notHeld: "You no longer have this piece."
+        case .nothingToRepair: "This piece reads 100. There is nothing to repair."
+        case .priceChanged: "The price has changed. Look again before you pay."
+        case .notEnoughKinetics: "You do not have enough Kinetics."
+        }
+    }
+
+    /// Prices are whole. What a player holds can end in a quarter, a half or
+    /// three quarters once something has been sold.
+    static func kinetics(_ thousandths: Int64) -> String {
+        let coin = Kinetics.thousandthsPerCoin
+        let whole = CountFormat.whole(thousandths / coin)
+        let part = String(format: "%03d", Int(thousandths % coin)).replacingOccurrences(of: "0+$", with: "", options: .regularExpression)
+        return "\(part.isEmpty ? whole : "\(whole).\(part)") \(thousandths == coin ? "Kinetic" : "Kinetics")"
+    }
+
+    static func samples() -> [String] {
+        [named("Ironbound Harness", left: 0), broke("Ironbound Harness"), broken, repair, repairing, repairOnPhone, guide,
+         price(1_000), price(48_000), holding(2_250)]
+            + GearWear.Use.allCases.map(lifetime) + GearRepairRefusal.allCases.map(refusal)
     }
 }
