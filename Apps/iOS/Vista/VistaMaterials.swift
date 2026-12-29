@@ -10,6 +10,7 @@ struct VistaMaterials {
     let water: CustomMaterial
     let block: CustomMaterial
     private let modelShader: CustomMaterial.SurfaceShader
+    private let leafShader: CustomMaterial.SurfaceShader
     private let haze: VistaLook.Haze
 
     enum Fault: Error { case noShaders }
@@ -19,6 +20,7 @@ struct VistaMaterials {
         func shader(_ name: String) -> CustomMaterial.SurfaceShader { .init(named: name, in: library) }
         self.haze = haze
         modelShader = shader("vista_model")
+        leafShader = shader("vista_leaf")
         land = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_land"), lightingModel: .lit), haze)
         block = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_block"), lightingModel: .lit), haze)
         var water = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_water"), lightingModel: .lit), haze)
@@ -29,7 +31,11 @@ struct VistaMaterials {
     /// A model's own material, brought into the scene's air. One that cannot be
     /// is drawn as it came, clear of the haze, rather than not at all.
     func model(from source: any RealityKit.Material) -> any RealityKit.Material {
-        guard let material = try? CustomMaterial(from: source, surfaceShader: modelShader) else { return source }
+        // A plant's file says that its skin has holes in it.
+        let threshold = (source as? PhysicallyBasedMaterial)?.opacityThreshold
+        guard var material = try? CustomMaterial(from: source, surfaceShader: threshold == nil ? modelShader : leafShader)
+        else { return source }
+        material.opacityThreshold = threshold
         return Self.inAir(material, haze)
     }
 
@@ -46,6 +52,8 @@ extension VistaMeshData {
         .init(semantic: .position, format: .float3, offset: MemoryLayout<Vertex>.offset(of: \.position)!),
         .init(semantic: .normal, format: .float3, offset: MemoryLayout<Vertex>.offset(of: \.normal)!),
         .init(semantic: .color, format: .float4, offset: MemoryLayout<Vertex>.offset(of: \.colour)!),
+        .init(semantic: .uv0, format: .float2, offset: MemoryLayout<Vertex>.offset(of: \.road)!),
+        .init(semantic: .uv1, format: .float2, offset: MemoryLayout<Vertex>.offset(of: \.road)! + 8),
     ]
 
     @MainActor

@@ -31,7 +31,7 @@ def welded(model: Model) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray
     return once[:, :3], once[:, 3:6], once[:, 6:], place[which.reshape(-1)]
 
 
-def text(model: Model, skin: str) -> str:
+def text(model: Model, skin: str, mask: str | None = None) -> str:
     points, normals, uv, corners = welded(model)
     name = model.name
 
@@ -44,6 +44,22 @@ def text(model: Model, skin: str) -> str:
 
     def material(prim: str, glowing: bool) -> str:
         shine = f"\n                color3f inputs:emissiveColor.connect = </{name}/{prim}/painted.outputs:rgb>" if glowing else ""
+        # A picture of its own, so that the phone need not guess which part of the skin says so.
+        cut = "" if mask is None else f'''
+            float inputs:opacity.connect = </{name}/{prim}/holes.outputs:r>
+            float inputs:opacityThreshold = 0.5'''
+        holes = "" if mask is None else f'''
+        def Shader "holes"
+        {{
+            uniform token info:id = "UsdUVTexture"
+            asset inputs:file = @{mask}@
+            token inputs:sourceColorSpace = "raw"
+            float2 inputs:st.connect = </{name}/{prim}/place.outputs:result>
+            token inputs:wrapS = "clamp"
+            token inputs:wrapT = "clamp"
+            float outputs:r
+        }}
+'''
         return f'''
     def Material "{prim}"
     {{
@@ -54,7 +70,7 @@ def text(model: Model, skin: str) -> str:
             uniform token info:id = "UsdPreviewSurface"
             color3f inputs:diffuseColor.connect = </{name}/{prim}/painted.outputs:rgb>{shine}
             float inputs:metallic = 0
-            float inputs:roughness = 0.92
+            float inputs:roughness = 0.92{cut}
             token outputs:surface
         }}
 
@@ -75,7 +91,7 @@ def text(model: Model, skin: str) -> str:
             string inputs:varname = "st"
             float2 outputs:result
         }}
-    }}
+{holes}    }}
 '''
 
     def part(prim: str, faces: np.ndarray, skin_: str) -> str:
@@ -147,16 +163,19 @@ def package(files: list[tuple[str, bytes]]) -> bytes:
 
 def write(model: Model, folder: Path, quality: int = 84) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
-    skin = f"{model.name}.jpg"
+    skins = {f"{model.name}.jpg": model.skin}
+    if model.mask is not None:
+        skins[f"{model.name}_mask.jpg"] = np.repeat(model.mask[..., None], 3, axis=2)
     with tempfile.TemporaryDirectory(dir=folder) as scratch:
         work = Path(scratch)
-        (work / "skin.png").write_bytes(png.encode(model.skin))
-        (work / f"{model.name}.usda").write_text(text(model, skin))
         quiet = dict(check=True, stdout=subprocess.DEVNULL)
-        subprocess.run(["/usr/bin/sips", "-s", "format", "jpeg", "-s", "formatOptions", str(quality),
-                        str(work / "skin.png"), "--out", str(work / skin)], **quiet)
+        for name, picture in skins.items():
+            (work / "skin.png").write_bytes(png.encode(picture))
+            subprocess.run(["/usr/bin/sips", "-s", "format", "jpeg", "-s", "formatOptions", str(quality),
+                            str(work / "skin.png"), "--out", str(work / name)], **quiet)
+        (work / f"{model.name}.usda").write_text(text(model, *skins))
         subprocess.run(["/usr/bin/usdcat", str(work / f"{model.name}.usda"), "-o", str(work / f"{model.name}.usdc")], **quiet)
-        whole = package([(f"{model.name}.usdc", (work / f"{model.name}.usdc").read_bytes()), (skin, (work / skin).read_bytes())])
+        whole = package([(name, (work / name).read_bytes()) for name in (f"{model.name}.usdc", *skins)])
     path = folder / f"{model.name}.usdz"
     path.write_bytes(whole)
     return path

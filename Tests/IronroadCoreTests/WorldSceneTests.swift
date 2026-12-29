@@ -187,6 +187,38 @@ struct WorldSceneTests {
         #expect(try Self.scene(causeway, "start_camp", 60_000).tiles.contains { causeway.tile($0).isWet })
     }
 
+    @Test("Growth is thick by the road and round what stands there, thin further off, and never in the way")
+    func whereItGrows() {
+        func place(road: Int = 0, from: Int, thing: Int? = nil, clump: Double = 1) -> WorldGrowth.Place {
+            .init(roadPerMille: road, fromRoadMM: from, fromThingMM: thing, clump: clump)
+        }
+        for kind in WorldGroundTile.Scatter.Kind.allCases {
+            // Nothing grows through a thing.
+            #expect(kind.thickness(at: place(from: 3_000, thing: 0)) == 0)
+            #expect(kind.thickness(at: place(from: 2_000)) >= kind.thickness(at: place(from: 8_000)))
+            #expect((0...1_000).contains(kind.thickness(at: place(road: 500, from: 1_000, thing: 100))))
+        }
+        for kind in [WorldGroundTile.Scatter.Kind.grass, .flower, .shrub] {
+            // The middle of the road is bare, and a boulder's foot is not.
+            #expect(kind.thickness(at: place(road: 1_000, from: 0)) == 0)
+            #expect(kind.thickness(at: place(from: 6_000, thing: 100, clump: 0)) > kind.thickness(at: place(from: 6_000, clump: 0)))
+        }
+        // Tufts reach into the road's edge, and stones lie along it.
+        #expect(WorldGroundTile.Scatter.Kind.grass.thickness(at: place(road: 500, from: 1_000)) > 300)
+        #expect(WorldGroundTile.Scatter.Kind.pebble.thickness(at: place(road: 500, from: 1_000)) == 1_000)
+    }
+
+    @Test("The road's middle is where the ground says it is")
+    func across() throws {
+        let leg = Self.wild.legs[0]
+        let (origin, left, _) = WorldRoad.frame(samples: leg.samples, arc: leg.arcTable, s: 40_000)
+        for u in [-900, 0, 900] {
+            let corner = Self.wilds.surface.corner(
+                x: origin.x + Int(Double(u) * left.0), z: origin.z + Int(Double(u) * left.2), noise: Self.wilds.surface.noise)
+            #expect(abs(corner.acrossMM - u) < 120, "\(u)")
+        }
+    }
+
     // MARK: Things
 
     @Test("Nothing stands in the road, on any branch of it")

@@ -518,69 +518,7 @@ def bothy() -> list[Piece]:
     return pieces + cobbles([(-1.50, 0.80, 0.26), (-1.36, 1.12, 0.20), (1.46, 1.06, 0.24), (1.56, 0.70, 0.18), (0.42, 1.14, 0.16)], 1540)
 
 
-# MARK: Growth
-
-def _blade(foot, way: float, high: float, reach: float, wide: float, paint: str, seed: int, **how) -> Piece:
-    """A blade of three thin sides, so that it can be seen from anywhere."""
-    out = np.array([np.cos(way), 0.0, np.sin(way)])
-    ring = [np.asarray(foot, float) + wide / 2 * np.array([np.cos(way + a), 0, np.sin(way + a)]) for a in np.radians((60, 180, 300))]
-    points = np.array(ring + [np.asarray(foot, float) + out * reach + (0, high, 0)])
-    faces = np.array([[1, 0, 3], [2, 1, 3], [0, 2, 3]])
-    local = np.array([(0, -1, 0), (0, 0, 1), (0, 1, 0), (1, 0, 0)], float)
-    piece = Piece(points, faces, paint, local, np.array([1.0, 2.0, 1.0]), seed, how)
-    lit = unit(out * 0.5 + (0, 1, 0))
-    piece.normals = np.tile(lit, (4, 1))
-    flat = np.array([[(0, 0), (0, wide), (high, wide / 2)]] * 3)
-    piece.flat, piece.charts = flat, np.arange(3)
-    return piece
-
-
-def grass(look: int) -> list[Piece]:
-    """A tuft of eight blades, a metre tall as made."""
-    rng = np.random.default_rng(1600 + look)
-    pieces = []
-    for i in range(8):
-        a = 2 * np.pi * (i + rng.uniform(-0.3, 0.3)) / 8
-        out = rng.uniform(0.02, 0.10)
-        high = 1.0 if i == 0 else rng.uniform(0.55, 0.95)
-        pieces.append(_blade((np.cos(a) * out, -0.02, np.sin(a) * out), a, high, rng.uniform(0.24, 0.72) * (1.25 - 0.5 * high), 0.15, "blade",
-                             1600 + look * 10 + i, dry=(0.15, 0.45, 0.75)[look]))
-    return pieces
-
-
-def flower(look: int) -> list[Piece]:
-    """Four blades and four heads: yellow, white and heather."""
-    rng = np.random.default_rng(1700 + look)
-    pieces = []
-    for i in range(4):
-        a = 2 * np.pi * (i + rng.uniform(-0.25, 0.25)) / 4
-        high, lean = (0.94 if i == 0 else rng.uniform(0.58, 0.86)), rng.uniform(0.10, 0.34)
-        pieces.append(_blade((0, -0.02, 0), a, high, lean, 0.055, "blade", 1700 + look * 10 + i, dry=0.2))
-        top = np.array([np.cos(a) * lean, high, np.sin(a) * lean])
-        size, tall = ((0.115, 0.07), (0.100, 0.06), (0.060, 0.26))[look]
-        ring = [top + (np.cos(t) * size, -tall * 0.75, np.sin(t) * size) for t in np.radians((20, 140, 260))]
-        head = sheet(ring + [top + (0, tall * 0.25, 0)], [[1, 0, 3], [2, 1, 3], [0, 2, 3]], "petals", 1750 + look * 10 + i, look=look)
-        head.normals = np.tile((0.0, 1.0, 0.0), (4, 1))
-        pieces.append(head)
-    return pieces
-
-
-def shrub(look: int) -> list[Piece]:
-    """A low bush: six sprigs from one root, the inner ones tallest, each with
-    two sides so that none is missing from any direction."""
-    rng = np.random.default_rng(1800 + look)
-    pieces = []
-    for i in range(6):
-        a = 2 * np.pi * (i * 0.382 + rng.uniform(-0.06, 0.06))
-        away = np.sqrt((i + 0.4) / 6)
-        out, side = np.array([np.cos(a), 0, np.sin(a)]), np.array([-np.sin(a), 0, np.cos(a)])
-        high, reach, wide = 1.0 - 0.52 * away ** 2 + (rng.uniform(-0.10, 0.06) if i else 0), 0.10 + 0.52 * away, rng.uniform(0.18, 0.25)
-        at = lambda up, across: out * (0.03 + reach * up ** 1.3) + side * wide * across + np.array([0, high * up - 0.02, 0])
-        piece = sheet([at(0.0, 0.0), at(0.52, 1.0), at(1.0, 0.1), at(0.60, -1.0)], [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]], "leaves", 1800 + look * 20 + i, look=look)
-        piece.normals = np.tile(unit(out * 0.5 + (0, 1, 0)), (4, 1))
-        pieces.append(piece)
-    return pieces
-
+# MARK: Stones on the road
 
 def pebble(look: int) -> list[Piece]:
     """A stone on the road."""
@@ -607,9 +545,6 @@ PROPS = [
     Prop("boulder_ledge", ("rock_moor_03",), boulder_ledge, 800, bump=2.6),
 ]
 
-#: What grows on the land and lies on the road: thousands of each, so very little of it.
-GROWTH = [
-    Prop(f"{kind}_{look}", (f"{kind}_{look}",), lambda shape=shape, look=look: shape(look), 24, pixels=pixels, bump=1.0)
-    for kind, shape, pixels in (("grass", grass, 64), ("flower", flower, 64), ("shrub", shrub, 128), ("pebble", pebble, 32))
-    for look in range(3)
-]
+#: What lies on the road: thousands of them, so very little of each. What grows
+#: beside it is painted on cards (`cards.py`).
+GROWTH = [Prop(f"pebble_{look}", (f"pebble_{look}",), lambda look=look: pebble(look), 24, pixels=32, bump=1.0) for look in range(3)]

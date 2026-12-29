@@ -9,6 +9,9 @@ struct VistaMeshData: Sendable, Equatable {
         /// Linear light, not sRGB. The fourth number means something different
         /// for each kind of mesh: see `ground` and `water`.
         var colour: SIMD4<Float>
+        /// For land, the earth's colour in linear light, and how many metres
+        /// the road's middle is to one side; nought for anything else.
+        var road = SIMD4<Float>.zero
     }
 
     var vertices: [Vertex] = []
@@ -36,18 +39,17 @@ extension WorldTint {
 
 extension VistaMeshData {
     /// The land of one tile, road and all, measured from the tile's own corner
-    /// so that no number in it is large. The fourth colour number is how much
-    /// of the road shows.
+    /// so that no number in it is large. The colour is what grows there, and
+    /// its fourth number how much of the road shows: `vista_land` mixes the two
+    /// itself, because an edge drawn from corner to corner is a soft band.
     static func ground(_ tile: WorldGroundTile) -> VistaMeshData {
         let corner = tile.origin
         return VistaMeshData(
             vertices: tile.grid.map { point in
-                let road = Float(point.roadPerMille) / 1000
-                let ground = point.ground.linear
-                let colour = ground + (point.earth.linear - ground) * road
-                return Vertex(
+                Vertex(
                     position: point.position.metres - corner, normal: point.normal,
-                    colour: SIMD4(colour.x, colour.y, colour.z, road))
+                    colour: SIMD4(point.ground.linear, Float(point.roadPerMille) / 1000),
+                    road: SIMD4(point.earth.linear, Float(point.acrossMM) / 1000))
             },
             indices: WorldGroundTile.triangles)
     }

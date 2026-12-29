@@ -20,7 +20,7 @@ struct VistaMeshTests {
                         x * WorldGroundTile.sideMM + column * WorldGroundTile.cellMM, column * 100,
                         z * WorldGroundTile.sideMM + row * WorldGroundTile.cellMM),
                     normal: SIMD3(0, 1, 0), ground: WorldTint(0, 255, 0), earth: WorldTint(255, 0, 0),
-                    roadPerMille: column == 0 ? 1000 : 0, waterMM: wet && column < 3 && row < 3 ? 250 : nil)
+                    roadPerMille: column == 0 ? 1000 : 0, acrossMM: column * 500, waterMM: wet && column < 3 && row < 3 ? 250 : nil)
             },
             scatter: [
                 .init(kind: .grass, look: 1, position: WorldPoint(1, 0, 1), facing: WorldFacing(xE6: 0, zE6: 1_000_000), heightMM: 200),
@@ -36,7 +36,7 @@ struct VistaMeshTests {
         return SIMD3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
     }
 
-    @Test("Land is measured from its own tile, faces up, and carries the road in its colour")
+    @Test("Land is measured from its own tile, faces up, and carries the road beside what grows")
     func ground() throws {
         let far = tile(x: 250, z: -31)
         let mesh = VistaMeshData.ground(far)
@@ -46,8 +46,8 @@ struct VistaMeshTests {
         #expect(bounds.low.x == 0 && bounds.low.z == 0 && abs(bounds.high.x - 8) < 0.001 && abs(bounds.high.z - 8) < 0.001)
         #expect(far.origin == SIMD3(2_000, 0, -248))
         func isNear(_ a: SIMD4<Float>, _ b: SIMD4<Float>) -> Bool { ((a - b) * (a - b)).sum() < 1e-6 }
-        #expect(isNear(mesh.vertices[0].colour, SIMD4(1, 0, 0, 1)))
-        #expect(isNear(mesh.vertices[5].colour, SIMD4(0, 1, 0, 0)))
+        #expect(isNear(mesh.vertices[0].colour, SIMD4(0, 1, 0, 1)) && isNear(mesh.vertices[0].road, SIMD4(1, 0, 0, 0)))
+        #expect(isNear(mesh.vertices[5].colour, SIMD4(0, 1, 0, 0)) && isNear(mesh.vertices[5].road, SIMD4(1, 0, 0, 2.5)))
     }
 
     @Test("Water lies over every cell with a wet corner, level, and a dry tile has none")
