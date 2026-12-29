@@ -193,6 +193,9 @@ struct RunPreviewTests {
         // Metres come in steps, and a few seconds without one are no loss yet.
         body.reach(3_000, at: start + 1_085)
         #expect(try Self.figures(body, 1_085).total == shown.total)
+        // Nor does it move when the same run is read again: its five skills are added in one order.
+        let again = try Set((0..<100).map { _ in try Self.figures(body, 1_085).total })
+        #expect(again == [shown.total])
         body.reach(3_000, at: start + 1_140)
         let truth = try Self.paid(3_000, 1_140).values.reduce(0, +)
         let standing = try Self.figures(body, 1_140)
