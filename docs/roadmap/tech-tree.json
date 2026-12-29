@@ -2244,6 +2244,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "ch-cuirass-gaps",
+      "area": "character",
+      "title": "No lining through the iron, no bare skin at the waist",
+      "status": "active",
+      "size": "S",
+      "summary": "On a trained body the quilted lining of the iron cuirass came through the iron at the back, and a strip of bare skin showed between cuirass and trousers. Every worn body piece is measured at six levels of upper body and legs apart, and mended where the clothes are laid on the body.",
+      "session": "claude/ch-cuirass-gaps — Lining through the iron and bare skin at the waist, measured at every stage and mended at the source",
+      "depends": [
+        "ch-fight-treatment"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "ch-pipeline",
       "area": "character",
       "title": "Reference pipeline and conformance suite",
@@ -4698,7 +4712,8 @@
         "it-ladder-pictures",
         "fi-former-self-party",
         "ch-gear-wear-places",
-        "ch-pet-tortoise"
+        "ch-pet-tortoise",
+        "ch-cuirass-gaps"
       ],
       "evidence": [],
       "updated": "2026-12-29"
