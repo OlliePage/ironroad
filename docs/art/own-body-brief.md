@@ -1,0 +1,105 @@
+# Drawing the player's own body
+
+For whoever draws it, a person or a model. The app and the checker are ready. When the pictures are in
+`design/assets/own-body/` and the book there names them, they are in the app, with no code to change.
+
+Ollie, 29 December 2026: "I'd love for the actual avatar you see on the running screen, the cardio screens, and lifting
+screens, etc., to be the real avatar that is equipped with the equipment that you give it and is proportionally as big as
+its skills are."
+
+## What it has to look like
+
+- **The body and its growth** are approved in `design/concepts/character/2026-10-04-pixel-traveller/51-ladder-v3.png`: weedy at
+  level 1, almost comically large at 99.
+- **Its face is not.** Use the head of today's figure until there is an approved one.
+- **The drawing** is that of today's figures: a dark brown outline one pixel wide, a few flat tones to a surface, and hard edges,
+  with no blur. Only the shadow on the ground, in the pictures at rest, is see-through. Those figures are the quality to match.
+- With nothing on, it wears a loincloth and is barefoot. Gear matches its own picture in
+  `app/sources/Shared/SkillAssets.xcassets/Items/`.
+- Nothing is in its hands. They are on handlebars and oars.
+
+Two earlier attempts were rejected on 29 December: "their legs look like dragon heads when they're supposed to be muscly.
+Their hands look like darts." Both were drawn by code. Knees, calves, hands and feet have to be right at the size they are
+shown, so look at them at that size and at four times it.
+
+## Start from the templates
+
+```bash
+python3 tools/art/own_body.py templates ~/Desktop/own-body
+```
+
+This puts today's figure in frames of exactly the right size. Keep its pose, its size and the place of its feet in every
+drawing, because the road, the boat's river and the stones are drawn to them. There are 12 empty pixels at the left, at the
+right and at the top of each drawing, for shoulders at 99, a cape or a helmet. Save as PNG with a clear background.
+
+| Picture | Sheet | Drawings, side by side | What it is |
+|---|---|---|---|
+| `TrainRunStride` | 1152 × 68 | 12 | One stride of a run |
+| `TrainWalkStride` | 1152 × 68 | 12 | One stride of a walk |
+| `TrainRunPaused` | 96 × 68 | 1 | Standing, stretching an arm. The app moves all above row 39 down by a pixel to breathe |
+| `TrainGhostCheer` | 192 × 80 | 2 | Arms in the air |
+| `TrainGhostBeaten` | 192 × 68 | 2 | Standing, then hanging its head |
+| `TrainRideTurn` | 800 × 72 | 8 | One turn of the pedals, with the bicycle |
+| `TrainRowStroke` | 576 × 76 | 4 | One stroke, with the boat. The last is the boat at rest |
+| `RestRoadTallSitting` | 73 × 77 | 1 | Resting on the boulder, on iPhone and Watch |
+| `RestRoadTallStanding` | 70 × 96 | 1 | Stretching, on iPhone |
+| `RestRoadWideSitting` | 74 × 98 | 1 | Resting on the boulder, on iPad |
+| `RestRoadWideStanding` | 86 × 125 | 1 | Stretching, on iPad |
+
+The four at rest are drawn by daylight. The app makes the other eight lights, from night to day.
+
+These go in together, or a figure would change into today's half way through a screen: the first five; the two tall ones;
+the two wide ones. The ride and the row can each go in alone. **The ride is the best one to start with**: it is one picture,
+and the bicycle holds the pose still.
+
+## Layers
+
+Each picture is a pile of sheets, all of the size in the table, that the app lays one over another. The furthest back is
+first. Eleven muscles in twenty stages each cannot be drawn as whole bodies, so each muscle, or group of them, is a layer.
+
+```json
+{
+  "pictures": {
+    "TrainRideTurn": [
+      { "name": "far-arm", "skills": ["shoulders", "biceps", "triceps", "forearms"], "stages": [1, 5, 10, 15, 20] },
+      { "name": "bicycle" },
+      { "name": "legs", "skills": ["quads", "hamstrings", "calves"], "stages": [1, 5, 10, 15, 20] },
+      { "name": "loincloth", "skills": ["glutes"], "stages": [1, 10, 20], "hiddenBy": ["legs"] },
+      { "name": "leggings", "slot": "legs", "items": ["leather_leggings"], "skills": ["quads", "calves"], "stages": [1, 10, 20] },
+      { "name": "head" }
+    ]
+  }
+}
+```
+
+- `skills`: what the layer grows with. Several are averaged. Leave it out for a head or a bicycle.
+- `stages`: those that are drawn, out of 20. Level 1 is stage 1, level 50 is 10 and level 96 is 20. Draw 1 and 20 and as many
+  between as you like: the app takes the nearest, so more can be added later.
+- `slot` and `items`: gear, seen only while it is worn.
+- `hiddenBy`: left out while something drawn is worn there, as a loincloth is under leggings.
+
+The files are `TrainRideTurn/bicycle.png`, `TrainRideTurn/legs-05.png` and
+`TrainRideTurn/leggings-leather_leggings-10.png`: the layer, the item if it is gear, and the stage if it grows.
+
+**Each skill needs a layer of its own in the end.** A first delivery may group them as above. The skills are chest, back,
+shoulders, biceps, triceps, forearms, core, quads, hamstrings, glutes and calves.
+
+## Gear
+
+A piece that has not been drawn is not seen, and `check` lists it. Start with the leather set and the plate set. The slots
+are `head`, `cape`, `neck`, `body`, `legs`, `hands` and `feet`. Weapons, shields, rings and arrows are not drawn.
+
+## Before handing it over
+
+```bash
+python3 tools/art/own_body.py check
+```
+
+It says what is missing, of the wrong size, off the ground or cut off at the edge of its frame. Then look at the whole thing,
+at six levels and in the last gear in each slot:
+
+```bash
+python3 tools/art/own_body.py preview ~/Desktop/own-body.png
+```
+
+Ollie sees that picture and says yes before anything is merged.

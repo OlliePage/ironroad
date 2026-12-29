@@ -14,6 +14,7 @@ struct MedalClimbView: View {
     let ended: () -> Void
 
     @State private var art: MedalClimbArt?
+    @Environment(\.ownBody) private var ownBody
     @State private var started: Date?
     @State private var isOver: Bool
     @Environment(\.workoutMoment) private var moment
@@ -61,7 +62,7 @@ struct MedalClimbView: View {
 
     private func play() async {
         // Its clock starts once there is something to see, or the run in would be missed.
-        art = await MedalClimbArt.load()
+        art = await MedalClimbArt.load(ownBody)
         guard moment == nil, !isOver, !Task.isCancelled else { return }
         // Left part way through and come back to: it never begins again.
         guard started == nil else { return finish() }
@@ -169,13 +170,15 @@ struct MedalClimbPlace: Equatable {
 /// The climb's pictures, unpacked before it starts.
 private struct MedalClimbArt: Sendable {
     private let pictures: [String: UIImage]
+    let standing: FigureArt, stride: FigureArt
 
-    static func load() async -> MedalClimbArt {
-        let names = ["TrainRunFar", "TrainRunGround", "TrainRunPaused", "TrainRunStride", "TrainRunFireworks", "TrainMedalSteps"]
+    static func load(_ body: OwnBody?) async -> MedalClimbArt {
+        let names = ["TrainRunFar", "TrainRunGround", "TrainRunFireworks", "TrainMedalSteps"]
             + Medal.allCases.flatMap { [$0.picture, $0.coin] }
         var pictures: [String: UIImage] = [:]
         for name in names { pictures[name] = await UIImage(named: name)?.byPreparingForDisplay() }
-        return MedalClimbArt(pictures: pictures)
+        return MedalClimbArt(pictures: pictures, standing: OwnBodyArt.shipped.figure("TrainRunPaused", of: body),
+                             stride: OwnBodyArt.shipped.figure("TrainRunStride", of: body))
     }
 
     subscript(name: String) -> Image { Image(uiImage: pictures[name] ?? UIImage()).interpolation(.none) }
@@ -264,13 +267,13 @@ private struct MedalClimbScene: View {
             var tinted = context
             tinted.opacity = ghost.opacity
             tinted.addFilter(.colorMatrix(ghost.medal.tint))
-            tinted.draw(art["TrainRunPaused"], in: figure(ghost.feet))
+            tinted.draw(art.standing.image(0), in: art.standing.box(figure(ghost.feet)))
         }
         let you = figure(place.feet(frame.you))
         if let stride = frame.stride {
-            cut(context, "TrainRunStride", of: 12, showing: stride, in: you)
+            context.draw(art.stride.image(stride), in: art.stride.box(you))
         } else {
-            context.draw(art["TrainRunPaused"], in: you)
+            context.draw(art.standing.image(0), in: art.standing.box(you))
         }
     }
 

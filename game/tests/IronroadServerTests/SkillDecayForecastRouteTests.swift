@@ -91,6 +91,17 @@ struct SkillDecayForecastRouteTests {
         }
     }
 
+    @Test("What is worn comes with the levels, and a bag that cannot be read holds none of them up", arguments: [false, true])
+    func worn(fails: Bool) async throws {
+        try await application(LiveForecastProbe(), bag: WornBag(fails: fails)).test(.router) { client in
+            try await client.execute(uri: "/skills", method: .get, headers: [.authorization: Self.key]) { response in
+                #expect(response.status == .ok)
+                let payload = try JSONDecoder().decode(SkillsPayload.self, from: Data(buffer: response.body))
+                #expect(payload.worn == (fails ? nil : [.init(slot: "body", itemID: "leather_jerkin")]))
+            }
+        }
+    }
+
     @Test("The phone has its answer when what it was sent cannot be kept, and nothing is kept for an app that asks for no forecast")
     func sentXPNeverFailsTheAnswer() async throws {
         let logs = FailingXPLogs()
@@ -107,7 +118,7 @@ struct SkillDecayForecastRouteTests {
         #expect(await asked.next() == 100)
     }
 
-    private func application(_ store: any DecayDigestStore, xpLogs: (any XPLogStore)? = nil, user: UserID = .owner) -> some ApplicationProtocol {
+    private func application(_ store: any DecayDigestStore, xpLogs: (any XPLogStore)? = nil, bag: (any BagStore)? = nil, user: UserID = .owner) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(authenticator: WebhookAuthenticator(expectedHeader: "fixture-webhook"),
             ledger: InMemoryIngestLedger(), processor: LiveForecastNoProcessor(), archive: InMemoryRawBodyArchive(),
             runner: ImmediateBackgroundRunner())
@@ -115,8 +126,20 @@ struct SkillDecayForecastRouteTests {
             xpStore: InMemorySkillXPStore(), readAPIKey: Self.key,
             callers: SharedKeyCallers(authenticator: AppAuthenticator(
                 readAPIKey: Self.key, appWriteAPIKey: nil, notificationWriteAPIKey: nil), user: user),
-            decayDigest: store, xpLogs: xpLogs, now: { Self.instant }))
+            decayDigest: store, xpLogs: xpLogs, bag: bag, now: { Self.instant }))
     }
+}
+
+private struct WornBag: BagStore {
+    let fails: Bool
+    func bag(for: UserID) async throws -> BagPayload {
+        if fails { throw LiveForecastProbe.Failure() }
+        return BagPayload(stacks: [], worn: [.init(slot: "body", itemID: "leather_jerkin")], coins: 0)
+    }
+    func wear(itemID: ItemID?, slot: WornSlot, levelsBySkill: [Skill: Int], at: Date, for: UserID) async throws -> BagUpdateResult { throw LiveForecastProbe.Failure() }
+    func repair(_: GearRepairRequest, at: Date, for: UserID) async throws -> GearRepairResult { throw LiveForecastProbe.Failure() }
+    func pile(at: Date, for: UserID) async throws -> PilePayload { throw LiveForecastProbe.Failure() }
+    func recoverPile(at: Date, for: UserID) async throws -> PilePayload { throw LiveForecastProbe.Failure() }
 }
 
 /// Says what it was asked to keep, and keeps nothing.

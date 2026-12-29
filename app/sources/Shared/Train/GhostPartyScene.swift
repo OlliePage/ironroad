@@ -5,13 +5,13 @@ import SwiftUI
 /// the fireworks that there are already, and that figure with its arms in the air
 /// or hanging.
 struct GhostPartyArt: Sendable {
-    fileprivate let far: UIImage, ground: UIImage, lost: [UIImage]
-    fileprivate let stride: [UIImage], cheers: [UIImage], fireworks: [UIImage]
+    fileprivate let far: UIImage, ground: UIImage, lost: FigureArt
+    fileprivate let stride: FigureArt, cheers: FigureArt, fireworks: [UIImage]
 
-    static func load() async -> GhostPartyArt {
+    static func load(_ body: OwnBody?) async -> GhostPartyArt {
         await Task.detached(priority: .userInitiated) {
-            GhostPartyArt(far: JourneyArt.picture("TrainRunFar"), ground: JourneyArt.picture("TrainRunGround"), lost: JourneyArt.strip("TrainGhostBeaten", of: 2),
-                          stride: JourneyArt.strip("TrainRunStride", of: 12), cheers: JourneyArt.strip("TrainGhostCheer", of: 2),
+            GhostPartyArt(far: JourneyArt.picture("TrainRunFar"), ground: JourneyArt.picture("TrainRunGround"), lost: OwnBodyArt.shipped.figure("TrainGhostBeaten", of: body),
+                          stride: OwnBodyArt.shipped.figure("TrainRunStride", of: body), cheers: OwnBodyArt.shipped.figure("TrainGhostCheer", of: body),
                           fireworks: JourneyArt.strip("TrainRunFireworks", of: JourneyFrame.bursts.drawings))
         }.value
     }
@@ -62,12 +62,12 @@ struct GhostPartyScene: View {
     }
 
     private func draw(_ figure: GhostParty.Figure, _ line: CGFloat, _ context: GraphicsContext) {
-        let image: UIImage, height: CGFloat
+        let art: FigureArt, drawing: Int, height: CGFloat
         switch figure.pose {
-        case .stands: (image, height) = (art.lost[0], 56)
-        case .beaten: (image, height) = (art.lost[1], 56)
-        case .strides(let drawing): (image, height) = (art.stride[drawing % art.stride.count], 56)
-        case .cheers(let drawing): (image, height) = (art.cheers[drawing % art.cheers.count], 68)
+        case .stands: (art, drawing, height) = (self.art.lost, 0, 56)
+        case .beaten: (art, drawing, height) = (self.art.lost, 1, 56)
+        case .strides(let step): (art, drawing, height) = (self.art.stride, step % self.art.stride.drawings.count, 56)
+        case .cheers(let step): (art, drawing, height) = (self.art.cheers, step % self.art.cheers.drawings.count, 68)
         }
         var own = context
         if figure.isGhost {
@@ -75,11 +75,11 @@ struct GhostPartyScene: View {
             own.addFilter(.colorMatrix(medal?.tint ?? .ghost))
         }
         // Its soles are on the last pixel but one of its picture.
-        let box = whole(CGRect(x: (figure.x - 36) * scale, y: line - (height - 1 + figure.lift) * scale, width: 72 * scale, height: height * scale))
-        guard figure.isTurned else { return own.draw(pixels(image), in: box) }
+        let box = art.box(whole(CGRect(x: (figure.x - 36) * scale, y: line - (height - 1 + figure.lift) * scale, width: 72 * scale, height: height * scale)))
+        guard figure.isTurned else { return own.draw(art.image(drawing), in: box) }
         own.translateBy(x: box.midX, y: 0)
         own.scaleBy(x: -1, y: 1)
-        own.draw(pixels(image), in: CGRect(x: -box.width / 2, y: box.minY, width: box.width, height: box.height))
+        own.draw(art.image(drawing), in: CGRect(x: -box.width / 2, y: box.minY, width: box.width, height: box.height))
     }
 
     /// One picture beside another, from edge to edge.
@@ -146,6 +146,7 @@ struct GhostPartyStage: View {
     /// The winner is in its place, and the words are up.
     @Binding var hasArrived: Bool
     @State private var art: GhostPartyArt?
+    @Environment(\.ownBody) private var ownBody
     @State private var started: Date?
 
     var body: some View {
@@ -165,7 +166,7 @@ struct GhostPartyStage: View {
     }
 
     private func play(_ party: GhostParty) async {
-        if art == nil { art = await GhostPartyArt.load() }
+        if art == nil { art = await GhostPartyArt.load(ownBody) }
         guard heldAt == nil else { return }
         // Left part way through and come back to.
         guard started == nil else { return arrive(party) }

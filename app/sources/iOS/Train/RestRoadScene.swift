@@ -129,6 +129,7 @@ struct RestRoadScene: View {
     /// 0 is night and 1 is day.
     let light: Double
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.ownBody) private var ownBody
 
     var body: some View {
         GeometryReader { proxy in
@@ -149,15 +150,21 @@ struct RestRoadScene: View {
                     .modifier(Placed(frame: copy.seen))
                 }
                 ForEach(Array(layout.painting.pieces(kit, plates: plates).enumerated()), id: \.offset) { _, piece in
-                    let frame = layout.frame(of: piece.frame).onWholePixels(displayScale)
+                    let name = "\(layout.painting.name)\(piece.name)"
+                    let figure = BodyArtBook.drawings[name] == nil ? nil : OwnBodyArt.shipped.figure(name, of: ownBody)
+                    let place = layout.frame(of: piece.frame), frame = (figure?.box(place) ?? place).onWholePixels(displayScale)
                     lit(blend) { index in
-                        // Nine frames stand one under another in the file, one for each light.
-                        Image("\(layout.painting.name)\(piece.name)").resizable().interpolation(.none)
-                            .frame(width: frame.width, height: frame.height * 9)
-                            .offset(y: -frame.height * CGFloat(index))
-                            .frame(width: frame.width, height: frame.height, alignment: .top)
-                            .clipped()
-                            .scaleEffect(x: piece.isMirrored ? -1 : 1)
+                        if let figure {
+                            Image(uiImage: figure.drawings[index]).resizable().interpolation(.none)
+                        } else {
+                            // Nine frames stand one under another in the file, one for each light.
+                            Image(name).resizable().interpolation(.none)
+                                .frame(width: frame.width, height: frame.height * 9)
+                                .offset(y: -frame.height * CGFloat(index))
+                                .frame(width: frame.width, height: frame.height, alignment: .top)
+                                .clipped()
+                                .scaleEffect(x: piece.isMirrored ? -1 : 1)
+                        }
                     }
                     .modifier(Placed(frame: frame))
                 }

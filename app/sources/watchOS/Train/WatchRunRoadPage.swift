@@ -18,7 +18,7 @@ struct WatchRunHost: View {
             case .finish: WatchRunFinish(run: run, done: leave)
             }
         }
-        .task { if art == nil { art = await JourneyArt.load(run.live.body?.race?.kit ?? .running) } }
+        .loads($art, for: run.live.body?.race?.kit ?? .running)
     }
 }
 

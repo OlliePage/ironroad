@@ -85,7 +85,7 @@ private struct SmallRoad: View {
         }
         .frame(width: InkedMapCorner.inside, height: InkedMapCorner.inside)
         .clipped()
-        .task { if art == nil { art = await JourneyArt.load(.kit(for: run.activity)) } }
+        .loads($art, for: .kit(for: run.activity))
     }
 }
 

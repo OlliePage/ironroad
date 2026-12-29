@@ -301,9 +301,13 @@ public enum WebhookRouter {
                 if let snapshot { totals = snapshot.totals }
                 else { totals = try await xpStore.totals(for: user) }
                 let wallet = try await kinetics?.wallet(for: user)
+                // Only for a picture, so levels never wait on a bag that cannot be read.
+                var worn: [WornItemPayload]?
+                do { worn = try await bag?.bag(for: user).worn }
+                catch { logger.error("Could not read what is worn for the skills", metadata: ["error": .string(String(describing: error))]) }
                 let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt,
                                             dropDates: snapshot?.dropDates, levelFalls: snapshot?.levelFalls, bestPower: snapshot?.bestsHeld?.power,
-                                            skillBests: request.headers[.init("X-Ironroad-Bests-Held")!] == "1" ? snapshot?.bestsHeld : nil)
+                                            skillBests: request.headers[.init("X-Ironroad-Bests-Held")!] == "1" ? snapshot?.bestsHeld : nil, worn: worn)
                 try payload.validateDecayForecast()
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)

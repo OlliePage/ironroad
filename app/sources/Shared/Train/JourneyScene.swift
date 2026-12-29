@@ -25,24 +25,27 @@ extension JourneyKit.Figure {
 
 /// The road's pictures, cut up and unpacked before anything moves.
 struct JourneyArt: Sendable {
+    fileprivate let kit: JourneyKit, body: OwnBody?
     fileprivate let far: UIImage, ground: UIImage, stone: UIImage
-    fileprivate let stride: [UIImage], fireworks: [UIImage]
+    fileprivate let stride: FigureArt, fireworks: [UIImage]
     fileprivate let coins: [Medal: UIImage]
     /// Somebody standing, above and below the waist. A boat at rest is the last of its strokes, and a bicycle whichever turn it stopped at.
-    fileprivate let standing: (body: UIImage, legs: UIImage)?
+    fileprivate let standing: (body: UIImage, legs: UIImage, margin: CGFloat)?
 
     /// Art pixels from the top of the figure to the waist.
     fileprivate static let waist = 27.0
 
-    static func load(_ kit: JourneyKit = .running) async -> JourneyArt {
+    fileprivate static func load(_ kit: JourneyKit, of body: OwnBody?) async -> JourneyArt {
         await Task.detached(priority: .userInitiated) {
-            let paused = kit.figure.isOnFoot ? picture("TrainRunPaused") : nil
-            return JourneyArt(far: picture("TrainRunFar"), ground: picture(kit.ground == .river ? "TrainRowRiver" : "TrainRunGround"), stone: picture("TrainRunStone"),
-                              stride: strip(kit.figure.strip, of: kit.drawings),
+            let paused = kit.figure.isOnFoot ? OwnBodyArt.shipped.figure("TrainRunPaused", of: body) : nil
+            return JourneyArt(kit: kit, body: body, far: picture("TrainRunFar"), ground: picture(kit.ground == .river ? "TrainRowRiver" : "TrainRunGround"), stone: picture("TrainRunStone"),
+                              stride: OwnBodyArt.shipped.figure(kit.figure.strip, of: body),
                               fireworks: strip("TrainRunFireworks", of: JourneyFrame.bursts.drawings),
                               coins: Dictionary(uniqueKeysWithValues: Medal.allCases.map { ($0, picture($0.coin)) }),
                               standing: paused.map {
-                                  (cut($0, CGRect(x: 0, y: 0, width: 72, height: waist)), cut($0, CGRect(x: 0, y: waist, width: 72, height: 56 - waist)))
+                                  let whole = $0.drawings[0], waist = waist + $0.margin
+                                  return (cut(whole, CGRect(x: 0, y: 0, width: whole.size.width, height: waist)),
+                                          cut(whole, CGRect(x: 0, y: waist, width: whole.size.width, height: whole.size.height - waist)), $0.margin)
                               })
         }.value
     }
@@ -61,6 +64,30 @@ struct JourneyArt: Sendable {
     }
 
     private static func cut(_ image: UIImage, _ box: CGRect) -> UIImage { image.cgImage?.cropping(to: box).map { UIImage(cgImage: $0) } ?? UIImage() }
+}
+
+private struct JourneyArtLoader: ViewModifier {
+    @Binding var art: JourneyArt?
+    let kit: JourneyKit?
+    @Environment(\.ownBody) private var ownBody
+
+    private struct Subject: Equatable {
+        let kit: JourneyKit?
+        let body: OwnBody?
+    }
+
+    func body(content: Content) -> some View {
+        content.task(id: Subject(kit: kit, body: ownBody)) {
+            guard let kit, art?.kit != kit || art?.body != ownBody else { return }
+            let drawn = await JourneyArt.load(kit, of: ownBody)
+            if !Task.isCancelled { art = drawn }
+        }
+    }
+}
+
+extension View {
+    /// Unpacks the road for `kit`, and again when the player's body or gear changes. What was there stays up meanwhile.
+    func loads(_ art: Binding<JourneyArt?>, for kit: JourneyKit?) -> some View { modifier(JourneyArtLoader(art: art, kit: kit)) }
 }
 
 /// One moment of a race: the road going by, you, and whoever runs with you. Any
@@ -162,13 +189,13 @@ struct JourneyScene: View {
         let scale = frame.scale, figure = kit.figure.size
         let box = whole(CGRect(x: middle - figure.width * scale / 2, y: size.height - top * scale, width: figure.width * scale, height: figure.height * scale))
         switch pose {
-        case .stride(let drawing): context.draw(pixels(art.stride[drawing]), in: box)
+        case .stride(let drawing): context.draw(art.stride.image(drawing), in: art.stride.box(box))
         case .standing:
-            guard let standing = art.standing else { return context.draw(pixels(art.stride[art.stride.count - 1]), in: box) }
+            guard let standing = art.standing else { return context.draw(art.stride.image(art.stride.drawings.count - 1), in: art.stride.box(box)) }
             // Breathing: the shoulders settle by one pixel and rise again.
-            let settles = breath.truncatingRemainder(dividingBy: 2.6) > 1.4 ? scale : 0, waist = JourneyArt.waist * scale
-            context.draw(pixels(standing.legs), in: CGRect(x: box.minX, y: box.minY + waist, width: box.width, height: box.height - waist))
-            context.draw(pixels(standing.body), in: CGRect(x: box.minX, y: box.minY + settles, width: box.width, height: waist))
+            let settles = breath.truncatingRemainder(dividingBy: 2.6) > 1.4 ? scale : 0, waist = JourneyArt.waist * scale, edge = standing.margin * scale
+            context.draw(pixels(standing.legs), in: CGRect(x: box.minX - edge, y: box.minY + waist, width: box.width + 2 * edge, height: box.height - waist))
+            context.draw(pixels(standing.body), in: CGRect(x: box.minX - edge, y: box.minY + settles - edge, width: box.width + 2 * edge, height: waist + edge))
         }
     }
 
@@ -313,7 +340,7 @@ struct JourneyScene: View {
         small.addFilter(.colorMatrix(.ghost))
         // The head and the shoulders.
         let picture = kit.figure.size, corner = kit.figure.bust
-        small.draw(pixels(art.stride[0]), in: CGRect(x: figure.minX - corner.x, y: figure.minY - corner.y, width: picture.width, height: picture.height))
+        small.draw(art.stride.image(0), in: art.stride.box(CGRect(x: figure.minX - corner.x, y: figure.minY - corner.y, width: picture.width, height: picture.height)))
 
         let left = isBehind ? figure.maxX + 6 : figure.minX - 6 - text, wordsTop = middle - (first.height + second.height) / 2
         func at(_ part: CGSize) -> CGFloat { isBehind ? left : left + text - part.width }
@@ -368,7 +395,7 @@ struct TrainRunRoad: View {
                 }
             }
         }
-        .task { if art == nil { art = await JourneyArt.load(race.kit) } }
+        .loads($art, for: race.kit)
     }
 }
 #endif

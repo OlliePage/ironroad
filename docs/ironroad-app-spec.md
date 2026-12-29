@@ -91,6 +91,9 @@ proportion to how you get physically bigger in real life. Your avatar grows as y
 None of this is in a released app. The body and its growth are approved and the face is not (AD-046). The hidden 3D
 character grows as two halves, upper and lower; growth for each muscle is `ch-muscle-growth`.
 
+On the training screens everything but the pictures is ready: the levels and gear choose them, and they go in
+`design/assets/own-body` as `docs/art/own-body-brief.md` says. Until then those screens show the stand-in.
+
 ## Lifting XP
 
 > The formulas below are the unchanged registered v2 behavior. The
