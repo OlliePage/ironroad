@@ -19,10 +19,12 @@ struct RandomEventNotice {
     var cosmeticAwarded: Bool
     var cosmeticAlreadyOwned: Bool
     var departsAt: Date?
-    /// False on a device whose cardio is off: it has measured nothing, so it must not say "0".
+    /// False on a device whose reading of Health is off: it has measured nothing, so it must not say "0".
     var measuredHere = true
 
     var visitor: RandomEventVisitor { RandomEventVisitors.visitor(for: visitorID) }
+    /// Judged from this device's own Health, not from the sets the server holds.
+    var isJudgedHere: Bool { visitor.path == .deviceHealth }
     var cosmeticItemID: ItemID { visitor.cosmeticItemID }
     var cosmeticName: String { ItemCatalog.item(cosmeticItemID)?.name ?? "Keepsake" }
     var familyLabel: String {
@@ -34,7 +36,7 @@ struct RandomEventNotice {
     }
     var challengeProgress: RandomEventChallengeProgress {
         .init(templateID: templateID,
-            progress: visitorID == .roadwarden ? (measuredHere || bestMetres > 0 ? bestMetres : nil) : serverProgress,
+            progress: isJudgedHere ? (measuredHere || bestMetres > 0 ? bestMetres : nil) : serverProgress,
             target: targetMetres, repetitions: targetRepetitions)
     }
     var lampName: String {
@@ -49,9 +51,7 @@ struct RandomEventNotice {
         .init(bestMetres: bestMetres, targetMetres: targetMetres)
     }
     func remaining(at now: Date) -> String {
-        guard let departsAt else { return "No visit time limit" }
-        let days = max(0, Int(ceil(departsAt.timeIntervalSince(now) / 86_400)))
-        return days < 1 ? RandomEventPresentationCopy.leavesToday : RandomEventPresentationCopy.leaves(days: days)
+        RandomEventPresentationCopy.stay(until: departsAt, at: now)
     }
 
     // What a board says and shows, whichever way round it is laid out.
@@ -60,7 +60,7 @@ struct RandomEventNotice {
         verified ? RandomEventPresentationCopy.verified
             : checking ? RandomEventPresentationCopy.checking : remaining(at: now)
     }
-    var showsProgress: Bool { !verified || visitorID != .roadwarden || bestMetres > 0 }
+    var showsProgress: Bool { !verified || !isJudgedHere || bestMetres > 0 }
     var barFraction: Double { verified ? 1 : challengeProgress.fraction }
     var keepsakeLine: String {
         cosmeticAlreadyOwned ? RandomEventPresentationCopy.keepsakeCollected : RandomEventPresentationCopy.possibleKeepsake

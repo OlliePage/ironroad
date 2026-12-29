@@ -180,26 +180,59 @@ final class CardioAwardStore: ObservableObject {
     /// Returns only the classification already durably scored for this account.
     /// Raw Health evidence is reread on demand and remains on this phone.
     func randomEventEvidence(since arrival: Date) async throws -> [RandomEventEvidence] {
+        try await savedOutings(since: arrival) { record, workoutID in
+            record.skill == .endurance && Self.acceptedClaimID(record, workoutID: workoutID) != nil
+        } onItsWay: { $0.skill == .endurance }
+            .map { RandomEventEvidence(workout: $0.workout, skill: .endurance, awardID: $0.awardID) }
+    }
+
+    /// The same for a visitor who asks for minutes of `skill`.
+    func visitorSittings(of skill: Skill, since arrival: Date) async throws -> [RandomEventHealthProof.Sitting] {
+        try await savedOutings(since: arrival) { record, _ in
+            record.visitorSkill == skill && record.state == .recorded && record.visitorSkillPaid == true
+        } onItsWay: { $0.visitorSkill == skill }
+            .map { outing in
+                .init(awardID: outing.awardID, skill: skill, start: outing.workout.start, end: outing.workout.end,
+                      seconds: outing.workout.activeSeconds ?? outing.workout.duration)
+            }
+    }
+
+    /// The outings since the arrival that are paid, or on their way and right
+    /// all the same, read from Health again.
+    private func savedOutings(
+        since arrival: Date, paid: (CardioAwardWorkoutRecord, String) -> Bool,
+        onItsWay: (CardioAwardWorkoutRecord) -> Bool
+    ) async throws -> [(workout: RecordedCardioWorkout, awardID: String)] {
         guard permitsWork, document.enabled, activeScope == currentScope else { return [] }
         let scope = currentScope
-        let records = document.workoutsByID.filter {
-            $0.value.start >= arrival && $0.value.skill == .endurance
-                && ($0.value.state == .queued || awaitsAnswer($0.value)
-                    || Self.acceptedClaimID($0.value, workoutID: $0.key) != nil)
+        let records = document.workoutsByID.filter { workoutID, record in
+            guard record.start >= arrival else { return false }
+            if record.state == .queued || awaitsAnswer(record) { return onItsWay(record) }
+            return paid(record, workoutID)
         }
         let workouts = try await healthKit.workouts(ids: Set(records.keys))
         guard permitsWork, activeScope == scope, currentScope == scope else { return [] }
         return workouts.compactMap { workout in
-            guard let record = records[workout.id], let skill = record.skill,
+            guard let record = records[workout.id],
                   let awardID = RandomEventHealthProof.claimID(savedAwardID: record.awardID, workoutID: workout.id),
                   record.start == workout.start, record.end == workout.end else { return nil }
-            return RandomEventEvidence(workout: workout, skill: skill, awardID: awardID)
+            return (workout, awardID)
         }
     }
 
     var acceptedRandomEventAwardIDs: Set<String> {
         guard permitsWork, activeScope == currentScope else { return [] }
         return Set(document.workoutsByID.compactMap { Self.acceptedClaimID($0.value, workoutID: $0.key) })
+    }
+
+    /// What the server has said of an outing claimed for a visitor who asks for minutes.
+    func visitorStanding(of awardID: String) -> RandomEventHealthProof.Standing {
+        let workoutID = String(awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count))
+        guard permitsWork, activeScope == currentScope, let record = document.workoutsByID[workoutID],
+              record.state == .recorded || record.state == .skipped,
+              RandomEventHealthProof.claimID(savedAwardID: record.awardID, workoutID: workoutID) == awardID
+        else { return .onItsWay }
+        return record.state == .recorded && record.visitorSkillPaid == true ? .paid : .answeredWithoutPay
     }
 
     /// Whether the server has answered this claim's outing without paying it:
@@ -631,6 +664,7 @@ final class CardioAwardStore: ObservableObject {
                         record.state = .queued
                         record.awardID = submission.submissionID
                         record.skill = activityScore.skillShares.max(by: { $0.value < $1.value })?.key
+                        record.visitorSkill = RandomEventOuting.mainSkill(paying: activityScore.skillShares)
                         record.xp = activityScore.baseXP
                         record.note = nil
                         record.maximumHeartRate = maximumHeartRate
@@ -1041,6 +1075,9 @@ final class CardioAwardStore: ObservableObject {
             record.randomEventAwardAccepted = receipt.map {
                 RandomEventHealthProof.isAccepted($0, submissionID: submissionID)
             } ?? false
+            let paidSkill = receipt.flatMap { RandomEventHealthProof.paidSkill($0, submissionID: submissionID) }
+            record.visitorSkill = paidSkill ?? record.visitorSkill
+            record.visitorSkillPaid = paidSkill != nil
             record.updatedAt = instant
             candidate.workoutsByID[workoutID] = record
         }

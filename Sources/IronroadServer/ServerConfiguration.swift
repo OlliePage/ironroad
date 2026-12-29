@@ -262,6 +262,11 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
+    /// `HEALTH_VISITORS_ENABLED` (`it-random-events-health`): the Floating
+    /// Llama, the Stoker and the Willow. Off until their names and paintings
+    /// are chosen, and independent of the Roadwarden's own switch. Each also
+    /// waits for the player's phone to say it can judge them.
+    public let healthVisitorsEnabled: Bool
     /// Stage 3: `POST /activities/health` answers 503 while this is false
     /// (default). The phone's own gate (`ScoringVersion.current.activity`)
     /// is independent, so both switches must be on before either side ever
@@ -372,6 +377,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         comebackBonusEnabled: Bool = false,
         xpForecastNudgesEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
+        healthVisitorsEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
         apnsTeamID: String?,
         apnsKeyID: String?,
@@ -429,6 +435,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.comebackBonusEnabled = comebackBonusEnabled
         self.xpForecastNudgesEnabled = xpForecastNudgesEnabled
         self.roadwardenEnabled = roadwardenEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.activityScoringEnabled = activityScoringEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
@@ -732,6 +739,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": roadwardenEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "ROADWARDEN_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+        let healthVisitorsEnabled: Bool
+        switch environment["HEALTH_VISITORS_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": healthVisitorsEnabled = true
+        case "false", "0": healthVisitorsEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "HEALTH_VISITORS_ENABLED", reason: "Use true, false, 1 or 0.")
         }
         let activityScoringEnabled: Bool
         switch environment["ACTIVITY_SCORING_ENABLED"]?.lowercased() ?? "false" {
@@ -1113,6 +1127,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             comebackBonusEnabled: comebackBonusEnabled,
             xpForecastNudgesEnabled: xpForecastNudgesEnabled,
             roadwardenEnabled: roadwardenEnabled,
+            healthVisitorsEnabled: healthVisitorsEnabled,
             activityScoringEnabled: activityScoringEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,

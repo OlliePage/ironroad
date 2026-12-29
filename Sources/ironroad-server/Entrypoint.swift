@@ -467,6 +467,7 @@ struct Entrypoint {
                 decayDigestEnabled: configuration.decayDigestEnabled,
             clueScrollRules: clueScrollRules,
             randomEventsEnabled: configuration.roadwardenEnabled,
+            healthVisitorsEnabled: configuration.healthVisitorsEnabled,
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,

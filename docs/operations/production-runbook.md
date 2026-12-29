@@ -1713,6 +1713,30 @@ does not know stops it starting. It has been `"lift"` since the first look
   Log ended, so the server goes out before the app.
 - Apps before 0.2.0 never ask, and have no such tab.
 
+### The three Health visitors: switch on, and stop them with their switch
+
+`HEALTH_VISITORS_ENABLED` in `fly.toml` brings the Floating Llama, the Stoker and the Willow. It is
+off until Ollie has approved their names and pictures (`it-random-events-ui`). It has nothing to do
+with `ROADWARDEN_ENABLED`: neither changes what the other does.
+
+**Before it goes on:** migration `v111-health-visitors` has run, and the app that players have is one
+from this work or later. An older app never says it can judge them, so for that player nobody new comes.
+
+**To switch on:** set it to `"true"` and deploy. Then, with the read key:
+
+1. `GET /events` has `healthVisitors` with three names, each `false`.
+2. Open Ironroad on an iPhone that reads recorded workouts. `stoker` and `willow` turn `true`.
+   `floating_llama` turns `true` where Mindful Minutes is on.
+3. `enabled`, which is the Roadwarden's, is what it was, and so is a visit of his that is under way.
+
+**To stop them:** set it to `"false"` and deploy. A visit of theirs that is under way disappears from
+every device at once, without a farewell, and cannot be finished while the switch is off. Nothing is
+deleted: switched on again before it was due to leave, the visit is back, and a sitting done meanwhile
+still answers it. Until that day it also still counts as the one visitor who may be here, so no other
+comes in its place. Rewards already given stay in the bag.
+
+An older server image ignores the new table, so going back to one is safe.
+
 ### Going back from scoring version 8
 
 This setting does nothing while the lifting outfits count, so switch those off first

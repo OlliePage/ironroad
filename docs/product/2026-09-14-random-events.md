@@ -24,7 +24,7 @@ never takes over an achievement page; accepting its challenge opens Visitors.
 
 A granted reward remains available until its presentation finishes, even after
 the original deadline. An unfinished departure shows the visitor's existing
-farewell line once, without a failure notice or departure push. Returning leaves
+farewell line once and what was missed, without a departure push. Returning leaves
 the permanent board bare. A later authoritative completion still opens its
 reward: a farewell acknowledgement never consumes a reward receipt. The phone
 remembers recent departure ids per server/account, for seven days after departure
@@ -43,9 +43,8 @@ it never portrays a different visitor with the Roadwarden's character.
 - **(a) Accept the design as written?** Yes, with the changes below.
 - **(b) Departure.** A visitor still leaves after 14 days with no completion,
   but no longer silently: it says a short farewell, in its own voice, once.
-  "No failure notice, no streak" (decision 20's reasoning for scrolls) still
-  holds — nothing here scores a loss — but *invisible* was one silence too
-  many. See "Departure" below. No push notification for a departure
+  A challenge that was not met is a loss, kept and shown (29 December 2026).
+  See "Departure" below. No push notification for a departure
   [ASSUMPTION]: the arrival gets one because it is the one moment the player
   needs to be told to go and look; a departure is discovered wherever the
   visit already lives.
@@ -123,14 +122,23 @@ lamp with a chance of its own cosmetic. Nothing is ticked by hand.
    clue scroll pays into. The lamp's XP is *granted* XP on the earned/granted
    ledger when spent, so the neglect bonus and pet curve stay honest.
 7. **Departure.** After `windowDays` **14** with no completion the visitor
-   leaves. Decision 20 removed clue scrolls' expiry because a calendar
-   deadline manufactured small failures; a visitor is different in kind, an
-   opportunity rather than a resource, and that reasoning still holds — no
-   failure notice, no record against the player, no streak broken. Ollie,
-   2026-09-24: what changes is the *silence*, not the forgiveness. A visitor
-   that leaves unfinished now says a short farewell, in its own voice, once
+   leaves, and the challenge is **failed**. The visit is kept and shown as
+   failed, with what was asked and the best that was done, and each visitor has
+   a tally: "Met 2 of 5" (29 December 2026). An earlier edition said "no failure
+   notice, no record against the player"; that was an agent's reading. Ollie said
+   only that the visitor leaves after 14 days and bids farewell till next time.
+   The goodbye stays, and says what was missed: "You swam 600 m of 1,500."
+   `GET /events` answers with the tally in `records`, worked out from the visits
+   already kept: nothing new is stored. The best attempt is the best single one
+   inside the visit. It is 0 only when nothing was done, and left out when
+   something was done and its size was never sent. A visit that is met late (see
+   below) moves from failed to met. The farewell is short, in the visitor's own
+   voice, and said once
    — `RandomEventVisitor.farewellLine`, the arrival line's counterpart,
-   e.g. "The roadwarden moves on. Till next time." A visit past `departsAt`
+   e.g. "The roadwarden moves on. Till next time." Before it the visitor
+   crows, one line each in `RandomEventVisitor.failureLine`: "Ha! The road won,
+   and my lamp goes on down it with me." It is about the challenge and the lamp
+   it keeps, never about the player's body or weight. A visit past `departsAt`
    with no completion is exposed wherever a visit is exposed: the departure
    rule (`RandomEventRecord.hasDeparted(at:)` on the generator's own model,
    mirrored as `RandomEventPayload.hasDeparted(at:)` on the wire shape the
@@ -519,7 +527,27 @@ Settled 2026-09-24 — see "Ollie's answers" above for the full text:
   (`it-random-events-guard`), so a visit the server cannot read is logged and
   skipped rather than costing the workout its XP.
 - `it-random-events-health`: on-device judging of the four Health visitors and
-  an attested completion route, after `pr-cardio` and `pr-flex-prayer`.
+  an attested completion route, after `pr-cardio` and `pr-flex-prayer`. *The
+  Roadwarden came first. The Floating Llama, the Stoker and the Willow were built
+  on 29 December 2026 behind `HEALTH_VISITORS_ENABLED`, off until their names and
+  pictures are approved.* What was settled in building them:
+  - Each needs the phone to say it can judge them, visitor by visitor: Mindful
+    Minutes for the Llama, recorded workouts for the other two.
+  - Any session of the four's own skills may bring one of them, and who may come
+    is whoever's skill was trained inside the history window. With only the
+    Roadwarden to send, the draw is the same as before, number for number.
+  - A challenge in minutes is answered by **one** sitting, begun after the arrival
+    and over before the departure. The server judges it again from its own record,
+    so the phone's word alone never pays. One sitting answers one visit.
+  - An outing counts for the one skill of Endurance, Conditioning and Flexibility
+    that it paid most. A long run is never the Stoker's; Pilates is the Willow's.
+  - Mindful minutes past the day's ninety earn no award, so they answer nobody.
+  - Their arrival sends no push, as the Roadwarden's does not.
+  - What a visitor is called is one line in `RandomEventVisitorNames`. Every text
+    is built from it.
+- The Watch shows whoever is here as one plain notice on Challenges: the name,
+  what they ask, the lamp and how long they stay (29 December 2026). The page
+  itself, and opening the casket, stay on the iPhone.
 - `it-random-events-ui`: the arrival cutscene, the themed notice board and the
   casket on the phone, and a Watch glance of the live board. Now also owes the
   farewell board (`RandomEventsPayload.departed`) and the strength-goal

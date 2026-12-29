@@ -122,6 +122,7 @@ struct MigrationLedgerTests {
         "v106-hevy-per-player",
         "v107-kinetics-ledger",
         "v109-fight-leg",
+        "v111-health-visitors",
         "v112-planned-outing",
         "v113-achievement-rank"
     ]

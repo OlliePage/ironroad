@@ -962,6 +962,46 @@ struct CardioAwardStoreTests {
         #expect(harness.store.pendingWorkoutCount == 0)
     }
 
+    @Test("An award waiting when the app is updated is still there, and is sent as it was")
+    func awardWaitingThroughAnUpdate() async throws {
+        let harness = Harness(version: .v6)
+        defer { harness.tearDown() }
+        harness.health.queued = [run(endingAt: harness.clock.now.addingTimeInterval(-600))]
+        harness.activitySubmissions.fail(with: .server(status: 503))
+        await harness.store.start()
+        await harness.store.setEnabled(true)
+        #expect(harness.store.pendingWorkoutCount == 1)
+
+        // The file as the app before this one left it: the same outbox beside
+        // a record that has never heard of the visitors who ask for minutes.
+        let folder = harness.directory.appendingPathComponent("Ironroad/CardioAwards", isDirectory: true)
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        let file = try #require(files.first)
+        var saved = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        let written = try #require((saved["workoutsByID"] as? [String: [String: Any]])?[workoutID])
+        #expect(written["visitorSkill"] != nil, "the new app no longer writes what this test takes away")
+        var older: [String: Any] = ["state": "queued", "activity": "running", "awardID": "health-" + workoutID, "skill": "endurance"]
+        for key in ["xp", "start", "end", "updatedAt", "firstSeenAt"] { older[key] = written[key] }
+        saved["workoutsByID"] = [workoutID: older]
+        try JSONSerialization.data(withJSONObject: saved).write(to: file)
+
+        harness.activitySubmissions.fail(with: nil)
+        harness.health.queued = []
+        let updated = CardioAwardStore(
+            settings: harness.settings, persistence: CardioAwardPersistence(rootOverride: harness.directory),
+            healthKit: harness.health, readBodyMass: { _, _ in 80 },
+            submitAward: { _, _, _, body in try harness.submissions.submit(body) },
+            submitHealthActivity: { _, _, _, body in try harness.activitySubmissions.submit(body) },
+            now: { harness.clock.now }, version: .v6
+        )
+        await updated.start()
+        let bodies = harness.activitySubmissions.bodies
+        #expect(bodies.count >= 2)
+        #expect(Set(bodies).count == 1)
+        #expect(updated.pendingWorkoutCount == 0)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).count == 1, "a file was set aside")
+    }
+
     @Test("A queued legacy award still sends identical bytes after the phone upgrades to an activity-capable version")
     func queuedLegacyAwardStillSendsIdenticalBytesAfterUpgrade() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

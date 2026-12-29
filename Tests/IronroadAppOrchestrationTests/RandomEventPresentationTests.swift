@@ -134,3 +134,34 @@ extension RandomEventPresentationTests {
         #expect(kept["102"] == nil)
     }
 }
+
+/// The Watch's one notice of the visitor who is here.
+extension RandomEventPresentationTests {
+    @Test func theWatchSaysWhoIsHereOrThatARewardWaits() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func visit(_ visitorID: RandomEventVisitorID, progress: Int? = nil, finished: Double? = nil, seen: Bool = false) -> RandomEventPayload {
+            .init(id: 7, visitorID: visitorID, templateID: visitorID == .quarryman ? .effortsOnSkill : .distanceOuting,
+                params: .init(skill: .endurance, target: 5), conditionText: "What they ask", pitch: .atLevel, targetLevel: 20,
+                lampGrade: .standard, cosmeticAlreadyOwned: false, arrivedAt: now.addingTimeInterval(-86_400),
+                departsAt: now.addingTimeInterval(2.5 * 86_400), completedAt: finished.map { now.addingTimeInterval(-$0) },
+                reward: [.init(itemID: "lamp_standard", quantity: 1)], rewardWorkoutID: finished == nil ? nil : "w",
+                progress: progress, seenAt: seen ? now : nil)
+        }
+        func glance(_ active: RandomEventPayload?, _ completed: [RandomEventPayload] = [], roadwarden: Bool = true,
+                    at instant: Date? = nil) -> RandomEventGlance? {
+            RandomEventGlance(.init(enabled: roadwarden, active: active, completed: completed, liftingEnabled: true), at: instant ?? now)
+        }
+        let here = glance(visit(.roadwarden))
+        #expect(here?.name == "The Roadwarden" && here?.words == "What they ask" && here?.status == "Leaves in 3 days")
+        // The iPhone keeps his count, so the Watch claims none.
+        #expect(here?.progress == nil && here?.lamp == "lamp_standard")
+        #expect(glance(visit(.quarryman, progress: 3))?.progress?.label == "3 / 5 efforts")
+        #expect(glance(visit(.roadwarden), roadwarden: false) == nil)
+        #expect(glance(visit(.roadwarden), at: now.addingTimeInterval(3 * 86_400)) == nil)
+        #expect(glance(nil) == nil)
+
+        #expect(glance(nil, [visit(.stoker, finished: 3_600)])?.words == "Your reward awaits.")
+        #expect(glance(nil, [visit(.stoker, finished: 3_600, seen: true)]) == nil)
+        #expect(glance(nil, [visit(.stoker, finished: 4 * 86_400)]) == nil)
+    }
+}

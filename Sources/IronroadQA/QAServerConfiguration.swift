@@ -208,6 +208,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
+    /// The Floating Llama, the Stoker and the Willow: off, as in production.
+    public let healthVisitorsEnabled: Bool
     /// Ingredient drops, mixing and drinking: off until asked for, as in production.
     public let mixingEnabled: Bool
     /// What the shop stocks and charges, and whether it trades: shut until asked for, as in production.
@@ -257,6 +259,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         trainParts: Set<TrainPart> = [],
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
+        healthVisitorsEnabled: Bool = false,
         mixingEnabled: Bool = false,
         shopRules: ShopRules,
         shopOpen: Bool,
@@ -294,6 +297,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.trainParts = trainParts
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.mixingEnabled = mixingEnabled
         self.shopRules = shopRules
         self.shopOpen = shopOpen
@@ -510,6 +514,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             trainParts: base.trainParts,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
+            healthVisitorsEnabled: base.healthVisitorsEnabled,
             mixingEnabled: base.mixingEnabled,
             shopRules: base.shopRules,
             shopOpen: base.shopOpen,

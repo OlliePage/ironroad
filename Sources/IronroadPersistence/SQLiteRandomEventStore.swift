@@ -46,6 +46,22 @@ func migrateRandomEventProgress(in db: Database) throws {
         """)
 }
 
+/// v111: which of the other Health visitors a player's phone can judge, one row
+/// each, so that answering for one never moves another's date. The Roadwarden
+/// keeps his own table, and a server put back to an earlier version still finds
+/// it as it left it.
+func migrateHealthVisitorCapability(in db: Database) throws {
+    try db.execute(sql: """
+        CREATE TABLE random_event_visitor_capability (
+            user_id TEXT NOT NULL,
+            visitor_id TEXT NOT NULL,
+            enabled INTEGER NOT NULL CHECK(enabled IN (0, 1)),
+            enabled_at DOUBLE NOT NULL,
+            PRIMARY KEY(user_id, visitor_id)
+        )
+        """)
+}
+
 /// Roadwarden-only capability boundary. Both composition and the phone must opt in.
 /// Rewards use a dedicated ledger because a session_drop row can already be open,
 /// and its unique workout/item key cannot represent two independent opening states.
@@ -55,17 +71,21 @@ public struct SQLiteRandomEventStore: RandomEventStore {
     private let database: IronroadDatabase
     private let enabled: Bool
     private let liftingVisitorsEnabled: Bool
+    /// The Floating Llama, the Stoker and the Willow.
+    private let healthVisitorsEnabled: Bool
 
-    public init(database: IronroadDatabase, enabled: Bool = false, liftingVisitorsEnabled: Bool = false) {
+    public init(database: IronroadDatabase, enabled: Bool = false, liftingVisitorsEnabled: Bool = false,
+                healthVisitorsEnabled: Bool = false) {
         self.database = database
         self.enabled = enabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
     }
 
     public func events(at date: Date, for user: UserID) async throws -> RandomEventsPayload {
         try validateEventDate(date)
         return try await database.writer.read { db in
-            let capable = try randomEventCapability(in: db, for: user) != nil
+            let judged = try judgedHealthVisitors(roadwarden: enabled, others: healthVisitorsEnabled, in: db, for: user)
             let rows = try Row.fetchAll(db, sql: """
                 SELECT * FROM random_event WHERE user_id = ?
                 ORDER BY arrived_at DESC, id DESC
@@ -77,94 +97,93 @@ public struct SQLiteRandomEventStore: RandomEventStore {
             // `active` already applies.
             func visible(_ event: RandomEventPayload) -> Bool {
                 RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace
-                    ? liftingVisitorsEnabled : enabled && capable
+                    ? liftingVisitorsEnabled : judged[event.visitorID] != nil
             }
             let active = payloads.first { event in
                 guard event.completedAt == nil, event.arrivedAt <= date,
                       event.departsAt.map({ date < $0 }) ?? true else { return false }
                 return visible(event)
             }
-            let departed = payloads.filter { event in event.hasDeparted(at: date) && visible(event) }
-            return RandomEventsPayload(enabled: enabled && capable, active: active,
+            var departed: [RandomEventPayload] = []
+            var past: [RandomEventPastVisit] = []
+            for event in payloads where visible(event) && (event.completedAt != nil || event.hasDeparted(at: date)) {
+                let best = try bestAttempt(during: event, in: db, for: user)
+                let visit = event.reaching(best.reached)
+                if visit.completedAt == nil { departed.append(visit) }
+                if let kept = RandomEventPastVisit(visit, reachedMinutes: best.minutes, at: date) { past.append(kept) }
+            }
+            return RandomEventsPayload(enabled: judged[.roadwarden] != nil, active: active,
                 completed: payloads.filter { $0.completedAt != nil }, departed: departed, serverNow: date,
-                liftingEnabled: liftingVisitorsEnabled)
+                liftingEnabled: liftingVisitorsEnabled, healthVisitors: healthVisitorsEnabled
+                    ? Dictionary(uniqueKeysWithValues: RandomEventVisitors.healthMinutes.map { ($0, judged[$0] != nil) }) : nil,
+                records: RandomEventVisitorRecord.all(in: past))
         }
     }
 
     public func setCapability(_ request: RandomEventCapabilityRequest, at date: Date, for user: UserID) async throws {
         try validateEventDate(date)
+        let others = request.answers.filter { $0.key != .roadwarden }
+        // Switched off, the new visitors are refused as an older server refuses them.
+        guard healthVisitorsEnabled || others.isEmpty else { throw RandomEventStoreError.unavailable }
         try await database.writer.write { db in
-            try db.execute(sql: """
-                INSERT INTO random_event_capability(user_id, enabled, enabled_at) VALUES (?, ?, ?)
-                ON CONFLICT(user_id) DO UPDATE SET enabled = excluded.enabled,
-                    enabled_at = CASE WHEN random_event_capability.enabled = excluded.enabled
-                        THEN random_event_capability.enabled_at ELSE excluded.enabled_at END
-                """, arguments: [user.rawValue, request.roadwardenHealth, date.timeIntervalSince1970])
+            if let roadwardenHealth = request.roadwardenHealth {
+                try db.execute(sql: """
+                    INSERT INTO random_event_capability(user_id, enabled, enabled_at) VALUES (?, ?, ?)
+                    ON CONFLICT(user_id) DO UPDATE SET enabled = excluded.enabled,
+                        enabled_at = CASE WHEN random_event_capability.enabled = excluded.enabled
+                            THEN random_event_capability.enabled_at ELSE excluded.enabled_at END
+                    """, arguments: [user.rawValue, roadwardenHealth, date.timeIntervalSince1970])
+            }
+            for (visitorID, isJudged) in others {
+                try db.execute(sql: """
+                    INSERT INTO random_event_visitor_capability(user_id, visitor_id, enabled, enabled_at) VALUES (?, ?, ?, ?)
+                    ON CONFLICT(user_id, visitor_id) DO UPDATE SET enabled = excluded.enabled,
+                        enabled_at = CASE WHEN random_event_visitor_capability.enabled = excluded.enabled
+                            THEN random_event_visitor_capability.enabled_at ELSE excluded.enabled_at END
+                    """, arguments: [user.rawValue, visitorID.rawValue, isJudged, date.timeIntervalSince1970])
+            }
         }
     }
 
     public func complete(eventID: Int64, request: RandomEventCompletionRequest, at date: Date,
                          for user: UserID) async throws -> RandomEventCompletionReceipt {
         try validateEventDate(date)
-        guard enabled else { throw RandomEventStoreError.unavailable }
+        guard enabled || healthVisitorsEnabled else { throw RandomEventStoreError.unavailable }
         return try await database.writer.write { db in
             guard let row = try Row.fetchOne(db, sql: "SELECT * FROM random_event WHERE id = ? AND user_id = ?",
                 arguments: [eventID, user.rawValue]) else { throw RandomEventStoreError.notFound }
+            let event = try readRandomEvent(row, in: db, for: user)
+            // Each visitor's own switch decides, the Roadwarden's for the rest.
+            let isMinutes = RandomEventVisitors.healthMinutes.contains(event.visitorID)
+            guard isMinutes ? healthVisitorsEnabled : enabled else { throw RandomEventStoreError.unavailable }
             let canonical = String(decoding: try APIJSONCoding.encode(request), as: UTF8.self)
             if let saved = row["claim_json"] as String? {
                 guard try saved == canonical || claimsTheSameOuting(request, asSaved: saved) else { throw RandomEventStoreError.conflict }
                 return RandomEventCompletionReceipt(eventID: eventID, duplicate: true, rewardWorkoutID: request.awardID)
             }
-            guard try randomEventCapability(in: db, for: user) != nil else { throw RandomEventStoreError.unavailable }
-            let event = try readRandomEvent(row, in: db, for: user)
+            let judged = try judgedHealthVisitors(roadwarden: enabled, others: healthVisitorsEnabled, in: db, for: user)
+            guard judged[isMinutes ? event.visitorID : .roadwarden] != nil else { throw RandomEventStoreError.unavailable }
             let sourceRef: String = row["source_ref"]
             guard request.formulaVersion == 1, request.satisfied,
                   DerivedAwards.isDerivedAwardID(request.awardID), request.awardID != sourceRef,
                   request.startedAt.timeIntervalSince1970.isFinite, request.endedAt.timeIntervalSince1970.isFinite,
                   request.startedAt >= event.arrivedAt, request.endedAt > request.startedAt,
                   request.endedAt <= date.addingTimeInterval(DerivedAwardConstants.default.maximumFutureSkewSeconds),
-                  event.departsAt.map({ request.endedAt < $0 }) ?? true,
-                  event.visitorID == .roadwarden, event.params.skill == .endurance,
-                  [.distanceOuting, .pacedDistance].contains(event.templateID)
+                  event.departsAt.map({ request.endedAt < $0 }) ?? true
             else { throw RandomEventStoreError.invalidEvidence }
-            // A legacy Health award proves completion first, exactly as
-            // before; stage 3, Task 4 adds a second, independent proof so a
-            // Health *activity* (no `derived_award` row at all) can complete
-            // the same visit, using the `derived-<uuid>` id the phone's
-            // `RandomEventHealthProof` already sends today.
-            let legacyProof = try Row.fetchOne(db, sql: """
-                SELECT source, skill, occurred_at FROM derived_award
-                WHERE user_id = ? AND award_id = ? AND xp > 0
-                  AND NOT EXISTS(SELECT 1 FROM workout_log w WHERE w.user_id = derived_award.user_id
-                      AND w.workout_id = derived_award.award_id AND w.deleted_at IS NOT NULL)
-                """, arguments: [user.rawValue, request.awardID])
-            let legacyProofSatisfies = legacyProof.map {
-                ($0["source"] as String) == "healthkit.workout.endurance"
-                    && ($0["skill"] as String) == Skill.endurance.rawValue
-                    && abs(($0["occurred_at"] as Double) - request.endedAt.timeIntervalSince1970) < 0.001
-            } ?? false
-            if !legacyProofSatisfies {
-                // `DerivedAwards.isDerivedAwardID` above already required the
-                // `derived-` prefix.
-                let recordID = ActivityAwards.healthRecordID(
-                    workoutUUID: String(request.awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count)))
-                // Another device may have recorded this outing under an ID of
-                // its own. The claim does not say what kind of outing it was,
-                // so each kind is looked for.
-                let isRecorded = try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM activity_record WHERE user_id = ? AND record_id = ?)",
-                                                   arguments: [user.rawValue, recordID]) ?? false
-                let recordIDs = isRecorded ? [recordID] : try ActivityType.allCases.compactMap {
-                    try sameOuting(activity: $0, start: request.startedAt, end: request.endedAt, distanceMetres: nil, for: user, in: db)
-                }
-                guard try recordIDs.contains(where: { try outingWasDuring(event, recordID: $0, endedAt: request.endedAt, in: db, for: user) })
-                else { throw RandomEventStoreError.invalidEvidence }
+            let isProven: Bool
+            switch event.visitorID {
+            case .roadwarden: isProven = try provesDistance(request, for: event, in: db, for: user)
+            case .floatingLlama, .stoker, .willow: isProven = try provesMinutes(request, for: event, in: db, for: user)
+            case .quarryman, .ironbelly: isProven = false
             }
+            guard isProven else { throw RandomEventStoreError.invalidEvidence }
             // The judgement happened within the visit. A delayed, unchanged offline
             // submission may finish afterwards; it never changes that original window.
             // Another expired visit can complete late after this reward was frozen.
             // Recheck inside this transaction so even worn cosmetics remain once-only.
             let cosmeticID = RandomEventVisitors.visitor(for: event.visitorID).cosmeticItemID.rawValue
-            let cosmeticOwned = try randomEventCosmeticOwned(in: db, for: user)
+            let cosmeticOwned = try randomEventCosmeticOwned(in: db, for: user, visitor: event.visitorID)
             for item in event.reward where item.itemID != cosmeticID || !cosmeticOwned {
                 try bagAdjust(db, item: ItemID(rawValue: item.itemID), by: item.quantity, at: date, for: user)
                 try db.execute(sql: """
@@ -211,6 +230,216 @@ private func claimsTheSameOuting(_ request: RandomEventCompletionRequest, asSave
         && withinSameOutingSeconds(request.startedAt, saved.startedAt) && withinSameOutingSeconds(request.endedAt, saved.endedAt)
 }
 
+/// The Roadwarden's proof: an Endurance outing the server has paid, inside the
+/// visit. The distance itself is the phone's word; nothing raw comes here.
+private func provesDistance(_ request: RandomEventCompletionRequest, for event: RandomEventPayload,
+                            in db: Database, for user: UserID) throws -> Bool {
+    guard event.params.skill == .endurance, [.distanceOuting, .pacedDistance].contains(event.templateID) else { return false }
+    // A legacy Health award proves completion first; stage 3, Task 4 adds a
+    // second, independent proof so a Health *activity* (no `derived_award` row
+    // at all) can complete the same visit, using the `derived-<uuid>` id the
+    // phone's `RandomEventHealthProof` already sends today.
+    let legacyProof = try Row.fetchOne(db, sql: """
+        SELECT source, skill, occurred_at FROM derived_award
+        WHERE user_id = ? AND award_id = ? AND xp > 0
+          AND NOT EXISTS(SELECT 1 FROM workout_log w WHERE w.user_id = derived_award.user_id
+              AND w.workout_id = derived_award.award_id AND w.deleted_at IS NOT NULL)
+        """, arguments: [user.rawValue, request.awardID])
+    let legacyProofSatisfies = legacyProof.map {
+        ($0["source"] as String) == "healthkit.workout.endurance"
+            && ($0["skill"] as String) == Skill.endurance.rawValue
+            && abs(($0["occurred_at"] as Double) - request.endedAt.timeIntervalSince1970) < 0.001
+    } ?? false
+    if legacyProofSatisfies { return true }
+    return try outingRecordIDs(claimedBy: request, in: db, for: user)
+        .contains { try outingWasDuring(event, recordID: $0, endedAt: request.endedAt, in: db, for: user) }
+}
+
+/// The other Health visitors' proof: one sitting the server has paid, inside
+/// the visit and long enough. The server holds these minutes itself, so it
+/// judges them again rather than take the phone's word, and one sitting never
+/// finishes two visits.
+private func provesMinutes(_ request: RandomEventCompletionRequest, for event: RandomEventPayload,
+                           in db: Database, for user: UserID) throws -> Bool {
+    let isUsed = try Bool.fetchOne(db, sql: """
+        SELECT EXISTS(SELECT 1 FROM random_event WHERE user_id = ? AND completed_ref = ? AND id <> ?)
+        """, arguments: [user.rawValue, request.awardID, event.id]) ?? false
+    guard !isUsed, let sitting = try event.visitorID == .floatingLlama
+        ? mindfulSitting(claimedBy: request, in: db, for: user)
+        : outingMinutes(claimedBy: request, in: db, for: user) else { return false }
+    return sitting.startedAt >= event.arrivedAt.timeIntervalSince1970 - 0.001
+        && event.departsAt.map({ sitting.endedAt < $0.timeIntervalSince1970 }) ?? true
+        && RandomEventJudge.evaluate(templateID: event.templateID, params: event.params,
+                                     outing: RandomEventOuting(skill: sitting.skill, seconds: sitting.seconds)).satisfied
+}
+
+/// One sitting as the server recorded it.
+private struct RecordedSitting {
+    let skill: Skill
+    let startedAt: Double
+    let endedAt: Double
+    let seconds: Double
+}
+
+/// The mindful sitting at the claim's times. One award is one sitting, and it
+/// keeps when it began and how many of its minutes counted, so a day's total
+/// can never pass as one. An award that kept neither, from before
+/// `v93-mindful-sitting`, shows no sitting at all, and one that says it is
+/// longer than its own times is not believed.
+private func mindfulSitting(claimedBy request: RandomEventCompletionRequest,
+                            in db: Database, for user: UserID) throws -> RecordedSitting? {
+    guard let row = try Row.fetchOne(db, sql: """
+        SELECT award.started_at, award.occurred_at, award.credited_minutes FROM derived_award award
+        WHERE award.user_id = ? AND award.source = 'healthkit.mindful-minutes' AND award.skill = ? AND award.xp > 0
+          AND award.credited_minutes > 0
+          AND award.started_at BETWEEN ? AND ? AND award.occurred_at BETWEEN ? AND ?
+          AND NOT EXISTS(SELECT 1 FROM workout_log log WHERE log.user_id = award.user_id
+              AND log.workout_id = award.award_id AND log.deleted_at IS NOT NULL)
+        ORDER BY award.award_id = ? DESC, award.received_at LIMIT 1
+        """, arguments: [user.rawValue, Skill.prayer.rawValue,
+                         request.startedAt.timeIntervalSince1970 - sameOutingSeconds, request.startedAt.timeIntervalSince1970 + sameOutingSeconds,
+                         request.endedAt.timeIntervalSince1970 - sameOutingSeconds, request.endedAt.timeIntervalSince1970 + sameOutingSeconds,
+                         request.awardID]) else { return nil }
+    let startedAt: Double = row["started_at"], endedAt: Double = row["occurred_at"]
+    let seconds = (row["credited_minutes"] as Double) * 60
+    guard seconds <= endedAt - startedAt + 1 else { return nil }
+    return RecordedSitting(skill: .prayer, startedAt: startedAt, endedAt: endedAt, seconds: seconds)
+}
+
+/// The recorded outing at the claim's times, whichever device sent it, with its
+/// active time and the one skill it was mostly for. An outing that scored as an
+/// older award kept no length, so it proves nothing.
+private func outingMinutes(claimedBy request: RandomEventCompletionRequest,
+                           in db: Database, for user: UserID) throws -> RecordedSitting? {
+    for recordID in try outingRecordIDs(claimedBy: request, in: db, for: user) {
+        guard let outing = try Row.fetchOne(db, sql: """
+            SELECT r.activity_id, r.window_start, r.occurred_at,
+                   COALESCE(r.active_seconds, r.elapsed_seconds, r.window_end - r.window_start) AS seconds
+            FROM activity_record r
+            JOIN activity a ON a.user_id = r.user_id AND a.activity_id = r.activity_id
+            WHERE r.user_id = ? AND r.record_id = ? AND r.source = 'health'
+              AND r.link_state IN ('founding', 'linked', 'separated') AND NOT \(activityIsDeletedSQL("a"))
+            """, arguments: [user.rawValue, recordID]) else { continue }
+        let endedAt: Double = outing["occurred_at"], startedAt: Double = outing["window_start"]
+        guard withinSameOutingSeconds(Date(timeIntervalSince1970: endedAt), request.endedAt),
+              withinSameOutingSeconds(Date(timeIntervalSince1970: startedAt), request.startedAt) else { continue }
+        let paid = try skillsPaid(byActivity: outing["activity_id"], in: db, for: user)
+        guard let skill = RandomEventOuting.mainSkill(paying: paid) else { continue }
+        return RecordedSitting(skill: skill, startedAt: startedAt, endedAt: endedAt, seconds: outing["seconds"])
+    }
+    return nil
+}
+
+private func skillsPaid(byActivity activityID: String, in db: Database, for user: UserID) throws -> [Skill: Double] {
+    try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
+                     arguments: [user.rawValue, activityID])
+        .reduce(into: [Skill: Double]()) { paid, row in
+            if let skill = Skill(rawValue: row["skill"] as String) { paid[skill] = row["base_xp"] }
+        }
+}
+
+/// The most that was done of what a visitor asked, in one go, inside the visit.
+/// For a lifting visitor it was kept as each workout was scored. For the others
+/// it is read from the outings and sittings the server recorded, by the rule
+/// that judges a claim. Zero only when nothing was done; nil when something was
+/// and its size was never sent. `minutes` is the quickest time for a paced
+/// distance that was covered.
+private func bestAttempt(during event: RandomEventPayload, in db: Database,
+                         for user: UserID) throws -> (reached: Int?, minutes: Int?) {
+    guard let departsAt = event.departsAt else { return (event.progress, nil) }
+    let window: StatementArguments = [user.rawValue, event.arrivedAt.timeIntervalSince1970 - 0.001, departsAt.timeIntervalSince1970]
+    guard RandomEventVisitors.visitor(for: event.visitorID).path == .deviceHealth else {
+        if let progress = event.progress { return (progress, nil) }
+        // Scored while the visitors were switched off, so nobody looked.
+        let wasTried = try Bool.fetchOne(db, sql: """
+            SELECT EXISTS(SELECT 1 FROM workout_log log
+                WHERE log.user_id = ? AND COALESCE(log.started_at, log.ended_at) >= ? AND log.ended_at < ? AND log.deleted_at IS NULL
+                  AND EXISTS(SELECT 1 FROM workout_set effort
+                      WHERE effort.workout_id = log.workout_id AND effort.user_id = log.user_id AND effort.is_scored = 1))
+            """, arguments: window) ?? false
+        return (wasTried ? nil : 0, nil)
+    }
+    guard let skill = event.params.skill else { return (nil, nil) }
+    let outings = try skill == .prayer ? mindfulSittings(in: window, in: db)
+        : recordedOutings(for: skill, in: window, in: db, for: user)
+    let reached = outings.map {
+        RandomEventJudge.evaluate(templateID: event.templateID, params: event.params, outing: $0).progress
+    }.max() ?? 0
+    if reached == 0 {
+        // An outing that paid Endurance and sent no distance is not nothing.
+        let sentNoDistance = skill == .endurance && !outings.isEmpty
+        let isUnknown = try sentNoDistance || hasAwardOfUnknownSize(for: skill, in: window, in: db)
+        return (isUnknown ? nil : 0, nil)
+    }
+    guard event.templateID == .pacedDistance else { return (reached, nil) }
+    let times = outings.filter { ($0.distanceMetres ?? 0) >= Double(event.params.target) }.map(\.minutes)
+    return (reached, times.min().map { Int($0.rounded(.up)) })
+}
+
+/// `window` is the player, the arrival and the departure, in that order.
+private func mindfulSittings(in window: StatementArguments, in db: Database) throws -> [RandomEventOuting] {
+    try Double.fetchAll(db, sql: """
+        SELECT award.credited_minutes FROM derived_award award
+        WHERE award.user_id = ? AND award.started_at >= ? AND award.occurred_at < ?
+          AND award.source = 'healthkit.mindful-minutes' AND award.xp > 0 AND award.credited_minutes > 0
+          AND award.credited_minutes * 60 <= award.occurred_at - award.started_at + 1
+          AND NOT EXISTS(SELECT 1 FROM workout_log log WHERE log.user_id = award.user_id
+              AND log.workout_id = award.award_id AND log.deleted_at IS NOT NULL)
+        """, arguments: window).map { RandomEventOuting(skill: .prayer, seconds: $0 * 60) }
+}
+
+/// Distance counts whenever an outing paid Endurance. Minutes count for the one
+/// skill the outing was mostly for.
+private func recordedOutings(for skill: Skill, in window: StatementArguments, in db: Database,
+                             for user: UserID) throws -> [RandomEventOuting] {
+    let rows = try Row.fetchAll(db, sql: """
+        SELECT r.activity_id, r.distance_metres,
+               COALESCE(r.active_seconds, r.elapsed_seconds, r.window_end - r.window_start) AS seconds
+        FROM activity_record r
+        JOIN activity a ON a.user_id = r.user_id AND a.activity_id = r.activity_id
+        WHERE r.user_id = ? AND r.window_start >= ? AND r.occurred_at < ? AND r.source = 'health'
+          AND r.link_state IN ('founding', 'linked', 'separated') AND NOT \(activityIsDeletedSQL("a"))
+        """, arguments: window)
+    var outings: [RandomEventOuting] = []
+    for row in rows {
+        let paid = try skillsPaid(byActivity: row["activity_id"], in: db, for: user)
+        let seconds: Double = row["seconds"]
+        if skill == .endurance {
+            guard let xp = paid[.endurance], xp > 0 else { continue }
+            outings.append(RandomEventOuting(skill: skill, minutes: seconds / 60, distanceMetres: row["distance_metres"]))
+        } else if RandomEventOuting.mainSkill(paying: paid) == skill {
+            outings.append(RandomEventOuting(skill: skill, seconds: seconds))
+        }
+    }
+    return outings
+}
+
+/// Whether an older app sent an award for this skill inside the visit, which
+/// says that something was done and not how much.
+private func hasAwardOfUnknownSize(for skill: Skill, in window: StatementArguments, in db: Database) throws -> Bool {
+    try Bool.fetchOne(db, sql: """
+        SELECT EXISTS(SELECT 1 FROM derived_award award
+            WHERE award.user_id = ? AND award.occurred_at > ? + 0.002 AND award.occurred_at < ?
+              AND award.skill = ? AND award.xp > 0 AND award.credited_minutes IS NULL
+              AND NOT EXISTS(SELECT 1 FROM workout_log log WHERE log.user_id = award.user_id
+                  AND log.workout_id = award.award_id AND log.deleted_at IS NOT NULL))
+        """, arguments: window + [skill.rawValue]) ?? false
+}
+
+/// The record a claim names, or the same outing under another device's ID. The
+/// claim does not say what kind of outing it was, so each kind is looked for.
+private func outingRecordIDs(claimedBy request: RandomEventCompletionRequest,
+                             in db: Database, for user: UserID) throws -> [String] {
+    // `DerivedAwards.isDerivedAwardID` already required the `derived-` prefix.
+    let recordID = ActivityAwards.healthRecordID(
+        workoutUUID: String(request.awardID.dropFirst(DerivedAwardConstants.awardIDPrefix.count)))
+    let isRecorded = try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM activity_record WHERE user_id = ? AND record_id = ?)",
+                                       arguments: [user.rawValue, recordID]) ?? false
+    return isRecorded ? [recordID] : try ActivityType.allCases.compactMap {
+        try sameOuting(activity: $0, start: request.startedAt, end: request.endedAt, distanceMetres: nil, for: user, in: db)
+    }
+}
+
 /// Whether a recorded outing paid Endurance and was during the visit. The
 /// record's own times decide that; the claim is only the device's word, and its
 /// end need only be near enough to be the same outing's.
@@ -248,6 +477,23 @@ private func validateEventDate(_ date: Date) throws {
 private func randomEventCapability(in db: Database, for user: UserID) throws -> Double? {
     try Double.fetchOne(db, sql: "SELECT enabled_at FROM random_event_capability WHERE user_id = ? AND enabled = 1",
         arguments: [user.rawValue])
+}
+
+/// The Health visitors that are switched on and that this player's phone has
+/// said it can judge, each with when it first said so.
+private func judgedHealthVisitors(roadwarden: Bool, others: Bool,
+                                  in db: Database, for user: UserID) throws -> [RandomEventVisitorID: Double] {
+    var judged: [RandomEventVisitorID: Double] = [:]
+    if roadwarden { judged[.roadwarden] = try randomEventCapability(in: db, for: user) }
+    guard others else { return judged }
+    for row in try Row.fetchAll(db, sql: """
+        SELECT visitor_id, enabled_at FROM random_event_visitor_capability WHERE user_id = ? AND enabled = 1
+        """, arguments: [user.rawValue]) {
+        guard let visitorID = RandomEventVisitorID(rawValue: row["visitor_id"] as String),
+              RandomEventVisitors.healthMinutes.contains(visitorID) else { continue }
+        judged[visitorID] = row["enabled_at"]
+    }
+    return judged
 }
 
 /// Worn copies stay in `bag_item`, so this covers them too.
@@ -306,6 +552,49 @@ func issueRoadwardenAfterHealthSession(proofID: String, enduranceBaseXP: Double,
           occurredAt.timeIntervalSince1970 >= enabledAt,
           occurredAt >= receivedAt.addingTimeInterval(-rules.historyDays * RandomEventRules.secondsPerDay)
     else { return }
+    try drawHealthVisitor(proofID: proofID, at: receivedAt, rules: rules, in: db, for: user) { [.endurance] }
+}
+
+/// A Health session with the other Health visitors switched on: one draw among
+/// those the phone can judge, `skills` being what the session paid for.
+///
+/// - Only a session that trained one of their skills draws at all. With the
+///   Roadwarden alone that is an Endurance session and no other, and the visit
+///   that comes is the one `issueRoadwardenAfterHealthSession` would have sent.
+/// - A visitor is offered when their skill was trained inside the history
+///   window, whichever session of it that was, as the lifting visitors are.
+/// - One that the phone could not yet judge when this session ended is not
+///   offered, however late the session arrives.
+func issueHealthVisitorAfterHealthSession(proofID: String, skills: Set<Skill>, occurredAt: Date, receivedAt: Date,
+                                          rules: HealthSessionRewardRules, in db: Database, for user: UserID) throws {
+    let eventRules = rules.randomEventRules
+    try eventRules.validate()
+    let windowStart = receivedAt.addingTimeInterval(-eventRules.historyDays * RandomEventRules.secondsPerDay)
+    let offered = try judgedHealthVisitors(roadwarden: rules.randomEventsEnabled, others: rules.healthVisitorsEnabled, in: db, for: user)
+        .filter { occurredAt.timeIntervalSince1970 >= $0.value }
+        .reduce(into: Set<Skill>()) { $0.formUnion(RandomEventVisitors.visitor(for: $1.key).skills) }
+    let ownSkills = offered.intersection(skills)
+    guard !ownSkills.isEmpty, occurredAt >= windowStart else { return }
+    try drawHealthVisitor(proofID: proofID, at: receivedAt, rules: eventRules, in: db, for: user) {
+        let trained = try String.fetchAll(db, sql: """
+            SELECT award.skill FROM derived_award award
+            WHERE award.user_id = ? AND award.xp > 0 AND award.occurred_at BETWEEN ? AND ?
+              AND NOT EXISTS(SELECT 1 FROM workout_log log WHERE log.user_id = award.user_id
+                  AND log.workout_id = award.award_id AND log.deleted_at IS NOT NULL)
+            UNION
+            SELECT s.skill FROM activity_award_skill s
+            JOIN activity a ON a.user_id = s.user_id AND a.activity_id = s.activity_id
+            WHERE s.user_id = ? AND s.base_xp > 0 AND a.occurred_at BETWEEN ? AND ? AND NOT \(activityIsDeletedSQL("a"))
+            """, arguments: [user.rawValue, windowStart.timeIntervalSince1970, max(receivedAt, occurredAt).timeIntervalSince1970,
+                             user.rawValue, windowStart.timeIntervalSince1970, max(receivedAt, occurredAt).timeIntervalSince1970])
+        return ownSkills.union(offered.intersection(trained.compactMap(Skill.init(rawValue:))))
+    }
+}
+
+/// The one draw both of the above make. `offering` is asked only when somebody
+/// is coming, for the skills whose visitor it may be.
+private func drawHealthVisitor(proofID: String, at receivedAt: Date, rules: RandomEventRules,
+                               in db: Database, for user: UserID, offering skills: () throws -> Set<Skill>) throws {
     let rows = try Row.fetchAll(db, sql: "SELECT * FROM random_event WHERE user_id = ? ORDER BY arrived_at DESC",
         arguments: [user.rawValue])
     let events = try rows.map { try readRandomEvent($0, in: db, for: user) }
@@ -314,14 +603,20 @@ func issueRoadwardenAfterHealthSession(proofID: String, enduranceBaseXP: Double,
     guard RandomEventGenerator.arrives(stream: &stream, liveEventCount: liveCount,
         lastArrivalAt: events.first?.arrivedAt, now: receivedAt, rules: rules) else { return }
     let totals = try readTotals(in: db, for: user)
-    let owned = try randomEventCosmeticOwned(in: db, for: user)
-    let cosmetic = RandomEventVisitors.visitor(for: .roadwarden).cosmeticItemID
+    let owned = try ownedVisitorCosmetics(in: db, for: user)
     let context = RandomEventContext(levelsBySkill: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) }),
-        trainedSkills: [.endurance], ownedCosmetics: owned ? [cosmetic] : [], availablePaths: [.deviceHealth])
-    guard let generated = RandomEventGenerator.generate(stream: &stream, context: context, rules: rules),
-          generated.visitorID == .roadwarden else { return }
-    _ = try insertRandomEvent(generated, sourceRef: proofID, at: receivedAt, cosmeticOwned: owned,
+        trainedSkills: try skills(), ownedCosmetics: owned, availablePaths: [.deviceHealth])
+    guard let generated = RandomEventGenerator.generate(stream: &stream, context: context, rules: rules) else { return }
+    let isOwned = owned.contains(RandomEventVisitors.visitor(for: generated.visitorID).cosmeticItemID)
+    _ = try insertRandomEvent(generated, sourceRef: proofID, at: receivedAt, cosmeticOwned: isOwned,
                               rules: rules, in: db, for: user)
+}
+
+/// Every visitor's keepsake the player already has, worn or not.
+private func ownedVisitorCosmetics(in db: Database, for user: UserID) throws -> Set<ItemID> {
+    let cosmetics = Set(RandomEventVisitors.all.map(\.cosmeticItemID))
+    return Set(try String.fetchAll(db, sql: "SELECT item_id FROM bag_item WHERE user_id = ? AND quantity > 0",
+        arguments: [user.rawValue]).map { ItemID(rawValue: $0) }).intersection(cosmetics)
 }
 
 /// Freezes a generated visit at its arrival, which is kept to whole
@@ -496,18 +791,16 @@ private func drawLiftingVisitor(workoutID: String, occurredAt: Date, now: Date, 
         trained.insert(skill)
         if skill == .core, row["held"] as Bool { coreHoldSeen = true }
     }
-    let cosmetics = Set(RandomEventVisitors.all.map(\.cosmeticItemID.rawValue))
-    let owned = try String.fetchAll(db, sql: "SELECT item_id FROM bag_item WHERE user_id = ? AND quantity > 0",
-        arguments: [user.rawValue]).filter(cosmetics.contains)
+    let owned = try ownedVisitorCosmetics(in: db, for: user)
     let context = RandomEventContext(
         levelsBySkill: Dictionary(uniqueKeysWithValues: try readTotals(in: db, for: user).map { ($0.skill, $0.level) }),
         trainedSkills: trained, coreHoldSeenInWindow: coreHoldSeen,
         bodyMassKilograms: try bodyMassResolver(db, now, user),
-        ownedCosmetics: Set(owned.map { ItemID(rawValue: $0) }), availablePaths: [.serverTrace]
+        ownedCosmetics: owned, availablePaths: [.serverTrace]
     )
     guard let generated = RandomEventGenerator.generate(stream: &stream, context: context, rules: rules),
           generated.path == .serverTrace else { return }
-    let cosmeticOwned = owned.contains(RandomEventVisitors.visitor(for: generated.visitorID).cosmeticItemID.rawValue)
+    let cosmeticOwned = owned.contains(RandomEventVisitors.visitor(for: generated.visitorID).cosmeticItemID)
     let visit = try insertRandomEvent(generated, sourceRef: workoutID, at: now, cosmeticOwned: cosmeticOwned,
                                       rules: rules, in: db, for: user)
     try queueVisitorArrival(randomEventID: visit.id, visitorID: generated.visitorID, at: visit.arrivedAt,

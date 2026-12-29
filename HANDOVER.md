@@ -148,6 +148,14 @@ Health. Rules a later change must keep
   27 December. Nobody has tried it on a real Watch yet: [the evening with the iPhone switched
   off](docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) does that.
 
+**THREE HEALTH VISITORS ARE BUILT AND SWITCHED OFF, 2026-12-29 (`it-random-events-health`).** The Floating Llama,
+the Stoker and the Willow wait behind `HEALTH_VISITORS_ENABLED` for names and pictures. `RandomEventVisitorNames` holds
+every visitor's name, one line each. The phone judges by `RandomEventHealthProof` and the server judges again from its own
+record (`provesMinutes`); both take an outing's skill from `RandomEventOuting.mainSkill`, so they cannot disagree. The
+phone answers for each visitor by the setting it judges them from, and only for those `GET /events` names in
+`healthVisitors`, so an older server is never asked. The Roadwarden keeps his own switch, table and answer. How to switch
+them on: runbook, section 7. The Watch's Challenges page shows whoever is here, from `RandomEventGlance`.
+
 **ONE PLAYER, TWO DEVICES, 2026-12-27 (`pl-two-devices`).** Ollie: an iPad "should work in
 complementary as well as substitution". No device is the main one, and nobody is asked
 to choose. Live since Server v41 and build 3610, that day. Rules a later change must keep:

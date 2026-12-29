@@ -101,7 +101,7 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
         // Keep the shipped document key; intensityBasis identifies its scale.
         case medianIntensityPercent = "medianPercentOfMaximum"
         case maximumHeartRate, bandMinutes, intensityBasis, restingHeartRate
-        case hadSecondTry, firstSeenAt
+        case hadSecondTry, firstSeenAt, visitorSkill, visitorSkillPaid
     }
 
     var state: CardioAwardWorkoutState
@@ -135,6 +135,12 @@ struct CardioAwardWorkoutRecord: Codable, Sendable, Equatable {
     /// When this device first read the workout, which can be days after it
     /// ended. Absent from records saved before 27 December 2026.
     var firstSeenAt: Date? = nil
+    /// The one skill a visitor who asks for minutes counts this outing for,
+    /// and whether the server has paid it. The Roadwarden goes by `skill` and
+    /// `randomEventAwardAccepted`. Absent from records saved before 29 December
+    /// 2026, which no such visit can be waiting for.
+    var visitorSkill: Skill? = nil
+    var visitorSkillPaid: Bool? = nil
 }
 
 /// A queued `POST /awards/derived`, with the exact bytes that will be sent.

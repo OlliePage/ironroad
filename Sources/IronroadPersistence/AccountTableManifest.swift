@@ -158,6 +158,7 @@ enum AccountTableManifest {
         .account("random_event_progress"),
         .account("random_event_push_delivery"),
         .account("random_event_reward"),
+        .account("random_event_visitor_capability"),
         .account("reconciliation_cursor"),
         .account("recovery_energy_check"),
         .account("recovery_energy_debit_revision"),

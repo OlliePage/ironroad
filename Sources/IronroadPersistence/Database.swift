@@ -2784,6 +2784,12 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v109-fight-leg") { db in
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
         }
+        // `it-random-events-health`: which of the Floating Llama, the Stoker and
+        // the Willow each player's phone can judge, and since when
+        // (`SQLiteRandomEventStore`). The Roadwarden's own row stays where it is.
+        migrator.registerMigration("v111-health-visitors") { db in
+            try migrateHealthVisitorCapability(in: db)
+        }
         // `qa-session-recovery`: the plan a recorded outing was started from, so
         // that one finished after midnight ticks off none of the next day's.
         // Outings from before this, and from an app that does not say, keep

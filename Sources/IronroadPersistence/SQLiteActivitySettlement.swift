@@ -130,6 +130,7 @@ func settleActivity(
         awardID: activityID, title: ActivityDisplayCopy.title(for: activityType),
         occurredAt: occurredAt, receivedAt: now, beforeTotals: beforeTotals,
         baseXPBySkill: baseXPBySkill, draws: draws, roadwarden: roadwarden,
+        healthSession: healthSourceWorkoutID.map { ("derived-" + $0, Set(baseXPBySkill.filter { $0.value > 0 }.keys)) },
         opensOutcome: opensOutcome, eventID: eventIDGenerator()
     )
     try writeEquipmentPilotRolls(workoutID: activityID, baseWorkoutXP: lootBaseXP, acquiredAt: occurredAt,
@@ -270,6 +271,7 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
 
     private let database: IronroadDatabase
     private let randomEventsEnabled: Bool
+    private let healthVisitorsEnabled: Bool
     private let randomEventRules: RandomEventRules
     private let content: any WorkoutOutcomeContentProviding
     private let deliveryCreationEnabled: Bool
@@ -283,6 +285,7 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
         database: IronroadDatabase,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        healthVisitorsEnabled: Bool = false,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
@@ -292,6 +295,7 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
     ) {
         self.database = database
         self.randomEventsEnabled = randomEventsEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.content = content
         self.deliveryCreationEnabled = deliveryCreationEnabled
@@ -329,7 +333,7 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
                         id, now: now,
                         rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-                            mixingEnabled: mixingEnabled),
+                            mixingEnabled: mixingEnabled, healthVisitorsEnabled: healthVisitorsEnabled),
                         finalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
                         bodyMassResolver: bodyMassResolver, in: db, for: user
                     )

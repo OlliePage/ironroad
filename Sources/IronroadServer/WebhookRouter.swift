@@ -794,7 +794,10 @@ public enum WebhookRouter {
             guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             do {
                 let data = try await collectDerivedAwardBody(request, constants: .default)
-                let capability = try decodeExactJSON(RandomEventCapabilityRequest.self, from: data, keys: ["roadwardenHealth"])
+                let capability = try decodeExactJSON(RandomEventCapabilityRequest.self, from: data, keys: [],
+                    optionalKeys: RandomEventCapabilityRequest.keys)
+                // An empty request answers for nobody, and a null is not an answer.
+                guard !capability.answers.isEmpty else { throw StrictJSONError.invalid }
                 let user = caller.user
                 let date = now()
                 try await randomEvents.setCapability(capability, at: date, for: user)
