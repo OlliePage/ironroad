@@ -227,4 +227,16 @@ struct PhoneFirstRunTests {
         #expect(await FirstRunServices.saveWeight(82.5, in: fixture.model, measuredAt: fixture.measurementDate) != nil)
         #expect(fixture.model.pending == nil)
     }
+
+    @Test("The privacy page ends with the way to the whole policy, and is no longer than its words while there is none",
+          arguments: [CGFloat(18), 27])
+    func wholePolicy(size: CGFloat) {
+        func height(_ words: PrivacyWords) -> CGFloat {
+            UIHostingController(rootView: words).sizeThatFits(in: CGSize(width: 340, height: 20_000)).height
+        }
+        let none = height(PrivacyWords(size: size, policy: nil))
+        #expect(height(PrivacyWords(size: size, policy: PrivacyCopy.policy(at: ""))) == none)
+        // The row and the space above it, and a finger has all of its 44 points.
+        #expect(height(PrivacyWords(size: size, policy: PrivacyCopy.policy(at: "https://example.org/privacy/"))) >= none + 44 + size)
+    }
 }

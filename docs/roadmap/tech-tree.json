@@ -4601,6 +4601,7 @@
         "sh-friends",
         "sh-leaderboard",
         "pl-privacy-policy",
+        "sh-policy-link",
         "pl-data-deletion",
         "pl-friend-build",
         "qa-two-user-isolation",
@@ -6933,6 +6934,20 @@
       ],
       "updated": "2026-12-29",
       "branch": "claude/pl-train-next"
+    },
+    {
+      "id": "sh-policy-link",
+      "area": "shell",
+      "title": "The way to the whole privacy policy",
+      "status": "active",
+      "size": "S",
+      "summary": "The app's Privacy page, on iPhone and iPad and in the welcome one tap from Apple's button, gets a link to the whole policy on the web. The address comes from IronroadPrivacyPolicy in project.yml. While that is blank there is no row, so nobody meets a dead link.",
+      "session": "claude/sh-policy-link — the link on the Privacy page",
+      "depends": [
+        "pl-privacy-policy"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "sh-watch-progression-items",
