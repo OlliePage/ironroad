@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 63.1, TestFlight build 3663",
-      "commit": "06f3c7deb / 2155e07bc",
+      "label": "Version 64, TestFlight build 3664",
+      "commit": "4ad19f497",
       "date": "2026-12-29"
     }
   },
@@ -11541,6 +11541,13 @@
         "sh-forge-muscle-blows"
       ],
       "evidence": [
+        "app/sources/iOS/Train/RaceEndHead.swift",
+        "app/sources/iOS/Train/TrainRunSkills.swift",
+        "app/sources/iOS/Vibration.swift",
+        "design/canvas/train/LevelsRow.dc.html",
+        "design/canvas/train/LevelsSaved.dc.html",
+        "design/canvas/train/LevelsSavedWin.dc.html",
+        "design/canvas/train/LevelsWords.dc.html",
         "game/tests/IronroadCoreTests/TenMinuteRowTests.swift"
       ],
       "updated": "2026-12-29",
@@ -11678,7 +11685,7 @@
       "id": "pr-rowing-muscles",
       "area": "progression",
       "title": "Rowing trains the muscles it really uses",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "New rows share the same muscle XP by the work each muscle does: quads 30 per cent, back 25, glutes 20, hamstrings 10, and biceps, core and calves 5 each. Saved rows keep their XP (scoring version 10).",
       "depends": [
@@ -11686,7 +11693,8 @@
       ],
       "evidence": [
         "docs/research/2026-12-29-rowing-muscles.md",
-        "teardown 2026-12-29: kept resources — Built from a cloud session, which has no SSD; its folders on the M4 were already deleted by hand"
+        "teardown 2026-12-29: kept resources — Built from a cloud session, which has no SSD; its folders on the M4 were already deleted by hand",
+        "docs/operations/2026-12-29-version-64-release.md"
       ],
       "updated": "2026-12-29",
       "releaseExemption": "Ollie asked for it on 29 December 2026; the production gates do not wait for it."
@@ -16266,7 +16274,8 @@
       "summary": "On a gym bike that shares no distance, your heart rate moves you along the road, against an earlier ride moved by yours of that day.",
       "depends": [
         "sh-train-watch-beside",
-        "sh-train-treadmill-bike"
+        "sh-train-treadmill-bike",
+        "in-train-heart-trace"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-29-train-race-by-heart-rate.md"
@@ -17281,6 +17290,21 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "in-train-heart-trace",
+      "area": "ingest",
+      "title": "A ride's heart rate is kept on the iPhone",
+      "status": "active",
+      "size": "S",
+      "summary": "Every heart-rate reading of a ride is kept, on the iPhone alone, and becomes a road that a ghost can be raced on.",
+      "session": "claude/in-train-heart-trace — Task 1: the speed rule and the trace",
+      "depends": [
+        "sh-train-watch-beside"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "pl-open-sign-up",
