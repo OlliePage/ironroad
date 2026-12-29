@@ -4089,6 +4089,7 @@
         "in-unopened-drop-replay",
         "en-workout-only-xp",
         "pl-rehearsal-speed",
+        "pl-rehearsal-settings",
         "pl-rehearsal-image-tag",
         "pl-rehearsal-migration-count",
         "pl-release-0925",
@@ -12848,6 +12849,20 @@
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-rehearsal-settings",
+      "area": "platform",
+      "title": "The way back from a release that only changes settings",
+      "status": "active",
+      "size": "S",
+      "summary": "A release can change nothing but settings: the same server with something switched on. The rehearsal then called the way back untested, or tested it with the new settings, which undoes nothing. It now starts the server as it runs today, with the settings it has today, on the upgraded copy, and prints a command that puts both back.",
+      "session": "claude/pl-rehearsal-settings — The rehearsal proves the way back from a settings release",
+      "depends": [
+        "pl-rehearsal-rollback"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "pl-release-20-minutes",
