@@ -7,7 +7,7 @@ import Testing
 /// The fifteen minutes that a real phone must hold before the world may open.
 @Suite("The world run")
 struct WorldRunTests {
-    private static let root = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../..")
+    private static let root = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../..")
     private let limits: WorldRunLimits
     private let held: Data
 

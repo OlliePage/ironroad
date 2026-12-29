@@ -5091,10 +5091,11 @@
       "summary": "Release version 63: the repository in its five folders, and the last Train screens.",
       "depends": [],
       "evidence": [
-        "docs/operations/production-runbook.md"
+        "docs/operations/production-runbook.md",
+        "docs/product/2026-10-03-app-audit-register.json"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-v63"
+      "branch": "claude/pl-v63-paths"
     },
     {
       "id": "qa-roadmap-pages",
