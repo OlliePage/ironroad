@@ -593,11 +593,12 @@ public protocol JourneyStore: Sendable {
     func state(for user: UserID) async throws -> JourneyStatePayload
 
     /// `fromLeg` is the leg the client priced the walk from, or nil from one
-    /// that does not say.
+    /// that does not say. `shortcuts` are the ids of the short cuts it takes.
     func spend(
         regionID: String,
         fromLeg: Int?,
         toLeg: Int,
+        by shortcuts: [String],
         ordinal: Int64,
         at date: Date,
         for user: UserID

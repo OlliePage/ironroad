@@ -1900,7 +1900,7 @@ struct PhoneRootScreen: View {
             journeyCard(
                 id: "phone.journey.confirm",
                 title: JourneyWalkCopy.confirmTitle(destination: journey.title(of: plan.destination)),
-                lines: [JourneyWalkCopy.confirmDetail(plan)]
+                lines: JourneyWalkCopy.confirmLines(plan)
             ) {
                 journeyButton(JourneyWalkCopy.notNow, id: "phone.journey.confirm.cancel") { journey.cancel() }
                 journeyButton(JourneyWalkCopy.walk, id: "phone.journey.confirm.walk", prominent: true) {

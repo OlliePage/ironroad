@@ -150,6 +150,42 @@ struct SQLiteJourneyRegionsTests {
         #expect(try await rows(world).map(\.index) == [1, 2])
     }
 
+    @Test("A short cut is refused while its gate is shut; once the best level is there it costs less, and it stays open when the skill fades")
+    func shortCut() async throws {
+        let world = World(try await fundedDatabase(), tiers: true)
+        try await fight(world, to: .won, at: 1)
+        let best = try await world.database.writer.read { db in
+            try readTotals(in: db, for: .owner).first { $0.skill == .chest }?.peakLevel
+        }
+        let level = try #require(best)
+
+        let shut = try await shortcutOnTheChest(world, level: level + 1)
+        #expect(!shut.isOpen)
+        let regionID = try await world.journey.state(for: .owner).regionID
+        func take(_ shortcut: JourneyRegionPayload.Shortcut) async throws -> JourneySpendResult {
+            try await world.journey.spend(
+                regionID: regionID, toLeg: shortcut.toLeg, by: [shortcut.id], ordinal: 1, at: Self.minute(9), for: .owner)
+        }
+        #expect(try await take(shut) == .invalidLeg)
+
+        let open = try await shortcutOnTheChest(world, level: level)
+        try await world.database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                VALUES ('owner', 'chest', '2026-09-01', 40000, 1)
+                """)
+        }
+        #expect(try await world.journey.state(for: .owner).region?.shortcuts?.first?.isOpen == true)
+        guard case .spent(let arrived) = try await take(open) else { Issue.record("the gate is open"); return }
+        #expect(arrived.position == open.toLeg)
+        #expect(arrived.balance == 50 - open.fromLeg * 2 - open.cost)
+        #expect(arrived.arrivals.map(\.leg) == Array(1...open.fromLeg) + [open.toLeg])
+        let skipped = try await world.database.writer.read { db in
+            try String.fetchOne(db, sql: "SELECT skipped_legs FROM journey_spend")
+        }
+        #expect(skipped == "\(Array(open.fromLeg + 1..<open.toLeg))")
+    }
+
     @Test("A region's row holds all it takes to make the same region again")
     func theRecordRebuildsItsRegion() async throws {
         let world = World(try await fundedDatabase(), tiers: true)
@@ -184,6 +220,21 @@ struct SQLiteJourneyRegionsTests {
                        hash: row["document_sha256"])
             }
         }
+    }
+
+    /// The opened region's first short cut, once its gate asks for the chest,
+    /// the one skill trained here.
+    private func shortcutOnTheChest(_ world: World, level: Int) async throws -> JourneyRegionPayload.Shortcut {
+        let found = try #require(try await world.journey.state(for: .owner).region?.shortcuts?.first)
+        let old = #""gate":{"level":\#(found.level),"skill":"\#(found.skill.rawValue)"}"#
+        let new = #""gate":{"level":\#(level),"skill":"chest"}"#
+        try await world.database.writer.write { db in
+            try db.execute(
+                sql: "UPDATE journey_region SET document_json = replace(document_json, ?, ?)", arguments: [old, new])
+        }
+        let changed = try #require(try await world.journey.state(for: .owner).region?.shortcuts?.first)
+        #expect(changed.skill == .chest && changed.level == level)
+        return changed
     }
 
     private func opened(

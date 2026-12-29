@@ -2754,6 +2754,10 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v108-journey-region") { db in
             try migrateJourneyRegions(in: db)
         }
+        // `wd-shortcuts`: what a walk went round (`SQLiteJourneyRegions.swift`).
+        migrator.registerMigration("v115-journey-shortcut") { db in
+            try migrateJourneyShortcuts(in: db)
+        }
         return migrator
     }
 }

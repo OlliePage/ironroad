@@ -357,9 +357,13 @@ are scanned by W-COPY-01 like every other emitted string.
 | core | balance | Balance | beam |
 | forearms | grip | Grip | chain |
 | endurance | cross | Cross | moor |
-| conditioning | sprint | Sprint | timed gate |
+| conditioning | sprint | Dash | timed gate |
 | flexibility | squeeze | Squeeze | grate |
 | prayer | walk_on_water | Walk on water | consecrated ford |
+
+> **Amended 2026-12-29 (`wd-shortcuts`).** Since decision 1 a gate may name the
+> skill as well as the verb, so it reads "Haul · Back 60". The same decision's
+> vocabulary list keeps "sprint" off every screen, so that gate says "Dash".
 
 ### 2.10 Node states and glyphs
 
@@ -415,7 +419,13 @@ forked regions it gains a `legs` array and derives depth from it; its
 and the spend log and implements §7 step 5; `MapPoint` decodes from integers
 (§13.2). Until that lands, the generator profile `forks_max = 0,
 shortcuts_max = 0` emits regions the current app accepts, and the linear golden
-region passes the current validator's rules (W-APP-01).
+region passes the current validator's rules (W-APP-01). *From 2026-12-29
+(`wd-shortcuts`) the app also takes shortcuts: a region a beaten boss opens
+tries for one at up to eight places on each road, and up to twelve roads, and
+leaves `largest_single_spend` one leg under the reveal, since a shortcut has to
+fit inside it (§4.5 step 20). Without that, no road at 2 or 4 Move Points a leg
+could hold one, and one road in ten at 7 or 10. The app walks a road without
+forks, so it shows every node up to the furthest one step 5 of §7 reaches.*
 
 ### 3.2 Branches
 

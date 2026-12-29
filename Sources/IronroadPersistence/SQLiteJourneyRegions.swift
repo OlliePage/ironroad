@@ -31,13 +31,21 @@ func migrateJourneyRegions(in db: Database) throws {
     try db.execute(sql: "ALTER TABLE fight ADD COLUMN region_id TEXT")
 }
 
+/// `wd-shortcuts`: the stops a walk went round, as a JSON list of legs, so that
+/// its row alone says what it came to. NULL on one that kept to the road, as
+/// every walk from before this did. Additive column, no CHECK; see
+/// `MigrationPortabilityTests`.
+func migrateJourneyShortcuts(in db: Database) throws {
+    try db.execute(sql: "ALTER TABLE journey_spend ADD COLUMN skipped_legs TEXT")
+}
+
 /// The road a player is on now.
 struct JourneyRoad: Sendable {
     let regionID: String
     /// This road's own stops, boss and price.
     let constants: Journey.Constants
     /// Nil in the Lowlands, which every phone can draw already.
-    let region: JourneyRegionPayload?
+    var region: JourneyRegionPayload?
 
     var boss: SpeciesID? { constants.regionBoss(for: regionID) }
 }
@@ -66,6 +74,15 @@ struct SQLiteJourneyRegions: Sendable {
         return JourneyRoad(
             regionID: opened.id, constants: opened.constants(from: constants), region: opened.payload
         )
+    }
+
+    /// `current`, with the gates on its short cuts as this player finds them.
+    func walkable(_ db: Database, for user: UserID) throws -> JourneyRoad {
+        var road = try current(db, for: user)
+        guard road.region?.shortcuts != nil else { return road }
+        let totals = try readTotals(in: db, for: user)
+        road.region = road.region?.opened(by: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.peakLevel) }))
+        return road
     }
 
     /// Holds one rule: once the boss of the player's region is dead, the next

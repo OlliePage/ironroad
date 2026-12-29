@@ -13,7 +13,8 @@ public enum WorldMapReveal {
     public static let defaultRevealLegs = 3
 
     /// Returns passed nodes and the configured number of legs ahead in route
-    /// order. Invalid presentation inputs reveal nothing.
+    /// order. A short cut counts as one leg, locked or open, so the player can
+    /// see where it leads. Invalid presentation inputs reveal nothing.
     public static func revealedNodes(
         in region: WorldMapRegion,
         atLegIndex legIndex: Int,
@@ -24,7 +25,11 @@ public enum WorldMapReveal {
         let (candidateHorizon, overflow) = legIndex.addingReportingOverflow(
             revealLegs
         )
-        let horizon = overflow ? Int.max : candidateHorizon
+        var horizon = overflow ? Int.max : candidateHorizon
+        for shortcut in region.shortcuts
+        where shortcut.fromLeg >= legIndex && shortcut.fromLeg < horizon && horizon < region.legCount {
+            horizon += shortcut.toLeg - shortcut.fromLeg - 1
+        }
 
         return region.nodes
             .filter { $0.legIndex <= horizon }

@@ -639,7 +639,7 @@ struct SQLiteProjectionStoreTests {
         let worldStateTables: [(table: String, selectSQL: String, arguments: StatementArguments)] = [
             (
                 "journey_spend",
-                "SELECT id, user_id, ordinal, region_id, from_leg, to_leg, cost, spent_at FROM journey_spend WHERE user_id = ?",
+                "SELECT id, user_id, ordinal, region_id, from_leg, to_leg, cost, spent_at, skipped_legs FROM journey_spend WHERE user_id = ?",
                 ["owner"]
             ),
             (

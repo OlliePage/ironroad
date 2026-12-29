@@ -8,15 +8,22 @@ public struct JourneyWalkPlan: Sendable, Equatable {
     public let destination: WorldMapNode
     /// Nil when the server did not say what a leg costs (an older server).
     public let cost: Int?
+    /// The short cuts that lie on the way. The walk takes the open ones; the
+    /// card says what would open the others.
+    public let shortcuts: [JourneyRegionPayload.Shortcut]
 
-    public init(fromLeg: Int, destination: WorldMapNode, cost: Int?) {
+    public init(
+        fromLeg: Int, destination: WorldMapNode, cost: Int?, shortcuts: [JourneyRegionPayload.Shortcut] = []
+    ) {
         self.fromLeg = fromLeg
         self.destination = destination
         self.cost = cost
+        self.shortcuts = shortcuts
     }
 
     public var toLeg: Int { destination.legIndex }
-    public var legs: Int { toLeg - fromLeg }
+    public var route: JourneyRoute { JourneyRoute(from: fromLeg, to: toLeg, on: shortcuts) }
+    public var legs: Int { route.arrivals.count }
 }
 
 /// What a tap on the road means. Movement only ever runs forward, and only
@@ -43,17 +50,29 @@ public enum JourneyWalkPlanner {
         guard node.legIndex > state.position else { return .notAhead }
         let revealed = WorldMapReveal.revealedNodes(in: region, atLegIndex: state.position, revealLegs: revealLegs)
         guard revealed.contains(where: { $0.id == node.id }) else { return .notRevealed }
-        let legs = node.legIndex - state.position
+        let route = JourneyRoute(from: state.position, to: node.legIndex, on: region.shortcuts)
         let plan = JourneyWalkPlan(
             fromLeg: state.position, destination: node,
-            cost: state.movePointsPerLeg.map { $0 * legs }
+            cost: state.movePointsPerLeg.map { route.cost(movePointsPerLeg: $0) },
+            shortcuts: JourneyRoute.along(region.shortcuts, from: state.position, to: node.legIndex)
         )
-        // `spendable` is the server's own count of affordable legs, already
-        // zero for a negative balance, so a debt reads as "cannot walk".
-        guard state.spendable >= legs else {
-            return .cannotAfford(plan, affordableLegs: max(0, state.spendable))
+        guard isAffordable(route, state: state) else {
+            let furthest = (state.position..<node.legIndex)
+                .map { JourneyRoute(from: state.position, to: $0, on: region.shortcuts) }
+                .last { isAffordable($0, state: state) }
+            return .cannotAfford(plan, affordableLegs: furthest?.arrivals.count ?? 0)
         }
         return .walk(plan)
+    }
+
+    /// `spendable` is the server's own count of affordable legs, already zero
+    /// for a negative balance, so a debt reads as "cannot walk". It counts by
+    /// the road, so a walk with a short cut on it is held up to the balance.
+    private static func isAffordable(_ route: JourneyRoute, state: JourneyStatePayload) -> Bool {
+        guard !route.shortcuts.isEmpty, let price = state.movePointsPerLeg else {
+            return state.spendable >= route.toLeg - route.fromLeg
+        }
+        return route.cost(movePointsPerLeg: price) <= state.balance
     }
 }
 
@@ -90,8 +109,10 @@ public enum JourneySpendOrdinal {
             guard let last = state.lastSpendOrdinal else { return nil }
             ordinal = last + 1
         }
+        let shortcuts = plan.route.shortcuts.map(\.id)
         return JourneySpendRequest(
-            regionID: state.regionID, fromLeg: plan.fromLeg, toLeg: plan.toLeg, ordinal: ordinal
+            regionID: state.regionID, fromLeg: plan.fromLeg, toLeg: plan.toLeg, ordinal: ordinal,
+            shortcuts: shortcuts.isEmpty ? nil : shortcuts
         )
     }
 
@@ -372,7 +393,15 @@ public enum JourneyWalkCopy {
         "Walk to \(destination)?"
     }
 
-    public static func confirmDetail(_ plan: JourneyWalkPlan) -> String {
+    /// How far, what it costs and any short cut it takes, "2 legs · 4 Move
+    /// Points · Haul"; then what each locked one on the way asks for.
+    public static func confirmLines(_ plan: JourneyWalkPlan) -> [String] {
+        let detail = [confirmDetail(plan)] + plan.route.shortcuts.map(\.verb)
+        return [detail.joined(separator: " · ")]
+            + plan.shortcuts.filter { !$0.isOpen }.map { "Locked short cut: \($0.gate)" }
+    }
+
+    static func confirmDetail(_ plan: JourneyWalkPlan) -> String {
         let legs = plan.legs == 1 ? "1 leg" : "\(plan.legs) legs"
         guard let cost = plan.cost else { return legs }
         return "\(legs) · \(cost) Move \(cost == 1 ? "Point" : "Points")"

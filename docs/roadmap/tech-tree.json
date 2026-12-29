@@ -1815,9 +1815,9 @@
       "id": "wd-shortcuts",
       "area": "world",
       "title": "Skill-gated shortcuts",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "A specific level opens a specific route, permanently; the gate may name the skill (Haul · Back 60) since decision 1. Deliberately late: it needs several regions before an unlock feels like anything.",
+      "summary": "A specific level opens a specific route, permanently and in every region; the gate may name the skill (Haul · Back 60) since decision 1. Built: a region a beaten boss opens has a short cut on nearly every road, the server charges for it and refuses a locked one, and the phone's walk card prices it or says what opens it. Hidden with the regions themselves. Left: the phone has to draw the way and its gate on the chart.",
       "depends": [
         "wd-generator-swift",
         "wd-region-tiers"
@@ -1825,7 +1825,8 @@
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#shortcuts"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-29",
+      "session": "claude/wd-shortcuts — Gates that a skill's best level opens for good: priced and walked on the server and in the phone's walk rules, behind the region switch"
     },
     {
       "id": "wd-coins-shop",

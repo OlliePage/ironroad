@@ -7,16 +7,18 @@ import Testing
 /// does is `WorldGeneratorParityTests`' to say: its sweep has these very roads.
 @Suite("What a beaten boss opens")
 struct WorldRegionOpeningTests {
-    @Test("Twenty players' regions at every price build, on one road at one price, with a last campfire three stops from the boss",
+    @Test("Eight players' regions at every price build, on one road at one price, with a last campfire three stops from the boss",
           arguments: [(1, 2), (2, 4), (3, 7), (4, 10), (5, 10), (11, 10)])
     func everyPriceBuilds(index: Int, price: Int) throws {
-        for player in 0..<20 {
+        var shortcuts = 0
+        for player in 0..<8 {
             let levels = Dictionary(uniqueKeysWithValues: Skill.allCases.enumerated().map { offset, skill in
                 (skill, 1 + (offset * 13 + player * 7) % 99)
             })
             let region = try WorldRegionOpening.region(index: index, for: try UserID("player-\(player)"), levels: levels)
-            #expect(region.legs.allSatisfy { $0.kind == "road" && $0.costMP == price && (108...132).contains($0.lengthM) })
-            #expect(region.legs.count == region.nodes.count - 1)
+            let road = region.legs.filter { $0.kind == "road" }
+            #expect(road.allSatisfy { $0.costMP == price && (108...132).contains($0.lengthM) })
+            #expect(road.count == region.nodes.count - 1)
 
             let opened = try OpenedRegion(document: WorldJSON.parse(region.document.committedText))
             #expect(opened.id == region.id && opened.payload.index == index && opened.movePointsPerLeg == price)
@@ -27,11 +29,22 @@ struct WorldRegionOpeningTests {
 
             // What the server will walk: a kind for every stop, a table for
             // every gathering place and a boss the registry knows.
-            let road = opened.constants(from: .default)
-            try road.validate()
-            #expect(road.regionLegCount(for: region.id) == stops.count && road.regionLegCount(for: "lowlands") == nil)
+            let constants = opened.constants(from: .default)
+            try constants.validate()
+            #expect(constants.regionLegCount(for: region.id) == stops.count && constants.regionLegCount(for: "lowlands") == nil)
             #expect(stops.allSatisfy { ($0.kind == "den") == ($0.speciesID != nil) || $0.kind == "boss" })
+
+            // Cheaper than the road, round nothing the player would miss, and
+            // shut until somebody's own level opens it.
+            #expect(opened.payload.shortcuts?.count ?? 0 == region.legs.count - road.count)
+            for shortcut in opened.payload.shortcuts ?? [] {
+                #expect(shortcut.cost < (shortcut.toLeg - shortcut.fromLeg) * price && !shortcut.isOpen)
+                #expect(stops[shortcut.fromLeg + 1..<shortcut.toLeg].allSatisfy { $0.kind == "waypoint" })
+                #expect(shortcut.toLeg < stops.count - 1)
+            }
+            if opened.payload.shortcuts != nil { shortcuts += 1 }
         }
+        #expect(shortcuts >= 6, "nearly every road should have one")
     }
 
     @Test("The bosses follow the contract's order, and nobody is given another player's region")

@@ -103,13 +103,18 @@ public struct JourneyRegionPayload: Codable, Sendable, Equatable {
     public let width: Int
     public let height: Int
     public let stops: [Stop]
+    /// Ways round some of them, in road order. Absent when the road has none.
+    public let shortcuts: [Shortcut]?
 
-    public init(index: Int, name: String, width: Int, height: Int, stops: [Stop]) {
+    public init(
+        index: Int, name: String, width: Int, height: Int, stops: [Stop], shortcuts: [Shortcut]? = nil
+    ) {
         self.index = index
         self.name = name
         self.width = width
         self.height = height
         self.stops = stops
+        self.shortcuts = shortcuts
     }
 }
 
@@ -127,12 +132,17 @@ public struct JourneySpendRequest: Codable, Sendable, Equatable {
     public let fromLeg: Int?
     public let toLeg: Int
     public let ordinal: Int64
+    /// The short cuts the walk was priced with, by id. The server takes these
+    /// and no others, so a player pays what the card said even if a gate has
+    /// opened since. Absent when it keeps to the road.
+    public let shortcuts: [String]?
 
-    public init(regionID: String, fromLeg: Int? = nil, toLeg: Int, ordinal: Int64) {
+    public init(regionID: String, fromLeg: Int? = nil, toLeg: Int, ordinal: Int64, shortcuts: [String]? = nil) {
         self.regionID = regionID
         self.fromLeg = fromLeg
         self.toLeg = toLeg
         self.ordinal = ordinal
+        self.shortcuts = shortcuts
     }
 }
 

@@ -74,23 +74,30 @@ public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
         case noCampfire
         case denWithoutSpecies(String)
         case gatherWithoutTable(String)
+        /// It leads nowhere, or round something the player would miss.
+        case badShortcut(String)
     }
 
     public let id: String
     public let name: String
     public let contentSize: MapSize
     public let nodes: [WorldMapNode]
+    /// Ways round some of them, open and locked, in road order. The Lowlands
+    /// have none.
+    public let shortcuts: [JourneyRegionPayload.Shortcut]
 
     public init(
         id: String,
         name: String,
         contentSize: MapSize,
-        nodes: [WorldMapNode]
+        nodes: [WorldMapNode],
+        shortcuts: [JourneyRegionPayload.Shortcut] = []
     ) {
         self.id = id
         self.name = name
         self.contentSize = contentSize
         self.nodes = nodes
+        self.shortcuts = shortcuts
     }
 
     /// The region the journey says the player is in, when beating a boss opened
@@ -107,7 +114,8 @@ public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
                     position: MapPoint(x: Double(stop.x), y: Double(stop.y)),
                     speciesID: stop.speciesID, gatherTableID: stop.gatherTableID, name: stop.name
                 )
-            }
+            },
+            shortcuts: opened.shortcuts ?? []
         )
         guard (try? validate()) != nil else { return nil }
     }
@@ -195,6 +203,14 @@ public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
         for node in nodes where node.kind == .gather {
             guard let gatherTableID = node.gatherTableID, !gatherTableID.isEmpty else {
                 throw ValidationError.gatherWithoutTable(node.id)
+            }
+        }
+
+        for shortcut in shortcuts {
+            guard shortcut.fromLeg >= 0, shortcut.toLeg > shortcut.fromLeg + 1, shortcut.toLeg < boss.legIndex,
+                  nodes.allSatisfy({ $0.legIndex <= shortcut.fromLeg || $0.legIndex >= shortcut.toLeg || $0.kind == .waypoint })
+            else {
+                throw ValidationError.badShortcut(shortcut.id)
             }
         }
     }

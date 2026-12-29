@@ -81,7 +81,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
 
     public func state(for user: UserID) async throws -> JourneyStatePayload {
         try await database.writer.read { db in
-            let road = try self.regions.current(db, for: user)
+            let road = try self.regions.walkable(db, for: user)
             let store = self.on(road)
             let awards = try store.readAwards(db, for: user)
             let spends = try store.readSpends(db, for: user)
@@ -103,6 +103,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         regionID: String,
         fromLeg: Int? = nil,
         toLeg: Int,
+        by shortcuts: [String] = [],
         ordinal: Int64,
         at date: Date,
         for user: UserID
@@ -111,7 +112,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             throw SQLiteJourneyStoreError.invalidDate
         }
         return try await database.writer.write { db in
-            let store = self.on(try self.regions.current(db, for: user))
+            let road = try self.regions.walkable(db, for: user)
+            let store = self.on(road)
             guard let legCount = store.constants.regionLegCount(for: regionID) else { return .unknownRegion }
             let awards = try store.readAwards(db, for: user)
             let spends = try store.readSpends(db, for: user)
@@ -128,9 +130,11 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             // It gets the answer that makes the phone read again.
             guard fromLeg == nil || fromLeg == position else { return .wrongOrdinal }
             // Legs are indexed from 0, so the furthest reachable leg is legCount - 1.
-            guard toLeg > position, toLeg < legCount else { return .invalidLeg }
+            guard toLeg > position, toLeg < legCount,
+                  let route = JourneyRoute(from: position, to: toLeg, on: road.region?.shortcuts ?? [], taking: shortcuts)
+            else { return .invalidLeg }
 
-            let cost = (toLeg - position) * store.constants.movePointsPerLeg
+            let cost = route.cost(movePointsPerLeg: store.constants.movePointsPerLeg)
             guard cost <= balance else { return .insufficientMovePoints }
 
             // Only time orders a walk against a knock-out, and this walk was
@@ -138,24 +142,24 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             // the last of them at the earliest, it can never read as undone,
             // even if the clock stopped or went back in between.
             let spentAt = knockOuts.map { $0.occurredAt.addingTimeInterval(0.001) }.reduce(date, max)
+            let skipped = route.skippedLegs.isEmpty ? nil : "\(route.skippedLegs)"
             try db.execute(
                 sql: """
                     INSERT INTO journey_spend
-                        (user_id, ordinal, region_id, from_leg, to_leg, cost, spent_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                        (user_id, ordinal, region_id, from_leg, to_leg, cost, spent_at, skipped_legs)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     user.rawValue, ordinal, regionID, position, toLeg, cost,
-                    spentAt.timeIntervalSince1970
+                    spentAt.timeIntervalSince1970, skipped
                 ]
             )
 
             // Decision 2: arrival is every node walked through, not only the
             // one landed on, in order, inside this same write transaction —
             // a behaviour failure rolls back the spend that got here too.
-            let legs = Journey.arrivals(from: position, to: toLeg)
             let arrivals = try store.runArrivalBehaviours(
-                db, regionID: regionID, legs: legs, ordinal: ordinal, at: date, for: user
+                db, regionID: regionID, legs: route.arrivals, ordinal: ordinal, at: date, for: user
             )
 
             let newSpends = spends + [

@@ -531,20 +531,94 @@ struct JourneyWalkTests {
         #expect(after.position == 1 && after.region == journey.region)
     }
 
+    // MARK: Short cuts (`wd-shortcuts`)
+
+    /// A nine-stop road at 4 Move Points a leg, with a short cut from the
+    /// campfire to the third stop after it, for 5.
+    private func journeyWithAShortcut(balance: Int, isOpen: Bool) throws -> (JourneyStatePayload, WorldMapRegion) {
+        let kinds = ["waypoint", "waypoint", "campfire", "waypoint", "waypoint", "event", "waypoint", "merchant", "boss"]
+        let stops = kinds.enumerated().map { leg, kind in
+            JourneyRegionPayload.Stop(
+                id: "stop\(leg)", name: "Stop \(leg)", kind: kind, x: 50, y: 90 - leg * 10,
+                speciesID: kind == "boss" ? "moss_witch" : nil)
+        }
+        let shortcut = JourneyRegionPayload.Shortcut(
+            id: "beam", fromLeg: 2, toLeg: 5, cost: 5, skill: .core, level: 60, isOpen: isOpen)
+        let journey = JourneyStatePayload(
+            balance: balance, position: 1, regionID: "moor", spendable: balance / 4, lastSpendOrdinal: 3,
+            movePointsPerLeg: 4, bossDefeated: false,
+            region: JourneyRegionPayload(
+                index: 1, name: "The Moor", width: 100, height: 100, stops: stops, shortcuts: [shortcut]))
+        return (journey, try #require(WorldMapRegion(opened: journey)))
+    }
+
+    @Test("A walk takes an open short cut, for less than the road costs, and tells the server which one")
+    func anOpenShortcut() throws {
+        let (journey, road) = try journeyWithAShortcut(balance: 9, isOpen: true)
+        guard case .walk(let plan) = JourneyWalkPlanner.decide(
+            tapped: try #require(road.node(atLegIndex: 5)), state: journey, region: road
+        ) else { Issue.record("nine Move Points reach the event by the short cut"); return }
+        #expect(plan.cost == 9)
+        #expect(JourneyWalkCopy.confirmLines(plan) == ["2 legs · 9 Move Points · Balance"])
+        #expect(JourneySpendOrdinal.request(for: plan, state: journey, pending: nil)
+            == JourneySpendRequest(regionID: "moor", fromLeg: 1, toLeg: 5, ordinal: 4, shortcuts: ["beam"]))
+    }
+
+    @Test("A locked short cut says what opens it, and the walk goes by the road")
+    func aLockedShortcut() throws {
+        let (journey, road) = try journeyWithAShortcut(balance: 16, isOpen: false)
+        guard case .walk(let plan) = JourneyWalkPlanner.decide(
+            tapped: try #require(road.node(atLegIndex: 5)), state: journey, region: road
+        ) else { Issue.record("sixteen Move Points reach the event by the road"); return }
+        #expect(plan.cost == 16)
+        #expect(JourneyWalkCopy.confirmLines(plan) == ["4 legs · 16 Move Points", "Locked short cut: Balance · Core 60"])
+        #expect(JourneySpendOrdinal.request(for: plan, state: journey, pending: nil)?.shortcuts == nil)
+    }
+
+    @Test("A Move Point short of the short cut, the card says how far the road can be walked")
+    func shortOfAShortcut() throws {
+        let (journey, road) = try journeyWithAShortcut(balance: 8, isOpen: true)
+        guard case .cannotAfford(let plan, let affordable) = JourneyWalkPlanner.decide(
+            tapped: try #require(road.node(atLegIndex: 5)), state: journey, region: road
+        ) else { Issue.record("eight Move Points are one too few"); return }
+        #expect(plan.cost == 9 && affordable == 2)
+    }
+
+    @Test("A short cut counts as one leg of what the player can see, locked or open", arguments: [true, false])
+    func aShortcutIsSeenAsOneLeg(isOpen: Bool) throws {
+        let (_, road) = try journeyWithAShortcut(balance: 9, isOpen: isOpen)
+        func furthest(from leg: Int) -> Int? { WorldMapReveal.revealedNodes(in: road, atLegIndex: leg).last?.legIndex }
+        #expect(furthest(from: 1) == 6)
+        #expect(furthest(from: 2) == 7)
+        #expect(furthest(from: 3) == 6, "it starts behind")
+    }
+
     // MARK: Words
 
     @Test("Every line the walk can show passes the display vocabulary scan")
     func copyPassesTheVocabularyScan() throws {
         let plan = JourneyWalkPlan(fromLeg: 0, destination: try node(3), cost: 3)
+        let gates = Skill.allCases.enumerated().flatMap { index, skill in
+            [true, false].map { isOpen in
+                JourneyRegionPayload.Shortcut(
+                    id: "\(skill)", fromLeg: index * 2, toLeg: index * 2 + 2, cost: 1, skill: skill, level: 60, isOpen: isOpen)
+            }
+        }
+        let gated = JourneyWalkPlan(fromLeg: 0, destination: WorldMapNode(
+            id: "far", kind: .waypoint, legIndex: 30, position: MapPoint(x: 0, y: 0)), cost: 9, shortcuts: gates)
         let samples = JourneyWalkCopy.staticCopy + [
             JourneyWalkCopy.confirmTitle(destination: "The Pedlar"),
-            JourneyWalkCopy.confirmDetail(plan),
             JourneyWalkCopy.cannotAfford(affordableLegs: 2, destination: "The Pedlar"),
             "Found 2 × Bread."
-        ]
+        ] + JourneyWalkCopy.confirmLines(plan)
         for sample in samples {
             #expect(DisplayCopyPolicy.violations(in: sample).isEmpty, "\(sample)")
             #expect(FightSurfaceStyle.violations(in: sample).isEmpty, "\(sample)")
+        }
+        // A gate is a requirement, so it may name its skill.
+        for sample in JourneyWalkCopy.confirmLines(gated) {
+            #expect(DisplayCopyPolicy.violations(in: sample).isEmpty, "\(sample)")
+            #expect(FightSurfaceStyle.violations(lockLabel: sample).isEmpty, "\(sample)")
         }
     }
 }
