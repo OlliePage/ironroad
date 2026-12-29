@@ -169,7 +169,7 @@ public enum RoutinePlanAdapter {
             if let score, score.baseXP > 0, !score.skillShares.isEmpty {
                 activities.append(.init(key: "a\(row.sourceExerciseIndex)", title: title, baseXPBySkill: score.skillShares,
                                         activity: row.record.activity))
-                if row.record.activity == .yoga || row.record.activity == .pilates { usesFlexibility = true }
+                if row.record.activity.isFlexibility { usesFlexibility = true }
                 estimatedIndices.insert(row.sourceExerciseIndex)
             } else {
                 notEstimated.append(.init(exerciseTitle: title,
@@ -331,7 +331,7 @@ public enum RoutinePlanAdapter {
         if let score, score.baseXP > 0, !score.skillShares.isEmpty {
             activities.append(.init(key: "a0", title: title, baseXPBySkill: score.skillShares, activity: evidence.activity))
             if score.method == .heartRateFallback { assumptions.append(.heartRateEffortRepeated) }
-            if evidence.activity == .yoga || evidence.activity == .pilates { assumptions.append(.flexibilityFirstOfDay) }
+            if evidence.activity.isFlexibility { assumptions.append(.flexibilityFirstOfDay) }
         } else {
             let explanation = score?.explanation
             let reason = explanation == .noEvidenceRecorded ? noTarget : (explanation ?? .noEvidenceRecorded).message

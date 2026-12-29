@@ -535,7 +535,7 @@ private func repriceOnWhatIsLeft(_ activityID: String, at now: Date, in db: Data
         """, arguments: [user.rawValue, activityID]).map { try readActivityRecord(recordID: $0, in: db, for: user) }
     guard let first = left.first else { throw SQLiteActivityAwardError.unknownStoredActivity(activityID) }
     let payer = left.dropFirst().reduce(first) { ActivityMatching.payingRecord($0, $1, rules: rules) }
-    let earlier = (payer.activity == .yoga || payer.activity == .pilates)
+    let earlier = payer.activity.isFlexibility
         ? try flexibilityMinutesEarlier(than: occurredAt, excludingActivityID: activityID, in: db, for: user) : 0
     let score = try ActivityScoring.score(payer.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
     try reviseActivity(activityID, revision: revision, paidBy: payer.recordID, score: score, cause: .correction,

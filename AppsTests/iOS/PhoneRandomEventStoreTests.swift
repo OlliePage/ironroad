@@ -31,7 +31,7 @@ struct PhoneRandomEventStoreTests {
 }
 
 @MainActor
-private final class NoEventHealth: CardioHealthReading {
+final class NoEventHealth: CardioHealthReading {
     var recorded: [RecordedCardioWorkout] = []
     var isHealthDataAvailable = false
     var changeHandler: (() async -> Void)?
