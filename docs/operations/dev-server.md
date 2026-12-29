@@ -155,6 +155,10 @@ after the clock has been moved on. The ten minutes a note lasts are real minutes
 Made-up people have no gym sessions of their own until each player has their own
 Hevy key (`pl-hevy-per-user`).
 
+`python3 tools/connection/reviewer_code.py` does the same for Apple's reviewer and
+puts a setup code for that player on the clipboard
+([A friend comes in](a-friend-comes-in.md#apples-review)).
+
 **Deploy this version before using the commands here.** The server's program from
 before 27 December 2026 does not know them and would try to start a second server.
 

@@ -13,10 +13,9 @@ white sits, matching a glow's usual bright core).
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
-from scipy import ndimage
-
 from ironroad_character import contract, render
 
 __all__ = [
@@ -150,6 +149,18 @@ def contact_shadow(canvas: np.ndarray, camera: render.Camera, origin: tuple[floa
 # --------------------------------------------------------------------------
 
 
+def _dilated(mask: np.ndarray, steps: int) -> np.ndarray:
+    """`mask` grown by one pixel up, down, left and right, `steps` times."""
+    for _ in range(steps):
+        grown = mask.copy()
+        grown[1:] |= mask[:-1]
+        grown[:-1] |= mask[1:]
+        grown[:, 1:] |= mask[:, :-1]
+        grown[:, :-1] |= mask[:, 1:]
+        mask = grown
+    return mask
+
+
 def rim_outline(rgba: np.ndarray, a: float, color: tuple[int, int, int] = GOLD, width_px: float = 2.0) -> None:
     """Composite the §6 rim onto `rgba` in place: the alpha-covered silhouette dilated by
     `round(width_px)` pixels, minus the silhouette itself, at alpha `0.8a`.
@@ -165,8 +176,7 @@ def rim_outline(rgba: np.ndarray, a: float, color: tuple[int, int, int] = GOLD, 
     n = max(int(round(width_px)), 0)
     if n == 0:
         return
-    dilated = ndimage.binary_dilation(mask, iterations=n)
-    ring = dilated & ~mask
+    ring = _dilated(mask, n) & ~mask
     if not ring.any():
         return
     peak = np.clip(0.8 * a, 0.0, 1.0)
@@ -202,6 +212,20 @@ def _splitmix64(state: int):
     return state, z
 
 
+@lru_cache(maxsize=8)
+def _mote_seeds(key_hex: str, count: int) -> np.ndarray:
+    """`(count, 4)`: each mote's place across and down the bounds, and the way it drifts."""
+    state = _fnv1a_64(key_hex.encode("ascii"))
+    seeds = []
+    for _ in range(count):
+        state, r1 = _splitmix64(state)
+        state, r2 = _splitmix64(state)
+        state, r3 = _splitmix64(state)
+        angle = (r3 / 2**64) * 2.0 * math.pi
+        seeds.append((r1 / 2**64, r2 / 2**64, math.cos(angle), math.sin(angle)))
+    return np.array(seeds, dtype=np.float64)
+
+
 def motes(
     rgba: np.ndarray,
     key_hex: str,
@@ -210,33 +234,25 @@ def motes(
     frame: int,
     reduce_motion: bool,
     color: tuple[int, int, int] = MOTE_COLOR,
+    corner: tuple[int, int] = (0, 0),
 ) -> None:
     """Composite `12 + 48a` two-pixel motes onto `rgba` in place, within `bounds_px`
     `(x0, y0, x1, y1)` (the character's own bounding box): positions from a SplitMix64 stream
-    seeded by `FNV-1a(key_hex)`, drifting with `frame` unless `reduce_motion`."""
+    seeded by `FNV-1a(key_hex)`, drifting with `frame` unless `reduce_motion`. `rgba` can be a part
+    of the canvas that `bounds_px` is on, from `corner` `(x, y)`."""
     count = int(round(12 + 48 * a))
     if count <= 0:
         return
     x0, y0, x1, y1 = bounds_px
     w, h = max(x1 - x0, 1), max(y1 - y0, 1)
-    state = _fnv1a_64(key_hex.encode("ascii"))
-    f = 0 if reduce_motion else int(frame)
-    for _ in range(count):
-        state, r1 = _splitmix64(state)
-        state, r2 = _splitmix64(state)
-        state, r3 = _splitmix64(state)
-        base_x = (r1 / 2**64) * w
-        base_y = (r2 / 2**64) * h
-        angle = (r3 / 2**64) * 2.0 * math.pi
-        drift = 0.6 * f
-        px = int(round(x0 + (base_x + drift * math.cos(angle)) % w))
-        py = int(round(y0 + (base_y + drift * math.sin(angle)) % h))
-        for dx in (0, 1):
-            for dy in (0, 1):
-                x, y = px + dx, py + dy
-                if 0 <= y < rgba.shape[0] and 0 <= x < rgba.shape[1]:
-                    rgba[y, x, 0:3] = color
-                    rgba[y, x, 3] = 255
+    across, down, drift_x, drift_y = _mote_seeds(key_hex, count).T
+    drift = 0.6 * (0 if reduce_motion else int(frame))
+    px = np.rint(x0 + (across * w + drift * drift_x) % w).astype(np.int64) - corner[0]
+    py = np.rint(y0 + (down * h + drift * drift_y) % h).astype(np.int64) - corner[1]
+    x = (px[:, None] + np.array([0, 1, 0, 1])).reshape(-1)
+    y = (py[:, None] + np.array([0, 0, 1, 1])).reshape(-1)
+    held = (y >= 0) & (y < rgba.shape[0]) & (x >= 0) & (x < rgba.shape[1])
+    rgba[y[held], x[held]] = (*color, 255)
 
 
 # --------------------------------------------------------------------------

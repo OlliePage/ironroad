@@ -19,6 +19,18 @@ struct WatchMasterContractTests {
         #expect(WatchCharacterArtwork.resolve(.init(items: [removed])) == .unarmed)
     }
 
+    @Test("A tapped notice opens its own page once: Challenges for an arrival, the Today card for a nudge")
+    func tappedNoticePage() {
+        let selection = WatchNoticePageSelection.shared
+        defer { selection.clear() }
+        selection.receive(.tab(.quests))
+        #expect(selection.page == .tab(.quests))
+        selection.clear()
+        #expect(selection.page == nil)
+        selection.receive(.forecastToday)
+        #expect(selection.page == .forecastToday)
+    }
+
     @Test("Current HP admits unknown and zero; Move Points remain signed")
     func resourceValidation() throws {
         for hp: Int? in [nil, 0, 36] {

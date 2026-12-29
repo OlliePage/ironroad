@@ -193,7 +193,8 @@ struct Entrypoint {
                 at: configuration.dataDirectory,
                 withIntermediateDirectories: true
             )
-            database = try IronroadDatabase(path: configuration.databasePath)
+            database = try IronroadDatabase(path: configuration.databasePath,
+                                            gearWears: ServerConfiguration.gearWears(environment, logger: logger))
             // Step 2 has already refused any value but true, false, 1 or 0.
             try await SQLiteComebackStore(database: database).configure(
                 enabled: ["true", "1"].contains(environment["IRONROAD_COMEBACK_BONUS"]?.lowercased()), at: Date())
@@ -299,6 +300,7 @@ struct Entrypoint {
             exerciseTemplateTimeToLive: 0,
             decayDigestEnabled: configuration.decayDigestEnabled,
             randomEventsEnabled: configuration.roadwardenEnabled,
+            healthVisitorsEnabled: configuration.healthVisitorsEnabled,
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,

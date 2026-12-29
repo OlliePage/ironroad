@@ -16,6 +16,9 @@ struct WatchTrainFinishScreen: View {
     var body: some View {
         if let outcome = train.result?.workoutOutcome {
             WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: WorkoutFinishSummary.order(finish.workout, finish.figures), pets: outcome.petWins),
+                             gain: WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? .now, figures: finish.figures)
+                                 .gainOnLastTime(total: outcome.totalXP),
+                             shortfalls: train.shortfalls,
                              since: train.resultAt ?? .now, time: train.time) { leave(outcome) }
         } else if train.isAskingToDiscard {
             WatchDiscardScreen(sets: finish.workout.setsDone, xp: finish.reading?.total,
@@ -29,6 +32,8 @@ struct WatchTrainFinishScreen: View {
                 case .waiting:
                     ProgressView().tint(WatchTrainColour.gold).placed(scale, 84, 128, 40, 40)
                 case .saved(let words, let note): saved(words, note, scale)
+                // A Watch has nowhere to type it.
+                case .needsWeight: saved(WorkoutLogCopy.saved, WorkoutLogCopy.giveWeightOnPhone, scale)
                 }
             }
             .containerIdentifier("watch.train.finish.page")
@@ -51,7 +56,7 @@ struct WatchTrainFinishScreen: View {
         }
         Group {
             if finish.workout.hasLoggedSets {
-                IronroadStyle.wordsText(caption, size: scale(16))
+                WatchTrainLine(words: caption, sizes: [16, 14, 12], scale: scale)
             } else {
                 Text(WorkoutLogCopy.noSetsYet).font(IronroadStyle.gameFont(size: scale(20)))
             }
@@ -60,10 +65,8 @@ struct WatchTrainFinishScreen: View {
         .placed(scale, 4, 77, 200, 20)
     }
 
-    /// "XP waiting, 16 sets".
-    private var caption: String {
-        [page.caption, WorkoutLogCopy.sets(finish.workout.setsDone)].filter { !$0.isEmpty }.joined(separator: ", ")
-    }
+    /// "XP waiting, 16 sets", or "XP waiting, 16 of 20 sets".
+    private var caption: String { [page.caption, page.sets ?? ""].filter { !$0.isEmpty }.joined(separator: ", ") }
 
     @ViewBuilder
     private func ask(_ scale: WatchBoardScale, canSave: Bool) -> some View {
@@ -139,13 +142,19 @@ struct WatchSavedScreen: View {
     private static let brokenID = "broken"
     let outcome: WorkoutOutcomePayload
     let plan: WorkoutPourPlan
+    /// How much more it paid than last time, or how much less.
+    var gain: Int?
+    /// Under the skills: what fell short of last time, and what was left out.
+    var shortfalls: [FinishRecordGroup] = []
     let since: Date
     let time: (Date) -> Date
     /// What there is to say of a run beside its XP, a line each: "5th of 10 at 6 km."
     var notes: [String] = []
     let done: () -> Void
 
-    private var told: CGFloat { CGFloat(notes.count) * 16 }
+    /// What stands between the total and the skills.
+    private var told: CGFloat { beforeNotes + CGFloat(notes.count) * 16 }
+    private var beforeNotes: CGFloat { gain == nil ? 0 : 18 }
 
     var body: some View {
         WatchTrainPage { scale in
@@ -155,7 +164,7 @@ struct WatchSavedScreen: View {
                 }
             }
             .foregroundStyle(WatchTrainColour.cream)
-            .placed(scale, 20, 56, 180, told, alignment: .topLeading)
+            .placed(scale, 20, 56 + beforeNotes, 180, told - beforeNotes, alignment: .topLeading)
             .accessibilityIdentifier("watch.run.notes")
             TimelineView(.animation(minimumInterval: 1 / 20)) { moment in
                 pour(plan.frame(at: time(moment.date).timeIntervalSince(since)), scale)
@@ -172,10 +181,11 @@ struct WatchSavedScreen: View {
                     VStack(spacing: scale(8)) {
                         ForEach(frame.rows, id: \.skill) { row in line(row, scale).id(row.skill) }
                         if frame.isFinished {
-                            ForEach(outcome.petWins, id: \.self) { pet in petLine(pet, scale) }
                             BrokenGearPanel(items: outcome.brokenGear, picture: scale(40), size: scale(17))
                                 .frame(width: scale(180))
                                 .id(Self.brokenID)
+                            ForEach(outcome.petWins, id: \.self) { pet in petLine(pet, scale) }
+                            WatchShortfallLines(groups: shortfalls, name: scale(17), line: scale(16)).frame(width: scale(180))
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -185,7 +195,7 @@ struct WatchSavedScreen: View {
                 .onChange(of: frame.pouring) { _, skill in
                     if let skill { withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(skill) } }
                 }
-                // What broke is told on the page, and not left below its edge.
+                // What broke is told on the page, and not left below its edge. A won pet comes after it.
                 .onChange(of: frame.isFinished, initial: true) { _, isFinished in
                     guard isFinished else { return }
                     if !outcome.brokenGear.isEmpty {
@@ -201,8 +211,9 @@ struct WatchSavedScreen: View {
                 .foregroundStyle(WatchTrainColour.figure).outlined(scale(1.5))
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .placed(scale, 20, 28, 176, 28, alignment: .leading)
+            if let gain { onLastTime(gain, scale) }
             if let notice = frame.banner {
-                banner(notice.subject.skill, "\(notice.subject.skill?.displayName ?? HomeHeadline.primaryTitle) \(notice.finalLevel)", scale)
+                banner(notice.subject.skill, Self.words(notice), scale)
             } else if let pet = frame.pet {
                 banner(pet, PetWinPresentation.title(pet), scale)
             }
@@ -218,6 +229,14 @@ struct WatchSavedScreen: View {
             .lineLimit(1).minimumScaleFactor(0.7)
             .accessibilityIdentifier("watch.train.pet")
             .id(Self.petID(pet))
+    }
+
+    private func onLastTime(_ gain: Int, _ scale: WatchBoardScale) -> some View {
+        let words = WorkoutLogCopy.onLastTime(gain)
+        return WatchTrainLine(words: words.prefix(1).uppercased() + words.dropFirst(), sizes: [15, 13, 11], scale: scale)
+            .foregroundStyle(gain > 0 ? WatchTrainColour.done : gain < 0 ? WatchTrainColour.amber : WatchTrainColour.quiet)
+            .accessibilityIdentifier("watch.train.saved.last")
+            .placed(scale, 20, 57, 176, 18, alignment: .leading)
     }
 
     private func line(_ row: WorkoutPourPlan.Row, _ scale: WatchBoardScale) -> some View {
@@ -247,6 +266,12 @@ struct WatchSavedScreen: View {
         .frame(width: scale(180), height: scale(36))
     }
 
+    /// Its picture says which skill. Power has none.
+    private static func words(_ notice: LevelUpNotificationPreview) -> String {
+        guard notice.isRegained else { return "\(notice.subject.skill?.displayName ?? HomeHeadline.primaryTitle) \(notice.finalLevel)" }
+        return notice.subject.skill == nil ? "\(notice.subject.displayName) back to \(notice.finalLevel)" : "Back to \(notice.finalLevel)"
+    }
+
     private func banner(_ skill: Skill?, _ words: String, _ scale: WatchBoardScale) -> some View {
         let shape = RoundedRectangle(cornerRadius: scale(14))
         return HStack(spacing: scale(8)) {
@@ -260,5 +285,30 @@ struct WatchSavedScreen: View {
         .background(shape.fill(LinearGradient(colors: [Color(hex: 0x54401F), Color(hex: 0x33260F)], startPoint: .top, endPoint: .bottom)))
         .overlay { shape.strokeBorder(WatchTrainColour.gold, lineWidth: 2) }
         .placed(scale, 12, 95, 184, 58)
+    }
+}
+
+/// By lift: "80 kg × 6, was 82.5 kg × 8", and "All 3 sets left out".
+struct WatchShortfallLines: View {
+    let groups: [FinishRecordGroup]
+    let name: CGFloat
+    let line: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(groups) { group in
+                VStack(alignment: .leading, spacing: 2) {
+                    IronroadStyle.wordsText(group.name, size: name).foregroundStyle(WatchTrainColour.cream)
+                    ForEach(group.worse.indices, id: \.self) { index in worse(WorkoutLogCopy.was(group.worse[index])) }
+                    if let leftOut = group.leftOut { worse("\(WorkoutLogCopy.leftOut(leftOut)) \(WorkoutLogCopy.leftOutHead.lowercased())") }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func worse(_ words: String) -> some View {
+        IronroadStyle.wordsText(words, size: line).foregroundStyle(WatchTrainColour.amber)
     }
 }

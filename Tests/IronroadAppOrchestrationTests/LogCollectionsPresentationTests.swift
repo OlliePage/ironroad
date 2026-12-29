@@ -32,9 +32,9 @@ struct LogCollectionsPresentationTests {
     @Test("Each store's trouble is told in its own section's words")
     func notesForEveryReading() {
         #expect(Collections.note(for: .items, reading: .notConnected)
-                == .init(text: "Connect to your server to see your item log."))
+                == .init(text: "Sign in to see your item log."))
         #expect(Collections.note(for: .pets, reading: .notConnected)
-                == .init(text: "Connect to your server to see your pets."))
+                == .init(text: "Sign in to see your pets."))
         #expect(Collections.note(for: .items, reading: .loading)
                 == .init(text: "Reading your item log…", isLoading: true))
         #expect(Collections.note(for: .pets, reading: .loading)

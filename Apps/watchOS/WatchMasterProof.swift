@@ -124,13 +124,23 @@ enum WatchMasterProof {
                     skill: nil, target: 12, progress: 8, issuedAt: date.addingTimeInterval(-86_400), completedAt: nil,
                     completedWorkoutID: nil, reward: [.init(itemID: "casket", quantity: 1)])], completed: [])
             })
+        let arrival = Date().addingTimeInterval(-86_400), departure = Date().addingTimeInterval(300_000)
+        let visitor = RandomEventPayload(id: 1, visitorID: .roadwarden, templateID: .distanceOuting,
+            params: RandomEventParameters(skill: .endurance, target: 8_000), conditionText: "Cover 8 km in one outing",
+            pitch: .atLevel, targetLevel: 40, lampGrade: .standard, cosmeticAlreadyOwned: false,
+            arrivedAt: arrival, departsAt: departure, completedAt: nil, reward: [], rewardWorkoutID: nil)
+        let visits = WatchScopedRead(settings: settings,
+            cache: ReadSnapshotCache<RandomEventsPayload>.init(kind: "visits", rootURL: root, validate: WatchResourceValidation.visits),
+            validate: WatchResourceValidation.visits, now: { date }, request: { _, _ in
+                RandomEventsPayload(enabled: true, active: visitor, completed: [])
+            })
         let results = WatchResultStore(settings: settings, rootURL: root, request: { _, _ in
             if let inbox = try await WatchOutingProof.inbox { return inbox }
             return try APIJSONCoding.decode(WorkoutOutcomeListPayload.self,
                 from: Data(#"{"schemaVersion":1,"items":[],"outcomes":[],"unseenCount":0,"hasMore":false}"#.utf8))
         }, requestOne: { _, _, _ in nil })
         return WatchWorkoutHub(settings: settings, notifications: notifications, skills: skills, history: history,
-            source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests,
+            source: source, results: results, equipment: equipment, bag: bag, character: character, journey: journey, quests: quests, visits: visits,
             actions: WatchBoxProof.actions(settings: settings),
             outings: WatchOutingProof.store(settings), drops: { _, _ in await WatchBoxProof.drops() },
             // The hub reads everything again every half minute, which would hide a lamp page that forgets to.
@@ -198,7 +208,8 @@ enum WatchMasterProof {
         case "resources": [.resources]
         case "move", "kinetics": [.journey]
         case "history": [.tab(.adventureLog)]
-        case "skill", "levelup", "item", "receipt", "notification", "forge", "entry": [.proof(screen!)]
+        case "skill", "levelup", "item", "receipt", "notification", "forge", "entry",
+             "levels-lost-one", "levels-lost-many": [.proof(screen!)]
         default: []
         }
     }

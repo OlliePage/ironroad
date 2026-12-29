@@ -174,6 +174,8 @@ public struct DiaryTaskSheet: Identifiable, Equatable, Sendable {
     public let progressFraction: Double?
     /// "8 of 10 lifts".
     public let progressText: String?
+    /// "Your best is Pull Up, 8 repetitions. It is 7 reps short."
+    public let shortfall: String?
     /// "Counted: Bench Press (Barbell), Deadlift (Barbell)": which distinct
     /// things already count (it-diaries-polish task 2).
     public let countedLine: String?
@@ -386,7 +388,7 @@ public enum DiariesPresentation {
         let note = guide?.note.flatMap { task.progress?.text.hasPrefix($0) == true ? nil : $0 }
         return DiaryTaskSheet(
             id: task.id, text: task.text, detail: task.detail,
-            progressFraction: task.progress?.fraction, progressText: task.progress?.text,
+            progressFraction: task.progress?.fraction, progressText: task.progress?.text, shortfall: guide?.shortfall,
             countedLine: countedLine(task.progress), example: example, exampleExercise: shown, note: note,
             exercisesHeading: shown == nil ? DiaryCopy.exercisesHeading : DiaryCopy.otherExercisesHeading,
             exercises: Array(exercises.dropFirst(shown == nil ? 0 : 1)),

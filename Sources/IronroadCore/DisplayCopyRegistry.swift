@@ -155,7 +155,7 @@ public enum DisplayCopyRegistry {
             randomEventStrings()
         }
         registerLocked(context: "randomEventVisitors") {
-            RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine, $0.farewellLine] }
+            RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine, $0.farewellLine, $0.failureLine] }
                 + [RandomEventVisitors.stretchLine, RandomEventArrivalContentV1.actionTitle]
         }
         registerLocked(context: "gatherTables") {
@@ -271,7 +271,15 @@ public enum DisplayCopyRegistry {
         let second = WorkoutOutcomeSkillAward(
             skill: .back, xpAwarded: 50, totalXPBefore: 0, totalXPAfter: 100, levelBefore: 1, levelAfter: 2
         )
+        func regained(best: Int) -> WorkoutOutcomeSkillAward {
+            .init(skill: .chest, xpAwarded: 100, totalXPBefore: 0, totalXPAfter: 100, levelBefore: 1, levelAfter: 2, bestLevelBefore: best)
+        }
         var samples: [(WorkoutOutcomeContentKey, WorkoutOutcomeContentArguments)] = [
+            (.singleLevel, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [regained(best: 2)])),
+            (.singleLevel, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [regained(best: 5)])),
+            (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [regained(best: 5), second])),
+            (.multiLevel, .init(workoutTitle: "Sample", wholeXP: 150, skillAwards: [regained(best: 5),
+                .init(skill: .back, xpAwarded: 50, totalXPBefore: 0, totalXPAfter: 100, levelBefore: 1, levelAfter: 2, bestLevelBefore: 2)])),
             (.summary, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [])),
             (.zeroXP, .init(workoutTitle: "Sample", wholeXP: 0, skillAwards: [])),
             (.singleLevel, .init(workoutTitle: "Sample", wholeXP: 100, skillAwards: [award])),

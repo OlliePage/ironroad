@@ -285,6 +285,13 @@ struct TrainRunFinish: View {
                     .containerIdentifier("train.run.fact")
                 }
             }
+            if let stopped = page.stopped, race?.tellsStop != true {
+                IronroadStyle.wordsText(RunCopy.stopped(stopped), size: sizes.caption)
+                    .font(IronroadStyle.gameFont(size: sizes.caption))
+                    .foregroundStyle(TrainPalette.rest)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("train.run.stopped")
+            }
             if let both = page.bothTimes {
                 IronroadStyle.wordsText(both, size: sizes.both)
                     .font(IronroadStyle.gameFont(size: sizes.both))
@@ -495,7 +502,7 @@ struct TrainRunFinish: View {
             }, including: isTyping || pour.map { !$0.isOver } == true ? .all : .subviews)
             .onChange(of: frame?.isFinished, initial: true) { _, isFinished in if isFinished == true { poured() } }
             .onChange(of: frame?.banner, initial: true) { _, banner in
-                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(.forLevel(banner.finalLevel)) }
+                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(banner.isRegained ? .small : .forLevel(banner.finalLevel)) }
             }
             .onChange(of: frame?.pet, initial: true) { _, pet in if pet != nil { celebratePets() } }
         }
@@ -535,7 +542,7 @@ struct TrainRunFinish: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, page.bothTimes == nil && !page.asksHowFar && page.leftGoing == nil || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
+        .padding(.top, page.bothTimes == nil && page.stopped == nil && !page.asksHowFar && page.leftGoing == nil || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.space)).maxY }) { totalFoot = $0 }
     }
 
@@ -742,7 +749,7 @@ struct TrainRunFinish: View {
         FinishSheet(isOpen: isDiscarding || asked != nil, width: isPad ? 520 : nil,
                     putAway: { if isDiscarding { isDiscarding = false } else { actions.leave() } }) {
             if isDiscarding {
-                DiscardQuestion(title: RunCopy.discard(reading.body.activity), detail: WorkoutLogCopy.cannotBeBroughtBack(1),
+                DiscardQuestion(title: RunCopy.discard(reading.body.activity), detail: WorkoutLogCopy.goes(1, xp: page.total),
                                 keepWords: RunCopy.keepIt, isCard: false, isFlat: true, keep: { isDiscarding = false }, discard: {
                                     isDiscarding = false
                                     actions.discard()

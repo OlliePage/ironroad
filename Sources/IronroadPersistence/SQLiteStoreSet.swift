@@ -90,7 +90,12 @@ public struct SQLiteStoreSet: Sendable {
     public let ownRoutines: SQLiteOwnRoutineStore
     public let ownExercises: SQLiteOwnExerciseStore
     public let workoutSources: SQLiteWorkoutSourceStore
+    public let playerData: SQLitePlayerDataStore
     public let friends: SQLiteFriendStore
+    public let hevyConnections: SQLiteHevyConnectionStore
+    /// The two stores that are tied to one player, for anybody but `user`.
+    private let hevyStores: @Sendable (UserID) -> PlayerHevyStores
+    private let templatesOf: @Sendable (UserID, @escaping HevyCalls.FetchExerciseTemplates) -> SQLiteExerciseTemplateCache
 
     public init(
         database: IronroadDatabase,
@@ -109,8 +114,11 @@ public struct SQLiteStoreSet: Sendable {
         clueScrollRules: ClueScrollRules = .default,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        // `it-random-events-health`'s `HEALTH_VISITORS_ENABLED`: the Floating
+        // Llama, the Stoker and the Willow. Independent of both gates beside it.
+        healthVisitorsEnabled: Bool = false,
         // `it-random-events-server`'s `LIFTING_VISITORS_ENABLED`: the
-        // Quarryman and the Ironbelly in the Hevy score commit and on
+        // Drystone Waller and the Gatepost in the Hevy score commit and on
         // `GET /events`. Independent of the Roadwarden's own gate above.
         liftingVisitorsEnabled: Bool = false,
         // Configured fallback only. The graph wraps this once with dated
@@ -183,6 +191,8 @@ public struct SQLiteStoreSet: Sendable {
         self.ownRoutines = SQLiteOwnRoutineStore(database: database)
         self.ownExercises = SQLiteOwnExerciseStore(database: database)
         self.workoutSources = SQLiteWorkoutSourceStore(database: database)
+        self.hevyConnections = SQLiteHevyConnectionStore(database: database)
+        self.playerData = SQLitePlayerDataStore(database: database, provider: bodyMassProvider)
         self.friends = SQLiteFriendStore(database: database, liveDecay: decayDigestEnabled, bodyMassResolver: datedBodyMassResolver)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
@@ -190,28 +200,34 @@ public struct SQLiteStoreSet: Sendable {
             bodyMassResolver: datedBodyMassResolver)
         self.whetstones = SQLiteWhetstoneStore(database: database, liveDecay: decayDigestEnabled,
             bodyMassResolver: datedBodyMassResolver)
-        self.ingestLedger = SQLiteIngestLedger(
-            database: database,
-            now: now,
-            user: user
-        )
+        let ledger: @Sendable (UserID) -> SQLiteIngestLedger = { SQLiteIngestLedger(database: database, now: now, user: $0) }
+        self.ingestLedger = ledger(user)
         self.workoutImport = SQLiteWorkoutImportStore(database: database)
         self.skillXP = SQLiteSkillXPStore(database: database)
-        self.workoutScores = SQLiteWorkoutScoreStore(
-            database: database,
-            bodyMassResolver: datedBodyMassResolver,
-            energyXPDeadlinePolicy: energyXPDeadlinePolicy,
-            workoutXPFinalizationPolicy: workoutXPFinalizationPolicy,
-            now: now,
-            user: user,
-            clueScrollRules: clueScrollRules,
-            content: workoutOutcomeContent,
-            deliveryCreationEnabled: deliveryCreationEnabled,
-            liftingVisitorsEnabled: liftingVisitorsEnabled,
-            randomEventsEnabled: randomEventsEnabled,
-            randomEventRules: randomEventRules,
-            mixingEnabled: mixingEnabled
-        )
+        let scores: @Sendable (UserID) -> SQLiteWorkoutScoreStore = { player in
+            SQLiteWorkoutScoreStore(
+                database: database,
+                bodyMassResolver: datedBodyMassResolver,
+                energyXPDeadlinePolicy: energyXPDeadlinePolicy,
+                workoutXPFinalizationPolicy: workoutXPFinalizationPolicy,
+                now: now,
+                user: player,
+                clueScrollRules: clueScrollRules,
+                content: workoutOutcomeContent,
+                deliveryCreationEnabled: deliveryCreationEnabled,
+                liftingVisitorsEnabled: liftingVisitorsEnabled,
+                randomEventsEnabled: randomEventsEnabled,
+                randomEventRules: randomEventRules,
+                healthVisitorsEnabled: healthVisitorsEnabled,
+                mixingEnabled: mixingEnabled
+            )
+        }
+        self.workoutScores = scores(user)
+        self.hevyStores = { PlayerHevyStores(ingestLedger: ledger($0), workoutScores: scores($0)) }
+        self.templatesOf = { player, refresh in
+            SQLiteExerciseTemplateCache(database: database, timeToLive: exerciseTemplateTimeToLive, now: now, player: player,
+                                        refresh: refresh)
+        }
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
             database: database,
             timeToLive: exerciseTemplateTimeToLive,
@@ -274,7 +290,7 @@ public struct SQLiteStoreSet: Sendable {
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            healthVisitorsEnabled: healthVisitorsEnabled, content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled)
         // Stage 3: built unconditionally, exactly like `derivedAwards` above;
         // `ACTIVITY_SCORING_ENABLED` gates the route, not construction, so an
@@ -282,21 +298,21 @@ public struct SQLiteStoreSet: Sendable {
         // wiring. Its roll closures go unused until stage 4.
         self.healthActivities = SQLiteHealthActivityStore(database: database, bodyMassResolver: datedBodyMassResolver,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            healthVisitorsEnabled: healthVisitorsEnabled, content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled, outfits: outfits)
         // Stage 4: built unconditionally, exactly like `healthActivities`
         // above; `ACTIVITY_SCORING_ENABLED` gates the answer route and the
         // settlement service, not construction.
         self.activityAnswers = SQLiteActivityAnswerStore(database: database,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            healthVisitorsEnabled: healthVisitorsEnabled, content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled, bodyMassResolver: datedBodyMassResolver)
         self.activitySettlement = SQLiteActivitySettlementStore(database: database,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-            content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
+            healthVisitorsEnabled: healthVisitorsEnabled, content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled, bodyMassResolver: datedBodyMassResolver)
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
-            liftingVisitorsEnabled: liftingVisitorsEnabled)
+            liftingVisitorsEnabled: liftingVisitorsEnabled, healthVisitorsEnabled: healthVisitorsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
         self.itemLog = SQLiteItemLogStore(database: database, mixingEnabled: mixingEnabled)
         self.sessionDrops = SQLiteSessionDropStore(database: database)
@@ -371,6 +387,10 @@ public struct SQLiteStoreSet: Sendable {
         }
     }
 
+    /// The exercise list as one player's own Hevy has it, which `refresh` reads.
+    public func exerciseTemplates(for player: UserID, refresh: @escaping HevyCalls.FetchExerciseTemplates)
+        -> any ExerciseTemplateProviding { templatesOf(player, refresh) }
+
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
     /// both the XP and the timeout slot, as it does in production today.
     public var stores: ServerStores {
@@ -438,6 +458,9 @@ public struct SQLiteStoreSet: Sendable {
             ownExercises: ownExercises,
             trainExercises: trainExercises,
             workoutSources: workoutSources,
+            playerData: playerData,
+            hevyConnections: hevyConnections,
+            hevyStores: hevyStores,
             friends: friends
         )
     }

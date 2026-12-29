@@ -65,6 +65,11 @@ public enum GhostWords {
 
     static func stopped(_ stop: RaceResult.Stop, _ activity: ActivityType) -> String { "You stopped at \(place(stop, activity))" }
 
+    /// "You stopped at 3.2 of 5 km", where nothing says how it went on.
+    static func stoppedShort(_ stop: RaceResult.Stop, _ activity: ActivityType) -> String {
+        "You stopped at \(place(stop, activity).prefix { $0 != " " }) of \(end(stop, activity))"
+    }
+
     /// How it went on without you.
     static func ranOn(_ stop: RaceResult.Stop, _ activity: ActivityType) -> String {
         let went = switch activity {
@@ -116,11 +121,11 @@ public enum GhostWords {
         return words
     }
 
-    /// For the finish itself: "Your ghost won by 0:41.", "Ghost 3, you 1."
+    /// For the finish itself: "Your ghost won by 0:41.", or "Your ghost won. You stopped at 3.2 of 5 km.", and "Ghost 3, you 1."
     public static func lines(_ end: RaceEnd, _ activity: ActivityType) -> [String] {
         func told(_ result: RaceResult) -> String {
             let who = result.ghost.medal.map(MedalWords.name)
-            if let stop = result.stop { return "\(who ?? "Your ghost") won. \(stopped(stop, activity))." }
+            if let stop = result.stop { return "\(who ?? "Your ghost") won. \(stoppedShort(stop, activity))." }
             if result.ghostWon { return "\(who ?? "Your ghost") won \(by(result.gapSeconds))." }
             if let change = result.change { return "\(self.change(change, activity)). No win." }
             return "You beat \(result.ghost.medal?.rawValue ?? "your ghost") \(by(result.gapSeconds))."

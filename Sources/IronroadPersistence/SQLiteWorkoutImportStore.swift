@@ -249,13 +249,14 @@ public struct SQLiteWorkoutImportStore: WorkoutImportStore {
                 db,
                 sql: """
                     SELECT COUNT(CASE WHEN state = 'inFlight' THEN 1 END) AS processing,
-                           COUNT(CASE WHEN state = 'failed' THEN 1 END) AS failed,
+                           COUNT(CASE WHEN state = 'failed' AND error IS NOT ? THEN 1 END) AS failed,
                            COUNT(CASE WHEN state NOT IN ('inFlight', 'failed', 'completed') THEN 1 END) AS invalid,
                            MAX(CASE WHEN state = 'completed' AND workout_id NOT LIKE '\(LoggedWorkouts.idPrefix)%'
                                THEN since END) AS last_completed
                     FROM ingest WHERE user_id = ?
                     """,
-                arguments: [user.rawValue]
+                // One that waits for its player's weight has not failed.
+                arguments: [IngestStatus.needsWeight, user.rawValue]
             )
             guard let counts, (counts["invalid"] as Int) == 0 else { throw WorkoutImportError.invalidStoredState }
             let queued = try Int.fetchOne(

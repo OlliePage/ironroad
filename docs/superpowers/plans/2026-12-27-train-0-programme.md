@@ -183,7 +183,7 @@ Ollie wrote these on [the page of four questions](https://claude.ai/artifact/RNX
 | The same run in two places | New server work in slice 6: two Apple Health runs that share 95 per cent of their time under different IDs ask today's "Same activity?" question before the second is paid. Today that question compares Hevy with Health only, so both would pay |
 | A lift deleted here that Hevy also has | Deleted means deleted |
 | Changing a workout after Save | Version 2 |
-| Live figures | An XP figure during a workout never ticks down. It holds, and the finish shows the true total. A lift can lower its earlier sets, and a run pays less as it slows |
+| Live figures | An XP figure during a workout falls when what the workout pays falls (28 December 2026, `docs/product/2026-12-28-no-soft-landings.md`; until then it held). A lift can lower its earlier sets, and a run pays less as it slows |
 | Preview against result | Scoring figures are read at START, for every exercise as it joins, and again at Finish. A preview says "XP waiting"; only the server's result is celebrated |
 | Which skill a run shows | The one its planned finish time will pay. With no distance and no ghost, Conditioning until 10:00, then Endurance |
 | Menus | The app's own panels, never system sheets: a guard test forbids new ones |
@@ -264,7 +264,7 @@ no route, so its finish shows the place picture and never an invented map.
 8. The Log's source badge is an optional field sent by the server, not worked out from an ID.
 9. `GET /train` carries `parts` (`lift`, `run`, `watch`, `lockScreen`, `watchRun`, `machines`), each switched on the server and given to the owner only
    until slice 17 passes. TRAIN shows when any part is on. A fault found in the gym is then turned off without a new app. After slice 17
-   everything opens to others except `lift` and `watch`, which wait for `sh-train-friends`.
+   everything opens to others except `lift` and `watch`, which waited for `sh-train-friends` and are open since 28 December 2026.
 10. One workout host, in the view tree and never a system cover, whose frame comes from `ShellLayout`: whole screen on iPhone, the framed
     page on iPad, the whole window for rest and runs. One function for the tabs shown now. One policy for what may appear over a workout.
 11. The result inbox gains a quiet way to open one result. A result already shown elsewhere is claimed by its workout's ID, in slice 2.

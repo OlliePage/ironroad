@@ -104,7 +104,7 @@ struct PlayerRouteAccessTests {
         let router = Self.router()
         let routes = Self.playerRoutes(of: router)
         // The design takes the number of player routes from here.
-        #expect(routes.count == 121, "check the new route's key, then change this number")
+        #expect(routes.count == 129, "check the new route's key, then change this number")
         try await Application(router: router).test(.router) { client in
             for route in routes {
                 func answer(to key: Key?) async throws -> Answer {
@@ -216,7 +216,7 @@ struct PlayerRouteAccessTests {
 
     /// Each of these replays the player's whole history while it holds the
     /// database's one write slot, so they have a lower limit.
-    @Test("Only the three routes that replay a player's history count as replays")
+    @Test("Only the routes that replay a player's history count as replays")
     func replays() async throws {
         let costs = Costs()
         let router = Self.router(callers: costs)
@@ -227,7 +227,9 @@ struct PlayerRouteAccessTests {
                 _ = try await client.execute(uri: route.uri, method: route.method)
                 if await costs.last == .replay { replays.insert(route.description) }
             }
-            #expect(replays == ["POST /awards/derived", "POST /activities/health", "POST /train/workouts"])
+            #expect(replays == ["POST /awards/derived", "POST /activities/health", "POST /train/workouts",
+                                "GET /my-data/{kind}", "GET /my-data/{kind}/{item}",
+                                "DELETE /my-data/{kind}", "DELETE /my-data/{kind}/{item}"])
         }
     }
 

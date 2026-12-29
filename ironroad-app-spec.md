@@ -367,7 +367,7 @@ Level-ups fire in three places: a push notification while the app is closed, a b
 Decay warnings come before the drop, not after. A message saying endurance drops to 58 in two days is actionable; one saying it already dropped is just a telling-off.
 
 - 48 hours before a level-down: warning, naming the skill(s) at stake and the level, definite ("drops to 4 by Friday"), never hedged ("may drop") — `nt-decay-warning-ux`, decisions D1 and D2, 24 September 2026, reversing decision 23's "counting rather than naming" below. The tile's own marker and the push appear within the hour of each other (answer g), after that day's 03:00 UTC decay run — not literally at the same instant, and subject to the at-most-once-a-week push limit, so a push can lag the arrow by longer, or not arrive that week at all (spec's D5). That "within the hour" figure is this branch's own claim and does not account for `nt-quiet-hours` (PR #165, answers a and b): once quiet hours ship, a digest made just after the 03:00 UTC run sits inside the 22:00–06:00 UK blackout and is held until 06:00, so the push routinely trails the arrow by two to three hours rather than one (fourth review, nit).
-- On level-down: not built. Ollie's answer (e), 24 September 2026: a drop stays silent apart from the atrophy row XP history already carries; no separate level-down notification.
+- On level-down: a page of its own at the first opening afterwards, once each on iPhone, iPad and Watch, naming every level that fell, the worst first: the old and the new number, why, what wins it back and what the total level fell by. Ollie, 29 December 2026: "Yes, losing a level should get its own page", in place of answer (e) of 24 September 2026, "not built". There is no push for it.
 - At most one decay push a week, naming the skill(s) at risk rather than only counting them (decision 23, reversed 24 September 2026 — see above): *Prayer is fading*, *Prayer and Chest are fading*, *Prayer, Chest and 2 more are fading*; tapping it shows which; tile markers and the inbox carry the detail. A correction after a replay is a second kind: one push per correction event naming the cause, never one per skill (decision 24).
 
 ## Collection log and achievements
@@ -438,8 +438,13 @@ Example Easy: log a swim, a row and a paddle. Example Elite: row 2k under 7:30.
 
 ### Rewards
 
-Cosmetic rewards — tile frames, log completion percentages, a skill-grid border
-at 100% of a diary — remain the default and the majority.
+Cosmetic rewards — tile frames, log completion percentages — remain the default
+and the majority.
+
+> **No skill-grid border** (Ollie, 29 December 2026). This section used to give
+> one at 100% of a diary. It was drawn, and Ollie turned it down: "I don't want a permanent guild border, no. That changes the user interface of the game itself. No, and finishing achievements and whatnot, you get currency or lamps or cosmetics or whatever. Gear, like you do in RuneScape, but you shouldn't change the border of the entire skill thing."
+> Diaries give what they give today: a lamp for each tier, and the diary's own
+> piece of gear at Elite.
 
 > **The blanket ban on XP multipliers is withdrawn.** It read "No permanent XP
 > multipliers — they compound, and they'd wreck a calibration you haven't done
@@ -747,7 +752,7 @@ No consecutive-day streaks. A streak mechanic is an anti-rest-day mechanic, and 
 > names the exact changes and open calibration decisions. The rules below
 > remain the historical/live implementation until a versioned replacement ships.
 
-Every logged session rolls a loot table. The roll's quality scales with session XP, which is the mechanic that makes the whole thing safe: a junk session rolls a junk table, so there's no way to farm drops by logging fifteen trivial workouts a day. Under decision 27 every real session clears the 1,250 XP cap, so the odds are effectively flat; re-basing the cap is open.
+Every logged session rolls a loot table. The roll's quality scales with session XP, which is the mechanic that makes the whole thing safe: a junk session rolls a junk table, so there's no way to farm drops by logging fifteen trivial workouts a day. Ten quiet minutes reach the cap on their own, so all of a London day's mindful sittings share one set of finds (29 December 2026): a later sitting draws only for what the day's total adds beyond what was already drawn for, up to the cap. Under decision 27 every real session clears the 1,250 XP cap, so the odds are effectively flat; re-basing the cap is open.
 
 ### What drops
 

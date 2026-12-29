@@ -27,6 +27,11 @@ public struct HealthActivitySubmission: Codable, Sendable, Equatable {
     public let method: ActivityScoreMethod
     public let heartRateBaseXP: Double?
     public let formulaVersion: Int
+    /// Whether Ironroad recorded this itself, or read it in Apple Health. Nil
+    /// from an app that does not say. It crosses in `recordedHereHeader` and
+    /// never in the body, whose keys an older server holds to.
+    public var isRecordedHere: Bool?
+    public static let recordedHereHeader = "X-Ironroad-Recorded-Here"
 
     public init(
         submissionID: String, workoutUUID: String, sourceRevision: Int, activity: ActivityType,

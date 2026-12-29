@@ -8,8 +8,9 @@
  "checkedOn": "2026-12-28",
  "results": {
   "three-tiles": {
-   "verdict": "differs",
-   "note": "Picture: the three tiles are of one width, 104 high and 12 apart, the levels first and the record last. But under them stand two tiles more, Exercises and Routines, which PadTrainHome has not. The TRAIN page is being drawn again as one routine screen, with neither.",
+   "verdict": "agreed",
+   "note": "Picture: the three tiles are of one width, 104 high and 12 apart, the levels first and the record last. But under them stand two tiles more, Exercises and Routines, which PadTrainHome has not. The TRAIN page is being drawn again as one routine screen, with neither. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "IN REACH TODAY has three grey tiles of equal width, 104 high and 12 apart: the two levels, then the record. Everything else is as on PadTrainHome."
   },
   "record-tile": {

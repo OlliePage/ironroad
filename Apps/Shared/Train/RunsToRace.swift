@@ -123,7 +123,10 @@ final class RunsToRace {
 
     func set(medals: Set<Medal>) {
         medalsOn = medals
-        services.defaults.set(Medal.allCases.filter(medals.contains).map(\.rawValue), forKey: Self.medalsKey(activity, services.scope()))
+        let (defaults, scope) = (services.defaults, services.scope())
+        defaults.set(Medal.allCases.filter(medals.contains).map(\.rawValue), forKey: Self.medalsKey(activity, scope))
+        let revision = WatchMedalSwitches.revision(after: Self.medalsRevision(in: defaults, scope), at: services.now())
+        defaults.set(NSNumber(value: revision), forKey: Self.medalsRevisionKey(scope))
         services.switched()
         Task { await readTracks() }
     }
@@ -133,7 +136,12 @@ final class RunsToRace {
         let kept: [(ActivityType, Set<Medal>)] = ActivityType.allCases.compactMap { activity in
             defaults.stringArray(forKey: medalsKey(activity, scope)).map { (activity, Set($0.compactMap(Medal.init(rawValue:)))) }
         }
-        return WatchMedalSwitches(Dictionary(uniqueKeysWithValues: kept))
+        return WatchMedalSwitches(Dictionary(uniqueKeysWithValues: kept), revision: medalsRevision(in: defaults, scope))
+    }
+
+    /// Of the last switch of any kind. Nil if none was touched since they were first numbered.
+    private static func medalsRevision(in defaults: UserDefaults, _ scope: String) -> Int64? {
+        (defaults.object(forKey: medalsRevisionKey(scope)) as? NSNumber)?.int64Value
     }
 
     // MARK: - Who
@@ -249,6 +257,8 @@ final class RunsToRace {
     private var rematchKey: String { "ironroad.train.rematch.\(Self.name(services.scope())).\(activity.rawValue)" }
 
     private static func medalsKey(_ activity: ActivityType, _ scope: String) -> String { "ironroad.train.medal-ghosts.\(name(scope)).\(activity.rawValue)" }
+
+    private static func medalsRevisionKey(_ scope: String) -> String { "ironroad.train.medal-ghosts.\(name(scope)).revision" }
 
     private static func name(_ scope: String) -> String { SHA256.hash(data: Data(scope.utf8)).map { String(format: "%02x", $0) }.joined() }
 

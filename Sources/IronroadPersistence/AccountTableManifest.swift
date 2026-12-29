@@ -76,6 +76,7 @@ enum AccountTableManifest {
                 columns: ["version", "published_at", "sha256", "body_json"]),
         .account("correction_event"),
         .account("correction_push_delivery"),
+        .account("data_left_out"),
         .account("decay_digest_event"),
         .account("decay_digest_push_delivery"),
         .account("decay_pause"),
@@ -100,8 +101,9 @@ enum AccountTableManifest {
         .account("equipment_pilot_roll"),
         .account("event_receipt"),
         .special("exercise_template", """
-            Ironroad's own list of exercises, kept up to date from Hevy's. It includes custom exercises, whose names somebody typed, and it does not \
-            record who. An export copies the custom exercises the account's own rows use. An erase removes every custom \
+            Ironroad's own list of exercises, kept up to date from Hevy's. It includes custom exercises, whose names \
+            somebody typed. It does not record who, but hevy_custom_exercise does for those from a player's own Hevy \
+            key. An export copies the custom exercises the account's own rows use or name. An erase removes every custom \
             exercise that no other account's rows use: one of them could be this account's, and the server fetches the \
             list again when it needs it, with whichever Hevy key it then has.
             """, columns: ["id", "title", "type", "primary_muscle_group", "secondary_muscle_groups", "is_custom", "fetched_at"]),
@@ -116,6 +118,8 @@ enum AccountTableManifest {
         .account("gear_wear"),
         .special("grdb_migrations", "The migrations this database has had. An export names the last one; an erase leaves them all.",
                  columns: ["identifier"]),
+        .account("hevy_connection"),
+        .account("hevy_custom_exercise"),
         .account("hevy_source_change"),
         .account("hevy_workout_left_out"),
         .account("ingest"),
@@ -156,6 +160,7 @@ enum AccountTableManifest {
         .account("random_event_progress"),
         .account("random_event_push_delivery"),
         .account("random_event_reward"),
+        .account("random_event_visitor_capability"),
         .account("reconciliation_cursor"),
         .account("recovery_energy_check"),
         .account("recovery_energy_debit_revision"),
@@ -221,6 +226,10 @@ enum AccountTableManifest {
                   reason: "The name of this player's files on their own phone. For the first player it is a fingerprint of a key."),
         Redaction(table: "device_push_registration", column: "token",
                   reason: "The address Apple delivers this device's notifications to."),
+        Redaction(table: "hevy_connection", column: "fingerprint",
+                  reason: "A fingerprint of the key to this player's Hevy account."),
+        Redaction(table: "hevy_connection", column: "sealed_key",
+                  reason: "The key to this player's Hevy account, sealed so that only the server can open it."),
         Redaction(table: "recovery_energy_check", column: "challenge",
                   reason: "The one-time code a phone returns with its Energy reading."),
         Redaction(table: "recovery_energy_xp_outcome", column: "challenge",
@@ -234,8 +243,9 @@ enum AccountTableManifest {
     ]
 
     /// Every account column that holds an exercise's id: the only record of
-    /// whose workouts use a custom exercise.
+    /// whose workouts use a custom exercise, or whose Hevy it came from.
     static let exerciseReferences: [(table: String, column: String)] = [
+        ("hevy_custom_exercise", "template_id"),
         ("lift_history_exercise", "template_id"),
         ("rolling_best", "exercise_id"),
         ("workout_exercise", "template_id")
@@ -251,7 +261,7 @@ enum AccountTableManifest {
         """,
         """
         The server's own settings, if they are this player's: HEVY_API_KEY, the key to their whole Hevy account, and \
-        BODY_MASS_KG, their weight.
+        BODY_MASS_KG, their weight. Any other player's key is in the database, and goes with the account.
         """,
         "Copies of the database in /data, the server's own volume, such as those made to rehearse a repair.",
         "Fly volume snapshots, which are kept for 14 days.",

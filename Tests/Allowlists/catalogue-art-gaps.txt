@@ -5,7 +5,7 @@
 # fail. Each of these needs commissioned art, approval and a native export
 # first; the app draws the bronze box for them meanwhile.
 
-# Weapons, armour, food and potions from the fight drop table.
+# Weapons and armour from the fight drop table.
 moor_cudgel
 rusted_dirk
 pitch_torch
@@ -20,27 +20,6 @@ ash_king_brand
 chain_hauberk
 chain_coif
 chain_leggings
-bread
-stew
-pie
-strength_draught
-hawkeye_tonic
-stoneskin_draught
-
-# Capes, scarves and rewards from the diaries and visitors.
-tattered_cape
-knurled_tabard
-twinbell_bracers
-chalked_cape
-mile_eaters_leggings
-summit_hood
-tidewater_amulet
-lotus_band
-llama_wool_scarf
-stoker_gauntlets
-quarryman_ring
-ironbelly_sash
-willow_wreath
 
 # The equipment ladder's own (it-equipment-ladder, 29 December 2026): Ollie's
 # list of September 2026, in the game by its rules and still without a picture.

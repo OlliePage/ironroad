@@ -84,7 +84,7 @@ enum PadKitSubject {
     var itemID: ItemID? {
         switch self {
         case .stack(let stack, _): stack.itemID
-        case .equipment(let item, _): ItemID(rawValue: item.item.id.rawValue)
+        case .equipment(let item, _): item.kindID
         case .nothing, .clue, .moreItems, .lampCheck: nil
         }
     }
@@ -104,4 +104,9 @@ enum PadKitSubject {
             Task { await book.retry(); await bag.onBagChanged() }
         }
     }
+}
+
+extension OwnedEquipmentItemPayload {
+    /// What it is a copy of, as the bag counts things.
+    var kindID: ItemID { ItemID(rawValue: item.id.rawValue) }
 }

@@ -1,7 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-/// Last night refilling Energy, over the top of Home. A tap puts it away.
+/// Last night and what it did to Energy, over the top of Home. A tap puts it away.
 struct PhoneMorningEnergyNotice: View {
     let moment: MorningEnergyMoment
     var still: TimeInterval?
@@ -19,12 +19,14 @@ struct PhoneMorningEnergyNotice: View {
                                        track: IronroadStyle.inset)
                 }
                 VStack(alignment: .leading, spacing: isPad ? 5 : 3) {
-                    Text(MorningEnergyCopy.title)
-                        .font(IronroadStyle.gameFont(size: isPad ? 24 : 21)).foregroundStyle(IronroadStyle.figure)
-                    Text(MorningEnergyCopy.line(moment))
-                        .font(IronroadStyle.gameFont(size: small)).foregroundStyle(IronroadStyle.cream)
-                    if let topUp = MorningEnergyCopy.topUp(moment) {
-                        Text(topUp).font(IronroadStyle.gameFont(size: small)).foregroundStyle(IronroadStyle.progress)
+                    Text(MorningEnergyCopy.title(moment))
+                        .font(IronroadStyle.gameFont(size: isPad ? 24 : 21)).foregroundStyle(moment.titleColour)
+                    if let line = MorningEnergyCopy.line(moment) {
+                        Text(line).font(IronroadStyle.gameFont(size: small)).foregroundStyle(IronroadStyle.cream)
+                    }
+                    if let note = MorningEnergyCopy.note(moment) {
+                        Text(note).font(IronroadStyle.gameFont(size: small))
+                            .foregroundStyle(moment.isPoor ? IronroadStyle.cream : IronroadStyle.progress)
                     }
                     Text(MorningEnergyCopy.balance(moment))
                         .font(IronroadStyle.gameFont(size: small + 1)).foregroundStyle(IronroadStyle.levelUp)
@@ -49,10 +51,20 @@ struct PhoneMorningEnergyNotice: View {
 struct PhoneMorningEnergyOverlay: View {
     @ObservedObject var store: RecoveryEnergyStore
     let mayShow: Bool
+    /// True until Home has looked for one after the app was opened, and has
+    /// shown what it found. Whatever comes up next waits for it.
+    @Binding var isDue: Bool
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showing: MorningEnergyMoment?
 
-    /// Long enough for Home to be seen first, and for a visitor or a finished
-    /// diary to take the page before it.
+    /// One look for each time Home comes into view, and as Energy changes.
+    private struct Look: Equatable {
+        let mayShow: Bool
+        let night: String?
+        let isRefreshing: Bool
+    }
+
+    /// Long enough for Home to be seen first.
     private static let waits: TimeInterval = 0.8
 
     var body: some View {
@@ -64,10 +76,12 @@ struct PhoneMorningEnergyOverlay: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: showing)
-        .task(id: mayShow ? store.morning?.id : nil) {
-            guard mayShow, store.morning != nil else { return }
+        .task(id: Look(mayShow: mayShow, night: store.morning?.id, isRefreshing: store.isRefreshing)) {
+            guard mayShow, showing == nil else { return }
             do { try await Task.sleep(for: .seconds(Self.waits)) } catch { return }
-            if let morning = store.takeMorning() { showing = morning }
+            if store.morning != nil { isDue = true }
+            showing = store.takeMorning()
+            if showing == nil, !store.isRefreshing { isDue = false }
         }
         .task(id: showing) {
             guard showing != nil, held == nil else { return }
@@ -76,6 +90,8 @@ struct PhoneMorningEnergyOverlay: View {
         }
         // Another page, a result or the app put away ends it.
         .onChange(of: mayShow) { _, may in if !may { showing = nil } }
+        .onChange(of: showing == nil) { _, hasGone in if hasGone, mayShow { isDue = false } }
+        .onChange(of: scenePhase) { _, phase in if phase == .background { isDue = true } }
     }
 
     private var held: TimeInterval? {
@@ -88,11 +104,10 @@ struct PhoneMorningEnergyOverlay: View {
 }
 
 #if DEBUG && canImport(PreviewsMacros)
-    #Preview("Morning · on its way, full, a standard night") {
+    #Preview("Morning · every kind") {
         VStack(spacing: 16) {
-            PhoneMorningEnergyNotice(moment: .review, still: 1.2, putAway: {})
-            PhoneMorningEnergyNotice(moment: .review, still: 9, putAway: {})
-            PhoneMorningEnergyNotice(moment: .reviewStandard, still: 9, putAway: {})
+            PhoneMorningEnergyNotice(moment: .good, still: 1.2, putAway: {})
+            ForEach(MorningEnergyMoment.samples) { PhoneMorningEnergyNotice(moment: $0, still: 9, putAway: {}) }
         }
         .padding(15)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

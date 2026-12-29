@@ -218,6 +218,15 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(back.ahead.map(\.level) == [62] && back.passed.count == 1)
     }
 
+    @Test func aLevelWhoseXPIsLostIsAheadAgain() {
+        var stones = LevelStones(levels: [.endurance: 61, .calves: 49])
+        #expect(stones.update(metres: 2_301, ahead: ahead, reached: [(.endurance, 61), (.calves, 50)]).count == 1)
+        let slower = LevelAhead(skill: .calves, level: 50, atMetres: 2_360)
+        #expect(stones.update(metres: 2_310, ahead: [slower], reached: [(.endurance, 61), (.calves, 49)]).isEmpty)
+        #expect(stones.passed.isEmpty && stones.ahead == [slower])
+        #expect(stones.update(metres: 2_362, ahead: [], reached: [(.endurance, 61), (.calves, 50)]).map(\.atMetres) == [2_362])
+    }
+
     @Test func twoLevelsOfOneSkillAreOneMilestone() {
         var stones = LevelStones(levels: [.endurance: 61, .calves: 49])
         #expect(stones.update(metres: 9, ahead: [], reached: [(.endurance, 63), (.calves, 50)]).map(\.level) == [63, 50])

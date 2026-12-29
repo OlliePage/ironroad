@@ -141,6 +141,7 @@ def how_found() -> dict[str, str]:
     for file in ("EquipmentPilot", "Equipment", "Outfits"):
         add([i for i in re.findall(r'"(\w+)"', text(f"{CORE}/{file}.swift")) if i in known], "a workout")
     add(enough(re.findall(r'itemID: "(fragment_\w+)"', text(f"{CORE}/FragmentSets.swift")), 3, "fragment sets"), "a workout")
+    add(enough(re.findall(r'static let itemID: ItemID = "(\w+)"', text(f"{CORE}/Whetstone.swift")), 1, "whetstones"), "a workout")
     add([r["output_id"] for r in rows("SELECT output_id FROM item_recipe")], "mixing")
     add([r["item_id"] for r in rows("SELECT item_id FROM diary_reward")], "a diary")
     add([v["cosmetic"] for v in visitors()], "a visitor")
@@ -263,9 +264,11 @@ def skills() -> list[Thing]:
 
 @functools.lru_cache(maxsize=None)
 def visitors() -> tuple[dict, ...]:
-    out = []
-    for block in between(text(f"{CORE}/RandomEvents.swift"), "static let all: [RandomEventVisitor] = [", "\n    ]").split("RandomEventVisitor(")[1:]:
-        out.append({"id": re.search(r"id: \.(\w+)", block)[1], "name": re.search(r'name: "([^"]+)"', block)[1],
+    out, source = [], text(f"{CORE}/RandomEvents.swift")
+    names = dict(re.findall(r'case \.(\w+): "([^"]+)"', between(source, "enum RandomEventVisitorNames", "\n    }")))
+    for block in between(source, "static let all: [RandomEventVisitor] = [", "\n    ]").split("RandomEventVisitor(")[1:]:
+        one = re.search(r"id: \.(\w+)", block)[1]
+        out.append({"id": one, "name": names[one],
                     "cosmetic": re.search(r'cosmeticItemID: "(\w+)"', block)[1],
                     "words": all(re.search(rf'{k}: "[^"]+"', block) for k in ("arrivalLine", "farewellLine")),
                     "numbers": "templates: [." in block})
@@ -274,7 +277,8 @@ def visitors() -> tuple[dict, ...]:
 
 def others() -> list[Thing]:
     out = [Thing("visitor", v["id"], v["name"], words=v["words"], numbers=v["numbers"], source="a scored workout",
-                 picture=drawn(f"{v['id'][0].upper()}{v['id'][1:]}Character")) for v in visitors()]
+                 picture=drawn(f"{v['id'][0].upper()}{v['id'][1:]}Character") or drawn(f"Visitor{v['id'][0].upper()}{v['id'][1:]}Backdrop"))
+           for v in visitors()]
     tasks = Counter(r["diary_id"] for r in rows("SELECT diary_id FROM diary_task"))
     for r in enough(rows("SELECT * FROM diary ORDER BY position"), 10, "diaries"):
         out.append(Thing("diary", r["id"], f"{r['name']} Diary", words=bool(r["motto"]), numbers=tasks[r["id"]] > 0,

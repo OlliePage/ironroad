@@ -60,7 +60,10 @@ struct PadPlanDayPane: View {
     private func content(_ tile: XPForecastWeekModel.Tile) -> some View {
         let width = layout.day.width - 28
         if tile.state == .done, let actual = tile.actual {
+            if !tile.missed.isEmpty { XPForecastMissedCard(titles: tile.missed) }
             PadPlanDoneCard(actual: actual, isWide: width >= 480)
+        } else if tile.state == .missed {
+            XPForecastMissedCard(titles: tile.missed)
         } else if tile.sessions.isEmpty {
             XPForecastEmptyDay(canPlan: tile.canPlan, fills: true, add: addToDay)
         } else {

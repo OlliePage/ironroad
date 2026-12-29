@@ -22,7 +22,10 @@ extension SkillsAPIClient {
 
     /// Throws `TrackRefused` when asking again would bring the same answer.
     func saveActivityTrack(_ track: ActivityTrackSubmission) async throws {
-        let request = try writeRequest(path: ["activities", "track"], method: "POST", body: track)
+        var request = try writeRequest(path: ["activities", "track"], method: "POST", body: track)
+        if let target = ActivityTrackSubmission.header(track.target) {
+            request.setValue(target, forHTTPHeaderField: ActivityTrackSubmission.targetHeader)
+        }
         let response: URLResponse
         // The answer has no body.
         do { (_, response) = try await transport(request) } catch { throw SkillsAPIError.transport }

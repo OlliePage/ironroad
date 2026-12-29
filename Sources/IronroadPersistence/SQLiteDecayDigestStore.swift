@@ -28,12 +28,12 @@ public struct SQLiteDecayDigestStore: DecayDigestStore {
               forecastAt.timeIntervalSince1970 < 253_402_300_800 else { throw WorkoutOutcomeStoreError.validation }
         return try await database.writer.read { db in
             let snapshots = try readDecaySnapshots(at: now, forecastAt: forecastAt, in: db, for: user,
-                                                  bodyMassResolver: bodyMassResolver)
+                                                  bodyMassResolver: bodyMassResolver, levelFallsSince: LevelFall.since(now))
             let skills = try DecayDigest.forecast(current: snapshots.current, future: snapshots.future)
             let forecast = try SkillDecayForecastPayload(generatedAt: now, forecastAt: forecastAt,
                 validUntil: now.addingTimeInterval(SkillDecayForecastPayload.freshnessSeconds), skills: skills).validated()
             return DecaySkillSnapshot(totals: Skill.allCases.compactMap { snapshots.current[$0] }, forecast: forecast, decayStartsAt: snapshots.decayStartsAt,
-                dropDates: try decayIsPaused(at: now, in: db, for: user) ? [:] : snapshots.dropDates)
+                dropDates: try decayIsPaused(at: now, in: db, for: user) ? [:] : snapshots.dropDates, levelFalls: snapshots.levelFalls)
         }
     }
 
@@ -140,11 +140,12 @@ func readDecayDigestForecast(at now: Date, forecastAt: Date, in db: Database, fo
 /// Shared by immutable weekly receipts and live skill responses. Both derive
 /// current/future totals from the caller's transaction without materialization.
 private func readDecaySnapshots(at now: Date, forecastAt: Date, in db: Database, for user: UserID,
-                               bodyMassResolver: ProjectionBodyMassResolver) throws
-    -> (current: [Skill: SkillTotals], future: [Skill: SkillTotals], decayStartsAt: [Skill: Date], dropDates: [Skill: [Date]]) {
-    let snapshots = try readDecayedStanding(at: [now, forecastAt], in: db, for: user, bodyMassResolver: bodyMassResolver)
+                               bodyMassResolver: ProjectionBodyMassResolver, levelFallsSince: Date? = nil) throws
+    -> (current: [Skill: SkillTotals], future: [Skill: SkillTotals], decayStartsAt: [Skill: Date], dropDates: [Skill: [Date]], levelFalls: [LevelFall]) {
+    let snapshots = try readDecayedStanding(at: [now, forecastAt], in: db, for: user, bodyMassResolver: bodyMassResolver,
+                                            levelFallsSince: levelFallsSince)
     return (current: snapshots[0].totals, future: snapshots[1].totals, decayStartsAt: snapshots[0].decayStartsAt,
-            dropDates: snapshots[0].dropDates)
+            dropDates: snapshots[0].dropDates, levelFalls: snapshots[0].levelFalls)
 }
 
 /// Totals with decay evaluated up to each of `dates` from the source
@@ -157,8 +158,8 @@ func readDecayedTotals(at dates: [Date], in db: Database, for user: UserID,
 }
 
 private func readDecayedStanding(at dates: [Date], in db: Database, for user: UserID,
-                                bodyMassResolver: ProjectionBodyMassResolver) throws
-    -> [(totals: [Skill: SkillTotals], decayStartsAt: [Skill: Date], dropDates: [Skill: [Date]])] {
+                                bodyMassResolver: ProjectionBodyMassResolver, levelFallsSince: Date? = nil) throws
+    -> [(totals: [Skill: SkillTotals], decayStartsAt: [Skill: Date], dropDates: [Skill: [Date]], levelFalls: [LevelFall])] {
     let rawPauses = try rawPauseIntervals(in: db, for: user)
     // Open intervals continue into the forecast only while annual allowance remains.
     let pauses = dates.map { SkillDecay.effectiveIntervals(rawPauses, rules: .default, now: $0) }
@@ -170,9 +171,10 @@ private func readDecayedStanding(at dates: [Date], in db: Database, for user: Us
     if recorded {
         let (entries, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
         return try zip(dates, pauses).map { date, pauses in
-            let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry,
-                                  evaluateDecayThrough: date, decayPauses: pauses, decaySpeeds: speeds)
-            return (state.totals, state.decayStartsAt, state.dropDates)
+            let fold = try Projection.folded(stream: entries, versions: ScoringVersion.registry, decayPauses: pauses, decaySpeeds: speeds,
+                                             levelFallsSince: date == dates.first ? levelFallsSince : nil)
+            let state = try fold.snapshot(evaluateDecayThrough: date)
+            return (state.totals, state.decayStartsAt, state.dropDates, LevelFall.all(in: state, of: fold, stream: entries, at: date))
         }
     }
     let baseline = try readLegacyDigestTotals(in: db, for: user)
@@ -200,7 +202,7 @@ private func readDecayedStanding(at dates: [Date], in db: Database, for user: Us
                 now: date, rules: SkillDecay.rules(at: date, base: SkillDecay.Rules.default.group(for: row.key), speeds: speeds),
                 pausedIntervals: pauses)
         }
-        return (totals, starts, drops)
+        return (totals, starts, drops, [])
     }
 }
 

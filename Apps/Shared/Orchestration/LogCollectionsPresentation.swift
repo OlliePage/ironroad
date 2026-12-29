@@ -88,9 +88,9 @@ public enum LogCollectionsCopy {
 
     static func notConnected(_ part: LogCollectionsPresentation.Part) -> String {
         switch part {
-        case .items: "Connect to your server to see your item log."
-        case .pets: "Connect to your server to see your pets."
-        case .bestiary: "Connect to your server to see your bestiary."
+        case .items: "Sign in to see your item log."
+        case .pets: "Sign in to see your pets."
+        case .bestiary: "Sign in to see your bestiary."
         }
     }
 

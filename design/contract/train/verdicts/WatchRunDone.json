@@ -1,0 +1,36 @@
+{
+ "board": "0ecfa8d5004eb3538cc44d265f78ec6ab95e824e8a2d9ce8fe7de54ea3bda895",
+ "source": "7662cfb3aa8a75be2baf2a28ead901e34d457b78678611aa94accfaa09a146d0",
+ "photo": "1922e522c8d9b9caee5fc9149dcfbd90c918fdda6db8d3d10369a517f0c45a6a",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of runs from the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "four-figures": {
+   "verdict": "match",
+   "note": "Picture: the distance in yellow, the time, the average pace and last time, two by two, each over its grey word, last time in green. The practice run's figures were set by the checker (7a17f18a3); the page was built by others.",
+   "asked": "Distance in yellow, time, average pace and last time stand two by two, each with its word in grey beneath. In front of last time is green, behind it amber."
+  },
+  "waiting": {
+   "verdict": "match",
+   "note": "\"69,931 XP waiting\", and no level is named.",
+   "asked": "The XP is 'waiting', not earned, and no level is named."
+  },
+  "buttons": {
+   "verdict": "match",
+   "note": "Picture: gold \"Save workout\" across the screen, and \"Keep going\" and red \"Discard\" under it, all without scrolling.",
+   "asked": "'Save workout' is gold and as wide as the screen. 'Keep going' and 'Discard', in red, share the row beneath. All of it fits without scrolling."
+  },
+  "keep-going": {
+   "verdict": "match",
+   "note": "The run goes on with its distance and time, and the minutes on this page count as a pause. WatchRunTests has it.",
+   "asked": "Keep going goes back to the run with its distance and time as they were."
+  },
+  "asks-once": {
+   "verdict": "match",
+   "note": "\"Discard this run?\" with \"6.00 km\" beneath, and one press more throws it away.",
+   "asked": "Discard asks once and says how many kilometres go."
+  }
+ }
+}

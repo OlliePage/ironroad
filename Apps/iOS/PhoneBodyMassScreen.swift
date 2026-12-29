@@ -10,6 +10,8 @@ struct PhoneBodyMassScreen: View {
     /// The weight being typed, held by the root screen while Settings is open
     /// so that it survives the window changing shape.
     var entry: WeightEntry? = nil
+    /// Nil where there is no server to ask for the weigh-ins it keeps.
+    var settings: ConnectionSettings? = nil
     @State private var ownEntry = WeightEntry()
     private var form: WeightEntry { entry ?? ownEntry }
 
@@ -23,6 +25,10 @@ struct PhoneBodyMassScreen: View {
             if let state = store.snapshot { latestSection(state) }
             if let healthSync { SettingsBodyMassHealthSyncSection(store: healthSync) }
             entrySection
+            if let settings {
+                Section { WeighInList(settings: settings, weights: store, deleted: refresh) }
+                    .listRowBackground(IronroadStyle.inset)
+            }
             readStatusSection
         }
         .scrollContentBackground(.hidden)
@@ -199,6 +205,9 @@ struct PhoneBodyMassScreen: View {
     }
 
     static func lastSaved(_ state: BodyMassStatePayload) -> String { "Last saved \(date(state.asOf))" }
+    static func taken(_ weighIn: WeighInsPayload.WeighIn) -> String {
+        "\(date(weighIn.measuredAt)) · \(weighIn.source == .healthKit ? WorkoutLogCopy.appleHealth : SettingsCopy.typedIn)"
+    }
     static func measured(_ time: Date) -> String { "Measured \(date(time))" }
     static func lastUpdated(_ time: Date) -> String { "Last updated \(date(time))" }
     static func reading(_ request: BodyMassReadingRequest) -> String {

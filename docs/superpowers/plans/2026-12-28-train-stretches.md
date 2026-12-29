@@ -55,7 +55,7 @@ It needs a name of its own, `ActivityType.stretching`: sent as yoga, the Log and
 - Words and figures: `Apps/Shared/Orchestration/StretchPresentation.swift`; the finish's two times in `RunPresentation`.
 - Screens: `StretchPage` (before START), `StretchScreen` (iPhone and iPad), a row in `ExercisesList`, the shared finish with the figure in
   place of a road. The ring, the level card and what comes next are the plank's.
-- Boards first, in `design/contract/train` (slice 24): `StretchList`, `StretchReady`, `StretchSides`, `StretchHold`, `StretchPaused`, `StretchDone`, `PadStretchReady`, `PadStretch`.
+- Boards first, in `design/contract/train` (slice 26): `StretchList`, `StretchReady`, `StretchSides`, `StretchHold`, `StretchPaused`, `StretchDone`, `PadStretchReady`, `PadStretch`.
 
 Switch: part `stretch` of `IRONROAD_TRAIN_PARTS`, on in `fly.toml` since it was joined with the rest of the night's work (29 December 2026), for the owner
 alone, as lifting is. No table changes, so no migration.

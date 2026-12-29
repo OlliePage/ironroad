@@ -37,8 +37,8 @@ legal advice.
 - The apps contain no adverts, analytics, tracking or other companies' code.
 - Three companies handle players' data: Fly.io, Apple and Hevy. Two more hold some of the owner's own: GitHub, in
   the private repository, and Anthropic (Claude), which has been shown it while working on Ironroad.
-- The server keeps almost everything until somebody erases the whole account. Nothing yet corrects or erases
-  [one kind of data](#faults-found-for-other-work). The server is in London, but its daily copies and its
+- The server keeps almost everything until somebody erases the whole account, or the player deletes
+  [one kind of data](#deleting-one-kind-of-data) in Settings. The server is in London, but its daily copies and its
   logs are held in the United States.
 - There is one account and one shared set of keys today. Whoever has the keys sees the owner's record, so
   friends have to wait for sign-in.
@@ -298,6 +298,30 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   once by themselves for a player whose Hevy was never read. They are erased with the account.
 - **Who else:** nobody. It is never sent to Hevy, whose own routine stays as it was.
 
+## Deleting one kind of data
+
+Added 28 December 2026 (`pl-data-deletion`).
+
+- **The player does it,** in Settings on an iPhone or iPad: weigh-ins (all, or one that was wrong), Apple Health's
+  workouts, mindful minutes, Energy readings, or all that came from Hevy, while Hevy is switched off. The app says
+  first what would go and what the XP and levels would become. The server finds that out by deleting it and undoing
+  that, and refuses the real deletion if anything has changed since (`SQLitePlayerDataStore.swift`).
+- **Deleted:** the sessions, with their exercises, sets, figures, results and notices (`DeletedSessions.swift` lists every
+  table, and a test fails when a new one is on no list), and XP is worked out again without them. What they wore out of
+  the player's gear goes back with it (`gear_wear`). A session that two apps recorded keeps the other app's half.
+- **Kept:** each one's id, end time and kind of exercise, so that it is not counted again (`data_left_out`, and
+  `hevy_workout_left_out` without the kind); an entry in
+  `workout_log` with the id, the time and the title "Workout"; what it won and what it cost in Energy. Deleting every weigh-in
+  leaves one row that says so, and lifts of the body are then counted at 80 kg, or at the server's own `BODY_MASS_KG` for `owner`.
+- **Not touched:** what was recorded or made in Ironroad, plans, backups, and files in the webhook archive.
+- **Correcting** a weigh-in is deleting the wrong one and recording it again. One wrong workout is removed in the app, which
+  takes its XP away (entry 7).
+- **Whose a workout is.** The app says with every run, ride or row whether it recorded it or read it in Apple Health
+  (`activity_record.recorded_here`), and a track says so too. Ironroad's own never go. Where an older app said neither, one
+  that arrived in the last 30 days stays, because its track may still be on its way, and the question says how many those
+  are. After 30 days it counts as Apple Health's.
+- **Another device's copy** of something deleted is known by its kind and its end time, to within two seconds.
+
 ## Exercises made in Ironroad
 
 Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
@@ -329,6 +353,12 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   This is on unless a setting turns it off (`ServerConfiguration.swift:572`).
 - **On the iPhone and Watch:** the last list they loaded, titles included
   (`PhoneAdventureLogViewModel.swift:34`, `WatchWorkoutReadModels.swift:115`).
+- **A player's own Hevy** (`pl-hevy-per-user`; off until the server has `HEVY_KEY_ENCRYPTION_KEY_BASE64`): the player types
+  or pastes their key in the app, which sends it once and keeps no copy. The server seals it for that player alone and
+  keeps it beside a fingerprint, the day it was given and the day Hevy last took it (`hevy_connection`,
+  `HevyKeyVault.swift`). Everything else in this entry and the next is then read from their account in the same way. It
+  also keeps which made-up exercises came from whose Hevy (`hevy_custom_exercise`). The key is in no log, answer, error
+  or export. Taking it back, closing the account or erasing it deletes it at once; what was read stays, except in an erase.
 - **Changed or deleted in Hevy:** an edit replaces the stored workout, but the figures it was first scored from
   are kept (`SQLiteWorkoutReingestion.swift:60-80`). A deletion takes away the XP and leaves the details
   (`SQLiteWorkoutReingestion.swift:84-115`), except that an older workout's copy goes at a weekly check
@@ -429,7 +459,8 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
 - XP, levels, Power, items, fights and the evidence behind each result. `AccountTableManifest.swift`, new
   with `account-erase`, lists every table that belongs to an account.
 - **What the traveller wears** is kept with its history: from migration v83 on, every change, with its date
-  and time (`worn_gear_record`, `SQLiteWornGearRecord.swift`).
+  and time (`worn_gear_record`, `SQLiteWornGearRecord.swift`). From migration v116 on, so is which session or fight wore
+  each piece, and when it was repaired (`gear_wear`, `SQLiteGearWear.swift`).
 - **What each player costs to host,** from the release that carries migration v91 on: for each day, how many
   requests they made, how many jobs the server did for them, the processor time both took and how much was sent
   (`account_usage_day`, `SQLiteUsageStore.swift`). It shows which days somebody used Ironroad, and not what they
@@ -461,8 +492,8 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   iPhone's or a Watch's, and whether the server has its notifications as on or off, with the reason for off. An
   app that registers adds its version (`WebhookRouter.swift:1714-1723,1775-1781`). So the log shows when the
   apps were opened.
-- **Not written:** weight, sleep, heart rate, keys or push tokens. [Fault 9](#faults-found-for-other-work)
-  is a gap: an error from Hevy is logged as it came.
+- **Not written:** weight, sleep, heart rate, keys or push tokens. What Hevy says in an error is not written either,
+  only what kind it was and how long.
 - **On the iPhone and Watch:** nothing about a person. The apps' only two log lines are an error about
   picture files, in test builds, and a review screen (`BakeStore.swift:188`, `ItemMixingReview.swift:16`).
 
@@ -508,7 +539,9 @@ stays on the player's own devices.
   notification history (`PhoneNotificationArchive.swift:21-22`), opened results
   (`PhoneOutcomeReceiptPersistence.swift:40-41`), unfinished mixes and lamps
   (`ItemMixIntentStorage.swift:9-10`, `PhoneLampSpendBook.swift:18-19`) and the settings, which hold the
-  last 20 Energy changes.
+  last 20 Energy changes. Since 29 December 2026 also a copy of each finished workout that has not been sent
+  (`LiveWorkoutFiles`, `Train/ToSend`), so that a new iPhone can send it: its sets, times, distance, pace and watts,
+  with no heart rate, no route and no weight. It goes once the server has the workout.
 
 ## Who receives it
 
@@ -559,7 +592,7 @@ item here is collected.
   (`AccountDeletion.swift`). The iPhone or iPad that asked and its Watch clear themselves; another iPhone or iPad
   keeps its own copy until the app is deleted there, and the app says so.
 
-Other planned work adds more: each friend's own Hevy key on the server (`pl-hevy-per-user`).
+Each friend's own Hevy key on the server (`pl-hevy-per-user`) is built and waits for its secret (entry 7).
 
 ## What other players see
 
@@ -666,7 +699,7 @@ asks for them for TestFlight alone.
 3. **Host the page.** GitHub Pages costs nothing and already serves the roadmap, from a small public
    repository because the main one is private. Use a second small public repository. The roadmap's own would
    also work, but anyone who shortened the address would find the roadmap. Then put the address in App Store
-   Connect, in TestFlight's test information and in the app, which has no link yet.
+   Connect, in TestFlight's test information and on the app's own Privacy page, which has no link yet.
 4. **Check the ICO fee before the first friend joins.** Probably nothing is due while this is a hobby. The
    ICO exempts purely personal or household use with no link to a business, and names information held for a
    hobby as an example. Friends' health data on a server goes further than its examples, so take its
@@ -699,12 +732,13 @@ asks for them for TestFlight alone.
    information is used only to run and fix the game. So do not run `scripts/analyst_export.py`, which copies one
    account's training data out for analysis, on a friend's account, or change the policy first.
 8. **Make two promises real before anyone joins.** Release the export and erase commands and try them on real
-   data. Then build a way to correct or delete one kind of information, or write down how it will be done by
-   hand ([fault 12](#faults-found-for-other-work)).
+   data. Then release the way to correct or delete [one kind of information](#deleting-one-kind-of-data), which is
+   built.
 9. **Prepare for Apple's TestFlight review.** Friends need a build that is not internal-only, which
-   `prepare_testflight.py:117` does not make yet (`pl-friend-build`). Apple asks for a description, a
-   feedback email, a contact name, email and phone number, notes, and a way in for the reviewer, such as a
-   made-up player. The first build of a version gets a full review, and builds last 90 days.
+   `make update-for-friends` makes. Apple asks for a description, a feedback email, a contact name, email and phone
+   number, notes, and a way in for the reviewer. The words are ready in
+   [A friend comes in](../operations/a-friend-comes-in.md#apples-review), with the script that makes the way in. The
+   first build of a version gets a full review, and builds last 90 days.
 10. **Ask Apple three things before friends' Hevy keys are built:** whether Hevy counts as a social network,
     whose keys may not be kept off the phone (5.1.1(v)); whether TestFlight is allowed with no App Store plan
     (2.2); and whether an app with health data must come from a company, not a person (5.1.1(ix)).
@@ -725,28 +759,32 @@ Swift, `project.yml` and the app spec were out of bounds for the audit, so these
 3. *Fixed; builds after 3606 show it.* **The Health permission text was incomplete** (`project.yml:96`). It named workouts, sleep, mindful minutes
    and weight, but not heart rate, resting heart rate, active energy, cycling power or date of birth. Apple
    wants a full description.
-4. **The app has no link to a privacy policy.** Apple requires one in the app as well as in App Store
-   Connect (5.1.1(i)).
+4. *Half fixed, 29 December 2026.* **The app had no link to a privacy policy.** Apple requires one in the app as well
+   as in App Store Connect (5.1.1(i)). The app now says all of it in short lines on a page of its own, in Settings and
+   before Sign in with Apple (`PrivacyCopy.swift`). `PrivacyPageTests` names every table that holds something of a
+   player's, with the line that covers it. The link itself waits for the policy's address.
 5. **One set of keys opens everything**, so nobody else can join until sign-in is built.
 6. **Weight and workout history can reach iCloud** in a device backup. Apple's guideline 5.1.3(ii) says apps
    may not store personal health information there. Leaving `Ironroad/ReadSnapshots`, `BodyMassIntents` and
    `NotificationHistory` out of backups, and moving the Energy list out of the settings, would settle it.
 7. **A damaged Energy file is set aside and never deleted** (`RecoveryEnergyPersistence.swift:178-187`).
    Any sleep samples in it survive turning Sleep recovery off.
-8. **Removing a workout only hides it** on the server (entry 7). The app should say so, or delete it.
-9. **Hevy's error replies go into the logs and the database** as they came, up to 1,024 characters
-   (`HevyClient.swift:270-280`, `HevyError.swift:61-64`, `WebhookIngestService.swift:258-265`).
+8. **Removing a workout only hides it** on the server (entry 7). The app should say so, or delete it. Deleting all that
+   came from Hevy or Apple Health clears the hidden ones too.
+9. *Fixed (`pl-hevy-per-user`).* **Hevy's error replies went into the logs and the database** as they came, up to
+   1,024 characters. Now only the kind of error and how long the reply was (`HevyError.swift`).
 10. **The unconnected link to the test server** would send workout descriptions and notes, which the live
     server itself does not keep (`DevServerClient.swift:92-99`). Trim it before connecting it.
 11. **One committed test workout names real people** in its file name and title. Take it out before anyone
     else is given the repository.
-12. **Nothing corrects or erases one kind of data.** `account-erase` takes a whole account. The server's only
+12. *Fixed (`pl-data-deletion`); see [deleting one kind of data](#deleting-one-kind-of-data).* **Nothing corrected or erased one
+    kind of data.** `account-erase` takes a whole account. The server's only
     delete routes hide a workout, stop one device's notifications and remove a planned session
     (`WebhookRouter.swift:388,1898`, `XPForecastRoutes.swift:222`). It refuses a changed weigh-in
     (`SQLiteBodyMassStore.swift:89-95`), and nothing already counted is taken back when it is deleted in Health.
     So a wrong weigh-in cannot be put right, and somebody who says no to weigh-ins alone cannot have only their
     weight removed. UK law gives people both rights (UK GDPR Articles 16 and 17), and the policy says they can
-    ask. What disconnecting Hevy should do without an erase is undecided too.
+    ask. Taking a Hevy key back deletes the key and leaves what was read (entry 7).
 13. *Fixed (D32).* **The planned welcome turned all four Health switches on.** Its design said "Four switches, all on"
     (`2026-10-04-welcome-frames-design.md:64`), and the code waiting for it chose them all
     (`FirstRunHealthChoice.swift:14-17`). No screen uses that code yet. It would have made the policy's "all off to

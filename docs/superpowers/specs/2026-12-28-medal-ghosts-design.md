@@ -223,10 +223,3 @@ The boards use 47 made-up runs. **Real history holds none.** A private copy of t
 at five different distances and one walk over 1 km, all since 4 September. So nobody has a medal yet, and a wider step would not change that.
 The empty places above carry the first weeks: the second effort at a distance wins the first medal. 
 Older workouts in Apple Health count too, with no XP (Ollie, 28 December 2026: "Yes, count them"). How many there are is not known until the phone has sent them.
-
-## A row that waits for its number in the art decision log
-
-Its numbers must follow one another, and AD-057 to AD-060 are on branches that are not in yet. Once they are, this goes at the
-end of `docs/art/decision-log.md` as AD-061, and out of here:
-
-| AD-061 | 2026-12-29 | Two small sets of pixel figures for the end of a race: the approved standing figure with its arms in the air, for whoever won, and the approved figure of the Smith machine shrug without the machine, arms hanging and head down, for whoever lost. Both are made by script from approved pictures and tinted as the ghosts are. | AI | proposed | `tools/art/train_ghost_cheer.py`, `tools/art/train_ghost_beaten.py`; `Apps/Shared/TrainRunAssets.xcassets/TrainGhostCheer.imageset`, `TrainGhostBeaten.imageset`; Ollie, 29 December: "it can celebrate at the end and cheer" |

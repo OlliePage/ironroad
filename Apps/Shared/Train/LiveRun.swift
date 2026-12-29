@@ -590,6 +590,8 @@ final class LiveRun {
 
     private func showPreview() {
         guard let body else { return }
+        // Nobody knows how far a machine out of reach has gone, so nothing is lost yet.
+        if !isFinishing, signal == .lost, distance?.kind == .machine, case .figures = preview { return }
         preview = RunPreview.read(body, at: now)
         if !isFinishing, case .figures(let figures) = preview { self.body?.keep(figures) }
     }
@@ -779,9 +781,10 @@ final class LiveRun {
     /// Saves it. It is on the disk as what is to be sent before it is gone as
     /// the run in hand, and from then another workout can start. It returns
     /// once this run has an answer, or none can be had now. One that needs a distance
-    /// stays in hand, and on the disk, until the player has said how far it was.
+    /// stays in hand, and on the disk, until the player has said how far it was. The
+    /// server refuses one of no time, and it would wait here for nothing.
     func save() async {
-        guard var run = body, run.finishPressedAt != nil, !run.needsDistance else { return }
+        guard var run = body, run.canBeSaved else { return }
         run.save = .saving
         (run.machine, run.unclaimed) = (nil, nil)
         run.cutToItsEnd()

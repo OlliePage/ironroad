@@ -15,18 +15,19 @@ again before it changes anything. The test server is for
 once more before it can do this.
 
 **Only you can play so far.** The live server lets you sign in and nobody else
-(`IRONROAD_SIGN_IN` is `owner`). Anybody else who tries waits on the list. Friends
-come later, as the
-[sign-in design](../superpowers/specs/2026-12-22-sign-in-design.md) (section 12)
-sets out.
+(`IRONROAD_SIGN_IN` is `owner`). Anybody else who tries waits on the list, and if you
+let them in early they read "Ironroad is not open to other players yet." You open it by
+[retiring the three shared keys](production-runbook.md#retiring-the-three-shared-keys)
+and setting `IRONROAD_SIGN_IN` to `friends`; the server refuses to start with friends
+and shared keys together.
 
 An iPhone, an iPad and a Watch each sign in by themselves and stay signed in
 together. A second iPhone takes over from the first, and so on for each kind.
 
 ## Somebody new wants to play
 
-1. They install the app and tap Sign in with Apple. Their phone shows two words,
-   such as "amber otter".
+1. They install the app ([how a friend gets it](a-friend-comes-in.md)) and tap Sign in
+   with Apple. Their phone shows two words, such as "amber otter".
 2. They tell you the words. Ask them by a route you trust, such as a call. The
    words open nothing by themselves, but they are how you know whose request it
    is.
@@ -36,10 +37,40 @@ together. A second iPhone takes over from the first, and so on for each kind.
    them a name for your list, such as Sam. The app suggests it to them, once, as
    the name others see. Nobody else sees it unless they keep it.
    From then on they and everybody else who plays see each other's levels.
-5. They tap Sign in with Apple again and they are in, with a record of their own.
+5. Tell them. Nothing tells their phone. They tap "Ollie let me in" and Apple's button
+   again, and they are in, with a record of their own.
 
 A request is forgotten after 14 days, and they can ask again. Twenty people can
 wait at once. If strangers have filled the list, `refuse` turns one away.
+
+### What they see next
+
+1. **"What should we call you?"** It starts with the name you typed. They can put it off,
+   and show as "New player" until they choose one.
+2. **"What do you weigh?"** There is no way past this page, because lifts are scored
+   against it. A lift that gets there first is kept with no XP. The finish and the Log
+   say "Waiting for your weight" with a button to the page that takes it, and a Watch
+   says "Give your weight on the iPhone". Saving a weight pays what waited, once.
+3. **Connect Hevy**, only once the server
+   [takes players' keys](production-runbook.md#hevy_key_encryption_key_base64). Without
+   it, or without Hevy Pro, they lift in Ironroad and are paid the same.
+4. **"What else counts?"** They pick from Apple Health, or nothing.
+5. **The game**, at level 1 in all fifteen skills.
+6. **Their first lift.** TRAIN offers three ready-made routines, Push, Pull and Legs, or
+   they make their own. They press START, tick their sets and tap SAVE WORKOUT, and the XP
+   is paid on that page.
+7. **Alerts.** Once, just after that first result: "Hear it before you leave the gym".
+8. **The list.** Under Skills they tap Total level and see everybody who plays, ranked,
+   you too. You see them there from the moment you let them in.
+
+After that everything is as it is for you, fading too. They never see your workouts,
+weight, routines or Hevy, and you never see theirs in the app.
+
+| If | Then |
+|---|---|
+| they tap "Ollie let me in" before you have, twice | They land in Settings, Connection, with their two words. They sign in there once you have, and the welcome plays again and asks the rest. |
+| iOS closes the app half way, while they fetch a key from Hevy | The welcome opens again at the next launch, and skips what they have answered. |
+| they take their Hevy key back | What it brought in stays, with its XP. What they do in Hevy from then on earns nothing, nor does a workout Ironroad had not scored yet. They can delete what came from Hevy, in Settings. |
 
 ## You, or somebody who already plays
 

@@ -16,7 +16,7 @@ struct PlanChooser: View {
     @Environment(LiveWorkoutStore.self) private var live: LiveWorkoutStore?
 
     var body: some View {
-        let model = store.chooser(for: day, matching: plan.search)
+        let model = store.chooser(for: day, matching: plan.search, home: live?.home)
         ChooserScreen(model: model, look: store.look(day: day), search: $plan.search, list: model.takesExercises ? $plan.list : nil,
                       actions: ChooserActions(
                         tick: store.tick, open: open,
@@ -71,7 +71,8 @@ extension XPForecastPhoneStore {
         if let problem = library.problem, library.isEmpty || problem == .unauthorised && library.fetchedAt != nil {
             return .init(title: library.isEmpty ? "ROUTINES UNAVAILABLE" : "NOT UPDATED FROM HEVY", message: XPForecastText.problem(problem))
         }
-        guard library.fetchedAt != nil, library.isEmpty else { return nil }
+        // A player with no Hevy has a list that was never read from there.
+        guard library.isEmpty, library.fetchedAt != nil || !isRefreshingLibrary else { return nil }
         return .init(title: "NO ROUTINES YET", message: "Make one here, or save one in your workout app and refresh.")
     }
 }

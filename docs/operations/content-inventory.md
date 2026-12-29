@@ -5,24 +5,20 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 | | How many | Words | Numbers | Where it comes from | Picture |
 |---|---|---|---|---|---|
-| Items | 136 | 133 of 136 | all | 133 of 136 | 71 of 136 |
+| Items | 137 | 134 of 137 | all | 134 of 137 | 90 of 137 |
 | Creatures | 18 | all | all | all | 0 of 18 |
 | Places | 20 | all | all | all | 0 of 20 |
-| Exercises | 438 | all | all | all | 337 of 438 |
+| Exercises | 438 | all | all | all | 395 of 438 |
 | Skills | 15 | all | all | all | all |
 | Pets | 15 | all | all | all | 0 of 15 |
-| Visitors | 6 | all | all | all | 1 of 6 |
+| Visitors | 6 | all | all | all | all |
 | Diaries | 10 | all | all | all | all |
 
 ## Missing, by card
 
-### Clean and Hang Clean: a supported front rack (`ch-clean-front-rack-correction`)
-
-- **2 without a picture.** Drawn, and turned down for how the bar rests. Clean, Hang Clean.
-
 ### Every exercise has a picture, starting with Bench Press (Dumbbell) (`ch-exercise-picture-coverage`)
 
-- **99 without a picture.** The app draws a plain weight for each. Bench Press (Cable), Bench Press (Dumbbell), Bench Press (Smith Machine), Bent Over Row (Band), Bent Over Row (Smith Machine), Bicep Curl (Cable), Bicep Curl (Machine), Bicep Curl (Suspension), Bulgarian Split Squat (Barbell), Chest Dip (Assisted), Chest Dip (Weighted), Chest Fly (Band), Chest Fly (Machine), Chest Fly (Suspension), Chest Press (Band), Crunch, Crunch (Weighted), Deadlift (Band), Deadlift (Dumbbell), Deadlift (Smith Machine), Deadlift (Trap bar), Front Raise (Band), Front Raise (Barbell), Front Raise (Cable), Front Raise (Suspension), Hammer Curl (Band), Hammer Curl (Cable), High Knee Skips, High Knees, Hip Abduction (Cable), Hip Abduction (Machine), Hip Adduction (Cable), Hip Adduction (Machine), Incline Bench Press (Smith Machine), Jump Shrug, Jumping Jack, Kettlebell Clean, Kettlebell High Pull, Kettlebell Snatch, Kettlebell Swing, Kettlebell Turkish Get Up, Landmine Squat and Press, Lat Pulldown (Band), Lat Pulldown (Machine), Lateral Raise (Band), Lateral Raise (Cable), Lateral Raise (Machine), Lunge, Lunge (Barbell), Lying Neck Curls, Lying Neck Curls (Weighted), Lying Neck Extension, Lying Neck Extension (Weighted), Mountain Climber, Muscle Up, Overhead Press (Smith Machine), Overhead Squat, Pilates, Power Clean, Power Snatch, Preacher Curl (Dumbbell), Preacher Curl (Machine), Press Under, Pull Up (Assisted), Pullover (Machine), Push Up (Weighted), Romanian Deadlift (Smith Machine), Russian Twist (Bodyweight), Seated Overhead Press (Barbell), Shoulder Press (Machine Plates), Shrug (Barbell), Shrug (Cable), Shrug (Machine), Single Leg Standing Calf Raise (Barbell), Single Leg Standing Calf Raise (Dumbbell), Single Leg Standing Calf Raise (Machine), Skullcrusher (Dumbbell), Sled Pull, Sled Push, Snatch, Spider Curl (Barbell), Split Jerk, Squat (Band), Squat (Bodyweight), Squat (Dumbbell), Squat (Machine), Squat (Smith Machine), Squat (Suspension), Squat Row, Standing Calf Raise, Standing Calf Raise (Barbell), Standing Calf Raise (Dumbbell), Standing Calf Raise (Machine), Suitcase Carry (Dumbbell), Thruster (Barbell), Thruster (Kettlebell), Wall Ball, Warm Up, Yoga.
+- **43 without a picture.** The app draws a plain weight for each. Bench Press (Cable), Bicep Curl (Machine), Chest Dip (Assisted), Chest Dip (Weighted), Chest Fly (Machine), Crunch (Weighted), Glute Bridge (Barbell), Hack Squat (Machine), Hammer Curl (Cable), High Knee Skips, Incline Bench Press (Smith Machine), Jump Shrug, Lat Pulldown (Machine), Lateral Raise (Cable), Lunge, Lying Neck Curls, Lying Neck Curls (Weighted), Lying Neck Extension, Lying Neck Extension (Weighted), Mountain Climber, Overhead Squat, Pilates, Power Clean, Power Snatch, Preacher Curl (Dumbbell), Press Under, Pull Up (Assisted), Pullover (Machine), Push Up (Weighted), Reverse Curl (Cable), Reverse Curl (Dumbbell), Reverse Lunge (Barbell), Reverse Lunge (Dumbbell), Romanian Deadlift (Smith Machine), Shoulder Press (Machine Plates), Skullcrusher (Dumbbell), Split Jerk, Squat (Machine), Thruster (Barbell), Triceps Extension (Cable), Walking Lunge, Warm Up, Yoga.
 
 ### The pet on the road (`ch-pet-rig`)
 
@@ -32,20 +28,19 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 - **18 without a picture.** Each needs two drawings: standing, and wound up to strike. Bog Zombie, Dark Wizard, Drowned Knight, Fell Wolf, Grove Sprite, Hart Stalker, Iron Golem, Moor Bandit, Quarry Ghoul, The Anvil, The Ash King, The Cairn Wight, The Drowned Abbot, The Drowned Warden, The Iron Reeve, The Moss Witch, The Pale Hart, The Quarry King.
 
+### The Whetstone (`it-charged-items`)
+
+- **1 without a picture.** A plain box is drawn. One is found about once in 13 million XP. Whetstone.
+
 ### Cosmetics applied (`it-cosmetics`)
 
-- **19 without a picture.** A plain box is drawn for each. The foods, the draughts and the Tattered Cape come only from fights and the world, which are closed; the rest can be worn today. Barbell Vest, Bread, Chalk Cape, Hawkeye Tonic, Ironbelly Sash, Llama Wool Scarf, Lotus Ring, Marathon Leggings, Mountain Hood, Pie, Quarryman's Ring, Sea Glass Necklace, Stew, Stoker's Gauntlets, Stoneskin Draught, Strength Draught, Tattered Cape, Twin Bell Gloves, Willow Wreath.
 - **3 without words.** What a fragment is for is Ollie's question 44, so its line waits for the answer. Ash Icon Fragment, Iron Frame Fragment, Moor Palette Fragment.
 
 ### The ladder's pictures and last finds (`it-ladder-pictures`)
 
 - **46 without a picture.** A plain box is drawn for each. All but the Star-Iron and Lodestone Barbells and the Gilded Laurel come from fights, the world and the shop, which are closed. Abbot's Blade, Ash King's Brand, Ash Spear, Basalt Tower Shield, Belted Plaid, Bent Collar Clip, Bog-Iron Lump, Bowl of Porridge, Bumper-Plate Buckler, Chain Coif, Chain Hauberk, Chain Leggings, Chalked Hatchet, Cracked Iron Plate, Drowned Hymnal, Ember Brand, Empty Shaker Flask, Fell Haggis, Frayed Skipping Rope, Gilded Laurel, Hart Spear, Heather Kilt, Hex-Bar Halberd, Hobnailed Boots, Iron Maul, Iron Plate Targe, Kipper, Larch Caber, Linen Vest, Linen Wrist-Wraps, Lodestone Barbell, Moor Cudgel, Mug of Raw Eggs, Odd Glove, Oxblood Draught, Pitch Torch, Quarry Blade, Reeve's Hammer, Roast Hen and Barley, Rusted Dirk, Sandbag Cosh, Skipping-Rope Lash, Star-Iron Barbell, Sweat-Stained Towel, Wheelwright's Axle, Wolf-Chewed Boot.
-- **54 without a rarity.** No approved record gives one, and the app shows none rather than guess (decision 45). Abbot's Blade, Ash King's Brand, Ash Spear, Barbell Vest, Bonus XP Potion, Bread, Chain Coif, Chain Hauberk, Chain Leggings, Chalk Cape, Ember Brand, Greater Lamp, Hart Spear, Hawkeye Tonic, Iron Maul, Ironbelly Sash, Ironbound Barbell, Leather Hood, Leather Jerkin, Leather Leggings, Llama Wool Scarf, Lotus Ring, Marathon Leggings, Moor Cudgel, Mountain Hood, Pie, Pitch Torch, Plate Cuirass, Plate Gauntlets, Plate Greaves, Plate Helm, Plate Sabatons, Preservation Potion, Quarry Blade, Quarryman's Ring, Radiant Lamp, Reeve's Hammer, Road Amulet, Roadwarden's Boots, Rusted Dirk, Sea Glass Necklace, Standard Lamp, Stew, Stoker's Gauntlets, Stoneskin Draught, Strength Draught, Tattered Cape, Thick Creatine Shake, Thick Whey Shake, Twin Bell Gloves, Wayfarer's Boots, Wayfarer's Shield, Willow Wreath, Woodcutter's Axe.
+- **54 without a rarity.** No approved record gives one, and the app shows none rather than guess (decision 45). Abbot's Blade, Ash King's Brand, Ash Spear, Barbell Vest, Bonus XP Potion, Bread, Chain Coif, Chain Hauberk, Chain Leggings, Chalk Cape, Ember Brand, Gatepost Sash, Greater Lamp, Hart Spear, Hawkeye Tonic, Iron Maul, Ironbound Barbell, Leather Hood, Leather Jerkin, Leather Leggings, Llama Wool Scarf, Lotus Ring, Marathon Leggings, Moor Cudgel, Mountain Hood, Pie, Pitch Torch, Plate Cuirass, Plate Gauntlets, Plate Greaves, Plate Helm, Plate Sabatons, Preservation Potion, Quarry Blade, Radiant Lamp, Reeve's Hammer, Road Amulet, Roadwarden's Boots, Rusted Dirk, Sea Glass Necklace, Standard Lamp, Stew, Stoker's Gauntlets, Stoneskin Draught, Strength Draught, Tattered Cape, Thick Creatine Shake, Thick Whey Shake, Twin Bell Gloves, Waller's Ring, Wayfarer's Boots, Wayfarer's Shield, Withy Wreath, Woodcutter's Axe.
 - **3 without a source.** No workout leaves a piece before it has a picture. Gilded Laurel, Lodestone Barbell, Star-Iron Barbell.
-
-### The visitor cutscene and notice board (`it-random-events-ui`)
-
-- **5 without a picture.** Only the Roadwarden has been drawn. The Floating Llama, The Ironbelly, The Quarryman, The Stoker, The Willow.
 
 ### Script-authored stage props (`wd-stage-props`)
 
@@ -53,7 +48,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 ## How a player comes by an item
 
-- A workout: 62
+- A workout: 63
 - Fights, still closed: 51
 - A diary: 7
 - A visitor: 6
@@ -66,9 +61,11 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 | What | Files | By what right | Where it came from |
 |---|---|---|---|
-| Exercise pictures | 301 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept beside each drawing; approved in batches |
+| Exercise pictures | 398 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept beside each drawing; approved in batches |
 | Pictures of a runner, a gym bike, a rowing boat and a cyclist | 4 | Ours | put together in code from the exercise pictures, 28 December 2026 |
 | Pictures of items | 174 | Made for us with an image tool | an image tool, from prompts we wrote and kept; approved piece by piece from September to October 2026 |
+| Diary and visitor rewards, the food and the draughts | 48 | Ours | eleven recoloured by script from the approved item pictures, and five drawn by script, 29 December 2026 (AD-058, AD-060) |
+| Five visitors, and the ring, the sash and the scarf | 14 | NOT CLEAR | Apple Image Playground, from words we wrote and kept, 28 and 29 December 2026; the scarf is cut from the llama's painting |
 | Six recoloured leather and plate pieces | 18 | Ours | recoloured by script from the approved item pictures (AD-048) |
 | The Ironbound Barbell | 3 | Given to us by Ollie | cut from the icon Ollie gave us on 2 September 2026 |
 | Fourteen skill icons | 14 | Given to us by Ollie | cut from Ollie's own screenshots of 1 September 2026 |
@@ -82,7 +79,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 | The old map and its traveller | 2 | Made for us with an image tool | an image tool, as concept art for the first map |
 | The heart of hit points, and the traveller on the Watch | 12 | Made for us with an image tool | an image tool, from prompts we wrote and kept, for the Watch in September 2026 |
 | The forge, its hammer and coins, and the pouches | 14 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept; September and October 2026 |
-| Medals, coins and the road of a run, a row and a ride | 16 | Ours | put together in code from the app's own pictures, December 2026 |
+| Medals, coins and the road of a run, a row and a ride | 18 | Ours | put together in code from the app's own pictures, December 2026 |
 | The road at rest, and the loaded bar | 43 | Ours | put together in code from the app's own pictures, December 2026 |
 | The run map's pieces | 71 | Ours | painted by script, December 2026 |
 | The rosette of a personal best | 2 | Made for us with an image tool | an image tool, from prompts we wrote and kept; approved on 15 October 2026 (AD-044), and made smaller for the Watch |
@@ -98,6 +95,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 ## Without a clear right
 
+- **Five visitors, and the ring, the sash and the scarf.** Nobody has read Apple's terms for Image Playground pictures inside an app. Read them before anybody else is let in.
 - **The Ironbound Barbell.** The notes say Ollie supplied the icon it was cut from, not how that icon was made. One line from Ollie settles it.
 - **Fourteen skill icons.** The notes call them the user's artwork and do not say how they were made. One line from Ollie settles it.
 - **Eleven worn-gear icons, and the Fitness icon copied from one.** Nothing in the repository says who drew them or with what. One line from Ollie settles it; failing that they can be drawn again.

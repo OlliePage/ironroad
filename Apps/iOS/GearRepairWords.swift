@@ -9,6 +9,7 @@ struct GearRepairNotice: Equatable {
 
 /// What a worn piece's page says above its repair: that it is broken, what the
 /// player holds and is short of, and why the last try did not happen. Nothing for a piece at 100.
+/// While the server has repairs stopped it says that instead of the price.
 struct GearRepairWords: View {
     let bag: InventoryBag
     let itemID: ItemID
@@ -19,9 +20,13 @@ struct GearRepairWords: View {
         if let gear = bag.gear, let piece = gear.condition(of: itemID) {
             VStack(alignment: alignment, spacing: 6) {
                 if piece.left == 0 { line(GearWearCopy.broken, IronroadStyle.lagging) }
-                line(GearWearCopy.paying(piece.repairThousandths, from: gear.kineticsThousandths),
-                     gear.kineticsThousandths < piece.repairThousandths ? IronroadStyle.decayText : IronroadStyle.cream)
-                if let notice = bag.place.repairNotice, notice.itemID == itemID { line(notice.text, IronroadStyle.decayText) }
+                if gear.repairsStopped == true {
+                    line(GearWearCopy.repairsStopped, IronroadStyle.cream)
+                } else {
+                    line(GearWearCopy.paying(piece.repairThousandths, from: gear.kineticsThousandths),
+                         gear.kineticsThousandths < piece.repairThousandths ? IronroadStyle.decayText : IronroadStyle.cream)
+                    if let notice = bag.place.repairNotice, notice.itemID == itemID { line(notice.text, IronroadStyle.decayText) }
+                }
             }
             .multilineTextAlignment(alignment == .center ? .center : .leading)
             .accessibilityIdentifier("gear.repair.words")
@@ -40,14 +45,16 @@ struct GearRepairPanel: View {
     let itemID: ItemID
 
     var body: some View {
-        if let verb = bag.repairVerb(itemID) {
+        if bag.gear?.condition(of: itemID) != nil {
             VStack(spacing: 14) {
                 GearRepairWords(bag: bag, itemID: itemID, size: 18, alignment: .center)
-                Button(action: verb.act) { Text(verb.title) }
-                    .buttonStyle(CelebrationButtonStyle(kind: .primary))
-                    .disabled(!verb.isEnabled)
-                    .opacity(verb.isEnabled ? 1 : 0.45)
-                    .accessibilityIdentifier(verb.identifier)
+                if let verb = bag.repairVerb(itemID) {
+                    Button(action: verb.act) { Text(verb.title) }
+                        .buttonStyle(CelebrationButtonStyle(kind: .primary))
+                        .disabled(!verb.isEnabled)
+                        .opacity(verb.isEnabled ? 1 : 0.45)
+                        .accessibilityIdentifier(verb.identifier)
+                }
             }
             .onDisappear { bag.place.repairNotice = nil }
         }

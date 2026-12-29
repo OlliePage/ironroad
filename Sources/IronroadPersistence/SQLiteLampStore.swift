@@ -67,11 +67,11 @@ public struct SQLiteLampStore: LampStore {
             guard held >= request.quantity else { return .refused(.insufficientHeld) }
 
             // Read inside this write, so nothing lands between the price and the pay.
-            let total = try readShownTotal(of: request.skill, at: date, liveDecay: liveDecay, in: db, for: user,
-                                           bodyMassResolver: bodyMassResolver)
+            let totals = try readShownTotals(of: request.skill, at: date, liveDecay: liveDecay, in: db, for: user,
+                                             bodyMassResolver: bodyMassResolver)
             let outcome: LampSpend.Outcome
             switch LampSpend.spend(grade: grade, quantity: request.quantity,
-                                   atTotalXP: total, rules: rules) {
+                                   atTotalXP: totals?.total ?? 0, rules: rules) {
             case .success(let value): outcome = value
             case .failure(.invalidQuantity): return .refused(.invalidQuantity)
             case .failure(.skillAtMaximumLevel): return .refused(.skillAtMaximumLevel)
@@ -103,7 +103,7 @@ public struct SQLiteLampStore: LampStore {
                 requestID: request.requestID, itemID: request.itemID, skill: request.skill,
                 quantity: request.quantity, xpByLamp: outcome.lamps.map(\.xp),
                 levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter,
-                bag: try bagReadBag(db, for: user), duplicate: false
+                bag: try bagReadBag(db, for: user), duplicate: false, bestLevelBefore: totals?.peakLevel
             ))
         }
     }
@@ -112,12 +112,11 @@ public struct SQLiteLampStore: LampStore {
 /// The XP behind the level `GET /skills` shows: with the decay forecast on,
 /// decay evaluated up to `date` from the source history; otherwise the ledger
 /// with the nightly decay rows written so far.
-func readShownTotal(of skill: Skill, at date: Date, liveDecay: Bool, in db: Database, for user: UserID,
-                    bodyMassResolver: ProjectionBodyMassResolver) throws -> Double {
-    let total = liveDecay
-        ? try readDecayedTotals(at: [date], in: db, for: user, bodyMassResolver: bodyMassResolver)[0][skill]?.total
-        : try readTotals(in: db, for: user).first { $0.skill == skill }?.total
-    return total ?? 0
+func readShownTotals(of skill: Skill, at date: Date, liveDecay: Bool, in db: Database, for user: UserID,
+                     bodyMassResolver: ProjectionBodyMassResolver) throws -> SkillTotals? {
+    liveDecay
+        ? try readDecayedTotals(at: [date], in: db, for: user, bodyMassResolver: bodyMassResolver)[0][skill]
+        : try readTotals(in: db, for: user).first { $0.skill == skill }
 }
 
 public enum SQLiteLampStoreError: Error, Equatable {

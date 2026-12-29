@@ -163,7 +163,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// `it-quests`'s odds and generation numbers, read by the clue-scroll
     /// judge/issue step the `clueScrollRoll:` commit overload runs.
     private let clueScrollRules: ClueScrollRules
-    /// `it-random-events-server`: whether the Quarryman and the Ironbelly are
+    /// `it-random-events-server`: whether the Drystone Waller and the Gatepost are
     /// drawn and judged beside the clue scrolls, and the rules they read.
     private let liftingVisitorsEnabled: Bool
     /// `ROADWARDEN_ENABLED`: gates the Roadwarden's arrival at an activity's
@@ -174,6 +174,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// on whether Hevy or Health arrived first — a whichever-arrived-first
     /// difference owner decision 2 forbids.
     private let randomEventsEnabled: Bool
+    private let healthVisitorsEnabled: Bool
     private let randomEventRules: RandomEventRules
     /// `IRONROAD_ITEM_MIXING`: whether an activity settled here rolls for the
     /// mixing ingredients, and a new workout uses a waiting drink.
@@ -196,6 +197,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         liftingVisitorsEnabled: Bool = false,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        healthVisitorsEnabled: Bool = false,
         mixingEnabled: Bool = false,
         visitorLogger: Logger = Logger(label: "ironroad.random-events"),
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
@@ -212,6 +214,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.clueScrollRules = clueScrollRules
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.randomEventsEnabled = randomEventsEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.mixingEnabled = mixingEnabled
         self.visitorLogger = visitorLogger
@@ -246,6 +249,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         liftingVisitorsEnabled: Bool = false,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        healthVisitorsEnabled: Bool = false,
         mixingEnabled: Bool = false,
         visitorLogger: Logger = Logger(label: "ironroad.random-events"),
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
@@ -254,6 +258,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.clueScrollRules = clueScrollRules
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.randomEventsEnabled = randomEventsEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.mixingEnabled = mixingEnabled
         self.visitorLogger = visitorLogger
@@ -835,7 +840,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                                                      recordedAt: committedAt,
                                                      settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                                                          randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-                                                         mixingEnabled: mixingEnabled),
+                                                         mixingEnabled: mixingEnabled, healthVisitorsEnabled: healthVisitorsEnabled),
                                                      settlementFinalizer: outcomeFinalizer, settlementEventID: eventIDGenerator,
                                                      settleImmediately: false, bodyMassResolver: bodyMassResolver,
                                                      in: db, for: user)
@@ -938,7 +943,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 try settleActivity(activityID, now: committedAt,
                                    rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                                        randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-                                       mixingEnabled: mixingEnabled),
+                                       mixingEnabled: mixingEnabled, healthVisitorsEnabled: healthVisitorsEnabled),
                                    finalizer: outcomeFinalizer, eventIDGenerator: eventIDGenerator,
                                    bodyMassResolver: bodyMassResolver, in: db, for: user)
             }

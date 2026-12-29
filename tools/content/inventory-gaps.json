@@ -1,31 +1,13 @@
 [
   {
-    "card": "it-cosmetics",
+    "card": "it-charged-items",
     "kind": "item",
     "lacks": [
       "picture"
     ],
-    "why": "A plain box is drawn for each. The foods, the draughts and the Tattered Cape come only from fights and the world, which are closed; the rest can be worn today.",
+    "why": "A plain box is drawn. One is found about once in 13 million XP.",
     "ids": [
-      "bread",
-      "stew",
-      "pie",
-      "strength_draught",
-      "hawkeye_tonic",
-      "stoneskin_draught",
-      "tattered_cape",
-      "llama_wool_scarf",
-      "stoker_gauntlets",
-      "quarryman_ring",
-      "ironbelly_sash",
-      "willow_wreath",
-      "knurled_tabard",
-      "twinbell_bracers",
-      "chalked_cape",
-      "mile_eaters_leggings",
-      "summit_hood",
-      "tidewater_amulet",
-      "lotus_band"
+      "whetstone"
     ]
   },
   {
@@ -135,28 +117,12 @@
     "why": "Trees, rocks, markers and the things that stand at each stop. The world is closed until they exist."
   },
   {
-    "card": "ch-clean-front-rack-correction",
-    "kind": "exercise",
-    "lacks": [
-      "picture"
-    ],
-    "why": "Drawn, and turned down for how the bar rests.",
-    "ids": [
-      "ABB00838",
-      "BD4E7E53"
-    ]
-  },
-  {
     "card": "ch-exercise-picture-coverage",
     "kind": "exercise",
     "lacks": [
       "picture"
     ],
-    "why": "The app draws a plain weight for each.",
-    "except": [
-      "ABB00838",
-      "BD4E7E53"
-    ]
+    "why": "The app draws a plain weight for each."
   },
   {
     "card": "ch-pet-rig",
@@ -165,13 +131,5 @@
       "picture"
     ],
     "why": "Until a pet is drawn it wears its skill's icon with a small mark. There is a concept of all fifteen in design/research."
-  },
-  {
-    "card": "it-random-events-ui",
-    "kind": "visitor",
-    "lacks": [
-      "picture"
-    ],
-    "why": "Only the Roadwarden has been drawn."
   }
 ]

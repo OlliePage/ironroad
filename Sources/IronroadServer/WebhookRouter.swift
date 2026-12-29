@@ -185,6 +185,9 @@ public enum WebhookRouter {
         train: TrainService? = nil,
         activityTracks: (any ActivityTrackStore)? = nil,
         workoutSources: (any WorkoutSourceStore)? = nil,
+        // Players' own Hevy keys. Nil takes none, and says so.
+        hevyConnections: HevyConnections? = nil,
+        playerData: (any PlayerDataStore)? = nil,
         // `/friends`: 503 without the store.
         friends: (any FriendStore)? = nil,
         // The seed is issued here, never chosen by the phone, so luck cannot
@@ -248,17 +251,25 @@ public enum WebhookRouter {
         registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: workoutOutcomes, now: now, logger: logger)
         registerActivityTrackRoutes(on: players, service: train, tracks: activityTracks, now: now, logger: logger)
         let medals = MedalReplies(train: train, medals: activityTracks, logger: logger)
+        let comparisons = ComparisonReplies(train: train, tracks: activityTracks, history: workoutHistory, logger: logger)
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
         registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
         registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
-        registerWorkoutSourceRoutes(on: players, sources: workoutSources, now: now, logger: logger)
+        registerWorkoutSourceRoutes(on: players, sources: workoutSources, connections: hevyConnections, now: now, logger: logger)
+        HevyConnectionRoutes(connections: hevyConnections, logger: logger).mount(on: players)
+        registerPlayerDataRoutes(on: players, data: playerData, now: now, logger: logger)
         registerFriendRoutes(on: players, store: friends, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
         @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {
             let payload: WorkoutSyncPayload
             if let workoutImport {
-                payload = try await workoutImport.status(configured: workoutImportConfigured, for: user)
+                // The server's own Hevy is the owner's. Anybody else has the one
+                // they connected, or none.
+                var hevy = HevyConnectionPayload.State.server
+                if user != .owner { hevy = try await hevyConnections?.status(for: user).known ?? .notConnected }
+                let status = try await workoutImport.status(configured: workoutImportConfigured && hevy != .notConnected, for: user)
+                payload = hevy == .refused ? status.failing(with: .sourceUnavailable) : status
             } else {
                 payload = WorkoutSyncPayload(configured: false)
             }
@@ -289,7 +300,7 @@ public enum WebhookRouter {
                 else { totals = try await xpStore.totals(for: user) }
                 let wallet = try await kinetics?.wallet(for: user)
                 let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt,
-                                            dropDates: snapshot?.dropDates)
+                                            dropDates: snapshot?.dropDates, levelFalls: snapshot?.levelFalls)
                 try payload.validateDecayForecast()
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)
@@ -422,8 +433,10 @@ public enum WebhookRouter {
                     }
                 }
                 await medals.add(to: &workouts, for: caller)
+                await comparisons.add(to: &workouts, for: caller)
                 var buffer = ByteBuffer()
-                try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts))
+                let waiting = try await train?.workouts.waitingForWeight(for: user) ?? []
+                try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts, waiting: waiting))
                 return Response(
                     status: .ok,
                     headers: [.contentType: "application/json"],
@@ -484,6 +497,7 @@ public enum WebhookRouter {
                     workout.records = try await liftRecords.workoutRecords(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)[workoutID]
                 }
                 if request.uri.queryParameters["history"] != "original" { await medals.add(to: &workout, for: caller) }
+                if request.uri.queryParameters["history"] != "original", workout.frozenOriginal != true { await comparisons.add(to: &workout, for: caller) }
                 workout.resultID = try await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(workout)
@@ -790,7 +804,10 @@ public enum WebhookRouter {
             guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             do {
                 let data = try await collectDerivedAwardBody(request, constants: .default)
-                let capability = try decodeExactJSON(RandomEventCapabilityRequest.self, from: data, keys: ["roadwardenHealth"])
+                let capability = try decodeExactJSON(RandomEventCapabilityRequest.self, from: data, keys: [],
+                    optionalKeys: RandomEventCapabilityRequest.keys)
+                // An empty request answers for nobody, and a null is not an answer.
+                guard !capability.answers.isEmpty else { throw StrictJSONError.invalid }
                 let user = caller.user
                 let date = now()
                 try await randomEvents.setCapability(capability, at: date, for: user)
@@ -1129,9 +1146,10 @@ public enum WebhookRouter {
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
             drinking, lamps, whetstones, journey, shop, randomEvents, diaries, content, train, activityTracks,
-            workoutSources, train?.ownRoutines, train?.ownExercises, friends
+            workoutSources, playerData, train?.ownRoutines, train?.ownExercises, friends
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
+            && signIn.hasItsStores
 
         // The checks made of the live server at every release
         // (`docs/operations/production-runbook.md`), in one answer. For the
@@ -2808,6 +2826,8 @@ public enum WebhookRouter {
                 let user = caller.user
                 switch try await bodyMass.record(reading, receivedAt: receivedAt, for: user) {
                 case .recorded(let receipt), .duplicate(let receipt):
+                    // Before the answer, because the app reads its Log again on it.
+                    await train?.others?.weightGiven(by: user)
                     return try apiJSONResponse(.ok, receipt)
                 case .conflict:
                     return apiError(.conflict, code: "body_mass_conflict",
@@ -3008,9 +3028,10 @@ public enum WebhookRouter {
             let receivedAt = now()
             do {
                 let data = try await collectHealthActivityBody(request)
-                let submission = try decodeSubsetJSON(
+                var submission = try decodeSubsetJSON(
                     HealthActivitySubmission.self, from: data, allowedKeys: Set(HealthActivities.keys)
                 )
+                submission.isRecordedHere = request.headers[.init(HealthActivitySubmission.recordedHereHeader)!].map { $0 == "1" }
                 var record: ActivityRecord
                 do {
                     record = try HealthActivities.validate(submission, now: receivedAt)

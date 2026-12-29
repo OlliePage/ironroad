@@ -1,5 +1,6 @@
 @testable import IronroadAppOrchestration
 import Foundation
+import IronroadCore
 import Testing
 
 @Suite("World map reveal")

@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import SwiftUI
 import Testing
 @testable import Ironroad
 
@@ -30,6 +31,29 @@ struct PhoneFirstRunTests {
         }
     }
 
+    @Test("Closed by iOS after signing in, it goes on at the next launch until it is over")
+    func closedHalfWay() throws {
+        try withDefaults { defaults in
+            PhoneFirstRunHost.oweTheRest(defaults)
+            #expect(PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: true, isSignedIn: true, arguments: ["Ironroad"]))
+            PhoneFirstRunHost.markCompleted(defaults)
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: true, isSignedIn: true, arguments: ["Ironroad"]))
+        }
+    }
+
+    @Test("Whoever was sent to Connection to wait is asked their name and weight once they sign in there")
+    func signsInFromConnection() throws {
+        try withDefaults { defaults in
+            PhoneFirstRunHost.oweOnceSignedIn(defaults)
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: false, arguments: ["Ironroad"]))
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: true, isUnreadable: true, arguments: ["Ironroad"]))
+            #expect(PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: true, isSignedIn: true, arguments: ["Ironroad"]))
+            // With a setup code they are somebody who plays already.
+            #expect(!PhoneFirstRunHost.opensOnLaunch(defaults: defaults, isConnected: true, arguments: ["Ironroad"]))
+            #expect(defaults.integer(forKey: FirstRunLaunchPolicy.completedKey) == FirstRunLaunchPolicy.currentVersion)
+        }
+    }
+
     @Test("Someone already playing never sees it, even if they disconnect later")
     func alreadyPlaying() throws {
         try withDefaults { defaults in
@@ -38,10 +62,101 @@ struct PhoneFirstRunTests {
         }
     }
 
+    /// Stands in for the game. With a visitor due, it brings one the moment it is
+    /// built, on a page that fills the screen.
+    private struct Game: View {
+        let record: Record
+        let isVisitorDue: Bool
+        @State private var isVisited = false
+
+        var body: some View {
+            Color.black
+                .onAppear {
+                    record.timesBuilt += 1
+                    isVisited = isVisitorDue
+                }
+                .fullScreenCover(isPresented: $isVisited) { Color.brown }
+        }
+    }
+
+    @MainActor
+    private final class Record {
+        var timesBuilt = 0
+        var timesAsked = 0
+        var hasPlayer: Bool
+        init(hasPlayer: Bool) { self.hasPlayer = hasPlayer }
+    }
+
+    private func host(_ record: Record, on stage: FirstRunStage, isVisitorDue: Bool) throws -> WorkoutViewHost {
+        try WorkoutViewHost(Game(record: record, isVisitorDue: isVisitorDue).modifier(FirstRunGame(stage: stage, opensOnLaunch: {
+            record.timesAsked += 1
+            return !record.hasPlayer
+        })))
+    }
+
+    private static let nothing = FirstRunServices(
+        facts: { FirstRunFacts() }, waitingWords: { nil }, signIn: { .cancelled },
+        suggestedName: { nil }, saveName: { _ in nil }, saveWeight: { _ in nil }, connectHevy: { _ in .refused }, copiedKey: { nil },
+        turnOnHealth: { _ in }, turnOnAlerts: {}, session: { nil })
+
+    @Test("Nothing of the game runs or comes up over a new install's welcome, not even once they are let in, and it is there at the end")
+    func noGameBehind() async throws {
+        let record = Record(hasPlayer: false), stage = FirstRunStage()
+        let host = try host(record, on: stage, isVisitorDue: true)
+        defer { host.close() }
+        stage.open = (.firstRun, Self.nothing)
+        try await Task.sleep(for: .milliseconds(300))
+        record.hasPlayer = true
+        stage.open = (.firstRun, Self.nothing)
+        // Long enough for the visitor to have come, had there been a game to bring it.
+        try await Task.sleep(for: .seconds(1))
+        #expect(record.timesBuilt == 0)
+        #expect(host.window.rootViewController?.presentedViewController == nil)
+
+        stage.open = nil
+        for _ in 0..<100 where host.window.rootViewController?.presentedViewController == nil {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(record.timesBuilt == 1)
+        #expect(record.timesAsked == 1)
+        #expect(host.window.rootViewController?.presentedViewController != nil)
+    }
+
+    @Test("An app with a player opens on its game, and the welcome seen again from Settings leaves that game as it was")
+    func gameStaysBehind() async throws {
+        let record = Record(hasPlayer: true), stage = FirstRunStage()
+        let host = try host(record, on: stage, isVisitorDue: false)
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(record.timesBuilt == 1)
+        stage.open = (.tour, Self.nothing)
+        try await Task.sleep(for: .milliseconds(300))
+        stage.open = nil
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(record.timesBuilt == 1)
+        #expect(record.timesAsked == 1)
+    }
+
     @Test("Somebody already waiting comes back to their words, not to the opening screens")
     func waitingComesBack() {
         #expect(PhoneFirstRunHost.start(waitingWords: nil) == .gate)
         #expect(PhoneFirstRunHost.start(waitingWords: ["amber", "otter"]) == .waiting)
+    }
+
+    @Test("A welcome that ended before the first session asks about alerts after it, once")
+    func alertsOnce() throws {
+        try withDefaults { defaults in
+            #expect(!PhoneFirstRunHost.takeAlerts(defaults), "Somebody already playing never had a welcome")
+            PhoneFirstRunHost.keepAlertsForLater(FirstRunFacts(isConnected: true, alertsUndecided: true), in: defaults)
+            #expect(PhoneFirstRunHost.owesAlerts(defaults))
+            #expect(PhoneFirstRunHost.takeAlerts(defaults))
+            #expect(!PhoneFirstRunHost.takeAlerts(defaults))
+            // The welcome asked, or iOS has an answer already.
+            for facts in [FirstRunFacts(liftsCount: true, alertsUndecided: true, hasSession: true), FirstRunFacts(isConnected: true)] {
+                PhoneFirstRunHost.keepAlertsForLater(facts, in: defaults)
+                #expect(!PhoneFirstRunHost.owesAlerts(defaults))
+            }
+        }
     }
 
     @Test("A weight is asked for only when the server says it has none, never because it could not be asked")

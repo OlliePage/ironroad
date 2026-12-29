@@ -1253,8 +1253,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
     /// The iPhone tells its Watch, and nobody else. With no highest rate known there is nothing to tell.
     func publishHeartReference(_ reference: WatchHeartReference?) {
         #if os(iOS)
-            guard let reference, reference != heartReference(in: savedAccountScope) else { return }
-            defaults.set(reference.data, forKey: Self.heartKey(savedAccountScope))
+            guard let changed = reference?.change(from: heartReference(in: savedAccountScope), at: Date()) else { return }
+            defaults.set(changed.data, forKey: Self.heartKey(savedAccountScope))
             sendConfigurationToWatch()
         #endif
     }
@@ -1644,8 +1644,12 @@ final class ConnectionSettings: NSObject, ObservableObject {
                     storeInventoryTransfer(inventory)
                 }
                 // These can change with nothing else, and an iPhone with no bag to send still has them.
-                if let heart = transfer.heart { defaults.set(heart.data, forKey: Self.heartKey(savedAccountScope)) }
-                if let medals = transfer.medals { defaults.set(medals.data, forKey: Self.medalsKey(savedAccountScope)) }
+                if let heart = transfer.heart, heart.isNewer(than: heartReference) {
+                    defaults.set(heart.data, forKey: Self.heartKey(savedAccountScope))
+                }
+                if let medals = transfer.medals, medals.isNewer(than: medalSwitches) {
+                    defaults.set(medals.data, forKey: Self.medalsKey(savedAccountScope))
+                }
             }
             if let gone = transfer.deletedPlayer { forgetDeletedPlayer(gone) }
             if freshDelivery { recordSuccessfulPhoneSync(transfer) }

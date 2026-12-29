@@ -106,7 +106,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 sql: """
                     INSERT INTO fight (user_id, species_id, seed, rules_version, input_json, opened_at, region_id, leg,
                         lost_if_open_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     user.rawValue, speciesID.rawValue, SeedHex.encode(seed), rules.schemaVersion,
@@ -492,7 +492,8 @@ public struct SQLiteFightStore: FightStore, Sendable {
     private func roadFinds(
         _ db: Database, from speciesID: SpeciesID, fightID: Int64, for user: UserID
     ) throws -> [ItemID] {
-        guard let fight = try Row.fetchOne(db, sql: "SELECT opened_at, leg FROM fight WHERE id = ?", arguments: [fightID])
+        guard let fight = try Row.fetchOne(db, sql: "SELECT opened_at, leg FROM fight WHERE id = ? AND user_id = ?",
+                                            arguments: [fightID, user.rawValue])
         else { return [] }
         // Asked before this win opens the next region, so the road is still the
         // one that was fought on.

@@ -123,7 +123,8 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
     (`sh-watch-live-cardio`)
 48. Watch trend: per skill, or one total? (`sh-watch-activity-trends`)
 49. What happens in the prologue, and is it still wanted beside the welcome? (`sh-prologue`)
-50. Is the thin bar on each Skills tile settled by the labelled progress inside the skill (audit finding F18)?
+50. *Built on 28 December as suggested below, for the next release: each tile draws the empty part of its bar.* Is the
+    thin bar on each Skills tile settled by the labelled progress inside the skill (audit finding F18)?
     (`qa-audit-closeout`)
 51. *Settled by Claude (D55).* When is a night settled enough to show the morning Energy moment? (`en-polish`)
 52. May the shared brand concept files, which exist only on branch `codex/iron-road-brand-concepts`, be retired?
@@ -142,8 +143,9 @@ Asked by the session that fixed them. 53 is answered; the others can wait.
     already earned.
 55. When Skills opens, the floating bar covers Total level. You said on 4 October that it stays where it is, so
     it does. Should the page start a little lower, so that it can be read? *Suggested:* yes.
-56. The Barbell is about 7 in 10 gear finds, because only four other pieces can drop yet (audit finding
-    F26). Is that right for now? *Suggested:* yes, until `it-self-serve-catalogue`.
+56. *Overtaken: 18 of the 48 approved pieces drop since build 3608, and the Barbell is about half of gear finds at
+    most.* The Barbell is about 7 in 10 gear finds, because only four other pieces can drop yet (audit finding
+    F26). Is that right for now? Still open: which of the 29 pieces that have no item yet comes next?
 57. Pets are listed on Collections and again on each skill. Keep both? *Suggested:* keep both.
 
 ## From the morning Energy moment

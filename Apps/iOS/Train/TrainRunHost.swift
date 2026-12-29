@@ -259,10 +259,11 @@ final class RunDesk {
     }
 
     #if DEBUG
-    func show(_ aim: RunAim, isChoosing: Bool) {
+    /// `isAlone` is off for a page beside TRAIN's list.
+    func show(_ aim: RunAim, isChoosing: Bool, isAlone: Bool = true) {
         (self.aim, hasRead) = (aim, true)
         self.isChoosing = isChoosing
-        isSettingUp = true
+        isSettingUp = isAlone
     }
     #endif
 }
@@ -278,6 +279,7 @@ struct TrainRunHost: ViewModifier {
     /// Everything a paid workout changes, read again.
     let refresh: () async -> Void
     let finishClosed: (WorkoutOutcomePayload) -> Void
+    let openTrain: () -> Void
 
     @Environment(LiveRun.self) private var live: LiveRun?
     @Environment(LiveWorkoutStore.self) private var train: LiveWorkoutStore?
@@ -315,9 +317,14 @@ struct TrainRunHost: ViewModifier {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: desk.isOpen)
+            // Its finish leads back to TRAIN, whichever page the run was opened over. One
+            // taken up again after the app was closed stands over Home.
+            .onChange(of: desk.source?.stage?.isFinish == true) { _, isFinish in
+                if !isFinish, desk.source?.stage == nil { openTrain() }
+            }
             .task {
                 if desk.source == nil, let live, live.canRecord {
-                    desk.source = LiveRunSource(live, client: client, inbox: inbox, refresh: refresh)
+                    desk.source = LiveRunSource(live, client: client, inbox: inbox, refresh: refresh, lifts: train)
                 }
             }
             // Switched on for each player by the server.

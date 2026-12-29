@@ -20,8 +20,12 @@ private struct Player {
     static let friend = try! UserID("friend")
     let database: IronroadDatabase
 
-    init(levelsFrom granted: Date = hour(-2)) async throws {
-        database = try IronroadDatabase.inMemory()
+    /// The same player once the server has started again.
+    init(again database: IronroadDatabase) { self.database = database }
+
+    init(levelsFrom granted: Date = hour(-2), database: IronroadDatabase? = nil) async throws {
+        let database = try database ?? IronroadDatabase.inMemory()
+        self.database = database
         let level = Double(LevelCurve.xp(forLevel: 30))
         for user in [UserID.owner, Self.friend] {
             try await SQLiteSkillXPStore(database: database).append(
@@ -260,6 +264,31 @@ struct SkillGearPersistenceTests {
             expectRatio(1, try await player.xp("next"), over: try await bare.xp("next"), in: .prayer)
             #expect(try await player.uses() == uses, "a replay wears nothing")
         }
+    }
+
+    @Test("While wear is switched off a sitting is paid for its outfit and wears nothing, and it is not charged later")
+    func switchedOff() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("gear-wear-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("ironroad.sqlite").path
+        let bare = try await Player(), before = try await Player(database: IronroadDatabase(path: path))
+        try await before.wear("abbey", at: hour(-1))
+        try await before.use("abbey", times: 19, at: hour(-1))
+        let uses = try await before.uses()
+
+        let off = Player(again: try IronroadDatabase(path: path, gearWears: false))
+        for one in [bare, off] { try await one.sit("while-off", at: hour(1)) }
+        expectRatio(abbey, try await off.xp("while-off"), over: try await bare.xp("while-off"), in: .prayer)
+        #expect(try await off.broke(in: "while-off").isEmpty)
+
+        let after = Player(again: try IronroadDatabase(path: path))
+        try await after.sit("while-off", at: hour(1))
+        try await after.replay()
+        #expect(try await after.uses() == uses)
+        #expect(try await after.held().worn.count == 5)
+        try await after.sit("after", at: hour(2))
+        #expect(try await after.held().worn.isEmpty, "The twentieth")
     }
 
     @Test("A session wears only the gear that raised it")

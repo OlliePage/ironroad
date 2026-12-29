@@ -7,6 +7,7 @@ struct PadLevelCards: View {
     let rows: [WorkoutOutcomeSkillProgression]
     let width: CGFloat
     let boosted: Set<Skill>
+    var bests: [Skill: Int] = [:]
 
     var body: some View {
         let grid = LevelCardGrid.make(count: rows.count, width: width)
@@ -81,7 +82,7 @@ struct PadLevelCards: View {
     }
 
     private func gained(_ row: WorkoutOutcomeSkillProgression, size: CGFloat) -> some View {
-        Text(PhoneWorkoutOutcomeScreen.levelsGained(row))
+        Text(PhoneWorkoutOutcomeScreen.levelsGained(row, best: bests[row.skill]))
             .font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.levelUp)
             .lineLimit(1).fixedSize()
     }

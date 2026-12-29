@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Preacher Curl (Machine), Hevy template 1E9A6B8E
+status: in the app (AD-056)
+prompt: The man and bench of the barbell preacher curl without the plates, his bar on a lever to the weights of the cable pulldown.

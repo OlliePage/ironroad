@@ -229,8 +229,8 @@ public struct WatchHeartReference: Codable, Equatable, Sendable {      // applic
 - Works with no scoring figures: distance, race and zones carry on, and the XP and level places say "XP waiting".
 - [ ] Failing tests: gaps −5, 2, 3 tap once, at 2; 1, −1, 2, −2 never; being passed never; a relaunch does not tap for an old pass; a
   reading 11 s old is hidden; a context without `heartReference` parses as today (`WatchConnectionTransfer.parse`), and 400 or 20 is
-  dropped; 60 s before the first reading and 30 s with none later leave the five zone times equal to the clock; XP never falls on
-  screen over a slowing run; `LevelStones` fires once and opens no banner; "Your best 10.5 km +104 m" is whole at 162 points.
+  dropped; 60 s before the first reading and 30 s with none later leave the five zone times equal to the clock; XP falls on
+  screen as the run does (`docs/product/2026-12-28-no-soft-landings.md`); `LevelStones` fires once and opens no banner; "Your best 10.5 km +104 m" is whole at 162 points.
 - [ ] Run, implement, mend against the boards at 46 and 40 mm. A 60-second run holds under 10% of one processor in the simulator.
   Commit.
 

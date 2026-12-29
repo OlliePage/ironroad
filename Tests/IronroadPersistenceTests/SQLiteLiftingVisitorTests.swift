@@ -8,7 +8,7 @@ import Testing
 
 @testable import IronroadPersistence
 
-/// `it-random-events-server`: the Quarryman and the Ironbelly, drawn and
+/// `it-random-events-server`: the Drystone Waller and the Gatepost, drawn and
 /// judged inside the Hevy score commit behind `LIFTING_VISITORS_ENABLED`.
 @Suite("Lifting visitors in the score commit")
 struct SQLiteLiftingVisitorTests {
@@ -91,7 +91,7 @@ struct SQLiteLiftingVisitorTests {
     /// (by default the moment it ended). `bodyMassKilograms` is `nil` by
     /// default, the same as production reads it before a body mass is on
     /// file — `strength_goal` cannot be drawn without one (Ollie,
-    /// 2026-09-24), so these fixtures only ever draw the Quarryman's other
+    /// 2026-09-24), so these fixtures only ever draw the Waller's other
     /// two templates unless a caller opts in.
     private static func commit(_ database: IronroadDatabase, _ workout: WorkoutDetailPayload, deliveredAt now: Date? = nil,
                                enabled: Bool = true, rules: RandomEventRules = certain, pushes: Bool = false,
@@ -224,6 +224,40 @@ struct SQLiteLiftingVisitorTests {
             .events(at: Self.day(2), for: UserID("other")).active == nil)
     }
 
+    @Test("A challenge not met is kept as failed with the best that was done, and one met late moves to met")
+    func theTally() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteRandomEventStore(database: database, liftingVisitorsEnabled: true)
+        func record(onDay days: Double) async throws -> RandomEventVisitorRecord? {
+            try await store.events(at: Self.day(days), for: .owner).records?.first
+        }
+        try await Self.commit(database, Self.workout("w0", Self.lifts(.chest, count: 30), endingAt: Self.day(0)))
+        let asked = try Self.frozen(try #require(try await Self.events(database).first)).params
+        #expect(try await record(onDay: 13) == nil)
+        let untouched = try #require(try await record(onDay: 15))
+        #expect(untouched.failed == 1 && untouched.visits.first?.reached == 0)
+
+        // Scored while the visitors were switched off: something was done, and nobody looked.
+        try await Self.commit(database, Self.workout("unseen", Self.lifts(.chest, count: 1), endingAt: Self.day(1)), enabled: false)
+        let unknown = try #require(try await record(onDay: 15))
+        #expect(unknown.failed == 1 && unknown.visits.first?.reached == nil)
+
+        for (day, count) in [(2.0, 2), (3.0, 1)] {
+            try await Self.commit(database, Self.workout("day\(day)", Self.lifts(.chest, count: count), endingAt: Self.day(day)))
+        }
+        let failed = try #require(try await record(onDay: 15))
+        #expect(failed.visitorID == .quarryman && failed.met == 0 && failed.failed == 1)
+        let kept = try #require(failed.visits.first)
+        #expect(!kept.isMet && kept.reached == 2 && kept.params == asked && kept.endedAt == Self.day(14))
+        #expect(try await store.events(at: Self.day(15), for: .owner).departed.first?.progress == 2)
+
+        try await Self.commit(database, Self.workout("late", Self.lifts(.chest, count: 30), endingAt: Self.day(13)),
+                              deliveredAt: Self.day(16))
+        let met = try #require(try await record(onDay: 16))
+        #expect(met.met == 1 && met.failed == 0 && met.visits.first?.reached == 30)
+        #expect(try await SQLiteRandomEventStore(database: database).events(at: Self.day(16), for: .owner).records == [])
+    }
+
     // MARK: - Arrival
 
     @Test("A scored workout summons a lifting visitor: one live at a time, five days between arrivals")
@@ -296,7 +330,7 @@ struct SQLiteLiftingVisitorTests {
 
     // MARK: - Judging and reward
 
-    @Test("The Quarryman is judged from the set trace and pays the lamp and his ring once")
+    @Test("The Drystone Waller is judged from the set trace and pays the lamp and his ring once")
     func quarrymanCompletesOnce() async throws {
         let database = try IronroadDatabase.inMemory()
         // The summoning sitting already meets any efforts target on the
@@ -331,7 +365,7 @@ struct SQLiteLiftingVisitorTests {
 
     @Test("A strength_goal challenge is judged from the set trace and completes on a real qualifying set")
     func quarrymanStrengthGoalCompletesFromASet() async throws {
-        // Which of the Quarryman's three templates is drawn is the
+        // Which of the Waller's three templates is drawn is the
         // generator's own business, not this test's, so this searches
         // rather than hard-codes a source ref — the first one (with a body
         // mass on file, unlike every other fixture here) that summons a
@@ -427,7 +461,7 @@ struct SQLiteLiftingVisitorTests {
         #expect(try await Self.events(secondaryDB).first?.optional("completed_at") as Double? == nil)
     }
 
-    @Test("The Ironbelly is judged from held Core seconds or Core efforts")
+    @Test("The Gatepost is judged from held Core seconds or Core efforts")
     func ironbellyCompletesFromHolds() async throws {
         let database = try IronroadDatabase.inMemory()
         try await Self.commit(database, Self.workout("w0", Self.holds(count: 3, seconds: 45), endingAt: Self.day(0)))
@@ -577,7 +611,7 @@ struct SQLiteLiftingVisitorTests {
         #expect(claim.eventID == notice["event_id"] as String)
         #expect(claim.presentation.category == .visitorArrival)
         #expect(claim.presentation.categoryIdentifier == .visitorArrival)
-        #expect(claim.presentation.title == "The Quarryman")
+        #expect(claim.presentation.title == "The Drystone Waller")
         #expect(claim.presentation.body == RandomEventVisitors.visitor(for: .quarryman).arrivalLine)
         #expect(claim.expiresAt.timeIntervalSince(claim.terminalAt) == 86_400)
         #expect(try await outbox.complete(claim, result: .accepted, at: Self.day(0), retryAt: nil) == .applied)

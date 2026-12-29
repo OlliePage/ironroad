@@ -7,6 +7,8 @@ struct RaceFinish: Equatable {
     /// "Your ghost won by 0:41.", "Ghost 3, you 1." Empty with nobody raced.
     let race: [String]
     let isLost: Bool
+    /// `race` says where the run stopped, of how far, so nothing else on the page does.
+    let tellsStop: Bool
     /// "5th of 10 at 6 km.", "Down from gold last time." It is for a run with no medal.
     let place: [String]
     /// The winner's page. Nil for an ordinary win, which has the line alone.
@@ -34,6 +36,7 @@ extension RunsToRace {
                 RaceFinish.Page(end: end, words: GhostPage(end, activity: body.activity, ran: day(of: end.result.ghost), now: now, calendar: .current))
             }
         }
-        return RaceFinish(race: end.map { GhostWords.lines($0, body.activity) } ?? staysAhead, isLost: end?.result.ghostWon == true, place: place, page: page)
+        return RaceFinish(race: end.map { GhostWords.lines($0, body.activity) } ?? staysAhead, isLost: end?.result.ghostWon == true,
+                          tellsStop: end?.result.stop != nil, place: place, page: page)
     }
 }

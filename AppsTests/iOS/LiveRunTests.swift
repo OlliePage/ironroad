@@ -45,6 +45,8 @@ struct LiveRunTests {
                 guard hasFigures else { return reply(500) }
                 return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: LiveRunTests.player, exercises: [])))
             case "/activities/health":
+                // Or deleting Apple Health's workouts could take it with them.
+                #expect(request.value(forHTTPHeaderField: HealthActivitySubmission.recordedHereHeader) == "1")
                 with {
                     _runs.append(body)
                     _keys.append(request.value(forHTTPHeaderField: "Authorization") ?? "")
@@ -714,6 +716,43 @@ struct LiveRunTests {
         #expect(Set(device.server.runs) == [bytes])
     }
 
+    @Test("On a new iPhone, filled from a backup, it is sent as it would have been, and Health is given no second one", arguments: [true, false])
+    func newPhone(hasFigures: Bool) async throws {
+        let old = Device(), new = Device()
+        old.server.hasFigures = hasFigures
+        old.reference = .init(maximumHeartRate: 190, restingHeartRate: 60)
+        let run = old.open(Self.steady(100), heart: [.init(second: 10, beats: 150), .init(second: 15, beats: 150)])
+        #expect(await run.start(Self.outdoors, target: .none))
+        await old.pass(run, through: 100)
+        await run.finish()
+        old.server.answer = .noSignal
+        await run.save()
+        try FileManager.default.restoreBackup(of: old.folder, to: new.folder)
+        let kept = try #require(try new.files.unsentRuns(scope: "one").first?.body)
+        #expect(kept.figures == nil && kept.zones == HeartZoneClock() && kept.distance == 300)
+        #expect(run.unsent.first.map { $0.zones == HeartZoneClock() } == false)
+        (old.now, new.now) = (old.now + 86_400, old.now + 86_400)
+        let next = new.open()
+        await next.load()
+        #expect(next.unsent.count == 1 && next.body == nil)
+        await next.sendUnsent()
+        #expect(!new.recorder.asked.contains("finish"))
+        (old.server.answer, old.server.hasFigures) = (.ok, true)
+        await run.sendUnsent()
+        #expect(try new.server.submissions() == old.server.submissions() && new.server.runs.count == 1)
+        #expect(try new.server.tracks.map { try APIJSONCoding.decode(ActivityTrackSubmission.self, from: $0) }
+            == old.server.tracks.map { try APIJSONCoding.decode(ActivityTrackSubmission.self, from: $0) })
+        for device in [old, new] { #expect(device.kept("run-").isEmpty && device.kept("copy").isEmpty) }
+    }
+
+    @Test("Once the server has a run no backup has it, though its track still waits")
+    func copyGoesWhenPaid() async throws {
+        let device = Device(), run = await finished(device)
+        device.server.track = 503
+        await run.save()
+        #expect(device.kept("run-").count == 1 && device.kept("copy").isEmpty)
+    }
+
     @Test("Refused by Health it is sent under Ironroad's own ID")
     func refused() async throws {
         let device = Device(), run = await finished(device)
@@ -1067,6 +1106,59 @@ struct LiveRunTests {
         #expect(late.isFinishing && late.body?.finishPressedAt == Self.start + 400 && device.rings == 0)
         #expect(late.body?.paidSeconds(at: device.now) == 360)
         await late.discard()
+    }
+
+    @Test("Left in a pause all night it ended half an hour into it, for what was held, and can still go on to its end")
+    func stretchLeftInAPause() async throws {
+        let device = Device(), run = await stretching(device)
+        pass(device, run, to: 25)
+        run.pause()
+        device.now += 10 * 3_600
+        let again = device.open()
+        await again.load()
+        await again.finish()
+        #expect(again.body?.finishPressedAt == Self.start + 1_825 && !again.asksHowLong && again.body?.paidSeconds(at: device.now) == 20)
+        again.keepGoing()
+        #expect(again.body?.stretches?.index == 0 && device.notice.endsAt == device.now + 30)
+        // 25 seconds of this hold are left, and the seven after it.
+        device.now += 380
+        again.tick()
+        #expect(again.isFinishing && again.body?.finishPressedAt == device.now)
+        await again.save()
+        #expect(try device.server.submissions().map(\.activeSeconds) == [360])
+    }
+
+    @Test("Finished while still getting into the first pose, there is nothing to save, and it can go on")
+    func nothingHeldYet() async throws {
+        let device = Device(), run = await stretching(device)
+        pass(device, run, to: 4)
+        await run.finish()
+        await run.save()
+        #expect(run.isFinishing && run.unsent.isEmpty && device.server.runs.isEmpty && device.kept("run-").isEmpty)
+        run.keepGoing()
+        #expect(run.body?.stretches?.index == 0 && !run.isFinishing)
+        await run.discard()
+        #expect(device.kept("draft").isEmpty)
+    }
+
+    @Test("With no signal from START on, and closed before Save and after it, a stretch is sent once when there is one")
+    func stretchWithNoSignal() async throws {
+        let device = Device()
+        device.server.answer = .noSignal
+        let run = await stretching(device)
+        pass(device, run, to: 400)
+        let again = device.open()
+        await again.load()
+        #expect(again.isFinishing && again.body?.figures == nil)
+        await again.save()
+        #expect(again.saved == .waitingForSignal && again.unsent.count == 1)
+        let last = device.open()
+        await last.load()
+        device.server.answer = .ok
+        await last.sendUnsent()
+        await last.sendUnsent()
+        #expect(last.unsent.isEmpty && device.server.tracks.isEmpty)
+        #expect(try device.server.submissions().map(\.activeSeconds) == [360])
     }
 
     @Test("Pause gives the hold back after five seconds, Skip keeps what was held, and Finish pays that")

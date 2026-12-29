@@ -41,6 +41,12 @@ final class FriendsStore {
         return friends.order.passed(since: before.order)
     }
 
+    /// The place the player lost in that time, and the one they have now.
+    var fall: (place: Int, was: Int)? {
+        guard let before, before.scope == services.scope(), let friends else { return nil }
+        return friends.order.fall(since: before.order)
+    }
+
     /// Called with the order that is on the page, and with nil once the list is
     /// no longer there.
     func shows(_ order: FriendsOrder?) {

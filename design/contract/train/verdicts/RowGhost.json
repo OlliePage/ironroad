@@ -1,0 +1,46 @@
+{
+ "board": "54499de9404a94b873d4346570b1dad79fa2f2327c2673107321695defd8ba53",
+ "source": "e30228ef44b80afaea1ecd4350018fd67b5cd61dd1c899aec214555f2e18c6db",
+ "photo": "6882fe7c44dd03af94ef2861f1790b519805b681dab6aec3e7a133990e71275e",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "new-pace": {
+   "verdict": "match",
+   "note": "Code: one press from 2:17 is 2:16, written \"2:16 /500 m\" (GhostRaceTests: \"A row is told in metres and for 500 m, and set in whole seconds\").",
+   "asked": "The figure between Slower and Faster reads \"2:16 /500 m\"."
+  },
+  "badge-new-name": {
+   "verdict": "match",
+   "note": "Code: a ghost set by hand is named by its pace, \"2:16 /500 m\", with -20 m in amber, as it waits 20 m ahead (RaceWords, JourneyKit.headStart).",
+   "asked": "The badge over the ghost's boat reads \"2:16 /500 m\" with \"−20 m\" in amber, fully on the screen."
+  },
+  "press": {
+   "verdict": "match",
+   "note": "Code: one second for 500 m a press, five for a kilometre of a run (JourneyKit.step; GhostRaceTests: \"A row is told in metres and for 500 m, and set in whole seconds\").",
+   "asked": "One press of Slower or Faster changes the ghost by one second for 500 m, so 2:17 becomes 2:16. It is not five seconds as for a run."
+  },
+  "none-chosen": {
+   "verdict": "match",
+   "note": "Picture: none of the four is filled brown.",
+   "asked": "None of the four choices beneath is filled brown."
+  },
+  "boat-slides": {
+   "verdict": "match",
+   "note": "Code: ghost and badge slide together on one curve of 0.45 s to 20 m ahead, at the right, still paused (JourneyKit.headStart, GhostScale.slide; GhostRaceTests: aSlideHasBothEnds). Not filmed.",
+   "asked": "While still paused, after each press photograph at 0, 150, 300 and 450 ms. The ghost's boat and badge slide together along the water to 20 metres in front of you, at the right, and stop by 450 ms."
+  },
+  "kept-or-put-back": {
+   "verdict": "match",
+   "note": "Code: the ghost you leave is kept until RESUME, and choosing it again puts it back in its own place with that gap; Just ahead joins 20 m in front (GhostRaceTests: theFirstOneComesBackToItsOwnPlace, choosingTheOneInUseTakesTheChangeBack).",
+   "asked": "RESUME keeps the new ghost. \"Just ahead\" also joins 20 metres in front. Pressing \"Last time\" before RESUME slides that ghost to where it has got to by then, with that gap."
+  },
+  "rest-as-rowpause": {
+   "verdict": "match",
+   "note": "Picture: you sit upright with the oars at rest, the river is dusky, and \"Paused 0:42\" is in gold.",
+   "asked": "Everything else matches RowPause: at-rest, still-water and headline."
+  }
+ }
+}

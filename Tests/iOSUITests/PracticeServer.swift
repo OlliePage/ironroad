@@ -40,6 +40,11 @@ struct PracticeServer {
     /// Hevy hands over its own copy of the routine, done since the test began.
     func sendHevysCopy() async throws { try await ask("/hevy/copy") }
 
+    /// The app of the release before, on an iPhone that has never had one. Only with the runner's `--before`.
+    func installTheAppBefore() async throws { try await ask("/app/before") }
+    /// This build over it, as TestFlight does. What the app kept stays.
+    func updateTheApp() async throws { try await ask("/app/update") }
+
     /// That so many workouts have come into the Log since the test began, that
     /// the server's health report is well, and that the skills gained the XP
     /// and stand at the total level the app showed. The runner prints what was wrong.
@@ -162,9 +167,17 @@ extension XCUIApplication {
     /// What the Skills page says under its skills: "Total level: 312".
     func totalLevel() throws -> Int {
         buttons["phone.navigation.skills"].firstMatch.tap()
-        let words = staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Total level: '")).firstMatch
-        XCTAssertTrue(words.waitForExistence(timeout: 20), "The Skills page has no total level")
-        return try XCTUnwrap(Int(words.label.filter(\.isNumber)))
+        let line = totalLevelLine()
+        XCTAssertTrue(line.waitForExistence(timeout: 20), "The Skills page has no total level")
+        let words = line.label
+        return try XCTUnwrap(Int(words.dropFirst("Total level: ".count).prefix(while: \.isNumber)), words)
+    }
+
+    /// That line, or nothing while it gives another level. It opens the friends' ladder, so it is a button,
+    /// and it can go on to what there is to win back: "Total level: 312, 5 to win back".
+    func totalLevelLine(_ level: Int? = nil) -> XCUIElement {
+        let words = "Total level: \(level.map(String.init) ?? "[0-9]+")([^0-9].*)?"
+        return descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", words)).firstMatch
     }
 
     /// Scrolls its page until it lies clear of the tabs. A tap on what they cover lands on a tab instead.

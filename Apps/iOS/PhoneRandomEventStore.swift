@@ -1,10 +1,32 @@
 import Combine
 import Foundation
 import IronroadCore
+import SwiftUI
 
 enum PhoneRandomEventRequestError: Error, Sendable {
     case httpStatus(Int)
     case completionRejected(Int)
+}
+
+/// A tapped notice that a visitor has come, kept until the shell can open the board.
+@MainActor
+final class PhoneVisitorRouter: ObservableObject {
+    static let shared = PhoneVisitorRouter()
+    @Published var pending = false
+}
+
+/// Opens the visitors' board for that notice, also when the tap started the app.
+struct PhoneVisitorNotice: ViewModifier {
+    @ObservedObject var router = PhoneVisitorRouter.shared
+    let open: @MainActor () async -> Void
+
+    func body(content: Content) -> some View {
+        content.task(id: router.pending) {
+            guard router.pending else { return }
+            await open()
+            router.pending = false
+        }
+    }
 }
 
 @MainActor
@@ -12,6 +34,7 @@ final class PhoneRandomEventStore: ObservableObject {
     typealias FetchEvents = @Sendable (URL, String) async throws -> RandomEventsPayload
     typealias SubmitCompletion = @Sendable (URL, String, Int64, Data) async throws -> RandomEventCompletionReceipt
     typealias RegisterCapability = @Sendable (URL, String, Bool) async throws -> RandomEventsPayload
+    typealias DeclareVisitors = @Sendable (URL, String, [RandomEventVisitorID: Bool]) async throws -> RandomEventsPayload
     typealias MarkSeen = @Sendable (URL, String, Int64, Bool) async throws -> RandomEventSeenReceipt
     /// A brand-new device shows a reward this fresh even if nothing has shown it yet.
     private static let freshRewardWindow: TimeInterval = 3 * 86_400
@@ -45,6 +68,12 @@ final class PhoneRandomEventStore: ObservableObject {
         return departed.sorted { ($0.departsAt ?? .distantPast) > ($1.departsAt ?? .distantPast) }
             .first { ($0.seenAt == nil || $0.id == openPage?.id) && visible($0, in: payload)
                 && RandomEventFarewellPolicy.shouldPresent($0, at: instant, seen: document.seenFarewells ?? [:]) }
+    }
+
+    /// Every visit that has ended, as the server keeps and counts them. Empty with an older server.
+    var record: RandomEventRecordPage {
+        guard activeScope == currentScope, let records = payload?.records else { return .init() }
+        return .init(records)
     }
 
     var isDepartureFarewell: Bool {
@@ -90,16 +119,17 @@ final class PhoneRandomEventStore: ObservableObject {
     }
 
     private func visible(_ event: RandomEventPayload, in payload: RandomEventsPayload) -> Bool {
-        RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace
-            ? payload.liftingEnabled : payload.enabled
+        payload.shows(event.visitorID)
     }
 
     private let settings: ConnectionSettings
     private let cardioAwards: CardioAwardStore
+    private let prayerAwards: PrayerAwardStore?
     private let persistence: PhoneRandomEventPersistence
     private let fetchEvents: FetchEvents
     private let submitCompletion: SubmitCompletion
     private let registerCapability: RegisterCapability
+    private let declareVisitors: DeclareVisitors
     private let markSeen: MarkSeen
     private let now: @Sendable () -> Date
     private var document = PhoneRandomEventDocument()
@@ -112,6 +142,7 @@ final class PhoneRandomEventStore: ObservableObject {
     private var reading: Task<RandomEventsPayload, any Error>?
     /// Asked once a launch, so a server with the feature off is not asked for ever.
     private var askedForRoadwarden = false
+    private var askedForVisitors: Set<RandomEventVisitorID> = []
     /// The rewards and farewells the server has been told of since launch.
     private var seenSent: Set<String> = []
     private var operationLocked = false
@@ -120,14 +151,16 @@ final class PhoneRandomEventStore: ObservableObject {
     private var expiryTask: Task<Void, Never>?
 
     init(
-        settings: ConnectionSettings, cardioAwards: CardioAwardStore,
+        settings: ConnectionSettings, cardioAwards: CardioAwardStore, prayerAwards: PrayerAwardStore? = nil,
         persistence: PhoneRandomEventPersistence = .init(),
         fetchEvents: FetchEvents? = nil, submitCompletion: SubmitCompletion? = nil,
-        registerCapability: RegisterCapability? = nil, markSeen: MarkSeen? = nil,
+        registerCapability: RegisterCapability? = nil, declareVisitors: DeclareVisitors? = nil,
+        markSeen: MarkSeen? = nil,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         self.settings = settings
         self.cardioAwards = cardioAwards
+        self.prayerAwards = prayerAwards
         self.persistence = persistence
         self.fetchEvents = fetchEvents ?? { url, key in
             try await Self.request(url: url.appendingPathComponent("events"), key: key, body: nil)
@@ -138,6 +171,10 @@ final class PhoneRandomEventStore: ObservableObject {
         self.registerCapability = registerCapability ?? { url, key, enabled in
             try await Self.request(url: url.appendingPathComponent("events/capability"), key: key,
                 body: APIJSONCoding.encode(RandomEventCapabilityRequest(roadwardenHealth: enabled)))
+        }
+        self.declareVisitors = declareVisitors ?? { url, key, answers in
+            try await Self.request(url: url.appendingPathComponent("events/capability"), key: key,
+                body: APIJSONCoding.encode(RandomEventCapabilityRequest(answers)))
         }
         self.markSeen = markSeen ?? { url, key, id, rewarded in
             try await Self.request(url: url.appendingPathComponent("events/\(id)/seen"), key: key,
@@ -250,6 +287,7 @@ final class PhoneRandomEventStore: ObservableObject {
                 checking = false
                 presentationStage = "arrival"
                 askedForRoadwarden = false
+                askedForVisitors = []
                 seenSent = []
                 serverClockAnchor = nil
                 answeredAt = .distantPast
@@ -271,57 +309,110 @@ final class PhoneRandomEventStore: ObservableObject {
             guard permits(scope) else { return }
             fetched = try await settleRoadwarden(fetched, readURL: read.url, scope: scope)
             guard permits(scope) else { return }
+            fetched = try await settleOtherVisitors(fetched, readURL: read.url, scope: scope)
+            guard permits(scope) else { return }
             try await reconcile(fetched, scope: scope)
             // Expiry removes a visit from GET active, but cannot erase a
             // qualifying pre-expiry outing already saved while offline.
-            if fetched.enabled {
-                for eventID in document.proofs.values.map(\.eventID).sorted() {
-                    if !(try await retrySavedProof(eventID: eventID, scope: scope)) { proofRetryPending = true }
-                    guard permits(scope) else { return }
-                }
+            for eventID in document.proofs.values.filter({ fetched.shows($0.visitorID ?? .roadwarden) })
+                .map(\.eventID).sorted() {
+                if !(try await retrySavedProof(eventID: eventID, scope: scope)) { proofRetryPending = true }
+                guard permits(scope) else { return }
             }
-            guard let latest = payload, let event = latest.active, latest.enabled,
-                  event.visitorID == .roadwarden, event.completedAt == nil
-            else {
-                errorMessage = proofRetryPending ? "An outing is waiting for the server. Other visits can continue." : nil
-                return
+            for event in visitsToJudge() {
+                if !(try await judge(event, scope: scope)) { proofRetryPending = true }
+                guard permits(scope) else { return }
             }
-            let evidence = try await cardioAwards.randomEventEvidence(since: event.arrivedAt)
-            guard permits(scope) else { return }
-            var candidate = document
-            let id = String(event.id)
-            var presentation = candidate.presentations[id] ?? .init()
-            let acceptedIDs = cardioAwards.acceptedRandomEventAwardIDs
-            // The saved outing gives way only to a better one. A paid outing
-            // stands above one on its way, and that above one answered without pay.
-            func standing(_ awardID: String) -> Int {
-                acceptedIDs.contains(awardID) ? 2 : cardioAwards.isRandomEventAwardUnpaid(awardID) ? 0 : 1
-            }
-            for entry in evidence {
-                guard candidate.rejectedProofs?.values.contains(where: {
-                    $0.proof.request.awardID == entry.awardID
-                }) != true else { continue }
-                guard let result = RandomEventHealthProof.evaluate(
-                    templateID: event.templateID, params: event.params,
-                    arrivedAt: event.arrivedAt, departsAt: event.departsAt, workout: entry.workout,
-                    awardedSkill: entry.skill, now: now(), previousBestMetres: presentation.bestMetres
-                ) else { continue }
-                presentation.bestMetres = result.bestMetres
-                if result.satisfied,
-                   candidate.proofs[id].map({ standing($0.request.awardID) < standing(result.awardID) }) ?? true {
-                    candidate.proofs[id] = try .init(eventID: event.id, request: .init(
-                        awardID: result.awardID, startedAt: entry.workout.start, endedAt: entry.workout.end))
-                }
-            }
-            candidate.presentations[id] = presentation
-            try await commit(candidate, scope: scope)
-            publish()
-            if !(try await retrySavedProof(eventID: event.id, scope: scope)) { proofRetryPending = true }
             errorMessage = proofRetryPending ? "An outing is waiting for the server. Other visits can continue." : nil
         } catch {
             guard permits(scope) else { return }
             errorMessage = "The visitor couldn’t refresh. Check the connection and try again."
             publish()
+        }
+    }
+
+    /// The visitor who is here, and any who left since this phone last looked.
+    /// What was done on their last days is judged now, or a challenge that was
+    /// met would be kept as failed.
+    private func visitsToJudge() -> [RandomEventPayload] {
+        guard let payload else { return [] }
+        let instant = payload.serverNow ?? now()
+        let gone = payload.departed.filter { RandomEventFarewellPolicy.shouldPresent($0, at: instant, seen: [:]) }
+        return ([payload.active].compactMap { $0 } + gone).filter {
+            $0.completedAt == nil && payload.shows($0.visitorID)
+                && RandomEventVisitors.visitor(for: $0.visitorID).path == .deviceHealth
+        }
+    }
+
+    /// Keeps the best outing for this visitor and claims with it when it is
+    /// enough. False while the claim waits for the server.
+    private func judge(_ event: RandomEventPayload, scope: String) async throws -> Bool {
+        let evidence = try await judged(event)
+        guard permits(scope) else { return true }
+        var candidate = document
+        let id = String(event.id)
+        var presentation = candidate.presentations[id] ?? .init()
+        // The saved outing gives way only to a better one.
+        func standing(_ awardID: String) -> Int { self.standing(of: awardID, for: event.visitorID).rawValue }
+        for entry in evidence {
+            guard candidate.rejectedProofs?.values.contains(where: {
+                $0.proof.request.awardID == entry.awardID
+            }) != true else { continue }
+            presentation.bestMetres = max(presentation.bestMetres, entry.best)
+            if entry.satisfied,
+               candidate.proofs[id].map({ standing($0.request.awardID) < standing(entry.awardID) }) ?? true {
+                candidate.proofs[id] = try .init(eventID: event.id, request: .init(
+                    awardID: entry.awardID, startedAt: entry.start, endedAt: entry.end), visitorID: event.visitorID)
+            }
+        }
+        candidate.presentations[id] = presentation
+        try await commit(candidate, scope: scope)
+        publish()
+        return try await retrySavedProof(eventID: event.id, scope: scope)
+    }
+
+    /// One outing or sitting since a visitor arrived, judged on this phone.
+    private struct Judged {
+        let awardID: String
+        let start: Date
+        let end: Date
+        /// Metres for the Roadwarden, minutes for the others.
+        let best: Int
+        let satisfied: Bool
+    }
+
+    private func judged(_ event: RandomEventPayload) async throws -> [Judged] {
+        if event.visitorID == .roadwarden {
+            return try await cardioAwards.randomEventEvidence(since: event.arrivedAt).compactMap { entry in
+                RandomEventHealthProof.evaluate(
+                    templateID: event.templateID, params: event.params,
+                    arrivedAt: event.arrivedAt, departsAt: event.departsAt, workout: entry.workout,
+                    awardedSkill: entry.skill, now: now(), previousBestMetres: 0
+                ).map { Judged(awardID: $0.awardID, start: entry.workout.start, end: entry.workout.end,
+                               best: $0.bestMetres, satisfied: $0.satisfied) }
+            }
+        }
+        guard let skill = event.params.skill else { return [] }
+        let sittings = event.visitorID == .floatingLlama
+            ? prayerAwards?.visitorSittings(since: event.arrivedAt) ?? []
+            : try await cardioAwards.visitorSittings(of: skill, since: event.arrivedAt)
+        return sittings.compactMap { sitting in
+            RandomEventHealthProof.evaluate(
+                templateID: event.templateID, params: event.params, arrivedAt: event.arrivedAt,
+                departsAt: event.departsAt, sitting: sitting, now: now(), previousBestMinutes: 0
+            ).map { Judged(awardID: $0.awardID, start: sitting.start, end: sitting.end,
+                           best: $0.bestMinutes, satisfied: $0.satisfied) }
+        }
+    }
+
+    /// What the server has said of the outing or sitting this visitor was answered with.
+    private func standing(of awardID: String, for visitorID: RandomEventVisitorID) -> RandomEventHealthProof.Standing {
+        switch visitorID {
+        case .roadwarden:
+            cardioAwards.acceptedRandomEventAwardIDs.contains(awardID) ? .paid
+                : cardioAwards.isRandomEventAwardUnpaid(awardID) ? .answeredWithoutPay : .onItsWay
+        case .floatingLlama: prayerAwards?.visitorStanding(of: awardID) ?? .onItsWay
+        default: cardioAwards.visitorStanding(of: awardID)
         }
     }
 
@@ -359,6 +450,39 @@ final class PhoneRandomEventStore: ObservableObject {
         if document.hasRoadwarden != has {
             var candidate = document
             candidate.hasRoadwarden = has
+            try await commit(candidate, scope: scope)
+        }
+        return answer
+    }
+
+    /// The same for the visitors who ask for minutes, each by the setting they
+    /// are judged from: Mindful Minutes for the first, recorded workouts for
+    /// the rest. A server that does not name one has them switched off, or is
+    /// too old to know them, and is asked nothing.
+    private func settleOtherVisitors(_ fetched: RandomEventsPayload, readURL: URL,
+                                     scope: String) async throws -> RandomEventsPayload {
+        guard let write = settings.writeConfiguration, write.url == readURL else { return fetched }
+        var declared = document.declaredVisitors ?? []
+        var answers: [RandomEventVisitorID: Bool] = [:]
+        for visitor in RandomEventVisitors.healthMinutes where fetched.offers(visitor) {
+            if fetched.shows(visitor) { askedForVisitors.remove(visitor) }
+            let isMindful = visitor == .floatingLlama
+            guard let choice = isMindful ? prayerAwards?.settledChoice : cardioAwards.settledChoice else { continue }
+            if choice, !fetched.shows(visitor), !askedForVisitors.contains(visitor) { answers[visitor] = true }
+            if !choice, declared.contains(visitor) { answers[visitor] = false }
+            if choice { declared.insert(visitor) } else { declared.remove(visitor) }
+        }
+        var answer = fetched
+        if !answers.isEmpty {
+            do { answer = try await declareVisitors(write.url, write.key, answers) }
+            catch { return fetched } // The visits still show; the next refresh asks again.
+            for (visitor, isOn) in answers where isOn && !answer.shows(visitor) { askedForVisitors.insert(visitor) }
+        }
+        guard permits(scope) else { return answer }
+        let kept = declared.isEmpty ? nil : declared
+        if document.declaredVisitors != kept {
+            var candidate = document
+            candidate.declaredVisitors = kept
             try await commit(candidate, scope: scope)
         }
         return answer
@@ -464,7 +588,7 @@ final class PhoneRandomEventStore: ObservableObject {
     /// A saved attestation remains retryable independently of current Health access.
     private func submitSavedProof(eventID: Int64, scope: String) async throws -> Bool {
         guard let proof = document.proofs[String(eventID)],
-              cardioAwards.acceptedRandomEventAwardIDs.contains(proof.request.awardID),
+              standing(of: proof.request.awardID, for: proof.visitorID ?? .roadwarden) == .paid,
               let read = settings.configuration, let write = settings.writeConfiguration,
               read.url == write.url else { return false }
         let receipt: RandomEventCompletionReceipt
@@ -530,7 +654,9 @@ final class PhoneRandomEventStore: ObservableObject {
         returnDestination = presentation.returnDestination
         returnDestinationRecorded = presentation.returnDestinationRecorded == true
         checking = event.completedAt == nil
-            && document.proofs[id].map { !cardioAwards.isRandomEventAwardUnpaid($0.request.awardID) } ?? false
+            && document.proofs[id].map {
+                standing(of: $0.request.awardID, for: event.visitorID) != .answeredWithoutPay
+            } ?? false
     }
 
     private var currentScope: String {

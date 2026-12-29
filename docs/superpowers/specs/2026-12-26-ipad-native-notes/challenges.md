@@ -348,7 +348,7 @@ Arrival and farewell lines (`Sources/IronroadCore/RandomEvents.swift:153-193`):
 |---|---|---|
 | The Floating Llama | "A llama drifts down beside you, a little above the ground." | "The llama drifts off into the mist. Till next time." |
 | The Roadwarden | "A roadwarden falls into step with you and eyes the horizon." | "The roadwarden moves on. Till next time." |
-| The Stoker | "A stoker looks up from the furnace and hands you the poker." | "The stoker banks the furnace and moves on. Till next time." |
+| The Stoker | "A stoker looks up from the furnace and hands you the shovel." | "The stoker banks the furnace and moves on. Till next time." |
 | The Quarryman | "A quarryman puts down a barrow and looks you over." | "The quarryman hefts his barrow and moves on. Till next time." |
 | The Ironbelly | "The Ironbelly plants both feet in the road and waits." | "The Ironbelly unclenches and moves on. Till next time." |
 | The Willow | "A willow bends low over the path, though there is no wind." | "The willow straightens and moves on. Till next time." |

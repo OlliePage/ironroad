@@ -98,7 +98,8 @@ The rules of a source that is off, which a later change must keep:
 **A WORKOUT KEPT ON THE DEVICE, 2026-12-27 (`sh-train-set-table`).**
 `LiveWorkoutStore.change` is the one way a workout is changed: it works out the XP, writes the draft, then moves
 what is on screen, so a closed app loses nothing. The files are in Application Support, `Ironroad/Train`, a folder
-for each player (`LiveWorkoutFiles`), and are left out of backups. A draft of a newer app or of a sort this app
+for each player (`LiveWorkoutFiles`), and are left out of backups, but for a copy of each finished workout nobody has
+sent (`ToSend`): a new iPhone filled from a backup sends it, and the server knows it by its ID. A draft of a newer app or of a sort this app
 does not know is never overwritten, a damaged one is put aside, and one that will not open yet is never taken for none.
 START opens `LiveWorkoutScreen`, one tree for iPhone and iPad; what it says is worked out by
 `LiveWorkoutPresentation`, which has no screen. `SetHitMotion` is the XP on its way, as a function of the seconds
@@ -112,13 +113,15 @@ those it passes on the way. An exercise opened by hand keeps its place in front 
 
 **A LIFT LOGGED IN IRONROAD, 2026-12-27 (`in-train-log`).** The server can take a lifting
 workout made in the app. `IRONROAD_TRAIN_PARTS` in `fly.toml` says which parts of Train are on. It has
-named `lift` since the first look. Lifting, and the Watch beside a
-lift, are for the owner alone until `sh-train-friends`; the other parts are for any
-player once they are on (`TrainService.parts(for:)`). Rules a later change must keep:
+named `lift` since the first look. Every part that is on is for everybody who has been
+let in (`sh-train-friends`, `TrainService.parts(for:)`). Rules a later change must keep:
 - **The bytes are kept as they were sent** (`logged_workout`), and the ID is the app's own,
   so sending a workout again is the same workout. A changed one under the same ID is refused.
 - **One way in.** A lift from here goes through the claim, the scorer and the commit that
   Hevy's use (`WebhookIngestService.submitLogged`). Never add a second route to XP.
+- **Each player's lifts are scored on a queue of their own** (`OthersLifts`), by their own weight, bests
+  and totals. The owner's queue is for the owner and their Hevy, and `BODY_MASS_KG` is the owner's weight alone.
+  Whoever has not said what they weigh keeps their lift, and is paid within five minutes of saying so.
 - **One workout pays once.** Two lifts that share half the shorter one's time are the same
   one (`LoggedWorkouts.sameWorkout`). Hevy's copy of ours is marked and pays nothing, and
   it is a copy only when ours holds at least half as many sets (`isCopy`). Ours,
@@ -145,6 +148,14 @@ Health. Rules a later change must keep
 - Live since [Server v42 and build 3611](docs/operations/2026-12-27-watch-by-itself-release.md),
   27 December. Nobody has tried it on a real Watch yet: [the evening with the iPhone switched
   off](docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) does that.
+
+**THREE HEALTH VISITORS ARE BUILT AND PAINTED, 2026-12-29 (`it-random-events-health`).** The Floating Llama,
+the Stoker and the Withy (id `willow`) have their paintings and wait behind `HEALTH_VISITORS_ENABLED` for the app that shows them. `RandomEventVisitorNames` holds
+every visitor's name, one line each. The phone judges by `RandomEventHealthProof` and the server judges again from its own
+record (`provesMinutes`); both take an outing's skill from `RandomEventOuting.mainSkill`, so they cannot disagree. The
+phone answers for each visitor by the setting it judges them from, and only for those `GET /events` names in
+`healthVisitors`, so an older server is never asked. The Roadwarden keeps his own switch, table and answer. How to switch
+them on: runbook, section 7. The Watch's Challenges page shows whoever is here, from `RandomEventGlance`.
 
 **ONE PLAYER, TWO DEVICES, 2026-12-27 (`pl-two-devices`).** Ollie: an iPad "should work in
 complementary as well as substitution". No device is the main one, and nobody is asked
@@ -1612,46 +1623,40 @@ which asks `CallerIdentifying` once who is calling and hands the route a
 `Caller`. Add a new route with `players.get`, `.post`, `.put` or `.delete` and
 the scope of its key; it cannot check a key itself or pick an account.
 `ServerCallers` answers. A key that begins `irk1_` belongs to one player's
-sign-in (`SQLiteSignInStore`), but none works while `IRONROAD_SIGN_IN` is `off`,
-its default, and nothing hands one out yet. Every other key is a shared one
+sign-in (`SQLiteSignInStore`). `IRONROAD_SIGN_IN` says whose sign-ins work:
+nobody's, the owner's, or everybody's who has been let in. Every other key is a shared one
 (`SharedKeyCallers`), which belongs to the deployment rather than a person, so it
 always says `owner`. A route that replays a player's whole history passes
 `cost: .replay`, which has a lower limit.
-`SingleOwnerUserResolver` now speaks only for Hevy deliveries, the health
-heartbeat, and who comes first in background work (`EveryPlayer`). Section 6 of `docs/superpowers/specs/2026-12-22-sign-in-design.md` lists
-everything else that still assumes one player. Migration `v9-user-scoping`
+`SingleOwnerUserResolver` now speaks only for the server's own Hevy, the health
+heartbeat, and who comes first in background work (`EveryPlayer`). Everybody
+else's Hevy is read by `HevyPlayersService`, and the lifts they log are scored by
+`OthersLifts`. Section 6 of `docs/superpowers/specs/2026-12-22-sign-in-design.md` lists
+every place that assumed one player, and what became of it. Migration `v9-user-scoping`
 added `user_id` to every user-owned table.
 
 Two mechanical checks keep the seam honest, and both now pass:
 
 ```sh
-# Forty-three hits, thirteen of them not described here yet: the v9 backfill (Database.swift), a doc comment naming
-# SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), the
-# two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
-# InMemoryNotificationPreferenceStore in WorkoutOutcomes.swift) - test
-# doubles, not a route or a store, so seeding them for the one account that
-# exists is not the seam leaking - three in account-erase
-# (ServerCommandLine.swift once, SQLiteAccountErasure.swift twice), which
-# refuse to erase the server's own account without its flag, two where the
-# server makes the owner's account as it starts (SQLiteAccountStore.swift), two
-# in account-list (AccountList.swift), five for IRONROAD_SIGN_IN=owner
-# (ServerCallers.swift, SignInRoutes.swift three times, SQLiteSignInStore.swift),
-# two where the owner's account cannot be closed or is named
-# (SQLiteAccountCommands.swift), a test default (SkillDecayService.swift), and
-# four routes
-# that are nobody's as a player and act on the owner by design: the health
-# report, reconciliation and the operator's summary (WebhookRouter.swift), and
-# the test server's replay (QAProjectionRoutes.swift). Five more keep what is the
-# owner's from everyone else: BODY_MASS_KG (ServerConfiguration.swift,
-# QAServerConfiguration.swift and XPForecastService.swift), the Hevy routines
-# (XPForecastService.swift) and made-up exercises (SQLiteLiftRecordsStore.swift).
-# The last two keep lifting in Train to the owner until friends may log, and the
-# asking for workouts of years ago until the privacy policy says it (TrainService.swift).
+# Each hit is one of these, and a new one has to be too:
+# - who owns the server: making the owner's account as it starts, naming it in
+#   account-list, refusing to close, erase or delete it, IRONROAD_SIGN_IN=owner,
+#   and the commands, which act on the owner without --user;
+# - the owner's Hevy, whose key is a setting and not a row: HevyConnections,
+#   the workout sources, the routines, the exercise cache, the made-up exercises
+#   (SQLiteLiftRecordsStore, PlayerExerciseTemplates) and its history;
+# - BODY_MASS_KG, which is the owner's weight and nobody else's;
+# - nobody's as a player: the health report, reconciliation and the operator's
+#   summary (WebhookRouter), and the test server's replay (QAProjectionRoutes);
+# - two in TrainService: a server with no queue for the others refuses their
+#   lifts, and only the owner is asked for the runs of years ago until the
+#   privacy policy says so;
+# - the v9 backfill, comments, and the defaults of tests and in-memory stores.
 grep -rn "\.owner\b" Sources/ --include="*.swift" \
     | grep -v CurrentUser.swift | grep -v UserID.swift
 
-# Exactly four files: the exercise template cache and SQLiteContentStore.swift,
-# shared by design, and SQLiteStoreSet.swift and
+# Exactly four files: SQLiteContentStore.swift, shared by design, and
+# SQLiteMedals.swift, SQLiteStoreSet.swift and
 # SQLiteProgressionNotificationOutbox.swift, which hold no queries at all.
 grep -L "user_id" Sources/IronroadPersistence/SQLite*.swift
 ```

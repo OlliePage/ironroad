@@ -170,6 +170,19 @@ struct RaceResultTests {
         #expect(still.also == "Ghost slowed by 15 s /km, and it still won." && still.score == "Ghost 2, you 1")
     }
 
+    @Test("Where you stopped, the finish says who won and how far you were to go, in one line", arguments: stops)
+    func stoppedShort(_ activity: ActivityType, _ stop: RaceResult.Stop, _ line: String) throws {
+        let result = RaceResult(ghost: Self.five, gapSeconds: 14, gapMetres: 50, raceSeconds: stop.activeSeconds, stop: stop)
+        let end = try #require(RaceEnd([result], before: GhostScore(ghost: 2, you: 1)))
+        #expect(GhostWords.lines(end, activity) == [line, "Ghost 3, you 1."])
+    }
+
+    private static let stops: [(ActivityType, RaceResult.Stop, String)] = [
+        (.running, .init(metres: 3_204, activeSeconds: 900, target: .metres(5_000), share: 0.64), "Your ghost won. You stopped at 3.2 of 5 km."),
+        (.rowing, .init(metres: 1_250, activeSeconds: 300, target: .metres(2_000), share: 0.625), "Your ghost won. You stopped at 1,250 of 2,000 m."),
+        (.running, .init(metres: 3_204, activeSeconds: 720, target: .seconds(900), share: 0.8), "Your ghost won. You stopped at 12:00 of 15:00."),
+    ]
+
     @Test("The next race is against the run that beat you, as it was before it was slowed")
     func rematch() {
         let body = Self.run(3, seconds: 600, ghost: Self.past("a", 300), slows: true), results = body.raceResults(at: Self.start + 600)

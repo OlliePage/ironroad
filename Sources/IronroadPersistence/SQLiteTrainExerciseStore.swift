@@ -26,6 +26,14 @@ public struct SQLiteTrainExerciseStore: TrainExerciseStore {
         }
     }
 
+    public func mayShow(_ templateID: String, to user: UserID) async throws -> Bool {
+        try await database.writer.read { db in
+            try Bool.fetchOne(db, sql: """
+                SELECT EXISTS (SELECT 1 FROM exercise_template WHERE id = ? AND \(SQLiteLiftRecordsStore.isVisibleTemplate))
+                """, arguments: StatementArguments([templateID]) + SQLiteLiftRecordsStore.visibleTemplateArguments(for: user)) ?? false
+        }
+    }
+
     private static func last(historyEnabled: Bool, in db: Database, for user: UserID) throws -> [String: TrainLastSets] {
         // A workout in both is the Log's, a deleted one too: deleted means deleted.
         let counted = """

@@ -159,7 +159,11 @@ struct VistaStepTests {
 /// answers, carried through to where the traveller is shown.
 @Suite("Vista spends")
 struct VistaSpendTests {
-    private final class Store: JourneyPendingSpendStore { var pendingSpend: JourneyPendingSpend? }
+    private final class Store: JourneyPendingSpendStore {
+        var pendingSpend: JourneyPendingSpend?
+        var untoldWalk: JourneyUntoldWalk?
+        var toldLostFight: Int64?
+    }
     private struct Unreachable: Error {}
 
     private let before = JourneyStatePayload(

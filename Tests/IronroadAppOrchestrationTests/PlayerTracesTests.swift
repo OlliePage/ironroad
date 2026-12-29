@@ -90,6 +90,7 @@ struct PlayerTracesTests {
 
     @Test("Something still to be sent is found, whichever file it is in", arguments: [
         ("Train/DIGEST/draft.json", "{}"), ("Train/DIGEST/unsent-1.json", "{}"), ("Train/DIGEST/run-1.json", "{}"),
+        ("Train/ToSend/DIGEST/copy-run-1.json", "{}"),
         ("Train/DIGEST/routine-1.json", "{}"), ("CardioAwards/cardio-TOKEN.json", #"{"activityOutboxBySubmissionID":{"health-1":{}}}"#),
         ("PrayerAwards/prayer-TOKEN.json", #"{"outbox":[{}]}"#), ("LampRecovery/DIGEST.json", #"{"request":{"id":"1"}}"#),
     ])
@@ -132,9 +133,12 @@ struct PlayerTracesTests {
         #expect(device.traces.clear(Self.leaver, keepingUnsentWorkouts: true))
         #expect(Self.files(Self.leaver).filter(device.has).isEmpty, "with nothing unsent it all goes")
 
-        for path in Self.files(Self.leaver) + ["Train/\(Self.digest(Self.leaver))/unsent-1.json"] { try device.write(path) }
+        let workout = ["Train/\(Self.digest(Self.leaver))/unsent-1.json", "Train/ToSend/\(Self.digest(Self.leaver))/copy-unsent-1.json"]
+        for path in Self.files(Self.leaver) + workout { try device.write(path) }
         #expect(device.traces.clear(Self.leaver, keepingUnsentWorkouts: true))
-        #expect(device.has("Train/\(Self.digest(Self.leaver))/unsent-1.json"))
+        #expect(workout.allSatisfy(device.has))
         #expect(!device.has("RecoveryEnergy/energy-\(PlayerTraces.token(Self.leaver)).json"))
+        #expect(device.traces.clear(Self.leaver))
+        #expect(!workout.contains(where: device.has) && !device.traces.holdsUnsent(Self.leaver))
     }
 }

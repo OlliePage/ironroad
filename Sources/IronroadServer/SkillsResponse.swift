@@ -34,12 +34,12 @@ extension SkillPayload {
 
 extension SkillsPayload {
     public init(totals: [SkillTotals], kinetics: KineticsWallet? = nil, decayForecast: SkillDecayForecastPayload? = nil, bonusWeekend: BonusWeekend? = nil, decayStartsAt: [Skill: Date]? = nil,
-                dropDates: [Skill: [Date]]? = nil) {
+                dropDates: [Skill: [Date]]? = nil, levelFalls: [LevelFall]? = nil) {
         let levels = Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
         self.init(
             skills: totals.map { SkillPayload(totals: $0, decayStartsAt: decayStartsAt?[$0.skill], decayClockIsKnown: decayStartsAt != nil,
                                                  drops: dropDates?[$0.skill] ?? []) },
-            totalLevel: HeadlineNumbers.totalLevel(levelsBySkill: levels), kinetics: kinetics, decayForecast: decayForecast, bonusWeekend: bonusWeekend
+            totalLevel: HeadlineNumbers.totalLevel(levelsBySkill: levels), kinetics: kinetics, decayForecast: decayForecast, bonusWeekend: bonusWeekend, levelFalls: levelFalls
         )
     }
 }

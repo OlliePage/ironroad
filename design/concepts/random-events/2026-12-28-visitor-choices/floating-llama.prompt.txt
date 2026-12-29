@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-28
+subject: it-random-events-ui, the Floating Llama
+status: chosen by the lead on 28 December 2026, under Ollie's "you can decide and ship", and exported into the app; copied from the app window at 1024 x 1024 and trimmed to 980 x 980; the legs hang down where the description asked for them folded
+prompt: Hand-painted 2D fantasy role-playing game illustration. A serene cream-coloured woolly llama with half-closed eyes and a faint content smile, floating in the air about knee height above the ground with its legs folded neatly beneath it, wearing a long hand-knitted scarf in rust and cream. Below it a round flat stone with a clear soft shadow showing the gap. Behind: a small old stone mountain shrine with an arch and a few lit candles, thin mist, blue-grey mountains at golden dusk. Big deliberate colour shapes, 3 to 4 shade bands, warm brown outlines, matte materials, warm low sunlight from the left, muted olive, ochre, slate and rust palette. Whole llama in frame. No text, no border.

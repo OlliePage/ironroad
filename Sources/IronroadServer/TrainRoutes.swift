@@ -135,7 +135,7 @@ extension WebhookRouter {
                 let sent = try decodeExactJSON(
                     LoggedWorkoutSubmission.self, from: body,
                     keys: ["schemaVersion", "id", "title", "startedAt", "endedAt", "keepBoth", "exercises"],
-                    optionalKeys: ["routineID", "planID"], repeatedKeys: .betweenObjects)
+                    optionalKeys: ["routineID", "planID", "leftOut"], repeatedKeys: .betweenObjects)
                 let workoutID = LoggedWorkouts.workoutID(for: sent.id)
                 // First, or one sent again would be told of the other that the player
                 // chose to keep beside it, or that it is too old now.
@@ -152,11 +152,14 @@ extension WebhookRouter {
                 guard recording != .conflict else {
                     return apiError(.conflict, code: "logged_workout_conflict", message: "A different workout already has this ID.")
                 }
-                let state = await ingest.submitLogged(workoutID: workoutID)
+                let queue = await service.others?.queue(for: user)?.ingest ?? ingest
+                let state = await queue.submitLogged(workoutID: workoutID)
+                let needsWeight = await queue.waitsForWeight(workoutID: workoutID)
                 // It is kept, whatever becomes of finding its result.
                 let resultID = try? await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 return try apiJSONResponse(.ok, LoggedWorkoutReceipt(
-                    schemaVersion: 1, workoutID: workoutID, state: state, duplicate: recording == .duplicate, resultID: resultID))
+                    schemaVersion: 1, workoutID: workoutID, state: state, duplicate: recording == .duplicate, resultID: resultID,
+                    needsWeight: needsWeight ? true : nil))
             } catch LoggedWorkoutError.invalid(let field) {
                 return apiError(.badRequest, code: "logged_workout_invalid", message: "The workout is not valid.", reason: field)
             } catch is StrictJSONError {

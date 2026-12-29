@@ -237,10 +237,16 @@ struct LiveWorkoutPresentationTests {
         func all(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap { all($0) } }
         let sets = try #require(all(host.window).compactMap { $0 as? UIScrollView }.first { $0.bounds.width > 600 })
         let top = sets.convert(sets.bounds, to: host.window).minY, room: CGFloat = 170
-        NotificationCenter.default.post(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
-            UIResponder.keyboardFrameEndUserInfoKey: CGRect(x: 0, y: top + room, width: 1_084, height: 800 - top - room),
-        ])
-        try await Task.sleep(for: .milliseconds(900))
+        // The page measures a keyboard against the window in front. Suites that run beside this one bring
+        // theirs there, and the real keyboard can come late, so it is said again until the page has moved.
+        let deadline = ContinuousClock.now + .seconds(10)
+        repeat {
+            host.window.makeKey()
+            NotificationCenter.default.post(name: UIResponder.keyboardWillChangeFrameNotification, object: nil, userInfo: [
+                UIResponder.keyboardFrameEndUserInfoKey: CGRect(x: 0, y: top + room, width: 1_084, height: 800 - top - room),
+            ])
+            try await Task.sleep(for: .milliseconds(900))
+        } while abs(sets.bounds.height - room) >= 1 && ContinuousClock.now < deadline
         #expect(abs(sets.bounds.height - room) < 1, "\(sets.bounds)")
         // The finished sets are over it: three, and nothing of its own, or four and the panel's edge.
         let own = sets.contentOffset.y - (isWeight ? 4 : 3) * (sizes.row + sizes.rowGap)

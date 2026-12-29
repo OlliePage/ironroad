@@ -114,7 +114,7 @@ final class RunSender {
                 let activityID = ActivityAwards.activityID(foundingRecordID: sent.submissionID)
                 services.willSend(run.body.runID, activityID)
                 do {
-                    let receipt = try await client.submitHealthActivity(body: bytes, planID: run.body.planID)
+                    let receipt = try await client.submitHealthActivity(body: bytes, planID: run.body.planID, isRecordedHere: true)
                     // Another copy of this run came first, and the result is under its name.
                     if receipt.activityID != activityID, receipt.linkState != .pending { services.willSend(run.body.runID, receipt.activityID) }
                     note(.submission, receipt.linkState == .pending ? .asked : receipt.duplicate ? .duplicate : .ok, of: run.body)
@@ -253,12 +253,14 @@ final class RunSender {
     static func track(_ body: RunBody, recordID: String) -> ActivityTrackSubmission {
         let metres = body.distance ?? 0
         let end = body.finishPressedAt ?? body.clock.startedAt
-        return ActivityTrackSubmission(
+        var track = ActivityTrackSubmission(
             recordID: recordID, runID: body.runID.uuidString.lowercased(), activity: body.activity, startedAt: body.clock.startedAt, endedAt: end,
             activeSeconds: min(body.clock.activeSeconds(at: end), end.timeIntervalSince(body.clock.startedAt)), distanceMetres: metres,
             isIndoor: body.isIndoor, distanceSource: body.distanceSource,
             // Where it had to be told, the part that was measured is not the whole of it.
             metres: body.typedMetres == nil && metres > 0 ? body.track : [])
+        track.target = body.target
+        return track
     }
 
     /// Nil when Health did not answer: its copy may still come, under another

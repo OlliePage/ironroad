@@ -119,6 +119,14 @@ struct QAServerConfigurationTests {
         expectSameErrorAsProduction(["LIFTING_VISITORS_ENABLED": "yes"])
     }
 
+    @Test("QA Health visitors follow the production flag and default to off")
+    func healthVisitorGate() throws {
+        #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).healthVisitorsEnabled == false)
+        #expect(try QAServerConfiguration.fromEnvironment(
+            environment(extra: ["HEALTH_VISITORS_ENABLED": "true"]), fileExists: alwaysExists).healthVisitorsEnabled)
+        expectSameErrorAsProduction(["HEALTH_VISITORS_ENABLED": "yes"])
+    }
+
     @Test("The next region after a boss follows the production flag here, and both entrypoints pass it on")
     func regionTiersGate() throws {
         #expect(try QAServerConfiguration.fromEnvironment(environment(), fileExists: alwaysExists).regionTiersEnabled == false)
@@ -490,6 +498,17 @@ struct QAServerConfigurationTests {
             fileExists: alwaysExists
         )
         #expect(real.webhookSecret == strongSecret)
+    }
+
+    @Test("What seals players' own Hevy keys is not even looked at, so this server takes nobody's")
+    func takesNoPlayersHevyKey() throws {
+        // Production does not start with a secret that is not one.
+        let extra = ["HEVY_KEY_ENCRYPTION_KEY_BASE64": "not a secret"]
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: extra.merging(["HEVY_API_KEY": "hevy-key"]) { $1 }))
+        }
+        let configuration = try QAServerConfiguration.fromEnvironment(environment(extra: extra), fileExists: alwaysExists)
+        #expect(configuration.webhookSecret == strongSecret)
     }
 
     @Test("HOST is not configurable")

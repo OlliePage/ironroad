@@ -74,7 +74,7 @@ struct PhoneWorkoutSyncStatusView: View {
     struct Contact { let name: String; let time: Date }
 
     static func standing(_ snapshot: WorkoutSyncPayload) -> [Standing] {
-        guard snapshot.configured else { return [Standing(words: "Hevy isn't connected to this server.")] }
+        guard snapshot.configured else { return [Standing(words: "Hevy isn't connected.")] }
         var lines: [Standing] = []
         if let failure = snapshot.failureCode {
             lines.append(Standing(words: failure.message, isFailure: true))

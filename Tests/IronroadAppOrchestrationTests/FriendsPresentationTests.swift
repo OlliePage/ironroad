@@ -59,6 +59,20 @@ struct FriendsPresentationTests {
         #expect(Self.shown(you: 100, [("New player", 120), ("New player", 50), ("New player", 200)]).order.passed(since: before.order) == [])
     }
 
+    @Test("A place lost is told with the one it was, whether somebody passed or joined above, and a place kept or won is not")
+    func fall() {
+        let before = Self.shown(you: 100, [("Morgan", 90), ("Kit", 120)]).order
+        func fell(_ you: Int, _ friends: [(name: String, total: Int)]) -> String? {
+            Self.shown(you: you, friends).order.fall(since: before).map { FriendsCopy.fell(to: $0.place, from: $0.was) }
+        }
+        #expect(fell(100, [("Morgan", 101), ("Kit", 120)]) == "3rd, was 2nd")
+        #expect(fell(100, [("Morgan", 90), ("Kit", 120), ("Alex", 300)]) == "3rd, was 2nd")
+        #expect(fell(100, [("Morgan", 110), ("Kit", 90)]) == nil)
+        #expect(fell(100, [("Morgan", 100), ("Kit", 120)]) == nil && fell(130, [("Morgan", 90), ("Kit", 120)]) == nil)
+        #expect([(4, 1), (12, 11), (22, 13), (21, 3)].map { FriendsCopy.fell(to: $0.0, from: $0.1) }
+            == ["4th, was 1st", "12th, was 11th", "22nd, was 13th", "21st, was 3rd"])
+    }
+
     @Test("Who passed is said in one line, however many there are")
     func passedWords() {
         #expect(FriendsCopy.passed([]) == nil)

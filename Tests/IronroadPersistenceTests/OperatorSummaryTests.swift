@@ -3,6 +3,7 @@ import HevyKit
 import Hummingbird
 import HummingbirdTesting
 import IronroadCore
+import Logging
 import Testing
 
 @testable import IronroadPersistence
@@ -79,6 +80,11 @@ struct OperatorSummaryTests {
             healthActivities: wired("healthActivities", set.healthActivities), activityScoringEnabled: true,
             activityAnswers: wired("activityAnswers", set.activityAnswers),
             sessionDrops: wired("sessionDrops", set.sessionDrops),
+            // Open, because deleting an account answers 503 while nobody can sign in.
+            signIn: SignInRoutes(
+                mode: .friends, publicURL: "https://ironroad.example", transport: { _ in throw URLError(.notConnectedToInternet) },
+                store: set.signIns, deletions: wired("accountDeletion", set.accountDeletion),
+                now: { instant }, logger: Logger(label: "test.operator-summary")),
             workoutEnergyDebits: set.workoutEnergyDebits,
             workoutEnergyDebitConstants: WorkoutEnergyDebitConstants(defaultLimit: 1, maximumLimit: 2),
             workoutEnergyXP: wired("workoutEnergyXP", set.workoutEnergyXP),
@@ -107,9 +113,29 @@ struct OperatorSummaryTests {
                 ownExercises: wired("ownExercises", set.ownExercises), now: { instant })),
             activityTracks: wired("activityTracks", set.activityTracks),
             workoutSources: wired("workoutSources", set.workoutSources),
+            hevyConnections: hevyConnections(set),
+            playerData: wired("playerData", set.playerData),
             friends: wired("friends", set.friends),
             now: { instant })
         return (router, writeStores)
+    }
+
+    /// Not one of the write stores: a server that takes nobody's Hevy key is
+    /// whole without it. Here only so that its routes have something behind them.
+    private static func hevyConnections(_ set: SQLiteStoreSet) -> HevyConnections? {
+        HevyKeyVault(secret: Data(0..<32)).map { vault in
+            HevyConnections(
+                store: set.hevyConnections, vault: vault, ownersKey: "the-owners-own-key",
+                makeCalls: { _ in
+                    HevyCalls(
+                        newestWorkout: { nil }, workout: { throw HevyError.workoutNotFound(id: $0) },
+                        workouts: { page, _ in HevyPage(page: page, pageCount: 0, items: []) },
+                        workoutEvents: { _, page, _ in HevyPage(page: page, pageCount: 0, items: []) },
+                        exerciseTemplates: { [] },
+                        routineLibrary: { HevyRoutineLibrary(routines: [], folders: [], fetchedAt: $0) })
+                },
+                makeTemplates: { set.exerciseTemplates(for: $0, refresh: $1) }, now: { instant })
+        }
     }
 
     private static func score(
@@ -211,8 +237,8 @@ struct OperatorSummaryTests {
     private static func writes(of router: Router<BasicRequestContext>) -> [Write] {
         router.routes.compactMap { route in
             let parts = route.path.components.map(\.description)
-            // Signing in and out answers 503 while it is switched off, whatever
-            // stores there are. `SignInRoutesTests` covers those three.
+            // Signing in answers 503 without Apple's keys, whatever stores there
+            // are. `SignInRoutesTests` covers that, and signing out.
             guard route.method != .get, parts.first != "webhooks", parts.first != "auth" else { return nil }
             let key = switch parts.first {
             case "content": publishKey

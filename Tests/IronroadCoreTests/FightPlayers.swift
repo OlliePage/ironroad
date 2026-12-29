@@ -147,6 +147,7 @@ enum FightPlayer: String, CaseIterable {
         let heavyBlow = top(heavy)
         let ordinaryBlow = species.moves.indices.filter { $0 != heavy }.map(top).max() ?? 0
         let stoneSkinChi = PrayerRegistry.prayer(PrayerRegistry.stoneSkin, rules: rules)?.cost ?? 0
+        let knowsStoneSkin = state.input.prayersUnlocked.contains(PrayerRegistry.stoneSkin)
         var stoneSkins = 0
 
         func heal(_ state: FightState) -> Int {
@@ -155,8 +156,7 @@ enum FightPlayer: String, CaseIterable {
         func meals(_ state: FightState) -> Int { state.bag.first?.quantity ?? 0 }
         /// Chi kept back for a Stone Skin still to come.
         func held() -> Int {
-            guard stoneSkins < rules.stoneSkinsPerFight ?? .max,
-                  state.input.prayersUnlocked.contains(PrayerRegistry.stoneSkin) else { return 0 }
+            guard stoneSkins < rules.stoneSkinsPerFight ?? .max, knowsStoneSkin else { return 0 }
             return stoneSkinChi
         }
         /// How many meals leave it standing after `blow`; 99 when none do.
@@ -219,6 +219,7 @@ enum FightPlayer: String, CaseIterable {
             case .uniform: true
             case .cycle: !coming
             case .heaviestEvery(let rounds): (state.turn + 1) % rounds == 0
+            case .heaviestFirst: false
             }
             var blow = 0
             if coming {

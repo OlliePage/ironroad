@@ -35,7 +35,7 @@ public struct WorkoutOutcomeEnergyXP: Codable, Sendable, Equatable {
 public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case skill, xpAwarded, totalXPBefore, totalXPAfter, levelBefore, levelAfter
-        case muscleMemoryBonusXP
+        case muscleMemoryBonusXP, bestLevelBefore
     }
 
     public let skill: Skill
@@ -52,6 +52,13 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
     /// this field existed still decodes (as zero, i.e. no tag), and an old
     /// phone build simply ignores the extra key on a new payload.
     public let muscleMemoryBonusXP: Double
+    /// The best this skill had been before the workout. Nil on a receipt from
+    /// before it was kept, and where no level was gained. Additive as above.
+    public let bestLevelBefore: Int?
+
+    /// A level that was held once, lost and climbed back to. "Level up!" is
+    /// only for a level never held before.
+    public var isRegained: Bool { levelAfter > levelBefore && levelAfter <= (bestLevelBefore ?? levelBefore) }
 
     public init(
         skill: Skill,
@@ -60,7 +67,8 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
         totalXPAfter: Double,
         levelBefore: Int,
         levelAfter: Int,
-        muscleMemoryBonusXP: Double = 0
+        muscleMemoryBonusXP: Double = 0,
+        bestLevelBefore: Int? = nil
     ) {
         self.skill = skill
         self.xpAwarded = xpAwarded
@@ -69,6 +77,7 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
         self.levelBefore = levelBefore
         self.levelAfter = levelAfter
         self.muscleMemoryBonusXP = muscleMemoryBonusXP
+        self.bestLevelBefore = bestLevelBefore
     }
 
     public init(from decoder: Decoder) throws {
@@ -80,6 +89,7 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
         levelBefore = try container.decode(Int.self, forKey: .levelBefore)
         levelAfter = try container.decode(Int.self, forKey: .levelAfter)
         muscleMemoryBonusXP = try container.decodeIfPresent(Double.self, forKey: .muscleMemoryBonusXP) ?? 0
+        bestLevelBefore = try container.decodeIfPresent(Int.self, forKey: .bestLevelBefore)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -91,6 +101,7 @@ public struct WorkoutOutcomeSkillAward: Codable, Sendable, Equatable {
         try container.encode(levelBefore, forKey: .levelBefore)
         try container.encode(levelAfter, forKey: .levelAfter)
         try container.encode(muscleMemoryBonusXP, forKey: .muscleMemoryBonusXP)
+        try container.encodeIfPresent(bestLevelBefore, forKey: .bestLevelBefore)
     }
 }
 
@@ -128,6 +139,7 @@ public struct WorkoutOutcomeProgressionSnapshot: Codable, Sendable, Equatable {
     }
 
     public var levelIncreases: [WorkoutOutcomeSkillProgression] { skills.filter { $0.levelChange > 0 } }
+    public var levelFalls: [WorkoutOutcomeSkillProgression] { skills.filter { $0.levelChange < 0 } }
 }
 
 /// A reference to the workout's unopened drop, never its contents: item,
@@ -336,7 +348,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
                 skill: award.skill, xpAwarded: award.xpAwarded,
                 totalXPBefore: before, totalXPAfter: award.totalXPAfter,
                 levelBefore: LevelCurve.level(forXP: Int(before.rounded(.down))), levelAfter: award.levelAfter,
-                muscleMemoryBonusXP: award.muscleMemoryBonusXP
+                muscleMemoryBonusXP: award.muscleMemoryBonusXP, bestLevelBefore: award.bestLevelBefore
             )
         }
         let rows = progression.skills.map { row -> WorkoutOutcomeSkillProgression in

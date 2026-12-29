@@ -972,7 +972,9 @@ struct SkillsAPIClient: Sendable {
     /// older, or `ACTIVITY_SCORING_ENABLED` is off) both fall to
     /// `.server(status:)`, which the store keeps queued rather than drops.
     /// `planID` is the plan it was started from, and goes beside the bytes.
-    func submitHealthActivity(body: Data, planID: String? = nil) async throws -> HealthActivityReceiptPayload {
+    /// `isRecordedHere` tells a run of Ironroad's own from one that was read in
+    /// Apple Health, which a player can delete with the rest of Health's.
+    func submitHealthActivity(body: Data, planID: String? = nil, isRecordedHere: Bool) async throws -> HealthActivityReceiptPayload {
         guard let appWriteKey,
               !appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { throw SkillsAPIError.writeNotConfigured }
@@ -984,6 +986,7 @@ struct SkillsAPIClient: Sendable {
         request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(isRecordedHere ? "1" : "0", forHTTPHeaderField: HealthActivitySubmission.recordedHereHeader)
         request.timeoutInterval = 15
         request.httpBody = body
         return try await sendAPI(request, as: HealthActivityReceiptPayload.self)
