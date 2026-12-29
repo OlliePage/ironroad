@@ -46,8 +46,8 @@ struct RouteChartTests {
 
     @Test("A place is only seen, or reached, or has nothing left, and a beaten boss stays beaten")
     func marks() {
-        let chart = chart("gate", "mill", used: ["end"], sight: 3)
-        let marks = Dictionary(uniqueKeysWithValues: chart.places.map { ($0.id, chart.mark(of: $0)) })
+        let far = chart("gate", "mill", used: ["end"], sight: 3)
+        let marks = Dictionary(uniqueKeysWithValues: far.places.map { ($0.id, far.mark(of: $0)) })
         #expect(marks == ["gate": .reached, "mill": .used, "inn": .seen, "end": .used])
     }
 
@@ -66,8 +66,8 @@ struct RouteChartTests {
         let graph = try #require(RouteGraph(region)), page = RouteChartPage.laid(graph)
         #expect(page == RouteChartPage.laid(graph))
         for leg in graph.legs {
-            let line = try #require(page.lines[leg.id])
-            #expect(line.first?.distance(to: try #require(page.spots[leg.from])) ?? 99 < 1 && line.last?.distance(to: try #require(page.spots[leg.to])) ?? 99 < 1)
+            let line = try #require(page.lines[leg.id]), start = try #require(page.spots[leg.from]), end = try #require(page.spots[leg.to])
+            #expect((line.first?.distance(to: start) ?? 99) < 1 && (line.last?.distance(to: end) ?? 99) < 1)
             #expect(line.allSatisfy { (0...1_000).contains($0.x) })
         }
         #expect(graph.places.allSatisfy { page.names[$0.id] != nil })

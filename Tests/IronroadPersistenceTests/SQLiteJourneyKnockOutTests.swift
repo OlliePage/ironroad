@@ -646,7 +646,8 @@ struct SQLiteJourneyKnockOutTests {
 
         for minute in 2...4 { try await knockOut(world, onLeg: 8, at: Self.minute(Double(minute))) }
         try await knockOut(world, onLeg: 8, at: Self.minute(5), for: other)
-        try #require(try await fight(world, onLeg: 8, level: 99, seed: 5, at: Self.minute(6), for: .owner).outcome == .won)
+        let won = try await fight(world, onLeg: 8, level: 99, seed: 5, at: Self.minute(6), for: .owner)
+        guard case .won = won.outcome else { throw UnexpectedAnswer(answer: "\(won.outcome)") }
         try await world.database.writer.write { db in
             try db.execute(sql: "UPDATE fight SET species_id = 'moor_bandit'")
             // One was met on the open road, and one is from before fights kept their leg.
