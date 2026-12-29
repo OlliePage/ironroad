@@ -88,7 +88,7 @@ struct InkedMapView: View {
     var sizes = MapSizes.phone
     /// Over: no marks stand on it, and it shows where the run ended.
     var isOver = false
-    /// What lies over part of it. The flag at the start is not planted where that would cut it.
+    /// What lies over part of it. No flag is planted where that would cut it, but for a level's that has its name beside it.
     var covered: CGRect?
 
     private var layout: InkedMapLayout { page.pictures.layout }
@@ -189,13 +189,12 @@ private struct InkedMapNames: View {
             }
             if let first = way.points.first {
                 let foot = spot(first), tall = 18 * sizes.marks
-                let box = CGRect(x: foot.x, y: foot.y - tall, width: tall * 0.6, height: tall).insetBy(dx: -2 * sizes.marks, dy: -2 * sizes.marks)
-                if covered?.intersects(box) != true { flag(at: foot, tall: tall, colour: Self.red, context) }
+                if !isCut(foot, tall) { flag(at: foot, tall: tall, colour: Self.red, context) }
             }
             if isOver { ring(from: way, spot, unit, context) }
             for peak in layout.country.peaks {
-                let isReached = page.levels.isReached(peak)
-                flag(at: spot(peak.summit), tall: 1.2 * StandingPeak.flag * unit, colour: isReached ? Self.red : nil, context)
+                let foot = spot(peak.summit), tall = 1.2 * StandingPeak.flag * unit
+                if sizes.hasWords || !isCut(foot, tall) { flag(at: foot, tall: tall, colour: page.levels.isReached(peak) ? Self.red : nil, context) }
                 if sizes.hasWords, let words = page.levels.words(peak) { name(words, in: peak.name, unit, context) }
             }
         }
@@ -208,6 +207,11 @@ private struct InkedMapNames: View {
         let place = spot(last), circle = Path(ellipseIn: CGRect(x: place.x - 5.5, y: place.y - 5.5, width: 11, height: 11))
         context.stroke(circle, with: .color(Self.pole), lineWidth: 5)
         context.stroke(circle, with: .color(Self.cream), lineWidth: 2)
+    }
+
+    private func isCut(_ foot: CGPoint, _ tall: Double) -> Bool {
+        let box = CGRect(x: foot.x, y: foot.y - tall, width: tall * 0.6, height: tall)
+        return covered?.intersects(box.insetBy(dx: -2 * sizes.marks, dy: -2 * sizes.marks)) == true
     }
 
     /// A pole on this place, with a swallow-tailed flag: filled, or only its outline.

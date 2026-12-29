@@ -26,7 +26,7 @@ public enum SignInAnswer: Equatable, Sendable {
 
 /// Why a sign-in stopped, in the words the player reads.
 public enum SignInProblem: Error, Equatable, Sendable, CaseIterable {
-    case offline, appleUnreachable, appleFailed, refused, tookTooLong, notOpenYet, waitingListFull, switchedOff, unexpected
+    case offline, appleUnreachable, appleFailed, refused, tookTooLong, notOpenYet, waitingListFull, tooManyNew, switchedOff, unexpected
     /// Asked to delete an account: with somebody else's Apple Account, or as the owner.
     case notTheirAccount, ownerStays
 
@@ -42,6 +42,7 @@ public enum SignInProblem: Error, Equatable, Sendable, CaseIterable {
         case .tookTooLong: "That took too long. Try again."
         case .notOpenYet: "Ironroad is not open to other players yet."
         case .waitingListFull: "Too many people are waiting to be let in. Try again later."
+        case .tooManyNew: "Too many new players joined today. Try again tomorrow."
         case .switchedOff: "Signing in is not open yet."
         case .unexpected: "Something went wrong. Try again soon."
         case .notTheirAccount: "That is not the Apple Account you play with. Try again with that one."
@@ -201,6 +202,7 @@ public struct SignInExchange: Sendable {
         case "apple_unreachable": return .appleUnreachable
         case "not_open_yet": return .notOpenYet
         case "waiting_list_full": return .waitingListFull
+        case "too_many_new_players": return .tooManyNew
         case "sign_in_unavailable": return .switchedOff
         // A server from before sign-in has no such address.
         default: return answer.status == 404 ? .switchedOff : .unexpected

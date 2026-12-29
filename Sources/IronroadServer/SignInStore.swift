@@ -53,17 +53,29 @@ public enum DeviceKeys: Sendable {
     case watch(read: PersonalKey, notificationWrite: PersonalKey, changes: WatchKey)
 }
 
+/// Who may come in by signing in.
+public enum SignInDoor: Sendable {
+    case ownerOnly
+    /// Whoever Ollie has given an account. Anybody else waits to be let in.
+    case whoeverIsLetIn
+    case anybody
+}
+
 /// What comes of a good note from Apple.
 public enum SignInOutcome: Sendable {
     /// Any sign-in the player had open on that kind of device has ended. The tag
     /// names their files on their own devices.
     case signedIn(UserID, accountTag: String, keys: DeviceKeys)
+    /// The same, with an account that this sign-in made.
+    case joined(UserID, accountTag: String, keys: DeviceKeys)
     /// Nobody plays with this Apple Account. These words say which request is
     /// theirs, and are the same each time they ask.
     case waiting(words: [String])
     /// They have been let in, but only the owner can sign in so far.
     case notOpenYet(UserID)
     case waitingListFull
+    /// As many accounts as one day may make have been made.
+    case tooManyNew
 }
 
 /// As much of the sign-ins as the server's routes need. The commands that let
@@ -72,9 +84,9 @@ public protocol SignInStore: Sendable {
     /// The open sign-in whose key has this fingerprint and opens this scope.
     /// Nil if there is none, whatever the reason.
     func signIn(fingerprint: Data, scope: AppAuthenticator.Scope, at date: Date) async throws -> OpenSignIn?
-    /// Signs in the player who has this Apple Account, or puts it on the waiting
-    /// list, in one step.
-    func signIn(with subject: AppleSubject, on device: SignInDevice, onlyOwner: Bool, at date: Date) async throws -> SignInOutcome
+    /// Signs in the player who has this Apple Account. For anybody else it makes
+    /// an account or a place on the waiting list, as `door` says, in one step.
+    func signIn(with subject: AppleSubject, on device: SignInDevice, through door: SignInDoor, at date: Date) async throws -> SignInOutcome
     /// Ends this open sign-in of the player's, and with it its keys, or all of
     /// them if none is named. Answers whether there was one to end.
     func end(_ signInID: String?, for user: UserID, because reason: SignInEnd, at date: Date) async throws -> Bool

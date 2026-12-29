@@ -11,6 +11,19 @@ public enum SignInMode: String, Sendable, CaseIterable {
     case owner
     /// Everyone's who has been let in.
     case friends
+    /// Everyone's, and signing in makes the account of whoever has none (Ollie,
+    /// 29 December 2026: "it creates the account, and that's it").
+    case open
+    /// Who may come in by signing in with Apple. Nil while nobody can.
+    var door: SignInDoor? {
+        switch self {
+        case .off, .closed: nil
+        case .owner: .ownerOnly
+        case .friends: .whoeverIsLetIn
+        case .open: .anybody
+        }
+    }
+
     /// Everyone's who already has one, while nobody can sign in. For a fault in
     /// the routes a stranger can reach.
     case closed

@@ -20,7 +20,7 @@ public enum MachineCopy {
     // On the way, when it could be somebody else by now (`MachineTurn`).
     /// Over the two answers. A machine that tells no distance has only gone on.
     public static func more(_ metres: Double) -> String {
-        metres >= 1 ? "\(DiaryFormat.count(metres.rounded(.down))) m more on it since. Yours?" : "The machine is going again. Is it you?"
+        metres >= 1 ? "\(DiaryFormat.count(metres.rounded(.down))) m more on it since. Yours?" : "The machine is going again.\nIs it you?"
     }
     public static let leaveOut = "Leave them out", somebodyElse = "No", itIsMe = "Yes"
 

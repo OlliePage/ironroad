@@ -52,9 +52,10 @@ private struct SmallMap: View {
 
     var body: some View {
         let here = desk.map.shown.flatMap { desk.map.page?.point($0.you) } ?? PagePoint(x: 500, y: 500 * shape)
-        LiveMap(run: run, desk: desk, sizes: .corner)
+        let left = start(here.x, of: across), top = start(here.y, of: across * shape), mark = SwapMark.side
+        LiveMap(run: run, desk: desk, sizes: .corner, covered: CGRect(x: side - mark - left, y: side - mark - top, width: mark, height: mark))
             .frame(width: across, height: across * shape)
-            .offset(x: start(here.x, of: across), y: start(here.y, of: across * shape))
+            .offset(x: left, y: top)
             .frame(width: side, height: side, alignment: .topLeading)
             .clipped()
     }
@@ -90,6 +91,8 @@ private struct SmallRoad: View {
 
 /// Two arrows apart.
 private struct SwapMark: View {
+    static let side: CGFloat = 42
+
     var body: some View {
         Path { path in
             path.addLines([CGPoint(x: 13, y: 2), CGPoint(x: 20, y: 2), CGPoint(x: 20, y: 9)])
@@ -99,7 +102,7 @@ private struct SwapMark: View {
         }
         .stroke(IronroadStyle.figure, lineWidth: 3)
         .frame(width: 22, height: 22)
-        .frame(width: 42, height: 42)
+        .frame(width: Self.side, height: Self.side)
         .background { UnevenRoundedRectangle(topLeadingRadius: 10).fill(IronroadStyle.background.opacity(0.85)) }
     }
 }

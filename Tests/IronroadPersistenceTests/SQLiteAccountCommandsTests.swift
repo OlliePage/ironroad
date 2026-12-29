@@ -26,7 +26,7 @@ struct SQLiteAccountCommandsTests {
         }
 
         func signIn(_ person: String, onlyOwner: Bool = false) async throws -> SignInOutcome {
-            try await signIns.signIn(with: try #require(AppleSubject(person)), on: .iPhone, onlyOwner: onlyOwner, at: now)
+            try await signIns.signIn(with: try #require(AppleSubject(person)), on: .iPhone, through: onlyOwner ? .ownerOnly : .whoeverIsLetIn, at: now)
         }
 
         func words(_ person: String) async throws -> String {

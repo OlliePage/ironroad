@@ -10,7 +10,8 @@ struct FinishSizes {
     let head: CGFloat, smallHead: CGFloat
     let row: CGFloat, rowGap: CGFloat, icon: CGFloat, name: CGFloat, bar: CGFloat, light: CGFloat, barTop: CGFloat
     /// The rows of a run's finish, where there are more skills than the tall ones have room for.
-    let smallRow: CGFloat, smallRowGap: CGFloat, smallIcon: CGFloat, smallName: CGFloat, smallNameWidth: CGFloat, smallBar: CGFloat, smallGain: CGFloat
+    var smallRow: CGFloat
+    let smallRowGap: CGFloat, smallIcon: CGFloat, smallName: CGFloat, smallNameWidth: CGFloat, smallBar: CGFloat, smallGain: CGFloat
     let save: CGFloat, saveText: CGFloat, keep: CGFloat, keepText: CGFloat, discard: CGFloat
     /// How far the empty top of the book's picture reaches up under the last
     /// skill. The iPad's page is lower than the board's and has no other room.

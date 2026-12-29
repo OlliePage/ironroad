@@ -162,6 +162,49 @@ struct SignInRoutesTests {
         }
     }
 
+    @Test("Once it is open, signing in makes the account, and the next device finds the same one")
+    func open() async throws {
+        try await withServer(.open) { server in
+            try await server.database.writer.write { db in
+                // They asked while others still had to be let in.
+                try db.execute(sql: "INSERT INTO join_request (words, apple_subject, requested_at) VALUES ('amber-otter', ?, ?)",
+                               arguments: [Self.friend, server.desk.ticketClock.now.timeIntervalSince1970])
+            }
+            let iPhone = try await server.send(server.desk.attempt(subject: Self.friend), from: "iphone")
+            let iPad = try await server.send(server.desk.attempt(subject: Self.friend), from: "ipad")
+            #expect(iPhone.status == 200 && iPad.status == 200)
+            #expect(iPhone["accountTag"].count == 64 && iPad["accountTag"] == iPhone["accountTag"])
+            for reply in [iPhone, iPad] { #expect(try await server.opens(reply["readKey"])) }
+            let stranger = try await server.signIn()
+            #expect(stranger.status == 200 && stranger["accountTag"] != iPhone["accountTag"], "nobody becomes somebody else")
+            let owners = try await server.database.writer.read { db in
+                try (Int.fetchOne(db, sql: "SELECT COUNT(*) FROM account"),
+                     Bool.fetchOne(db, sql: "SELECT apple_subject IS NULL FROM account WHERE user_id = 'owner'"),
+                     Int.fetchOne(db, sql: "SELECT COUNT(*) FROM join_request"),
+                     Int.fetchOne(db, sql: "SELECT COUNT(*) FROM decay_speed WHERE user_id <> 'owner'"))
+            }
+            #expect(owners.0 == 3 && owners.1 == true && owners.2 == 0 && owners.3 == 2)
+        }
+    }
+
+    @Test("A flood of new accounts stops by itself for a day, and shuts out nobody who plays")
+    func flood() async throws {
+        try await withServer(.open) { server in
+            let first = try await server.signIn()
+            try await server.database.writer.write { db in
+                for each in 1..<SQLiteSignInStore.mostNewInADay {
+                    try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES (?, ?, ?)",
+                        arguments: ["player-\(each)", String(format: "%064d", each), server.desk.ticketClock.now.timeIntervalSince1970])
+                }
+            }
+            let next = server.desk.attempt(subject: Self.friend)
+            #expect(try await server.send(next).code == "too_many_new_players")
+            #expect(try await server.send(next).code == "too_many_new_players", "the ticket is not used up")
+            let again = try await server.signIn()
+            #expect(again.status == 200 && again["accountTag"] == first["accountTag"])
+        }
+    }
+
     @Test("The first person to sign in is never made the owner, however sign-in is set", arguments: [SignInMode.owner, .friends])
     func neverTheOwnerByDefault(mode: SignInMode) async throws {
         try await withServer(mode) { server in
@@ -263,7 +306,8 @@ struct SignInRoutesTests {
     // MARK: Settings
 
     @Test("What signing in and out answer depends on how sign-in is set", arguments: [
-        (SignInMode.off, 503, 503, 503, 503), (.owner, 200, 200, 503, 204), (.friends, 200, 200, 200, 204), (.closed, 503, 503, 503, 204)
+        (SignInMode.off, 503, 503, 503, 503), (.owner, 200, 200, 503, 204), (.friends, 200, 200, 200, 204),
+        (.open, 200, 200, 200, 204), (.closed, 503, 503, 503, 204)
     ])
     func modes(mode: SignInMode, challenge: Int, owner: Int, friend: Int, signOut: Int) async throws {
         try await withServer(mode) { server in

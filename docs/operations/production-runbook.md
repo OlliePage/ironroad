@@ -2400,9 +2400,11 @@ General rules:
 ### Retiring the three shared keys
 
 `READ_API_KEY`, `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` open the
-owner's record to whoever holds them. Signing in with Apple replaces them. **They
-stay on until Ollie names the day**, because a device still connected by key stops
-working the moment they go. Nobody new gets in by this step.
+owner's record to whoever holds them. Signing in with Apple replaces them. A device
+still connected by key stops working the moment they go. **Ollie named the day: 29
+December 2026**, before the iPhone and the Watch had signed in ("switch over now, and
+the next time I open my iPhone and watch, I'll just sign in with Apple"). What they
+had not sent stays on them until then.
 
 Before the day:
 

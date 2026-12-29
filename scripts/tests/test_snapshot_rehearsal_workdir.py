@@ -583,7 +583,7 @@ class BootEnvironmentTests(unittest.TestCase):
         self.assertEqual(env["PUSH_ENABLED"], "false")
 
     def test_the_copy_takes_its_own_keys_once_the_live_server_takes_none(self):
-        for live, rehearsed in [("friends", "owner"), ("owner", "owner")]:
+        for live, rehearsed in [("friends", "owner"), ("open", "owner"), ("owner", "owner")]:
             with self.subTest(live=live):
                 env = self.read(
                     '[env]\n  IRONROAD_SHARED_KEYS = "false"\n  IRONROAD_SIGN_IN = "' + live + '"\n'
