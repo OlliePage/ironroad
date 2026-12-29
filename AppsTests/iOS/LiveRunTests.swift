@@ -89,6 +89,8 @@ struct LiveRunTests {
         let defaults = UserDefaults(suiteName: "run-\(UUID().uuidString)")!
         let server = Server()
         var scope = "one", now = start
+        /// Another sign-in of the same player.
+        var newKey = ""
         var isMeasured = true, reference: CardioXP.HeartRateReference?
         private(set) var claims: [String] = []
         let notice = Notice()
@@ -107,7 +109,7 @@ struct LiveRunTests {
             self.script = script
             return LiveRun(.init(
                 client: {
-                    SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: self.scope, appWriteKey: "key-\(self.scope)",
+                    SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: self.scope, appWriteKey: "key-\(self.scope)\(self.newKey)",
                                     transport: { try await server.respond($0) })
                 }, scope: { self.scope }, now: { self.now }, defaults: defaults, files: files, recorder: script.recorder,
                 distance: { _, _ in isMeasured ? script.distance : nil }, heart: { script.heart }, heartReference: { self.reference },
@@ -781,6 +783,7 @@ struct LiveRunTests {
         await run.save()
         #expect(device.kept("run-").count == kept && run.unsent.isEmpty)
         device.server.track = 201
+        device.now += 86_400
         await run.sendUnsent()
         #expect(device.kept("run-").isEmpty && device.server.tracks.count == 1 + kept && device.server.runs.count == 1)
     }
@@ -792,9 +795,46 @@ struct LiveRunTests {
         await run.save()
         #expect(device.kept("run-").count == kept && run.unsent.isEmpty)
         device.server.outing = 200
+        device.now += 86_400
         await run.sendUnsent()
         #expect(device.kept("run-").isEmpty && device.server.outings.count == 1 + kept && Set(device.server.outings).count == 1)
         #expect(device.server.runs.count == 1 && device.server.tracks.count == 1)
+    }
+
+    @Test("A refused key loses neither, however long: it is tried once a day, and another key at once", arguments: [401, 403], [true, false])
+    func keyRefused(status: Int, isTrack: Bool) async {
+        let device = Device(), run = await finished(device)
+        if isTrack { device.server.track = status } else { device.server.outing = status }
+        func asked() -> Int { isTrack ? device.server.tracks.count : device.server.outings.count }
+        await run.save()
+        await run.sendUnsent()
+        // Also by the app opened again.
+        await device.open().sendUnsent()
+        #expect(asked() == 1)
+        for day in 1...35 {
+            device.now += 86_400
+            await run.sendUnsent()
+            await run.sendUnsent()
+            #expect(asked() == 1 + day && device.kept("run-").count == 1)
+        }
+        // Signed in again, on a day that was tried already.
+        (device.server.track, device.server.outing, device.newKey) = (201, 200, "-again")
+        await run.sendUnsent()
+        #expect(asked() == 37 && device.kept("run-").isEmpty && device.server.runs.count == 1)
+    }
+
+    @Test("A server that is away loses them after a month, and never before ten days of asking", arguments: [true, false], [true, false])
+    func serverAway(isTrack: Bool, inADrawer: Bool) async {
+        let device = Device(), run = await finished(device)
+        if isTrack { device.server.track = 503 } else { device.server.outing = 503 }
+        await run.save()
+        // The first day it was away was the run's own.
+        for day in inADrawer ? Array(40...48) : Array(1...30) {
+            #expect(device.kept("run-").count == 1, "before day \(day)")
+            device.now = Self.start + 100 + Double(day) * 86_400
+            for _ in 0..<3 { await run.sendUnsent() }
+        }
+        #expect(device.kept("run-").isEmpty && device.server.runs.count == 1)
     }
 
     @Test("One the server will never take is kept, said, and not sent for ever")

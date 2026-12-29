@@ -159,6 +159,9 @@ struct SkillsAPIClient: Sendable {
         self.transport = transport ?? { try await session.serverData(for: $0) }
     }
 
+    /// Tells one sign-in from the next. It may be kept, for it is not the key and does not give it away.
+    var signInMark: String { String(SHA256.hexDigest(Array((appWriteKey ?? "").utf8)).prefix(16)) }
+
     func skills() async throws -> SkillsPayload {
         var request = readRequest(path: ["skills"])
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Forecast")
