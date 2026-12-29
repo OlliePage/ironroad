@@ -778,9 +778,13 @@ struct RandomEventCopyTests {
         }
     }
 
-    @Test("Visitor names, arrival lines, farewell lines and the stretch line are clean at the strict tier")
+    @Test("Visitor names, arrival lines, farewell lines, what a visitor crows and the stretch line are clean at the strict tier")
     func visitorCopyPasses() {
-        let strings = RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine, $0.farewellLine] } + [RandomEventVisitors.stretchLine]
+        for visitor in RandomEventVisitors.all {
+            #expect(visitor.failureLine.contains("lamp"), "\(visitor.id) must say who keeps the lamp")
+            #expect(visitor.failureLine.count <= 70, "\(visitor.id)")
+        }
+        let strings = RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine, $0.farewellLine, $0.failureLine] } + [RandomEventVisitors.stretchLine]
         for text in strings {
             let violations = DisplayCopyPolicy.violations(in: text, tier: .instruction)
             #expect(violations.isEmpty, "\"\(text)\" contains \(violations)")
