@@ -1,8 +1,8 @@
 """The checks beside the rehearsal of Server v60 (2026-12-29-night-2-note.md, section 3).
 
     copy BEFORE AFTER TODAY   three databases of the rehearsal: did the deploy itself change anything of the player's?
-    delete AFTER              deletes workouts on the PRACTICE server `ironroad-figures`, and holds each answer to its question
-    left AFTER FIGURES        after `docker stop`: what is left of them in the practice server's own database
+    delete AFTER FIGURES      deletes workouts on the PRACTICE server `ironroad-figures`, and holds each answer to its question
+    left AFTER FIGURES        after `docker stop`: what is left of them, their names too, in the practice server's own folder
     back                      the same database under v59's image, on the practice server again
 
 It prints names of tables, names of skills and counts: never a workout's name, an id, a key or a figure of a player's.
@@ -175,16 +175,20 @@ def alike(one, two):
     return abs(total(one) - total(two)) < 3 and levels(one) == levels(two) and purse(one) == purse(two)
 
 
-def delete(after):
+def delete(after, figures):
     ask = opened(a=after)
-    newest = lambda more: [r[0] for r in ask(f"""SELECT l.workout_id FROM a.workout_log l JOIN a.kinetics_forge k ON k.user_id = l.user_id
-        AND k.workout_id = l.workout_id AND k.current_units > 0 WHERE l.deleted_at IS NULL AND {more} ORDER BY l.ended_at DESC""")]
+    ids = lambda sql, *values: [r[0] for r in ask(sql, *values)]
+    newest = lambda more: ids(f"""SELECT l.workout_id FROM a.workout_log l JOIN a.kinetics_forge k ON k.user_id = l.user_id
+        AND k.workout_id = l.workout_id AND k.current_units > 0 WHERE l.deleted_at IS NULL AND {more} ORDER BY l.ended_at DESC""")
     lifts = newest("""l.workout_id NOT LIKE 'activity-%' AND l.workout_id NOT LIKE 'derived-%' AND EXISTS (SELECT 1 FROM a.session_drop d
         WHERE d.user_id = l.user_id AND d.workout_id = l.workout_id AND d.opened_at IS NOT NULL)""")
     mixed = newest("""EXISTS (SELECT 1 FROM a.activity_record r WHERE r.user_id = l.user_id AND r.source_workout_id = l.workout_id AND r.source = 'hevy'
         AND r.link_state IN ('founding', 'linked'))""")
     solved = newest("EXISTS (SELECT 1 FROM a.clue_scroll s WHERE s.user_id = l.user_id AND s.completed_workout_id = l.workout_id)")
-    outings = newest("l.workout_id LIKE 'activity-%'")
+    outings = newest("""l.workout_id LIKE 'activity-%' AND NOT EXISTS (SELECT 1 FROM a.activity_record r WHERE r.user_id = l.user_id
+        AND r.activity_id = l.workout_id AND r.source = 'hevy')""")
+    did = {"deleted": [], "hidden": [], "stays": []}
+    place = lambda workout: f"workouts/{quote(workout, safe='')}"
     # The best of each skill, as the server says it and as it is worked out here.
     page = skills("X-Ironroad-Bests-Held: 1")
     say(not any("bestHeldLevel" in s for s in skills()["skills"]), "an app from before is not sent the new bests")
@@ -192,15 +196,33 @@ def delete(after):
     say(held == {s: max(mine["held"].get(s, 1), levels(page)[s]) for s in held} and page.get("bestPower") == mine["powerHeld"],
         "the server's bests are the levels really stood at")
 
-    deleted = set()
+    # The older apps' Delete, which hides. The run or row in a hidden lift then stands in the Log by itself.
+    start, had = skills(), http("GET", "my-data/hidden-workouts")[1] or {}
+    lift = [mixed.pop()] if mixed else []
+    did["hidden"] = lift + ([outings.pop()] if outings else [])
+    for workout in lift:
+        did["stays"] = ids("SELECT activity_id FROM a.activity_record WHERE source_workout_id = ? AND link_state IN ('founding', 'linked')", workout)
+    say(all(http("DELETE", place(w))[0] == 204 for w in did["hidden"]) and purse(skills()) <= purse(start), "the older apps' Delete still hides")
+    status, hidden = http("GET", "my-data/hidden-workouts")
+    say(status == 200 and hidden["count"] == had.get("count", 0) + len(did["hidden"]), "Settings counts the hidden ones")
+    if status == 200:
+        log = lambda: [(s, (page or {}).get("totalXP")) for s, page in (http("GET", place(w)) for w in did["stays"])]
+        start, before = skills(), log()
+        say(http("DELETE", f"my-data/hidden-workouts?stamp={quote(hidden['stamp'], safe='')}")[0] == 200 and alike(start, skills()),
+            "deleting the hidden ones changes no XP, level or Kinetics")
+        say(all(s == 200 for s, _ in before) and log() == before, "a run or row of a hidden lift stays, with its XP", str(len(before)))
+        low = "SELECT 1 FROM a.recovery_energy_xp_outcome WHERE workout_id = ? AND multiplier_numerator <> multiplier_denominator"
+        if not any(ids(low, w) for w in lift):
+            print("look  no hidden run or row here was paid at another Energy than normal, so that was a weak try")
+    did["hidden"] += ids("SELECT workout_id FROM a.workout_log WHERE deleted_at IS NOT NULL AND title <> 'Workout'")
 
     def one(what, workouts):
-        workouts = [w for w in workouts if w not in deleted]
+        workouts = [w for w in workouts if w not in did["deleted"] + did["hidden"]]
         if not workouts:
             print("look", what, "is not on this copy, or was deleted above")
             return
         for workout in workouts:  # 404: it is a part of another workout, or went with one above.
-            path, start = f"my-data/workouts/{quote(workout, safe='')}", skills()
+            path, start = f"my-data/{place(workout)}", skills()
             status, asked = http("GET", path)
             if status != 404:
                 break
@@ -214,7 +236,7 @@ def delete(after):
         say(http("DELETE", path + "?stamp=0")[0] == 409, f"{what}: refused with another question's answer")
         status, done = http("DELETE", f"{path}?stamp={quote(asked['stamp'], safe='')}")
         # XP fades by the second, so its two totals may differ. Their difference is held to below.
-        deleted.add(workout)
+        did["deleted"].append(workout)
         told = [{k: v for k, v in (page or {}).items() if k not in ("xpBefore", "xpAfter")} for page in (asked, done)]
         say(status == 200 and told[0] == told[1], f"{what}: what was done is what was asked", f"status {status}")
         end = skills()
@@ -222,54 +244,98 @@ def delete(after):
         fell = {s: (levels(start)[s], levels(end)[s]) for s in levels(end) if levels(start)[s] != levels(end)[s]}
         say(fell == {r["skill"]: (r["before"], r["after"]) for r in asked["levels"]}, f"{what}: levels fall as the page said")
         say(purse(end) == asked["balanceThousandths"], f"{what}: the purse is what the page said", "below nothing" if purse(end) < 0 else "")
-        say(http("GET", path)[0] == 404 and http("GET", f"workouts/{quote(workout, safe='')}")[0] == 404, f"{what}: it is gone")
+        say(http("GET", path)[0] == 404 and http("GET", place(workout))[0] == 404, f"{what}: it is gone")
 
     one("a lift with a run, ride or row in it", mixed)
     one("a lift that solved a clue scroll", solved)
     one("a lift", lifts)
     one("a run, ride or row", outings)
-    # The older apps' Delete, which hides.
-    start = skills()
-    say(any(http("DELETE", f"workouts/{quote(o, safe='')}")[0] == 204 for o in outings) and purse(skills()) <= purse(start), "the older apps' Delete still hides")
-    status, hidden = http("GET", "my-data/hidden-workouts")
-    known = ask("SELECT COUNT(*) FROM a.workout_log WHERE deleted_at IS NOT NULL")[0][0]
-    say(status == 200 and hidden["count"] == known + 1, "Settings counts the hidden ones")
-    if status == 200:
-        start = skills()
-        say(http("DELETE", f"my-data/hidden-workouts?stamp={quote(hidden['stamp'], safe='')}")[0] == 200 and alike(start, skills()),
-            "deleting the hidden ones changes nothing else")
+    json.dump(did, open(f"{figures}/deleted.json", "w"))  # Ids alone, for `left`. It goes with the folder.
+
+
+# Where the id of a deleted workout may stay: that it was there, that it is gone and what it cost. Of the last four, a
+# plan is the known exception: one that repeats the workout keeps a copy of it, with its name.
+STAY = set("""workout_log data_left_out hevy_workout_left_out diary_notice item_drink_source projection_run random_event random_event_reward
+recovery_energy_debit_revision recovery_energy_workout_debit recovery_energy_check recovery_energy_xp_outcome workout_import_queue
+workout_import_state workout_revision_application ingest xp_award xp_event kinetics_ledger worn_gear_record clue_scroll xp_forecast_plan""".split())
+# What a workout that was only hidden loses as well, once the hidden ones are deleted. It keeps what it won.
+NO_MORE = set("""workout_exercise workout_exercise_attribution workout_set workout_set_xp workout_base_award workout_scoring_input
+workout_calculation_receipt workout_calculation_set workout_calculation_skill workout_revision muscle_memory_event game_event derived_award
+logged_workout gear_wear energy_history_origin_amount energy_history_adjustment lifting_reattribution_operation""".split())
+# These hold the names of routines and plans, which a workout often shares.
+ROUTINES = set("""xp_forecast_plan xp_forecast_library xp_forecast_nudge train_library_routine train_library_folder train_library train_routine
+own_exercise exercise_template""".split())
+
+
+def texts(ask, s):
+    """Every row that holds text: its table and its texts, in small letters. Lists within a report are taken apart."""
+    for t in sorted(tables(ask, s) - {"grdb_migrations"}):
+        for row in ask(f'SELECT * FROM {s}."{t}"'):
+            whole, parts = [], []
+            for value in row:
+                value = value.decode("utf8", "ignore") if isinstance(value, bytes) else value
+                if not isinstance(value, str):
+                    continue
+                try:
+                    report = json.loads(value) if value[:1] in "{[" else None
+                except ValueError:
+                    report = None
+                if t == "lifting_reattribution_operation" and isinstance(report, dict):
+                    parts += [json.dumps(p, ensure_ascii=False).lower() for v in report.values() if isinstance(v, list) for p in v]
+                else:
+                    whole.append((json.dumps(report, ensure_ascii=False) if report is not None else value).lower())
+            for piece in ([whole] if whole else []) + [[p] for p in parts]:
+                yield t, piece
 
 
 def left(after, figures):
-    ask = opened(a=after, f=figures)
-    gone = [r[0] for r in ask("SELECT workout_id FROM f.workout_log WHERE deleted_at IS NOT NULL")]
-    new = [i for i in gone if ask("SELECT 1 FROM a.workout_log WHERE workout_id = ? AND deleted_at IS NULL", i)]
+    ask = opened(a=after, f=f"{figures}/ironroad.sqlite")
+    did = json.load(open(f"{figures}/deleted.json"))
+    deleted, hidden, stays = did["deleted"], did["hidden"], did["stays"]
     marks = lambda ids: ",".join("?" * len(ids))
-    # A run, ride or row that was a part of one has an id of its own.
-    parts = [i for r in ask(f"""SELECT activity_id, record_id FROM a.activity_record WHERE link_state IN ('founding', 'linked')
-        AND source_workout_id IN ({marks(new)})""", *new) for i in r]
-    new += [i for i in dict.fromkeys(parts) if i not in new]
-    say(len(new) >= 3, "deleted on the practice server", str(len(new)))
-    # The one that the older Delete hid keeps what it won: that is no second deletion.
-    hid = [i for i in new if ask("SELECT 1 FROM f.kinetics_forge WHERE workout_id = ?", i)]
-    say(len(hid) == 1, "only the hidden one keeps its loot", str(len(hid)))
-    say(not ask(f"SELECT 1 FROM f.workout_log WHERE workout_id IN ({marks(gone)}) AND (title <> 'Workout' OR started_at IS NOT NULL)", *gone),
-        "of each, no name and no start")
-    must = """workout_exercise workout_set workout_set_xp workout_revision activity activity_record activity_track derived_award logged_workout
-        game_event session_drop skill_pet gear_wear muscle_memory_event diary_outing energy_history_source""".split()
-    names = {"workout_id", "source_workout_id", "activity_id", "award_id", "source_id", "record_id", "outing_id", "energy_workout_id"}
-    for t in sorted(tables(ask, "f") - {"workout_log"}):
-        held = [c for c in columns(ask, "f", t) if c in names]
-        those = [i for i in new if i not in hid] if t in ("session_drop", "skill_pet") else new
-        rows = sum(ask(f'SELECT COUNT(*) FROM f."{t}" WHERE {c} IN ({marks(those)})', *those)[0][0] for c in held)
-        if rows and t in must:
-            say(False, t, f"{rows} rows still name one")
-        elif rows:
-            print("look", t, rows, "rows still name one")
-    say(not ask(f"SELECT 1 FROM f.xp_event WHERE kind = 'earned' AND workout_id IN ({marks(new)})", *new), "no XP of theirs")
-    say(not ask(f"SELECT 1 FROM f.kinetics_forge WHERE current_units > 0 AND workout_id IN ({marks(new)})", *new), "no Kinetics of theirs")
+    now = {r[0]: r for r in ask("SELECT workout_id, title, started_at, deleted_at FROM f.workout_log")}
+    say(len(deleted) >= 2 and hidden and all(now[i][3] for i in deleted + hidden), "deleted on the practice server",
+        f"{len(deleted)}, and {len(hidden)} of the hidden")
+    say(all(r[1] == "Workout" and r[2] is None for r in now.values() if r[3]), "of each, no name and no start in the Log")
+    # A run, ride or row has a record with an id of its own, and so has one that was a part of a lift.
+    parts = {i.lower() for i in deleted} | {i.lower() for r in ask(f"""SELECT activity_id, record_id, source_workout_id FROM a.activity_record
+        WHERE activity_id IN ({marks(deleted)}) OR source_workout_id IN ({marks(deleted)})""", *deleted, *deleted) for i in r}
+    whole = {i.lower() for i in hidden}
+    # The name of a lift may stand in other lifts' names too. There one of those, or its result, has to be named beside it.
+    titles = {i: json.dumps(title, ensure_ascii=False)[1:-1].lower() for i, title in ask("SELECT workout_id, title FROM a.workout_log")}
+    results = ask("SELECT workout_id, event_id FROM f.game_event")
+    names = {}
+    for name in {titles[i] for i in deleted + hidden if not i.startswith(("activity-", "derived-"))}:
+        theirs = {i for i, title in titles.items() if name in title and not now[i][3]}
+        names[name] = {i.lower() for i in theirs} | {event.lower() for i, event in results if i in theirs}
+    ids, titled, plans = {}, {}, 0
+    for t, piece in texts(ask, "f"):
+        gone = any(i in v for v in piece for i in parts)
+        was = any(v == i or f'"{i}"' in v for v in piece for i in whole)
+        if gone or was:
+            fault = gone and t not in STAY or was and t in NO_MORE
+            ids[t, fault] = ids.get((t, fault), 0) + 1
+        for name, theirs in names.items():
+            if any(name in v for v in piece):
+                if t in ROUTINES:
+                    plans += 1
+                elif not any(i in v for v in piece for i in theirs):
+                    titled[t] = titled.get(t, 0) + 1
+    for (t, fault), rows in sorted(ids.items()):
+        say(False, t, f"{rows} rows still name one") if fault else print("look", t, rows, "rows keep the id of one")
+    say(not any(fault for _, fault in ids), "nothing else of them, by id")
+    say(not titled, "no name of a deleted lift is left", ", ".join(f"{t} {n}" for t, n in titled.items()))
+    print("look  plans and routines of the same names:", plans)
+    everyone = deleted + hidden
+    say(not ask(f"SELECT 1 FROM f.xp_event WHERE kind = 'earned' AND workout_id IN ({marks(everyone)})", *everyone), "no XP of theirs")
+    say(not ask(f"SELECT 1 FROM f.kinetics_forge WHERE current_units > 0 AND workout_id IN ({marks(everyone)})", *everyone), "no Kinetics of theirs")
+    paid = f"""SELECT a.activity_id, o.status, o.pre_workout_balance, o.multiplier_numerator, o.multiplier_denominator FROM {{0}}.activity a
+        LEFT JOIN {{0}}.recovery_energy_xp_outcome o ON o.workout_id = a.energy_workout_id WHERE a.activity_id IN ({marks(stays)}) ORDER BY 1"""
+    say(ask(paid.format("a"), *stays) == ask(paid.format("f"), *stays) and all(ask("SELECT 1 FROM f.xp_event WHERE kind = 'earned' AND workout_id = ?", i)
+        for i in stays), "the run or row of a hidden lift is still paid, at the same Energy", str(len(stays)))
     for t in ("workout_set", "workout_exercise"):
-        rows = ask(f"SELECT COUNT(*) FROM (SELECT * FROM a.{t} WHERE workout_id NOT IN ({marks(gone)}) EXCEPT SELECT * FROM f.{t})", *gone)
+        rows = ask(f"""SELECT COUNT(*) FROM (SELECT * FROM a.{t} WHERE workout_id NOT IN (SELECT workout_id FROM f.workout_log
+            WHERE deleted_at IS NOT NULL) EXCEPT SELECT * FROM f.{t})""")
         say(rows[0][0] == 0, f"every row of the other workouts in {t}")
     say(not ask("PRAGMA f.foreign_key_check") and ask("PRAGMA f.integrity_check") == [("ok",)], "foreign keys, no damage")
 
