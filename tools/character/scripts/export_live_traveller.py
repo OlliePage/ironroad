@@ -81,7 +81,7 @@ def _appearance(name: str, levels: dict, worn: dict) -> dict:
 
     moments = []
     for clip, frame in MOMENTS:
-        turns, places = compose.pose_body(assets.clips, clip, frame, mu, ml, le, b, rig.skel)
+        turns, places = compose.pose_body(assets.clips, clip, frame, mu, ml, le, b, rig.skel, carrying="weapon" in worn)
         skinned = []
         for owner, prim in pieces:
             corners = _sample(len(prim.positions))

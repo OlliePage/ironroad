@@ -50,20 +50,38 @@ struct TravellerRig: Sendable {
     /// How a body of this build holds itself at a moment of a movement, on the
     /// spot: the road goes by underneath it. A movement that comes round
     /// (`loops`) runs on past its last frame into its first; any other holds it.
-    func pose(_ name: String, frame: Double, loops: Bool, build: TravellerBuild) throws -> TravellerPose {
+    /// Someone `carrying` a weapon does not swing it as they walk.
+    func pose(
+        _ name: String, frame: Double, loops: Bool, build: TravellerBuild, carrying: Bool = false
+    ) throws -> TravellerPose {
         let count = try frames(in: name)
         let last = Double(count)
         let at = loops ? frame - (frame / last).rounded(.down) * last : min(max(frame, 0), last - 1)
         let first = min(Int(at), count - 1)
         let part = at - Double(first)
-        let pose = self.pose(name, first, build)
+        let pose = self.pose(name, first, build, carrying)
         guard part > 0 else { return pose }
-        return pose.towards(self.pose(name, loops ? (first + 1) % count : min(first + 1, count - 1), build), part)
+        return pose.towards(self.pose(name, loops ? (first + 1) % count : min(first + 1, count - 1), build, carrying), part)
     }
 
-    private func pose(_ name: String, _ frame: Int, _ build: TravellerBuild) -> TravellerPose {
+    /// The arm that holds a weapon on the walk (§8.3): the forearm ahead and
+    /// down, and the weapon nearly upright. In degrees about the traveller's
+    /// left-right axis, then the upright one, then the one ahead.
+    private static let carrying: [String: TravellerTurn] = [
+        "upper_arm_R": SIMD3<Double>(0, 0, 12), "lower_arm_R": SIMD3<Double>(-3, 62, 17), "hand_R": SIMD3<Double>(29, 26, 7),
+    ].mapValues { degrees in
+        let across = TravellerTurn(about: SIMD3(1, 0, 0), degrees: degrees.x)
+        let around = TravellerTurn(about: SIMD3(0, 1, 0), degrees: degrees.y)
+        let aside = TravellerTurn(about: SIMD3(0, 0, 1), degrees: degrees.z)
+        return aside * around * across
+    }
+
+    private func pose(_ name: String, _ frame: Int, _ build: TravellerBuild, _ carrying: Bool) -> TravellerPose {
         let (heavy, light) = build.gait
         let turns = joints.map { joint -> TravellerTurn in
+            if name == "walk", carrying, let held = Self.carrying[joint.name] {
+                return (held * build.carriage(of: joint.name)).tidied
+            }
             let plain = self.turn(name, joint.name, frame)
             var turn = plain
             if name == "walk" {

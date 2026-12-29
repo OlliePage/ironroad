@@ -149,13 +149,14 @@ def build_rig(body_doc: gltf.Document) -> Rig:
 
 
 def pose_body(
-    clips: dict[str, gltf.AnimationClip], clip_name: str, frame: int, mu: float, ml: float, le: float, b: float, skel: gltf.Skeleton
+    clips: dict[str, gltf.AnimationClip], clip_name: str, frame: int, mu: float, ml: float, le: float, b: float, skel: gltf.Skeleton,
+    carrying: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     """`(world_rot (J,4), world_pos (J,3))` for `clip_name` at `frame` (design step 1):
     `animation.compose_pose` -> `forward_kinematics` with the clip's `hips` offset, exactly as
     `preview_dressed.py` composes a pose. Root motion is zero in the bake (§1.6; `compose_pose`
-    already returns a zero root translation)."""
-    rot, root = animation.compose_pose(clips, clip_name, frame, mu, ml, le, b)
+    already returns a zero root translation). `carrying` is whether a weapon is in hand (§8.3)."""
+    rot, root = animation.compose_pose(clips, clip_name, frame, mu, ml, le, b, carrying)
     offsets = np.zeros((len(skel.names), 3), dtype=np.float64)
     offsets[skel.names.index("hips")] = animation.hips_offset(clips, clip_name, frame, mu, ml, le)
     return skinning.forward_kinematics(skel, rot, root_translation=root, joint_offsets=offsets)
@@ -468,7 +469,7 @@ def frame_geometry(assets: Assets, rig: Rig, state: AppearanceState, clip_name: 
     "sockets": {"ground"|"halo"|"pet"|"fire"|"bedroll"|"pack_ground": (3,) world position},
     "halo_visible": bool, "coverage": dict}`."""
     camera = render.Camera(yaw_deg=yaw_deg, elevation_deg=profile.elevation_deg, pixels_per_metre=profile.pixels_per_metre)
-    world_rot, world_pos = pose_body(assets.clips, clip_name, frame, state.mu, state.ml, state.le, state.b, rig.skel)
+    world_rot, world_pos = pose_body(assets.clips, clip_name, frame, state.mu, state.ml, state.le, state.b, rig.skel, carrying=bool(assets.worn.get("weapon")))
 
     camp_state = camp_state_for_clip(clip_name, frame)
     occl = apply_occlusion(assets, state.aura_tier, camp_state)

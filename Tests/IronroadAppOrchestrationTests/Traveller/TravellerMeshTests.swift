@@ -56,7 +56,8 @@ struct TravellerMeshTests {
         let build = appearance.dress.build
         #expect(appearance.moments.count == 6)
         for moment in appearance.moments {
-            let pose = try rig.pose(moment.movement, frame: Double(moment.frame), loops: true, build: build)
+            let pose = try rig.pose(
+                moment.movement, frame: Double(moment.frame), loops: true, build: build, carrying: appearance.worn["weapon"] != nil)
             let stance = rig.stance(pose)
             let at = "\(moment.movement) \(moment.frame)"
             for (joint, place) in zip(rig.joints.indices, moment.places) {

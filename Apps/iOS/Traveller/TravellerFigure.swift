@@ -150,7 +150,7 @@ final class TravellerFigure {
     func advance(_ moment: TravellerMotion.Moment) throws {
         guard let worn else { return }
         let rig = wardrobe.rig
-        hold(try motion.advance(moment, rig: rig, build: worn.build))
+        hold(try motion.advance(moment, rig: rig, build: worn.build, carrying: carried["weapon"] != nil))
         let shows = try motion.shows(rig)
         if shows != shown { show(shows) }
     }

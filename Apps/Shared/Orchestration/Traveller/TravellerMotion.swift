@@ -40,7 +40,9 @@ struct TravellerMotion: Sendable {
         TravellerCamp.shows(movement, frame: Int(frame), of: try rig.frames(in: movement))
     }
 
-    mutating func advance(_ moment: Moment, rig: TravellerRig, build: TravellerBuild) throws -> TravellerPose {
+    mutating func advance(
+        _ moment: Moment, rig: TravellerRig, build: TravellerBuild, carrying: Bool = false
+    ) throws -> TravellerPose {
         let before = movement
         let frames = Double(try rig.frames(in: movement))
         if moment.speed > 0.05 {
@@ -65,7 +67,7 @@ struct TravellerMotion: Sendable {
         }
 
         let loops = movement == "walk" || CampState.allCases.contains { $0.idleClip == movement }
-        var pose = try rig.pose(movement, frame: frame, loops: loops, build: build)
+        var pose = try rig.pose(movement, frame: frame, loops: loops, build: build, carrying: carrying)
         if movement != before, let last { leaving = (last, 0) }
         if let from = leaving {
             let since = from.since + moment.seconds

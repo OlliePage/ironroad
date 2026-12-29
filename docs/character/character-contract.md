@@ -1231,8 +1231,22 @@ hips.y  = the same mixture of the three clips' `hips` translations
 
 with `slerp` taking the shortest arc. A heavy character covers less ground per
 cycle at the same cadence. This is the design's "gait varies with training": the
-heavy walk carries weight through the hips and shortens the stride; the light
-walk is quick and high.
+heavy walk carries weight through the hips and shortens the stride and the swing of
+the arms; the light walk lengthens both.
+
+**A weapon in hand.** While the weapon slot is filled, the arm that carries it does
+not swing in `walk`: these turns stand in for `q_walk` and its deltas on the three
+joints, about +X first, then +Y, then +Z. Every layer still composes on top.
+
+| joint | +X | +Y | +Z |
+|---|---|---|---|
+| upper_arm_R | 0 | 0 | 12 |
+| lower_arm_R | −3 | 62 | 17 |
+| hand_R | 29 | 26 | 7 |
+
+The forearm points ahead and down, and the weapon stands nearly upright, leaning a
+little out and forward, so that a heavy body's clearance does not bring it to the
+head.
 
 Additive layers are the mechanism because they need no corner clips and compose
 with any base — an `idle_stand` variant can be added the same way later without a
@@ -2055,15 +2069,25 @@ they do not replace the current art decision log's separate AD namespace or
 [approved visual authority](../art/visual-standard.md). See
 [the preservation receipt](../operations/2026-10-15-rounded-v4-source-preservation.md).
 
-**13.29 (proposed 2026-12-29, waiting for Ollie): the hips move in a walk.** The
-walks of 1.0.0 kept the hips at one height, and a standing foot covered 0.20 m
-while the road covered 0.64 m, so it slid 0.44 m a step. A leg of 0.86 m under a
-hip at 0.94 m cannot reach 0.32 m ahead to an ankle at 0.08 m. The September
-study measured this and left the cure for approval. The hips now come down
-30 mm as one foot passes the other and 63 to 81 mm when both are on the ground.
-Nothing else changes: the joints, the frame counts, the markers and the distance
-of each cycle stay as they were. Until it is approved, this section and the walks
-that need it live on `claude/ch-walk-planted-feet` alone.
+**13.29 (decided by Claude, 2026-12-29): the hips move in a walk, and the upper
+body answers the legs.** The walks of 1.0.0 kept the hips at one height, and a
+standing foot covered 0.20 m while the road covered 0.64 m, so it slid 0.44 m a
+step. A leg of 0.86 m under a hip at 0.94 m cannot reach 0.32 m ahead to an ankle
+at 0.08 m. The September study measured this and left the cure for approval. The
+rule that only camp clips move `hips` was written before a walk had a full stride.
+The hips now come down 20 mm as one foot passes the other and 63 to 81 mm when
+both are on the ground. No thigh comes up past 37°, so the skin no longer folds
+at the groin, as it did by up to 0.11 m.
+
+The arms hung in the rest pose, 45° from the sides, and nothing above the hips
+moved. Now the hips turn 3° and the chest 4° against them, the head takes the
+turn back and stays level, and the arms swing against the legs. The upper arms
+come down 12° and the forearms another 23°: the 1.0.0 body's skin ties the corners
+of the chest to the upper arm, and past that they come away with it. A body with
+better shoulders can let the arms hang closer. An arm with a weapon in it does not
+swing: it holds the weapon nearly upright (§8.3). The joints, the frame counts, the
+markers and the distance of each cycle stay as they were. `idle_stand` still holds
+the arms at 45°, so they come down as the traveller sets off and go up as they stop.
 
 ---
 

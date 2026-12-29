@@ -74,6 +74,32 @@ struct TravellerMotionTests {
         }
     }
 
+    @Test("Arms swing against the legs and the head looks down the road; a spear is carried upright")
+    func upperBody() throws {
+        let rig = try TravellerModels.wardrobe.get().rig
+        for (upper, lower, lean) in [(0, 0, 0), (1000, 1000, 0), (0, 0, 1000), (400, 300, 300)] {
+            let build = TravellerBuild(
+                AvatarChannels(massUpper: upper, massLower: lower, lean: lean, bearing: 1000, weathering: 0, prayer: 0))
+            func place(_ joint: String, _ frame: Double, carrying: Bool = false) throws -> SIMD3<Double> {
+                let pose = try rig.pose("walk", frame: frame, loops: true, build: build, carrying: carrying)
+                return rig.stance(pose).places[try #require(rig.number(of: joint))]
+            }
+            for (side, contact) in [("L", 0.0), ("R", 16.0)] {
+                // Behind as their own foot comes down ahead, and in front half a walk later.
+                let swing = try place("hand_\(side)", contact + 16).z - place("hand_\(side)", contact).z
+                #expect(swing > 0.08 && swing < 0.45, "\(side) \(upper) \(lower) \(lean)")
+            }
+            let carried = try place("hand_R", 0, carrying: true).z - place("hand_R", 16, carrying: true).z
+            #expect(abs(carried) < 0.08)
+            let head = try #require(rig.number(of: "head")), hand = try #require(rig.number(of: "hand_R"))
+            for frame in stride(from: 0.0, to: 32, by: 4) {
+                let stance = rig.stance(try rig.pose("walk", frame: frame, loops: true, build: build, carrying: true))
+                #expect(stance.turns[head].turning(SIMD3(0, 0, 1)).z > 0.999)
+                #expect(stance.turns[hand].turning(SIMD3(0, 1, 0)).y > 0.97)
+            }
+        }
+    }
+
     @Test("Nothing jumps between one movement and the next")
     func smooth() throws {
         let rig = try TravellerModels.wardrobe.get().rig

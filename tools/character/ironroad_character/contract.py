@@ -50,6 +50,7 @@ __all__ = [
     "MAX_GLB_BYTES",
     "BEARING_LAYER",
     "CLEARANCE_LAYER",
+    "CARRY_HOLD",
     "SHARED_JOINTS",
     "STANCE_PAIRS",
     "DEFAULT_CONTACT_PAIRS",
@@ -614,6 +615,15 @@ CLEARANCE_LAYER: tuple[tuple[str, str, float, str], ...] = (
     ("upper_arm_R", "+Z", -10.0, "mu"),
     ("upper_leg_L", "+Z", 4.0, "ml"),
     ("upper_leg_R", "+Z", -4.0, "ml"),
+)
+
+# §8.3 A weapon in hand on the walk: (joint, degrees about +X, +Y and +Z, X first).
+# They stand in for the clip's own turns of these joints. The forearm points
+# ahead and down and the weapon stands nearly upright, a little out and forward.
+CARRY_HOLD: tuple[tuple[str, tuple[float, float, float]], ...] = (
+    ("upper_arm_R", (0.0, 0.0, 12.0)),
+    ("lower_arm_R", (-3.0, 62.0, 17.0)),
+    ("hand_R", (29.0, 26.0, 7.0)),
 )
 
 # --------------------------------------------------------------------------

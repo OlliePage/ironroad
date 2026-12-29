@@ -337,6 +337,24 @@ def test_the_walking_body_stands_on_the_ground(clips_by_name):
             assert -0.010 <= skin[:, 1].min() <= 0.010, (mu, ml, le, frame, skin[:, 1].min())
 
 
+def test_the_arms_swing_against_the_legs_and_a_carried_weapon_stays_upright(clips_by_name, skel):
+    names = list(skel.names)
+
+    def posed(frame, channels, carrying=False):
+        rot, _ = animation.compose_pose(clips_by_name, "walk", frame, *channels, 1.0, carrying)
+        world_rot, pos = skinning.forward_kinematics(skel, rot)
+        return dict(zip(names, world_rot)), dict(zip(names, pos))
+
+    for channels in ((0, 0, 0), (1, 1, 0), (0, 0, 1), (0.4, 0.3, 0.3)):
+        for side, contact in (("L", 0), ("R", 16)):
+            behind, ahead = (posed(frame, channels)[1][f"hand_{side}"][2] for frame in (contact, 16 - contact))
+            assert 0.08 < ahead - behind < 0.45, (channels, side, ahead - behind)
+        for frame in range(0, 32, 4):
+            world_rot, _ = posed(frame, channels, carrying=True)
+            assert mathutil.rotate(world_rot["hand_R"], np.array([0.0, 1.0, 0.0]))[1] > 0.97, (channels, frame)
+            assert mathutil.rotate(world_rot["head"], np.array([0.0, 0.0, 1.0]))[2] > 0.999, (channels, frame)
+
+
 # --------------------------------------------------------------------------
 # Facing rule (T-ANM-10)
 # --------------------------------------------------------------------------

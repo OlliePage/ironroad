@@ -1118,7 +1118,7 @@ def validate_prop(doc, spec=None, source_doc=None, body_doc=None, clips_doc=None
             for clip_name in clip_names:
                 meta = contract.clip_by_name(clip_name)
                 for frame in animation_mod.sampled_frames(meta):
-                    rotations, _root = animation_mod.compose_pose(clips_by_name, clip_name, frame, 0.0, 0.0, 0.0, b)
+                    rotations, _root = animation_mod.compose_pose(clips_by_name, clip_name, frame, 0.0, 0.0, 0.0, b, carrying=slot_id == "weapon")
                     world_rot, world_pos = skinning.forward_kinematics(skel, rotations, root_translation=None)
                     posed_socket_rot = mathutil.q_mul(world_rot[joint_i], rest_socket_rot)
                     posed_socket_pos = world_pos[joint_i] + mathutil.rotate(world_rot[joint_i], rest_socket_pos - skel.rest_positions[joint_i])

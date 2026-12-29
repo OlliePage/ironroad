@@ -122,6 +122,14 @@ def clearance_layer(mu: float, ml: float) -> dict[str, np.ndarray]:
     return out
 
 
+def carry_hold() -> dict[str, np.ndarray]:
+    """The arm that carries a weapon through the walk (§8.3): these turns stand in for the clip's own."""
+    out: dict[str, np.ndarray] = {}
+    for joint, (x, y, z) in contract.CARRY_HOLD:
+        out[joint] = mathutil.q_mul(_axis_rot("+Z", z), mathutil.q_mul(_axis_rot("+Y", y), _axis_rot("+X", x)))
+    return out
+
+
 def chain_pose(swing_deg: float, sway_deg: float) -> dict[str, np.ndarray]:
     """Local rotations for `cape_01..03` (§8.7): cumulative swing/sway distributed equally."""
     per_swing = swing_deg / 3.0
@@ -178,12 +186,14 @@ def compose_pose(
     ml: float,
     le: float,
     b: float,
+    carrying: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     """The §8.4 posed configuration for `clip_name` at `frame`: `(rotations (J,4), root (3,))`.
 
     `walk` is evaluated as the §8.3 gait blend of the three registered walk
     clips at the sample's `(mu, ml, le)`; every other clip is its own stored
-    rotation. Bearing (at `b`) and clearance (at `mu, ml`) compose on top per
+    rotation. With a weapon in hand (`carrying`) the arm that holds it does not
+    swing with the walk (§8.3). Bearing (at `b`) and clearance (at `mu, ml`) compose on top per
     §8.6; `cape_01..03` are left at the identity; root translation is zeroed.
     """
     bearing = bearing_layer(b)
@@ -212,6 +222,8 @@ def compose_pose(
             if dl is not None:
                 q = mathutil.q_mul(q, mathutil.q_slerp(mathutil.q_identity(), dl[frame], w_light))
             clip_rot[joint_name] = q
+        if carrying:
+            clip_rot.update(carry_hold())
     else:
         clip = clips[clip_name]
         clip_rot = {joint_name: rots[frame] for joint_name, rots in clip.rotations.items()}
@@ -309,11 +321,27 @@ _ANKLE_HEIGHT = float(contract.joint_by_name("foot_L").position[1])
 # rolls stiff, over its tip.
 _TIP_OFFSET = (-_ANKLE_HEIGHT, 0.250)
 _LEG_REACH = 0.850  # of the 0.860 m of thigh and shin: a knee is never quite straight
-_PASSING_DROP = 0.030
-_ROLL_SHARE = 0.10  # of the cycle, over the tip
-_ROLL_DEG = 28.0
-# How high the ankle is carried in the swing (§8.3: the light walk is quick and high).
-_SWING_LIFT = {"walk": 0.050, "walk_heavy": 0.035, "walk_light": 0.065}
+_PASSING_DROP = 0.020
+_ROLL_SHARE = 0.08  # of the cycle, over the tip
+_ROLL_DEG = 20.0
+# How much higher the ankle is carried in the swing. With more, the thigh comes
+# up past 38 degrees, where this body's skin folds into itself at the groin.
+_SWING_LIFT = 0.030
+# The upper body answers the legs. Hips and chest turn against each other, in
+# degrees from straight ahead and the same in all three walks, so that mixing
+# them moves no foot. The head takes the chest's turn back, and stays level.
+_HIPS_TURN = 3.0
+_CHEST_TURN = 4.0
+_CHEST_SHARES = {"spine_01": 0.30, "spine_02": 0.35, "spine_03": 0.35}
+# The arms come down from the 45 degrees of the rest pose and swing from the
+# shoulder against the leg of their own side: this much each way. The body's skin
+# ties the corners of the chest to the upper arm, and past 12 degrees they come
+# away with it, so the elbow brings the rest of the arm in.
+_ARM_LOWERED = 12.0
+_FOREARM_IN = 23.0
+_ARM_SWING = {"walk": 12.0, "walk_heavy": 9.0, "walk_light": 15.0}
+_ELBOW_BENT = 12.0
+_ELBOW_SWING = 4.0  # more, each side of the middle: most with the arm in front
 
 
 def _rolling_ankle(t: float, travel: float) -> tuple[float, float, float]:
@@ -327,7 +355,7 @@ def _rolling_ankle(t: float, travel: float) -> tuple[float, float, float]:
     return y, z, pitch
 
 
-def _walk_ankle(t: float, travel: float, lift: float) -> tuple[float, float, float]:
+def _walk_ankle(t: float, travel: float) -> tuple[float, float, float]:
     """`(y, z, pitch)` of one ankle, `t` of a cycle after its contact, for a cycle `travel` metres long.
 
     `z` is measured from the hips, `pitch` in degrees with the heel up."""
@@ -345,23 +373,50 @@ def _walk_ankle(t: float, travel: float, lift: float) -> tuple[float, float, flo
     vy, vz = (y0 - y1) / 1e-5 * swing, (z0 - z1) / 1e-5 * swing
     start, leaving = 2.0 * s**3 - 3.0 * s**2 + 1.0, s**3 - 2.0 * s**2 + s
     end, arriving = 3.0 * s**2 - 2.0 * s**3, s**3 - s**2
-    y = start * y0 + leaving * vy + end * _ANKLE_HEIGHT + lift * math.sin(math.pi * s) ** 2
+    y = start * y0 + leaving * vy + end * _ANKLE_HEIGHT + _SWING_LIFT * math.sin(math.pi * s) ** 2
     z = start * z0 + leaving * vz + end * travel / 4.0 - arriving * travel * swing
     return y, z, _ROLL_DEG * (1.0 - s) ** 2
 
 
-def _walk_tracks(n_frames: int, travel: float, lift: float) -> tuple[dict[str, np.ndarray], np.ndarray]:
+def _upper_body_tracks(n_frames: int, arm_swing: float) -> dict[str, np.ndarray]:
+    """Per-frame rotations of the hips and of everything above them, of a locomotion cycle."""
+    names = ("hips", *_CHEST_SHARES, "neck", "head", "upper_arm_L", "lower_arm_L", "upper_arm_R", "lower_arm_R")
+    tracks: dict[str, list] = {name: [] for name in names}
+    for f in range(n_frames):
+        # 1 with the left foot furthest ahead: the left hip is ahead too, the left shoulder and arm behind.
+        ahead = math.cos(2.0 * math.pi * f / n_frames)
+        tracks["hips"].append(_axis_rot("+Y", -_HIPS_TURN * ahead))
+        for name, share in _CHEST_SHARES.items():
+            tracks[name].append(_axis_rot("+Y", share * (_HIPS_TURN + _CHEST_TURN) * ahead))
+        for name in ("neck", "head"):
+            tracks[name].append(_axis_rot("+Y", -_CHEST_TURN / 2.0 * ahead))
+        for side, sign in (("L", 1.0), ("R", -1.0)):
+            swing = _axis_rot("+X", sign * arm_swing * ahead)
+            tracks[f"upper_arm_{side}"].append(mathutil.q_mul(swing, _axis_rot("+Z", -sign * _ARM_LOWERED)))
+            # The elbow's hinge lies across an arm that rests at 45 degrees.
+            hinge = np.array([-1.0, -sign, 0.0]) / math.sqrt(2.0)
+            bend = _ELBOW_BENT + _ELBOW_SWING * (1.0 - sign * ahead)
+            bent = mathutil.q_from_axis_angle(hinge, bend)
+            tracks[f"lower_arm_{side}"].append(mathutil.q_mul(bent, _axis_rot("+Z", -sign * _FOREARM_IN)))
+    return {name: np.stack(track, axis=0) for name, track in tracks.items()}
+
+
+def _walk_tracks(n_frames: int, travel: float) -> tuple[dict[str, np.ndarray], np.ndarray]:
     """Per-frame rotations of both legs, and the `hips` translation, of a locomotion cycle."""
     contact_drop = _HIP_HEIGHT - _ANKLE_HEIGHT - math.sqrt(_LEG_REACH**2 - (travel / 4.0) ** 2)
     hips = np.zeros((n_frames, 3), dtype=np.float64)
     tracks = {f"{bone}_{side}": [] for side in ("L", "R") for bone in ("upper_leg", "lower_leg", "foot")}
     for f in range(n_frames):
         t = f / n_frames
+        # The legs go straight ahead under hips that turn; only their sockets move.
+        turn = -_HIPS_TURN * math.cos(2.0 * math.pi * t)
+        straight = _axis_rot("+Y", -turn)
         hips[f, 1] = -(_PASSING_DROP + (contact_drop - _PASSING_DROP) * math.cos(2.0 * math.pi * t) ** 2)
         for side, phase in (("L", 0.0), ("R", 0.5)):
-            y, z, pitch = _walk_ankle(t + phase, travel, lift)
-            theta_h, theta_k = _solve_2r(y - _HIP_HEIGHT - hips[f, 1], z, *_leg_lengths(side))
-            tracks[f"upper_leg_{side}"].append(_axis_rot("+X", theta_h))
+            y, z, pitch = _walk_ankle(t + phase, travel)
+            socket_z = -float(contract.joint_by_name(f"upper_leg_{side}").position[0]) * math.sin(math.radians(turn))
+            theta_h, theta_k = _solve_2r(y - _HIP_HEIGHT - hips[f, 1], z - socket_z, *_leg_lengths(side))
+            tracks[f"upper_leg_{side}"].append(mathutil.q_mul(straight, _axis_rot("+X", theta_h)))
             tracks[f"lower_leg_{side}"].append(_axis_rot("+X", theta_k))
             tracks[f"foot_{side}"].append(_axis_rot("+X", pitch - theta_h - theta_k))
     return {name: np.stack(track, axis=0) for name, track in tracks.items()}, hips
@@ -785,8 +840,9 @@ def _build_one_clip(clip_meta) -> AnimationClip:
 
     if clip_meta.kind == "loop" and clip_meta.name.startswith("walk"):
         z = clip_meta.root_motion_z
-        legs, hips_translation = _walk_tracks(n_frames, z, _SWING_LIFT[clip_meta.name])
+        legs, hips_translation = _walk_tracks(n_frames, z)
         rotations.update(legs)
+        rotations.update(_upper_body_tracks(n_frames, _ARM_SWING[clip_meta.name]))
         root_translation = np.zeros((n_frames, 3), dtype=np.float64)
         root_translation[:, 2] = z * np.arange(n_frames, dtype=np.float64) / n_frames
     elif clip_meta.kind == "loop":
