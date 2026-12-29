@@ -455,6 +455,9 @@ public struct RunFinish: Equatable, Sendable {
     public let figures: [Figure]
     /// "33:48 running, 35:48 in all", after a pause.
     public let bothTimes: String?
+    /// It ended before the distance or the time that was set. Nil where it did not, with no target, and until the
+    /// player has said how far it was.
+    public let stopped: StoppedShort?
     /// Nothing measured it, so the player says how far it was. It is asked wherever Save waits for the answer, and of a gym bike, where it does not.
     public let asksHowFar: Bool
     /// Of a ride indoors that no machine told the watts of: there is room for the average the bike's screen shows.
@@ -514,6 +517,8 @@ public struct RunFinish: Equatable, Sendable {
         self.figures = figures
         bothTimes = all - active >= Self.leastPause
             ? RunCopy.bothTimes(body.activity, active: WorkoutLogCopy.clock(active), all: WorkoutLogCopy.clock(all)) : nil
+        stopped = body.target.metres != nil && !body.hasDistance ? nil
+            : StoppedShort(body.activity, target: body.target, metres: metres, activeSeconds: active)
         caption = !canSave ? nil : reading.isTooFast ? RunCopy.checkDistance : RunCopy.xpWaiting
         total = canSave ? reading.worth.map { XPFormat.whole($0.total) } : nil
 

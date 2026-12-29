@@ -161,6 +161,7 @@ private struct WatchDatedWorkouts: View {
                             Spacer(minLength: 0)
                             Text("\(XPFormat.whole(workout.totalXPIncludingMuscleMemory)) XP").foregroundStyle(WatchMasterStyle.gold)
                         }
+                        ComparisonLines(lines: ComparisonLine.lines(workout.comparison), size: 14, same: WatchMasterStyle.muted)
                     }
                 }.buttonStyle(.plain).accessibilityIdentifier("watch.workouts.history.\(workout.id)")
             }
@@ -239,7 +240,8 @@ private struct WatchRecentWorkouts: View {
                     onWorkout(workout.id)
                 } label: {
                     WatchWorkoutRecordLabel(title: workout.title, date: workout.endedAt,
-                        detail: "\(XPFormat.whole(workout.totalXPIncludingMuscleMemory)) workout XP")
+                        detail: "\(XPFormat.whole(workout.totalXPIncludingMuscleMemory)) workout XP",
+                        comparison: ComparisonLine.lines(workout.comparison))
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("watch.workouts.history.\(workout.id)")

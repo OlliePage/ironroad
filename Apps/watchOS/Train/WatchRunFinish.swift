@@ -58,7 +58,7 @@ struct WatchRunFinish: View {
             .placed(scale, 12, 48, 118, 82)
             .accessibilityIdentifier("watch.run.typed")
             VStack(alignment: .leading, spacing: scale(4)) {
-                ForEach(Array(finish.figures.filter { if case .distance = $0 { false } else { true } }.prefix(2).enumerated()), id: \.offset) { cell($1, scale) }
+                ForEach(Array(finish.figures.filter { if case .distance = $0 { false } else { true } }.prefix(2).enumerated()), id: \.offset) { cell($1, finish, scale) }
             }
             .placed(scale, 138, 50, 62, 80, alignment: .topLeading)
         } else {
@@ -91,22 +91,31 @@ struct WatchRunFinish: View {
     /// Distance, time, average pace and last time, two by two.
     private func four(_ finish: RunFinish, _ scale: WatchBoardScale) -> some View {
         ForEach(Array(finish.figures.enumerated()), id: \.offset) { index, figure in
-            cell(figure, scale)
+            cell(figure, finish, scale)
                 .placed(scale, index % 2 == 0 ? 14 : 108, index < 2 ? 34 : 84, 90, 46, alignment: .topLeading)
         }
     }
 
-    private func cell(_ figure: RunFinish.Figure, _ scale: WatchBoardScale) -> some View {
+    private func cell(_ figure: RunFinish.Figure, _ finish: RunFinish, _ scale: WatchBoardScale) -> some View {
         let isDistance = if case .distance = figure { true } else { false }
         let colour = switch figure {
         case .distance: WatchTrainColour.figure
         case .lastTime(_, let isAhead): isAhead ? WatchTrainColour.done : WatchTrainColour.amber
         default: WatchTrainColour.cream
         }
+        let short = finish.stopped.flatMap { stopped -> StoppedShort? in
+            switch figure {
+            case .distance: stopped.isTime ? nil : stopped
+            case .time: stopped.isTime ? stopped : nil
+            case .pace, .lastTime: nil
+            }
+        }
         return VStack(alignment: .leading, spacing: 0) {
             IronroadStyle.numberText(figure.words, size: scale(isDistance ? 32 : 28)).font(IronroadStyle.gameFont(size: scale(isDistance ? 32 : 28)))
                 .foregroundStyle(colour)
-            Text(figure.caption).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.quiet)
+            // Under how far it went, or how long, that this was not all of what was set.
+            Text(short.map(RunCopy.ofTarget) ?? figure.caption).font(IronroadStyle.gameFont(size: scale(14)))
+                .foregroundStyle(short == nil ? WatchTrainColour.quiet : WatchTrainColour.amber)
         }
         .lineLimit(1).minimumScaleFactor(0.6)
     }

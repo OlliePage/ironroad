@@ -74,14 +74,16 @@ final class WorkoutPourModel {
 
     var extraLines: [FinishExtraLine] { FinishExtraLine.lines(detail) }
     var tiles: [FinishTile] { FinishTile.tiles(outcome, detail: detail, summary: summary) }
-    /// Under the tiles, where there is more than one.
+    /// Under the tiles: the records where there is more than one, each set that fell short, and what was left out.
     var records: [FinishRecordGroup] { FinishRecordGroup.list(detail) }
 
-    /// Last time's figure is of the lifts alone, so it is only set beside a workout of lifts.
+    /// Last time's figure is of the lifts alone. With a run in this one the total has the run's XP too, and the words say so.
     var caption: String {
-        guard extraLines.isEmpty, let gain = summary?.gainOnLastTime(total: outcome.totalXP) else { return WorkoutLogCopy.xp }
-        return WorkoutLogCopy.xpOnLastTime(gain)
+        guard let gain else { return WorkoutLogCopy.xp }
+        return extraLines.isEmpty ? WorkoutLogCopy.xpOnLastTime(gain) : WorkoutLogCopy.liftsOnLastTime(gain)
     }
+    /// The server's own once it is here, or this device's.
+    var gain: Int? { detail?.comparison?.gain ?? (extraLines.isEmpty ? summary?.gainOnLastTime(total: outcome.totalXP) : nil) }
 }
 
 /// What the pour asks the rest of the app for.
@@ -114,6 +116,7 @@ struct WorkoutPourScreen<List: View>: View {
     @State private var headHeight: CGFloat = 0
     @State private var pageHeight: CGFloat = 0
     @State private var hasColumn = false
+    @State private var recordsHeight: CGFloat = 0
     @Environment(\.workoutMoment) private var moment
     @Environment(\.celebrationFeedback) private var feedback
     @Environment(\.scenePhase) private var scenePhase
@@ -155,9 +158,15 @@ struct WorkoutPourScreen<List: View>: View {
         VStack(spacing: 0) {
             list(isUpright)
             if !model.records.isEmpty {
-                FinishRecordList(groups: model.records, sizes: .pad)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
+                // A long one scrolls in half the column, so that the exercises keep theirs.
+                ScrollView {
+                    FinishRecordList(groups: model.records, sizes: .pad)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .onGeometryChange(for: CGFloat.self, of: \.size.height) { recordsHeight = $0 }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: min(recordsHeight, max(160, pageHeight * 0.45)))
                     .background(TrainPalette.row, in: .rect(cornerRadius: 8))
                     .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.edge) }
                     // Level with the foot of the button.
@@ -185,7 +194,8 @@ struct WorkoutPourScreen<List: View>: View {
         return VStack(spacing: 0) {
             // Until a run's own XP is known there is no total to give.
             FinishHeading(words: words, figure: frame.total >= 0.5 || !frame.isFinished ? XPFormat.whole(frame.total) : nil,
-                          caption: frame.isFinished ? model.caption : WorkoutLogCopy.xp, sizes: sizes)
+                          caption: frame.isFinished ? model.caption : WorkoutLogCopy.xp,
+                          captionColour: frame.isFinished && (model.gain ?? 0) < 0 ? TrainPalette.rest : IronroadStyle.figure, sizes: sizes)
                 .frame(minHeight: head, alignment: .top)
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { headHeight = $0 }
             GeometryReader { proxy in

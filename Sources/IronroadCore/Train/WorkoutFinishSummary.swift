@@ -98,15 +98,17 @@ public enum FinishTile: Equatable, Sendable {
                           weightKilograms: only.best.weightKilograms))
         }
         if let forged = outcome.kinetics?.forged, forged > 0 { tiles.append(.kinetics(forged)) }
-        if let summary, summary.setsBeaten + (summary.setsShort ?? 0) > 0 {
-            tiles.append(.setsBeaten(summary.setsBeaten, short: summary.setsShort ?? 0))
-        }
+        // The server's count is the one its list of worse sets goes by.
+        let beaten = detail?.comparison?.setsBeaten ?? summary?.setsBeaten ?? 0
+        let short = detail?.comparison?.setsShort ?? summary?.setsShort ?? 0
+        if beaten + short > 0 { tiles.append(.setsBeaten(beaten, short: short)) }
         return tiles
     }
 }
 
 /// The records of one lift in the workout just saved, for the list under the
-/// prizes. In the order the exercises were done, and of importance within one.
+/// prizes, and in the same place what fell short of last time and what was left
+/// out. In the order the exercises were done, and of importance within one.
 public struct FinishRecordGroup: Equatable, Sendable, Identifiable {
     public struct Record: Equatable, Sendable {
         public let kind: LiftRecordKind
@@ -127,12 +129,16 @@ public struct FinishRecordGroup: Equatable, Sendable, Identifiable {
     public let id: Int
     /// The exercise as the workout names it.
     public let name: String
-    public let records: [Record]
+    public var records: [Record]
+    public var worse: [WorkoutComparison.WorseSet]
+    public var leftOut: LeftOutLift?
 
-    public init(id: Int, name: String, records: [Record]) {
+    public init(id: Int, name: String, records: [Record] = [], worse: [WorkoutComparison.WorseSet] = [], leftOut: LeftOutLift? = nil) {
         self.id = id
         self.name = name
         self.records = records
+        self.worse = worse
+        self.leftOut = leftOut
     }
 
     static func groups(_ detail: WorkoutDetailPayload?) -> [FinishRecordGroup] {
@@ -146,10 +152,29 @@ public struct FinishRecordGroup: Equatable, Sendable, Identifiable {
         }
     }
 
-    /// Nothing for one record, whose tile says all of it.
+    /// No record where there is only one, whose tile says all of it. Every set that fell short, and everything left out.
     public static func list(_ detail: WorkoutDetailPayload?) -> [FinishRecordGroup] {
-        let groups = groups(detail)
-        return groups.reduce(0) { $0 + $1.records.count } > 1 ? groups : []
+        let won = groups(detail), records = won.reduce(0) { $0 + $1.records.count } > 1 ? won : []
+        return merged(records, detail)
+    }
+
+    /// Only what fell short and what was left out, for the workout's page in the Log and the Watch.
+    public static func shortfalls(_ detail: WorkoutDetailPayload?) -> [FinishRecordGroup] { merged([], detail) }
+
+    private static func merged(_ records: [FinishRecordGroup], _ detail: WorkoutDetailPayload?) -> [FinishRecordGroup] {
+        guard let detail, let comparison = detail.comparison else { return records }
+        let worse = Dictionary(grouping: comparison.worse ?? [], by: \.exerciseIndex)
+        var left = comparison.leftOut ?? []
+        var groups = detail.exercises.compactMap { exercise -> FinishRecordGroup? in
+            var group = records.first { $0.id == exercise.index } ?? FinishRecordGroup(id: exercise.index, name: exercise.title)
+            group.worse = worse[exercise.index] ?? []
+            // Of one done in two places, once.
+            if let place = left.firstIndex(where: { $0.templateID == exercise.templateID }) { group.leftOut = left.remove(at: place) }
+            return group.records.isEmpty && group.worse.isEmpty && group.leftOut == nil ? nil : group
+        }
+        let next = (detail.exercises.map(\.index).max() ?? -1) + 1
+        groups += left.enumerated().map { FinishRecordGroup(id: next + $0.offset, name: $0.element.title, leftOut: $0.element) }
+        return groups
     }
 }
 

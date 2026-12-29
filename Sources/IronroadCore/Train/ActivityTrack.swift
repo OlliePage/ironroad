@@ -32,6 +32,35 @@ public struct ActivityTrackSubmission: Codable, Sendable, Equatable {
     /// The total at `(index + 1) * stepSeconds` seconds after START. Empty
     /// for a distance that was typed.
     public let metres: [Double]
+    /// What was set before START. It goes beside the track and not in it (`targetHeader`), because a server from before
+    /// this refuses a key it does not know and takes no notice of a header.
+    public var target = WorkoutTarget.none
+
+    private enum CodingKeys: String, CodingKey {
+        case recordID, runID, activity, startedAt, endedAt, activeSeconds, distanceMetres, isIndoor, distanceSource, stepSeconds, metres
+    }
+
+    public static let targetHeader = "X-Ironroad-Target"
+
+    /// "5000 m", "1800 s", or nil with none.
+    public static func header(_ target: WorkoutTarget) -> String? {
+        switch target {
+        case .metres(let metres): "\(metres) m"
+        case .seconds(let seconds): "\(seconds) s"
+        case .none: nil
+        }
+    }
+
+    /// No target for what can be none. The track is taken all the same.
+    public static func target(_ header: String?) -> WorkoutTarget {
+        let parts = (header ?? "").split(separator: " ")
+        guard parts.count == 2, let value = Double(parts[0]), value.isFinite, value > 0 else { return .none }
+        switch parts[1] {
+        case "m" where value <= LoggedWorkoutLimits.metres: return .metres(value)
+        case "s" where value <= LoggedWorkoutLimits.length: return .seconds(value)
+        default: return .none
+        }
+    }
 
     /// Keeps `metres` to a tenth, which is what fits a long run in the body.
     public init(recordID: String, runID: String, activity: ActivityType, startedAt: Date, endedAt: Date, activeSeconds: Double,

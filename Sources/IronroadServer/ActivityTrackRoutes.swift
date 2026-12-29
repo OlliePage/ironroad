@@ -33,9 +33,10 @@ extension WebhookRouter {
                 return apiError(.contentTooLarge, code: "payload_too_large", message: "The track is too large.")
             }
             let body = Data(buffer.readableBytesView)
-            guard let sent = try? decodeExactJSON(ActivityTrackSubmission.self, from: body, keys: ActivityTrackSubmission.keys) else {
+            guard var sent = try? decodeExactJSON(ActivityTrackSubmission.self, from: body, keys: ActivityTrackSubmission.keys) else {
                 return invalid()
             }
+            sent.target = ActivityTrackSubmission.target(request.headers[.init(ActivityTrackSubmission.targetHeader)!])
             if let reason = sent.validate() {
                 return apiError(.badRequest, code: "activity_track_invalid", message: "The track is not valid.", reason: reason)
             }

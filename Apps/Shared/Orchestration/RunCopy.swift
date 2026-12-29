@@ -81,6 +81,16 @@ public enum RunCopy {
     /// What a bike's own screen shows at the end, if it shows it.
     public static let averageWatts = "Average watts, if shown", wattsHead = "W"
     public static func ahead(_ metres: Int) -> String { metres == 0 ? "0 m" : (metres > 0 ? "+" : "−") + "\(XPFormat.whole(metres)) m" }
+    /// "Stopped at 3.20 of 5 km", or "Stopped at 18:20 of 30:00", for one that ended before its target.
+    public static func stopped(_ short: StoppedShort) -> String { "Stopped at \(done(short)) \(ofTarget(short))" }
+    private static func done(_ short: StoppedShort) -> String {
+        short.isTime ? WorkoutLogCopy.clock(short.done) : distance(short.done, short.activity)
+    }
+    /// "of 5 km", under how far it went, where that is all there is room for.
+    public static func ofTarget(_ short: StoppedShort) -> String {
+        if short.isTime { return of(WorkoutLogCopy.clock(short.target)) }
+        return of(short.activity == .rowing ? metres(short.target) : kilometres(short.target / 1_000))
+    }
     /// Both times of a run that was paused.
     public static func bothTimes(_ activity: ActivityType, active: String, all: String) -> String {
         "\(active) \(doing(activity)), \(all) in all"
@@ -137,6 +147,8 @@ public enum RunCopy {
             kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, noPace, paused("0:48"), xp("25,377"),
             next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
             bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), discard(.cycling), discard(.swimming), bothTimes(.rowing, active: "33:48", all: "35:48"),
+            StoppedShort(.running, target: .metres(5_000), metres: 3_200, activeSeconds: 1_100).map(stopped) ?? "",
+            StoppedShort(.rowing, target: .seconds(1_800), metres: 3_200, activeSeconds: 1_100).map(stopped) ?? "",
             bothTimes(.cycling, active: "33:48", all: "35:48"), bothTimes(.swimming, active: "33:48", all: "35:48"), swimPace, PaceUnit.kilometresPerHour.unit,
             rpm, next(level: 62, metres: 700, .cycling), distance(13_900, .cycling), distance(3_483, .rowing), averageWatts, wattsHead,
             runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, each500, towardsFaster, zone(4), minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), distance(4_180)]

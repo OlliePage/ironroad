@@ -13349,6 +13349,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-finish-truth",
+      "area": "shell",
+      "title": "The finish and the Log say when you did worse",
+      "status": "active",
+      "size": "M",
+      "summary": "Each set below last time's with both figures, the exercises and sets of a routine left out by name, and a run or ride that stopped short of its target: at the finish, and for good in the Log's list and pages. iPhone, iPad and Watch. Ollie, 29 December: the app \"hides the fact of losing, which is just a true infraction\".",
+      "session": "claude/sh-finish-truth — The list of worse sets, what was left out, and the same in the Log",
+      "depends": [
+        "qa-no-soft-landings",
+        "sh-train-lift-page"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-fading-home",
       "area": "shell",
       "title": "Home shows what is fading",

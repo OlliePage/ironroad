@@ -18,6 +18,7 @@ struct WatchTrainFinishScreen: View {
             WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: WorkoutFinishSummary.order(finish.workout, finish.figures)),
                              gain: WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? .now, figures: finish.figures)
                                  .gainOnLastTime(total: outcome.totalXP),
+                             shortfalls: train.shortfalls,
                              since: train.resultAt ?? .now, time: train.time) { leave(outcome) }
         } else if train.isAskingToDiscard {
             WatchDiscardScreen(sets: finish.workout.setsDone, xp: finish.reading?.total,
@@ -140,6 +141,8 @@ struct WatchSavedScreen: View {
     let plan: WorkoutPourPlan
     /// How much more it paid than last time, or how much less.
     var gain: Int?
+    /// Under the skills: what fell short of last time, and what was left out.
+    var shortfalls: [FinishRecordGroup] = []
     let since: Date
     let time: (Date) -> Date
     let done: () -> Void
@@ -160,6 +163,9 @@ struct WatchSavedScreen: View {
                 ScrollView {
                     VStack(spacing: scale(8)) {
                         ForEach(frame.rows, id: \.skill) { row in line(row, scale).id(row.skill) }
+                        if frame.isFinished {
+                            WatchShortfallLines(groups: shortfalls, name: scale(17), line: scale(16)).frame(width: scale(180))
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, scale(6))
@@ -230,5 +236,30 @@ struct WatchSavedScreen: View {
         .background(shape.fill(LinearGradient(colors: [Color(hex: 0x54401F), Color(hex: 0x33260F)], startPoint: .top, endPoint: .bottom)))
         .overlay { shape.strokeBorder(WatchTrainColour.gold, lineWidth: 2) }
         .placed(scale, 12, 95, 184, 58)
+    }
+}
+
+/// By lift: "80 kg × 6, was 82.5 kg × 8", and "All 3 sets left out".
+struct WatchShortfallLines: View {
+    let groups: [FinishRecordGroup]
+    let name: CGFloat
+    let line: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(groups) { group in
+                VStack(alignment: .leading, spacing: 2) {
+                    IronroadStyle.wordsText(group.name, size: name).foregroundStyle(WatchTrainColour.cream)
+                    ForEach(group.worse.indices, id: \.self) { index in worse(WorkoutLogCopy.was(group.worse[index])) }
+                    if let leftOut = group.leftOut { worse("\(WorkoutLogCopy.leftOut(leftOut)) \(WorkoutLogCopy.leftOutHead.lowercased())") }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func worse(_ words: String) -> some View {
+        IronroadStyle.wordsText(words, size: line).foregroundStyle(WatchTrainColour.amber)
     }
 }

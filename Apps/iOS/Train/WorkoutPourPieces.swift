@@ -68,6 +68,7 @@ struct FinishHeading: View {
     let figure: String?
     var noFigure = ""
     let caption: String
+    var captionColour = IronroadStyle.figure
     let sizes: FinishSizes
 
     var body: some View {
@@ -95,7 +96,7 @@ struct FinishHeading: View {
             if figure != nil {
                 IronroadStyle.wordsText(caption, size: sizes.caption)
                     .font(IronroadStyle.gameFont(size: sizes.caption))
-                    .foregroundStyle(IronroadStyle.figure)
+                    .foregroundStyle(captionColour)
                     .multilineTextAlignment(.center)
                     .padding(.top, sizes.captionTop)
                     .accessibilityIdentifier("train.finish.caption")
@@ -354,16 +355,17 @@ struct FinishPrizes: View {
             column(WorkoutLogCopy.newBests(count), nil) { PhoneNewBestRosette(size: sizes.art) }
         case .kinetics(let count):
             column(WorkoutLogCopy.kinetics(count), WorkoutLogCopy.struck) { Image("KineticsThreeCoins").resizable().interpolation(.none).scaledToFit() }
-        case .setsBeaten(0, short: let short):
-            column(WorkoutLogCopy.sets(short), WorkoutLogCopy.fellShort) { PhoneLogIcon.journal }
+        // The nought stays where none beat last time (Ollie's ruling: hard and true).
         case .setsBeaten(let count, short: let short):
-            column(WorkoutLogCopy.sets(count), WorkoutLogCopy.beatLastTime, name: short > 0 ? WorkoutLogCopy.setsShort(short) : nil) {
+            column(WorkoutLogCopy.sets(count), WorkoutLogCopy.beatLastTime, name: short > 0 ? WorkoutLogCopy.setsShort(short) : nil,
+                   nameColour: IronroadStyle.lagging) {
                 PhoneLogIcon.journal
             }
         }
     }
 
-    private func column<Art: View>(_ figure: String, _ note: String?, name: String? = nil, @ViewBuilder art: () -> Art) -> some View {
+    private func column<Art: View>(_ figure: String, _ note: String?, name: String? = nil, nameColour: Color = IronroadStyle.cream,
+                                   @ViewBuilder art: () -> Art) -> some View {
         VStack(spacing: sizes.gap) {
             art().frame(width: sizes.art, height: sizes.art)
             IronroadStyle.numberText(figure, size: sizes.figure)
@@ -380,7 +382,7 @@ struct FinishPrizes: View {
             if let name {
                 IronroadStyle.wordsText(name, size: sizes.name)
                     .font(IronroadStyle.gameFont(size: sizes.name))
-                    .foregroundStyle(IronroadStyle.cream)
+                    .foregroundStyle(nameColour)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

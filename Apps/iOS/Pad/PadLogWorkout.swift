@@ -94,7 +94,7 @@ struct PadLogWorkout: View {
 
     private var picture: CGFloat {
         if layout.columns != .three { return whole >= 440 ? 96 : 64 }
-        return (model.detail?.presentableNewBests.isEmpty ?? true) ? 64 : 48
+        return (model.detail?.presentableNewBests.isEmpty ?? true) && FinishRecordGroup.shortfalls(model.detail).isEmpty ? 64 : 48
     }
 
     private var inspector: some View {

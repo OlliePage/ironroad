@@ -56,6 +56,16 @@ public enum SetComparison {
         }
     }
 
+    /// The number each set has in the table. A set to failure uses one up, and a warm-up and a drop set have none.
+    static func numbers(_ kinds: [String]) -> [Int?] {
+        var number = 0
+        return kinds.map { kind in
+            guard kind != "warmup", kind != "dropset" else { return nil }
+            number += 1
+            return number
+        }
+    }
+
     private static func plain(_ value: Double) -> String {
         let hundredths = (value * 100).rounded() / 100
         return hundredths == hundredths.rounded() ? String(Int(hundredths)) : String(hundredths)

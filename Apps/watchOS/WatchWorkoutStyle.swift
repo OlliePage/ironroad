@@ -135,6 +135,7 @@ struct WatchWorkoutRecordLabel: View {
     let title: String
     let date: Date
     let detail: String
+    var comparison: [ComparisonLine] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -147,6 +148,7 @@ struct WatchWorkoutRecordLabel: View {
             Text(detail)
                 .font(.footnote)
                 .foregroundStyle(WatchWorkoutStyle.gold)
+            ComparisonLines(lines: comparison, size: 14, same: WatchWorkoutStyle.muted)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(8)
@@ -163,6 +165,8 @@ struct WatchWorkoutDetailHeader: View {
     let title: String
     let metadata: String
     let xpText: String
+    /// How it stands beside the last one.
+    var comparison: [ComparisonLine] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -187,6 +191,7 @@ struct WatchWorkoutDetailHeader: View {
                 .foregroundStyle(WatchWorkoutStyle.muted)
             IronroadStyle.numberText("+\(xpText) XP", size: 22)
                 .foregroundStyle(WatchWorkoutStyle.gold)
+            ComparisonLines(lines: comparison, size: 15, same: WatchWorkoutStyle.muted)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(9)

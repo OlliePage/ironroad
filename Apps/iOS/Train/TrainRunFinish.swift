@@ -246,6 +246,13 @@ struct TrainRunFinish: View {
                     .containerIdentifier("train.run.fact")
                 }
             }
+            if let stopped = page.stopped {
+                IronroadStyle.wordsText(RunCopy.stopped(stopped), size: sizes.caption)
+                    .font(IronroadStyle.gameFont(size: sizes.caption))
+                    .foregroundStyle(TrainPalette.rest)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("train.run.stopped")
+            }
             if let both = page.bothTimes {
                 IronroadStyle.wordsText(both, size: sizes.both)
                     .font(IronroadStyle.gameFont(size: sizes.both))
@@ -435,7 +442,7 @@ struct TrainRunFinish: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, page.bothTimes == nil && !page.asksHowFar || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
+        .padding(.top, page.bothTimes == nil && page.stopped == nil && !page.asksHowFar || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.space)).maxY }) { totalFoot = $0 }
     }
 

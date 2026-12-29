@@ -22,6 +22,8 @@ final class WatchTrain {
         var release: (_ workoutID: String) -> Void = { _ in }
         var find: (_ workoutID: String) async -> ProgressionInboxItem? = { _ in nil }
         var markSeen: (ProgressionInboxItem) -> Void = { _ in }
+        /// The workout as the Log has it. Nil when it cannot be read now.
+        var read: (_ workoutID: String) async -> WorkoutDetailPayload? = { _ in nil }
         /// Why this Watch cannot send just now, if that is not for want of signal.
         var obstacle: () -> WatchNotSent? = { nil }
         /// Has the iPhone bring a key, where that is what is missing.
@@ -104,6 +106,8 @@ final class WatchTrain {
     private var pulseBefore: (rest: Date, pulse: Int?, row: LiveWorkout.RowReference?)?
     private(set) var result: ProgressionInboxItem?
     private(set) var resultAt: Date?
+    /// What of the workout just paid fell short of last time, and what was left out.
+    private(set) var shortfalls: [FinishRecordGroup] = []
     private(set) var hasWaited = false
     private(set) var isSaving = false
     private(set) var isStarting = false
@@ -907,6 +911,8 @@ final class WatchTrain {
                 resultAt = now
                 services.markSeen(found)
                 if let outcome = found.workoutOutcome { services.haptic(WatchOutcomeFeedback.haptic(for: .outcome(outcome))) }
+                let shortfalls = FinishRecordGroup.shortfalls(await services.read(id))
+                if savedID == id { self.shortfalls = shortfalls }
                 return
             }
             do { try await services.sleep(.seconds(5)) } catch { return }
@@ -925,6 +931,7 @@ final class WatchTrain {
     private func forgetFinish() {
         result = nil
         resultAt = nil
+        shortfalls = []
         hasWaited = false
         hasLoggedAll = false
     }
