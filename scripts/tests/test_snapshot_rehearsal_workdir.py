@@ -601,6 +601,29 @@ class BootEnvironmentTests(unittest.TestCase):
         env = self.read('[env]\n  ENERGY_CHECK_INTERVAL_SECONDS = "300"\n')
         self.assertEqual(env["ENERGY_CHECK_INTERVAL_SECONDS"], "0")
 
+    def test_the_copy_is_scored_with_the_body_mass_it_was_scored_with_live(self):
+        # Before the first weigh-in the setting counts, afterwards the weigh-ins do.
+        with tempfile.TemporaryDirectory() as root:
+            Path(root, "fly.toml").write_text("[env]\n")
+            database, first, second = (Path(root, name) for name in ("copy.sqlite", "boot.env", "v1.env"))
+            with closing(sqlite3.connect(database)) as connection:
+                connection.executescript("""
+                    CREATE TABLE workout_log (user_id TEXT, workout_id TEXT, ended_at DOUBLE);
+                    CREATE TABLE workout_scoring_input (user_id TEXT, workout_id TEXT, input_json TEXT);
+                    CREATE TABLE body_mass_reading (user_id TEXT, measured_at DOUBLE);
+                    INSERT INTO workout_log VALUES ('owner', 'a', 10), ('owner', 'b', 30), ('friend', 'c', 15);
+                    INSERT INTO workout_scoring_input VALUES
+                        ('owner', 'a', '{"bodyMassAtIngestKilograms": 91.5}'),
+                        ('owner', 'b', '{"bodyMassAtIngestKilograms": 90}'),
+                        ('friend', 'c', '{"bodyMassAtIngestKilograms": 60}');
+                    INSERT INTO body_mass_reading VALUES ('owner', 20), ('friend', 5);
+                """)
+            with patch.object(rehearsal, "ROOT", Path(root)):
+                rehearsal.boot_environment(first, database=database)
+                rehearsal.boot_environment(second, keys_from=first)
+            for path in (first, second):
+                self.assertIn("BODY_MASS_KG=91.5", path.read_text().splitlines())
+
     def test_pending_count_reads_only_pending_rows_in_the_copy(self):
         with tempfile.TemporaryDirectory() as root:
             database = Path(root, "copy.sqlite")

@@ -23,7 +23,8 @@ Run on a copy of the live data (snapshot `vs_P2NZjagm5662UPyQkqN1`, 14:15:03 UTC
 
 **A trap for the next person.** The boot check's settings hold a made-up `BODY_MASS_KG` of 80. The live view re-scores
 lifts with it, so the first try showed ten skills with too much XP and eight a level too high. With the body mass that the
-copy's own workouts recorded, the difference is nil. Do that before comparing XP on a copy.
+copy's own workouts recorded, the difference is nil. Do that before comparing XP on a copy. Since 29 December 2026 the
+boot check does it itself: it takes the body mass from the copy.
 
 The rehearsal began on v41. v42 went live at 14:14:39 while it ran; a check of the live version just before the deploy
 caught that, and everything was run again on v42.
