@@ -128,7 +128,6 @@ final class IronroadPadTests: XCTestCase {
         // In with Apple, and out. Nothing here reaches Apple or a server.
         launch()
         openConnection()
-        press("phone.settings.developer-disclosure")
         press("phone.settings.sign-in")
         see(element("phone.settings.sign-in.words"), "Nothing says that it is waiting to be let in")
         press("phone.settings.sign-in")
