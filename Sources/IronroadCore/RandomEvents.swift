@@ -1514,10 +1514,8 @@ public struct RandomEventRecord: Sendable, Equatable {
     }
 
     /// True once `now` has reached `departsAt` with no completion: the visit
-    /// has left unfinished. Ollie, 2026-09-24: departure stops being wholly
-    /// silent — decision 20's "no failure notice, no streak" still holds
-    /// (nothing here scores a loss), but the visitor now says goodbye, once,
-    /// wherever the visit is exposed. Never true for a `windowDays` of
+    /// has left unfinished, and the challenge is failed: that is shown once
+    /// with the visitor's goodbye, and kept. Never true for a `windowDays` of
     /// `nil`: the design's "never" option means it can never depart.
     public func hasDeparted(at now: Date) -> Bool {
         guard completedAt == nil, let departsAt else { return false }
