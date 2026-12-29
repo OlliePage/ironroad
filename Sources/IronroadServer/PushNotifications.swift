@@ -179,6 +179,8 @@ public enum DevicePushTimeZoneUpdateResult: Sendable, Equatable {
 }
 
 public protocol DevicePushRegistrationStore: Sendable {
+    /// - Parameter signInID: The sign-in whose key asked, which this ends with.
+    ///   Nil for a shared key.
     func register(
         installationID: String,
         platform: PushPlatform,
@@ -187,7 +189,8 @@ public protocol DevicePushRegistrationStore: Sendable {
         expectedRevision: Int?,
         appVersion: String,
         at: Date,
-        for user: UserID
+        for user: UserID,
+        signInID: String?
     ) async throws -> DevicePushRegistrationResult
 
     func disable(
@@ -363,6 +366,17 @@ public protocol PushProvider: Sendable {
     func send(_ delivery: ClaimedPushDelivery) async -> PushDeliveryResult
 }
 
+extension DevicePushRegistrationStore {
+    /// As a shared key does it.
+    public func register(
+        installationID: String, platform: PushPlatform, environment: PushEnvironment, token: PushToken,
+        expectedRevision: Int?, appVersion: String, at: Date, for user: UserID
+    ) async throws -> DevicePushRegistrationResult {
+        try await register(installationID: installationID, platform: platform, environment: environment, token: token,
+                           expectedRevision: expectedRevision, appVersion: appVersion, at: at, for: user, signInID: nil)
+    }
+}
+
 public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
     private struct Key: Hashable, Sendable {
         let installationID: String
@@ -383,7 +397,8 @@ public actor InMemoryDevicePushRegistrationStore: DevicePushRegistrationStore {
         expectedRevision: Int?,
         appVersion: String,
         at: Date,
-        for user: UserID
+        for user: UserID,
+        signInID: String?
     ) throws -> DevicePushRegistrationResult {
         try validatePushRegistrationInput(
             installationID: installationID,
