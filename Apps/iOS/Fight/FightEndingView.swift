@@ -107,12 +107,12 @@ struct FightEndingView: View {
     }
 
     private func margin(_ ending: FormerSelfRecordPayload.Ending, _ former: FormerSelf) -> some View {
-        Text(FightCopy.formerSelfMargin(ending, totalLevel: former.totalLevel, totalLevelNow: former.totalLevelNow))
-            .font(IronroadStyle.gameFont(size: 26))
-            .lineLimit(2)
-            .minimumScaleFactor(0.7)
+        let words = FightCopy.formerSelfMargin(ending, totalLevel: former.totalLevel, totalLevelNow: former.totalLevelNow)
+        // Wraps rather than shrinks: a drawn comma keeps its size when the letters shrink.
+        return IronroadStyle.numberText(words, size: 26)
             .foregroundStyle(IronroadStyle.cream)
             .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("phone.fight.ending.margin")
     }
 
@@ -145,8 +145,7 @@ struct FightEndingView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(IronroadStyle.muted)
                 if let leg = result.formerSelfLeg {
-                    Text(FightCopy.formerSelfStandsAgain(at: place(leg)))
-                        .font(.system(size: 12))
+                    IronroadStyle.wordsText(FightCopy.formerSelfStandsAgain(at: place(leg)), size: 14)
                         .foregroundStyle(IronroadStyle.cream)
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("phone.fight.ending.stands-again")
