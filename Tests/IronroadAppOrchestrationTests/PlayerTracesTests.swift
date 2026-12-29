@@ -36,7 +36,7 @@ struct PlayerTracesTests {
     private static func files(_ scope: String) -> [String] {
         ["RecoveryEnergy/energy-\(PlayerTraces.token(scope)).json", "RecoveryEnergy/energy-\(PlayerTraces.token(scope)).invalid-1.json",
          "ReadSnapshots/skills-\(digest(scope)).json", "Train/\(digest(scope))/home.json", "RunsToRace/\(digest(scope))-run.json",
-         "Regions/\(PlayerTraces.token(scope))/0123456789abcdef-1.1.0.json"]
+         "Regions/\(PlayerTraces.token(scope))/0123456789abcdef-1.1.0.json", "BodyFigures/\(BodyFigures.heart(of: scope)).json"]
     }
 
     @Test("The short name is the one that files on players' phones already have")

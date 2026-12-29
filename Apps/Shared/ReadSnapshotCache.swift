@@ -68,8 +68,7 @@ struct ReadSnapshotCache<Value: Codable & Sendable>: Sendable {
             let data = try JSONEncoder().encode(CachedReadSnapshot(
                 schemaVersion: 1, scope: scope, savedAt: date, value: value
             ))
-            try FileManager.default.createDirectory(at: rootURL,
-                                                   withIntermediateDirectories: true)
+            try OutOfBackups.makeFolder(rootURL)
             try data.write(to: fileURL(scope: scope),
                            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         } catch {

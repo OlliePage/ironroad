@@ -2,7 +2,8 @@ import Foundation
 import IronroadCore
 
 /// The machines this device has joined, the newest first, and what stood on each
-/// when a workout on it was last kept. It never leaves the device.
+/// when a workout on it was last kept. It never leaves the device: how far
+/// somebody went is in no backup, and iOS names a machine anew on each iPhone.
 @MainActor
 struct KnownMachines {
     private struct Kept: Codable {
@@ -16,15 +17,14 @@ struct KnownMachines {
     static let most = 10
     /// By then the monitor has gone to sleep, and begins from nothing.
     private static let remembersFor = 2.0 * 3_600
-    private static let place = "ironroad.train.machines"
 
-    private let defaults: UserDefaults
+    private let file: BodyFigures
 
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+    init(in file: BodyFigures = BodyFigures(folder: PlayerTraces.folder)) { self.file = file }
 
     private var kept: [Kept] {
-        get { defaults.data(forKey: Self.place).flatMap { try? JSONDecoder().decode([Kept].self, from: $0) } ?? [] }
-        nonmutating set { if let data = try? JSONEncoder().encode(newValue) { defaults.set(data, forKey: Self.place) } }
+        get { file.data(BodyFigures.machines).flatMap { try? JSONDecoder().decode([Kept].self, from: $0) } ?? [] }
+        nonmutating set { if let data = try? JSONEncoder().encode(newValue) { file.set(data, BodyFigures.machines) } }
     }
 
     func ids(for kind: MachineKind) -> [UUID] { kept.filter { ($0.kind ?? .rowing) == kind }.map(\.id) }
