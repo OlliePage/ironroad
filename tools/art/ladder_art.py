@@ -30,7 +30,7 @@ RIM = 3                     # pixels of edge kept, where the piece is 614 long: 
 INK = np.array([22, 14, 9]) # the middle of today's edges
 LONG = 614                  # the longer side of a piece in the 768 picture, as the bag's others
 ALL = "every patch of cream"  # for a piece with nothing cream-coloured of its own
-# A point near each hole that the background shows through, in a picture 980 across, and how uneven the cream may be.
+# A point near each hole that the background shows through, in middle() at 980 across, and how uneven the cream may be.
 PIECES = {
     "star_iron_barbell": ([(186, 892)], 30),
     "lodestone_barbell": ([(155, 893)], 30),
@@ -53,6 +53,14 @@ PIECES = {
     "roast_hen_and_barley": ([], 30),
     "fell_haggis": ([], 30),
     "oxblood_draught": ([], 30),
+    "bent_collar_clip": ([(348, 288)], 30),
+    "frayed_skipping_rope": (ALL, 95),
+    "cracked_iron_plate": (ALL, 40),
+    "sweat_stained_towel": ([], 30),
+    "odd_glove": ([], 45),
+    "empty_shaker_flask": ([], 30),
+    "bog_iron_lump": ([], 30),
+    "wolf_chewed_boot": ([], 45),
 }
 
 
@@ -119,6 +127,7 @@ def thin(piece):
         front = edge | ~solid
         depth += 1
     inside = grow(grow(solid & ~edge, -1), 1)                   # without the specks left in the edge
+    inside = np.asarray(Image.fromarray(inside.astype(np.uint8) * 255).filter(ImageFilter.MedianFilter(5))) > 0    # and its nicks
     kept = grow(inside, max(1, round(RIM * scale))) & solid
     soft = Image.fromarray(kept.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(.7 * scale))
     alpha = np.clip((np.asarray(soft).astype(float) / 255 - .25) * 2, 0, 1)
@@ -129,13 +138,23 @@ def thin(piece):
     return Image.fromarray(np.dstack([colour, alpha * 255]).round().astype(np.uint8), "RGBA")
 
 
+def at_the_border(patches):
+    return set(patches[0]) | set(patches[-1]) | set(patches[:, 0]) | set(patches[:, -1])
+
+
+def middle(picture):
+    """Without the outermost strip, where the app's window rounds the corners: the holes are counted in this part."""
+    strip = round(picture.width * 22 / 1024)
+    return picture.crop((strip, strip, picture.width - strip, picture.height - strip))
+
+
 def cut(picture, holes, uneven):
     """The piece alone, from a square picture on cream."""
     seen = np.asarray(picture.convert("RGB").resize((980, 980), Image.Resampling.LANCZOS)).astype(float)
-    paper = seen[6, 6]
+    paper = np.median(seen[30:60, 30:-30].reshape(-1, 3), axis=0)
     far = np.abs(seen - paper).max(axis=2)
     patches = patches_of(far <= uneven)
-    outside = set(patches[0]) | set(patches[-1]) | set(patches[:, 0]) | set(patches[:, -1])
+    outside = at_the_border(patches)
     if holes is ALL:
         outside |= {n for n, size in enumerate(np.bincount(patches.ravel())) if size > 60}
     else:
@@ -146,6 +165,8 @@ def cut(picture, holes, uneven):
             near = np.argmin(np.abs(xs - 40) + np.abs(ys - 40))
             outside.add(patches[y - 40 + ys[near], x - 40 + xs[near]])
     clear = np.isin(patches, list(outside - {0}))
+    rest = patches_of(~clear)           # a frame that Image Playground drew round the paper is no part of the piece
+    clear |= np.isin(rest, list(at_the_border(rest) - {0}))
     # On the rim a pixel is part outline, part paper: take the paper out. The outline is the darkest colour beside it.
     darkest = np.asarray(Image.fromarray(seen.astype(np.uint8)).filter(ImageFilter.MinFilter(5))).astype(float)
     ink = np.maximum(1, np.abs(darkest - paper).max(axis=2))
@@ -172,7 +193,7 @@ def export(item):
     source = ORIGINALS / f"{item}.label.png"
     folder = ROOT / f"Apps/Shared/SkillAssets.xcassets/Items/Item_{item}.imageset"
     made, images = [], []
-    for scale, canvas in sizes(cut(Image.open(source), *PIECES[item])):
+    for scale, canvas in sizes(cut(middle(Image.open(source)), *PIECES[item])):
         file = f"Item_{item}{'' if scale == 1 else f'@{scale}x'}.png"
         made.append(visitor_art.save(canvas, folder / file, source))
         images.append({"filename": file, "idiom": "universal", "scale": f"{scale}x"})

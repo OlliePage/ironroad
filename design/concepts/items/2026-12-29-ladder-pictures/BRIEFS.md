@@ -32,8 +32,10 @@ neighbours in the bag, and what must stay off it. The 14 older pieces have no wo
 | earthenware | `d9a37a` `a86b43` `6e4226` `55311b` | ember | `ffb54a` `e2571c` `8f2a0c` |
 
 **What Image Playground taught us:** it paints the word "dark" nearly black, and that disappears in our dark bag. Ask for "worn
-grey iron" and "mid-brown leather", and keep "dark" for the outline and thin lines. It draws hands where the words name one. It
-counts sides badly.
+grey iron" and "mid-brown leather", and keep "dark" for the outline and thin lines. It draws hands where the words name one: an
+empty glove is "five short empty tubes". It counts sides badly. Say what a thing is not when it could be taken for something
+else ("it is food, not a cloth sack"). An opening the cream shows through makes a piece readable by its outline alone. Now and
+then it draws a thin dark frame round the paper; the cutting tool drops it.
 
 ## Order
 

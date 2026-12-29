@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:26
+item-id: odd_glove
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one single worn leather training glove, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the glove. Exactly one empty fingerless weightlifting glove, flat and slack, seen from the back, with nothing inside it. Mid-brown cracked leather, five short empty tubes with dark open ends where the fingers would go, a wide wrist strap hanging loose to one side, and one side seam coming apart with a few loops of pale loose thread. No person, no skin, no second glove. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.

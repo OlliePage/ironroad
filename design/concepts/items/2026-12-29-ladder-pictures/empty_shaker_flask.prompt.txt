@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:27
+item-id: empty_shaker_flask
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one tall empty broken flask, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the whole flask. It stands upright, seen from the front. A tall narrow grey green clay bottle bound in worn mid-brown leather with two stitched seams, open at the top with nothing in the neck. A large jagged hole in its front shows the dark empty inside, and in it one small round ball of coiled iron wire. A dry pale crust round the hole and the mouth. No liquid, no stopper. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.

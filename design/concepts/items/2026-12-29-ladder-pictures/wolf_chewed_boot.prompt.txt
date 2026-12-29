@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:28
+item-id: wolf_chewed_boot
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one ruined leather boot, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the boot. Exactly one mid-brown leather boot standing upright, seen from the side with the toe to the right. The top edge is torn and has large ragged bites out of it, with rows of tooth holes. The sole has come away at the toe and hangs open. One broken lace. No second boot, no blood. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.

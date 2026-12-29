@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:23
+item-id: bent_collar_clip
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one bent and broken spring clip from a weightlifting bar, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the whole clip. A thick coil of three turns of dull grey steel wire with patches of orange brown rust, bent out of its round shape. From the coil stick two wire arms: one long arm ends in a flat bent grip, the other is snapped off short with a jagged end. Exactly one coil. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.
