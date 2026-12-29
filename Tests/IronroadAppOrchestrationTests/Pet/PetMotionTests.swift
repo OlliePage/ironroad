@@ -6,7 +6,7 @@ import Testing
 /// The pets, as their files have them, on the first region's own road.
 @Suite("The pet on the road")
 struct PetMotionTests {
-    enum Animal: String, CaseIterable { case fox, deer }
+    enum Animal: String, CaseIterable { case fox, deer, tortoise }
 
     private static let rigs = Result {
         try Dictionary(uniqueKeysWithValues: Animal.allCases.map { animal -> (Animal, PetRig) in
@@ -125,8 +125,7 @@ struct PetMotionTests {
     @Test("At rest nothing of it is under the ground", arguments: Animal.allCases, PetPosture.allCases)
     func postures(_ animal: Animal, _ posture: PetPosture) throws {
         let rig = try self.rig(animal)
-        // No animal with hooves sits.
-        guard !rig.manner.isHoofed || posture != .sitting else { return }
+        guard rig.manner.kind == .pawed || posture != .sitting else { return }
         let shape = posture.shape(rig)
         let paws = rig.legs.map { leg -> PetRig.Paw in
             var paw = shape.paw(leg.corner)

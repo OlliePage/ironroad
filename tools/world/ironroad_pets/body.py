@@ -29,6 +29,8 @@ class Flesh:
     soft: float = 0.02
     #: Which limb it belongs to; two limbs never run into each other.
     limb: str = "body"
+    #: How softly the limb it begins runs into the trunk.
+    joins: float = 0.035
 
     def far(self, p: np.ndarray) -> np.ndarray:
         size = np.array([self.wide, 1, self.deep])
@@ -43,7 +45,7 @@ def mirrored(flesh: list[Flesh]) -> list[Flesh]:
     """The same on the right: names end in L or R."""
     def other(p):
         return (-p[0], p[1], p[2])
-    return [Flesh(f.joint[:-1] + "R", other(f.start), other(f.end), f.thick, f.wide, f.deep, f.soft, f.limb[:-1] + "R")
+    return [Flesh(f.joint[:-1] + "R", other(f.start), other(f.end), f.thick, f.wide, f.deep, f.soft, f.limb[:-1] + "R", f.joins)
             for f in flesh]
 
 
@@ -57,16 +59,18 @@ def far(p: np.ndarray, flesh: list[Flesh]) -> np.ndarray:
     the body and never into the other leg."""
     trunk = None
     limbs: dict[str, np.ndarray] = {}
+    joins: dict[str, float] = {}
     for one in flesh:
         d = one.far(p)
         if one.limb in ("body", "head"):
             trunk = d if trunk is None else _runs_into(trunk, d, one.soft)
         else:
             limb = one.limb
+            joins.setdefault(limb, one.joins)
             limbs[limb] = d if limb not in limbs else _runs_into(limbs[limb], d, one.soft)
     whole = trunk
-    for d in limbs.values():
-        whole = np.minimum(whole, _runs_into(trunk, d, 0.035))
+    for limb, d in limbs.items():
+        whole = np.minimum(whole, _runs_into(trunk, d, joins[limb]))
     return whole
 
 

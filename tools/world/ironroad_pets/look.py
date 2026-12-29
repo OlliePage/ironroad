@@ -38,6 +38,8 @@ class Shape:
     neck: float = 0
     head: tuple = (0, 0, 0)
     tail: tuple = (0, 0)
+    #: How far the neck is drawn into the shell.
+    drawn_in: float = 0
     #: By corner: how far the paw is from its place, how far its heel is up, and how far its toes hang.
     paws: dict = field(default_factory=dict)
 
@@ -55,8 +57,10 @@ def shapes(pet: Pet, page) -> dict[str, Shape]:
     back = trunk * (1 - np.cos(np.radians(lean)))
     sits = Shape((0, -drop, back), (-lean * 0.8, -lean * 0.2, 0), lean * 0.75, (-6, -34, 0), (lean * 0.6, 14))
     down = np.degrees(np.arcsin(np.clip((brisket - belly - withers) / trunk, -0.5, 0.5)))
-    hoofed = getattr(page, "HOOFED", False)
+    kind = getattr(page, "KIND", "pawed")
     lies = Shape((0, -(high - 0.94 * belly), -0.10 * high), (-down, 0, 0), 16, (6, -10, 0), (7, 26))
+    if kind == "shelled":
+        lies = Shape((0, -(high - belly), -0.10 * high), (-down, 0, 0), 0, (8, -10, 0), (0, 10), 0.40 * high)
     trots = Shape((0, -0.035 * high, 0), (0, 0, 0), 0, (0, -8, 0), (9, 14))
     def ankle(c, moved, heel=0.0, hang=0.0):
         d, toe, sole = at[f"pet_paw_{c}"], at[f"pet_toe_{c}"], at[f"pet_tip_{c}"]
@@ -84,7 +88,9 @@ def shapes(pet: Pet, page) -> dict[str, Shape]:
         out = 1 if c[1] == "L" else -1
         front = c[0] == "F"
         sits.paws[c] = ((0, 0, 0), 0, 0) if front else ((out * 0.10 * high, 0, back + 0.30 * high), -68, 0)
-        if hoofed:
+        if kind == "shelled":
+            lies.paws[c] = ((out * 0.12 * high, 0, under(c, (-0.25 if front else 0.10) * high)), 0, 0)
+        elif kind == "hoofed":
             lies.paws[c] = ((0, 0, under(c, 0.05 * high, hang=90)), 0, 90) if front else (
                 (0, 0, under(c, -0.18 * high, heel=-15, hang=-60)), -15, -60)
         else:
@@ -100,7 +106,7 @@ def shapes(pet: Pet, page) -> dict[str, Shape]:
             ahead = middle - 0.35 * half
             trots.paws[c] = ((0, 0, ahead), -65 * ahead / high, 0)
     all_ = {"stands": Shape(head=(-6, -34, 0), tail=(9, 12)), "trots": trots, "sits": sits, "lies": lies, "stretches": stretches}
-    if hoofed:
+    if kind != "pawed":
         del all_["sits"]
     if not getattr(page, "STRETCHES", False):
         del all_["stretches"]
@@ -126,6 +132,7 @@ def posed(pet: Pet, shape: Shape) -> tuple[np.ndarray, np.ndarray]:
         for name in names:
             parent = above[name]
             step = rest[name] - (rest[parent] if parent else 0) + (np.array(shape.hips) if name == "pet_hips" else 0)
+            step = step - ((0, 0, shape.drawn_in) if name == "pet_neck" else 0)
             turns[name] = turns[parent] @ own[name] if parent else own[name]
             places[name] = places[parent] + turns[parent] @ step if parent else step
         return turns, places
@@ -179,18 +186,23 @@ CONCEPT = ROOT / "design" / "research" / "Pets concept.png"
 FEET = (502, 1066)
 
 
-def in_place(pet: Pet, shape: Shape, facing: float = 0) -> np.ndarray:
-    """The approved picture around the traveller, with the pet drawn at its mark
-    0.90 m behind and 0.35 m to their left (character contract, 8.8)."""
+#: A pet's mark, 0.90 m behind and 0.35 m to the left (character contract, 8.8), and the way the road
+#: runs there. Behind the traveller the painted road bends to the right, so the mark is measured from
+#: the middle of the painted road: straight behind them it would be among the stones by the water.
+MARK, ROAD = (-0.19, -1.04), 23
+
+
+def in_place(pet: Pet, shape: Shape, facing: float = ROAD) -> np.ndarray:
+    """The approved picture around the traveller, with the pet drawn at its mark."""
     left, top, wide, high = 88, 230, 200, 210
     window = (left, top, wide, high)
     model = drawn(pet, shape)
-    placed = view.Placed(model, (0.35, -0.90), facing)
+    placed = view.Placed(model, MARK, facing)
     with_pet = view.picture([placed], window, fine=3).astype(float)
     without = view.picture([], window, fine=3).astype(float)
     # The pet alone, to know what is it and what is only its shadow.
     lone = Model(model.name, model.points, model.normals, model.uv, np.full_like(model.skin, 255), np.ones(model.triangles, bool))
-    cover = view.picture([view.Placed(lone, (0.35, -0.90), facing)], window, fine=3, land=(0, 0, 0), bends=False).astype(float).min(axis=2, keepdims=True) / 255
+    cover = view.picture([view.Placed(lone, MARK, facing)], window, fine=3, land=(0, 0, 0), bends=False).astype(float).min(axis=2, keepdims=True) / 255
     feet = _spot(np.zeros(3))
     x = round(FEET[0] + (left - feet[0]) * view.PICTURE)
     y = round(FEET[1] + (top - feet[1]) * view.PICTURE)
@@ -215,7 +227,8 @@ def sheet(pet: Pet, page) -> bytes:
     """`page.LIKE` is what in the concept picture the pet answers to: left, top, right, bottom."""
     all_ = shapes(pet, page)
     concept = png.read(CONCEPT)
-    first = [in_place(pet, all_["trots"]), in_place(pet, all_["stretches" if "stretches" in all_ else "sits"], 25)]
+    other = next(name for name in ("stretches", "sits", "lies") if name in all_)
+    first = [in_place(pet, all_["trots"]), in_place(pet, all_[other], ROAD + 25)]
     first += [np.repeat(np.repeat(concept[t:b, l:r], 2, axis=0), 2, axis=1) for l, t, r, b in page.LIKE]
     rows = [beside(first)] + [beside([picture(pet, shape, facing, 4.4) for facing in (0, 60, 125, 180)]) for shape in all_.values()]
     return png.encode(under(rows))

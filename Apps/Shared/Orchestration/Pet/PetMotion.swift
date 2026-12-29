@@ -264,7 +264,7 @@ struct PetMotion: Sendable {
         drawn.head.y += turned + lying * (8 * glance - 10) - 8 * going
         drawn.head.x -= 6 * still * (1 - lying)
         drawn.head.z += 3 * sin(clock * 0.6) * still
-        if rig.manner.isHoofed {
+        if rig.manner.kind == .hoofed {
             // Down on its knees first, and up with its hind legs first.
             let long = posture == .standing ? PetPosture.risingSeconds : PetPosture.settlingSeconds
             drawn.trunk.x += 12 * sin(.pi * min(1, since / long))
@@ -285,14 +285,14 @@ struct PetMotion: Sendable {
 }
 
 /// How a pet rests. It does as the traveller does (§2.11), but no animal with
-/// hooves sits: it lies down as soon as they do.
+/// hooves or a shell sits: it lies down as soon as they do.
 enum PetPosture: Sendable, Equatable, CaseIterable {
     case standing, sitting, lying
 
     init(camp: CampState, _ manner: PetManner) {
         self = switch camp {
         case .standing, .restless: .standing
-        case .seated: manner.isHoofed ? .lying : .sitting
+        case .seated: manner.kind == .pawed ? .sitting : .lying
         case .unpacked, .fire, .camped: .lying
         }
     }
@@ -336,12 +336,22 @@ enum PetPosture: Sendable, Equatable, CaseIterable {
             shape.head = SIMD3(6, 0, 0)
             shape.tail = SIMD2(7, 26)
             // Each hock is under its hip or behind it: further ahead, the knee is over the back.
-            if rig.manner.isHoofed {
+            switch rig.manner.kind {
+            case .hoofed:
                 shape.hangs = SIMD2(90, -60)
                 shape.heels = SIMD2(0, -15)
                 shape.front.z = rig.ahead(.frontLeft, hang: 90, ankle: 0.05 * high)
                 shape.hind.z = rig.ahead(.hindLeft, heel: -15, hang: -60, ankle: -0.18 * high)
-            } else {
+            case .shelled:
+                // Its shell is flat on the ground, and its feet are at the rim.
+                shape.hips.y = rig.belly - high
+                shape.neck = 0
+                shape.head.x = 8
+                shape.tail = SIMD2(0, 10)
+                shape.drawnIn = 0.40 * high
+                shape.front = SIMD3(0.12 * high, 0, rig.ahead(.frontLeft, ankle: -0.25 * high))
+                shape.hind = SIMD3(0.12 * high, 0, rig.ahead(.hindLeft, ankle: 0.10 * high))
+            case .pawed:
                 shape.heels = SIMD2(-40, -70)
                 shape.front = SIMD3(0.02 * high, 0, 0.17 * high)
                 shape.hind = SIMD3(0.05 * high, 0, rig.ahead(.hindLeft, heel: -70, ankle: -0.10 * high))

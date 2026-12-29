@@ -433,6 +433,7 @@
 		4518413C4A0E719AE9B92BFD /* LampRitualFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E85F6ECC7231901976684C8 /* LampRitualFlow.swift */; };
 		45710C8583488398CDFCCB04 /* LiftsToHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97A767BE86D387E4F1565974 /* LiftsToHealth.swift */; };
 		457D8B2CADDDB6E1F85303F3 /* IronroadComplications.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9BBBB6EAA0B4A654730A42F /* IronroadComplications.swift */; };
+		458566F82B36D12EF3062214 /* tortoise.glb in Resources */ = {isa = PBXBuildFile; fileRef = E159CD61B9C0C61FFF7E0594 /* tortoise.glb */; };
 		45D70093F78D220926D3B1E4 /* PetModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77F9B3A1C36DC00E6F3DF0CF /* PetModels.swift */; };
 		45E6B8D8C6A7F090EA7DBE5A /* IronroadNotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8DD002C85300208CFA6E079A /* IronroadNotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		460F622793EE00BA7FAC18D0 /* PhoneAdventureLogViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B12C8A3065A254BAB713F0E /* PhoneAdventureLogViewModel.swift */; };
@@ -2651,6 +2652,7 @@
 		E1373CB7B1E4BFB25F1B22E8 /* ItemSlotArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemSlotArtwork.swift; sourceTree = "<group>"; };
 		E14A8967B848D4A654EE47F1 /* PadWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadWindow.swift; sourceTree = "<group>"; };
 		E15962D3BD11FC612E3350A5 /* BakeIndexTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BakeIndexTests.swift; sourceTree = "<group>"; };
+		E159CD61B9C0C61FFF7E0594 /* tortoise.glb */ = {isa = PBXFileReference; path = tortoise.glb; sourceTree = "<group>"; };
 		E15D3916B23F13B841B2C625 /* FinishRecordList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinishRecordList.swift; sourceTree = "<group>"; };
 		E17888B99214AAA48CBFD73D /* PhoneStrengthStandardsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneStrengthStandardsTests.swift; sourceTree = "<group>"; };
 		E1ADD2C6DD9D1992C95604AF /* PadKitBag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadKitBag.swift; sourceTree = "<group>"; };
@@ -3508,6 +3510,7 @@
 			children = (
 				205B838FA57F72457F712704 /* deer.glb */,
 				72DD59A6A722DA4E82129E92 /* fox.glb */,
+				E159CD61B9C0C61FFF7E0594 /* tortoise.glb */,
 			);
 			path = pets;
 			sourceTree = "<group>";
@@ -4918,6 +4921,7 @@
 				90B887A110163AD109A44C64 /* spruce_full_2.usdz in Resources */,
 				652B187D41F9ED47753E9FC2 /* spruce_wind_2.usdz in Resources */,
 				0FC109C9A1521024EC652899 /* stile.usdz in Resources */,
+				458566F82B36D12EF3062214 /* tortoise.glb in Resources */,
 				E93745AB58000804244274FD /* tunic_linen.glb in Resources */,
 				235B017F6B31EE688FB4CABE /* world-run-limits.json in Resources */,
 			);
