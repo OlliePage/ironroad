@@ -197,7 +197,17 @@ python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> \
   --dry-run
 ```
 
+**Two of them are not in the command:** `sh-train-machines` and `sh-train-treadmill-bike`. `shipped.py` moves every card that is merged, but these are
+not finished until a real machine has been tried. The receipt of v55 kept them back. Unless Ollie has tried one by then, set them back after the write:
+
+```sh
+for id in sh-train-machines sh-train-treadmill-bike; do
+  python3 tools/roadmap/claim.py $id --release merged --evidence docs/operations/2026-12-29-train-next-note.md \
+    --keep-resources "Waits for a real machine"
+done
+```
+
 `qa-train-compare` stays open until the 49 screens are compared. If the receipts of v55 and v56 have not moved their own cards yet, do that first.
 
-**The public page after v57: 88.2 %** (87.2 % after v56). Worked out on a copy of the map with every card above moved, and those of v55 and v56
-before them. Once `claude/pl-map-answers` is published, which takes four cards off the plan, the same work reads 88.7 % (87.7 % after v56).
+**The public page after v57: 88.5 %** (87.8 % after v56). Worked out on a copy of the map with every card above moved, that of v56 before
+them, and the two machine cards kept back. The receipt of v55 has moved `sh-train-map-layout` and `sh-train-beside-link` already, so the loop leaves them out.
