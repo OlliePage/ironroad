@@ -14,8 +14,8 @@
   <img src="docs/images/brochure/hero.jpg" alt="A run on iPhone, iPad and Apple Watch: a pixel-art runner racing the ghosts of earlier runs">
 </p>
 
-If you ever lost a weekend to RuneScape, you know what it's like to do one more tree because the next
-level is close. Ironroad does that with your bench press.
+If you've ever stayed up chopping one more tree because the next level was close, you know the feeling.
+Ironroad does that with your bench press.
 
 You finish a set and it's worth 1,747 XP. Chest goes up to level 56. There's a chest to open at the end,
 and it might have something good in it.
@@ -50,7 +50,7 @@ Outdoors, your route is inked onto a paper map as you go.
 </p>
 
 There are fifteen skills: eleven muscle groups, plus endurance, conditioning, flexibility and prayer. They
-run from 1 to 99 on the RuneScape curve, so 99 takes 13,034,431 XP. That is a lot of squats.
+run from 1 to 99, and 99 takes 13,034,431 XP. That is a lot of squats.
 
 Workouts drop gear, lamps, potions and, very rarely, a pet. Sleep refills your energy, and tired workouts pay
 less. Skip a muscle for long enough and its level drops, though it comes back quicker the second time.
