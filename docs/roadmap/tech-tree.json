@@ -2601,6 +2601,20 @@
       "session": "claude/ch-pet-rig — The pet's steps, camp and rig are written, with the fox as Endurance's first version; the other fourteen pets wait for their art"
     },
     {
+      "id": "ch-pet-road-mends",
+      "area": "character",
+      "title": "The pets' steps and their way past a stop, mended",
+      "status": "active",
+      "size": "S",
+      "summary": "Paws stay put when a pet sets off and stops, a lying deer's knees are above the ground, and no pet walks into a camp's fire.",
+      "session": "claude/ch-pet-road-mends — Mended from batch 5's first tests; handed to the queue",
+      "depends": [
+        "ch-pet-tortoise"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "ch-pet-tortoise",
       "area": "character",
       "title": "A tortoise walks the road",
@@ -4713,6 +4727,7 @@
         "fi-former-self-party",
         "ch-gear-wear-places",
         "ch-pet-tortoise",
+        "ch-pet-road-mends",
         "ch-cuirass-gaps"
       ],
       "evidence": [],
