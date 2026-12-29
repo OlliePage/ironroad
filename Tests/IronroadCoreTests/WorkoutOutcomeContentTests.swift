@@ -52,8 +52,12 @@ struct WorkoutOutcomeContentTests {
         #expect(try words([award(.chest, 68, 69, best: 68)])[0] == "Level up!")
         #expect(try words([award(.chest, 68, 69, best: nil)])[0] == "Level up!")
         #expect(try words([award(.chest, 5, 9, best: 9), award(.back, 1, 2, best: 1)])[0] == "1 level gained, 4 won back")
-        #expect(try words([award(.chest, 5, 9, best: 7)])[0] == "2 levels gained, 2 won back")
-        #expect(try words([award(.chest, 5, 7, best: 9)])[0] == "2 levels won back")
+        #expect(try words([award(.chest, 5, 9, best: 7), award(.back, 1, 2, best: 1)])[0] == "3 levels gained, 2 won back")
+        #expect(try words([award(.chest, 5, 7, best: 9), award(.back, 1, 2, best: 2)])[0] == "3 levels won back")
+        // One skill alone is named by the level it reached, however many it climbed: new past its best, and otherwise back.
+        #expect(try words([award(.chest, 5, 9, best: 7)]) == ["Level up!", "Chest is now level 9. 600 XP earned from Workout."])
+        #expect(try words([award(.chest, 5, 7, best: 9)])
+            == ["Back to level 7", "Chest is back to level 7. Its best is 9. 600 XP earned from Workout."])
     }
 
     @Test("More than two levelled skills are truncated with canonical ties")
