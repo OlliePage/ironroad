@@ -38,7 +38,7 @@
 	<key>IronroadSourceRevision</key>
 	<string>$(IRONROAD_SOURCE_REVISION)</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Ironroad uses Bluetooth to pass your Watch's heart rate from your iPhone to your own iPad, and to read the gym machine you pick.</string>
+	<string>Ironroad uses Bluetooth to pass your Watch's heart rate to your own iPad, and to read the gym machine you pick.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Ironroad counts your steps while you run or walk on a treadmill, to measure how far you have gone.</string>
 	<key>NSSupportsLiveActivities</key>

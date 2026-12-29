@@ -46,6 +46,10 @@ on to your own iPad while you train there, and your iPad tells it how that worko
 with a key that only your devices hold. iCloud Keychain carries the key between them, and I never see it. The switch is off
 until you turn it on, and turning it off deletes the key.
 
+Your Watch can also join a workout on your own iPad by itself. The two send each other the same things over Bluetooth, sealed with
+another key that only your devices hold. Your iPad makes it, iCloud Keychain carries it to your iPhone, and your iPhone hands it to
+your Watch. I never see it, and deleting your account deletes it.
+
 Each reading shows for ten seconds and is not kept. During a run or a walk your iPhone or iPad also counts how long you
 spend in each of five heart-rate zones, and deletes that once the run is saved to my server or you discard it. My server
 gets neither, and none of these messages go through it.

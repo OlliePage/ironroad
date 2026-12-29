@@ -61,6 +61,8 @@ struct WatchReadyNotice: View {
                     .containerIdentifier("train.watch.ready")
                 }
             }
+            .onAppear { beside.setUp(true) }
+            .onDisappear { beside.setUp(false) }
         }
     }
 }

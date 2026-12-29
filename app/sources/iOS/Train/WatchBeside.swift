@@ -72,14 +72,14 @@ final class WatchBeside {
         follow()
     }
 
-    /// The app's own: an iPhone's own Watch, or an iPad's through the player's iPhone nearby.
+    /// The app's own: an iPhone's own Watch, or the one that joins an iPad.
     static func make(settings: ConnectionSettings, store: LiveWorkoutStore, run: LiveRun?, heart: WatchFirstHeart,
                      restEnd: RestEndAnnouncer, panel: TrainPanelHost, permitsWork: Bool) -> WatchBeside? {
         #if DEBUG
         if let board = TrainFixture.board { return board.watchBeside(store) }
         #endif
         guard permitsWork else { return nil }
-        let pad = RunRecording.measures ? nil : BesideHost(WorkoutInHand(store: store, run: run), link: PadBesideLink.make(settings: settings))
+        let pad = RunRecording.measures ? nil : BesideHost(WorkoutInHand(store: store, run: run, tellsRace: true), link: PadBesideLinks.make(settings: settings))
         guard let host = BesideHost.make(settings: settings, store: store, run: run) ?? pad else { return nil }
         heart.join(host.link)
         return WatchBeside(store: store, run: run, host: host, restEnd: restEnd, panel: panel)
@@ -114,6 +114,19 @@ final class WatchBeside {
     }
 
     var isReady: Bool { link.isReady }
+    /// How many pages of a workout being set up are open: one opens before the last has gone.
+    @ObservationIgnored private var pagesOpen = 0
+
+    func setUp(_ isOpen: Bool) {
+        pagesOpen += isOpen ? 1 : -1
+        if isOpen { return link.prepare() }
+        // START takes the page away a moment before there is a workout.
+        Task { [weak self, sleep] in
+            try? await sleep(.seconds(3))
+            guard let self, pagesOpen <= 0 else { return }
+            link.standDown()
+        }
+    }
 
     private func stopSaying() {
         saying?.cancel()

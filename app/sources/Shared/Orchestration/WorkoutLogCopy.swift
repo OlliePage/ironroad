@@ -384,7 +384,7 @@ public enum WorkoutLogCopy {
     // On the Watch, whose pages have room for a word where the iPhone has a line.
     public static let newOnWatch = "New", saveOnWatch = "Save workout", startOnWatch = "Start"
     /// While it helps with a workout on the iPhone.
-    public static let nextOnWatch = "Next", newRecord = "New record", waitingForPhone = "Waiting for iPhone"
+    public static let nextOnWatch = "Next", newRecord = "New record", waitingForPhone = "Waiting for iPhone", waitingForPad = "Waiting for iPad"
     public static let noHeartRate = "No heart rate. Allow it in the Health app."
     public static let discardThis = "Discard this workout?", doneOnWatch = "Done", keepOneOnWatch = "Keep one"
     public static func exercises(_ count: Int) -> String { count == 1 ? "1 exercise" : "\(count) exercises" }
@@ -508,7 +508,7 @@ public enum WorkoutLogCopy {
     // `all` in short lists: the Linux compiler gives up on one long one.
     private static var trainPage: [String] {
         [
-            nextOnWatch, newRecord, waitingForPhone, noHeartRate, title, compactTitle, start, trainNow, plannedForToday, longestSince, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
+            nextOnWatch, newRecord, waitingForPhone, waitingForPad, noHeartRate, title, compactTitle, start, trainNow, plannedForToday, longestSince, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
             finish, finishAll, allSetsDone, change, finished, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
             firstTime, xpWaiting, setHead, lastHead, xpHead,
             kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet, setRemoved
