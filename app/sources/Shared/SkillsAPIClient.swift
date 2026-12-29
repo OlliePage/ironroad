@@ -34,7 +34,7 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
         case .writeNotConfigured:
             ConnectionCopy.needsFullAccess(to: "use Energy and equipment actions")
         case .unauthorised:
-            "The server rejected the access key. Check it in Settings."
+            ConnectionCopy.notSignedIn
         case .conflict:
             "This Energy XP result conflicts with an outcome already stored by the server."
         case .stale:

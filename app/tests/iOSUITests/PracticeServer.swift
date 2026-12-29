@@ -204,4 +204,11 @@ extension XCUIApplication {
         bringIntoView("chooser.row.routine.\(id)")
         return row
     }
+
+    /// Ticked in TRAIN, which may have ticked it already: a tap then took the tick off, and START waits.
+    func tickRoutine(_ id: String) {
+        let row = routineRow(id)
+        row.tap()
+        if !buttons["chooser.press"].firstMatch.isEnabled { row.tap() }
+    }
 }

@@ -501,50 +501,73 @@ public enum WorkoutLogCopy {
     }
 
     static var all: [String] {
-        // In short lists: the Linux compiler gives up on one long one.
-        let words1: [String] = [
+        ([trainPage, setPage, savePage, planPage, xpPage, planLine, everyRecord, besideLastTime, RoutineNotice.all.map(routineNotice),
+          exerciseList, besideTheBody, ownPast, besideHevy] as [[String]]).flatMap { $0 }
+    }
+
+    // `all` in short lists: the Linux compiler gives up on one long one.
+    private static var trainPage: [String] {
+        [
             nextOnWatch, newRecord, waitingForPhone, noHeartRate, title, compactTitle, start, trainNow, plannedForToday, longestSince, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
             finish, finishAll, allSetsDone, change, finished, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
             firstTime, xpWaiting, setHead, lastHead, xpHead,
             kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet, setRemoved
         ]
-        let words2: [String] = [
+    }
+
+    private static var setPage: [String] {
+        [
             eachHand, added, ofHelp, ready, lastSet, restIsOver,
             restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, padHeart, padHeartOff, padHeartOn, bluetoothOff, padHeartFailed, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
             size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
             updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone")
         ]
-        let words3: [String] = [
+    }
+
+    private static var savePage: [String] {
+        [
             updateToSend(on: "iPhone"), unsentCouldNotBeRead(on: "iPhone"), saveWorkout, keepGoing, keepGoingAlone, discard, noSetsYet, xpOnItsWay,
             saved, saved(on: "iPhone"), sendsWithSignal, waitingForWeight, giveYourWeight, giveWeightOnPhone, notSentYetNote(1), notSentYetNote(2), keepIronroad(1), keepIronroad(2),
             alreadyInLog, keepOne, keepBoth, waitingToBeSent, remove, understood, refusedAsInvalid,
             refusedAsTooLarge, refusedAsConflict, discard(sets: 1), discard(sets: 16), cannotBeBroughtBack(1), cannotBeBroughtBack(16)
         ]
-        let words4: [String] = [
+    }
+
+    private static var planPage: [String] {
+        [
             keep(1), keep(16), minutes(3_100), heading(.note), heading(.fact), advice(.eachSide([20, 10, 1.25])), advice(.add(1.25)),
             advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
             deleteRoutine, routines, newRoutine, anotherRoutine, makeYourOwn, threeToStart, changeAnything, undo, restLabel, addWeight, noExercisesYet, noWeightYet(sets: 3),
             onTheBar(PlateRule.load(15)), onTheBar(PlateRule.load(80.5))
         ]
-        let words5: [String] = [
+    }
+
+    private static var xpPage: [String] {
+        [
             xp, xpOnLastTime(879), xpOnLastTime(-571), xpOnLastTime(0), onLastTime(-571), struck, beatLastTime, setsShort(3), newBests(2),
             sets(16, of: 20), goes(16, xp: "12,450"), goes(1, xp: "840"),
             kinetics(3), openTheChest, newOnWatch, saveOnWatch, startOnWatch, discardThis, doneOnWatch, keepOneOnWatch, exercises(1), exercises(5),
             willGo(sets: 16, xp: "12,450"), willGo(sets: 1, xp: nil)
         ]
-        let words6: [String] = [
+    }
+
+    private static var planLine: [String] {
+        [
             plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)
         ]
-        let recordLines: [RecordLine] = LiftRecordKind.allCases.map { RecordLine.record($0, figure: 82.5) } + [.moreThanYouWeigh(kilograms: 82.5)]
-        let recordWords: [String] = recordLines.flatMap { [recordName($0), recordFigure($0), record($0)] }
-        let finishWords: [String] = LiftRecordKind.allCases.flatMap { [finishRecord($0, weightKilograms: 82.5), finishRecordNote($0, weightKilograms: 82.5)] }
-        let nearWords: [String] = [records(1), records(4), recordInReach(.init(templateID: "", title: "", weightKilograms: 82.5, repetitions: 9))]
-        let noticeWords: [String] = RoutineNotice.all.map(routineNotice)
-        let hevyWords: [String] = [newerInHevy, look, newRow, hevysVersion, keepMine, useHevys, moveToFolder, noFolder, newFolder, nameTheFolder, moveIn, "yours has 3", "not in yours", "changed",
+    }
+
+    private static var everyRecord: [String] {
+        let lines = LiftRecordKind.allCases.map { RecordLine.record($0, figure: 82.5) } + [.moreThanYouWeigh(kilograms: 82.5)]
+        return lines.flatMap { [recordName($0), recordFigure($0), record($0)] }
+            + LiftRecordKind.allCases.flatMap { [finishRecord($0, weightKilograms: 82.5), finishRecordNote($0, weightKilograms: 82.5)] }
+            + [records(1), records(4), recordInReach(.init(templateID: "", title: "", weightKilograms: 82.5, repetitions: 9))]
+    }
+
+    private static var besideHevy: [String] {
+        [newerInHevy, look, newRow, hevysVersion, keepMine, useHevys, moveToFolder, noFolder, newFolder, nameTheFolder, moveIn, "yours has 3", "not in yours", "changed",
                "Only in yours", update(.init(added: ["a"], updated: 1, newer: 1), problem: false) ?? "",
                update(.init(added: [], updated: 0, newer: 0), problem: false) ?? "", update(nil, problem: true) ?? ""]
-        let parts: [[String]] = [words1, words2, words3, words4, words5, words6, recordWords, finishWords, nearWords, besideLastTime, noticeWords, exerciseList, besideTheBody, ownPast, hevyWords]
-        return parts.flatMap { $0 }
     }
 
     /// What was better and what was worse, among `all`.

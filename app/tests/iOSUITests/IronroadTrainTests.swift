@@ -240,10 +240,10 @@ final class IronroadTrainTests: XCTestCase {
     /// The routine with a comma in its own name, ticked.
     private func chooseTheLongName(_ name: String) {
         if !element("train.page").exists { tap("phone.navigation.train") }
-        app.routineRow("shoulders").tap()
+        app.tickRoutine("shoulders")
         XCTAssertTrue(wordsWithDrawnCommas().contains("Shoulders Arms and a Bit of Core"))
         photograph(name)
-        app.routineRow("push-a").tap()
+        app.tickRoutine("push-a")
     }
 
     func testChoosingARoutineOnIPadMovesNothing() throws {
@@ -251,7 +251,7 @@ final class IronroadTrainTests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         launch()
         chooseTheLongName("ipad-long-name")
-        for id in ["pull-b", "push-a"] { app.routineRow(id).tap() }
+        for id in ["pull-b", "push-a"] { app.tickRoutine(id) }
         // Another routine changes the card beside the list, and moves nothing in the list.
         let rows = { ["push-a", "pull-b", "legs", "shoulders"].map { self.element("chooser.row.routine.\($0)").frame } }
         let stood = rows()

@@ -8133,6 +8133,23 @@
       "releaseExemption": "Ollie asked for it on 29 December 2026; the game does not wait for its front page."
     },
     {
+      "id": "pl-refused-sign-in-words",
+      "area": "platform",
+      "title": "A device that isn't signed in says so, and stops saying it once it is",
+      "status": "branch",
+      "size": "S",
+      "summary": "The shared keys have gone, but a refused device still said to check its access key, and the Energy message stayed after signing in. Every refusal now says to sign in with Apple, and the message goes with the first read that works.",
+      "releaseExemption": "A mend Ollie asked for on 29 December 2026; the game's release does not wait for it.",
+      "depends": [
+        "pl-sign-in-every-device"
+      ],
+      "evidence": [
+        "app/tests/iOS/PhoneEnergyOnTwoDevicesTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/cranky-lichterman-b4f89f"
+    },
+    {
       "id": "pl-device-updater-watch-delivery",
       "area": "platform",
       "title": "Let the iPhone deliver the Watch app during updates",
@@ -10025,6 +10042,21 @@
         "master 19e7cf3 (PR #205)"
       ],
       "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-small-faults-64",
+      "area": "shell",
+      "title": "Cancel works to its edge",
+      "status": "merged",
+      "size": "S",
+      "summary": "The Cancel button beside a new folder's name takes a tap anywhere on it, and the check of drawn commas no longer flags two lines that have none.",
+      "depends": [],
+      "evidence": [
+        "app/sources/iOS/Chooser/ChooserScreen.swift",
+        "teardown 2026-12-29: kept resources — Built on the M5; cleared by this session after the merge"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A small fix that Ollie asked for on 29 December 2026; the game's release does not wait for it."
     },
     {
       "id": "sh-log-lifts",
@@ -16428,6 +16460,23 @@
       ],
       "updated": "2026-12-29",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-untick",
+      "area": "shell",
+      "title": "A routine's tick comes off",
+      "status": "branch",
+      "size": "S",
+      "summary": "Pressing the ticked routine in Train takes its tick off, and START waits until another is ticked. From TestFlight feedback on version 63.",
+      "depends": [
+        "sh-one-routine-screen"
+      ],
+      "evidence": [
+        "game/tests/IronroadAppOrchestrationTests/ChooserModelTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A mend Ollie asked for on 29 December 2026; the game's release does not wait for it.",
+      "branch": "claude/train-tick-comes-off"
     },
     {
       "id": "sh-train-walk-figure",
