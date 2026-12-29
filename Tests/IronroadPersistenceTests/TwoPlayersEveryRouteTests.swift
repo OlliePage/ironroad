@@ -187,6 +187,15 @@ struct TwoPlayersEveryRouteTests {
         try await database.writer.write { db in
             try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES ('friend', ?, 1)",
                            arguments: [String(repeating: "f", count: 64)])
+            // Enough for each to mix their own, and what the other asked for.
+            for user in AccountDataFixture.users {
+                for item in ["creatine_salts", "whey_shake"] {
+                    try db.execute(sql: """
+                        INSERT INTO bag_item (user_id, item_id, quantity, updated_at) VALUES (?, ?, 4, 0)
+                        ON CONFLICT (user_id, item_id) DO UPDATE SET quantity = quantity + 4
+                        """, arguments: [user.rawValue, item])
+                }
+            }
         }
         _ = try await SQLiteOwnExerciseStore(database: database).save(Step.exercise(of: friend), at: start, for: friend)
         _ = try await SQLiteOwnRoutineStore(database: database).save(Step.routine(of: friend), baseRevision: 0, at: start, for: friend)
@@ -256,7 +265,7 @@ struct TwoPlayersEveryRouteTests {
         }
 
         private var plain: String {
-            (try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed)).map(spell) ?? text
+            (try? JSONSerialization.jsonObject(with: Data(text.utf8), options: .fragmentsAllowed)).map { spell(withoutNewIDs($0)) } ?? text
         }
     }
 
@@ -327,6 +336,24 @@ struct TwoPlayersEveryRouteTests {
         try await database.writer.writeWithoutTransaction { _ = try $0.checkpoint(.truncate) }
         try database.writer.close()
     }
+}
+
+/// Only a routine the player saved, of revision 1 or more, keeps the ids of its
+/// exercises and sets. What START copies from a past workout, a plan or one of
+/// Hevy's is of revision 0 and is given new ones at each reading, so they differ
+/// from one reading to the next with nobody else there. All else in it is compared.
+private func withoutNewIDs(_ value: Any) -> Any {
+    if let list = value as? [Any] { return list.map(withoutNewIDs) }
+    guard var object = value as? [String: Any] else { return value }
+    object = object.mapValues(withoutNewIDs)
+    guard object["revision"] as? Int == 0, let exercises = object["exercises"] as? [[String: Any]] else { return object }
+    object["exercises"] = exercises.map { exercise -> [String: Any] in
+        var exercise = exercise
+        exercise["id"] = nil
+        if let sets = exercise["sets"] as? [[String: Any]] { exercise["sets"] = sets.map { $0.filter { $0.key != "id" } } }
+        return exercise
+    }
+    return object
 }
 
 private func spell(_ value: Any) -> String {
