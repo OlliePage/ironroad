@@ -199,6 +199,7 @@ struct IronroadWatchApp: App {
             }
             .modifier(WatchLevelsLostHost(skills: viewModel, mayPresent: scenePhase == .active && !train.isBusy
                 && notifications.presentedOutcome == nil && WatchOutingResultPlace.isFree(outcomePath)))
+            .modifier(WatchSignInUpkeep(settings: settings))
             .sheet(item: $notifications.presentedOutcome) { presentation in
                 NavigationStack {
                     WatchWorkoutOutcomeScreen(
