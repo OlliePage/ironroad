@@ -70,12 +70,12 @@ public struct SQLiteLampStore: LampStore {
             // evaluated up to this instant from the source history; otherwise
             // the ledger with the nightly decay rows written so far. Read
             // inside this write, so nothing lands between the price and the pay.
-            let total = liveDecay
-                ? try readDecayedTotals(at: [date], in: db, for: user, bodyMassResolver: bodyMassResolver)[0][request.skill]?.total
-                : try readTotals(in: db, for: user).first { $0.skill == request.skill }?.total
+            let totals = liveDecay
+                ? try readDecayedTotals(at: [date], in: db, for: user, bodyMassResolver: bodyMassResolver)[0][request.skill]
+                : try readTotals(in: db, for: user).first { $0.skill == request.skill }
             let outcome: LampSpend.Outcome
             switch LampSpend.spend(grade: grade, quantity: request.quantity,
-                                   atTotalXP: total ?? 0, rules: rules) {
+                                   atTotalXP: totals?.total ?? 0, rules: rules) {
             case .success(let value): outcome = value
             case .failure(.invalidQuantity): return .refused(.invalidQuantity)
             case .failure(.skillAtMaximumLevel): return .refused(.skillAtMaximumLevel)
@@ -106,7 +106,7 @@ public struct SQLiteLampStore: LampStore {
                 requestID: request.requestID, itemID: request.itemID, skill: request.skill,
                 quantity: request.quantity, xpByLamp: outcome.lamps.map(\.xp),
                 levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter,
-                bag: try bagReadBag(db, for: user), duplicate: false
+                bag: try bagReadBag(db, for: user), duplicate: false, bestLevelBefore: totals?.peakLevel
             ))
         }
     }

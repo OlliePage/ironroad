@@ -16,7 +16,8 @@ struct WatchLevelUpDialog: View {
     }
 
     var facts: some View {
-        WatchCelebrationPlate(subject: gain.subject, title: "Level Up!", message: "You are now level \(gain.after).")
+        WatchCelebrationPlate(subject: gain.subject, title: gain.isRegained ? gain.congratulations : "Level Up!",
+                              message: gain.isRegained ? gain.newLevel : "You are now level \(gain.after).", isQuiet: gain.isRegained)
     }
 }
 
@@ -26,10 +27,12 @@ struct WatchCelebrationPlate: View {
     let subject: LevelUpSubject
     let title: String
     let message: String
+    /// A level climbed back to has no rays.
+    var isQuiet = false
 
     var body: some View {
         VStack(spacing: 5) {
-            WatchLevelUpIllustration(subject: subject)
+            WatchLevelUpIllustration(subject: subject, isQuiet: isQuiet)
             Text(subject.displayName.uppercased())
                 .font(IronroadStyle.gameFont(size: 19))
                 .lineLimit(2)
@@ -52,6 +55,7 @@ struct WatchCelebrationPlate: View {
 
 struct WatchLevelUpIllustration: View {
     let subject: LevelUpSubject
+    var isQuiet = false
     private let iconSide: CGFloat = 65
     @State private var illuminated = false
     private var compact: Bool { WKInterfaceDevice.current().screenBounds.width < 185 }
@@ -63,7 +67,7 @@ struct WatchLevelUpIllustration: View {
                     .blur(radius: 1.4)
                     .mask(RadialGradient(colors: [.white, .white.opacity(0.8), .clear],
                                         center: .center, startRadius: 9, endRadius: 77))
-                    .opacity(illuminated ? 1 : 0.15)
+                    .opacity(isQuiet ? 0 : illuminated ? 1 : 0.15)
                 Circle().fill(RadialGradient(colors: [WatchMasterStyle.gold.opacity(0.32), .clear],
                                             center: .center, startRadius: 0, endRadius: compact ? 31.5 : 43))
                 LevelUpSubjectIcon(subject: subject)

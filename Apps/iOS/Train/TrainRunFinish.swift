@@ -401,7 +401,7 @@ struct TrainRunFinish: View {
             }, including: isTyping || pour.map { !$0.isOver } == true ? .all : .subviews)
             .onChange(of: frame?.isFinished, initial: true) { _, isFinished in if isFinished == true { poured() } }
             .onChange(of: frame?.banner, initial: true) { _, banner in
-                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(.medium) }
+                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(banner.isRegained ? .small : .medium) }
             }
         }
     }

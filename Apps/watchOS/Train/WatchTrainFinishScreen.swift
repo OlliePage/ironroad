@@ -208,7 +208,9 @@ struct WatchSavedScreen: View {
         let shape = RoundedRectangle(cornerRadius: scale(14))
         return HStack(spacing: scale(8)) {
             if let skill = notice.subject.skill { WatchTrainFrame(scale: scale, side: 40, inside: 34) { SkillIcon(skill: skill) } }
-            Text("\(notice.subject.skill?.displayName ?? HomeHeadline.primaryTitle) \(notice.finalLevel)")
+            // Its picture says which skill. Power has none.
+            Text(!notice.isRegained ? "\(notice.subject.skill?.displayName ?? HomeHeadline.primaryTitle) \(notice.finalLevel)"
+                 : notice.subject.skill == nil ? "\(notice.subject.displayName) back to \(notice.finalLevel)" : "Back to \(notice.finalLevel)")
                 .font(IronroadStyle.gameFont(size: scale(24))).foregroundStyle(WatchTrainColour.done)
                 .lineLimit(1).minimumScaleFactor(0.6)
         }

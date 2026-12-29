@@ -27,6 +27,9 @@ struct LampRitualBarTests {
         let bar = LampRitualBar.preview(totalXP: total, outcome: try outcome(.lesser, 1, at: total))
         #expect(bar.crossesLevel)
         #expect(abs(bar.current + bar.gain - 1) < 1e-9)
+        let spent = try outcome(.lesser, 1, at: total)
+        #expect(bar.regained == nil && LampRitualBar.preview(totalXP: total, outcome: spent, best: 27).regained == nil)
+        #expect(LampRitualBar.preview(totalXP: total, outcome: spent, best: 28).regained == 28)
     }
 
     @Test("A batch crossing several levels still ends at the bar's end")

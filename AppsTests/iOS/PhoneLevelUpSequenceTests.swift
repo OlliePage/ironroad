@@ -23,6 +23,13 @@ struct PhoneLevelUpSequenceTests {
         }
     }
 
+    @Test("A level won back is not a level gained")
+    func regained() {
+        let row = WorkoutOutcomeSkillProgression(skill: .chest, totalXPBefore: 0, totalXPAfter: 1, levelBefore: 66, levelAfter: 69)
+        #expect([nil, 66, 68, 69, 72].map { PhoneWorkoutOutcomeScreen.levelsGained(row, best: $0) }
+            == ["+3 LEVELS", "+3 LEVELS", "+1, 2 WON BACK", "3 WON BACK", "3 WON BACK"])
+    }
+
     @Test("Multiple skills page in Stats order and each message names only its final level")
     func multipleSkillsAndJump() throws {
         let outcome = try phoneLevelUpFixture(multiple: true)
