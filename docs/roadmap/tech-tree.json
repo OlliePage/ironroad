@@ -1993,7 +1993,7 @@
       "id": "wd-move-point-economy",
       "area": "world",
       "title": "Kinetics is the priced currency (Ollie, 24 Sep), superseding decision 22's Move Points pricing",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Coins are gone (it-coins-removed, live since 14 October), and the shop refuses every sale and purchase until this is built. What remains here: junk sells for fractional Kinetics by rarity (Assumption A8's shape carries over — common 0.25, uncommon 0.5, rare 1.0; gear 2, 4, 8 by tier — priced in Kinetics, not Move Points as decision 22 originally named), buying costs four times selling, the death pile is priced in Kinetics, and every figure is a fixed-point Int in thousandths, never a Double. Needs a Kinetics debit ledger as its own append-only table, kept outside SQLiteKineticsStore.reconcileKinetics's replay loop. Sales are world state and never replay. Reforging is cut. Decisions 22 and 32, currency renamed by Ollie's 24 Sep answer. Ollie 22 Dec: those sell prices and the four-times shop price stand in Kinetics. Measured 23 Dec: all seven outfit pieces the merchant can stock would cost 128 Kinetics together, which a level-70 player forges in 13 workouts, so look at the prices again before the shop opens. Most outfit finds are second copies (47 of 64 by the first level 99), and selling them would give them a use.",
       "depends": [
@@ -2008,7 +2008,8 @@
         "docs/superpowers/plans/2026-09-24-it-coins-removed.md",
         "docs/superpowers/plans/2026-12-22-next-features/prices.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/wd-move-point-economy — The Kinetics ledger, prices as rows, and selling and buying behind the shop's switch"
     },
     {
       "id": "wd-generator-window",
@@ -5411,9 +5412,9 @@
       "id": "qa-economy-balance",
       "area": "quality",
       "title": "Full-career progression and economy rehearsal",
-      "status": "paused",
+      "status": "active",
       "size": "M",
-      "summary": "A repeatable rehearsal of whole careers. The report half is done: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and could buy, with each bonus on and off, counted in workouts. With the release after December's on, a hard trainee's first level 99 comes after 293 workouts, inside the 260 to 365 Ollie asked for. It reports and never changes a number. Left: the same questions on a signed phone, once players can see fights, deaths and regions.",
+      "summary": "A repeatable rehearsal of whole careers. The report half is done: what a beginner, a mid-game, a maxed, a lopsided and a returning player earn, find and could buy, with each bonus on and off, counted in workouts. With the release after December's on, a hard trainee's first level 99 comes after 293 workouts, inside the 260 to 365 Ollie asked for. It reports and never changes a number. The second program lives ten years of whole weeks, with running, yoga and quiet sittings beside the lifting, and prints what six people would have; it has yet to run. Left: the same questions on a signed phone, once players can see fights, deaths and regions.",
       "depends": [
         "pr-level-multiplier",
         "in-strength-term",
@@ -5427,10 +5428,10 @@
         "docs/roadmap/2026-09-08-full-game-audit.md",
         "qa/calibration/economy/report.md"
       ],
-      "updated": "2026-12-23",
+      "updated": "2026-12-28",
       "releaseRequired": true,
-      "branch": "claude/keen-dirac-1qeos2",
-      "pauseReason": "The report half is done, on pull request 428. The phone half waits until players can see fights, deaths and regions (go-game-loop)."
+      "branch": "claude/qa-economy-balance",
+      "session": "claude/qa-economy-balance — Whole careers in weeks: lifting, outings and quiet sittings together, over five years"
     },
     {
       "id": "qa-content-complete",
@@ -6183,7 +6184,7 @@
       "id": "in-equipment-xp-loot",
       "area": "ingest",
       "title": "Versioned equipment XP and workout loot",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "E2: what the gear engine does not cover yet. The lifting half (gear counts for the next workout, one saved roll per workout, history kept) is built in it-progression-contracts and on by default since it-lifting-outfits, which also settled what runs, rides and rows pay leg, back and core skills. Left here: gear and finds for Endurance, Conditioning, Flexibility and Prayer, and the new pet rule (EP2: level 99 never guarantees a pet).",
       "depends": [
@@ -6193,7 +6194,23 @@
       "evidence": [
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-09-10"
+      "updated": "2026-12-28",
+      "session": "claude/in-equipment-xp-loot — Pets are never certain at 99, and Prayer and Endurance get the approved gear and finds"
+    },
+    {
+      "id": "in-exercise-library",
+      "area": "ingest",
+      "title": "Ironroad's own list of exercises",
+      "status": "active",
+      "size": "M",
+      "summary": "The 452 standard exercises are kept in Ironroad itself, so a new database, a player without Hevy or Ironroad after Hevy has the whole list to build routines from. Hevy only adds to it.",
+      "session": "claude/in-exercise-library — keeping the exercise list inside the server, so that no Hevy is needed",
+      "depends": [
+        "in-routine-library"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "An addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "it-progression-contracts",
