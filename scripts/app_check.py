@@ -6,7 +6,7 @@
 
 A release waits only for the first: the iPhone and Watch unit tests that protect
 a player's history or would stop a broken app, and the few screen tests in
-SCREENS. Ollie set the limit on 23 December 2026: a release takes 20 minutes at
+SCREENS and FIRST_LAUNCH. Ollie set the limit on 23 December 2026: a release takes 20 minutes at
 most. The unit tests that draw a page to read its words, its sizes or a rare
 moment leave themselves out, each with its reason (ReleaseCheck in
 AppsTests/iOS/PhoneWorkoutPresentationTests.swift), and the other screen tests
@@ -71,10 +71,12 @@ PAD_SCREENS = ('IronroadUITests/IronroadPadTests', 'IronroadUITests/IronroadTrai
 FOR_A_RELEASE = {'TEST_RUNNER_RELEASE_CHECK': '1'}
 # The app opens for a new player, connects, moves between its screens and starts a fight.
 SCREENS = (
-    JOURNEYS + 'testANewInstallOpensOnTheWelcome',
     JOURNEYS + 'testFirstSignInAndSetUp',
     JOURNEYS + 'testTheMapAFightAndSettings',
 )
+# Goes before everything else, on a phone with nothing on it. The unit tests open the app hundreds of times and
+# save made-up sign-ins where a real one would be, so after them no launch is a first one.
+FIRST_LAUNCH = JOURNEYS + 'testANewInstallOpensOnTheWelcome'
 
 
 class AppCheckError(Exception):
@@ -194,11 +196,15 @@ def commands(phone, watch, output, *, pad=None, full=False, package_cache=None, 
     return result
 
 
+def first_launch(phone, output, *, package_cache=None, build=None):
+    return test_command('Ironroad', 'iOS', phone, output, [FIRST_LAUNCH], package_cache, build, 'IronroadNew')
+
+
 def fresh_output(root):
     """A folder of this run's own: xcodebuild refuses to write over a result. Compiled
     output is shared by the runs of one checkout, so the second is much quicker."""
     root.mkdir(parents=True, exist_ok=True)
-    for name in ('Ironroad', 'IronroadPad', 'IronroadWatch', 'IronroadWatchUIAcceptance'):
+    for name in ('Ironroad', 'IronroadNew', 'IronroadPad', 'IronroadWatch', 'IronroadWatchUIAcceptance'):
         result = root / f'{name}.xcresult'
         if result.exists():
             number = 1
@@ -247,18 +253,24 @@ def main(argv=None):
         app_check_follows.keep_record(output, follows)
         left_out = (follows or {}).get('leftOut', {})
         failed = []
-        for name, command in commands(phone, watch, output, pad=pad, full=options.full,
-                                      package_cache=options.package_cache, build=Path(build) if build else None):
-            command = app_check_follows.without(command, left_out.get(name, ()))
+
+        def run(name, command, told={}):
             started = time.monotonic()
-            with running({'iPhone': phone, 'iPad': pad}.get(name, watch)):
-                told = {**({} if options.full else FOR_A_RELEASE), **(as_new(phone) if name == 'iPhone' else {})}
-                code = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL, env={**os.environ, **told}).returncode
+            told = {**({} if options.full else FOR_A_RELEASE), **told}
+            code = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL, env={**os.environ, **told}).returncode
             minutes = (time.monotonic() - started) / 60
             print(f'App check, {name}: {"passed" if code == 0 else "FAILED"} in {minutes:.1f} minutes.', flush=True)
             if code:
-                # The next device is still tested, so that one try names every fault.
+                # What comes next is still tested, so that one try names every fault.
                 failed.append(name)
+
+        places = {'package_cache': options.package_cache, 'build': Path(build) if build else None}
+        for name, command in commands(phone, watch, output, pad=pad, full=options.full, **places):
+            with running({'iPhone': phone, 'iPad': pad}.get(name, watch)):
+                if name == 'iPhone' and (told := as_new(phone)):
+                    run('a new iPhone', first_launch(phone, output, **places), told)
+                    as_new(phone)
+                run(name, app_check_follows.without(command, left_out.get(name, ())))
         if options.full:
             if not scans():
                 failed.append('scans of the code')
