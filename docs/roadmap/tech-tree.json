@@ -3518,7 +3518,7 @@
       "status": "active",
       "size": "M",
       "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
-      "session": "claude/b3-c — Mends version 58's group c: gear, bag, catalogue, copy, content file and loadout tests",
+      "session": "claude/b3-m — Group m: reads the heaviest package suites that never ran on version 58 and mends what no longer holds",
       "depends": [
         "pl-train-next"
       ],
