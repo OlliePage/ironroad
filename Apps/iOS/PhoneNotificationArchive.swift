@@ -48,7 +48,7 @@ final class PhoneNotificationArchive {
         // Preserve unreadable history instead of replacing it with an empty tray.
         _ = try load(scope: scope)
         let data = try JSONEncoder().encode(document)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try OutOfBackups.makeFolder(directory)
         try data.write(to: fileURL(directory: directory, scope: scope),
             options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }

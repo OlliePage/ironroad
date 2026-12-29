@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "minutes": 15,
+  "needed": [
+    { "name": "iPhone 17 Pro", "models": ["iPhone18,1"] },
+    { "name": "iPad", "models": ["iPad"] }
+  ],
+  "limits": [
+    {
+      "id": "median_frame_ms", "name": "The usual picture", "unit": "ms", "most": 17,
+      "why": "RealityKit draws sixty pictures a second at most, which leaves 16.6 ms for each. The rest is the clock's own unsteadiness.",
+      "source": "https://developer.apple.com/documentation/realitykit/improving-the-performance-of-a-realitykit-app"
+    },
+    {
+      "id": "worst_percent_frame_ms", "name": "The slowest one in a hundred", "unit": "ms", "most": 34,
+      "why": "Ours. It may miss one turn of the screen (33.3 ms) and no more. One such miss in every hundred is already the 10 ms/s that Apple calls good at best.",
+      "source": "https://developer.apple.com/documentation/xcode/understanding-hitches-in-your-app"
+    },
+    {
+      "id": "dropped_percent", "name": "Pictures that never came", "unit": "%", "most": 1,
+      "why": "Ours, from the same 10 ms/s: one picture lost in a hundred, at sixty a second.",
+      "source": "https://developer.apple.com/documentation/xcode/understanding-hitches-in-your-app"
+    },
+    {
+      "id": "late_ms_per_second", "name": "Late in each second of motion", "unit": "ms", "most": 10,
+      "why": "Apple: at or below 10 ms/s is good, up to 25 a warning, up to 50 critical.",
+      "source": "https://developer.apple.com/documentation/xcode/understanding-hitches-in-your-app"
+    },
+    {
+      "id": "last_round_late_ms_per_second", "name": "The same, in the last three minutes", "unit": "ms", "most": 10,
+      "why": "Apple's 10 ms/s again. The road is the same as in the first three minutes, so a phone that gets worse here is too hot or too full.",
+      "source": "https://developer.apple.com/documentation/xcode/understanding-hitches-in-your-app"
+    },
+    {
+      "id": "longest_stop_ms", "name": "The longest stop", "unit": "ms", "most": 100,
+      "why": "Apple: from about 100 ms on, a touch is felt to hang.",
+      "source": "https://developer.apple.com/documentation/xcode/improving-app-responsiveness"
+    },
+    {
+      "id": "longest_dark_ms", "name": "The longest dark on a walk", "unit": "ms", "most": 500,
+      "why": "Ours. A long walk goes dark for a blink while its far end is made ready. Half a second is still a blink; more is waiting."
+    },
+    {
+      "id": "highest_memory_mb", "name": "Memory at its highest", "unit": "MB", "most": 1500,
+      "why": "Ours. Apple names no number and asks for as little as will do; its own example of an app the system ended for taking too much stood at 1.52 GB.",
+      "source": "https://developer.apple.com/documentation/xcode/identifying-high-memory-use-with-jetsam-event-reports"
+    },
+    {
+      "id": "memory_left_percent", "name": "Memory left at that moment", "unit": "%", "least": 50,
+      "why": "Ours. The limit differs from phone to phone and can change while the app runs, so half of it stays free.",
+      "source": "https://developer.apple.com/documentation/os/os_proc_available_memory"
+    },
+    {
+      "id": "memory_growth_mb", "name": "Memory never let go of", "unit": "MB", "most": 50,
+      "why": "Ours. After two rounds everything has been loaded once, so three more should add nothing. 50 MB allows for what the system keeps."
+    },
+    {
+      "id": "memory_warnings", "name": "Warnings that memory is short", "unit": "", "most": 0,
+      "why": "Apple sends one when it could not free enough by ending other apps; ours is next.",
+      "source": "https://developer.apple.com/documentation/uikit/responding-to-memory-warnings"
+    },
+    {
+      "id": "first_road_ready_ms", "name": "The first road, from nothing", "unit": "ms", "most": 3000,
+      "why": "Ours. Apple asks for a sign that something is coming after more than a moment or two, and the road has none.",
+      "source": "https://developer.apple.com/design/human-interface-guidelines/loading"
+    },
+    {
+      "id": "place_ready_ms", "name": "Any road or fight after that", "unit": "ms", "most": 2000,
+      "why": "Ours, by the same moment or two. It is met every time a fight begins or ends.",
+      "source": "https://developer.apple.com/design/human-interface-guidelines/loading"
+    },
+    {
+      "id": "slowest_load_ms", "name": "The slowest single thing to load", "unit": "ms", "most": 1000,
+      "why": "Ours. The road asks for what comes next two metres on and must have it by six, which is 3.3 s at a walk. One thing may take a third of that."
+    },
+    {
+      "id": "hottest", "name": "Heat, from 0 (cool) to 3 (too hot)", "unit": "", "most": 1,
+      "why": "Apple: at 2 (serious) the system slows the phone down, and an app should go from 60 to 30 pictures and draw less.",
+      "source": "https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.enum/serious"
+    },
+    {
+      "id": "battery_percent_per_hour", "name": "Battery for an hour of it", "unit": "%", "most": 20,
+      "why": "Ours. Apple names no number. Five hours from full, for the heaviest the game can be. Read to the nearest whole number, it is true to within 4 either way.",
+      "source": "https://developer.apple.com/documentation/xcode/analyzing-your-app-s-battery-use"
+    },
+    {
+      "id": "low_power_median_frame_ms", "name": "Low Power Mode: the usual picture", "unit": "ms", "most": 34,
+      "why": "Apple slows the processor and the graphics on purpose. A steady thirty pictures a second (33.3 ms) is what is asked of the game there.",
+      "source": "https://developer.apple.com/documentation/foundation/processinfo/islowpowermodeenabled"
+    },
+    {
+      "id": "low_power_late_ms_per_second", "name": "Low Power Mode: late in each second", "unit": "ms", "most": 25,
+      "why": "Apple's bound for a warning. Somebody who has asked for less power is not shown a worse road than that.",
+      "source": "https://developer.apple.com/documentation/xcode/understanding-hitches-in-your-app"
+    },
+    {
+      "id": "low_power_simpler_percent", "name": "Low Power Mode: the road drawn simpler", "unit": "%", "least": 95,
+      "why": "Ours. At serious heat Apple asks for thirty pictures a second and less in each, and Low Power Mode gets the same. Nobody can make a phone hot to order, so this is where a run sees that the game does it.",
+      "source": "https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.enum/serious"
+    },
+    {
+      "id": "return_first_picture_ms", "name": "Back from the Home Screen", "unit": "ms", "most": 1000,
+      "why": "Ours. Apple says only that coming back is much faster than opening, and a road that is still in memory has nothing to load.",
+      "source": "https://developer.apple.com/documentation/xcode/reducing-your-app-s-launch-time"
+    },
+    {
+      "id": "return_late_ms_per_second", "name": "Late in each second once back", "unit": "ms", "most": 10,
+      "why": "Apple's 10 ms/s: the road is as smooth as before.",
+      "source": "https://developer.apple.com/documentation/xcode/understanding-hitches-in-your-app"
+    },
+    {
+      "id": "faults", "name": "Things that went wrong", "unit": "", "most": 0,
+      "why": "Ours. A model that would not load, or a road or fight that never showed."
+    }
+  ]
+}

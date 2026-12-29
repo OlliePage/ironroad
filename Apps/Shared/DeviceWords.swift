@@ -7,7 +7,10 @@ import Foundation
 /// wide as an iPad and is still a phone.
 public enum DeviceWords {
     /// "iPhone", "iPad" or "Apple Watch".
-    public static let kind = kind(ofModel: ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? machine)
+    public static let kind = kind(ofModel: model)
+
+    /// Apple's own name for the hardware, such as `iPhone18,1`.
+    static let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? machine
 
     /// The same, in the sentences that have always said "phone".
     public static let plainKind = plainKind(kind)

@@ -9,12 +9,20 @@ public struct WorldSceneComposer: Sendable {
     public let region: WorldRegion
     let surface: WorldSurface
     let wayside: WorldWayside
+    /// Where everything meets the ground, for what grows round it.
+    private let feet: [WorldGrowth.Foot]
 
     public init(region: WorldRegion) throws {
         self.region = region
         let composer = try WorldComposer(region: region)
         surface = WorldSurface(region: region, terrain: composer.terrain)
         wayside = try WorldWayside(composer: composer, surface: surface)
+        feet = (wayside.roadside + wayside.staged).map {
+            let root = WorldThingSize.rootMM($0.kind, asset: $0.asset, radiusMM: $0.radiusMM, spreadMM: $0.spreadMM)
+            return WorldGrowth.Foot(
+                x: $0.position.x, z: $0.position.z, radiusMM: root,
+                shadeMM: WorldThingSize.shades($0.kind) ? $0.spreadMM - root + WorldGrowth.duskMM : 0)
+        }
     }
 
     /// The scene `sMM` along a leg.
@@ -52,12 +60,17 @@ public struct WorldSceneComposer: Sendable {
     }
 
     /// One tile of the ground. The same for good, wherever it is seen from.
-    public func tile(_ id: WorldGroundTile.ID) -> WorldGroundTile { surface.tile(id) }
+    public func tile(_ id: WorldGroundTile.ID) -> WorldGroundTile { surface.tile(id, standing: feet) }
 
     /// Where the traveller stands `sMM` along a leg: on the drawn ground,
     /// facing down the road. Cheap enough for every frame of a walk.
     public func traveller(leg id: String, sMM: Int) throws(WorldComposeError) -> WorldStanding {
         standing(on: try find(id, sMM: sMM), sMM: sMM, uMM: 0, aheadMM: 0, surface.noise)
+    }
+
+    /// The ground as drawn, beside the road or on it.
+    public func ground(x: Int, z: Int) -> WorldPoint {
+        WorldPoint(x, surface.height(x: x, z: z, noise: surface.noise), z)
     }
 
     /// Where a traveller at a stop stands: the end of the road that leads to
@@ -146,13 +159,27 @@ public struct WorldSceneComposer: Sendable {
         func range(_ middle: Int) -> ClosedRange<Int> {
             WorldMath.floorDiv(middle - reach, side)...WorldMath.floorDiv(middle + reach, side)
         }
+        // The camera looks down, so on level ground the picture ends thirty metres
+        // off, and two tiles in three beyond that would be drawn and never seen.
+        let noise = surface.noise
+        var heights: [SIMD2<Int>: WorldPoint] = [:]
+        func ground(_ x: Int, _ z: Int) -> WorldPoint {
+            if let known = heights[SIMD2(x, z)] { return known }
+            let point = WorldPoint(x, WorldMath.mm(surface.corner(x: x, z: z, noise: noise).heightMM), z)
+            heights[SIMD2(x, z)] = point
+            return point
+        }
+        func isBelowTheTop(_ x: Int, _ z: Int) -> Bool {
+            (0..<9).contains { view.isBelowTheTop(ground(x * side + $0 % 3 * side / 2, z * side + $0 / 3 * side / 2)) }
+        }
         var found: [(id: WorldGroundTile.ID, distance: Double)] = []
         for z in range(view.eye.z) {
             for x in range(view.eye.x) {
                 let (middleX, middleZ) = (x * side + side / 2, z * side + side / 2)
                 // From its middle to a corner, and a metre to walk before the next scene.
                 let toCorner = Double(side) * 0.7072 + 1_000
-                guard view.seesGround(x: middleX, z: middleZ, reachMM: toCorner, nearY: traveller.y) else { continue }
+                guard view.seesGround(x: middleX, z: middleZ, reachMM: toCorner, nearY: traveller.y), isBelowTheTop(x, z)
+                else { continue }
                 found.append((.init(x: x, z: z), WorldMath.squaredLength(middleX - traveller.x, middleZ - traveller.z)))
             }
         }
@@ -276,6 +303,14 @@ struct WorldView {
         let ahead = max(0, depth)
         return abs(x) <= ahead * halfWidth + reachMM * (1 + halfWidth)
             && abs(y) <= ahead * halfHeight + reachMM * (1 + halfHeight)
+    }
+
+    /// Whether a point of the ground is lower than the top edge of the picture,
+    /// or so little above it that a hollow beside it, or another metre of the
+    /// walk, may bring some ground in.
+    func isBelowTheTop(_ point: WorldPoint) -> Bool {
+        let (_, y, depth) = inView(point)
+        return y <= max(0, depth) * halfHeight + 1_200
     }
 
     /// Whether any of the ground within reach of a point may be in the

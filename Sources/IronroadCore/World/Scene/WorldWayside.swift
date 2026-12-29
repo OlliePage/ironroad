@@ -63,8 +63,9 @@ struct WorldWayside: Sendable {
         for leg in composer.region.legs {
             for (index, prop) in composer.props[leg.ordinal].enumerated() {
                 let kind = WorldThing.Kind(rawValue: prop.propClass)!
-                let size = WorldThingSize.of(kind)
-                let scale = try sizes.draw("scene_size", 750, 1000, leg.ordinal, index)
+                let size = WorldThingSize.of(kind, asset: prop.asset)
+                let scale = try WorldThingSize.isBuilt(prop.asset)
+                    ? 1000 : sizes.draw("scene_size", 750, 1000, leg.ordinal, index)
                 let isLandmark = prop.kind == .station
 
                 var (x, z, uMM) = (prop.position.x, prop.position.z, prop.uMM)

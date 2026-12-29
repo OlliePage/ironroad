@@ -119,7 +119,7 @@ public struct LevelsLost: Sendable, Equatable, Identifiable {
             guard let last = own.last, let highest = own.max(by: { $0.level < $1.level }) else { return nil }
             let days = Int((last.trainedAgainAt ?? now).timeIntervalSince(last.lastTrainedAt) / 86_400)
             return Row(skill: skill, from: highest.level, to: last.level - 1, now: held[skill]?.level ?? last.level - 1,
-                       best: max(highest.level, held[skill]?.peakLevel ?? 0), daysUntrained: max(1, days), sessionsToWinBack: highest.sessionsToWinBack)
+                       best: max(highest.level, held[skill]?.bestLevel ?? 0), daysUntrained: max(1, days), sessionsToWinBack: highest.sessionsToWinBack)
         }
         // The sort is stable by the order of the skills, for two as bad.
         self.init(rows: rows.enumerated().sorted { ($1.element.levels, $1.element.from, $0.offset) < ($0.element.levels, $0.element.from, $1.offset) }.map(\.element),

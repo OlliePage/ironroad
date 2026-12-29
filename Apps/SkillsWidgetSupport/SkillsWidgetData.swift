@@ -111,7 +111,16 @@ struct SkillsWidgetStore: Sendable {
 
     func activate(_ generation: UUID) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try leaveOutOfBackups()
         try JSONEncoder().encode(generation).write(to: identityURL, options: .atomic)
+    }
+
+    /// As `OutOfBackups` does, which the widget is built without: a picture of what
+    /// the player trained belongs in no iCloud backup, and the app draws it again.
+    private func leaveOutOfBackups() throws {
+        var folder = directory, values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
     }
 
     func currentGeneration() -> UUID? {
@@ -122,6 +131,8 @@ struct SkillsWidgetStore: Sendable {
         guard snapshot.isValid, currentGeneration() == snapshot.generation else {
             throw CocoaError(.fileWriteInvalidFileName)
         }
+        // An older build made the folder, and nothing makes it again.
+        try leaveOutOfBackups()
         try JSONEncoder().encode(snapshot).write(to: snapshotURL, options: .atomic)
     }
 

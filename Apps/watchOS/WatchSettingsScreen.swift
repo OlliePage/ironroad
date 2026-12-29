@@ -11,15 +11,13 @@ struct WatchSettingsScreen: View {
     var body: some View {
         WatchMasterScreen(title: "Settings") {
             WatchMasterPanel {
-                HStack {
-                    Text("WORLD").font(IronroadStyle.gameFont(size: 15))
-                    Spacer()
-                    Text(ServerWorld.world(matching: settings.serverURLString)?.name ?? "Unknown")
-                        .foregroundStyle(WatchMasterStyle.gold)
+                // It says when this is the test world, in the iPhone's words.
+                Text(ConnectionPageLayout.statusLine(connectedURLString: settings.configuration?.url.absoluteString))
+                    .foregroundStyle(WatchMasterStyle.gold)
+                if settings.configuration != nil {
+                    Text(settings.watchConnectionSource == .local ? "Signed in on this Watch" : "From your iPhone")
+                        .foregroundStyle(WatchMasterStyle.muted)
                 }
-                Text(settings.configuration == nil ? "Not connected yet"
-                     : settings.watchConnectionSource == .local ? "Signed in on this Watch" : "Configured from iPhone")
-                    .foregroundStyle(WatchMasterStyle.muted)
             }
             // Nothing to say of Hevy to a player whose workouts do not come from it.
             if source.value?.configured != false {
@@ -33,7 +31,7 @@ struct WatchSettingsScreen: View {
                 }
             }
             WatchMasterPanel {
-                status("Fly.io server", value: serverStatus, healthy: source.failure == nil && source.lastSuccessfulUpdate != nil)
+                status("Server", value: serverStatus, healthy: source.failure == nil && source.lastSuccessfulUpdate != nil)
                 if let failure = source.failure { Text(failure.message).foregroundStyle(WatchMasterStyle.muted) }
                 if let date = source.lastSuccessfulUpdate { timestamp("Last successful read", date) }
             }

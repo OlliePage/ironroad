@@ -151,11 +151,12 @@ private func comebackActivatedAt(in db: Database) throws -> Date? {
         .map(Date.init(timeIntervalSince1970:))
 }
 
-/// A session with no recorded start has no gap to measure, and one that
-/// finished before the bonus was switched on earns nothing.
+/// A session with no recorded start has no gap to measure, and one that finished
+/// before the bonus was switched on, or before the player joined, earns nothing.
 private func decideComeback(start: Date?, occurredAt: Date, ownIDs: Set<String> = [],
                             in db: Database, for user: UserID) throws -> ComebackStamp {
-    guard let start, let activatedAt = try comebackActivatedAt(in: db), occurredAt >= activatedAt else { return .neutral }
+    guard let start, let activatedAt = try comebackActivatedAt(in: db), occurredAt >= activatedAt,
+          try !endedBeforeJoining(occurredAt, in: db, for: user) else { return .neutral }
     let previousEnd = try previousSessionEnd(startedBy: start, ownIDs: ownIDs, in: db, for: user)
     let comeback = Comeback.earned(start: start, previousEnd: previousEnd, paidGaps: try paidComebackGaps(in: db, for: user))
     return ComebackStamp(previousEnd: comeback?.gapStartedAt ?? previousEnd, start: start, factor: comeback?.multiplier ?? 1)

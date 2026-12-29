@@ -300,7 +300,8 @@ public enum WebhookRouter {
                 else { totals = try await xpStore.totals(for: user) }
                 let wallet = try await kinetics?.wallet(for: user)
                 let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt,
-                                            dropDates: snapshot?.dropDates, levelFalls: snapshot?.levelFalls)
+                                            dropDates: snapshot?.dropDates, levelFalls: snapshot?.levelFalls, bestPower: snapshot?.bestsHeld?.power,
+                                            skillBests: request.headers[.init("X-Ironroad-Bests-Held")!] == "1" ? snapshot?.bestsHeld : nil)
                 try payload.validateDecayForecast()
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)
@@ -1628,7 +1629,8 @@ public enum WebhookRouter {
                         )
                     ), kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
                     outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
-                    brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1"
+                    brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1",
+                    bests: request.headers[.init("X-Ironroad-Outcome-Bests")!] == "1"
                 )
             } catch {
                 logger.error("Could not read unseen workout outcomes")
@@ -1653,7 +1655,8 @@ public enum WebhookRouter {
                     return try apiJSONResponse(.ok, outcome,
                         kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
                         outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
-                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1")
+                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1",
+                        bests: request.headers[.init("X-Ironroad-Outcome-Bests")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.correction(eventID: eventID, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -1715,7 +1718,8 @@ public enum WebhookRouter {
                     return try apiJSONResponse(.ok, outcome,
                         kinetics: request.headers[.init("X-Ironroad-Kinetics")!] == "1",
                         outcomeExtras: request.headers[.init("X-Ironroad-Outcome-Extras")!] == "1",
-                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1")
+                        brokenGear: request.headers[.init("X-Ironroad-Broken-Gear")!] == "1",
+                        bests: request.headers[.init("X-Ironroad-Outcome-Bests")!] == "1")
                 }
                 if let correction = try await workoutOutcomes.markCorrectionSeen(eventID: eventID, at: seenAt, for: user) {
                     return try apiJSONResponse(.ok, correction)
@@ -2050,6 +2054,18 @@ public enum WebhookRouter {
             try await fights?.loseFightLeftOpen(at: now(), for: user)
         }
 
+        // A beaten boss closes the road, and the next one is made after the win
+        // is saved. Every route that reads or changes something on the road
+        // calls this, so nobody acts on the old one meanwhile. One that cannot
+        // be made is no reason to refuse them the rest.
+        @Sendable func openNextRegion(_ user: UserID) async {
+            do {
+                try await journey?.openNextRegion(for: user)
+            } catch {
+                logger.error("Could not open the next region", metadata: ["error": .string(String(describing: error))])
+            }
+        }
+
         // Decision 19: hit points read the same seven-day body-mass average
         // XP does (decision 35), configured mass included. Nil only when this
         // server has no body-mass store, which the rules read as 80 kg.
@@ -2161,6 +2177,7 @@ public enum WebhookRouter {
                 )
                 let user = caller.user
                 try await loseFightLeftOpen(user)
+                await openNextRegion(user)
                 switch try await fights.open(
                     speciesID: SpeciesID(rawValue: open.speciesID), onLeg: open.leg,
                     levelsBySkill: try await levels(for: user),
@@ -2593,6 +2610,7 @@ public enum WebhookRouter {
             guard let bag else { return bagUnavailable() }
             do {
                 try await loseFightLeftOpen(caller.user)
+                await openNextRegion(caller.user)
                 return try apiJSONResponse(.ok, try await bag.pile(at: now(), for: caller.user))
             } catch {
                 logger.error("Could not read the pile", metadata: ["error": .string(String(describing: error))])
@@ -2604,6 +2622,7 @@ public enum WebhookRouter {
             guard let bag else { return bagUnavailable() }
             do {
                 try await loseFightLeftOpen(caller.user)
+                await openNextRegion(caller.user)
                 return try apiJSONResponse(.ok, try await bag.recoverPile(at: now(), for: caller.user))
             } catch {
                 logger.error("Could not recover the pile", metadata: ["error": .string(String(describing: error))])
@@ -2727,6 +2746,7 @@ public enum WebhookRouter {
             guard let journey else { return journeyUnavailable() }
             do {
                 try await loseFightLeftOpen(caller.user)
+                await openNextRegion(caller.user)
                 return try apiJSONResponse(
                     .ok, try await journey.state(for: caller.user)
                 )
@@ -2739,6 +2759,7 @@ public enum WebhookRouter {
         players.get("/journey/region", .read) { _, _, caller -> Response in
             guard let journey else { return journeyUnavailable() }
             do {
+                await openNextRegion(caller.user)
                 return Response(
                     status: .ok, headers: [.contentType: "application/json"],
                     body: .init(byteBuffer: ByteBuffer(string: try await journey.regionDocument(for: caller.user)))
@@ -2755,13 +2776,14 @@ public enum WebhookRouter {
                 let data = try await collectAppMutationBody(request)
                 let spend = try decodeExactJSON(
                     JourneySpendRequest.self, from: data,
-                    keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg", "shortcuts"]
+                    keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg", "shortcuts", "ways"]
                 )
                 let user = caller.user
                 try await loseFightLeftOpen(user)
+                await openNextRegion(user)
                 switch try await journey.spend(
                     regionID: spend.regionID, fromLeg: spend.fromLeg, toLeg: spend.toLeg,
-                    by: spend.shortcuts ?? [], ordinal: spend.ordinal, at: now(), for: user
+                    by: spend.shortcuts ?? [], through: spend.ways ?? [], ordinal: spend.ordinal, at: now(), for: user
                 ) {
                 case .spent(let state):
                     return try apiJSONResponse(.ok, state)
@@ -3478,6 +3500,9 @@ private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response 
     case .heldForOpenFight:
         return apiError(.conflict, code: "shop_refuses",
             message: "That is packed for the fight still open. Finish it first.", reason: "held_for_open_fight")
+    case .broken(let repairThousandths):
+        return apiError(.conflict, code: "shop_refuses",
+            message: "It is broken. The repair costs \(KineticsFormat.named(repairThousandths)).", reason: "broken")
     case .closed:
         return shopClosedResponse()
     case .notInStock, .insufficientKinetics:
@@ -3519,7 +3544,7 @@ private func buyRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
         return shopClosedResponse()
     case .priceChanged:
         return shopPriceChangedResponse()
-    case .worn, .lastOne, .ledgerSide, .keepsake, .unpriced, .insufficientHeld, .heldForOpenFight:
+    case .worn, .lastOne, .ledgerSide, .keepsake, .unpriced, .insufficientHeld, .heldForOpenFight, .broken:
         // Unreachable: `ShopStore.buy` never returns any of these
         // sell-only cases. Kept only so the switch stays exhaustive; the
         // reason is neutral rather than borrowing another case's meaning.
@@ -3704,12 +3729,14 @@ func apiJSONResponse<Value: Encodable>(
     _ value: Value,
     kinetics: Bool = true,
     outcomeExtras: Bool = true,
-    brokenGear: Bool = true
+    brokenGear: Bool = true,
+    bests: Bool = true
 ) throws -> Response {
     let encoder = APIJSONCoding.makeEncoder()
     encoder.userInfo[Kinetics.omitFromOutcomeEncoding] = !kinetics
     encoder.userInfo[WorkoutOutcomePayload.omitExtrasFromEncoding] = !outcomeExtras
     encoder.userInfo[WorkoutOutcomePayload.omitBrokenGearFromEncoding] = !brokenGear
+    encoder.userInfo[WorkoutOutcomePayload.omitBestsFromEncoding] = !bests
     return Response(
         status: status,
         headers: [.contentType: "application/json"],

@@ -5,8 +5,9 @@ import Security
 import SwiftUI
 import WatchKit
 
-/// What signing in on the Watch itself gave it. It is used while the iPhone has
-/// no connection to pass on (`WatchConnectionOwnershipModel`).
+/// What signing in on the Watch itself gave it. It says whose Watch this is, and is
+/// used while the iPhone has no connection of theirs to pass on
+/// (`WatchConnectionOwnershipModel`).
 struct WatchOwnSignIn: Codable, Equatable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     let serverURL: String
     let accountTag: String

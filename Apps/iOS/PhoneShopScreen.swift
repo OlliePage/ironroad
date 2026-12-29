@@ -119,7 +119,7 @@ struct PhoneShopScreen: View {
                     }
                 }
                 heading(ShopCopy.spares).padding(.top, 10)
-                if stall.spares.isEmpty { words(ShopCopy.nothingToSell, size: 16, colour: IronroadStyle.muted) }
+                if stall.spares.isEmpty, stall.broken.isEmpty { words(ShopCopy.nothingToSell, size: 16, colour: IronroadStyle.muted) }
                 ForEach(stall.spares) { spare in
                     row(spare.id) {
                         if spare.quantity == 1 {
@@ -136,6 +136,14 @@ struct PhoneShopScreen: View {
                         }
                     }
                 }
+                ForEach(stall.broken) { piece in
+                    row(piece.id, left: 0) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            words(piece.title, size: 19)
+                            words(piece.line, size: 14, colour: IronroadStyle.muted)
+                        }
+                    }
+                }
             }
             .padding(.bottom, 24)
         }
@@ -147,9 +155,10 @@ struct PhoneShopScreen: View {
         Text(title).ironroadText(.title, size: 18).foregroundStyle(IronroadStyle.figure)
     }
 
-    private func row(_ id: ItemID, @ViewBuilder content: () -> some View) -> some View {
+    private func row(_ id: ItemID, left: Int? = nil, @ViewBuilder content: () -> some View) -> some View {
         HStack(spacing: 12) {
             ItemArtwork(itemID: id, fit: .slot)
+                .gearLeft(left, size: 0)
                 .frame(width: 56, height: 56)
                 .background(IronroadStyle.inset.opacity(0.7), in: RoundedRectangle(cornerRadius: 4))
             content()
@@ -268,14 +277,17 @@ struct PhoneShopDemoScreen: View {
     private actor DemoMerchant {
         private var isSilent: Bool
         private var balance: Int64 = 1_234_750
-        private var held: [ItemID: Int] = ["bread": 5, "leather_hood": 1, "iron_maul": 2, "ironbound_barbell": 4]
+        private var held: [ItemID: Int] = ["bread": 5, "leather_hood": 1, "iron_maul": 2, "ironbound_barbell": 4, "plate_greaves": 1]
+        /// The hood reads 50 and the greaves are broken.
+        private let uses: [ItemID: Int] = ["leather_hood": 10, "plate_greaves": 20]
         private var answers: [String: ShopTransactionResponse] = [:]
 
         init(isSilent: Bool) { self.isSilent = isSilent }
 
         func shop() -> ShopPayload {
             .build(userSeed: 7, at: Date(), balanceThousandths: balance,
-                   holdings: held.mapValues { ShopHolding(held: $0) }, isOpen: true)
+                   holdings: Dictionary(uniqueKeysWithValues: held.map { ($0, ShopHolding(held: $1, uses: uses[$0] ?? 0)) }),
+                   uses: uses, isOpen: true)
         }
 
         func answer(_ trade: ShopTrade) throws -> ShopReply {

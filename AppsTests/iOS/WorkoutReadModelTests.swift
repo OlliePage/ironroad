@@ -47,17 +47,30 @@ struct WorkoutReadModelTests {
             let xp = Double(LevelCurve.xp(forLevel: level))
             return .init(skill: skill.rawValue, displayName: skill.displayName, level: level, earnedXP: xp, grantedXP: 0, totalXP: xp,
                          xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: Int(xp)), progress: 0, decayed: 0, peakLevel: 40,
-                         decayStartsAt: at.addingTimeInterval(faded ? -86_400 : 86_400), dropsAt: at.addingTimeInterval(4 * 86_400))
+                         decayStartsAt: at.addingTimeInterval(faded ? -86_400 : 86_400), dropsAt: at.addingTimeInterval(4 * 86_400), bestHeldLevel: faded ? 39 : 40)
         }
         let skills = Skill.allCases.map(payload)
-        let read = SkillsPayload(skills: skills, totalLevel: skills.reduce(0) { $0 + $1.level })
-        let model = fixture.skills(api: ControlledWorkoutRead(read), date: at)
+        func read(best: Int?) -> SkillsPayload {
+            SkillsPayload(skills: skills, totalLevel: skills.reduce(0) { $0 + $1.level }, bestPower: best)
+        }
+        let model = fixture.skills(api: ControlledWorkoutRead(read(best: 41)), date: at)
         #expect(model.bestFitnessLevel == nil)
         await model.refresh()
         #expect(model.snapshots.filter(\.isDecaying).map(\.skill) == [.chest])
         #expect(model.snapshots.first { $0.skill == .chest }?.fading?.wear == .cracked)
-        #expect(model.levelsToWinBack == 2)
-        #expect(model.bestFitnessLevel == 40)
+        // To the 39 it stood at. The rules go on using 40.
+        #expect(model.levelsToWinBack == 1)
+        let chest = try #require(model.snapshots.first { $0.skill == .chest })
+        #expect(chest.best == 39 && chest.peakLevel == 40)
+        #expect(model.fitnessLevel == 40 && model.bestFitnessLevel == 41)
+        // Kept with the rest for when there is no signal.
+        #expect(fixture.skills(api: ControlledWorkoutRead(read(best: nil)), date: at).bestFitnessLevel == 41)
+        // Power can stand at its best while a skill does not. An older server does not say.
+        for best in [40, nil] {
+            let other = fixture.skills(api: ControlledWorkoutRead(read(best: best)), date: at)
+            await other.refresh()
+            #expect(other.levelsToWinBack == 1 && other.bestFitnessLevel == nil)
+        }
     }
 
     @Test("Expired, future and mismatched forecasts never become current grid warnings")

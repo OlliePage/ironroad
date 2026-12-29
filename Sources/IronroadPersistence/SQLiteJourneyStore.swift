@@ -38,7 +38,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
     let database: IronroadDatabase
     /// The first region's, until `on` puts a player's own road in their place.
     private(set) var constants: Journey.Constants
-    let regions: SQLiteJourneyRegions
+    var regions: SQLiteJourneyRegions
     let nodeRules: JourneyNodeRules
     /// The clue-scroll plan's granting seam (Decision 5): built in parallel
     /// on `v21-clue-scroll` and wired by the architect once both land — this
@@ -85,7 +85,9 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                 standing: standing, bossDefeated: bossDefeated, recentGathers: recentGathers,
                 recentEncounters: try store.lastWalkEncounters(db, regionID: road.regionID, for: user),
                 region: road.region, archive: try self.regions.archive(db, for: user), document: road.document,
-                openFight: try fightOnTheRoad(db, for: user), lostFight: try fightLostByLeaving(db, for: user)
+                openFight: try fightOnTheRoad(db, for: user), lostFight: try fightLostByLeaving(db, for: user),
+                stopRecords: try store.readStopRecords(db, regionID: road.regionID, for: user),
+                goneRoundLegs: try store.readGoneRound(db, regionID: road.regionID, for: user)
             )
         }
     }
@@ -95,6 +97,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         fromLeg: Int? = nil,
         toLeg: Int,
         by shortcuts: [String] = [],
+        through ways: [String] = [],
         ordinal: Int64,
         at date: Date,
         for user: UserID
@@ -123,7 +126,9 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             // After those two, so that a walk already paid for is still told.
             guard try fightOpenEncounter(db, for: user) == nil else { return .fightOpen }
             // Legs are indexed from 0, so the furthest reachable leg is legCount - 1.
-            guard toLeg > position, toLeg < legCount,
+            // A walk into a fork says which way it takes, and from here on that
+            // way is the road. What is on the other is gone.
+            guard toLeg > position, toLeg < legCount, let taken = road.taking(ways, to: toLeg),
                   let route = JourneyRoute(from: position, to: toLeg, on: road.region?.shortcuts ?? [], taking: shortcuts)
             else { return .invalidLeg }
 
@@ -136,23 +141,24 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             // even if the clock stopped or went back in between.
             let spentAt = knockOuts.map { $0.occurredAt.addingTimeInterval(0.001) }.reduce(date, max)
             let skipped = route.skippedLegs.isEmpty ? nil : "\(route.skippedLegs)"
+            let closing = try ways.isEmpty ? nil : String(decoding: APIJSONCoding.encode(ways), as: UTF8.self)
             try recordWalkedPast(db, at: date, for: user)
             try db.execute(
                 sql: """
                     INSERT INTO journey_spend
-                        (user_id, ordinal, region_id, from_leg, to_leg, cost, spent_at, skipped_legs)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        (user_id, ordinal, region_id, from_leg, to_leg, cost, spent_at, skipped_legs, ways)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     user.rawValue, ordinal, regionID, position, toLeg, cost,
-                    spentAt.timeIntervalSince1970, skipped
+                    spentAt.timeIntervalSince1970, skipped, closing
                 ]
             )
 
             // Decision 2: arrival is every node walked through, not only the
             // one landed on, in order, inside this same write transaction —
             // a behaviour failure rolls back the spend that got here too.
-            let arrivals = try store.runArrivalBehaviours(
+            let arrivals = try self.on(taken).runArrivalBehaviours(
                 db, regionID: regionID, steps: route.steps, ordinal: ordinal, at: date, for: user
             )
 
@@ -162,7 +168,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             let standing = Journey.standing(
                 in: regionID, spends: newSpends, rests: try store.readRests(db, for: user), knockOuts: knockOuts
             )
-            let state = store.state(
+            let state = self.on(taken).state(
                 regionID: regionID, awards: awards, spends: newSpends, standing: standing,
                 bossDefeated: try store.readBossDefeated(db, regionID: regionID, for: user)
             )
@@ -181,7 +187,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         region: JourneyRegionPayload? = nil,
         archive: [JourneyArchivedRegionPayload]? = nil,
         document: JourneyRegionDocumentKey? = nil,
-        openFight: JourneyOpenFightPayload? = nil, lostFight: JourneyLostFightPayload? = nil
+        openFight: JourneyOpenFightPayload? = nil, lostFight: JourneyLostFightPayload? = nil,
+        stopRecords: [JourneyStopRecordPayload]? = nil, goneRoundLegs: [Int]? = nil
     ) -> JourneyStatePayload {
         let balance = Journey.balance(awards: awards, spends: spends)
         let spendable = constants.movePointsPerLeg > 0
@@ -197,7 +204,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             movePointsPerLeg: constants.movePointsPerLeg,
             bossDefeated: bossDefeated, recentEncounters: recentEncounters, region: region,
             furthestLeg: Journey.furthestLeg(in: regionID, spends: spends), archive: archive,
-            regionDocument: document, openFight: openFight, lostFight: lostFight
+            regionDocument: document, openFight: openFight, lostFight: lostFight,
+            stopRecords: stopRecords, goneRoundLegs: goneRoundLegs
         )
     }
 
@@ -222,12 +230,16 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         }
     }
 
-    /// Opens what wins from before `IRONROAD_REGION_TIERS` went on have earned.
-    /// For start-up; does nothing while it is off. `failed` counts players
-    /// whose next region could not be made.
-    public func openEarnedRegions(at date: Date) async throws -> (opened: Int, failed: Int) {
-        guard date.timeIntervalSince1970.isFinite else { throw SQLiteJourneyStoreError.invalidDate }
-        return try await database.writer.write { db in try regions.openEarned(db, at: date) }
+    public func openNextRegion(for user: UserID) async throws {
+        try await regions.openNext(in: database, for: user)
+    }
+
+    /// Opens what wins have earned and nobody has looked for since: those from
+    /// before `IRONROAD_REGION_TIERS` went on, and any the last server left
+    /// unmade. For start-up; does nothing while the switch is off. `failed`
+    /// counts players whose next region could not be made.
+    public func openEarnedRegions() async throws -> (opened: Int, failed: Int) {
+        try await regions.openEarned(in: database)
     }
 
     /// This store with the stops, boss and price of the road the player is on.
@@ -568,6 +580,44 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         return try fightBossDefeated(db, boss: boss, regionID: regionID, for: user)
     }
 
+    /// The stops short of the furthest that short cuts went round on every walk.
+    private func readGoneRound(_ db: Database, regionID: String, for user: UserID) throws -> [Int] {
+        let steps = try journeyWalks(db, for: user).filter { $0.regionID == regionID }.flatMap(\.steps)
+        return Set(steps.flatMap { $0.from + 1..<$0.to }).subtracting(steps.map(\.to)).sorted()
+    }
+
+    /// Wins and knock-outs at each den and the boss of a region. The same
+    /// creature met in the wild on another leg is no part of a den's score. A
+    /// fight from before v109 keeps no leg, and nothing was met in the wild
+    /// then, so it was where its creature lives.
+    private func readStopRecords(
+        _ db: Database, regionID: String, for user: UserID
+    ) throws -> [JourneyStopRecordPayload] {
+        let residents = (0..<(constants.regionLegCount(for: regionID) ?? 0)).compactMap { leg in
+            constants.resident(regionID: regionID, leg: leg).map { (leg: leg, species: $0.rawValue) }
+        }
+        let scores = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT species_id, leg, SUM(outcome = 'knocked_out') AS lost, SUM(outcome = 'won') AS won
+                FROM fight
+                WHERE user_id = ? AND COALESCE(region_id, ?) = ? AND outcome IN ('knocked_out', 'won')
+                GROUP BY species_id, leg
+                """,
+            arguments: [user.rawValue, Self.firstRegionID, regionID]
+        ).map { row -> (species: String, leg: Int?, lost: Int, won: Int) in
+            (row["species_id"], row["leg"], row["lost"], row["won"])
+        }
+        return residents.compactMap { stop in
+            let home = residents.first { $0.species == stop.species }?.leg
+            let here = scores.filter { $0.species == stop.species && ($0.leg ?? home) == stop.leg }
+            guard !here.isEmpty else { return nil }
+            return JourneyStopRecordPayload(
+                leg: stop.leg, lost: here.reduce(0) { $0 + $1.lost }, won: here.reduce(0) { $0 + $1.won }
+            )
+        }
+    }
+
     /// The most recent gathers, newest first, bounded by
     /// `nodeRules.maximumRecentGathersListed` (fixer item 8): read-side
     /// recovery for a client that lost the spend response naming what a
@@ -701,6 +751,8 @@ struct JourneyWalkRow: Sendable, Equatable {
     let fromLeg: Int
     let toLeg: Int
     let skippedLegs: [Int]
+    /// The ways it closed the others to.
+    let ways: [String]
     let spentAt: Date
 
     var steps: [JourneyRoute.Step] { JourneyRoute.steps(from: fromLeg, to: toLeg, goingRound: skippedLegs) }
@@ -713,13 +765,16 @@ struct JourneyWalkRow: Sendable, Equatable {
         spentAt = Date(timeIntervalSince1970: row["spent_at"])
         let skipped: String? = row["skipped_legs"]
         skippedLegs = try skipped.map { try JSONDecoder().decode([Int].self, from: Data($0.utf8)) } ?? []
+        let taken: String? = row["ways"]
+        ways = try taken.map { try JSONDecoder().decode([String].self, from: Data($0.utf8)) } ?? []
     }
 }
 
-/// Every walk the player has paid for, oldest first.
-private func journeyWalks(_ db: Database, for user: UserID) throws -> [JourneyWalkRow] {
+/// Every walk the player has paid for, oldest first, in one region or in all.
+func journeyWalks(_ db: Database, in regionID: String? = nil, for user: UserID) throws -> [JourneyWalkRow] {
     try Row.fetchAll(
-        db, sql: "SELECT * FROM journey_spend WHERE user_id = ? ORDER BY ordinal", arguments: [user.rawValue]
+        db, sql: "SELECT * FROM journey_spend WHERE user_id = ? AND (? IS NULL OR region_id = ?) ORDER BY ordinal",
+        arguments: [user.rawValue, regionID, regionID]
     ).map(JourneyWalkRow.init)
 }
 

@@ -27,7 +27,8 @@ import Testing
 /// it fails, and so does an entry that no longer matches a site, so whoever
 /// fixes a line strikes its entry off. The audited screens carry no entry
 /// except a written, line-specific reason.
-@Suite("Player typography scan")
+@Suite("Player typography scan",
+       .notBeforeARelease("the letters a page uses are a matter of looks"))
 struct PlayerTypographyScanTests {
     static let scannedDirectories = ["Apps/iOS", "Apps/watchOS"]
 

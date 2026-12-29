@@ -48,10 +48,11 @@ public enum Kinetics {
 
     /// The balance as a player sees it: never below zero, because installed
     /// phones and Watches refuse the whole skills page over a negative wallet.
+    /// What it is short by goes beside that, for the apps that show it.
     public static func wallet(bankedUnits: Int64, ledgerThousandths: Int64) -> KineticsWallet {
-        let left = max(0, balanceThousandths(bankedUnits: bankedUnits, ledgerThousandths: ledgerThousandths))
+        let balance = balanceThousandths(bankedUnits: bankedUnits, ledgerThousandths: ledgerThousandths), left = max(0, balance)
         return KineticsWallet(balance: left / thousandthsPerCoin, remainderUnits: bankedUnits % unitsPerCoin,
-                              thousandths: left % thousandthsPerCoin == 0 ? nil : left)
+                              thousandths: left % thousandthsPerCoin == 0 ? nil : left, shortThousandths: balance < 0 ? -balance : nil)
     }
 }
 
@@ -63,17 +64,25 @@ public struct KineticsWallet: Codable, Sendable, Equatable {
     /// The whole balance in thousandths, sent only when it is not a whole
     /// number of Kinetics: selling a loaf leaves a quarter.
     public let thousandths: Int64?
+    /// How far the purse is below nothing, in thousandths. Nil while it is not.
+    public let shortThousandths: Int64?
     public var balanceThousandths: Int64 {
         let (whole, overflowed) = balance.multipliedReportingOverflow(by: Kinetics.thousandthsPerCoin)
         return thousandths ?? (overflowed ? .max : whole)
     }
+    /// Whole Kinetics with their sign, for a page with room for one number. It is
+    /// rounded down, as `balance` is, so a purse that is a quarter short reads -1.
+    public var standing: Int64 {
+        shortThousandths.map { -($0 / Kinetics.thousandthsPerCoin + ($0 % Kinetics.thousandthsPerCoin == 0 ? 0 : 1)) } ?? balance
+    }
     public var progressXP: Double { Double(remainderUnits) / Double(Kinetics.unitsPerXP) }
     public var wholeXP: Int { Kinetics.wholeXP(carried: progressXP) }
     public var progress: Double { Double(remainderUnits) / Double(Kinetics.unitsPerCoin) }
-    public init(balance: Int64, remainderUnits: Int64, thousandths: Int64? = nil) {
+    public init(balance: Int64, remainderUnits: Int64, thousandths: Int64? = nil, shortThousandths: Int64? = nil) {
         self.balance = balance
         self.remainderUnits = remainderUnits
         self.thousandths = thousandths
+        self.shortThousandths = shortThousandths
     }
 }
 

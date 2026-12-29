@@ -32,13 +32,17 @@ public struct SQLiteAccountStore: Sendable {
     /// from its read key. So the tag follows that key until an Apple Account is
     /// first linked, and from then on it never changes, even if the link has
     /// been taken away since (`SQLiteAccountCommands`).
-    public func prepareOwner(readKey: String?, at date: Date) async throws {
+    ///
+    /// - Returns: False if the key has changed after that, so that it names other
+    ///   files than the tag does. `changedReadKeyWarning` says what it means.
+    @discardableResult
+    public func prepareOwner(readKey: String?, at date: Date) async throws -> Bool {
         let tag = readKey.flatMap(Self.tag(forReadKey:))
-        try await database.writer.write { db in
+        return try await database.writer.write { db in
             guard let tag else {
                 guard try Row.fetchOne(db, sql: "SELECT 1 FROM account WHERE user_id = ?", arguments: [UserID.owner.rawValue]) != nil
                 else { throw StartError.noOwner }
-                return
+                return true
             }
             try db.execute(sql: """
                 INSERT INTO account (user_id, local_tag, joined_at) VALUES (?, ?, ?)
@@ -49,8 +53,16 @@ public struct SQLiteAccountStore: Sendable {
             if try decaySpeeds(in: db, for: .owner).isEmpty {
                 try insertDecaySpeed(.initial, startingAt: date, in: db, for: .owner)
             }
+            return try String.fetchOne(db, sql: "SELECT local_tag FROM account WHERE user_id = ?", arguments: [UserID.owner.rawValue]) == tag
         }
     }
+
+    /// For the log of a server whose shared keys are on, when `prepareOwner` returns false.
+    public static let changedReadKeyWarning = """
+        READ_API_KEY has changed since the owner's Apple Account was linked. A device of theirs that still uses the shared \
+        keys now keeps its things under a new name, and what it had not sent waits under the old one. Sign in with Apple \
+        on that device, or put the old key back: "READ_API_KEY or APP_WRITE_API_KEY" in docs/operations/production-runbook.md.
+        """
 
     public struct UnknownPlayer: Error, Sendable, Equatable {}
 
@@ -72,6 +84,15 @@ public struct SQLiteAccountStore: Sendable {
         let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
         return key.isEmpty ? nil : SHA256.hexDigest(Array(key.utf8))
     }
+}
+
+/// A session from before the player joined is paid what it was worth and no
+/// bonus on top: they were not playing when the bonus was running. The owner
+/// was, long before they had an account.
+func endedBeforeJoining(_ date: Date, in db: Database, for user: UserID) throws -> Bool {
+    guard user != .owner, try db.tableExists("account") else { return false }
+    return try Double.fetchOne(db, sql: "SELECT joined_at FROM account WHERE user_id = ?", arguments: [user.rawValue])
+        .map { date.timeIntervalSince1970 < $0 } ?? false
 }
 
 /// v86. It puts nobody in the tables, the owner included: see `prepareOwner`.

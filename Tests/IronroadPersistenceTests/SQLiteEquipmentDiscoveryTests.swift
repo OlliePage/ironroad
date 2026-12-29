@@ -32,6 +32,9 @@ struct SQLiteEquipmentDiscoveryTests {
         #expect(rows.allSatisfy { ($0["base_workout_xp"] as Double) == 20_000 && ($0["won"] as Int) == 1 && ($0.optional("finalized_at") as Double?) != nil })
         let discoveries = try await SQLiteEquipmentDiscoveryStore(database: db).list(workoutID: firstID, unseenOnly: false, limit: 100, for: .owner)
         #expect(discoveries.items.count == 6)
+        // All found at one moment, so the rarest is first, and then as the catalogue has them.
+        #expect(discoveries.items.map(\.item.id.rawValue)
+            == ["plate_cuirass", "road_amulet", "wayfarer_shield", "wood_axe", "leather_hood", "wayfarer_boots"])
         let axe = try #require(discoveries.items.first { $0.item.id.rawValue == "wood_axe" })
         #expect(axe.quantityOwned == 1)
         #expect(axe.rarity == .common)

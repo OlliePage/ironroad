@@ -470,7 +470,11 @@ func takeOutRecords(_ leaving: Set<String>, at now: Date, in db: Database, for u
     for (activityID, records) in Dictionary(grouping: rows, by: { $0["activity_id"] as String }).sorted(by: { $0.key < $1.key }) {
         let going = records.filter { leaving.contains($0["record_id"]) }, staying = records.filter { !leaving.contains($0["record_id"]) }
         guard !going.isEmpty else { continue }
+        // One whose founding recording went in an earlier deletion stands on
+        // others. With the last of those that pay it, nothing is left to price.
         let isFounded = going.contains { ActivityAwards.activityID(foundingRecordID: $0["record_id"]) == activityID }
+            || going.contains { ($0["link_state"] as String) != ActivityLinkState.pending.rawValue }
+                && staying.allSatisfy { ($0["link_state"] as String) == ActivityLinkState.pending.rawValue }
         // An activity already removed from the Log must not come back as one of
         // its other recordings.
         let isHidden: Bool = records[0]["is_hidden"]

@@ -15,10 +15,12 @@ struct VistaPurse: Sendable, Equatable {
     let sentFor: Int?
     /// The region's short cuts, which can bring a stop within reach.
     let shortcuts: [JourneyRegionPayload.Shortcut]
+    /// The stop where the road next divides and nobody has chosen a way yet.
+    let fork: Int?
 
     init(
         stop: Int, balance: Int, price: Int?, reach: Int, sentFor: Int? = nil,
-        shortcuts: [JourneyRegionPayload.Shortcut] = []
+        shortcuts: [JourneyRegionPayload.Shortcut] = [], fork: Int? = nil
     ) {
         self.stop = stop
         self.balance = balance
@@ -26,12 +28,14 @@ struct VistaPurse: Sendable, Equatable {
         self.reach = max(0, reach)
         self.sentFor = sentFor
         self.shortcuts = shortcuts
+        self.fork = fork
     }
 
     init(_ state: JourneyStatePayload, sentFor: Int?) {
         self.init(
             stop: state.position, balance: state.balance, price: state.movePointsPerLeg, reach: state.spendable,
-            sentFor: sentFor, shortcuts: state.region?.shortcuts ?? [])
+            sentFor: sentFor, shortcuts: state.region?.shortcuts ?? [],
+            fork: state.region?.forks?.first { $0.isOpen && $0.fromLeg >= state.position }?.fromLeg)
     }
 
     /// Whether there are Move Points to walk as far as `stop`.
@@ -88,7 +92,8 @@ enum VistaSteps {
 
     /// `alongMM` is where the traveller is being shown, which may be on the way
     /// to where they have been confirmed. With no word from the server yet
-    /// nothing is claimed about any leg.
+    /// nothing is claimed about any leg, and past a fork nothing is until a way
+    /// has been chosen: that is done on the chart.
     static func around(alongMM: Int, on route: VistaRoute, _ purse: VistaPurse?) -> [VistaStep] {
         let here = route.nearestStop(alongMM: alongMM)
         let hereMM = route.alongMM(stop: here)
@@ -98,7 +103,7 @@ enum VistaSteps {
             steps.append(VistaStep(stop: stop, mark: .travelled, alongMM: max(hereMM - distance, route.alongMM(stop: stop))))
         }
         guard let purse else { return steps }
-        let furthest = min(route.lastStop, max(purse.stop, here) + WorldMapReveal.defaultRevealLegs)
+        let furthest = min(route.lastStop, max(purse.stop, here) + WorldMapReveal.defaultRevealLegs, purse.fork ?? .max)
         for stop in (here + 1)..<max(here + 1, min(furthest, here + WorldMapReveal.defaultRevealLegs) + 1) {
             steps.append(VistaStep(
                 stop: stop, mark: mark(stop, purse),
@@ -156,17 +161,28 @@ struct VistaLie: Sendable, Equatable {
             onward.y * left.z - onward.z * left.y, onward.z * left.x - onward.x * left.z,
             onward.x * left.y - onward.y * left.x)
     }
+
+    private init(_ other: VistaLie, at position: SIMD3<Float>) {
+        self.position = position
+        onward = other.onward
+        up = other.up
+        left = other.left
+    }
+
+    /// Somewhere beside it, lying the same way.
+    func moved(to position: SIMD3<Float>) -> VistaLie { VistaLie(self, at: position) }
 }
 
 extension VistaWorld {
     /// The middle of the road, on the ground as drawn.
-    nonisolated func point(alongMM: Int) throws -> SIMD3<Float> {
-        let place = route.place(alongMM: alongMM)
+    nonisolated func point(alongMM: Int, on route: VistaRoute? = nil) throws -> SIMD3<Float> {
+        let place = (route ?? self.route).place(alongMM: alongMM)
         return try composer.traveller(leg: place.leg, sMM: place.sMM).position.metres
     }
 
-    nonisolated func lie(alongMM: Int) throws -> VistaLie? {
+    nonisolated func lie(alongMM: Int, on route: VistaRoute? = nil) throws -> VistaLie? {
         try VistaLie(
-            position: point(alongMM: alongMM), before: point(alongMM: alongMM - 300), after: point(alongMM: alongMM + 300))
+            position: point(alongMM: alongMM, on: route), before: point(alongMM: alongMM - 300, on: route),
+            after: point(alongMM: alongMM + 300, on: route))
     }
 }

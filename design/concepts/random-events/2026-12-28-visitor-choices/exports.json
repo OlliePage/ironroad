@@ -4,7 +4,7 @@
     {
       "asset": "VisitorQuarrymanBackdrop",
       "source": "drystone-waller.png",
-      "source_sha256": "66c689fca9baac75992fa20d05efe3d125d23f72ed57839ccec1416f37bc32bd",
+      "source_sha256": "72d52b34ce1f1e57c75acbbfdcecff8c4b8b211eceddf1a093d828e744e393eb",
       "files": [
         {
           "file": "Apps/iOS/RoadwardenAssets.xcassets/VisitorQuarrymanBackdrop.imageset/VisitorQuarrymanBackdrop.png",
@@ -12,14 +12,14 @@
             980,
             980
           ],
-          "sha256": "48a78e657d2b14a762a21ed3920fc36303816e82d7862d52b3efcd159966e7d7"
+          "sha256": "d91d57dcc3e828484370afc5343564211fff33f330b2be36ce5e727a80385401"
         }
       ]
     },
     {
       "asset": "VisitorIronbellyBackdrop",
       "source": "gatepost.png",
-      "source_sha256": "96295d7806f48f7d911d177d0e6715889d49fdc76db4402d91b073ff7d3efb0e",
+      "source_sha256": "8f0f1a0237f2a5b4733ef8d77ebb57473dd775b00ba530eeff7e3ea47f94bcee",
       "files": [
         {
           "file": "Apps/iOS/RoadwardenAssets.xcassets/VisitorIronbellyBackdrop.imageset/VisitorIronbellyBackdrop.png",
@@ -27,14 +27,14 @@
             980,
             980
           ],
-          "sha256": "94cc362413f954ea46d409896c9be58b3adddfcdc372ff75cf77c58fda997387"
+          "sha256": "b5edab9aed856fb2f031f37c888ef76bf274f1bf5b45325be0ea73c097101c50"
         }
       ]
     },
     {
       "asset": "VisitorFloatingLlamaBackdrop",
       "source": "floating-llama.png",
-      "source_sha256": "bb5212d7a9c3050d80dab250eff556a2daecc8713e2974faa768c4587ea3188c",
+      "source_sha256": "227c7671f31fd32a6b0d8933ab831d78d6716f41136213bc471647e4d90f2b7d",
       "files": [
         {
           "file": "Apps/iOS/RoadwardenAssets.xcassets/VisitorFloatingLlamaBackdrop.imageset/VisitorFloatingLlamaBackdrop.png",
@@ -42,14 +42,14 @@
             980,
             980
           ],
-          "sha256": "6e8092909f1b06d951996a75118aed0315cbf1600b7439c5cc8557655a489ad5"
+          "sha256": "c63e7a1f1943814f9c97226194711a475c2a1fd10c9c1e1f282a46289622092b"
         }
       ]
     },
     {
       "asset": "VisitorWillowBackdrop",
       "source": "withy.png",
-      "source_sha256": "0d4c15d76221c124223b1e9fceffa4ca8fb475913fbb9750cfa364ce78dd02f6",
+      "source_sha256": "de6a8ab3f65fa1456f1ec047d7c2f0005da92fc9e6d6a12b3de746a9bfa0ef10",
       "files": [
         {
           "file": "Apps/iOS/RoadwardenAssets.xcassets/VisitorWillowBackdrop.imageset/VisitorWillowBackdrop.png",
@@ -57,14 +57,14 @@
             980,
             980
           ],
-          "sha256": "6ebf0879ce1ffdc573f7bf1f20352ca91ff0497d687ace4f1c704171aa1fa218"
+          "sha256": "3fb36e3ddaea8ab92dfa9e6d76282b1ac25992560d28246adc8fd544853f18a1"
         }
       ]
     },
     {
       "asset": "VisitorStokerBackdrop",
       "source": "stoker.png",
-      "source_sha256": "3b3c8f5f63dceda08f9085257df84b3dcf41ae616c624caee52fa4f870530acf",
+      "source_sha256": "77b5ce6b2b2386e9074b841de5141272b62ae4fcbdbee8f47e925bc9d7e602ea",
       "files": [
         {
           "file": "Apps/iOS/RoadwardenAssets.xcassets/VisitorStokerBackdrop.imageset/VisitorStokerBackdrop.png",
@@ -72,14 +72,14 @@
             980,
             980
           ],
-          "sha256": "de65b3bc8b0900f6b24d2a4025e9ae34ed6cdc370a3cc8ee75e6aa1179671d31"
+          "sha256": "bc1d3e30dc73291ac0ff9390db372b752c08b08c50124819d57e9b6ee9da2c91"
         }
       ]
     },
     {
       "asset": "Item_quarryman_ring",
       "source": "reward-ring.png",
-      "source_sha256": "2d9d68463098e6a5aaadc220d426110613aead9bf3aedeb9f59769e6aaf4445c",
+      "source_sha256": "2ea99331a7e7e53830778808dabd2a00d815a4d50ebacf32d37a1612aecb6e0e",
       "files": [
         {
           "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_quarryman_ring.imageset/Item_quarryman_ring.png",
@@ -87,7 +87,7 @@
             256,
             256
           ],
-          "sha256": "f853dbe40105b8f1f7a917089e4bdf786970c32a7c23c76906c969eef6edaa32"
+          "sha256": "238ee8a6b8bc687a109c658e5e2fb55a8b9104e8175a7ca4179ca1e21f0e5f46"
         },
         {
           "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_quarryman_ring.imageset/Item_quarryman_ring@2x.png",
@@ -95,7 +95,7 @@
             512,
             512
           ],
-          "sha256": "c4f4a4e066db6545bc5b924df55dd2b5770126f395820edb979f9473a31e43d1"
+          "sha256": "1c0ad64e0dba899f5f580b414e2d317fb9e5cb1512cea637b372023ad3d0865a"
         },
         {
           "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_quarryman_ring.imageset/Item_quarryman_ring@3x.png",
@@ -103,14 +103,14 @@
             768,
             768
           ],
-          "sha256": "4c560af76c5880f12a66d9a562053cec7e746bc8ed707bdf59aeaf4082a2f55d"
+          "sha256": "fc37d82bee51dd09be9a0d6ff06ffd67502ee42de4d720ab349825d9728b8a68"
         }
       ]
     },
     {
       "asset": "Item_ironbelly_sash",
       "source": "reward-sash.png",
-      "source_sha256": "5dcc1c2341b149d1a324b114cf538a68197b3e30aebf369fe0a301bc04431688",
+      "source_sha256": "902bfeb86d861ed891206d96bd9027d6f5d0439bf654047ec074a167804bb24a",
       "files": [
         {
           "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/Item_ironbelly_sash.png",
@@ -118,7 +118,7 @@
             256,
             256
           ],
-          "sha256": "803eb6d6b2fe1574cd0a5d67ce69878b6b6abcfed5afa2c4d12c5f5aeaca80a7"
+          "sha256": "3ae28dfeee83cda10478552c958dca6342e5b6a870373b1e1a020dafa4d18417"
         },
         {
           "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/Item_ironbelly_sash@2x.png",
@@ -126,7 +126,7 @@
             512,
             512
           ],
-          "sha256": "e562603d16f4d82dd0d5156b1a975ab8a48aa4e5f100a7fe4c752a3205a40991"
+          "sha256": "450f0055752697ff5764b33166170665f90dbb2a036ecf96dd5d420936c33ef7"
         },
         {
           "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/Item_ironbelly_sash@3x.png",
@@ -134,14 +134,14 @@
             768,
             768
           ],
-          "sha256": "6057993e55a6981d3ad7f3e64f452fcfe1c576005ebe3c937b04701a0362ad31"
+          "sha256": "acaf914f654805924fc7b731dd27be9302d6e45bdf949f69af0d972b5b1a7ae0"
         }
       ]
     },
     {
       "asset": "Item_llama_wool_scarf",
       "source": "reward-scarf.png",
-      "source_sha256": "0cdc2aa5ad9e0086b9eff2375ec82b6fdd443c6627273a6069faebd4bae02936",
+      "source_sha256": "52585fe324a87d01605630899765ebbbae506ddce23ac2147bbdec5441cfa414",
       "files": [
         {
           "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/Item_llama_wool_scarf.png",
@@ -149,7 +149,7 @@
             256,
             256
           ],
-          "sha256": "33b77051524eef2f37c3a1098c63c5f3c76fc1b2ac0d9412d50022b6b6847312"
+          "sha256": "a19306abdd598a294ddf576b8d0d49ba174651c396115bb85ec1bc8f995f18e1"
         },
         {
           "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/Item_llama_wool_scarf@2x.png",
@@ -157,7 +157,7 @@
             512,
             512
           ],
-          "sha256": "42f0e9d8e3594b69754484d7507079cdd68e09ed0abd2850f199452989284d5b"
+          "sha256": "ff92397dc4788c67d286c6695ea44d5c1e69f52061b90c1076d30f36de62cf7e"
         },
         {
           "file": "Apps/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/Item_llama_wool_scarf@3x.png",
@@ -165,7 +165,7 @@
             768,
             768
           ],
-          "sha256": "821d87697e98784e6aa86ae12aae89ed2070389c6b992f1d0670bb5f1e79fbb6"
+          "sha256": "961f35dcde50f03d3a0af2453cd5bfc8b91292dda8a8699c7ab071f9c511799c"
         }
       ]
     },

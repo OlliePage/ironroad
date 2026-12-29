@@ -156,17 +156,19 @@ struct PhoneDiaryStoreTests {
         settings.readKey = "read"
         settings.appWriteKey = "write"
         let doneBook = Self.book(taskDone: true)
-        let gate = AsyncStream<Void>.makeStream()
+        let gate = AsyncStream<Void>.makeStream(), asked = AsyncStream<Void>.makeStream()
         let store = PhoneDiaryStore(
             settings: settings, initialBook: doneBook,
             claim: { _, _, _, diary, tier in
+                asked.continuation.yield(())
                 var iterator = gate.stream.makeAsyncIterator()
                 _ = await iterator.next()
                 return DiaryRewardClaimReceipt(diary: diary, tier: tier, items: [], claimedAt: Date(), duplicate: false)
             }
         )
         async let first = store.claimForCelebration(diary: "barbell", tier: .easy)
-        try await Task.sleep(for: .milliseconds(50))
+        // The second would wait at the gate for good if it came before the first.
+        for await _ in asked.stream { break }
         let second = await store.claimForCelebration(diary: "barbell", tier: .easy)
         #expect(second == .inFlight)
         gate.continuation.yield(())

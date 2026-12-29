@@ -150,8 +150,17 @@ public struct WorldGroundTile: Sendable, Equatable {
         public let ground: WorldTint
         /// The road's.
         public let earth: WorldTint
-        /// How much of the road shows, 0 to 1000: `ground` at 0, `earth` at 1000.
+        /// How much of the road shows, 0 to 1000: `ground` at 0, `earth` at
+        /// 1000. It changes over more than a metre, so that a renderer has room
+        /// to break the edge up; the edge itself is at 500.
         public let roadPerMille: Int
+        /// How far the middle of the nearest road is, positive where this is to
+        /// the traveller's left of it: where its ruts and its crown are.
+        public let acrossMM: Int
+        /// How much of the light things standing nearby keep from the ground
+        /// here, 0 in the open to 1000: the soft dark under a tree and at the
+        /// foot of a boulder, which one hard shadow from the sun never gives.
+        public let shadePerMille: Int
         /// The height of the water over this corner, below which it is wet; nil
         /// where the ground is dry. Draw water over a cell with any wet corner.
         public let waterMM: Int?
@@ -241,7 +250,7 @@ public struct WorldLighting: Sendable, Equatable {
     /// The way the key light travels, a unit vector × 10⁶. By night it is the moon's.
     public let toward: WorldPoint
     public let key: WorldTint
-    /// 1000 is a clear midday.
+    /// 1000 is a plain midday sun; the approved picture's is stronger.
     public let keyPerMille: Int
     public let sky: WorldTint
     public let skyPerMille: Int

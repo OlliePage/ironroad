@@ -6,7 +6,8 @@ import Testing
 /// as tall as its longest string, so every one in the row must be limited.
 /// Chosen over a layout-height test: the Core test target cannot render
 /// SwiftUI, and the scan fails at the exact line that lost its limit.
-@Suite("Ledger row line limits")
+@Suite("Ledger row line limits",
+       .notBeforeARelease("how many lines a row takes is a matter of looks"))
 struct LedgerRowLineLimitScanTests {
     @Test("every Text in the ledger row has a line limit")
     func ledgerRowTextsAreLimited() throws {

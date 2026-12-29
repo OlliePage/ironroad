@@ -26,9 +26,9 @@ public struct SkillFading: Codable, Equatable, Sendable {
     /// A skill fades once its wait is over, as long as it can still fall or has
     /// fallen already. One that has reached its floor stays rusty, because
     /// training is still what brings it back.
-    public init?(level: Int, peakLevel: Int?, decayStartsAt: Date?, dropsAt: Date?, laterDropsAt: [Date]? = nil, now: Date) {
+    public init?(level: Int, best: Int?, decayStartsAt: Date?, dropsAt: Date?, laterDropsAt: [Date]? = nil, now: Date) {
         guard let decayStartsAt, decayStartsAt <= now else { return nil }
-        levelsLost = max(0, (peakLevel ?? level) - level)
+        levelsLost = max(0, (best ?? level) - level)
         self.dropsAt = dropsAt
         self.laterDropsAt = laterDropsAt
         guard levelsLost > 0 || dropsAt != nil else { return nil }
@@ -44,7 +44,7 @@ public struct SkillFading: Codable, Equatable, Sendable {
 
 extension SkillPayload {
     public func fading(at now: Date) -> SkillFading? {
-        SkillFading(level: level, peakLevel: peakLevelIsKnown ? peakLevel : nil, decayStartsAt: decayStartsAt,
+        SkillFading(level: level, best: bestLevel, decayStartsAt: decayStartsAt,
                     dropsAt: dropsAt, laterDropsAt: laterDropsAt, now: now)
     }
 }

@@ -145,6 +145,34 @@ struct SQLiteDiaryTierPushTests {
         #expect(claim.presentation.body == "You have completed every task in the Notify Diary. Your rewards are ready to claim.")
     }
 
+    @Test("Several diaries finishing a tier in one pass are announced in the order the book has them")
+    func severalDiariesKeepTheBooksOrder() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await seedLibrary(database)
+        try await registerDevice(database)
+        let book = ["legs", "arms", "core", "back", "grip"]
+        let store = SQLiteDiaryStore(
+            database: database, bodyMass: SQLiteBodyMassProvider(database: database),
+            source: DiaryCatalogueSource(version: 1, catalogue: try DiaryCatalogue(document: ContentDocument(
+                diaries: book.enumerated().map { place, id in
+                    DiaryRow(id: id, position: place + 1, name: id.capitalized, motto: "Keep moving forward.", icon: "barbell")
+                },
+                movements: [MovementRow(id: "press", types: "weight_reps", allOf: "press")],
+                tasks: book.map { id in
+                    DiaryTaskRow(id: id + ".easy.press", diaryID: id, tier: "easy", position: 1,
+                                 text: "Log a working set of the press.", checkKind: "log_lift", movement: "press")
+                },
+                rewards: book.map { DiaryRewardRow(diaryID: $0, tier: "easy", itemID: "lamp_lesser") }))),
+            enabled: true, pushEnabled: true, deliveryCreationEnabled: true)
+        let date = Date(timeIntervalSince1970: 1_788_267_600)
+        _ = try await store.diaries(at: date, for: .owner)
+        try await seedWorkout(database, id: "w1", endedAt: date, exercises: [("press", [(60, 5)])])
+        _ = try await store.diaries(at: date, for: .owner)
+        let claims = try await SQLiteNotificationOutbox(database: database, leaseIDGenerator: UUID.init, kind: .diaryTier)
+            .claimDue(at: date, limit: 10, leaseTTL: 60)
+        #expect(claims.map { $0.diaryTierNotification?.diary } == book)
+    }
+
     @Test("Three tiers finishing together send one push, for the highest, and leave three rewards to claim")
     func severalTiersSendOnePush() async throws {
         let database = try IronroadDatabase.inMemory()

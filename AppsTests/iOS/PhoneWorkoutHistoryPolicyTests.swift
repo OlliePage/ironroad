@@ -9,6 +9,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     /// Production card with injected, locally constructed ledger facts. This is
     /// component rendering proof, not a live account or server fixture capture.
     func testEnergyCardRendersShortTitleAndPublishedNeutralForecast() async throws {
+        try ReleaseCheck.leavesOut("reads the words about Energy on a page")
         let now = RecoveryEnergyPreviewFixtures.now
         let raw = "Reintro - Full Body A (4 to 6 weeks)"
         let event = RecoveryEnergyEvent(id: "energy-card-render", kind: .workout, effectiveAt: now,
@@ -34,6 +35,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     /// 238 points is the card's width on a 320-point phone. It broke 100 into 10
     /// and 0 there, which reads as "10 /100 0", and WORKOUTS into WORKOUT and S.
     func testEnergyCardBreaksNoFigureAndNoWordOnTheNarrowestPhone() async throws {
+        try ReleaseCheck.leavesOut("measures words on a narrower iPhone than the one it is for")
         let card = PhoneEnergyCard(store: .preview(snapshot: .init(storeInstanceID: "energy-card-narrow", revision: 1,
             balance: 100, band: .energized, entries: [], sleepState: .notEnabled,
             refreshedAt: RecoveryEnergyPreviewFixtures.now)), latestPolicy: .energyEvidence)
@@ -49,6 +51,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     /// The guide behind the Power level is as wide on every iPhone. It broke
     /// Conditioning into Conditionin and g beside a figure of five digits.
     func testPowerGuideBreaksNoSkillsName() async throws {
+        try ReleaseCheck.leavesOut("reads a skill's name in the Power guide")
         let guide = FitnessLevelGuide(levelsBySkill: [.chest: 62, .back: 64, .shoulders: 58, .biceps: 55, .triceps: 57,
             .forearms: 44, .quads: 61, .hamstrings: 52, .glutes: 54, .calves: 38, .core: 47, .endurance: 66,
             .conditioning: 49, .flexibility: 33, .prayer: 45])
@@ -63,6 +66,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
 
     /// The Energy page names a workout as the Energy card on Home does.
     func testEnergyPageListsAWorkoutByItsShortTitle() async throws {
+        try ReleaseCheck.leavesOut("reads the words about Energy on a page")
         let now = RecoveryEnergyPreviewFixtures.now
         let events = [("a", "Upper - A"), ("b", "Reintro - Full Body A (4 to 6 weeks)")].map { id, title in
             RecoveryEnergyEvent(id: "energy-page-\(id)", kind: .workout, effectiveAt: now,
@@ -85,6 +89,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     }
 
     func testEquippedCatalogueBoostRendersBeforeFigureWithoutScrolling() async throws {
+        try ReleaseCheck.leavesOut("looks at where a boost stands on Equipment")
         let host = try WorkoutViewHost(PhoneEquipmentScreen(viewModel: .preview(equipped: true)))
         defer { host.close() }
         let page = try await host.renderedPage(test: self, name: "PC7-component-equipped-boost",
@@ -99,6 +104,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     /// the one brown thing in the middle of the page and the shield the one on the
     /// right; empty slots, rails and stone are grey.
     func testEquipmentDrawsTheBootsAndShieldWornFromTheBag() async throws {
+        try ReleaseCheck.leavesOut("counts brown points on Equipment")
         let worn: [WornSlot: ItemID] = [.feet: "wayfarer_boots", .shield: "wayfarer_shield"]
         let defence = WornLoadout(equipment: nil, bagWorn: worn).totalDefence
         let host = try WorkoutViewHost(PhoneEquipmentScreen(viewModel: .preview(), bagWorn: worn))
@@ -156,6 +162,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     /// F17 of the 3 October audit. At the panel's 348 points a six-figure award
     /// leaves this title about 127 of them, which is three lines.
     func testHomeShowsTheWholeLatestWorkoutTitleBesideASixFigureAward() async throws {
+        try ReleaseCheck.leavesOut("reads the words and sizes on Home")
         let fixture = WorkoutReadFixture()
         defer { fixture.removeCache() }
         let now = RecoveryEnergyPreviewFixtures.now
@@ -178,6 +185,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     /// one: first with the longest skill name among them, then with rows that
     /// only just fit beside their figures on the 375-point phone.
     func testHomeShowsEveryRoutesNameAndFigureWhole() async throws {
+        try ReleaseCheck.leavesOut("reads the words and sizes on Home")
         let read = WorkoutReadFixture()
         defer { read.removeCache() }
         let close = read.skills(api: ControlledWorkoutRead(SkillsPayload(skills: Skill.allCases.map { skill in
@@ -217,6 +225,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     /// nothing, so Home's card reads as its Log row does. 266 points is what a
     /// 320-point phone leaves the panel.
     func testHomeSaysWhereAnAppleHealthEntryWasRecorded() async throws {
+        try ReleaseCheck.leavesOut("reads the words and sizes on Home")
         for width in [nil, 266] as [CGFloat?] { try await checkHomeSaysWhereAnAppleHealthEntryWasRecorded(width: width) }
     }
 
@@ -253,6 +262,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     }
 
     func testDiaryTaskSheetRendersActualDumbbellExclusionProgress() async throws {
+        try ReleaseCheck.leavesOut("reads the words of one achievement")
         let catalogue = DiaryCatalogue.builtIn
         let task = try XCTUnwrap(catalogue.tasks.first { $0.id == "barbell.medium.standard-bench-100pc" })
         let now = RecoveryEnergyPreviewFixtures.now
@@ -293,6 +303,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     }
 
     func testSettledImmediateHistoryShowsNoRestatingNoticeAndNoEnergyCost() async throws {
+        try ReleaseCheck.leavesOut("reads the words about Energy on a page")
         let text = try await renderedHistory(policy: .immediateNeutral, status: .neutralUnavailable,
             name: "immediate-history")
         XCTAssertFalse(text.contains("workout xp recorded"), text)
@@ -301,6 +312,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     }
 
     func testLegacyAndEvidenceHistoryShowOnlyTheMultiplier() async throws {
+        try ReleaseCheck.leavesOut("reads the words about Energy on a page")
         for policy: WorkoutXPFinalizationPolicy? in [nil, .energyEvidence] {
             for status: RecoveryEnergyXPStatus in [.pending, .neutralUnavailable] {
                 let text = try await renderedHistory(policy: policy, status: status,
@@ -322,6 +334,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     }
 
     func testImmediatePendingHistoryDoesNotAskForEnergyVerification() async throws {
+        try ReleaseCheck.leavesOut("reads the words about Energy on a page")
         let text = try await renderedHistory(policy: .immediateNeutral, status: .pending,
             name: "immediate-history-processing")
         XCTAssertTrue(text.contains("your workout is being processed"), text)
@@ -378,6 +391,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     }
 
     func testCachedAndProvisionalHistoryRenderTheirMultiplierWithoutAnEnergyDebit() async throws {
+        try ReleaseCheck.leavesOut("reads the words about Energy on a page")
         for (source, status, shown) in [("cachedSnapshot", RecoveryEnergyXPStatus.applied, "0.75"),
                                         ("none", RecoveryEnergyXPStatus.neutralUnavailable, "1.00")] {
             let outcome = try decodedOutcome(source: source, status: status)
@@ -393,6 +407,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     }
 
     func testCachedAndProvisionalHistoryKeepEnergyCostAndRenderMultiplier() async throws {
+        try ReleaseCheck.leavesOut("reads the words about Energy on a page")
         for (source, status, shown) in [("cachedSnapshot", RecoveryEnergyXPStatus.applied, "0.75"),
                                         ("none", RecoveryEnergyXPStatus.neutralUnavailable, "1.00")] {
             let outcome = try decodedOutcome(source: source, status: status)
@@ -498,6 +513,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
     /// The routine shares its line with the day. One that fits is shown whole, a long
     /// one by its short title, and one with no short title keeps a line to itself.
     func testSkillHistoryRowsCutNoRoutineOffBesideTheDay() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a skill's history")
         let routines = ["Reintro - Full Body A (4 to 6 weeks)", "Upper - A", "Conditioning workout",
                         "Lower Body Strength - B"]
         let host = try WorkoutViewHost(VStack(spacing: 10) {

@@ -46,7 +46,7 @@ struct SQLiteActivityTrackStoreTests {
 
         func save(_ number: Int, hoursAgo: Double, later: Double = 0, metres: Double = 5_000, typed: Bool = false,
                   machine: Bool = false, outdoors: Bool = false, activity: ActivityType = .running, target: WorkoutTarget = .none,
-                  for user: UserID = .owner) async throws -> ActivityTrackSaving {
+                  wonBy: RaceWinner? = nil, for user: UserID = .owner) async throws -> ActivityTrackSaving {
             let start = now.addingTimeInterval(-hoursAgo * 3_600 + later)
             var track = ActivityTrackSubmission(
                 recordID: "health-\(uuid(number))", runID: uuid(number), activity: activity, startedAt: start,
@@ -54,6 +54,7 @@ struct SQLiteActivityTrackStoreTests {
                 distanceSource: typed ? .typed : machine ? .machine : .gps, metres: typed ? [] : (1...180).map { Double($0) * metres / 180 })
             #expect(track.validate() == nil)
             track.target = target
+            track.wonBy = wonBy
             return try await store.save(track, body: APIJSONCoding.encode(track), receivedAt: now, for: user)
         }
 
@@ -455,6 +456,39 @@ struct SQLiteActivityTrackStoreTests {
         #expect(runs.map(\.metres) == [3_000, 3_000] && Set(runs.map(\.id)).count == 2 && Set(runs.map(\.workoutID)) == ["plain"])
         #expect(try await efforts(.outdoorCycling).map(\.id) == ["outing-\(Self.uuid(1))"])
         #expect(try await efforts(.indoorCycling).map(\.id) == ["set-indoor-0-0", "outing-\(Self.uuid(2))"])
+    }
+
+    @Test("Who won is kept once with its run and for its player alone, and goes with the run when that is deleted")
+    func whoWon() async throws {
+        let world = try World()
+        for (number, hours) in [(1, 1.0), (2, 5), (3, 9)] { try await world.run(number, hoursAgo: hours) }
+        #expect(try await world.save(1, hoursAgo: 1, wonBy: .ghost) == .recorded)
+        #expect(try await world.save(1, hoursAgo: 1, wonBy: .you) == .duplicate)
+        #expect(try await world.save(2, hoursAgo: 5) == .recorded)
+        #expect(try await world.history().items.map(\.wonBy) == [.ghost, nil, nil])
+
+        // What a device had kept. The third has no track, so it was not run in Ironroad.
+        let kept = [1, 2, 3, 4].map { RaceWinnersSubmission.Race(recordID: "health-\(Self.uuid($0))", wonBy: .you) }
+        try await world.store.keep(kept, for: Self.friend)
+        #expect(try await world.history().items.map(\.wonBy) == [.ghost, nil, nil])
+        for _ in 0..<2 { try await world.store.keep(kept, for: .owner) }
+        #expect(try await world.history().items.map(\.wonBy) == [.ghost, .you, nil])
+
+        let log = SQLiteWorkoutHistoryStore(database: world.database, bodyMassResolver: { _, _, _ in 80 }, now: { Self.now })
+        #expect(try await log.removeWorkout(id: "activity-health-\(Self.uuid(1))", for: .owner))
+        #expect(try await world.history().items.map(\.wonBy) == [.you, nil])
+    }
+
+    /// Health's copy paid for it, and the list names the run by that. The track is under the ID the app gave it.
+    @Test("A run that Health's copy pays is told of by the copy's ID")
+    func whoWonBesideACopy() async throws {
+        let world = try World()
+        try await world.run(1, hoursAgo: 1)
+        try await world.run(2, hoursAgo: 1, later: 20)
+        #expect(try await world.save(2, hoursAgo: 1, later: 20) == .recorded)
+        try await world.answer(2, .same)
+        try await world.store.keep([.init(recordID: "health-\(Self.uuid(1))", wonBy: .ghost)], for: .owner)
+        #expect(try await world.history().items.map(\.wonBy) == [.ghost])
     }
 
     @Test("The migration adds one empty table to a database in use, and changes no other row")

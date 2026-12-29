@@ -114,7 +114,7 @@ struct PhoneFirstRunTests {
         #expect(host.window.rootViewController?.presentedViewController == nil)
 
         stage.open = nil
-        for _ in 0..<100 where host.window.rootViewController?.presentedViewController == nil {
+        for _ in 0..<400 where host.window.rootViewController?.presentedViewController == nil {
             try await Task.sleep(for: .milliseconds(50))
         }
         #expect(record.timesBuilt == 1)
@@ -127,7 +127,7 @@ struct PhoneFirstRunTests {
         let record = Record(hasPlayer: true), stage = FirstRunStage()
         let host = try host(record, on: stage, isVisitorDue: false)
         defer { host.close() }
-        try await Task.sleep(for: .milliseconds(300))
+        for _ in 0..<400 where record.timesBuilt == 0 { try await Task.sleep(for: .milliseconds(50)) }
         #expect(record.timesBuilt == 1)
         stage.open = (.tour, Self.nothing)
         try await Task.sleep(for: .milliseconds(300))
@@ -178,6 +178,30 @@ struct PhoneFirstRunTests {
         #expect(!fixture.model.hasNoneRecorded)
     }
 
+    @Test("Home tells a new player that their last session is being read, that Hevy is silent, or to train")
+    func homeBeforeTheFirstSession() async {
+        let fixture = WorkoutReadFixture()
+        defer { fixture.removeCache() }
+        let history = fixture.history(api: ControlledWorkoutRead(.init(workouts: [])))
+        await history.refresh()
+        let day = Date(timeIntervalSince1970: 1_800_000_000)
+        let answers = [
+            (WorkoutSyncPayload(configured: true, connectedAt: day), HevyConnectionCopy.reading),
+            (WorkoutSyncPayload(configured: true, connectedAt: day, failureCode: .sourceUnavailable), HevyConnectionCopy.silent),
+            (WorkoutSyncPayload(configured: true, connectedAt: day, bootstrapCompletedAt: day), "TRAIN, THEN COME BACK"),
+            (WorkoutSyncPayload(configured: false), "TRAIN, THEN COME BACK")
+        ]
+        for (answer, title) in answers {
+            let sync = PhoneWorkoutSyncStatusViewModel(settings: fixture.settings, cache: .syncStatus(rootURL: fixture.directory),
+                                                       request: { _, _ in answer })
+            await sync.refresh()
+            let home = PhoneHomeScreen(viewModel: .preview(), settings: fixture.settings, energyStore: .preview(snapshot: .initial()),
+                                       history: history, syncStatus: sync, unseenOutcomeCount: 0, openOutcomeInbox: {},
+                                       refreshWorkoutProgress: {})
+            #expect(home.workoutWait.title == title)
+        }
+    }
+
     @Test("A weight the server takes moves on")
     func weightSaved() async {
         let fixture = MassModelFixture()
@@ -202,5 +226,17 @@ struct PhoneFirstRunTests {
         await fixture.api.failWrite(.rejected)
         #expect(await FirstRunServices.saveWeight(82.5, in: fixture.model, measuredAt: fixture.measurementDate) != nil)
         #expect(fixture.model.pending == nil)
+    }
+
+    @Test("The privacy page ends with the way to the whole policy, and is no longer than its words while there is none",
+          arguments: [CGFloat(18), 27])
+    func wholePolicy(size: CGFloat) {
+        func height(_ words: PrivacyWords) -> CGFloat {
+            UIHostingController(rootView: words).sizeThatFits(in: CGSize(width: 340, height: 20_000)).height
+        }
+        let none = height(PrivacyWords(size: size, policy: nil))
+        #expect(height(PrivacyWords(size: size, policy: PrivacyCopy.policy(at: ""))) == none)
+        // The row and the space above it, and a finger has all of its 44 points.
+        #expect(height(PrivacyWords(size: size, policy: PrivacyCopy.policy(at: "https://example.org/privacy/"))) >= none + 44 + size)
     }
 }

@@ -87,6 +87,10 @@ public enum MuscleMemory {
     /// peak level (earned + granted, bonus excluded) never moves because
     /// of the bonus.
     ///
+    /// That is the price worked out here. What is paid is this times the
+    /// weekend, comeback, drink and Energy factors (`Projection`), as much as
+    /// 3.63 times it, and past twice the gap closes with some left over.
+    ///
     /// Returns 0 when the skill is at or above the threshold, when `baseXP`
     /// is not positive or not finite, or when `total` is not finite.
     public static func bonus(

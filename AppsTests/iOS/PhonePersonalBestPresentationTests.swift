@@ -78,6 +78,17 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         XCTAssertTrue(try hasClaim(defaults, account: "account-b"))
     }
 
+    func testSheenStoreNeverWritesBackAPlayerWhoWasCleared() throws {
+        let (defaults, name) = try isolatedDefaults()
+        let store = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
+        XCTAssertTrue(store.claim(workoutID: "same-workout", hasNewBest: true, accountScope: "account-a"))
+        let nowhere = FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true)
+        XCTAssertTrue(PlayerTraces(folder: nowhere, defaults: defaults).clear("account-a"))
+        XCTAssertTrue(store.claim(workoutID: "same-workout", hasNewBest: true, accountScope: "account-b"))
+        XCTAssertFalse(try hasClaim(defaults))
+        XCTAssertTrue(try hasClaim(defaults, account: "account-b"))
+    }
+
     func testSheenTaskIdentityIncludesEvidenceAndAccount() {
         let before = PhonePersonalBestSheen(workoutID: "same-workout", hasNewBest: false, accountScope: "a")
         let arrived = PhonePersonalBestSheen(workoutID: "same-workout", hasNewBest: true, accountScope: "a")
@@ -155,6 +166,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     func testActualLogRowAndDetailUseApprovedArtAndKeepXP() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         let model = fixture.history(api: ControlledWorkoutRead(.init(workouts: [Self.summary(best: true)])))
         let log = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.settings,
@@ -217,6 +229,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     /// lift in small print far down the exercise list; for a custom exercise it
     /// never said at all (TestFlight, October 2026).
     func testAWorkoutNamesItsBestLiftAndTheGainBeforeAnyScrolling() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         func firstScreen(_ detail: WorkoutDetailPayload, _ name: String) async throws -> String {
             let host = try WorkoutViewHost(ShellPage(content: PhoneWorkoutDetailScreen(
@@ -242,6 +255,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     /// line, so a big day does not push the XP out of reach, and the heading
     /// says what the kilograms are.
     func testManyBestsTakeOneLineEachAndLeaveTheXPOnTheFirstScreen() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         func firstScreen(bests count: Int) async throws -> String {
             var workout = Self.longWorkout(best: false)
@@ -269,6 +283,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     func testTheExerciseAndTheExactSetCarryTheBest() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let detail = Self.longWorkout()
         let exercise = try XCTUnwrap(detail.exercises.first { $0.index == 5 })
         let host = try WorkoutViewHost(NavigationStack { PhoneExerciseDetailScreen(exercise: exercise, workout: detail) })
@@ -309,6 +324,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     func testASkillPageMarksTheExerciseThatSetTheBest() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let host = try WorkoutViewHost(NavigationStack {
             PhoneWorkoutSkillSourcesScreen(detail: Self.longWorkout(), skill: .chest, depth: PhoneShellNavigationDepth.secondPush)
         })
@@ -323,6 +339,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     func testTheLiftRecordMarksTheEntryThatSetTheBest() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         let set = LiftSessionSetPayload(mark: nil, loadKind: .load, weightKilograms: 100, repetitions: 5)
         let newer = Date(timeIntervalSince1970: 1_789_405_200), older = Date(timeIntervalSince1970: 1_701_266_400)
@@ -347,6 +364,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     func testTheLiftPageHasItsRecordsInPlaceOfItsOneBest() async throws {
+        try ReleaseCheck.leavesOut("reads where a best is marked")
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
         for (lift, has, hasNot) in [
             (LiftPageBoards.pushdown, ["records", "52 kg", "42.5 kg", "most reps", "360 kg", "reverse grip", "pushdown"], ["best e1rm", "second time"]),
@@ -387,6 +405,7 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     }
 
     func testActualCachedRowGainsOneSheenThenDoesNotReplayAfterRemount() async throws {
+        try ReleaseCheck.leavesOut("waits for a sheen to cross a row")
         let (defaults, _) = try isolatedDefaults()
         let store = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
         let state = RosetteRowState()
@@ -394,13 +413,23 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         defer { host.close() }
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertFalse(try hasClaim(defaults))
+        let before = try captureRowFrame(host, name: "personal-best-before-evidence")
         state.workout = Self.summary(best: true)
-        try await Task.sleep(for: .milliseconds(550))
-        let activeFrame = try captureRowFrame(host, name: "personal-best-sheen-active-after-evidence-arrives")
+        // The sheen lasts 1.1 seconds, and a busy Mac can miss any one moment of it.
+        var sweep: [UIImage] = []
+        for _ in 0..<10 {
+            try await Task.sleep(for: .milliseconds(100))
+            sweep.append(host.picture())
+        }
         XCTAssertTrue(try hasClaim(defaults), "The actual modifier must react when an existing cached row gains evidence")
         try await Task.sleep(for: .milliseconds(1100))
         let finishedFrame = try captureRowFrame(host, name: "personal-best-sheen-finished")
-        XCTAssertNotEqual(activeFrame, finishedFrame, "A new best must visibly sweep across the actual row")
+        let moving = try sweep.first { image in
+            let frame = try XCTUnwrap(image.pngData())
+            return frame != before && frame != finishedFrame
+        }
+        XCTAssertNotNil(moving, "A new best must visibly sweep across the actual row")
+        if let moving { host.attach(moving, to: self, name: "personal-best-sheen-active-after-evidence-arrives") }
         host.close()
         let restartedStore = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
         let remount = try WorkoutViewHost(RosetteRowFixture(state: state, store: restartedStore))

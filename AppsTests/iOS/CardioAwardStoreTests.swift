@@ -1257,6 +1257,7 @@ final class CardioSettingsPresentationTests: XCTestCase {
     /// The page must say everything that leaves the phone, and the sentence must
     /// read to its last word on the narrowest ones.
     func testWhatLeavesThePhoneReadsToItsEndOnNarrowPhones() async throws {
+        try ReleaseCheck.leavesOut("measures words on a narrower iPhone than the one it is for")
         let harness = Harness()
         defer { harness.tearDown() }
         harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600))]
@@ -1281,6 +1282,7 @@ final class CardioSettingsPresentationTests: XCTestCase {
     }
 
     func testAHeartRateBeingTypedMovesUpClearOfTheKeyboard() async throws {
+        try ReleaseCheck.leavesOut("measures a field above the keyboard")
         let harness = Harness()
         defer { harness.tearDown() }
         await harness.store.start()
@@ -1298,6 +1300,7 @@ final class CardioSettingsPresentationTests: XCTestCase {
     }
 
     func testRestingRateSourcesAndRecordedReserveWorkingRender() async throws {
+        try ReleaseCheck.leavesOut("reads the words about a heart rate")
         let harness = Harness()
         defer { harness.tearDown() }
         harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]

@@ -171,21 +171,23 @@ public struct SQLiteLiftHistoryImportStore: LiftHistoryImportStore {
     /// Replaces the counted copy of `workout` when it ended before `cutoff`
     /// and has not been scored, and removes any counted copy otherwise: a
     /// workout edited past the cutoff, or scored since, is no longer history.
-    /// Hevy's copy of a lift logged here was scored under the other ID.
+    /// Hevy's copy of a lift logged here was scored under the other ID, and one
+    /// the player deleted or kept out stays out of here too.
     private static func store(
         _ workout: HistoricalWorkout, cutoff: Date, at date: Date, in db: Database, for user: UserID
     ) throws {
         try delete(workout.workoutID, in: db, for: user)
         guard workout.endedAt < cutoff else { return }
-        let alreadyScored = try Bool.fetchOne(
+        let isScoredOrLeftOut = try Bool.fetchOne(
             db,
             sql: """
                 SELECT EXISTS(SELECT 1 FROM workout_log WHERE user_id = :user AND workout_id = :workout)
                     OR EXISTS(SELECT 1 FROM logged_workout_repeat WHERE user_id = :user AND workout_id = :workout)
+                    OR EXISTS(SELECT 1 FROM hevy_workout_left_out WHERE user_id = :user AND workout_id = :workout)
                 """,
             arguments: ["user": user.rawValue, "workout": workout.workoutID]
         ) ?? false
-        guard !alreadyScored else { return }
+        guard !isScoredOrLeftOut else { return }
 
         try db.execute(
             sql: """

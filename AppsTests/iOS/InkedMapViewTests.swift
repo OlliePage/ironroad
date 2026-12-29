@@ -53,7 +53,8 @@ struct InkedMapViewTests {
         #expect(runners.coins == [.init(medal: .gold, metres: 1_075, gap: -75), .init(medal: .bronze, metres: 993, gap: 7)])
     }
 
-    @Test func aNewRouteGrowsAndIsWholeAtTheEnd() async throws {
+    @Test(.notBeforeARelease("waits for a line to be drawn on a map"))
+    func aNewRouteGrowsAndIsWholeAtTheEnd() async throws {
         defer { try? FileManager.default.removeItem(at: file) }
         try write(circle(480))
         let map = RunMap(routes: Written(), painter: InkedMapPainter()), id = UUID()

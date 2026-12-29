@@ -264,6 +264,113 @@ struct PhoneJourneyStoreTests {
         #expect(standing.phase == .idle)
     }
 
+    // MARK: Repairs at a campfire
+
+    private static func bag(_ gear: GearPayload?) throws -> Data {
+        try APIJSONCoding.encode(BagPayload(
+            stacks: [.init(itemID: "leather_hood", quantity: 1), .init(itemID: "strongmans_harness", quantity: 1)],
+            worn: [], coins: 0, gear: gear))
+    }
+
+    private static let brokenHood = GearConditionPayload(itemID: "leather_hood", left: 0, repairThousandths: 3_000)
+    private static let wornHarness = GearConditionPayload(itemID: "strongmans_harness", left: 50, repairThousandths: 2_000)
+
+    /// The app's own bag, whose calls go to `stub`, and the page's paying.
+    @MainActor private struct Campfire {
+        let bag: PhoneBagStore
+        let repairs = JourneyCampRepairs()
+        private let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+
+        init(_ stub: FightServerStub) {
+            let settings = ConnectionSettings.preview()
+            settings.serverURLString = "https://bag.example.test"
+            settings.readKey = "read"
+            settings.appWriteKey = "write"
+            let client: @Sendable (URL) -> SkillsAPIClient = { url in
+                SkillsAPIClient(baseURL: url, readKey: "read", appWriteKey: "write", transport: { try await stub.send($0) })
+            }
+            bag = PhoneBagStore(
+                settings: settings,
+                cache: ReadSnapshotCache<BagPayload>(kind: "camp-repair-test", rootURL: root) { _ = try BagInventoryProjection.rows($0) },
+                fetchBag: { url, _ in try await client(url).bag() },
+                repairItem: { url, _, _, request in try await client(url).repair(request) })
+        }
+
+        var page: JourneyCamp {
+            JourneyCamp(leg: 9, state: nil, region: .lowlands, carried: bag.ready ? bag.items : nil, worn: bag.gear)
+        }
+
+        func pay(for itemID: ItemID) async throws {
+            let piece = try #require(page.gear.first { $0.id == itemID })
+            await repairs.pay(for: piece, repair: { await bag.repair($0, for: $1) }, isWhole: { bag.gear?.condition(of: $0) == nil })
+        }
+
+        func clear() { try? FileManager.default.removeItem(at: root) }
+    }
+
+    private func sentRepairs(_ stub: FightServerStub) async throws -> [GearRepairRequest] {
+        try await stub.requests("POST", "/bag/repairs").map {
+            try JSONDecoder().decode(GearRepairRequest.self, from: try #require($0.httpBody))
+        }
+    }
+
+    /// What the bag holds once the server has refused, and what the page then
+    /// says of it. The server refuses for something the phone had not read yet.
+    private static func after(_ refusal: GearRepairRefusal) -> (gear: GearPayload?, title: String?, line: String?, shortfall: String?) {
+        switch refusal {
+        case .notHeld, .nothingToRepair:
+            (nil, nil, JourneyCampCopy.nothingWorn, nil)
+        case .priceChanged:
+            (GearPayload(kineticsThousandths: 5_000, pieces: [.init(itemID: "leather_hood", left: 0, repairThousandths: 4_000)]),
+             "Leather Hood 0", "You have 5 Kinetics", nil)
+        case .notEnoughKinetics:
+            (GearPayload(kineticsThousandths: 1_000, pieces: [brokenHood]),
+             "Leather Hood 0", nil, "You have 1 Kinetic. You need 2 more.")
+        case .repairsStopped:
+            (GearPayload(kineticsThousandths: 5_000, pieces: [brokenHood], repairsStopped: true), nil, GearWearCopy.repairsStopped, nil)
+        }
+    }
+
+    @Test("A campfire says why the server refused a repair, and shows the gear as it is now", arguments: GearRepairRefusal.allCases)
+    func aCampfireSaysWhyNot(refusal: GearRepairRefusal) async throws {
+        let after = Self.after(refusal)
+        let stub = FightServerStub()
+        await stub.reply("GET", "/bag", status: 200, body: try Self.bag(.init(kineticsThousandths: 5_000, pieces: [Self.brokenHood])))
+        await stub.reply("GET", "/bag", status: 200, body: try Self.bag(after.gear))
+        await stub.reply("POST", "/bag/repairs", status: 409, body: Data(
+            #"{"error":{"code":"\#(refusal.rawValue)","message":"\#(GearWearCopy.refusal(refusal))"}}"#.utf8))
+        let fire = Campfire(stub)
+        defer { fire.clear() }
+        await fire.bag.refresh()
+        try await fire.pay(for: "leather_hood")
+        #expect(fire.repairs.said == JourneyCampRepairs.Said(line: GearWearCopy.refusal(refusal), isRefusal: true))
+        #expect(fire.page.gear.map(\.title) == [after.title].compactMap { $0 })
+        #expect(fire.page.gearLine == after.line)
+        #expect(fire.page.gear.first?.priceShortfall == after.shortfall)
+        #expect(try await sentRepairs(stub).map(\.thousandths) == [3_000])
+    }
+
+    @Test("At a campfire a lost answer is asked for again as one payment, and the next piece is weighed against what is left")
+    func aCampfireRepairsABrokenPiece() async throws {
+        let stub = FightServerStub()
+        await stub.reply("GET", "/bag", status: 200,
+                         body: try Self.bag(.init(kineticsThousandths: 4_000, pieces: [Self.brokenHood, Self.wornHarness])))
+        await stub.reply("POST", "/bag/repairs", status: 500)
+        await stub.reply("POST", "/bag/repairs", status: 200,
+                         body: try Self.bag(.init(kineticsThousandths: 1_000, pieces: [Self.wornHarness])))
+        let fire = Campfire(stub)
+        defer { fire.clear() }
+        await fire.bag.refresh()
+        #expect(fire.page.gear.map(\.canAfford) == [true, true])
+        try await fire.pay(for: "leather_hood")
+        #expect(fire.repairs.said == JourneyCampRepairs.Said(line: GearWearCopy.unconfirmed, isRefusal: true))
+        try await fire.pay(for: "leather_hood")
+        #expect(fire.repairs.said == JourneyCampRepairs.Said(line: "Leather Hood reads 100. It is off until you put it on.", isRefusal: false))
+        #expect(fire.page.gear.map(\.priceShortfall) == ["You have 1 Kinetic. You need 1 more."])
+        let sent = try await sentRepairs(stub)
+        #expect(sent.count == 2 && sent.first == sent.last, "The server charges one id once.")
+    }
+
     /// `wd-region-tiers`: the server moves the traveller on while the boss's
     /// spoils are still up.
     @Test("A boss's win puts the traveller on the new road, at its entrance, and says the old one is closed")

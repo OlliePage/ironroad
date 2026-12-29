@@ -810,8 +810,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             try writeWorkoutHistory(
                 workout, scoringVersion: scoringVersion, to: db, for: user
             )
-            let pilotBaseXP = scoringResult?.unmodified.xpBySkill.values.reduce(0, +)
-                ?? xpBySkill.values.reduce(0, +)
+            let pilotBaseXP = scoringResult?.unmodified.xpBySkill.total
+                ?? xpBySkill.total
             try writeEquipmentPilotRolls(workoutID: workoutID, baseWorkoutXP: pilotBaseXP,
                 acquiredAt: occurredAt, pilotDropRoll: pilotDropRoll, in: db, for: user)
             try writeWorkoutExerciseAttribution(
@@ -867,7 +867,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                     VALUES (?, ?, ?, ?)
                     """, arguments: [user.rawValue, workoutID,
                         scoringResult.journeyBaseXP,
-                        scoringResult.unmodified.xpBySkill.values.reduce(0, +)])
+                        scoringResult.unmodified.xpBySkill.total])
             }
             // The debit's parent history row now exists, but this remains the
             // same GRDB writer transaction as the award and rolling bests.
@@ -910,7 +910,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                                   bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals,
                                   causeKey: "hevy-import:\(workoutID)")
                 let actualBase = try Double.fetchOne(db, sql: "SELECT unmodified_base_xp FROM workout_base_award WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workoutID])
-                let preparedBase = scoringResult.unmodified.xpBySkill.values.reduce(0, +)
+                let preparedBase = scoringResult.unmodified.xpBySkill.total
                 guard let actualBase, WorkoutHistoryConstants.default.reconciles(actualBase, preparedBase) else {
                     throw WorkoutScoring.Error.scoringContextChanged
                 }

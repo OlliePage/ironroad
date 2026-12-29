@@ -14,17 +14,21 @@ struct TravellerSurface {
     int stuff;
     // How wet it is, 0 to 1.
     half wet;
+    // How much dust there is to lie on it, 0 to 1. Only the world has any.
+    half dust;
 };
 
 static TravellerSurface traveller_surface(realitykit::surface_parameters params) {
     constexpr sampler pictures(address::repeat, filter::linear, mip_filter::linear);
-    // As `TravellerMaterials` says it: the stuff, how wet, and whether a picture is laid over it.
+    // As `TravellerMaterials` says it: the stuff, how wet, whether a picture is
+    // laid over it, and how much dust, or in a fight how far round it is turned.
     float4 said = params.uniforms().custom_parameter();
     float2 uv = params.geometry().uv0();
     TravellerSurface surface;
     surface.colour = half3(params.material_constants().base_color_tint());
     surface.stuff = int(said.x + 0.5);
     surface.wet = half(said.y);
+    surface.dust = half(said.w);
     // With no picture, the first number is the grain.
     surface.grain = half(uv.x);
     if (said.z > 0.5) {
@@ -42,6 +46,7 @@ static half traveller_rust(half grain) {
 }
 
 constant half3 traveller_rust_colour = half3(0.105, 0.042, 0.018);
+constant half3 traveller_dust_colour = half3(0.36, 0.29, 0.20);
 
 // The world: whatever light there is falls on it, and each stuff answers in
 // its own way. Skin is soft, linen drinks the light, leather is worn to a
@@ -84,6 +89,14 @@ constant half3 traveller_rust_colour = half3(0.105, 0.042, 0.018);
             roughness = mix(0.75h, 0.45h, wet);
             break;
     }
+    // Dust lies on what faces up, thickest where the stuff is worn hollow. It
+    // dulls whatever shone, and rain takes it off.
+    half up = half(normalize(params.geometry().normal()).y);
+    half dust = at.dust * (1 - wet) * smoothstep(-0.2h, 0.7h, up) * mix(1.0h, 0.65h, at.grain);
+    base = mix(base, traveller_dust_colour, 0.85h * dust);
+    metallic *= 1 - dust;
+    roughness = mix(roughness, 0.95h, dust);
+    specular = mix(specular, 0.1h, dust);
     auto surface = params.surface();
     surface.set_base_color(base);
     surface.set_metallic(metallic);
@@ -97,6 +110,17 @@ constant half3 traveller_rust_colour = half3(0.105, 0.042, 0.018);
 // enemy, ahead and to their right. Fixed, as the camera is.
 constant float3 traveller_key = float3(0.62, 0.62, -0.48);
 constant float3 traveller_enemy = float3(-0.80, 0.16, 0.58);
+
+// Whoever stands opposite is turned about the upright axis to face the
+// traveller, by so many radians (`TravellerTreatment.turn`).
+static float3 traveller_turned(float3 way, float turn) {
+    float c = cos(turn), s = sin(turn);
+    return float3(c * way.x + s * way.z, way.y, c * way.z - s * way.x);
+}
+
+// What a face that is not there is hidden in: lighter than the ground of a
+// fight, darker than any stuff on it.
+constant float3 traveller_shadow = float3(0.047, 0.038, 0.025);
 
 // A step, with an edge just soft enough not to crawl.
 static float traveller_step(float edge, float value) {
@@ -136,8 +160,15 @@ static float traveller_step(float edge, float value) {
         colour = mix(colour, rusted, traveller_step(0.40, float(traveller_rust(at.grain))));
     }
 
+    // As `TravellerMaterials` says it: whether they stand in shadow, and how far
+    // round they are turned.
+    float4 said = params.uniforms().custom_parameter();
+    if (said.y > 0.5) colour = mix(traveller_shadow, colour, at.stuff == flesh ? 0.0 : 0.55);
+
+    // Each of the two catches the light of the other.
+    float3 other = said.w > 0 ? float3(-traveller_enemy.x, traveller_enemy.y, -traveller_enemy.z) : traveller_enemy;
     float edge = 1 - abs(dot(normal, normalize(params.geometry().view_direction())));
-    float rim = traveller_step(0.34, edge * edge * saturate(dot(normal, traveller_enemy)));
+    float rim = traveller_step(0.34, edge * edge * saturate(dot(normal, other)));
     colour += params.material_constants().emissive_color() * rim * 0.55;
 
     // Paper lies still while the figure moves over it.
@@ -151,7 +182,9 @@ static float traveller_step(float edge, float value) {
 // even, as a hand draws it.
 [[visible]] void traveller_line(realitykit::geometry_parameters params) {
     float3 normal = normalize(params.geometry().normal());
-    float away = 0.5 - 0.5 * dot(normal, traveller_key);
+    // The light as it falls on a figure that has been turned.
+    float3 key = traveller_turned(traveller_key, -params.uniforms().custom_parameter().w);
+    float away = 0.5 - 0.5 * dot(normal, key);
     float width = 0.011 * (0.75 + 0.45 * away + 0.35 * (saturate(params.geometry().uv0().x) - 0.5));
     params.geometry().set_model_position_offset(normal * width);
 }

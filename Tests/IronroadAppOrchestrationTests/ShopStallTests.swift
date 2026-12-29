@@ -65,6 +65,30 @@ struct ShopStallTests {
         #expect(ShopCopy.traded(all.trade) == "Sold 5 × Bread for 1.25 Kinetics.")
     }
 
+    @Test("A worn piece is named with what it reads, a broken one says what its repair costs, and wear shows in the price of a new one")
+    func wornGear() throws {
+        let stall = Self.stall(ShopPayload(
+            isOpen: true, day: 1, rotatesAt: Date(timeIntervalSince1970: 172_800),
+            stock: [ShopStockEntryPayload(itemID: "plate_greaves", name: "", kind: "armour", buyThousandths: 48_000, sellThousandths: 8_000,
+                                          staple: false, wearThousandths: 16_000)],
+            sellable: [ShopSellablePayload(itemID: "iron_maul", quantity: 2, sellThousandths: 1_000, left: 25)],
+            broken: [GearConditionPayload(itemID: "leather_hood", left: 0, repairThousandths: 6_000),
+                     GearConditionPayload(itemID: "from_a_later_release", left: 0, repairThousandths: 6_000)],
+            balanceThousandths: 48_000))
+        #expect(stall.goods.first?.price == "48" && stall.goods.first?.lines.last == "16 Kinetics of this is for the wear on your last one")
+        #expect(stall.spares.map(\.title) == ["Iron Maul 25 × 2"])
+        #expect(stall.offer(selling: stall.spares[0], quantity: 1)?.title == "Sell the Iron Maul 25 for 1 Kinetic?")
+        #expect(stall.broken.map(\.title) == ["\(ItemCatalog.name(of: "leather_hood")) 0"])
+        #expect(stall.broken.first?.line == "Broken. The merchant won't buy it. The repair costs 6 Kinetics.")
+    }
+
+    @Test("A server that says nothing of wear is still read")
+    func beforeWear() throws {
+        let old = Data(#"{"isOpen":true,"day":1,"rotatesAt":"2026-12-29T00:00:00Z","stock":[],"sellable":[{"itemID":"iron_maul","quantity":1,"sellThousandths":4000}],"balanceThousandths":0}"#.utf8)
+        let stall = Self.stall(try APIJSONCoding.decode(ShopPayload.self, from: old))
+        #expect(stall.spares.map(\.title) == ["Iron Maul"] && stall.broken.isEmpty)
+    }
+
     @Test("New stock is given on the player's own clock")
     func newStock() throws {
         let midnight = Date(timeIntervalSince1970: 172_800)
@@ -85,6 +109,8 @@ struct ShopStallTests {
                                 ("shop_transaction_conflict", .notTaken)] as [(String, ShopReply.Refusal)] {
             #expect(ShopReply.read(status: 409, body: error(code)) == .success(.refused(refusal)), "\(code)")
         }
+        let broken = Data(#"{"error":{"code":"shop_refuses","message":"x","reason":"broken"}}"#.utf8)
+        #expect(ShopReply.read(status: 409, body: broken) == .success(.refused(.broken)))
         #expect(ShopReply.read(status: 400, body: error("shop_request_invalid")) == .success(.refused(.notTaken)))
         #expect(ShopReply.read(status: 409, body: error("something_new")) == .failure(.otherConflict))
         #expect(ShopReply.read(status: 400, body: Data()) == .failure(.server(status: 400)))

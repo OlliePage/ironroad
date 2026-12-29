@@ -64,6 +64,8 @@ private final class AskingBench {
     let watch = ScriptedWatch()
     var now = PanelBench.six + 600
     var standing = WorkoutInHand.Standing.none
+    /// The mark of whoever plays on this iPhone.
+    var player: String?
     let trial = TrialRecordFile(directory: FileManager.default.temporaryDirectory.appendingPathComponent("link-" + UUID().uuidString, isDirectory: true))
     private var sleeps: [UUID: (until: Date, wake: CheckedContinuation<Void, any Error>)] = [:]
     static let id = "5c0e7a52-0000-4000-8000-00000000c001"
@@ -71,7 +73,7 @@ private final class AskingBench {
     /// A new process has a new one.
     func open() -> PhoneBesideLink {
         PhoneBesideLink(watch: watch, services: .init(
-            now: { self.now }, sleep: { try await self.sleep($0) }, standing: { self.standing }, trial: trial))
+            now: { self.now }, sleep: { try await self.sleep($0) }, standing: { self.standing }, player: { self.player }, trial: trial))
     }
 
     private func sleep(_ duration: Duration) async throws {
@@ -167,6 +169,18 @@ struct PhoneBesideLinkTests {
         _ = await bench.shown()
         await link.ask(ride)
         #expect(bench.watch.opened.count == 1 && link.state == .helping)
+    }
+
+    @Test("Every message says whose workout it is, for a Watch that is signed in as somebody else")
+    func saysWhose() async {
+        let bench = AskingBench(), link = bench.open()
+        bench.player = "friend"
+        let session = await bench.helping(link)
+        await bench.pass(1.1)
+        await link.send(bench.lift(records: 1))
+        await bench.settle()
+        #expect(session.sent.map(\.records) == [0, 1] && session.sent.allSatisfy { $0.player == "friend" })
+        #expect(link.state == .helping)
     }
 
     // MARK: - The heart

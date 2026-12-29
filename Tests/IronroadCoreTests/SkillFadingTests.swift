@@ -7,7 +7,7 @@ struct SkillFadingTests {
     private let now = Date(timeIntervalSince1970: 1_798_400_000) // Sunday 27 December 2026
     private func days(_ count: Double) -> Date { now.addingTimeInterval(count * 86_400) }
     private func fading(level: Int = 56, best: Int? = 56, started: Double? = -1, drops: Double? = 9) -> SkillFading? {
-        SkillFading(level: level, peakLevel: best, decayStartsAt: started.map(days), dropsAt: drops.map(days), now: now)
+        SkillFading(level: level, best: best, decayStartsAt: started.map(days), dropsAt: drops.map(days), now: now)
     }
 
     @Test("A skill inside its wait is not fading, even below its best")

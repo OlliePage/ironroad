@@ -42,6 +42,9 @@ struct PhoneSignInTests {
             folder.appendingPathComponent("ReadSnapshots/skills-\(SHA256.hexDigest(Array(scope.utf8))).json")
         }
 
+        /// What was written down about workouts for mending the app, whoever's they were.
+        var trialRecord: URL { folder.appendingPathComponent("Train/Ironroad trial record.txt") }
+
         func write(_ url: URL) throws {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data("{}".utf8).write(to: url)
@@ -68,13 +71,15 @@ struct PhoneSignInTests {
         private var next: [Next]
         private var isReachable = true
         private var made = 0
+        /// A key that is refused is refused everywhere in the process, so a test that must not hear of another's has a name of its own in them.
+        private let name: String
         private(set) var signedOut: [String] = []
         /// The keys that asked for their account to be deleted, and what they are
         /// told. With nothing to tell, the answer is lost on its way.
         private(set) var askedToDelete: [String] = []
         private var deletion: (status: Int, body: String)? = (202, #"{"schemaVersion":1,"status":"deleting","appleHasForgotten":true}"#)
 
-        init(_ next: [Next]) { self.next = next }
+        init(_ next: [Next], name: String = "") { (self.next, self.name) = (next, name) }
         func answerDeletion(_ status: Int?, _ code: String = "") {
             deletion = status.map { ($0, #"{"error":{"code":"\#(code)","message":"No."}}"#) }
         }
@@ -94,7 +99,7 @@ struct PhoneSignInTests {
                 }
                 made += 1
                 return (200, Data((#"{"schemaVersion":1,"status":"signedIn","accountTag":"\#(tag)","#
-                    + #""readKey":"irk1_read\#(made)","appWriteKey":"irk1_app\#(made)","notificationWriteKey":"irk1_notice\#(made)"}"#).utf8))
+                    + #""readKey":"irk1_read\#(name)\#(made)","appWriteKey":"irk1_app\#(name)\#(made)","notificationWriteKey":"irk1_notice\#(name)\#(made)"}"#).utf8))
             case "/account/delete":
                 askedToDelete.append(key ?? "")
                 guard let deletion else { throw URLError(.networkConnectionLost) }
@@ -532,6 +537,57 @@ struct PhoneSignInTests {
         signIn.putAway()
         #expect(signIn.farewell.isEmpty)
     }
+
+    #if os(iOS)
+        /// Which players' keys for the iPad's heart rate have been taken out of the Keychain, and so out of iCloud.
+        @MainActor private final class SharedKeys {
+            private(set) var deleted: [String] = []
+            var nearby: NearbyKeys { NearbyKeys(read: { _ in nil }, make: { _ in nil }, delete: { [self] in deleted.append($0) }) }
+        }
+
+        @Test("A deleted account takes the trial record and the key its iPhone and iPad share, and only once it is surely deleted", arguments: [true, false])
+        func deletionTakesRecordAndKey(isAnswered: Bool) async throws {
+            let phone = Phone(), name = UUID().uuidString, server = Server([.tag(Self.tag)], name: name), keys = SharedKeys()
+            let (settings, signIn, scope) = try await player(on: phone, server)
+            settings.nearbyKeys = keys.nearby
+            try phone.write(phone.trialRecord)
+            if !isAnswered { await server.answerDeletion(nil) }
+            await signIn.deleteAccount()
+            if !isAnswered {
+                #expect(keys.deleted.isEmpty && phone.has(phone.trialRecord))
+                NotificationCenter.default.post(name: .serverRefusedKey, object: "irk1_read\(name)1")
+                await onMainQueue()
+            }
+            #expect(!settings.isSignedIn && keys.deleted == [scope] && !phone.has(phone.trialRecord))
+        }
+
+        /// The owner is offered no deletion, and the server refuses one: nothing here may touch what is theirs.
+        @Test("Nothing but a deletion takes the trial record or the shared key: not a refused one, a refused key, signing out or making way")
+        func onlyDeletionTakesRecordAndKey() async throws {
+            let phone = Phone(), name = UUID().uuidString, keys = SharedKeys()
+            let server = Server([.tag(Self.tag), .tag(Self.tag), .tag(Self.otherTag), .tag(Self.tag)], name: name)
+            let (settings, signIn, scope) = try await player(on: phone, server)
+            settings.nearbyKeys = keys.nearby
+            try phone.write(phone.trialRecord)
+
+            await server.answerDeletion(403, "owner_stays")
+            await signIn.deleteAccount()
+            #expect(signIn.problem == SignInProblem.ownerStays.message)
+            NotificationCenter.default.post(name: .serverRefusedKey, object: "irk1_app\(name)1")
+            await onMainQueue()
+            #expect(settings.signInHasEnded)
+            #expect(await signIn.signIn(to: .production) == .signedIn)
+            #expect(await signIn.signOut())
+
+            #expect(await signIn.signIn(to: .production) == .replacesSomebody)
+            #expect(signIn.replace() == .signedIn)
+            #expect(!phone.has(phone.draft(scope)), "they made way")
+            #expect(await signIn.signIn(to: .production) == .replacesSomebody)
+            #expect(signIn.replace() == .signedIn)
+            #expect(settings.accountScope == scope)
+            #expect(keys.deleted.isEmpty && phone.has(phone.trialRecord))
+        }
+    #endif
 
     @Test("The button is there only when the server says so", arguments: [false, nil])
     func notDeletable(answer: Bool?) async throws {

@@ -124,7 +124,7 @@ enum VistaFirelight {
     }
 
     /// The nearest few that burn.
-    static func lit(_ things: [WorldThing]) -> [WorldThing] {
+    static func lit(_ things: [WorldThing], most: Int = VistaFirelight.most) -> [WorldThing] {
         Array(things.filter { $0.kind.burns }.prefix(most))
     }
 }
@@ -144,17 +144,34 @@ struct VistaRain: Sendable, Equatable {
     /// Down, and with the wind.
     let velocity: SIMD3<Float>
 
-    /// Nil on a dry day.
-    init?(_ air: WorldAir) {
+    /// Nil on a dry day. `share` is how many of the drops are drawn.
+    init?(_ air: WorldAir, share: Float = 1) {
         guard air.rainPerMille > 0 else { return nil }
         lifeSeconds = Double(Self.dropMetres / Self.fallMetresPerSecond)
-        dropsPerSecond = Self.most * Float(min(air.rainPerMille, 1000)) / 1000 / Float(lifeSeconds)
+        dropsPerSecond = Self.most * share * Float(min(air.rainPerMille, 1000)) / 1000 / Float(lifeSeconds)
         // A drop leans with the wind and never blows level.
         let drift = min(Float(air.windMMPerSecond) / 1000, Self.fallMetresPerSecond / 2)
         velocity = SIMD3(
             Float(air.windToward.xE6) / 1_000_000 * drift, -Self.fallMetresPerSecond,
             Float(air.windToward.zE6) / 1_000_000 * drift)
     }
+}
+
+extension WorldAir {
+    /// How wet it makes whoever stands in it, from 0 to 1, in quarters: their
+    /// surfaces are made anew for each.
+    var wetness: Float { (Float(min(max(rainPerMille, 0), 1000)) / 250).rounded() / 4 }
+}
+
+/// What days without a workout leave on the traveller and on all they wear.
+enum VistaDust {
+    /// As much each day as the one before, from none on the day itself to all of
+    /// it after three weeks. From then on the days come off the body instead:
+    /// that is when the levels of the muscles begin to go. It is dust and not
+    /// rust, because rest never wears gear.
+    static let days = CampState.camped.thresholdDays
+
+    static func lies(after idleDays: Int) -> Float { Float(min(max(idleDays, 0), days)) / Float(days) }
 }
 
 extension VistaMeshRegister {
