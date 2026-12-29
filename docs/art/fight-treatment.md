@@ -30,6 +30,10 @@ that white paper gives back:
 
 **What a mark on the kit does.** Rust is worked out from the grain of the iron, in one
 function for both. It is on the thing and not in the light, so it stays where it is.
+The grain is worked out from where each corner rests, in patches a hand's breadth across.
+Most garments are also marked for a picture that nobody has painted yet. Those marks are
+left out until there is one (`TravellerModel`), because the shader keeps the grain in the
+very place where a mark would go.
 
 **The comparison sheet.** `--ironroad-traveller-sheet` shows both treatments of one
 traveller at one size, in a debug build. `TravellerSheetTests` draws the same and

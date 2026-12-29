@@ -2424,6 +2424,21 @@
       "updated": "2026-09-08"
     },
     {
+      "id": "ch-gear-wear-places",
+      "area": "character",
+      "title": "Rust and wear fall in patches, not down one side",
+      "status": "active",
+      "size": "S",
+      "summary": "The leather, iron, canvas and spear models mark where a picture would go and carry none. The app read those places as the grain of the stuff, so four fifths of the right half of every cuirass was rust and none of the left. A place on a picture counts only where there is a picture.",
+      "session": "claude/ch-gear-wear-places — the reader leaves out places on a picture that is not there",
+      "depends": [
+        "ch-realitykit",
+        "ch-fight-treatment"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "ch-signoff",
       "area": "character",
       "title": "Visual sign-off against the reference",
@@ -4507,6 +4522,7 @@
         "ch-bake-location",
         "ch-realitykit",
         "ch-fight-treatment",
+        "ch-gear-wear-places",
         "fi-creature-art",
         "it-equipment-ladder",
         "wd-generator-window",
