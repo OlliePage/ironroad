@@ -57,14 +57,7 @@ final class TravellerFigure {
     /// takes a moment, so it is done once, away from the screen: a fight met on
     /// the road has what the road has read, and shows the same traveller at once.
     static func wardrobe() async throws -> TravellerWardrobe {
-        let reading: Task<TravellerWardrobe, any Error> = Self.reading ?? Task.detached(priority: .userInitiated) {
-            let bundle = Bundle.main
-            let made = TravellerWardrobe.names.filter { bundle.url(forResource: $0, withExtension: "glb") != nil }
-            return try TravellerWardrobe(things: Array(made)) { name in
-                guard let file = bundle.url(forResource: name, withExtension: "glb") else { throw Fault.noFile(name) }
-                return try Data(contentsOf: file)
-            }
-        }
+        let reading: Task<TravellerWardrobe, any Error> = Self.reading ?? Task.detached(priority: .userInitiated) { try TravellerFigure.readWardrobe() }
         Self.reading = reading
         do {
             return try await reading.value
@@ -72,6 +65,16 @@ final class TravellerFigure {
             // Asking again tries again.
             Self.reading = nil
             throw error
+        }
+    }
+
+    /// The files themselves, each time it is asked.
+    nonisolated static func readWardrobe() throws -> TravellerWardrobe {
+        let bundle = Bundle.main
+        let made = TravellerWardrobe.names.filter { bundle.url(forResource: $0, withExtension: "glb") != nil }
+        return try TravellerWardrobe(things: Array(made)) { name in
+            guard let file = bundle.url(forResource: name, withExtension: "glb") else { throw Fault.noFile(name) }
+            return try Data(contentsOf: file)
         }
     }
 

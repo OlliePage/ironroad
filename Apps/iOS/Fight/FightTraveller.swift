@@ -13,6 +13,8 @@ extension EnvironmentValues {
     /// Set by whoever knows the player's levels and kit. Without it a fight
     /// keeps the drawing it had.
     @Entry var travellerLooks: TravellerLooks?
+    /// Told of every picture of them, and whether it could be seen, by a measured run.
+    @Entry var onTravellerDrawn: (@MainActor @Sendable (_ isSeen: Bool) -> Void)?
 }
 
 /// The player's own traveller in a fight: the one from the road, drawn as an
@@ -25,6 +27,7 @@ struct FightTraveller: View {
     let standing: CGFloat
 
     @Environment(\.travellerLooks) private var looks
+    @Environment(\.onTravellerDrawn) private var onDrawn
     @State private var stage = FightTravellerStage()
 
     var body: some View {
@@ -36,6 +39,7 @@ struct FightTraveller: View {
             content.renderingEffects.antialiasing = .multisample4X
             content.renderingEffects.dynamicRange = .standard
             content.add(stage.root)
+            stage.onDrawn = onDrawn
             stage.frames = content.subscribe(to: SceneEvents.Update.self) { [stage] event in
                 stage.tick(event.deltaTime)
             }
@@ -75,6 +79,7 @@ final class FightTravellerStage {
     /// What is happening to them. Without one they stand on guard.
     @ObservationIgnored var reel: FightReel?
     private(set) var isReady = false
+    @ObservationIgnored var onDrawn: (@MainActor @Sendable (_ isSeen: Bool) -> Void)?
     @ObservationIgnored let root = Entity()
     @ObservationIgnored var frames: EventSubscription?
     @ObservationIgnored private(set) var figure: TravellerFigure?
@@ -120,6 +125,7 @@ final class FightTravellerStage {
     }
 
     func tick(_ passed: Double, at now: Date = .now) {
+        defer { onDrawn?(isReady) }
         guard isReady, let figure else { return }
         // A clock that stops while nobody is looking, and starts where it stopped.
         seconds += min(passed, 0.1)

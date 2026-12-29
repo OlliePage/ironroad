@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import IronroadCore
 import Observation
+import QuartzCore
 import RealityKit
 import simd
 
@@ -33,6 +34,13 @@ final class VistaStage {
         didSet { root.isEnabled = isActive }
     }
 
+    /// Told of every picture, and whether it could be seen, by a measured run.
+    @ObservationIgnored var onDrawn: ((_ isSeen: Bool) -> Void)?
+    /// Told how many seconds each part took to be ready.
+    @ObservationIgnored var onReady: ((_ part: String, _ seconds: Double) -> Void)? {
+        didSet { loader.onReady = onReady }
+    }
+
     @ObservationIgnored let root = Entity()
     @ObservationIgnored private let camera = Entity()
     @ObservationIgnored private let sun = Entity()
@@ -46,7 +54,7 @@ final class VistaStage {
     @ObservationIgnored private var camp = CampState.standing
     @ObservationIgnored private var lead = PetLead()
 
-    @ObservationIgnored private let loader = VistaMeshLoader()
+    @ObservationIgnored private let loader: VistaMeshLoader
     @ObservationIgnored private var materials: VistaMaterials?
     @ObservationIgnored private var world: VistaWorld?
     @ObservationIgnored private var stop: Int
@@ -98,9 +106,10 @@ final class VistaStage {
     /// Beyond this the ground in view may not have been drawn yet.
     private static let coverMM = 6_000
 
-    init(stop: Int, clock: @escaping () -> VistaHour = { VistaHour(Date()) }) {
+    init(stop: Int, load: VistaLoad? = nil, clock: @escaping () -> VistaHour = { VistaHour(Date()) }) {
         self.stop = stop
         self.clock = clock
+        loader = VistaMeshLoader(load: load)
         for entity in [camera, sun, glow, traveller, cloud] { root.addChild(entity) }
         camera.components.set(PerspectiveCameraComponent(
             near: 0.5, far: 140, fieldOfViewInDegrees: 40, fieldOfViewOrientation: .vertical))
@@ -108,11 +117,22 @@ final class VistaStage {
 
     // MARK: From outside
 
+    /// Models that were listed but would not load.
+    var modelFaults: [String] { loader.faults.values.sorted() }
+
+    private func timed<Value>(_ part: String, _ work: @MainActor () async throws -> Value) async rethrows -> Value {
+        let begun = CACurrentMediaTime()
+        defer { onReady?(part, CACurrentMediaTime() - begun) }
+        return try await work()
+    }
+
     /// Lays the region out. Everything after this follows from `show(stop:)`.
     func open(_ region: WorldRegion) async {
         guard world == nil else { return }
         do {
-            let world = try await Task.detached(priority: .userInitiated) { try VistaWorld(region: region) }.value
+            let world = try await timed("the road laid out") {
+                try await Task.detached(priority: .userInitiated) { try VistaWorld(region: region) }.value
+            }
             travel = VistaTravel(standingAtMM: world.route.alongMM(stop: stop))
             self.world = world
         } catch {
@@ -138,12 +158,12 @@ final class VistaStage {
             if let known = self.figure {
                 figure = known
             } else {
-                let made = try await TravellerFigure(TravellerFigure.wardrobe())
+                let made = try await timed("the traveller read") { try await TravellerFigure(TravellerFigure.wardrobe()) }
                 figure = self.figure ?? made
                 if self.figure == nil { figure.stay(in: camp) }
                 self.figure = figure
             }
-            try await figure.wear(dress)
+            try await timed("the traveller dressed") { try await figure.wear(dress) }
             if figure.entity.parent == nil { traveller.addChild(figure.entity) }
         } catch {
             fault = "\(error)"
@@ -220,6 +240,7 @@ final class VistaStage {
     // MARK: Each frame
 
     func tick(_ delta: TimeInterval) {
+        defer { onDrawn?(isActive && veil < 1) }
         guard isActive, let world else { return }
         // After a pause the world goes on from where it was.
         let seconds = min(max(delta, 0), 0.1)
@@ -364,11 +385,12 @@ final class VistaStage {
         Task {
             defer { isWorking = false }
             do {
-                let picture = try await world.picture(
-                    alongMM: along, time: time, viewport: viewport, stops: stops, without: drawn)
+                let picture = try await timed("a scene worked out") {
+                    try await world.picture(alongMM: along, time: time, viewport: viewport, stops: stops, without: drawn)
+                }
                 // The far end is in the same air until the picture is there.
                 if !wantsFarEnd || materials == nil { try await light(picture.look) }
-                try await draw(picture)
+                try await timed("a scene put up") { try await draw(picture) }
                 if wantsFarEnd {
                     ahead = picture
                 } else {
@@ -466,7 +488,9 @@ final class VistaStage {
         } else {
             sun.components.remove(DirectionalLightComponent.Shadow.self)
         }
-        let environment = try await EnvironmentResource(equirectangular: new.skyPicture(), options: .init())
+        let environment = try await timed("the sky") {
+            try await EnvironmentResource(equirectangular: new.skyPicture(), options: .init())
+        }
         glow.components.set(VirtualEnvironmentProbeComponent(
             source: .single(.init(environment: environment, intensityExponent: new.skyExponent))))
         sky = environment
