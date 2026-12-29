@@ -10,13 +10,14 @@ public struct SkillStandingPresentation: Equatable, Sendable {
     public let decay: Box
     public let memory: Box
 
-    public init(level: Int, peakLevel: Int?, decayedXP: Double?, decayStartsAt: Date?,
+    /// `best` is the highest level the skill has stood at. `peakLevel` is the rule's number, where double XP ends.
+    public init(level: Int, best: Int?, peakLevel: Int?, decayedXP: Double?, decayStartsAt: Date?,
                 decayClockIsKnown: Bool, isPaused: Bool, now: Date) {
-        if let peakLevel {
-            let gap = max(0, peakLevel - level)
-            peak = Box(value: CountFormat.whole(peakLevel),
+        if let best, let peakLevel {
+            let gap = max(0, best - level)
+            peak = Box(value: CountFormat.whole(best),
                 caption: gap == 0 ? "At peak" : "\(gap) \(gap == 1 ? "level" : "levels") below")
-            memory = gap > 0 ? Box(value: "Active", caption: "Double XP to peak")
+            memory = peakLevel > level ? Box(value: "Active", caption: "Double XP to \(peakLevel == best ? "peak" : CountFormat.whole(peakLevel))")
                 : Box(value: "None", caption: "Nothing lost")
         } else {
             peak = Box(value: "—", caption: "Not available")

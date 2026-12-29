@@ -84,6 +84,38 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         #expect(abs(history.totalXP - energy.awardedXP) < 1e-8)
     }
 
+    @Test("A level never stood at is new, though the skill's XP would have reached it had none faded")
+    func newLevelAfterFading() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let records = SQLiteSkillXPStore(database: database)
+        // Chest stood at 9, faded to 5, and a lamp brought it to 7. All its XP comes to 1,200, which is 10.
+        try await records.append(workoutID: "peak", xpBySkill: [.chest: 1_000], kind: .earned,
+            occurredAt: start.addingTimeInterval(-100), for: .owner)
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                VALUES ('owner', 'chest', '1970-01-01', 500, 9950)
+                """)
+        }
+        try await records.append(workoutID: "lamp", xpBySkill: [.chest: 200], kind: .granted,
+            occurredAt: start.addingTimeInterval(-20), for: .owner)
+        let before = try #require(try await records.totals(for: .owner).first { $0.skill == .chest })
+        #expect(before.level == 7 && before.peakLevel == 10)
+
+        let eventID = "evt_11111111111111111111111111111111"
+        try await score(database: database, workoutID: "return", eventID: eventID, xpBySkill: [.chest: 340])
+        let store = SQLiteRecoveryEnergyXPStore(database: database, now: { committedAt })
+        _ = try await store.apply(attestation(challenge: try await challenge(workoutID: "return", store: store), balance: 50), for: .owner)
+        try await database.writer.read { db in
+            let outcome = try #require(try readStoredWorkoutOutcome(eventID: eventID, for: .owner, from: db))
+            let chest = try #require(outcome.skillAwards.first)
+            #expect(chest.levelAfter == 10 && chest.bestLevelBefore == 9 && !chest.isRegained)
+            // Power did not move, so only Chest's rows were read.
+            #expect(outcome.progression?.bests == [.skill(.chest): 9])
+            #expect(try String.fetchAll(db, sql: "SELECT presentation_json ->> 'title' FROM workout_level_up_notice") == ["Congratulations!"])
+        }
+    }
+
     @Test("A grant sharing the workout ID remains in before totals")
     func outcomeRetainsGrantedXP() async throws {
         let database = try IronroadDatabase.inMemory()

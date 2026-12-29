@@ -88,27 +88,31 @@ func readLevelBestsBefore(eventID: String, for user: UserID, from db: Database) 
     }
 }
 
-/// The highest Power has been, or had been before one workout. Nothing keeps it: it is worked out from the same entries
-/// the totals add up (`readTotals`), taken in the order they happened. The workout is left out, with the runs,
-/// rides and rows inside it; one that still waits for its Energy counts for nothing, as it does there.
-func readBestPower(beforeWorkout workoutID: String? = nil, for user: UserID, from db: Database) throws -> Int {
+/// The highest Power and each skill have been, or had been before one workout. Nothing keeps it: it is worked out from
+/// the same entries the totals add up (`readTotals`), taken in the order they happened. The workout is left out, with
+/// the runs, rides and rows inside it; one that still waits for its Energy counts for nothing, as it does there.
+/// With `skills`, only their rows are read, and only their bests are true: Power needs every skill.
+func readBestsHeld(of skills: [Skill]? = nil, beforeWorkout workoutID: String? = nil, for user: UserID,
+                   from db: Database) throws -> HeadlineNumbers.BestsHeld {
+    let named = skills.map { skills in skills.map { "'" + $0.rawValue + "'" }.joined(separator: ", ") }
+    let only = named.map { "AND skill IN (\($0))" } ?? ""
     let changes = try Row.fetchAll(db, sql: """
         SELECT event.occurred_at AS happened_at, event.skill AS skill,
                event.xp * (\(recoveryEnergyXPProgressionProjectionSQL)) AS xp
         FROM (
-            SELECT user_id, workout_id, skill, kind, xp, occurred_at FROM xp_event WHERE user_id = :user
+            SELECT user_id, workout_id, skill, kind, xp, occurred_at FROM xp_event WHERE user_id = :user \(only)
             UNION ALL
-            SELECT user_id, workout_id, skill, 'earned', xp_bonus, occurred_at FROM muscle_memory_event WHERE user_id = :user
+            SELECT user_id, workout_id, skill, 'earned', xp_bonus, occurred_at FROM muscle_memory_event WHERE user_id = :user \(only)
         ) event
         LEFT JOIN recovery_energy_xp_outcome outcome ON \(activityAwareEnergyOutcomeJoinSQL())
         WHERE :workout IS NULL OR event.kind <> 'earned' OR (event.workout_id <> :workout AND NOT EXISTS (
             SELECT 1 FROM activity inside WHERE inside.user_id = event.user_id
               AND inside.activity_id = event.workout_id AND inside.energy_workout_id = :workout))
         UNION ALL
-        SELECT occurred_at, skill, -xp_removed FROM skill_decay_event WHERE user_id = :user
+        SELECT occurred_at, skill, -xp_removed FROM skill_decay_event WHERE user_id = :user \(only)
         ORDER BY happened_at
         """, arguments: ["user": user.rawValue, "workout": workoutID])
-    return HeadlineNumbers.bestPowerLevel(changes.compactMap { row in
+    return HeadlineNumbers.bestsHeld(changes.compactMap { row in
         Skill(rawValue: row["skill"] as String).map {
             HeadlineNumbers.XPChange(at: Date(timeIntervalSince1970: row["happened_at"]), skill: $0, xp: row["xp"])
         }

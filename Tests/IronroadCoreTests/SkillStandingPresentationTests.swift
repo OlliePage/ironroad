@@ -20,7 +20,7 @@ struct SkillStandingPresentationTests {
     @Test("Only Settings pause takes precedence; missing metadata remains unknown")
     func pauseAndUnknown() {
         #expect(make(date: now, paused: true).decay.value == "Paused")
-        let unknown = SkillStandingPresentation(level: 12, peakLevel: nil, decayedXP: nil,
+        let unknown = SkillStandingPresentation(level: 12, best: nil, peakLevel: nil, decayedXP: nil,
             decayStartsAt: nil, decayClockIsKnown: false, isPaused: false, now: now)
         #expect(unknown.peak.value == "—")
         #expect(unknown.memory.value == "—")
@@ -35,14 +35,22 @@ struct SkillStandingPresentationTests {
         #expect(below.peak.caption == "3 levels below")
         #expect(below.memory.value == "Active")
         #expect(below.memory.caption == "Double XP to peak")
-        let recovered = SkillStandingPresentation(level: 15, peakLevel: 15, decayedXP: 1234,
+        let recovered = SkillStandingPresentation(level: 15, best: 15, peakLevel: 15, decayedXP: 1234,
             decayStartsAt: nil, decayClockIsKnown: true, isPaused: false, now: now)
         #expect(recovered.memory.value == "None")
         #expect(recovered.peak.caption == "At peak")
     }
 
+    @Test("Double XP can go on past the best, and says to what level")
+    func memoryPastTheBest() {
+        let standing = SkillStandingPresentation(level: 14, best: 14, peakLevel: 15, decayedXP: 1234,
+            decayStartsAt: nil, decayClockIsKnown: true, isPaused: false, now: now)
+        #expect(standing.peak == .init(value: "14", caption: "At peak"))
+        #expect(standing.memory == .init(value: "Active", caption: "Double XP to 15"))
+    }
+
     private func make(date: Date?, paused: Bool = false) -> SkillStandingPresentation {
-        .init(level: 12, peakLevel: 15, decayedXP: 1234, decayStartsAt: date,
+        .init(level: 12, best: 15, peakLevel: 15, decayedXP: 1234, decayStartsAt: date,
               decayClockIsKnown: true, isPaused: paused, now: now)
     }
 }
