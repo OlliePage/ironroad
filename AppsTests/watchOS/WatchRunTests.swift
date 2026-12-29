@@ -254,6 +254,28 @@ struct WatchRunTests {
         #expect(practice.runs.runs.count == 1 && practice.runs.tracks.count == 1 && practice.runs.outings.isEmpty)
     }
 
+    @Test("Health that never answers START holds up neither this run nor the next, which is paused as the player paused it", .timeLimit(.minutes(1)))
+    func startIsSilent() async throws {
+        let practice = WatchTrainPractice()
+        practice.healthWait = .milliseconds(20)
+        practice.session.hangsAtStart = true
+        defer { practice.session.hangsAtStart = false }
+        let (_, run) = try await started(practice)
+        #expect(!run.isStarting && practice.session.state == .idle)
+        #expect(practice.session.workoutID == run.live.body?.runID.uuidString.lowercased())
+        await run.discard()
+        #expect(practice.session.workoutID == nil && practice.session.discarded == 1)
+        run.open(.running)
+        run.choose(.nobody)
+        await run.start()
+        let next = try #require(run.live.body?.runID.uuidString.lowercased())
+        run.live.pause()
+        practice.session.hangsAtStart = false
+        await eventually { practice.session.isPaused }
+        #expect(practice.session.state == .running && practice.session.isPaused && practice.session.workoutID == next)
+        #expect(practice.session.started.count == 2 && practice.session.discarded == 1)
+    }
+
     enum Late: CaseIterable, Sendable { case savesItNow, hadIt, cannotSay }
 
     @Test("Health that answers once the next run has begun leaves that one alone, and never has the first twice", arguments: Late.allCases)
@@ -405,9 +427,10 @@ struct WatchRunTests {
         await go(run, practice, 300, metres: { $0 * 3 })
         let instant = try #require(run.live.body?.race?.instant(atRaceSeconds: 300))
         #expect(instant.medals.map(\.medal) == (isOn ? [.gold] : []))
-        #expect(instant.ghosts.first { $0.isMain }?.medal == (isOn ? .silver : nil))
+        // Whoever you run with wears the medal they hold, switched on or not.
+        #expect(instant.ghosts.first { $0.isMain }?.medal == .silver)
         let reading = try #require(run.reading(at: practice.now))
-        #expect(reading.strip?.medals.count == (isOn ? 2 : 0))
+        #expect(reading.strip?.medals.count == (isOn ? 2 : 1))
     }
 
     @Test("The switches are the iPhone's, kept for this player, and an iPhone that says nothing of them changes none")
@@ -679,6 +702,14 @@ struct WatchRunTests {
         run.keepGoing()
         #expect(run.page == .going && !run.isAskingToDiscard && !practice.session.isPaused)
         #expect(run.live.body?.clock.activeSeconds(at: practice.now) == 100 && run.live.body?.clock.raceSeconds(at: practice.now) == 280)
+    }
+
+    @Test("The boards' run is paid to the boards' own player, not to the one who lifts")
+    func boardsFigures() async throws {
+        let practice = WatchTrainPractice(), (train, run) = try await opened(practice)
+        await WatchRunBoards.arrange(train, practice, .done)
+        await eventually { run.live.body?.figures != nil }
+        #expect(RunFinish(try #require(run.reading(at: practice.now))).total == "69,931")
     }
 
     @Test("A distance nobody runs in that time has no XP until it is put right")

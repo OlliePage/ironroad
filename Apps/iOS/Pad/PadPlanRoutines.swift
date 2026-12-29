@@ -224,7 +224,7 @@ private struct PlanRoutinePane: View {
         let close = { place.closeRoutine(store, forecast) }, button = place.button(store, forecast)
         Group {
             if let past = place.pastPage {
-                PastWorkoutPage(store: store, page: past, button: button.words, margin: 0,
+                PastWorkoutPage(store: store, page: past, button: button.title, margin: 0,
                                 press: { place.pressPast($0, store, forecast) }, close: close)
             } else if let page = store.routines.page {
                 RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: RoutineShelf(store.home, page.document),

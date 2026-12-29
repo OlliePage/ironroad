@@ -54,7 +54,7 @@
   },
   "chest-after": {
    "verdict": "differs",
-   "note": "Code: after the last bar a Kinetics card stands beside the chest over FORGE YOUR EFFORT, and OPEN THE CHEST comes after the forge (TrainRunFinish.swift). This photograph is of the page before saving. A later decision explains it: docs/superpowers/plans/2026-12-27-train-06-record-a-run.md, Task 14b \"Kinetics at the finish\": Ollie, 28 December 2026: \"It looks like we've completely forgotten kinetics in this whole interaction\"; \"The order is XP, forge, chest.\" Also docs/superpowers/specs/2026-12-28-medal-ghosts-design.md, \"Kinetics at the finish\".",
+   "note": "Code: after the last bar a Kinetics card stands beside the chest over FORGE YOUR EFFORT, and OPEN THE CHEST comes after the forge (TrainRunFinish.swift). This photograph is of the page before saving. The board is older than the forge at a run's finish. For Ollie to say.",
    "asked": "After the last bar has filled, one drawn chest and \"OPEN THE CHEST\" take the place of the buttons."
   }
  }

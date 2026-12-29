@@ -131,7 +131,7 @@ struct TrainPage: View {
     private func opened(_ size: CGSize) -> some View {
         let layout = TrainPageLayout.make(size: size, widestList: 340)
         if let past = place.pastPage {
-            PastWorkoutPage(store: store, page: past, button: place.button(store, forecast).words, margin: 0,
+            PastWorkoutPage(store: store, page: past, button: place.button(store, forecast).title, margin: 0,
                             press: { place.pressPast($0, store, forecast) }, close: { place.closeRoutine(store) })
                 .frame(maxWidth: 620)
                 .frame(maxWidth: .infinity)
