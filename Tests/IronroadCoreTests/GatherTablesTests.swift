@@ -15,14 +15,15 @@ struct GatherTablesTests {
     }
 
     /// W-GEN-03's cross-registry half: the world contract's per-biome gather
-    /// tables (Appendix A, pending generator 1.1.0) must name tables this
+    /// tables (Appendix A, from generator 1.1.0) must name tables this
     /// registry holds, or a generated gather node would roll nothing.
     @Test("Every biome's gather tables in the world contract are tables the app holds",
           arguments: WorldRegistry.biomeRates)
     func worldBiomeGatherTablesResolve(rates: WorldBiomeRates) {
         #expect(!rates.gatherTables.isEmpty, "\(rates.biome)")
         for id in rates.gatherTables {
-            #expect(GatherTables.table(id) != nil, "\(rates.biome): \(id)")
+            // A generated gather node is named for its table (§9.2).
+            #expect(GatherTables.table(id)?.name == WorldRegistry.gatherNames[id], "\(rates.biome): \(id)")
         }
     }
 
@@ -175,15 +176,15 @@ struct GatherTablesTests {
 
     @Test("A bare roll — every entry missing — is an empty array, not an error")
     func bareRollIsEmptyArray() {
-        // `.owner`'s own real roll at the crossing (leg 4), the very first
-        // arrival ordinal: pinned again here, at the Core level, as the
+        // A real roll at the crossing (leg 4) for a player named "guest", the
+        // very first arrival ordinal: pinned again here, at the Core level, as the
         // simplest possible existence proof that an empty result is a valid
         // `[ItemStack]` rather than a special case. The persistence-level
         // golden test (`SQLiteJourneyGatherTests
         // .bareGatherWritesRowWithNoItemsAndCreditsNothing`) is the same
         // fixture, exercised through the real store.
         var stream = SeededStream(
-            seed: FNV1a64.hash(Array(UserID.owner.rawValue.utf8)),
+            seed: FNV1a64.hash(Array("guest".utf8)),
             name: GatherTables.streamName(regionID: "lowlands", nodeID: 4), ordinals: [1]
         )
         let roll = GatherTables.roll(tableID: "orchard", stream: &stream)
@@ -198,44 +199,50 @@ struct GatherTablesTests {
 
     // MARK: Calibration numbers (pinned individually, the treasure-table precedent)
 
+    /// The nine pieces of junk stand last in every table, so that they move no
+    /// roll that was there before them.
+    private static let junk: [String] = WildFinds.junk.map(\.rawValue)
+    private static let junkRates: [Int] = Array(repeating: 18, count: 9)
+    private static let oneOfEach: [Pair] = Array(repeating: Pair(1, 1), count: 9)
+
     @Test("Every orchard entry is pinned")
     func orchardEntriesArePinned() {
-        #expect(GatherTables.orchard.entries.map(\.itemID.rawValue) == ["bread", "pie", "stew"])
-        #expect(GatherTables.orchard.entries.map(\.perMille) == [600, 250, 150])
+        #expect(GatherTables.orchard.entries.map(\.itemID.rawValue) == ["bread", "pie", "stew", "mug_of_raw_eggs"] + Self.junk)
+        #expect(GatherTables.orchard.entries.map(\.perMille) == [600, 250, 150, 333] + Self.junkRates)
         #expect(GatherTables.orchard.entries.map { Pair($0.minimum, $0.maximum) } == [
-            Pair(1, 3), Pair(1, 1), Pair(1, 1)
-        ])
+            Pair(1, 3), Pair(1, 1), Pair(1, 1), Pair(1, 1)
+        ] + Self.oneOfEach)
     }
 
     @Test("Every spring entry is pinned")
     func springEntriesArePinned() {
         #expect(GatherTables.spring.entries.map(\.itemID.rawValue) == [
-            "stoneskin_draught", "hawkeye_tonic", "stew"
-        ])
-        #expect(GatherTables.spring.entries.map(\.perMille) == [450, 350, 200])
+            "stoneskin_draught", "hawkeye_tonic", "stew", "kipper"
+        ] + Self.junk)
+        #expect(GatherTables.spring.entries.map(\.perMille) == [450, 350, 200, 333] + Self.junkRates)
         #expect(GatherTables.spring.entries.map { Pair($0.minimum, $0.maximum) } == [
-            Pair(1, 1), Pair(1, 1), Pair(1, 1)
-        ])
+            Pair(1, 1), Pair(1, 1), Pair(1, 1), Pair(1, 1)
+        ] + Self.oneOfEach)
     }
 
     @Test("Every herb_patch entry is pinned")
     func herbPatchEntriesArePinned() {
         #expect(GatherTables.herbPatch.entries.map(\.itemID.rawValue) == [
-            "strength_draught", "hawkeye_tonic", "bread"
-        ])
-        #expect(GatherTables.herbPatch.entries.map(\.perMille) == [500, 300, 200])
+            "strength_draught", "hawkeye_tonic", "bread", "bowl_of_porridge"
+        ] + Self.junk)
+        #expect(GatherTables.herbPatch.entries.map(\.perMille) == [500, 300, 200, 333] + Self.junkRates)
         #expect(GatherTables.herbPatch.entries.map { Pair($0.minimum, $0.maximum) } == [
-            Pair(1, 1), Pair(1, 1), Pair(1, 2)
-        ])
+            Pair(1, 1), Pair(1, 1), Pair(1, 2), Pair(1, 1)
+        ] + Self.oneOfEach)
     }
 
     @Test("Every warren entry is pinned")
     func warrenEntriesArePinned() {
-        #expect(GatherTables.warren.entries.map(\.itemID.rawValue) == ["stew", "pie", "tattered_cape"])
-        #expect(GatherTables.warren.entries.map(\.perMille) == [600, 250, 150])
+        #expect(GatherTables.warren.entries.map(\.itemID.rawValue) == ["stew", "pie", "tattered_cape"] + Self.junk)
+        #expect(GatherTables.warren.entries.map(\.perMille) == [600, 250, 150] + Self.junkRates)
         #expect(GatherTables.warren.entries.map { Pair($0.minimum, $0.maximum) } == [
             Pair(1, 2), Pair(1, 1), Pair(1, 1)
-        ])
+        ] + Self.oneOfEach)
     }
 
     private struct Pair: Equatable {

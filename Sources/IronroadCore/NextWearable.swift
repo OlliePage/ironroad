@@ -14,9 +14,9 @@ public struct NextWearable: Sendable, Equatable {
     /// Gear a player can come by today. The catalogue marks nothing as
     /// unreleased, so a piece counts only when a source that pays today names
     /// it, and today every such source is a workout: the Barbell's own table,
-    /// the equipment pilot, the `gear_drop` rows and the lifting outfits. The
-    /// Prayer and Endurance gear has rows too, which only its own kind of
-    /// session rolls for.
+    /// the equipment pilot, the `gear_drop` rows, the lifting outfits and the
+    /// capes given at level 99. The Prayer and Endurance gear has rows too,
+    /// which only its own kind of session rolls for.
     ///
     /// The rest is left out so the answer never advertises gear nobody can
     /// have. Add a source here the day it starts to pay:
@@ -38,6 +38,7 @@ public struct NextWearable: Sendable, Equatable {
             // The ids, not the live outfits: a file still missing a piece
             // must reach the check that says so.
             .union(OutfitLadder.liveIDs.values.joined())
+            .union(SkillCapes.itemIDs)
     }
 
     /// Nil when no obtainable gear asks for more of `skill` than `peakLevel`,

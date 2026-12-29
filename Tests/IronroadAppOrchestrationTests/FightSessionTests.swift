@@ -122,6 +122,8 @@ struct FightSessionTests {
             var playing = session
             try playing.flee()
             #expect(playing.state.plays == [.run])
+            #expect(playing.staminaSpentFleeing == session.fleeStaminaCost)
+            #expect(playing.used.isEmpty)
         }
     }
 

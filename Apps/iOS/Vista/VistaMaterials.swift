@@ -9,7 +9,10 @@ struct VistaMaterials {
     let land: CustomMaterial
     let water: CustomMaterial
     let block: CustomMaterial
+    private let swayingBlock: CustomMaterial
+    let mark: CustomMaterial
     private let modelShader: CustomMaterial.SurfaceShader
+    private let sway: CustomMaterial.GeometryModifier
     private let haze: VistaLook.Haze
 
     enum Fault: Error { case noShaders }
@@ -20,22 +23,43 @@ struct VistaMaterials {
         self.haze = haze
         modelShader = shader("vista_model")
         land = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_land"), lightingModel: .lit), haze)
+        let sway = CustomMaterial.GeometryModifier(named: "vista_sway", in: library)
+        self.sway = sway
+        swayingBlock = Self.inAir(
+            try CustomMaterial(surfaceShader: shader("vista_block"), geometryModifier: sway, lightingModel: .lit), haze, sways: true)
         block = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_block"), lightingModel: .lit), haze)
+        mark = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_mark"), lightingModel: .lit), haze)
         var water = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_water"), lightingModel: .lit), haze)
         water.blending = .transparent(opacity: 1.0)
         self.water = water
     }
 
+    func plain(sways: Bool) -> CustomMaterial { sways ? swayingBlock : block }
+
     /// A model's own material, brought into the scene's air. One that cannot be
     /// is drawn as it came, clear of the haze, rather than not at all.
-    func model(from source: any RealityKit.Material) -> any RealityKit.Material {
-        guard let material = try? CustomMaterial(from: source, surfaceShader: modelShader) else { return source }
-        return Self.inAir(material, haze)
+    func model(from source: any RealityKit.Material, sways: Bool) -> any RealityKit.Material {
+        guard let material = try? CustomMaterial(
+            from: source, surfaceShader: modelShader, geometryModifier: sways ? sway : nil) else { return source }
+        return Self.inAir(Self.glowing(material, as: source), haze, sways: sways)
     }
 
-    private static func inAir(_ material: CustomMaterial, _ haze: VistaLook.Haze) -> CustomMaterial {
+    /// With the light a model's own material gives off. RealityKit keeps the
+    /// strength of it apart, and a custom material has no place for that.
+    private static func glowing(_ material: CustomMaterial, as source: any RealityKit.Material) -> CustomMaterial {
+        guard let source = source as? PhysicallyBasedMaterial else { return material }
+        var material = material
+        material.emissiveColor = .init(source.emissiveColor)
+        material.custom.value = SIMD4(source.emissiveIntensity, source.emissiveColor.texture == nil ? 0 : 1, 0, 0)
+        return material
+    }
+
+    private static func inAir(_ material: CustomMaterial, _ haze: VistaLook.Haze, sways: Bool = false) -> CustomMaterial {
         var material = material
         material.withMutableUniforms(ofType: VistaLook.Haze.self, stage: .surfaceShader) { uniforms, _ in uniforms = haze }
+        if sways {
+            material.withMutableUniforms(ofType: VistaLook.Haze.self, stage: .geometryModifier) { uniforms, _ in uniforms = haze }
+        }
         return material
     }
 }

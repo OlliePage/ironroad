@@ -212,6 +212,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let healthVisitorsEnabled: Bool
     /// Ingredient drops, mixing and drinking: off until asked for, as in production.
     public let mixingEnabled: Bool
+    /// The next region after a beaten boss: off until asked for, as in production.
+    public let regionTiersEnabled: Bool
     /// What the shop stocks and charges, and whether it trades: shut until asked for, as in production.
     public let shopRules: ShopRules
     public let shopOpen: Bool
@@ -261,6 +263,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         roadwardenEnabled: Bool = false,
         healthVisitorsEnabled: Bool = false,
         mixingEnabled: Bool = false,
+        regionTiersEnabled: Bool = false,
         shopRules: ShopRules,
         shopOpen: Bool,
         activityScoringEnabled: Bool = false,
@@ -299,6 +302,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.roadwardenEnabled = roadwardenEnabled
         self.healthVisitorsEnabled = healthVisitorsEnabled
         self.mixingEnabled = mixingEnabled
+        self.regionTiersEnabled = regionTiersEnabled
         self.shopRules = shopRules
         self.shopOpen = shopOpen
         self.activityScoringEnabled = activityScoringEnabled
@@ -516,6 +520,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             roadwardenEnabled: base.roadwardenEnabled,
             healthVisitorsEnabled: base.healthVisitorsEnabled,
             mixingEnabled: base.mixingEnabled,
+            regionTiersEnabled: base.regionTiersEnabled,
             shopRules: base.shopRules,
             shopOpen: base.shopOpen,
             activityScoringEnabled: base.activityScoringEnabled,

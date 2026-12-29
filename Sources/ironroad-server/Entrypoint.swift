@@ -488,10 +488,25 @@ struct Entrypoint {
             diariesEnabled: configuration.diariesEnabled,
             diaryPushEnabled: configuration.diaryPushEnabled,
             mixingEnabled: configuration.mixingEnabled,
+            regionTiersEnabled: configuration.regionTiersEnabled,
             outfits: configuration.outfits,
             refreshExerciseTemplates: refreshExerciseTemplates
         )
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
+
+        // With `IRONROAD_REGION_TIERS` on, a boss beaten before it was has
+        // earned its player a region. One that cannot be opened now is tried
+        // again at the next start, so it never stops the server.
+        do {
+            let regions = try await storeSet.journey.openEarnedRegions(at: Date())
+            if regions.opened > 0 || regions.failed > 0 {
+                logger.notice("Opened the regions that earlier wins earned", metadata: [
+                    "opened": "\(regions.opened)", "failed": "\(regions.failed)"
+                ])
+            }
+        } catch {
+            logger.error("Could not open the regions that earlier wins earned: \(error)")
+        }
 
         let settings = ServerSettings(
             webhookSecret: configuration.webhookSecret,

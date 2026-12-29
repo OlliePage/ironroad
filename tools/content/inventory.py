@@ -120,6 +120,10 @@ def words_in(path: str, name: str) -> str:
 
 # The game, kind by kind
 
+# Given, never found, so nobody asks what one sells for.
+GIVEN = "level 99 in its skill"
+
+
 def how_found() -> dict[str, str]:
     """How a player comes by each item, the ways open today first."""
     found: dict[str, str] = {}
@@ -141,7 +145,9 @@ def how_found() -> dict[str, str]:
     add([r["output_id"] for r in rows("SELECT output_id FROM item_recipe")], "mixing")
     add([r["item_id"] for r in rows("SELECT item_id FROM diary_reward")], "a diary")
     add([v["cosmetic"] for v in visitors()], "a visitor")
+    add([i for i in re.findall(r'"(\w+)"', text(f"{CORE}/SkillCapes.swift")) if i in known], GIVEN)
     add(re.findall(r'drop\("(\w+)"', text(f"{CORE}/SpeciesRegistry.swift")), "fights, still closed")
+    add([i for i in re.findall(r'"(\w+)"', text(f"{CORE}/WildFinds.swift")) if i in known], "fights, still closed")
     add(re.findall(r'itemID: "(\w+)"', text(f"{CORE}/GatherTables.swift")), "the world, still closed")
     return found
 
@@ -164,7 +170,8 @@ def items() -> list[Thing]:
         # A shield and an amulet ask for nothing, and rope sandals are worn for their XP alone.
         numbers = {"weapon": moves[one] > 0 and bool(r["requirement_level"]),
                    "armour": r["defence"] > 0 or bool(r["requirement_level"]),
-                   "food": r["heals"] > 0}.get(kind, True) and (r["sell_price"] > 0 or bool(r["ledger_side"]))
+                   "food": r["heals"] > 0}.get(kind, True) and (
+                       r["sell_price"] > 0 or bool(r["ledger_side"]) or ways.get(one) == GIVEN)
         # A drink with nothing to do is refused by the server rather than wasted.
         if kind == "potion" and one in NOT_FOUND:
             numbers = True
@@ -389,9 +396,9 @@ def table(things: list[Thing], gaps, files, ledger: dict, cards: dict[str, str])
             if entry["card"] == card:
                 names = ", ".join(sorted({t.name for t in found}))
                 lacks = " and ".join(entry["lacks"])
-                out += [f"- **{len(found)} without {'a ' if lacks in ('picture', 'rarity') else ''}{lacks}.** {entry['why']} {names}."]
+                out += [f"- **{len(found)} without {'a ' if lacks in ('picture', 'rarity', 'source') else ''}{lacks}.** {entry['why']} {names}."]
         out.append("")
-    ways = Counter(t.source for t in things if t.kind == "item")
+    ways = Counter(t.source or "no way yet" for t in things if t.kind == "item")
     out += ["## How a player comes by an item", ""] + [f"- {how[0].upper()}{how[1:]}: {n}" for how, n in ways.most_common()] + [""]
     out += ["## Whose it is", "", "| What | Files | By what right | Where it came from |", "|---|---|---|---|"]
     counted = [(e, len(f)) for e, f in files] + [(e, None) for e in ledger["words"]]

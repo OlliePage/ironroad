@@ -709,7 +709,11 @@ private struct Step: Sendable {
                 storeInstanceID: "phone-of-\(mine.user)", ledgerRevision: 2, workoutCursor: cursor["last"],
                 computedAt: AccountDataFixture.day(0), evidenceStatus: .complete))
         }),
-        Step("POST /fights", or: [409, 410], body: { _, _ in try wire(FightOpenRequest(speciesID: "reeve")) }),
+        // Nobody here has just walked up to a reeve, so nobody may fight one.
+        Step("POST /fights", or: [404, 409, 410], body: { _, _ in try wire(FightOpenRequest(speciesID: "reeve")) }),
+        Step("PUT /fights/{fightID}/turns", or: [400, 409, 410], parts: {
+            [try $0.first("SELECT CAST(MAX(id) AS TEXT) FROM fight WHERE user_id = :user")]
+        }, body: { _, _ in try wire(FightTurnsPayload(plays: [.endTurn])) }),
         // No fight is won by saying so. What matters is whose it looks for.
         Step("POST /fights/{fightID}/plays", or: [400, 409, 410, 422], parts: {
             [try $0.first("SELECT CAST(MAX(id) AS TEXT) FROM fight WHERE user_id = :user")]
@@ -846,6 +850,7 @@ private struct Step: Sendable {
         "/hevy/connection",
         "/forecast/exercise?activity=running&indoor=false&metres=5000", "/forecast/past-sessions?timeZone=Europe/London",
         "/forecast/routines?timeZone=Europe/London", "/forecast?from=2027-02-01T00:00:00Z&to=2027-02-28T00:00:00Z&timeZone=Europe/London",
+        "/journey/region",
         "/friends", "/item-log", "/journey", "/notification-preferences", "/outcomes?state=unseen&limit=50", "/pets", "/pile", "/quests",
         "/shop", "/skills", "/strength-standards", "/sync", "/train?timeZone=Europe/London", "/watch/character", "/weigh-ins", "/workout-sources", "/workouts"
     ].map { uri in

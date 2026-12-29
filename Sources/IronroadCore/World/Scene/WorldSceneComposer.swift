@@ -10,13 +10,11 @@ public struct WorldSceneComposer: Sendable {
     let surface: WorldSurface
     let wayside: WorldWayside
 
-    /// `dwellers` names what lives or grows at a stop, by the stop's id: a
-    /// den's species, a gathering place's table.
-    public init(region: WorldRegion, dwellers: [String: String] = [:]) throws {
+    public init(region: WorldRegion) throws {
         self.region = region
         let composer = try WorldComposer(region: region)
         surface = WorldSurface(region: region, terrain: composer.terrain)
-        wayside = try WorldWayside(composer: composer, surface: surface, dwellers: dwellers)
+        wayside = try WorldWayside(composer: composer, surface: surface)
     }
 
     /// The scene `sMM` along a leg.

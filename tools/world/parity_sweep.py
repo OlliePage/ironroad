@@ -1,5 +1,6 @@
 """The generator parity sweep: what a port of `ironroad_world.generate` must
-reproduce beyond the three golden regions (W-DET-02, `wd-generator-swift`).
+reproduce beyond the three golden regions (W-DET-02, `wd-generator-swift`),
+one file per generator version.
 
 The golden regions prove a port right for three inputs. This file widens that
 to several hundred: every combination below of a level vector, a parameter
@@ -19,6 +20,7 @@ invalidate every committed manifest.
 
     python tools/world/parity_sweep.py            # rewrite the committed sweep
     python tools/world/parity_sweep.py --check    # exit 1 if it is stale
+    python tools/world/parity_sweep.py 1.1.0      # one generator version only
 """
 
 from __future__ import annotations
@@ -33,16 +35,19 @@ from pathlib import Path
 _TOOLS_WORLD = Path(__file__).resolve().parent
 sys.path.insert(0, str(_TOOLS_WORLD))
 
-from ironroad_world import GENERATOR_VERSION, contract, document, road  # noqa: E402
+from ironroad_world import contract, document, road  # noqa: E402
 from ironroad_world.generate import GenerationError, generate  # noqa: E402
 from ironroad_world.rng import MASK, splitmix64_next  # noqa: E402
 from ironroad_world.validate import region_from_dict, region_to_dict  # noqa: E402
 
 REPO = _TOOLS_WORLD.parent.parent
-OUTPUT = (
-    REPO / "assets" / "world" / "parity" / GENERATOR_VERSION / "generator-sweep.json"
-)
-GOLDEN_REGIONS = REPO / "assets" / "world" / "regions" / GENERATOR_VERSION
+WORLD = REPO / "assets" / "world"
+VERSIONS = tuple(contract.PARAMS_BY_GENERATOR)
+
+
+def output(version: str) -> Path:
+    return WORLD / "parity" / version / "generator-sweep.json"
+
 
 # Skill order is contract.SKILL_IDS: the ten lifting skills, then core,
 # endurance, conditioning, flexibility, prayer.
@@ -79,13 +84,43 @@ PROFILES: dict[str, dict[str, object]] = {
 
 SEEDS_PER_CELL = 5
 
+# What a region opened by a beaten boss is made with (`WorldRegionOpening.swift`):
+# no fork, a shortcut wherever there is room, one price for every leg of about
+# 120 metres: 1, 2, 4, 7, then 10. The Lowlands were region 0, so the first a
+# win opens is region 1.
+OPENED: dict[str, dict[str, object]] = {
+    f"opened_{index}": {
+        "region_index": index, "forks_max": 0, "shortcuts_max": 8,
+        "leg_cost_min": price, "leg_cost_max": price, "metres_per_mp": 120 // price,
+        "largest_single_spend": min(18, 3 * price),
+    }
+    for index, price in ((0, 1), (1, 2), (2, 4), (3, 7), (4, 10), (9, 10))
+}
 
-def _seeds(cell: int) -> list[int]:
+# 1.1.0 changes only where a campfire falls and what §4.10 adds, so its sweep
+# is smaller: each tier, both ends of the road, both ends of the counts, a
+# road under each price, and a refusal.
+PROFILES_1_1_0: dict[str, dict[str, object]] = {
+    "default": {},
+    "tier_2": {"region_index": 4},
+    "tier_3": {"region_index": 7},
+    "shortest": {"legs_min": 9, "legs_max": 9},
+    "longest": {"legs_min": 15, "legs_max": 15},
+    "crowded": {"region_index": 8, "den_min": 4, "den_max": 6, "gather_min": 4, "gather_max": 6},
+    "empty": {"den_min": 0, "den_max": 0, "gather_min": 0, "gather_max": 0},
+    **OPENED,
+    "refused": {"legs_min": 3, "legs_max": 3, "forks_max": 0, "shortcuts_max": 0},
+}
+SWEEPS = {"1.0.0": PROFILES, "1.1.0": PROFILES_1_1_0}
+SEEDS = {"1.0.0": SEEDS_PER_CELL, "1.1.0": 2}
+
+
+def _seeds(cell: int, count: int) -> list[int]:
     """Small seeds for readability, then full-width ones (high bit set half
     the time) so seed encoding and hex formatting are exercised too."""
     state = cell
-    out = [cell * SEEDS_PER_CELL]
-    for _ in range(SEEDS_PER_CELL - 1):
+    out = [cell * count]
+    for _ in range(count - 1):
         state, value = splitmix64_next(state)
         out.append(value & MASK)
     return out
@@ -95,8 +130,8 @@ def _bits(value: float) -> int:
     return struct.unpack("<q", struct.pack("<d", value))[0]
 
 
-def _registry() -> dict:
-    return {
+def _registry(version: str) -> dict:
+    registry = {
         "skill_ids": list(contract.SKILL_IDS),
         "biomes": [
             {
@@ -113,34 +148,40 @@ def _registry() -> dict:
             for b in contract.BOSSES
         ],
         "leans": list(contract.LEANS),
-        "kind_tails": {k: list(v) for k, v in contract.KIND_TAILS.items()},
+        "kind_tails": {k: list(v) for k, v in contract.kind_tails(version).items()},
         "weather": [w.id for w in contract.WEATHER_STATES],
         "sin_e9": [contract.SIN_E9[t] for t in range(-60, 61)],
         "cos_e9": [contract.COS_E9[t] for t in range(-60, 61)],
-        "params_default": dataclasses.asdict(contract.PARAMS_DEFAULT),
+        "params_default": dataclasses.asdict(contract.PARAMS_BY_GENERATOR[version]()),
     }
+    if version != "1.0.0":
+        registry["gather_names"] = contract.GATHER_NAMES
+        registry["species"] = [
+            {"id": s.id, "tier": s.tier, "biomes": list(s.biomes), "boss": s.boss} for s in contract.SPECIES
+        ]
+    return registry
 
 
-def _cases() -> list[dict]:
+def _cases(version: str) -> list[dict]:
     cases = []
     cell = 0
     for levels_name, levels in LEVEL_VECTORS.items():
-        for profile_name, overrides in PROFILES.items():
+        for profile_name, overrides in SWEEPS[version].items():
             params = dataclasses.replace(
-                contract.PARAMS_DEFAULT,
+                contract.PARAMS_BY_GENERATOR[version](),
                 **{
                     k: tuple(v) if isinstance(v, list) else v
                     for k, v in overrides.items()
                 },
             )
-            for seed in _seeds(cell):
+            for seed in _seeds(cell, SEEDS[version]):
                 case = {
                     "levels": levels_name,
                     "profile": profile_name,
                     "seed": f"{seed:016x}",
                 }
                 try:
-                    region = generate(seed, levels, params)
+                    region = generate(seed, levels, params, version)
                 except GenerationError as exc:
                     case["refused"] = sorted({f.split(":", 1)[0] for f in exc.failures})
                 else:
@@ -153,9 +194,9 @@ def _cases() -> list[dict]:
     return cases
 
 
-def _frames() -> list[dict]:
+def _frames(version: str) -> list[dict]:
     out = []
-    for path in sorted(GOLDEN_REGIONS.glob("*.region.json")):
+    for path in sorted((WORLD / "regions" / version).glob("*.region.json")):
         region = region_from_dict(json.loads(path.read_text()))
         for leg in region.legs:
             arc = leg.arc_mm
@@ -174,16 +215,19 @@ def _frames() -> list[dict]:
     return out
 
 
-def build() -> dict:
-    return {
-        "generator": GENERATOR_VERSION,
+def build(version: str) -> dict:
+    sweep = {
+        "generator": version,
         "about": "Regenerate with `python tools/world/parity_sweep.py`; see its docstring.",
         "level_vectors": {k: list(v) for k, v in LEVEL_VECTORS.items()},
-        "profiles": PROFILES,
-        "registry": _registry(),
-        "cases": _cases(),
-        "frames": _frames(),
+        "profiles": SWEEPS[version],
+        "registry": _registry(version),
+        "cases": _cases(version),
     }
+    # The road has been sampled the same way since 1.0.0.
+    if version == "1.0.0":
+        sweep["frames"] = _frames(version)
+    return sweep
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -191,26 +235,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check", action="store_true", help="exit 1 if the committed sweep is stale"
     )
+    parser.add_argument("version", nargs="*", choices=[[], *VERSIONS], help="only these generator versions")
     args = parser.parse_args(argv)
-    text = document.committed_json(build())
-    if args.check:
-        if not OUTPUT.exists() or OUTPUT.read_text() != text:
-            print(
-                f"parity_sweep: {OUTPUT.relative_to(REPO)} is stale; rerun without --check",
-                file=sys.stderr,
-            )
-            return 1
-        print(f"parity_sweep: {OUTPUT.relative_to(REPO)} is current")
-        return 0
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(text)
-    sweep = json.loads(text)
-    refused = sum(1 for c in sweep["cases"] if "refused" in c)
-    print(
-        f"parity_sweep: wrote {len(sweep['cases'])} cases ({refused} refused) and "
-        f"{len(sweep['frames'])} frames to {OUTPUT.relative_to(REPO)}"
-    )
-    return 0
+    stale = False
+    for version in args.version or VERSIONS:
+        path = output(version)
+        text = document.committed_json(build(version))
+        if args.check:
+            if not path.exists() or path.read_text() != text:
+                print(f"parity_sweep: {path.relative_to(REPO)} is stale; rerun without --check", file=sys.stderr)
+                stale = True
+            else:
+                print(f"parity_sweep: {path.relative_to(REPO)} is current")
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        sweep = json.loads(text)
+        refused = sum(1 for c in sweep["cases"] if "refused" in c)
+        print(
+            f"parity_sweep: wrote {len(sweep['cases'])} cases ({refused} refused) and "
+            f"{len(sweep.get('frames', []))} frames to {path.relative_to(REPO)}"
+        )
+    return 1 if stale else 0
 
 
 if __name__ == "__main__":

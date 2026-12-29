@@ -79,6 +79,12 @@ public struct MaxHitCeiling: Codable, Sendable, Equatable {
         self.hits = hits
         self.condition = condition
     }
+
+    /// The same figures, true only where `condition` holds.
+    func conditional(_ condition: String?) -> MaxHitCeiling {
+        MaxHitCeiling(rulesVersion: rulesVersion, maximum: maximum, withoutCritical: withoutCritical,
+                      hits: hits, condition: condition)
+    }
 }
 
 /// Takes no stream and no fight, so it can neither draw nor see which move is

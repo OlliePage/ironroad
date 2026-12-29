@@ -888,7 +888,8 @@ public struct XPForecastService: Sendable {
             flexibilityMinutesEarlierToday: inputs.flexibilityMinutesEarlierToday,
             bonusWeekend: try await bonusWeekends?.live(at: asOf),
             energyMultiplier: multiplier, energyAssumption: energy == nil ? .energyUnknown : .energyAtTodaysTier,
-            boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts },
+            boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts }
+                + (outfits == nil ? [] : Barbells.boosts(worn: inputs.wornItems, levelsBySkill: levels)),
             outfit: outfits?.wornPieces(inputs.wornItems, levelsBySkill: levels) ?? [],
             worn: inputs.wornItems,
             skillGear: scoringVersion.skillGear?.boosts(worn: inputs.wornItems, levelsBySkill: levels) ?? [],

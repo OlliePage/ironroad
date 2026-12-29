@@ -145,7 +145,8 @@ you edit them the same way.
   250 for common, 500 for uncommon and 1000 for rare. Blank means that nobody has decided a price: the item is
   never bought, sold or stocked, and a lost fight counts it as the dearest priced item of its sort whose
   `sell_price` is no higher. Git cannot join two versions of the content file, so the prices are also kept in
-  `docs/superpowers/plans/2026-12-22-next-features/prices.sql`, which puts them back and says how.
+  `docs/superpowers/plans/2026-12-22-next-features/prices.sql`, which puts them back and says how. The equipment
+  ladder's 37 items, prices included, are put back by `tools/content/rows/equipment_ladder.py`.
 - **`item_move`** — a weapon's two attacks, one row each. `item_id` names the weapon and `position` 1 is
   the cheap first attack, 2 the dear second attack. Each has a `name`, a `power` from 1 to 99, a
   `damage_type` (the same for both), a `stamina_cost` (1 for the first, 2 for the second) and a
@@ -192,7 +193,8 @@ set must ask for at least two skills between them.
 Some things still need Swift. Food, potions, lamps, fragments and new mixing recipes need a rule that gives
 them out or uses them. What a creature or a gathering spot drops is in `SpeciesRegistry` and `GatherTables`,
 and is a separate piece of work: the phone works out a fight's loot itself, so a new row there fails fights
-on every phone that has not updated.
+on every phone that has not updated. Outfit pieces from fights are apart from that: the server rolls for them, and
+`FightGearOdds` in `Sources/IronroadCore/FightGear.swift` is the whole table.
 
 **Changing an item.** Edit the cells in DataGrip, then run `python3 tools/content/content.py check`. To give
 an item another name, change its `name` and never its `id`. The check refuses all of these, each with the

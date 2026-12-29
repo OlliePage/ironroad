@@ -1,17 +1,20 @@
 import IronroadCore
 
-/// The Log's Collections tab: the item collection with the pets below it, on
-/// one page. Each part has its own store, so one that is missing, reading or
-/// failing says so in its own section and leaves the other alone.
+/// The Log's Collections tab: the item collection with the pets below it and,
+/// once the world is open, the bestiary below them, on one page. Each part has
+/// its own store, so one that is missing, reading or failing says so in its own
+/// section and leaves the others alone.
 public enum LogCollectionsPresentation {
     public enum Part: Sendable, Equatable, Hashable, CaseIterable {
         case items
         case pets
+        case bestiary
     }
 
     public enum Section: Sendable, Equatable, Hashable {
         case items
         case pets
+        case bestiary
         /// The app holds no store for this part.
         case missing(Part)
     }
@@ -42,8 +45,10 @@ public enum LogCollectionsPresentation {
 
     public static func showsTab(hasItemLog: Bool, hasPets: Bool) -> Bool { hasItemLog || hasPets }
 
-    public static func sections(hasItemLog: Bool, hasPets: Bool) -> [Section] {
-        [hasItemLog ? .items : .missing(.items), hasPets ? .pets : .missing(.pets)]
+    /// No bestiary is not one missing: the world is closed, and nothing says
+    /// that it will hold creatures.
+    public static func sections(hasItemLog: Bool, hasPets: Bool, hasBestiary: Bool) -> [Section] {
+        [hasItemLog ? .items : .missing(.items), hasPets ? .pets : .missing(.pets)] + (hasBestiary ? [.bestiary] : [])
     }
 
     public static func missingNote(for part: Part) -> Note { Note(text: LogCollectionsCopy.missing(part)) }
@@ -69,6 +74,7 @@ public enum LogCollectionsCopy {
         switch part {
         case .items: "Item collection"
         case .pets: "Pets"
+        case .bestiary: BestiaryPresentation.title
         }
     }
 
@@ -76,6 +82,7 @@ public enum LogCollectionsCopy {
         switch part {
         case .items: "Your item collection can't be shown here yet."
         case .pets: "Your pets can't be shown here yet."
+        case .bestiary: "Your bestiary can't be shown here yet."
         }
     }
 
@@ -83,13 +90,14 @@ public enum LogCollectionsCopy {
         switch part {
         case .items: "Sign in to see your item log."
         case .pets: "Sign in to see your pets."
+        case .bestiary: "Sign in to see your bestiary."
         }
     }
 
     static func notServed(_ part: LogCollectionsPresentation.Part) -> String {
         switch part {
         case .items: "Your item log isn't available yet."
-        case .pets: missing(.pets)
+        case .pets, .bestiary: missing(part)
         }
     }
 
@@ -97,6 +105,7 @@ public enum LogCollectionsCopy {
         switch part {
         case .items: "Reading your item log…"
         case .pets: "Reading your pets…"
+        case .bestiary: "Reading your bestiary…"
         }
     }
 
@@ -104,6 +113,7 @@ public enum LogCollectionsCopy {
         switch part {
         case .items: "Your item log couldn't be loaded. Check the connection and try again."
         case .pets: "Your pets couldn't be loaded. Check the connection and try again."
+        case .bestiary: "Your bestiary couldn't be loaded. Check the connection and try again."
         }
     }
 

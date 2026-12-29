@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// The chart and journey read the same region, position and reveal policy.
 /// Authored chart coordinates describe the parchment artwork, never progress.
@@ -8,17 +9,75 @@ public struct ParchmentMapProjection: Sendable {
     public let avatarLegIndex: Int
     /// The journey's own field, nil from a server that does not send it.
     public let bossDefeated: Bool?
+    /// The journey's `furthestLeg`: ground once reached stays on the chart.
+    public let furthestLeg: Int?
+    /// The journey's `respawnLeg`. The road short of it is closed: no
+    /// knock-out goes back that far.
+    public let checkpointLeg: Int?
 
-    public init(region: WorldMapRegion, avatarLegIndex: Int, bossDefeated: Bool? = nil) {
+    public init(
+        region: WorldMapRegion, avatarLegIndex: Int, bossDefeated: Bool? = nil, furthestLeg: Int? = nil,
+        checkpointLeg: Int? = nil
+    ) {
         self.region = region
         self.avatarLegIndex = avatarLegIndex
         self.bossDefeated = bossDefeated
+        self.furthestLeg = furthestLeg
+        self.checkpointLeg = checkpointLeg
     }
 
     public var currentNode: WorldMapNode? { region.node(atLegIndex: avatarLegIndex) }
     public var revealedNodes: [WorldMapNode] {
         guard currentNode != nil else { return [] }
-        return WorldMapReveal.revealedNodes(in: region, atLegIndex: avatarLegIndex)
+        return WorldMapReveal.revealedNodes(in: region, atLegIndex: avatarLegIndex, furthestLeg: furthestLeg)
+    }
+
+    /// A short cut as the chart draws it: a bow to the left of the road, whose
+    /// stops' names are on the right, with its gate half way along.
+    public struct Way: Sendable, Equatable, Identifiable {
+        public let shortcut: JourneyRegionPayload.Shortcut
+        public let start: MapPoint
+        /// Where a curve with one control point has it, to pass through `gate`.
+        public let bend: MapPoint
+        public let gate: MapPoint
+        public let end: MapPoint
+        public var id: String { shortcut.id }
+    }
+
+    /// How far left of the road a gate stands: clear of a traveller on it, with
+    /// room for its words when the whole chart is on an iPhone.
+    private static let gateDistance = 78.0
+
+    /// Every short cut with both ends on the chart, locked or open.
+    public var ways: [Way] {
+        let shown = revealedNodes
+        return region.shortcuts.compactMap { shortcut in
+            let stops = shown.filter { (shortcut.fromLeg...shortcut.toLeg).contains($0.legIndex) }.map(position(for:))
+            guard stops.count == shortcut.toLeg - shortcut.fromLeg + 1,
+                  let start = stops.first, let end = stops.last, let left = stops.map(\.x).min() else { return nil }
+            let gate = MapPoint(x: left - Self.gateDistance, y: (start.y + end.y) / 2)
+            let bend = MapPoint(x: 2 * gate.x - (start.x + end.x) / 2, y: gate.y)
+            return Way(shortcut: shortcut, start: start, bend: bend, gate: gate, end: end)
+        }
+    }
+
+    /// Whether a gate stands so close above the traveller that the words over
+    /// them would hide it.
+    public var hasGateAboveTraveller: Bool {
+        guard let here = currentNode.map(position(for:)) else { return false }
+        return ways.contains { $0.shortcut.fromLeg <= avatarLegIndex && $0.gate.y < here.y }
+    }
+
+    /// What is written at a gate, a line at a time. Nothing once the traveller
+    /// is past where it leaves the road.
+    public func words(at shortcut: JourneyRegionPayload.Shortcut) -> [String] {
+        guard shortcut.fromLeg >= avatarLegIndex else { return [] }
+        return shortcut.isOpen ? [shortcut.gate] : [shortcut.gate, shortcut.youHave]
+    }
+
+    public func detail(for shortcut: JourneyRegionPayload.Shortcut) -> String {
+        let price = "\(shortcut.cost) Move \(shortcut.cost == 1 ? "Point" : "Points")"
+        return "Short cut · \(shortcut.shortfall ?? "open · \(price)")"
     }
 
     public func position(for node: WorldMapNode) -> MapPoint {
@@ -32,13 +91,16 @@ public struct ParchmentMapProjection: Sendable {
     }
 
     public func title(for node: WorldMapNode) -> String {
-        Self.lowlandsTitles[node.id] ?? node.id.replacingOccurrences(of: "_", with: " ").capitalized
+        node.name ?? Self.lowlandsTitles[node.id] ?? node.id.replacingOccurrences(of: "_", with: " ").capitalized
     }
 
     public func detail(for node: WorldMapNode) -> String {
         guard currentNode != nil else { return "Position unavailable" }
         let beaten = node.kind == .boss && bossDefeated == true ? "Boss beaten" : nil
         if node.legIndex == avatarLegIndex { return "You are here · \(beaten ?? region.name)" }
+        if node.legIndex < min(checkpointLeg ?? 0, avatarLegIndex) {
+            return "\(node.kind.chartTitle) · behind you for good"
+        }
         let distance = abs(node.legIndex - avatarLegIndex)
         return "\(beaten ?? node.kind.chartTitle) · \(distance) \(distance == 1 ? "leg" : "legs") \(node.legIndex > avatarLegIndex ? "ahead" : "behind")"
     }

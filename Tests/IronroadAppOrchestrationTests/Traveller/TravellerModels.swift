@@ -9,16 +9,23 @@ enum TravellerModels {
     static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
 
-    static let garments = ["tunic_linen", "cuirass_iron", "brigandine_leather"]
-    static let props = ["spear_ash"] + TravellerWardrobe.campThings
+    /// Whatever has a finished model, so that a new one is tested as it arrives.
+    static let garments = made("garments")
+    static let props = made("props")
     static let all = ["base_body", "clips"] + garments + props
+
+    private static func made(_ folder: String) -> [String] {
+        let folder = root.appendingPathComponent("assets/character/\(folder)")
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return names.filter { FileManager.default.fileExists(atPath: folder.appendingPathComponent("\($0)/\($0).glb").path) }.sorted()
+    }
 
     static func data(_ name: String) throws -> Data {
         let folder = garments.contains(name) ? "garments/\(name)" : props.contains(name) ? "props/\(name)" : "body"
         return try Data(contentsOf: root.appendingPathComponent("assets/character/\(folder)/\(name).glb"))
     }
 
-    static let wardrobe = Result { try TravellerWardrobe(things: garments + ["spear_ash"], read: data) }
+    static let wardrobe = Result { try TravellerWardrobe(things: garments + props, read: data) }
     static let bake = Result {
         try JSONDecoder().decode(
             Bake.self, from: Data(contentsOf: root.appendingPathComponent("Tests/Fixtures/avatar/live-traveller.json")))
@@ -51,8 +58,9 @@ enum TravellerModels {
                 return try file.flatMap { try TravellerModel(data($0)).pieces.first { $0.name == name } }
             }
         }
+        struct Seen: Decodable, Sendable { let from: Int, seen: [String] }
         let joints: [Joint], sockets: [Socket], movements: [String: Int], standsOut: [String: Float], corners: Int
-        let appearances: [Appearance]
+        let camp: [String: [Seen]], appearances: [Appearance]
     }
 }
 

@@ -2,7 +2,8 @@ import IronroadCore
 import SwiftUI
 
 /// Items and pets side by side, or the pets below the items on a narrower
-/// page. What was found opens beside its own card.
+/// page. The bestiary, once the world is open, is below the pets. What was
+/// found opens beside its own card.
 struct PadLogCollections: View {
     @ObservedObject var itemLog: PhoneItemLogStore
     @ObservedObject var pets: PhonePetStore
@@ -11,6 +12,7 @@ struct PadLogCollections: View {
     let height: CGFloat
     let top: CGFloat
     let isActive: Bool
+    @Environment(PhoneBestiaryStore.self) private var bestiary: PhoneBestiaryStore?
 
     var body: some View {
         Group {
@@ -18,20 +20,14 @@ struct PadLogCollections: View {
                 HStack(alignment: .top, spacing: layout.gap) {
                     PadLogCollection(part: .items, collected: itemsCollected, scrolls: true) { items }
                         .frame(width: layout.items)
-                    PadLogCollection(part: .pets, collected: petsCollected, scrolls: true) { petCards }
-                        .frame(width: layout.pets)
+                    petColumn.frame(width: layout.pets)
                 }
             } else {
-                ScrollView {
-                    VStack(spacing: layout.gap) {
-                        PadLogCollection(part: .items, collected: itemsCollected, scrolls: false) { items }
-                        PadLogCollection(part: .pets, collected: petsCollected, scrolls: false) { petCards }
-                    }
+                stacked {
+                    PadLogCollection(part: .items, collected: itemsCollected, scrolls: false) { items }
+                    PadLogCollection(part: .pets, collected: petsCollected, scrolls: false) { petCards }
+                    bestiaryPart
                 }
-                .contentMargins(.bottom, 0, for: .scrollContent)
-                .scrollIndicators(.hidden)
-                .refreshable { await refresh() }
-                .mask(PhonePanelViewportFade())
             }
         }
         .environment(\.padLogRefresh, refresh)
@@ -50,10 +46,42 @@ struct PadLogCollections: View {
         #endif
     }
 
+    @ViewBuilder
+    private var petColumn: some View {
+        if bestiary == nil {
+            PadLogCollection(part: .pets, collected: petsCollected, scrolls: true) { petCards }
+        } else {
+            stacked {
+                PadLogCollection(part: .pets, collected: petsCollected, scrolls: false) { petCards }
+                bestiaryPart
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var bestiaryPart: some View {
+        if let bestiary {
+            PadLogCollection(part: .bestiary, collected: bestiaryCollected, scrolls: false) { creatures(bestiary) }
+        }
+    }
+
+    private func stacked(@ViewBuilder _ parts: () -> some View) -> some View {
+        ScrollView { VStack(spacing: layout.gap) { parts() } }
+            .contentMargins(.bottom, 0, for: .scrollContent)
+            .scrollIndicators(.hidden)
+            .refreshable { await refresh() }
+            .mask(PhonePanelViewportFade())
+    }
+
     private func refresh() async {
         async let petRefresh: Void = pets.refresh()
         async let itemRefresh: Void = itemLog.refresh()
-        _ = await (petRefresh, itemRefresh)
+        async let bestiaryRefresh: Void? = bestiary?.refresh()
+        _ = await (petRefresh, itemRefresh, bestiaryRefresh)
+    }
+
+    private var bestiaryCollected: (text: String, done: Double)? {
+        bestiary?.book.map { ($0.metText, Double($0.metCount) / Double(max($0.slots.count, 1))) }
     }
 
     private var itemsCollected: (text: String, done: Double)? {
@@ -124,6 +152,30 @@ struct PadLogCollections: View {
     }
 
     @ViewBuilder
+    private func creatures(_ store: PhoneBestiaryStore) -> some View {
+        if let book = store.book {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 98), spacing: 8)], spacing: 8) {
+                ForEach(book.slots, id: \.id) { slot in
+                    let isOpen = slot.card != nil && openCreature == slot.card?.name
+                    card(isFound: slot.card != nil, isOpen: isOpen) {
+                        if let creature = slot.card { open(.creature(creature), isOpen: isOpen) }
+                    } label: {
+                        PadLogCreatureCard(slot: slot)
+                    }
+                    .accessibilityIdentifier("phone.bestiary.\(slot.id)")
+                }
+            }
+            .containerIdentifier("phone.bestiary.grid")
+            PhoneBestiaryNotes(book: book).padding(.horizontal, 4)
+        }
+        if let note = LogCollectionsPresentation.note(for: .bestiary, reading: store.reading) {
+            PhoneCollectionNote(note: note, retry: store.refresh)
+                .padding(.vertical, store.book == nil ? 30 : 0)
+                .containerIdentifier(store.book == nil ? "phone.bestiary.empty" : "phone.bestiary.message")
+        }
+    }
+
+    @ViewBuilder
     private func card(isFound: Bool, isOpen: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
         if isFound {
             Button(action: action, label: label)
@@ -144,6 +196,10 @@ struct PadLogCollections: View {
 
     private var openPet: Skill? {
         if case .pet(let card) = place.collectionDetail { card.skill } else { nil }
+    }
+
+    private var openCreature: String? {
+        if case .creature(let card) = place.collectionDetail { card.name } else { nil }
     }
 
     /// A second tap on a card puts it away again.
@@ -205,7 +261,7 @@ private struct PadLogCollection<Content: View>: View {
         VStack(spacing: 14) {
             VStack(spacing: 11) {
                 HStack(spacing: 10) {
-                    IconAsset(part == .items ? .itemCollection : .pets).frame(width: 28, height: 28)
+                    PhoneCollectionIcon(part: part).frame(width: 28, height: 28)
                     Text(LogCollectionsCopy.title(part).uppercased())
                         .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.figure).lineLimit(1)
                     Spacer(minLength: 8)
@@ -234,11 +290,27 @@ private struct PadLogCollection<Content: View>: View {
         .background {
             Color.clear
                 .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 7,
-                              seed: part == .items ? 2_970 : 2_971)
+                              seed: seed)
                 .contentShape(Rectangle())
                 .onTapGesture { place?.collectionDetail = nil }
         }
-        .containerIdentifier(part == .items ? "phone.item-log.screen" : "phone.pets.screen")
+        .containerIdentifier(identifier)
+    }
+
+    private var seed: UInt64 {
+        switch part {
+        case .items: 2_970
+        case .pets: 2_971
+        case .bestiary: 2_972
+        }
+    }
+
+    private var identifier: String {
+        switch part {
+        case .items: "phone.item-log.screen"
+        case .pets: "phone.pets.screen"
+        case .bestiary: "phone.bestiary.screen"
+        }
     }
 
     private var cards: some View {
@@ -296,6 +368,45 @@ private struct PadLogPetCard: View {
     }
 }
 
+private struct PadLogCreatureCard: View {
+    let slot: BestiaryPresentation.Slot
+
+    var body: some View {
+        let isMet = slot.card != nil
+        VStack(spacing: 6) {
+            PhoneCreatureArt(isMet: isMet)
+                .frame(height: 62)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 5)
+                .background(IronroadStyle.inset.opacity(0.7), in: RoundedRectangle(cornerRadius: 4))
+            Text(slot.card?.name ?? "??")
+                .font(IronroadStyle.gameFont(size: 16))
+                .foregroundStyle(isMet ? IronroadStyle.figure : IronroadStyle.muted)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 35)
+        }
+        .modifier(PadLogFoundSurface(isFound: isMet, isActive: false))
+    }
+}
+
+/// As tall as what it holds, up to `limit`, and scrolled past that.
+private struct PadLogScrolledCard<Content: View>: View {
+    let limit: CGFloat
+    @ViewBuilder let content: Content
+    @State private var height: CGFloat = 300
+
+    var body: some View {
+        ScrollView {
+            content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(height: min(height, limit))
+    }
+}
+
 private struct PadLogPill: View {
     let text: String
     let isGold: Bool
@@ -328,7 +439,8 @@ private struct PadLogFoundSurface: ViewModifier {
     }
 }
 
-/// A found item or pet, standing beside its card and joined to it.
+/// A found item or pet, or a creature met, standing beside its card and joined
+/// to it.
 private struct PadLogFoundCard: View {
     let detail: PhoneCollectionDetail
     @ObservedObject var pets: PhonePetStore
@@ -375,6 +487,9 @@ private struct PadLogFoundCard: View {
             case .pet(let pet):
                 PhonePetDetail(card: pet, isActive: pets.collection?.active == pet.skill,
                                makeActive: { pets.makeActive(pet.skill) }, stopShowing: { pets.makeActive(nil) }, close: close)
+            case .creature(let creature):
+                // What stands above and below it in this card.
+                PadLogScrolledCard(limit: max(200, page.height - 94)) { PhoneBestiaryDetail(card: creature) }
             }
         }
         .padding(EdgeInsets(top: 10, leading: 16, bottom: isPet ? 16 : 22, trailing: 16))

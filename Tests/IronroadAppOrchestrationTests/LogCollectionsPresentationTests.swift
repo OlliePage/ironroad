@@ -15,7 +15,9 @@ struct LogCollectionsPresentationTests {
             hasItemLog ? .items : .missing(.items),
             hasPets ? .pets : .missing(.pets)
         ]
-        #expect(Collections.sections(hasItemLog: hasItemLog, hasPets: hasPets) == expected)
+        #expect(Collections.sections(hasItemLog: hasItemLog, hasPets: hasPets, hasBestiary: false) == expected,
+                "A closed world does not say there is a bestiary to come.")
+        #expect(Collections.sections(hasItemLog: hasItemLog, hasPets: hasPets, hasBestiary: true) == expected + [.bestiary])
         #expect(Collections.showsTab(hasItemLog: hasItemLog, hasPets: hasPets) == (hasItemLog || hasPets))
     }
 
@@ -48,7 +50,11 @@ struct LogCollectionsPresentationTests {
         let note = try #require(Collections.note(for: part, reading: .notServed), "The section must not be blank.")
         #expect(!note.offersRetry)
         #expect(!note.isLoading)
-        #expect(note.text == (part == .items ? "Your item log isn't available yet." : "Your pets can't be shown here yet."))
+        let words: [Collections.Part: String] = [
+            .items: "Your item log isn't available yet.", .pets: "Your pets can't be shown here yet.",
+            .bestiary: "Your bestiary can't be shown here yet."
+        ]
+        #expect(note.text == words[part])
     }
 
     @Test("A failed read says what the store said and offers to try again", arguments: Collections.Part.allCases)
@@ -69,7 +75,7 @@ struct LogCollectionsPresentationTests {
             return [LogCollectionsCopy.title(part), Collections.missingNote(for: part).text]
                 + readings.compactMap { Collections.note(for: part, reading: $0)?.text }
         } + [LogCollectionsCopy.tryAgain]
-        #expect(shown.count == 13, "Every section has a line for every state: \(shown)")
+        #expect(shown.count == 19, "Every section has a line for every state: \(shown)")
         for text in shown {
             #expect(!text.isEmpty)
             #expect(entries.contains(text), "\(text) is not registered")

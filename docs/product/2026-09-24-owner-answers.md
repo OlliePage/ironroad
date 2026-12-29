@@ -285,7 +285,8 @@ adding the items to the game is separate, later work (`it-item-concepts`, `it-eq
   only from workouts). Fights and bosses may now drop XP-boosting gear too. This is the single
   biggest rule change in this batch and needs its own amendment pass against
   `docs/product/2026-09-03-fights-monsters-and-loot.md` and the item-concepts doc's own stated
-  rule before anything is built to it.
+  rule before anything is built to it. **Done 28 December 2026**, with odds proposed for Ollie:
+  `docs/superpowers/specs/2026-12-28-fight-gear-design.md`.
 
 ## 4.2 The art plan (PR #152)
 

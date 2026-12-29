@@ -44,7 +44,7 @@ public enum OutfitCopy {
             outfits.joined(separator: "\n"),
             "Each piece asks for a level you have reached in any lifting skill. Lifts still earn XP without an outfit, but much less. \(whatCounts)",
             GearWearCopy.guide,
-            "You find pieces by lifting: the more you lift at once, the better your chance. A lost fight never takes them."
+            "You find pieces by lifting: the more you lift at once, the better your chance."
         ]
     }
 

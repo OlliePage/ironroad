@@ -1667,9 +1667,9 @@
       "id": "it-equipment-ladder",
       "area": "items",
       "title": "The equipment ladder",
-      "status": "designed",
+      "status": "active",
       "size": "L",
-      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear). The four lifting outfits, Leather, Ironbound, Plate and Blackiron, are built in it-lifting-outfits with 13 new items, and their pieces ask for any lifting level instead of Endurance or Flexibility. Next to wear only lists items that name a skill, so it still needs teaching about them. Every outfit piece can be found at any level (23 Dec): finds weaker than the player's own grade come from every lower grade evenly.",
+      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear). The four lifting outfits, Leather, Ironbound, Plate and Blackiron, are built in it-lifting-outfits with 13 new items, and their pieces ask for any lifting level instead of Endurance or Flexibility. Next to wear only lists items that name a skill, so it still needs teaching about them. Every outfit piece can be found at any level (23 Dec): finds weaker than the player's own grade come from every lower grade evenly. Built on 29 December: the 37 pieces that need no new fight rules, by their rules and numbers, from creatures, bosses and gathering; the three barbells; worn robes, running gear and capes counting in a fight; and capes given to whoever stands at 99. Only the Blued-Steel Barbell and the capes can be had today, since the World is closed and undrawn pieces drop from no workout: they wait in it-ladder-pictures. Left for later: chalk, and the garment models.",
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
@@ -1682,9 +1682,27 @@
       ],
       "evidence": [
         "docs/analysis/2026-12-23-economy-rehearsal.md",
-        "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
+        "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut",
+        "docs/superpowers/specs/2026-12-29-equipment-ladder-design.md"
       ],
-      "updated": "2026-12-23"
+      "updated": "2026-12-29",
+      "session": "claude/it-equipment-ladder — adding the pieces that need no new fight rules, to the shop, the wilds, the bosses and workouts"
+    },
+    {
+      "id": "wd-any-region-road",
+      "area": "world",
+      "title": "Any region's road",
+      "status": "active",
+      "size": "M",
+      "summary": "The 3D road draws the region a player is in from its own stored document, the Lowlands included, and a page in the chart's look lists the regions they have finished and what they lost there.",
+      "session": "claude/wd-any-region-road — the server gives the region's document, the 3D road draws from it, and a page shows the finished regions",
+      "depends": [
+        "wd-region-lifecycle",
+        "wd-composer",
+        "wd-journey-view"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "wd-shell",
@@ -1869,9 +1887,9 @@
       "id": "wd-shortcuts",
       "area": "world",
       "title": "Skill-gated shortcuts",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "A specific level opens a specific route, permanently; the gate may name the skill (Haul · Back 60) since decision 1. Deliberately late: it needs several regions before an unlock feels like anything.",
+      "summary": "A specific level opens a specific route, permanently and in every region; the gate may name the skill (Haul · Back 60) since decision 1. Built: a region a beaten boss opens has a short cut on nearly every road, the server charges for it and refuses a locked one, and the phone's walk card prices it or says what is missing. The parchment chart draws it with its gate, and on the 3D road the gate stands open or locked. Hidden with the regions themselves. The 3D road has no picture of the walk through a gate yet: the traveller is shown on the main road.",
       "depends": [
         "wd-generator-swift",
         "wd-region-tiers"
@@ -1879,7 +1897,8 @@
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#shortcuts"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-29",
+      "session": "claude/wd-shortcuts — Gates that a skill's best level opens for good: priced and walked on the server and in the phone's walk rules, behind the region switch"
     },
     {
       "id": "wd-coins-shop",
@@ -1942,7 +1961,7 @@
       "id": "wd-shop-ui",
       "area": "world",
       "title": "The shop screen",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "Merchant stall: today's stock, the balance and prices in Kinetics, sell and buy via shop routes. It opens from the Kinetics pouch in the bag. Built switched off: it waits for prices (wd-move-point-economy), for pictures of 18 of the 24 pieces it can stock, and for Ollie to say whether the shop may open before the world does (question 36). When it opens to players, add shop stock to NextWearable.obtainable so the Watch's Next to wear counts gear that can be bought.",
       "depends": [
@@ -1953,7 +1972,8 @@
         "docs/superpowers/plans/2026-09-06-coins-and-shop.md",
         "docs/superpowers/plans/2026-12-22-next-features/stall.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/wd-shop-ui — Building the merchant's stall, opened from the Kinetics pouch and kept behind the closed shop switch"
     },
     {
       "id": "wd-audio",
@@ -1991,7 +2011,7 @@
       "id": "wd-region-lifecycle",
       "area": "world",
       "title": "Region lifecycle",
-      "status": "paused",
+      "status": "active",
       "size": "S",
       "summary": "Settled 2026-09-06: the road runs one way, in the Slay the Spire shape. Campfires and killed bosses are the checkpoints that move the save forward; everything behind the last checkpoint archives and is never regenerated. A region whose checkpoint is not yet reached persists, and a death returns you to its beginning.",
       "depends": [
@@ -2003,9 +2023,9 @@
         "docs/product/2026-09-02-world-map-and-journey-progression.md#death",
         "docs/product/2026-12-22-decisions-made-for-ollie.md"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "The first piece is built and tested: a knock-out returns the traveller to the last campfire. Left: archiving the road behind a checkpoint and a beaten boss as a checkpoint, which need the second region, and the phone work listed in HANDOVER.md"
+      "updated": "2026-12-28",
+      "branch": "claude/wd-region-lifecycle",
+      "session": "claude/wd-region-lifecycle — the road behind a checkpoint is archived, and a beaten boss is a checkpoint, behind the closed world"
     },
     {
       "id": "wd-move-points-projection",
@@ -2029,7 +2049,7 @@
       "id": "wd-region-tiers",
       "area": "world",
       "title": "Regions tiered behind bosses",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "Defeating a region's boss opens the next terrain, with a higher Move Point cost per leg and harder species as the tier rises (every third region, in the world contract); bosses gate the next tier and nothing else; the current region never runs dry. Region progression is world state and never replays. Move Points do not grow with level, so the only price ladder on record, 1, 2, 4, 7 and 10 a leg, is a stand-in for Ollie to look at. Dens, gathering places and a fair walk back to the boss need generator 1.1.0. Decisions 9 and 27.",
       "depends": [
@@ -2042,7 +2062,8 @@
         "docs/superpowers/plans/2026-12-22-next-features/tiers.md",
         "docs/superpowers/plans/2026-12-22-next-features/dens.md"
       ],
-      "updated": "2026-12-25"
+      "updated": "2026-12-28",
+      "session": "claude/wd-region-tiers — a beaten boss opens the next region, with dens and gathering places, behind the closed world"
     },
     {
       "id": "wd-move-point-economy",
@@ -2479,7 +2500,7 @@
       "id": "ch-fight-treatment",
       "area": "character",
       "title": "The fight treatment on the same geometry",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "The orthographic, flat-key, banded, outlined, grain-overlaid pass that turns the world figure into an illustrated card without changing proportion, asymmetry or kit; the comparison sheet (render C) is the acceptance test that both treatments describe one body. Decision 37.",
       "depends": [
@@ -2490,7 +2511,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#37-the-character-has-two-rendering-treatments",
         "research/art/ironroad-art-brief.md"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-29",
+      "session": "claude/ch-fight-treatment — the comparison sheet that proves one body in both treatments, drawn and measured from the fight's own stage"
     },
     {
       "id": "ch-mesh-inputs",
@@ -2733,7 +2755,7 @@
       "title": "Death, the pile and the walk back",
       "status": "dark",
       "size": "M",
-      "summary": "Keep three items, four at the Protect Item prayer level, drop the rest at the stage, respawn at the last campfire, rot. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. The map shows where the pile lies, a walk stops at it, and it can be picked up once the traveller has come that far again (built with fi-wild-encounters, not yet compiled). The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
+      "summary": "Keep the three dearest things, four at the Protect Item prayer level, worn or carried; the outfit falls with the rest (Ollie's rule of 29 December: no soft landings). Respawn at the last campfire; the pile rots, the dearest first; a second fall before it is fetched takes it for good, and the page says so before the fight. The engine, the store and the routes are built, and the fight's last screen shows what was kept and what was left. The map shows where the pile lies, a walk stops at it, and it can be picked up once the traveller has come that far again (all built with fi-wild-encounters, not yet compiled). The pile is still ordered by the old coin price until wd-move-point-economy prices items in Kinetics.",
       "depends": [
         "fi-core"
       ],
@@ -2749,22 +2771,24 @@
       "id": "fi-compendium",
       "area": "fights",
       "title": "Compendium and bestiary cards",
-      "status": "paused",
+      "status": "active",
       "size": "M",
-      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The server half is built: the states, the route, the phone's call and the true Max Hit; one kill reveals everything about a boss, five about anything else. The words and rules of every card are built and tested too. Left: the screen, which needs a Mac; the creature drawings (fi-creature-art), with a plain silhouette until then; and the line that explains a biome once it has appeared (decision 34), which the server does not send yet.",
+      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The bestiary is written on iPhone and iPad, in the Log's Collections under the pets, and so is the line saying what a land follows once it has been walked (decision 34). It is there only while the world is open. Each creature's card keeps the score: won, lost, fled and walked past; and every meeting with a former self is listed with its margin and date. A plain silhouette stands for every creature until they are drawn (fi-creature-art).",
       "depends": [
         "fi-core",
         "fi-bestiary-max-hit"
       ],
       "evidence": [
         "Apps/Shared/Orchestration/BestiaryPresentation.swift",
+        "Apps/iOS/PhoneBestiaryScreen.swift",
         "Sources/IronroadCore/FightPayloads.swift",
         "Tests/IronroadAppOrchestrationTests/BestiaryPresentationTests.swift",
+        "design/concepts/bestiary/README.md",
         "docs/product/2026-09-03-fights-monsters-and-loot.md"
       ],
-      "updated": "2026-12-22",
-      "branch": "claude/compassionate-meitner-1sjk5z",
-      "pauseReason": "Every card's words and rules are built and tested. The screen needs a Mac: it goes in the Log's Collections tab and can be drawn from BestiaryPresentation.preview."
+      "updated": "2026-12-28",
+      "branch": "claude/fi-compendium",
+      "session": "claude/fi-compendium — The bestiary's screen in the Log's Collections, and the server's line about a biome"
     },
     {
       "id": "fi-gathering",
@@ -2835,7 +2859,7 @@
       "title": "Wild encounters",
       "status": "active",
       "size": "S",
-      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; built: every leg walked rolls once, except the road to a den or a boss, on a walk's answer and again on the next read.",
+      "summary": "The per-leg roll off the spend-log entry that interrupts the walk with a lesser species of the biome, reproducible on replay; built: every leg walked rolls once, except the road to a den or a boss, on a walk's answer and again on the next read. A walk whose answer was lost, or that the app was closed in, still shows what it met; a fight left open is the first thing on the road and closes it until it is won, lost or fled; and only what the walk met can be fought.",
       "depends": [
         "fi-core",
         "wd-nodes"
@@ -2871,6 +2895,22 @@
       ],
       "updated": "2026-12-27",
       "switchedOffBy": "The world, its fights and its shop stay hidden until the 3D world is finished."
+    },
+    {
+      "id": "fi-open-fight-kept",
+      "area": "fights",
+      "title": "An open fight is kept turn by turn",
+      "status": "active",
+      "size": "S",
+      "summary": "The server keeps every play of an open fight as it is made, so another device or a fresh install takes the fight up where it stood and nobody starts a losing one again. A play made with no signal waits on the phone and goes first; the end is refused until the server has every play; where two devices differ, the server's plays win. A fight left open for seven days is lost, with all that a loss costs, and the card of an open fight says when.",
+      "session": "claude/fi-open-fight-kept — The server keeps an open fight play by play, and one left open for seven days is lost",
+      "depends": [
+        "fi-e2e",
+        "fi-wild-encounters",
+        "fi-compendium"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "fi-flee",
@@ -3951,6 +3991,21 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-fights-hard",
+      "area": "quality",
+      "title": "Fights are hard, measured and held by a test",
+      "status": "active",
+      "size": "M",
+      "summary": "How often a careful and a careless player win, at levels 10 to 90, against the smallest creature, a middling one and every boss, at the first meeting and the tenth. The numbers are set so that careless play always loses, a boss wins nine first meetings in ten and half once its blows are known, and an ordinary creature wins one in four. Fight rules v7; a quick test holds it. The targets are Claude's.",
+      "session": "claude/qa-fights-hard — Measuring how often fights are won and setting the numbers",
+      "depends": [
+        "fi-compendium",
+        "fi-former-self"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "qa-fleet-docs",
       "area": "quality",
       "title": "Fleet process",
@@ -4255,10 +4310,11 @@
         "nt-outcome-extra-fields",
         "in-indoor-ride-distance",
         "sh-stone-drawer",
-        "sh-drawer-quick-press"
+        "sh-drawer-quick-press",
+        "fi-open-fight-kept"
       ],
       "evidence": [],
-      "updated": "2026-12-28"
+      "updated": "2026-12-29"
     },
     {
       "id": "go-collections",
@@ -5412,7 +5468,7 @@
       "id": "wd-movement-markers",
       "area": "world",
       "title": "Spendable route steps and traveller motion",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "VS-03/04: faint grounded landing cues reflect actual leg prices and travelled, affordable, unaffordable and pending states. Confirmed spends drive one walk; repeated taps, rejection, zero/negative MP and encounters never invent distance or double-charge. Include VoiceOver and Reduce Motion.",
       "depends": [
@@ -5423,14 +5479,15 @@
       "evidence": [
         "docs/art/visual-standard.md"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true
+      "updated": "2026-12-28",
+      "releaseRequired": true,
+      "session": "claude/wd-movement-markers — step markers that show what each leg costs and whether it can be afforded"
     },
     {
       "id": "wd-scene-motion",
       "area": "world",
       "title": "Living scene motion and asset lifecycle",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "VS-06: stream and release scene assets; light, wind, water, embers and weather animate without hiding the hero or next route steps. Test foreground occlusion, camera bounds and background/resume. Presentation clocks and randomness never write generation or gameplay state.",
       "depends": [
@@ -5441,8 +5498,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true
+      "updated": "2026-12-28",
+      "releaseRequired": true,
+      "session": "claude/wd-scene-motion — wind, water, embers and weather, things seen through as they pass, and meshes let go when they are out of sight"
     },
     {
       "id": "fi-bestiary-max-hit",
@@ -5471,7 +5529,7 @@
       "id": "fi-stage-motion",
       "area": "fights",
       "title": "Event-driven fight motion and resolved splats",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "VS-05: live hero and registered idle/wind-up enemy frames follow resolved log order through intent, strike, hit/Block/MISS/CRIT, return and ending. Shared feet/pivots, no cards covering actors, no pre-hit damage preview, no reroll/reward replay after interruption; static accessible alternative.",
       "depends": [
@@ -5484,8 +5542,9 @@
         "docs/art/visual-standard.md",
         "docs/product/2026-09-08-intent-only-combat.md"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true
+      "updated": "2026-12-29",
+      "releaseRequired": true,
+      "session": "claude/fi-stage-motion — the choreography of a fight: timings, positions, camera and bars, read off the fight's own events"
     },
     {
       "id": "qa-live-render-budget",
@@ -6439,7 +6498,7 @@
       "id": "fi-progression-loot-sources",
       "area": "fights",
       "title": "Fight and boss progression loot policy",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "E6 later: normal fights and bosses are loot sources; decide future-workout-XP gear eligibility and encounter gating while retaining no direct combat XP. Ollie 24 Sep: monsters and bosses may drop gear that boosts workout XP, as well as workouts; this reverses the 4 Sep fight design's rule. Still no direct combat XP. The same answer asks for the fights and item documents to be amended first, and no kill odds are on record for gear that raises XP.",
       "depends": [
@@ -6449,7 +6508,8 @@
         "docs/product/2026-09-24-owner-answers.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/fi-progression-loot-sources — what fights may drop that raises workout XP, how often, and the server's roll for it"
     },
     {
       "id": "fi-aura-sight",
@@ -6526,6 +6586,23 @@
         "docs/superpowers/specs/2026-12-28-former-self-design.md"
       ],
       "updated": "2026-12-28"
+    },
+    {
+      "id": "fi-former-self-party",
+      "area": "fights",
+      "title": "A former self's party",
+      "status": "active",
+      "size": "S",
+      "summary": "When you and who you were meet on the road, whoever wins gets the fanfare, the crowd and the confetti a ghost gets for a race, and the further apart you stood the bigger it is.",
+      "session": "claude/fi-former-self-party — sharing the race's sound and confetti with the fight's ending",
+      "depends": [
+        "fi-former-self",
+        "nt-ghost-wins"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-28-former-self-design.md"
+      ],
+      "updated": "2026-12-29"
     },
     {
       "id": "fi-worn-gear-record",
@@ -7782,6 +7859,20 @@
         "docs/product/2026-09-23-item-concepts-and-drop-table.md"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "it-ladder-pictures",
+      "area": "items",
+      "title": "The ladder's pictures and last finds",
+      "status": "open",
+      "size": "L",
+      "summary": "Split off from it-equipment-ladder on 29 December 2026, because it cannot be finished without drawings. 32 pieces of the ladder are in the game by their rules and wear the plain box: eight weapons, seven pieces of armour, two looks, six foods and draughts, and nine kinds of junk. The 14 older weapons and pieces of armour that only fights leave want theirs too, and a garment model each for the World. No workout leaves an undrawn piece. When its picture is in, give it a gear_drop row at Ollie's rate for a full-size workout (common 1 in 150, uncommon 1 in 400, rare 1 in 1,000, epic 1 in 4,000, legendary 1 in 15,000), which is the only way to the Star-Iron Barbell (1 in 1,000), the Lodestone Barbell (1 in 4,000) and the Gilded Laurel (1 in 15,000). When the World opens, the item log can show the ladder's places before they are found. The end-grade prices are still blank, and a cape arrives without a moment of its own.",
+      "depends": [
+        "it-equipment-ladder",
+        "it-cosmetics"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "it-armoury-raster-pass",
@@ -13534,7 +13625,7 @@
       "title": "Lifting outfits, and gear counts for XP",
       "status": "live",
       "size": "L",
-      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never takes an outfit piece. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode. The cap on very long sets is in (pr-neglect-bonus-on). Ollie approved the six recoloured pictures on 22 December.",
+      "summary": "The gear engine goes on by default (Ollie, 22 December: something built and switched off is forgotten). Four full lifting outfits become real items: Leather, Ironbound, Plate and Blackiron, each piece asking for a level in any lifting skill, with its XP bonus shown in the app and explained in the guide. Existing players start with nothing on (Ollie). Runs, rows and rides pay leg, back and core skills at the same quarter rate as sets, so they keep today's worth beside lifting. A lost fight never took an outfit piece until 29 December 2026 (fi-death); fights are still closed. Players feel it once this is merged and deployed, which comes after the December release. Before that it needs a build in Xcode. The cap on very long sets is in (pr-neglect-bonus-on). Ollie approved the six recoloured pictures on 22 December.",
       "depends": [
         "it-progression-contracts",
         "it-catalogue"

@@ -2776,10 +2776,15 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v107-kinetics-ledger") { db in
             try migrateKineticsLedger(in: db)
         }
+        // `wd-region-tiers`: the regions beaten bosses have opened, and the
+        // region each fight is in (`SQLiteJourneyRegions.swift`).
+        migrator.registerMigration("v108-journey-region") { db in
+            try migrateJourneyRegions(in: db)
+        }
         // `fi-wild-encounters`: the leg a fight is on. A walk stops for a wild
         // encounter short of where it was paid to, so the walk log alone cannot
         // say where a lost fight left the pile. NULL on every fight from before
-        // this: `fightLeg` works those out from the log. Additive column, no
+        // this: `fightPlace` works those out from the log. Additive column, no
         // CHECK; see `MigrationPortabilityTests`.
         migrator.registerMigration("v109-fight-leg") { db in
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
@@ -2807,6 +2812,10 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v113-achievement-rank") { db in
             try migrateAchievementRanks(in: db)
         }
+        // `wd-shortcuts`: what a walk went round (`SQLiteJourneyRegions.swift`).
+        migrator.registerMigration("v115-journey-shortcut") { db in
+            try migrateJourneyShortcuts(in: db)
+        }
         // `it-degradation`: what is left of each piece of gear (`GearWear`).
         migrator.registerMigration("v116-gear-wear") { db in
             try migrateGearWear(in: db)
@@ -2818,6 +2827,13 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v117-outing-target") { db in
             try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN planned_metres DOUBLE")
             try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN planned_seconds DOUBLE")
+        }
+        // An open fight's plays so far, as a JSON list, and when it is lost if
+        // it is still open. A fight opened before this has no such time and is
+        // never lost by leaving it.
+        migrator.registerMigration("v118-open-fight-plays") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN open_plays_json TEXT")
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN lost_if_open_at DOUBLE")
         }
         return migrator
     }

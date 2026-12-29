@@ -114,7 +114,7 @@ struct VistaCost: Sendable, Equatable {
         }
         let block = VistaMeshData.block(halfWidth: 1, height: 1, colour: WorldTint(0, 0, 0)).triangles
         for thing in things {
-            let entry = register.entry(for: thing.asset)
+            let entry = register.entry(for: register.asset(for: thing))
             cost.triangles += entry?.triangles ?? block
             cost.draws += entry?.materials ?? 1
         }

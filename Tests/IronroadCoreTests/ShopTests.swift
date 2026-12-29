@@ -36,14 +36,15 @@ struct ShopTests {
 
     // MARK: Staples
 
-    @Test("Every non-ledger-side food and potion is always stocked")
+    @Test("Every food and potion the shop may sell is always stocked, but for what only the road leaves")
     func staplesAlwaysPresent() {
         let expectedStaples = Set(
             ItemCatalog.all
-                .filter { !$0.ledgerSide && ($0.kind == .food || $0.kind == .potion) }
+                .filter { !$0.ledgerSide && $0.soldInShop && ($0.kind == .food || $0.kind == .potion) }
                 .map(\.id)
         )
         #expect(!expectedStaples.isEmpty)
+        #expect(expectedStaples.isDisjoint(with: ["mug_of_raw_eggs", "fell_haggis", "oxblood_draught"]))
 
         for day: Int64 in [0, 42, 12_345] {
             let stock = ShopStock.stock(userSeed: Self.seed, day: day)
@@ -107,35 +108,46 @@ struct ShopTests {
 
     // MARK: Sellable rule
 
-    @Test("Coins can never be sold, and nor can anything else without a price")
+    private static func refusal(_ item: ItemID, _ quantity: Int = 1, from holding: ShopHolding = .init(held: 5)) -> ShopSellRefusal? {
+        guard case .failure(let refusal) = ShopStock.sale(of: item, quantity: quantity, from: holding) else { return nil }
+        return refusal
+    }
+
+    @Test("Coins, and anything else without a price, never sell")
     func unpricedNeverSellable() {
-        #expect(ShopStock.sellable(ItemCatalog.coins, worn: false) == .failure(.unpriced))
-        #expect(ShopStock.sellable("fellrunners_spear", worn: false) == .failure(.unpriced))
+        #expect(Self.refusal(ItemCatalog.coins) == .unpriced && Self.refusal("fellrunners_spear") == .unpriced)
+        #expect(Self.refusal("no-such-item") == .unknownItem)
     }
 
-    @Test("A worn item can never be sold")
-    func wornItemNeverSellable() {
-        let result = ShopStock.sellable("bread", worn: true)
-        #expect(result == .failure(.worn))
+    @Test("Nothing that is XP in another shape sells, except a spare Ironbound Barbell")
+    func ledgerSide() {
+        for item in ItemCatalog.all where item.ledgerSide {
+            #expect(Self.refusal(item.id) == (item.id == "ironbound_barbell" ? nil : .ledgerSide), "\(item.id)")
+        }
     }
 
-    @Test("A ledger-side item can never be sold")
-    func ledgerSideItemNeverSellable() throws {
-        let barbell = try #require(ItemCatalog.item("ironbound_barbell"))
-        #expect(barbell.ledgerSide)
-        let result = ShopStock.sellable(barbell.id, worn: false)
-        #expect(result == .failure(.ledgerSide))
+    @Test("What visitors and diaries give never sells, though a visitor's gift has a price")
+    func keepsakes() {
+        let gifts = RandomEventVisitors.all.map(\.cosmeticItemID)
+        #expect(!gifts.isEmpty && gifts.contains { KineticsPrices.sell($0) != nil })
+        let rewards = DiaryCatalogue.builtIn.document.rewards.compactMap { ItemCatalog.item(ItemID(rawValue: $0.itemID)) }.filter { !$0.ledgerSide }
+        #expect(!rewards.isEmpty)
+        for id in gifts + rewards.map(\.id) { #expect(Self.refusal(id) == .keepsake, "\(id)") }
+        #expect(Self.refusal("tattered_cape") == nil, "a cape from a fight is not a gift")
     }
 
-    @Test("An unknown item id cannot be sold")
-    func unknownItemNeverSellable() {
-        let result = ShopStock.sellable("no-such-item", worn: false)
-        #expect(result == .failure(.unknownItem))
-    }
-
-    @Test("An ordinary, unworn item sells for its price")
-    func ordinaryItemIsSellable() {
-        #expect(ShopStock.sellable("bread", worn: false) == .success(250))
+    @Test("One stays of anything worn, one Barbell always does, and so does what a fight has packed")
+    func whatStays() {
+        func most(_ item: ItemID, _ holding: ShopHolding) -> Int? { try? ShopStock.sale(of: item, from: holding).get().most }
+        #expect(ShopStock.sale(of: "bread", from: .init(held: 5)) == .success(ShopSale(most: 5, thousandths: 250)))
+        #expect(most("bread", .init(held: 5, packed: 3)) == 2)
+        #expect(Self.refusal("bread", 3, from: .init(held: 5, packed: 3)) == .heldForOpenFight)
+        #expect(Self.refusal("bread", 6) == .insufficientHeld)
+        #expect(most("iron_maul", .init(held: 3, worn: true)) == 2 && Self.refusal("iron_maul", from: .init(held: 1, worn: true)) == .worn)
+        #expect(most("ironbound_barbell", .init(held: 3)) == 2 && most("ironbound_barbell", .init(held: 3, worn: true)) == 2)
+        #expect(Self.refusal("ironbound_barbell", from: .init(held: 1)) == .lastOne)
+        // One trade moves no more than this, so the list never offers more.
+        #expect(most("bread", .init(held: 5_000)) == ShopConstants.maximumTransactionQuantity)
     }
 
     // MARK: The maximum transaction quantity

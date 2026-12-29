@@ -65,6 +65,8 @@ struct OutfitCopyTests {
         }
         // Lifting without one pays far less than it did; the guide must say so.
         #expect(text.contains("without an outfit"))
+        // Fights are closed, and a lost one does take outfits: no promise about either.
+        #expect(!text.localizedCaseInsensitiveContains("fight"))
     }
 
     @Test("The iPad's table of outfits says what the guide's own lines say")

@@ -1,5 +1,20 @@
 import IronroadCore
 
+/// What the player has done on the road that can be seen on it.
+struct VistaStops: Sendable, Equatable {
+    /// A beaten boss is gone for good.
+    var bossDefeated = false
+    /// The stop at which what they dropped in a lost fight lies.
+    var pile: Int?
+    /// The last stop on or behind where they are shown. A chest is opened by
+    /// whoever gets to it, and not before they are seen to.
+    var reached = 0
+    /// The short cuts whose gates stand open. Any other is locked.
+    var openGates: Set<String> = []
+
+    var gates: [String: WorldGate] { Dictionary(uniqueKeysWithValues: openGates.map { ($0, .open) }) }
+}
+
 /// The way through a region that the journey's stops lie on: the main road from
 /// the entrance to the boss, measured in one line from its start.
 ///
@@ -20,6 +35,8 @@ struct VistaRoute: Sendable, Equatable {
     }
 
     private let stretches: [Stretch]
+    /// Each stop's place in the world, the entrance first.
+    private let nodes: [WorldRegion.Node]
 
     /// Nil for a region with no road out of its entrance.
     init?(region: WorldRegion) {
@@ -29,14 +46,17 @@ struct VistaRoute: Sendable, Equatable {
             !entered.contains(id) && roads.contains { $0.from == id }
         }) else { return nil }
         var stretches: [Stretch] = []
+        var passed = [node]
         var alongMM = 0
         // A region's roads only ever lead on, but no picture is worth a loop.
         while stretches.count < roads.count, let leg = roads.filter({ $0.from == node }).min(by: { $0.ordinal < $1.ordinal }) {
             stretches.append(Stretch(leg: leg.id, fromMM: alongMM, lengthMM: leg.arcMM))
             alongMM += leg.arcMM
             node = leg.to
+            passed.append(node)
         }
         self.stretches = stretches
+        nodes = passed.compactMap { id in region.nodes.first { $0.id == id } }
     }
 
     var lengthMM: Int { stretches.last.map { $0.fromMM + $0.lengthMM } ?? 0 }
@@ -47,6 +67,25 @@ struct VistaRoute: Sendable, Equatable {
         guard stop > 0 else { return 0 }
         let stretch = stretches[min(stop, stretches.count) - 1]
         return stretch.fromMM + stretch.lengthMM
+    }
+
+    func nearestStop(alongMM along: Int) -> Int {
+        (0...lastStop).min { abs(alongMM(stop: $0) - along) < abs(alongMM(stop: $1) - along) } ?? 0
+    }
+
+    /// The last stop on or behind a place.
+    func reached(alongMM along: Int) -> Int {
+        stretches.count(where: { $0.fromMM + $0.lengthMM <= along })
+    }
+
+    /// Every stop as the composer asks after it.
+    func states(_ stops: VistaStops) -> [WorldNodeState] {
+        nodes.enumerated().map { stop, node in
+            let isBehind = stop <= stops.reached
+            let isSpent = node.kind == "boss" ? stops.bossDefeated : node.kind == "treasure" && isBehind
+            return WorldNodeState(
+                node: node.id, state: isSpent ? "spent" : isBehind ? "reached" : "revealed", pile: stop == stops.pile)
+        }
     }
 
     /// At a stop, the end of the road that led to it.

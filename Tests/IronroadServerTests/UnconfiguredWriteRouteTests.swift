@@ -23,6 +23,13 @@ private struct NeverCalledFightStore: FightStore {
         Issue.record("fights.preview is not a write route and is not under test here")
         return nil
     }
+    func keepPlays(fightID: Int64, plays: [FightPlay], at date: Date, for user: UserID) async throws -> FightKeeping {
+        Issue.record("fights.keepPlays should not be reached with an unconfigured write key")
+        return .rejected(.notFound)
+    }
+    func loseFightLeftOpen(at date: Date, for user: UserID) async throws {
+        Issue.record("fights.loseFightLeftOpen should not be reached with an unconfigured write key")
+    }
     func submit(fightID: Int64, plays: [FightPlay], fingerprint: String,
                 at date: Date, for user: UserID) async throws -> FightSubmission {
         Issue.record("fights.submit should not be reached with an unconfigured write key")
@@ -91,10 +98,18 @@ private struct NeverCalledJourneyStore: JourneyStore {
         Issue.record("journey.state should not be reached with an unconfigured write key")
         return JourneyStatePayload(balance: 0, position: 0, regionID: "lowlands", spendable: 0)
     }
-    func spend(regionID: String, fromLeg: Int?, toLeg: Int, ordinal: Int64, at date: Date,
+    func spend(regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], ordinal: Int64, at date: Date,
                for user: UserID) async throws -> JourneySpendResult {
         Issue.record("journey.spend should not be reached with an unconfigured write key")
         return .unknownRegion
+    }
+    func regionDocument(for user: UserID) async throws -> String {
+        Issue.record("journey.regionDocument should not be reached with an unconfigured write key")
+        return "{}"
+    }
+    func walkedBiomes(for user: UserID) async throws -> Set<String> {
+        Issue.record("journey.walkedBiomes should not be reached with an unconfigured write key")
+        return []
     }
 }
 
@@ -194,6 +209,7 @@ struct UnconfiguredWriteRouteTests {
         (.delete, "/devices/x/push", .notificationWrite),
         (.put, "/devices/x/timezone", .notificationWrite),
         (.post, "/fights", .appWrite),
+        (.put, "/fights/1/turns", .appWrite),
         (.post, "/fights/1/plays", .appWrite),
         (.get, "/fights/open", .appWrite),
         (.put, "/bag/worn/weapon", .appWrite),

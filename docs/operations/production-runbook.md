@@ -898,11 +898,8 @@ transaction_id)` is what makes a retried `POST /shop/sell` or `POST
 /shop/buy` idempotent, and deleting every row here loses only the sale/purchase
 history, never a skill level or earned XP — the coins it moved already live in
 `bag_item`, exactly as a fight drop's coins did before coins were retired
-(24 Sep 2026, `it-coins-removed`): `/shop/sell` and `/shop/buy` now refuse
-every request outright, and `SQLiteFightStore.submit` no longer credits a
-win's coins to `bag_item`. This row-safety accounting for `v18`'s history
-stays correct either way; it is only the shop's live behaviour, described
-above, that has since changed.
+(24 Sep 2026, `it-coins-removed`). Nothing writes to it any more: a trade is now
+a row of `kinetics_ledger` (`v107`), under the same rule about its id.
 `v19` adds the append-only
 `workout_revision` log and the
 `reconciliation_cursor` table `WorkoutReconciliationService` uses; neither
@@ -1766,8 +1763,12 @@ no rescore touches. Stones in the bag stay there.
 ### The shop: shut unless its switch says otherwise
 
 `IRONROAD_SHOP_OPEN` is not in `fly.toml`, which means shut: every trade is refused
-with `shop_closed`. It stays out until the world opens and the shop's gear has pictures.
+with `shop_closed`, and no phone shows a way to the stall. It stays out until the world
+opens and the shop's gear has pictures.
 
+- Before opening it, add the shop's gear to `NextWearable.obtainable`: a test stops
+  `fly.toml` turning the shop on without it. The gear still without a picture is in
+  `Tests/Allowlists/catalogue-art-gaps.txt`, and shows as a plain box.
 - To shut an open shop, set it to `"false"` and deploy the same image. Nobody loses a
   Kinetic: what was bought and sold stands, and a phone that asks again about a trade
   already made still gets its answer.
@@ -1816,6 +1817,18 @@ still answers it. Until that day it also still counts as the one visitor who may
 comes in its place. Rewards already given stay in the bag.
 
 An older server image ignores the new table, so going back to one is safe.
+
+### Regions past the Lowlands: leave their switch off
+
+`IRONROAD_REGION_TIERS` is not in `fly.toml`, so it is off. With it on, beating the
+boss opens the next region (`wd-region-tiers`). Do not turn it on before the phone can
+draw a region other than the Lowlands: a player who has won could then not walk at all.
+
+- When it goes on, the server opens what earlier wins have earned as it starts, and the
+  log says how many.
+- To go back, set it to `"false"` and deploy the same image. Everybody is in the
+  Lowlands again, where they left it. The regions already opened are kept, and come
+  back with the switch. Move Points spent in them stay spent.
 
 ### Going back from scoring version 8
 

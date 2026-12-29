@@ -244,6 +244,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// 2026, wants it live rather than built and forgotten. Nil only when an
     /// operator has turned it off, and then lifting scores as it did before.
     public let outfits: OutfitLadder?
+    /// `IRONROAD_REGION_TIERS` (`wd-region-tiers`): beating a boss opens the
+    /// next region. Off by default: the phone can draw only the Lowlands.
+    public let regionTiersEnabled: Bool
     /// `IRONROAD_XP_FORECAST` (`pr-xp-forecast-api`). Off by default: the
     /// forecast routes answer 503 until the phone's screens ship.
     public let mixingEnabled: Bool
@@ -376,6 +379,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         xpForecastEnabled: Bool = false,
         trainParts: Set<TrainPart> = [],
         mixingEnabled: Bool = false,
+        regionTiersEnabled: Bool = false,
         bonusWeekendsEnabled: Bool = false,
         comebackBonusEnabled: Bool = false,
         whetstonesEnabled: Bool = false,
@@ -433,6 +437,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
         self.outfits = outfits
         self.mixingEnabled = mixingEnabled
+        self.regionTiersEnabled = regionTiersEnabled
         self.xpForecastEnabled = xpForecastEnabled
         self.trainParts = trainParts
         self.bonusWeekendsEnabled = bonusWeekendsEnabled
@@ -778,6 +783,12 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "true", "1": mixingEnabled = true
         case "false", "0": mixingEnabled = false
         default: throw ConfigurationError.invalid(variable: "IRONROAD_ITEM_MIXING", reason: "Use true, false, 1 or 0.")
+        }
+        let regionTiersEnabled: Bool
+        switch environment["IRONROAD_REGION_TIERS"]?.lowercased() ?? "false" {
+        case "true", "1": regionTiersEnabled = true
+        case "false", "0": regionTiersEnabled = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_REGION_TIERS", reason: "Use true, false, 1 or 0.")
         }
         let outfits: OutfitLadder?
         switch environment["IRONROAD_GEAR_ENGINE"]?.lowercased() ?? "true" {
@@ -1134,6 +1145,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             xpForecastEnabled: xpForecastEnabled,
             trainParts: trainParts,
             mixingEnabled: mixingEnabled,
+            regionTiersEnabled: regionTiersEnabled,
             bonusWeekendsEnabled: bonusWeekendsEnabled,
             comebackBonusEnabled: comebackBonusEnabled,
             whetstonesEnabled: whetstonesEnabled,

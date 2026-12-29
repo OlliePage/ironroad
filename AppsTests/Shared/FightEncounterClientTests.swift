@@ -50,6 +50,13 @@ struct FightEncounterClientTests {
         #expect(try await makeClient(stub).openFight(speciesID: "anvil") == .bossDefeated)
     }
 
+    @Test("A 404 when opening is a creature that is not there to fight")
+    func openFightReadsWhatWasNotMet() async throws {
+        let stub = FightServerStub()
+        await stub.reply("POST", "/api/fights", status: 404)
+        #expect(try await makeClient(stub).openFight(speciesID: "reeve", leg: 7) == .notMet)
+    }
+
     @Test("The open encounter is read with the write key; 404 is nothing open; other failures still throw")
     func openEncounterReadsNotFoundAsNothing() async throws {
         let stub = FightServerStub()
@@ -93,6 +100,24 @@ struct FightEncounterClientTests {
         #expect(FightNotRecorded().localizedDescription == FightCopy.notRecorded)
     }
 
+    @Test("The plays of an open fight go up whole; an answer that differs, or a 400, says that they were not kept")
+    func playsAreKept() async throws {
+        let stub = FightServerStub(), client = makeClient(stub), path = "/api/fights/7/turns"
+        try await client.keepFightPlays(fightID: 7, plays: [.endTurn, .run])
+        let sent = try #require(await stub.requests("PUT", path).first)
+        #expect(sent.value(forHTTPHeaderField: "Authorization") == "synthetic-write")
+        #expect(try APIJSONCoding.decode(FightTurnsPayload.self, from: try #require(sent.httpBody)).plays == [.endTurn, .run])
+
+        await stub.reply("PUT", path, status: 200, body: try APIJSONCoding.encode(FightTurnsPayload(plays: [.run])))
+        await stub.reply("PUT", path, status: 400)
+        for _ in 1...2 {
+            await #expect(throws: FightPlaysNotKept()) { try await client.keepFightPlays(fightID: 7, plays: [.endTurn]) }
+        }
+        await stub.reply("PUT", path, status: 409)
+        await #expect(throws: FightPlaysNotKept()) { try await client.keepFightPlays(fightID: 7, plays: [.endTurn]) }
+        await #expect(throws: SkillsAPIError.conflict) { try await client.keepFightPlays(fightID: 7, plays: [.endTurn]) }
+    }
+
     @Test("The preview is a read-key GET for one species")
     func previewIsARead() async throws {
         let stub = FightServerStub()
@@ -107,7 +132,8 @@ struct FightEncounterClientTests {
 }
 
 /// A fake server keyed by method and path. Each route answers its queued
-/// replies in order and repeats the last; an unstubbed route is a 404.
+/// replies in order and repeats the last; an unstubbed route is a 404, except
+/// that an open fight's plays are kept: the answer is the list that was sent.
 actor FightServerStub {
     private struct Reply { let status: Int; let body: Data }
     private var replies: [String: [Reply]] = [:]
@@ -127,7 +153,9 @@ actor FightServerStub {
         log.append(request)
         let key = "\(request.httpMethod ?? "GET") \(request.url?.path ?? "")"
         var queue = replies[key] ?? []
-        let reply = queue.isEmpty ? Reply(status: 404, body: Data()) : queue[0]
+        let isTurns = request.httpMethod == "PUT" && request.url?.lastPathComponent == "turns"
+        let unstubbed = isTurns ? Reply(status: 200, body: request.httpBody ?? Data()) : Reply(status: 404, body: Data())
+        let reply = queue.isEmpty ? unstubbed : queue[0]
         if queue.count > 1 { queue.removeFirst() }
         replies[key] = queue
         let response = try #require(HTTPURLResponse(url: request.url!, statusCode: reply.status,

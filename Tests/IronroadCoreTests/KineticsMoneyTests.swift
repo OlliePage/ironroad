@@ -48,6 +48,14 @@ struct KineticsMoneyTests {
         #expect(KineticsPrices.total(32_000, quantity: .max) == nil)
     }
 
+    @Test("Amounts read as decimals, exact to the quarter, and one Kinetic is singular", arguments: [
+        (0, "0 Kinetics"), (250, "0.25 Kinetics"), (500, "0.5 Kinetics"), (1_000, "1 Kinetic"), (-1_000, "1 Kinetic"),
+        (12_750, "12.75 Kinetics"), (16_000, "16 Kinetics"), (1_234_750, "1,234.75 Kinetics"), (-32_005, "32.005 Kinetics")
+    ] as [(Int64, String)])
+    func amounts(thousandths: Int64, words: String) {
+        #expect(KineticsFormat.named(thousandths) == words)
+    }
+
     // MARK: The wallet
 
     /// Ten coins forged, with 2,000 XP towards the eleventh.
@@ -116,6 +124,16 @@ struct KineticsMoneyTests {
         #expect(resolution.dropped.contains(ItemStack(itemID: "bread", quantity: 4)))
     }
 
+    @Test("Nothing is dearer than a cape given at level 99, though nobody can buy one")
+    func capesAreDearest() {
+        for cape in SkillCapes.itemIDs {
+            #expect(KineticsPrices.sell(cape) == nil)
+            let resolution = DeathResolver.resolve(
+                bag: [ItemStack(itemID: "fellrunners_spear", quantity: 3), ItemStack(itemID: cape, quantity: 1)], protectItem: false)
+            #expect(resolution.kept.contains(ItemStack(itemID: cape, quantity: 1)), "\(cape)")
+        }
+    }
+
     @Test("An unpriced item is worth at least as much as any priced one of its kind that used to sell for no more")
     func borrowedValues() {
         for item in ItemCatalog.all where KineticsPrices.sell(item.id) == nil {
@@ -132,7 +150,8 @@ struct KineticsMoneyTests {
     @Test("No file that counts money names a floating-point type")
     func noFractions() throws {
         for path in ["Sources/IronroadCore/KineticsPrices.swift", "Sources/IronroadCore/ShopPayloads.swift",
-                     "Sources/IronroadPersistence/KineticsLedger.swift", "Sources/IronroadPersistence/SQLiteShopStore.swift"] {
+                     "Sources/IronroadPersistence/KineticsLedger.swift", "Sources/IronroadPersistence/SQLiteShopStore.swift",
+                     "Apps/Shared/Orchestration/ShopTrade.swift", "Apps/Shared/Orchestration/ShopPresentation.swift"] {
             let code = String(decoding: SwiftLiteralMask.mask(try SwiftLiteralMask.source(path)), as: UTF8.self)
             #expect(!code.isEmpty && code.range(of: #"\b(Double|Float|CGFloat|Decimal)\b"#, options: .regularExpression) == nil, "\(path)")
         }

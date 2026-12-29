@@ -16,6 +16,7 @@ struct PhoneInventoryScreen: View {
     @KitKept(sheet: \.rubbingLamp) private var rubbingLamp
     @KitKept(sheet: \.showsOverflow) private var showsOverflow
     @KitKept(sheet: \.showsLampRecovery) private var showsLampRecovery
+    @KitKept(\.showsStall) private var showsStall
     @KitKept(sheet: \.showsWhetstone) private var showsWhetstone
     @KitKept(\.examinedCopyID) private var examinedCopyID
     @KitKept(\.menuIndex) private var menuIndex
@@ -167,6 +168,10 @@ struct PhoneInventoryScreen: View {
         // Over the buttons above too: the whole panel is the casket's.
         .sealedRewardDetail($casket, identifier: "phone.inventory.casket", isActive: isActive,
                             settings: settings, itemLog: itemLog)
+        .inFrameDetail(item: Binding(get: { showsStall ? bag.stall : nil }, set: { showsStall = $0 != nil }),
+                       identifier: "phone.inventory.stall", title: { _ in ShopCopy.title }, hasOwnBack: true) { stall in
+            PhoneShopScreen(stall: stall, outfitsCount: outfitsCount, onTraded: bag.onRefresh) { showsStall = false }
+        }
         .sheet(isPresented: $showsLampRecovery) {
             NavigationStack {
                 ScrollView { PhoneLampRecoveryPanel(book: lampSpends, onRecovered: bag.onBagChanged).padding() }
@@ -286,7 +291,8 @@ struct PhoneInventoryScreen: View {
         .contentShape(Rectangle())
         .onTapGesture {
             guard !bag.place.mixIsUpdating, !bag.wearIsUpdating, !bag.finishesMix(with: id) else { return }
-            if let clue = bag.clue(id) { use(clue) }
+            if id == InventoryArrangement.currencyID { showsStall = bag.stallIsReachable }
+            else if let clue = bag.clue(id) { use(clue) }
             else if bag.menuContent(for: id) != nil { menuIndex = index }
             else if let stack = bag.stack(id) { selectedBagItem = .init(stack: stack) }
         }

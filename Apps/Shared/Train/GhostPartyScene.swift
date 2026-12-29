@@ -47,21 +47,13 @@ struct GhostPartyScene: View {
             for figure in frame.figures { draw(figure, line, context) }
             for paper in frame.confetti {
                 let box = CGRect(x: paper.x * scale, y: size.height - paper.up * scale, width: paper.width * scale, height: paper.height * scale)
-                context.fill(Path(whole(box)), with: .color(colour(paper.colour)))
+                context.fill(Path(whole(box)), with: .color(paper.colour.shown(for: winner, medal: medal)))
             }
         }
     }
 
     /// Whoever's day it is.
-    private var own: Color { winner == .ghost ? medal?.colour ?? JourneyScene.ghostName : IronroadStyle.figure }
-
-    private func colour(_ colour: GhostParty.Paper.Colour) -> Color {
-        switch colour {
-        case .own: own
-        case .light: .white
-        case .dark: winner == .ghost ? medal?.line ?? Color(hex: 0x86A9C6) : IronroadStyle.lagging
-        }
-    }
+    private var own: Color { GhostParty.Paper.Colour.own.shown(for: winner, medal: medal) }
 
     private func glow(_ figure: GhostParty.Figure, _ line: CGFloat, _ context: GraphicsContext) {
         let middle = CGPoint(x: figure.x * scale, y: line - 30 * scale), reach = 62 * scale
@@ -105,6 +97,38 @@ struct GhostPartyScene: View {
     /// On the screen's own pixels, or the art would blur as it moves.
     private func whole(_ box: CGRect) -> CGRect {
         CGRect(x: (box.minX * displayScale).rounded() / displayScale, y: (box.minY * displayScale).rounded() / displayScale, width: box.width, height: box.height)
+    }
+}
+
+extension GhostParty.Paper.Colour {
+    fileprivate func shown(for winner: GhostParty.Winner, medal: Medal? = nil) -> Color {
+        switch self {
+        case .own: winner == .ghost ? medal?.colour ?? JourneyScene.ghostName : IronroadStyle.figure
+        case .light: .white
+        case .dark: winner == .ghost ? medal?.line ?? Color(hex: 0x86A9C6) : IronroadStyle.lagging
+        }
+    }
+}
+
+/// The confetti by itself, for a winner who is drawn somewhere else.
+struct GhostPartyConfetti: View {
+    let winner: GhostParty.Winner
+    let joy: Double
+    let began: Date
+    /// Points in one of the art's pixels.
+    var scale: CGFloat = 2
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            Canvas { context, size in
+                let party = GhostParty(winner: winner, joy: joy, width: size.width / scale, height: size.height / scale)
+                for paper in party.frame(at: party.arrives + max(0, timeline.date.timeIntervalSince(began))).confetti {
+                    let box = CGRect(x: paper.x * scale, y: size.height - paper.up * scale, width: paper.width * scale, height: paper.height * scale)
+                    context.fill(Path(box), with: .color(paper.colour.shown(for: winner)))
+                }
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 

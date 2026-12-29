@@ -219,6 +219,7 @@ public enum WorldRegionChecks {
                 failures.append(fail("W-GRAPH-04", "no campfire within camp_first_max of the entrance on some path"))
             }
         }
+        if let stops = params.stops { failures += densAndGathers(region, stops, kindCounts) }
 
         var shortcutNodes: Set<String> = []
         for shortcut in region.legs where shortcut.kind == "shortcut" {
@@ -245,6 +246,43 @@ public enum WorldRegionChecks {
         }
 
         if !region.revealGuardHolds() { failures.append(fail("W-GRAPH-06", "reveal guard violated")) }
+        return failures
+    }
+
+    /// What §4.10 adds to W-GRAPH-04 from generator 1.1.0. A den or gather
+    /// count under its minimum is no failure: the candidates ran out.
+    private static func densAndGathers(
+        _ region: WorldRegion, _ stops: WorldGenParams.Stops, _ kindCounts: [String: Int]
+    ) -> [WorldCheckFailure] {
+        var failures: [WorldCheckFailure] = []
+        let legCount = region.nodes.map(\.depth).max() ?? 0
+        for (kind, most) in [("den", stops.denMax), ("gather", stops.gatherMax)] where kindCounts[kind, default: 0] > most {
+            failures.append(fail("W-GRAPH-04", "\(kind) count \(kindCounts[kind]!) over \(most)"))
+        }
+        for node in region.nodes {
+            if node.kind == "campfire", node.depth > legCount - stops.bossCampGapMin {
+                failures.append(fail("W-GRAPH-04", "campfire \(node.id) is within boss_camp_gap_min of the boss"))
+            }
+            let biome = region.biomeBands.first { $0.fromDepth <= node.depth && node.depth < $0.toDepth }?.biome
+            switch node.kind {
+            case "den":
+                let homes = biome.map {
+                    WorldRegistry.eligibleSpecies(biome: $0, tier: region.params.tier, generator: region.generator).map(\.id)
+                } ?? []
+                if !homes.contains(node.speciesID ?? "") {
+                    failures.append(fail("W-GRAPH-04", "den \(node.id) holds what does not live there"))
+                }
+            case "gather":
+                let tables = biome.map { WorldRegistry.gatherTables(biome: $0) } ?? []
+                if !tables.contains(node.gatherTableID ?? "") {
+                    failures.append(fail("W-GRAPH-04", "gather \(node.id) holds what its biome does not"))
+                }
+            default:
+                if node.speciesID != nil || node.gatherTableID != nil {
+                    failures.append(fail("W-GRAPH-04", "\(node.kind) \(node.id) holds what only a den or a gather does"))
+                }
+            }
+        }
         return failures
     }
 

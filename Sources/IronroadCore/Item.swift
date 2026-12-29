@@ -16,6 +16,8 @@ public enum ItemKind: String, Codable, Sendable, CaseIterable {
     case ingredient
     case coin
     case cosmetic
+    /// Good for nothing but its price: what the road's creatures had on them.
+    case junk
     /// Ledger-side only: rubbed from the bag into granted XP (`LampSpend`).
     case lamp
     /// Ledger-side only: used on a skill, whose earned XP it doubles (`Whetstone`).

@@ -318,6 +318,15 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         }
     }
 
+    public func wornBarbellBoosts() async throws -> [EquipmentXPBoost] {
+        try await database.writer.read { db in
+            let worn = try bagReadWorn(db, for: user)
+            guard worn[.weapon].map(Barbells.itemIDs.contains) == true else { return [] }
+            let levels = try readTotals(in: db, for: user).map { ($0.skill, $0.peakLevel) }
+            return Barbells.boosts(worn: worn, levelsBySkill: Dictionary(uniqueKeysWithValues: levels))
+        }
+    }
+
     public func commit(
         workoutID: String,
         xpBySkill: [Skill: Double],
@@ -913,8 +922,16 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 // Paid for by the replay above, so what breaks here still gave
                 // this workout all it had.
                 if kind == .earned, let scoringInput, committedXPBySkill.contains(where: { $0.key.isLifting && $0.value > 0 }) {
-                    let barbells = scoringInput.exercises.contains { !$0.modifiersBySkill.isEmpty } ? EquipmentItemID.allCases : []
-                    try wearGear((scoringInput.outfit?.worn.map(\.itemID) ?? []) + barbells.map { ItemID(rawValue: $0.rawValue) },
+                    var pieces = scoringInput.outfit?.worn.map(\.itemID) ?? []
+                    if scoringInput.exercises.contains(where: { !$0.modifiersBySkill.isEmpty }) {
+                        // One barbell is in the hand at a time: a better one, or the Ironbound.
+                        if let better = Barbells.behind(scoringInput.equipmentBoostsAtIngest) {
+                            pieces.append(better)
+                        } else {
+                            pieces += EquipmentItemID.allCases.map { ItemID(rawValue: $0.rawValue) }
+                        }
+                    }
+                    try wearGear(pieces,
                                  by: .workout, id: workoutID, at: committedAt, in: db, for: user)
                 }
             }

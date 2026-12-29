@@ -19,6 +19,8 @@ struct GearWearTests {
     func uses() {
         for item in OutfitLadder.live.itemIDs.union(SkillGearRules.live.itemIDs) { #expect(GearWear.use(of: item) == .workout, "\(item)") }
         for item in EquipmentItemID.allCases { #expect(GearWear.use(of: ItemID(rawValue: item.rawValue)) == .workout) }
+        for item in Barbells.itemIDs { #expect(GearWear.use(of: item) == .workout, "\(item)") }
+        for item in SkillCapes.itemIDs { #expect(GearWear.use(of: item) == .fight, "\(item)") }
         for item: ItemID in ["iron_maul", "wood_axe", "wayfarer_shield"] { #expect(GearWear.use(of: item) == .fight, "\(item)") }
         for item: ItemID in ["bread", "lamp_lesser", "creatine_shake", "no_such_item"] { #expect(GearWear.use(of: item) == nil, "\(item)") }
         #expect(GearWear.left("bread", in: nil) == nil)

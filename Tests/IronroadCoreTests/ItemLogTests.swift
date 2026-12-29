@@ -116,11 +116,13 @@ struct ItemLogTests {
         #expect(try workouts(true, ["creatine_shake": 1]).entries.filter(\.obtained).map(\.id) == ["creatine_shake"])
     }
 
-    @Test("Everything a workout or a fight can drop has a place in the log")
+    @Test("Everything a workout, a fight or a gathering leaves, and each cape, has a place in the log")
     func everyDropHasASlot() {
         let drops = (GearDropTable.builtInWithIngredients.entries + GearDropTable.builtInSkillGear.entries).map(\.itemID)
             + SessionDropTable.default.entries.compactMap(\.itemID)
             + SpeciesRegistry.all.flatMap(\.drops.entries).map(\.itemID)
+            + GatherTables.all.values.flatMap(\.entries).map(\.itemID)
+            + Array(WildFinds.itemIDs) + Array(SkillCapes.itemIDs)
         for id in drops {
             #expect(ItemLogCatalogue.slot(withID: id.rawValue) != nil, "\(id.rawValue)")
         }
