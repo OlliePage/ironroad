@@ -1864,6 +1864,13 @@ struct PhoneRootScreen: View {
                 removed: {
                     workoutCoordinator.progressionDidChange()
                     await workoutCoordinator.refresh()
+                    // Its loot, its pet and its achievements went with it.
+                    await bagStore.refresh()
+                    await equipmentModel.refresh()
+                    await petStore.refresh()
+                    await itemLogStore.refresh()
+                    await clueScrolls.refresh()
+                    await diaries.refresh()
                 },
                 // Opening a drop credits the bag on the server; the retained
                 // bag must not keep showing the stacks from before it.

@@ -49,8 +49,8 @@ struct PlayerDataRouteTests {
 
         static func workout(_ id: String) -> WorkoutDeletionPayload {
             WorkoutDeletionPayload(workoutID: id, title: "Push A", endedAt: PlayerDataRouteTests.friday, xpBefore: 900, xpAfter: 600,
-                                   forgedThousandths: 9_000, balanceThousandths: -4_000, items: [.init(itemID: "lamp", quantity: 2)],
-                                   charges: [.init(itemID: "cooked_trout", quantity: 1, thousandths: 250)], pets: ["chest"],
+                                   forgedThousandths: 9_000, balanceThousandths: -4_000, items: [.init(itemID: "lamp_lesser", quantity: 2)],
+                                   charges: [.init(itemID: "bread", quantity: 1, thousandths: 250)], pets: ["chest"],
                                    medals: [.init(medal: .silver, kind: .running, metres: 5_000, nextAt: nil)],
                                    records: [.init(title: "Bench Press", kind: .heaviest, kilogramsBefore: 102.5, kilogramsAfter: 100)],
                                    achievements: 3, rank: .init(before: "Packbearer", after: "Dustfoot"), energySpent: 14, copies: [.hevy],

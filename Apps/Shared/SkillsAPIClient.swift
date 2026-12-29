@@ -186,23 +186,6 @@ struct SkillsAPIClient: Sendable {
         return try await get(url, as: WorkoutDetailPayload.self)
     }
 
-    func removeWorkout(id: String) async throws {
-        guard let appWriteKey, !appWriteKey.isEmpty else { throw SkillsAPIError.writeNotConfigured }
-        var request = URLRequest(url: baseURL.appendingPathComponent("workouts").appendingPathComponent(id))
-        request.httpMethod = "DELETE"
-        request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
-        request.timeoutInterval = 20
-        let response: URLResponse
-        do { (_, response) = try await transport(request) }
-        catch { throw SkillsAPIError.transport }
-        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
-        switch http.statusCode {
-        case 204: return
-        case 401, 403: throw SkillsAPIError.unauthorised
-        default: throw SkillsAPIError.server(status: http.statusCode)
-        }
-    }
-
     func ledger(for skill: Skill, after: String? = nil, limit: Int = 100,
                 includesDecay: Bool = true) async throws -> SkillLedgerPayload {
         var request = readRequest(path: [
