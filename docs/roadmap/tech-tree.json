@@ -2500,7 +2500,7 @@
       "status": "active",
       "size": "M",
       "summary": "A third pet by script on the same four-legged rig: a tortoise for Conditioning, which draws its head and legs into its shell where the others lie down.",
-      "session": "claude/ch-pet-tortoise — The tortoise for Conditioning: its model, its own walk and how it rests",
+      "session": "claude/ch-pet-tortoise — The tortoise is in for Conditioning, a first version, with how an animal in a shell rests; handed to the queue",
       "depends": [
         "ch-pet-deer"
       ],
