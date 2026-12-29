@@ -63,7 +63,7 @@ PIECES = {
     "wolf_chewed_boot": ([], 45),
     "drowned_hymnal": ([], 30),
     "gilded_laurel": ([], 30),
-    "belted_plaid": ([], 30),
+    "belted_plaid": (ALL, 30),
     "moor_cudgel": ([], 30),
     "rusted_dirk": ([], 30),
     "pitch_torch": ([], 30),
@@ -139,6 +139,10 @@ def thin(piece):
     inside = grow(grow(solid & ~edge, -1), 1)                   # without the specks left in the edge
     inside = np.asarray(Image.fromarray(inside.astype(np.uint8) * 255).filter(ImageFilter.MedianFilter(5))) > 0    # and its nicks
     kept = grow(inside, max(1, round(RIM * scale))) & solid
+    parts = patches_of(kept)
+    big = np.bincount(parts.ravel())
+    big[0] = 0
+    kept &= (big * 500 >= big.max())[parts]                     # a loose scrap of thread is not worth its place
     soft = Image.fromarray(kept.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(.7 * scale))
     alpha = np.clip((np.asarray(soft).astype(float) / 255 - .25) * 2, 0, 1)
     share = np.asarray(Image.fromarray((~inside).astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(.6 * scale))).astype(float) / 255
