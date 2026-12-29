@@ -25,8 +25,8 @@ together. A second iPhone takes over from the first, and so on for each kind.
 
 ## Somebody new wants to play
 
-1. They install the app and tap Sign in with Apple. Their phone shows two words,
-   such as "amber otter".
+1. They install the app ([how a friend gets it](a-friend-comes-in.md)) and tap Sign in
+   with Apple. Their phone shows two words, such as "amber otter".
 2. They tell you the words. Ask them by a route you trust, such as a call. The
    words open nothing by themselves, but they are how you know whose request it
    is.

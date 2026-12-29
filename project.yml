@@ -124,7 +124,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: true
         INFOPLIST_KEY_CFBundleDisplayName: Ironroad
-        INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Ironroad's server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times. For a run, walk, ride or row you record here your server also gets your distance every ten seconds, never your route.
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Ironroad reads your workouts, heart rate, resting heart rate, active energy, cycling power, date of birth, sleep, mindful minutes and weight from Apple Health to work out XP and Energy. Ironroad's server gets the results, a summary of each workout and your weight, but never your heart-rate readings, date of birth or sleep times. For a run, walk, ride or row you record here it also gets your distance every ten seconds, never your route.
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Ironroad uses your location while you record a run, walk, ride or row outdoors, to measure how far you have gone and draw your route. The route stays in Apple Health and is never sent to Ironroad's server.
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: Ironroad saves the lifts, runs, walks, rides, swims and rows you record in it to Apple Health. It never changes or deletes anything already there.
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
