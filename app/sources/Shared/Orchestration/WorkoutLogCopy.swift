@@ -501,9 +501,8 @@ public enum WorkoutLogCopy {
     }
 
     static var all: [String] {
-        let parts: [[String]] = [trainPage, setPage, savePage, planPage, xpPage, planLine, everyRecord, besideLastTime, RoutineNotice.all.map(routineNotice),
-                                 exerciseList, besideTheBody, ownPast, besideHevy]
-        return parts.flatMap { $0 }
+        ([trainPage, setPage, savePage, planPage, xpPage, planLine, everyRecord, besideLastTime, RoutineNotice.all.map(routineNotice),
+          exerciseList, besideTheBody, ownPast, besideHevy] as [[String]]).flatMap { $0 }
     }
 
     // `all` in short lists: the Linux compiler gives up on one long one.

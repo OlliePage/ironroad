@@ -358,8 +358,8 @@ struct TrainRunRoad: View {
                         JourneyScene(instant: race.instant(atRaceSeconds: clock.raceSeconds(at: now)), kit: race.kit, art: art,
                                      second: now.timeIntervalSinceReferenceDate, turns: turns?.count(at: now), corner: corner)
                         if let held = clock.pausedFor(at: now) {
-                            IronroadStyle.numberText(RunCopy.paused(WorkoutLogCopy.clock(held)), size: isWide ? 56 : 34)
-                                .foregroundStyle(IronroadStyle.figure)
+                            Text(verbatim: RunCopy.paused(WorkoutLogCopy.clock(held)))
+                                .font(IronroadStyle.gameFont(size: isWide ? 56 : 34)).foregroundStyle(IronroadStyle.figure)
                                 .shadow(color: .black, radius: 0, x: 3, y: 3)
                                 .padding(.leading, isWide ? 76 : 22).padding(.top, isWide ? 40 : 66)
                                 .accessibilityIdentifier("train.run.paused-for")
