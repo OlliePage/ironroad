@@ -12,10 +12,10 @@
     {
       "asset": "fire",
       "file": "campfire.usdz",
-      "heightMM": 804,
-      "triangles": 375,
+      "heightMM": 800,
+      "triangles": 566,
       "materials": 2,
-      "approvedIn": "AD-067"
+      "approvedIn": "AD-062"
     },
     {
       "asset": "flower_0",

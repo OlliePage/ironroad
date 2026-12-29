@@ -1,6 +1,7 @@
 """Grass, flowers, shrubs, fire and the boughs of spruces.
 
-Grass and flowers, of which there are thousands, are solid blades. The rest is
+Grass and flowers, of which there are thousands, are solid blades, and a flame
+is three closed shells. The rest is
 painted on see-through cards: a shrub is two that cross at the root, each cut
 close round what is painted on it and drawn once for both its sides. The phone throws away every pixel under the
 mask's half (`CustomMaterial.opacityThreshold`), so nothing has to be sorted and
@@ -241,45 +242,61 @@ def plant(kind: str, look: int) -> Model:
 
 # MARK: Fire
 
-def flame_card(rng) -> Card:
-    """Tongues of fire leaning together: deep orange outside, then yellow, and
-    nearly white at the heart, low down."""
-    card = Card(128, 0.8)
-    red, orange, yellow, white = (tint(c) for c in (0xD9480F, 0xFF8A1F, 0xFFC64A, 0xFFF4C8))
-    tongues = [(rng.normal(0, 0.085), rng.uniform(0.42, 0.72), rng.uniform(-0.10, 0.10), rng.uniform(0.13, 0.19)) for _ in range(5)]
-    tongues.append((0.0, 0.97, rng.uniform(-0.05, 0.05), 0.24))
-    t = np.linspace(0, 1, 9)
-    shape = np.interp(t, (0, 0.18, 0.40, 0.70, 1), (0.62, 1.0, 0.80, 0.36, 0.03))
-    for size, foot_, tip in ((1.0, orange, red), (0.70, yellow, orange), (0.42, white, yellow)):
-        for x, tall, lean, wide in tongues:
-            high = tall * (0.45 + 0.55 * size)
-            line = np.column_stack([x + lean * t + 0.030 * np.sin(t * 8 + x * 60) * t, 0.02 + high * t])
-            card.stroke(line, wide * size * shape, foot_ + (tip - foot_) * (t ** 1.5)[:, None], 0.0)
-    return card
+#: The fire, from outside in: its colour at the foot and at the tip, then its
+#: widest reach at each height, in metres. Each layer closes at both ends and lies
+#: well inside the one before it. The heart starts where the logs cross, so that
+#: they do not cut it in two.
+FLAME = (
+    (0xDD4E10, 0xB5330A, ((0.07, 0), (0.14, 0.125), (0.26, 0.185), (0.42, 0.160), (0.60, 0.075), (0.81, 0))),
+    (0xFF9426, 0xF97316, ((0.12, 0), (0.19, 0.085), (0.29, 0.140), (0.42, 0.115), (0.55, 0.055), (0.68, 0))),
+    (0xFFEDB0, 0xFFD873, ((0.25, 0), (0.30, 0.060), (0.38, 0.085), (0.47, 0.055), (0.57, 0))),
+)
+SIDES = 9
+
+
+def flame() -> list[np.ndarray]:
+    """One body of fire in three closed layers, each of `(F, 3, 3)` corners. The
+    outer two are wound inwards: only the far wall of each is drawn, so from every
+    side the heart is seen inside the orange, and the orange inside the red."""
+    foot, tip = FLAME[0][2][0][0], FLAME[0][2][-1][0]
+
+    def spot(high, reach, k):
+        s, a = (high - foot) / (tip - foot), 2 * np.pi * (k % SIDES) / SIDES
+        # Three tongues wind up it, and the whole leans a little.
+        reach = reach * (1 + 0.14 * np.sin(3 * a + 7 * s))
+        return np.cos(a) * reach + 0.05 * s * s, high, np.sin(a) * reach + 0.02 * s * s
+    layers = []
+    for depth, (_, _, rings) in enumerate(FLAME):
+        faces = []
+        for low, high in zip(rings, rings[1:]):
+            for k in range(SIDES):
+                if low[1]:
+                    faces.append((spot(*low, k), spot(*high, k), spot(*low, k + 1)))
+                if high[1]:
+                    faces.append((spot(*low, k + 1), spot(*high, k), spot(*high, k + 1)))
+        faces = np.array(faces)
+        layers.append(faces if depth == len(FLAME) - 1 else faces[:, ::-1])
+    return layers
 
 
 def campfire() -> Model:
-    """The ring of stones and the logs, with three painted cards of flame crossing in it."""
+    """The ring of stones and the logs, with the flame standing in it."""
     from . import props
     from .bake import bake
-    base, side, tall = bake("campfire", props.campfire(), 384), 512, 0.74
-    skin, mask = np.zeros((side, side, 3), np.uint8), np.zeros((side, side), np.uint8)
-    skin[:384, :384], mask[:384, :384] = base.skin, 255
-    points, normals, uv = [], [], []
-    for i in range(3):
-        colour, there = flame_card(np.random.default_rng(860 + i)).small()
-        skin[i * 128:(i + 1) * 128, 384:] = np.round(np.clip(screen(colour), 0, 1) * 255)
-        mask[i * 128:(i + 1) * 128, 384:] = np.round(there * 255)
-        ring, turn = hull(there >= 0.5), np.radians(60 * i + 20)
-        spots = np.array([(np.cos(turn) * x, y, np.sin(turn) * x) for x, y in
-                          np.column_stack([(ring[:, 0] / 128 - 0.5) * 0.8 * tall, 0.07 + (1 - ring[:, 1] / 128) * tall])])
-        place = (np.clip(ring, 1.5, 126.5) + (384, i * 128)) / side
-        for k in range(1, len(ring) - 1):
-            points.append(spots[[0, k, k + 1]])
-            normals.append(np.tile((0.0, 1.0, 0.0), (3, 1)))
-            uv.append(place[[0, k, k + 1]])
-    return Model("campfire", np.concatenate([base.points, points]), np.concatenate([base.normals, normals]),
-                 np.concatenate([base.uv * 384 / side, uv]), skin, np.concatenate([base.glow, np.ones(len(points), bool)]), mask)
+    base, side = bake("campfire", props.campfire(), 384), 512
+    skin = np.zeros((side, side, 3), np.uint8)
+    skin[:384, :384] = base.skin
+    points, normals, uv = [base.points], [base.normals], [base.uv * 384 / side]
+    up = np.linspace(1, 0, 128)[:, None, None]
+    for i, (corners, (low, high, _)) in enumerate(zip(flame(), FLAME)):
+        skin[i * 128:(i + 1) * 128, 384:] = np.round(np.clip(screen(tint(low) + (tint(high) - tint(low)) * up), 0, 1) * 255)
+        out = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+        rise = (corners[..., 1] - corners[..., 1].min()) / np.ptp(corners[..., 1])
+        points.append(corners)
+        normals.append(unit(out)[:, None].repeat(3, axis=1))
+        uv.append(np.stack([np.full(rise.shape, 448.0), i * 128 + 126 - 124 * rise], axis=-1) / side)
+    lit = np.concatenate([base.glow, np.ones(sum(len(p) for p in points[1:]), bool)])
+    return Model("campfire", np.concatenate(points), np.concatenate(normals), np.concatenate(uv), skin, lit)
 
 
 # MARK: Spruces

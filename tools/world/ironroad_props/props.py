@@ -279,7 +279,7 @@ def lantern() -> list[Piece]:
 # MARK: Fire
 
 def campfire() -> list[Piece]:
-    """A ring of river stones and logs leaned together. Its flames are painted (`cards.campfire`)."""
+    """A ring of river stones and logs leaned together. Its flame is in `cards.campfire`."""
     rng = np.random.default_rng(800)
     pieces = []
     for i in range(10):
@@ -292,7 +292,7 @@ def campfire() -> list[Piece]:
     pieces.append(sheet(ash, [[0, 1 + (i + 1) % 8, 1 + i] for i in range(8)], "ash", 830))
     for i in range(6):
         a = 2 * np.pi * (i + 0.3 + rng.uniform(-0.14, 0.14)) / 6
-        out, tip = rng.uniform(0.24, 0.29), rng.uniform(0.33, 0.43)
+        out, tip = rng.uniform(0.24, 0.29), rng.uniform(0.29, 0.35)
         over = np.array([np.cos(a + 2.7), 0, np.sin(a + 2.7)]) * 0.05
         foot = np.array([np.cos(a) * out, 0.045, np.sin(a) * out])
         pieces.append(pole([foot, over + (0, tip, 0)], [0.041, 0.031], "charred", 840 + i, sides=5, caps=(True, False)))

@@ -22,6 +22,7 @@ final class VistaMaterialsTests: XCTestCase {
         let lit = try XCTUnwrap(materials.model(from: flame, sways: false) as? CustomMaterial)
         XCTAssertNotNil(lit.emissiveColor.texture)
         XCTAssertEqual(lit.custom.value, SIMD4(2, 1, 0, 0))
+        XCTAssertEqual(lit.faceCulling, .back)
 
         let stone = try XCTUnwrap(materials.model(from: PhysicallyBasedMaterial(), sways: true) as? CustomMaterial)
         XCTAssertNil(stone.emissiveColor.texture)

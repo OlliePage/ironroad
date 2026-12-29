@@ -48,7 +48,8 @@ struct VistaMaterials {
         else { return source }
         material.opacityThreshold = threshold
         // A card or a blade of grass is seen from both sides, and drawn once for the two.
-        if threshold != nil || sways { material.faceCulling = .none }
+        // A flame is shells of which only the far wall may be drawn (`cards.py`).
+        material.faceCulling = threshold != nil || sways ? .none : .back
         return Self.inAir(Self.glowing(material, as: source), haze, sways: sways)
     }
 

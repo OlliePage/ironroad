@@ -46,7 +46,7 @@ final class VistaSkyTests: XCTestCase {
     }
 
     /// A white box, looked at squarely from one side at a time.
-    private final class Bench {
+    @MainActor private final class Bench {
         private let renderer: RealityRenderer
         private let camera = Entity()
         private let sun = Entity()
