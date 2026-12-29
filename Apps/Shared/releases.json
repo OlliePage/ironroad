@@ -3,12 +3,12 @@
   "releases": [
     {
       "date": "2026-12-29",
+      "label": "Server v57",
       "notes": [
         "The Log now names each set that fell short of last time, and each run stopped before its target.",
         "See your run on a hand-drawn map: your own route, soaking in red ink as you go.",
         "On your Watch, a treadmill run now races your last treadmill run, not your last one outdoors.",
         "Before a run or a ride, every choice and all your medals now fit on the screen without scrolling.",
-        "On a shared iPhone or iPad, your walks and runs no longer tick another player's diary.",
         "While you rest, Train now looks back further: your best set, your first time, your 50th day.",
         "Update a planned workout just as you finish or remove it, and its page no longer gets stuck.",
         "On iPad too, an exercise you finish turns green in the list, with a tick and what it paid.",
