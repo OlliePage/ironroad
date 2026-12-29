@@ -2,13 +2,6 @@ import Combine
 import Foundation
 import IronroadCore
 
-/// What Apple hands over when a player signs in: a signed note for the server,
-/// and Apple's own name for them. Neither is ever logged.
-struct AppleNote: Sendable {
-    let identityToken: String
-    let user: String
-}
-
 /// Signs a player in to one of Ironroad's servers with Apple, and out again.
 ///
 /// `ConnectionSettings` keeps the connection and any sign-out the server has not
@@ -177,6 +170,6 @@ final class PhoneSignIn: ObservableObject {
     }
 
     private func exchange(_ address: String) -> SignInExchange {
-        SignInExchange(address: address, post: services.post(address))
+        SignInExchange(address: address, device: DeviceWords.kind == "iPad" ? .iPad : .iPhone, post: services.post(address))
     }
 }

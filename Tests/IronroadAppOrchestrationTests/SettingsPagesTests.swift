@@ -132,13 +132,11 @@ struct SettingsCopyTests {
             == "This removes the retry on this phone. It does not delete a recorded measurement.")
     }
 
-    @Test("Only an iPad is spared the words that send a player to the iPhone's Settings")
+    @Test("Every device is told to sign in on itself, and nobody is asked for a code")
     func notConnected() {
-        let iPhone = "Ironroad isn't connected yet. Add your setup code in Settings → Connection on iPhone."
-        #expect(ConnectionCopy.notConnected(on: "iPhone") == iPhone)
-        #expect(ConnectionCopy.notConnected(on: "Apple Watch") == iPhone)
-        #expect(ConnectionCopy.notConnected(on: "iPad")
-            == "Ironroad isn't connected yet. Add your setup code in Settings → Connection.")
+        for words in [ConnectionCopy.notConnected, ConnectionCopy.needsFullAccess(to: "rub lamps"), ConnectionCopy.signInHintOnWatch] {
+            #expect(words.lowercased().contains("sign in") && !words.contains("code"))
+        }
     }
 }
 
