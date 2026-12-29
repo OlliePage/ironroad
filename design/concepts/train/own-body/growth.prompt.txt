@@ -1,0 +1,6 @@
+origin: generated
+tool: drawn in code by tools/art/train_body.py; no image model
+date: 2026-12-29
+subject: ch-train-own-body concept
+status: proposed
+prompt: Every lifting skill at 1, 20, 40, 60, 80 and 99, standing and running. The head, boat and background are the app's own art.

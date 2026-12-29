@@ -1,0 +1,6 @@
+origin: generated
+tool: drawn in code by tools/art/train_body.py; no image model
+date: 2026-12-29
+subject: ch-train-own-body concept
+status: proposed
+prompt: Three example bodies through the four drawings of a rowing stroke. The head, boat and background are the app's own art.
