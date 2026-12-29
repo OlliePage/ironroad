@@ -53,8 +53,9 @@ struct PhoneShopStoreTests {
     }
 
     private func makeStore(_ settings: ConnectionSettings, _ merchant: Merchant) -> PhoneShopStore {
-        PhoneShopStore(settings: settings, directory: folder, fetchShop: { _, _ in Self.shop },
-                       sendTrade: { _, _, _, trade in try await merchant.answer(trade) })
+        let shop = Self.shop
+        return PhoneShopStore(settings: settings, directory: folder, fetchShop: { _, _ in shop },
+                              sendTrade: { _, _, _, trade in try await merchant.answer(trade) })
     }
 
     @Test("A trade with no answer is still there after a restart, waits to be asked about, and goes out under the same id")
