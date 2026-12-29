@@ -16,6 +16,11 @@ struct AppBuildInfo {
         revision = candidate.count == 40 && candidate.allSatisfy(\.isHexDigit) ? candidate : nil
     }
 
+    /// The one number for a release: TestFlight, What's new and Settings all say it.
+    var releaseLabel: String { "Version \(version)" }
+    /// The small print under it, for finding the exact build.
+    var buildLabel: String { "Build \(build) · \(sourceLabel)" }
+    /// Both in one line, for a saved record.
     var versionLabel: String { "\(version) (\(build))" }
     var sourceLabel: String { revision.map { String($0.prefix(12)) } ?? "Local Xcode build" }
 }

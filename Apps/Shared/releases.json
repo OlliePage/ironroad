@@ -3,8 +3,9 @@
   "releases": [
     {
       "date": "2026-12-29",
-      "label": "Server v60",
+      "label": "Version 60",
       "notes": [
+        "The app, What's new and TestFlight now all give the same version number.",
         "Plan several stretches for one day and each now shows what it will really pay.",
         "On iPad the road in a rest shows more of its sunrise, and your ghost's portrait has its whole head.",
         "Planning a day now looks just as Train does, and every day of the week keeps its date.",
@@ -80,7 +81,7 @@
     },
     {
       "date": "2026-12-28",
-      "label": "Server v56",
+      "label": "Version 56",
       "notes": [
         "Sign in with Apple in Settings, Connection: no codes, and your iPhone and iPad both stay signed in.",
         "Your Apple Watch can sign in with Apple by itself, so it no longer needs your iPhone to be set up.",
@@ -149,7 +150,7 @@
     },
     {
       "date": "2026-12-27",
-      "label": "Server v48",
+      "label": "Version 48",
       "notes": [
         "Ironroad now fills an iPad, with every page made for the larger screen.",
         "On iPad, drag a planned workout or a routine onto the day you want.",
@@ -196,7 +197,7 @@
     },
     {
       "date": "2026-12-25",
-      "label": "Server v40",
+      "label": "Version 40",
       "notes": [
         "If the Connection page can't save, it now says why right above the Save button.",
         "A workout's notification now counts the run, ride or row inside it.",
@@ -218,7 +219,7 @@
     },
     {
       "date": "2026-12-24",
-      "label": "Server v39",
+      "label": "Version 39",
       "notes": [
         "Worn lifting outfits now multiply your lifting XP, and lifting without one earns far less.",
         "Workouts can now find pieces of four lifting outfits, from Leather to Blackiron.",
@@ -255,7 +256,7 @@
     },
     {
       "date": "2026-12-23",
-      "label": "Server v38",
+      "label": "Version 38",
       "notes": [
         "Diary reward lamps are now a proper size above the chest, whichever lamp you earn.",
         "Level-up notifications lost on the way to your iPhone are now filled in by one that arrives.",
@@ -327,7 +328,7 @@
     },
     {
       "date": "2026-10-15",
-      "label": "Server v37",
+      "label": "Version 37",
       "notes": [
         "Level-up banners now celebrate with a gold ring, pixel rays and a few sparks.",
         "Your Log now marks new lifting records with a rosette and a brief sheen.",
@@ -344,7 +345,7 @@
     },
     {
       "date": "2026-10-14",
-      "label": "Server v36",
+      "label": "Version 36",
       "notes": [
         "You can now wear boots, shields and other kit you've found.",
         "Four new Armoury weapons can now drop from your workouts.",
@@ -357,7 +358,7 @@
     },
     {
       "date": "2026-10-12",
-      "label": "Server v34",
+      "label": "Version 34",
       "notes": [
         "Tap a skill on a workout to see which exercises earned its XP.",
         "Each exercise now splits its XP between the muscles research shows it works; old workouts too.",
@@ -366,7 +367,7 @@
     },
     {
       "date": "2026-10-11",
-      "label": "Server v33",
+      "label": "Version 33",
       "notes": [
         "Harder workouts now use more Energy, Energy can dip below zero, and rest restores it more slowly.",
         "When adding to a day, you can now search your past sessions and plan one again.",
@@ -375,7 +376,7 @@
     },
     {
       "date": "2026-10-10",
-      "label": "Server v31",
+      "label": "Version 31",
       "notes": [
         "XP adjustment lines no longer crowd Log rows or skill history; they now sit in closed folds.",
         "Planned workouts show one note for lifts with no weight, and you can add the weight there.",
@@ -403,7 +404,7 @@
     },
     {
       "date": "2026-10-06",
-      "label": "Server v30",
+      "label": "Version 30",
       "notes": [
         "Workout forecasts use your latest session when showing previous sets.",
         "The Wiki explains Energy, workout XP and how later checks protect your levels.",
@@ -423,11 +424,11 @@
         "Paste your setup code once at the top of Settings → Connection and you're connected.",
         "Screens no longer promise features that aren't open yet, and use plainer words."
       ],
-      "label": "Server v29"
+      "label": "Version 29"
     },
     {
       "date": "2026-10-04",
-      "label": "Server v27",
+      "label": "Version 27",
       "notes": [
         "XP Forecast: plan your week from your saved routines and see the levels and Power it would earn.",
         "XP Forecast nudges you about the week ahead, training days and sessions that slip.",
@@ -480,7 +481,7 @@
     },
     {
       "date": "2026-09-28",
-      "label": "Server v20",
+      "label": "Version 20",
       "notes": [
         "Back from a lift record returns to your log instead of opening another exercise.",
         "Unfinished lamp spends can be safely checked after restarting, even when no lamps remain.",
@@ -509,7 +510,7 @@
     },
     {
       "date": "2026-09-27",
-      "label": "Server v17",
+      "label": "Version 17",
       "notes": [
         "New: What's new in Settings on iPhone and Watch lists every update to Ironroad.",
         "Loot and clue caskets open straight from the workout reveal.",
@@ -523,7 +524,7 @@
     },
     {
       "date": "2026-09-25",
-      "label": "Server v12",
+      "label": "Version 12",
       "notes": [
         "Decay warnings name the skill, say exactly when, and explain why.",
         "Coins are gone: Kinetics is now the one currency.",
@@ -569,7 +570,7 @@
     },
     {
       "date": "2026-09-19",
-      "label": "Server v11",
+      "label": "Version 11",
       "notes": [
         "Power now reflects your skills, weighted by skill group, with reworked workout rewards."
       ]

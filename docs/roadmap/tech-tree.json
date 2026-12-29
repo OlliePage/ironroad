@@ -3846,6 +3846,23 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pl-one-version",
+      "area": "platform",
+      "title": "One version number everywhere",
+      "status": "branch",
+      "size": "S",
+      "summary": "TestFlight, Settings, What's new and every session say the same release number: 60, then 60.1 for an app-only release. The upload script works it out.",
+      "depends": [
+        "pl-testflight-upload"
+      ],
+      "evidence": [
+        "scripts/tests/test_release_version.py"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for one version number on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-one-version"
+    },
+    {
       "id": "pl-one-xp-figure",
       "area": "platform",
       "title": "Rehearse with the body mass the copy was scored with",

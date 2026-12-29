@@ -142,8 +142,8 @@ struct PadSettingsList: View {
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         IronroadStyle.numberText("IRONROAD", size: 17)
-                        IronroadStyle.numberText(AppBuildInfo.current.versionLabel, size: PadPanes.Size.small)
-                        IronroadStyle.numberText("Build \(AppBuildInfo.current.sourceLabel)", size: PadPanes.Size.caption)
+                        IronroadStyle.numberText(AppBuildInfo.current.releaseLabel, size: PadPanes.Size.small)
+                        IronroadStyle.numberText(AppBuildInfo.current.buildLabel, size: PadPanes.Size.caption)
                         IronroadStyle.wordsText(SettingsCopy.fontCredit, size: PadPanes.Size.caption)
                     }
                     .foregroundStyle(IronroadStyle.muted)

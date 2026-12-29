@@ -23,6 +23,7 @@ import app_check_follows
 from app_check import SETTINGS
 import full_check
 from release_progress import Progress
+from release_version import next_version, release_number
 from update_apps import Cancelled, UpdateError, atomic_json, now, run_concurrently, state_directory
 
 API = 'https://api.appstoreconnect.apple.com/v1'
@@ -196,6 +197,16 @@ def next_number(rows, local):
     number = max([int(n) for n in numbers] + [0]) + 1
     if number > 9999: raise UploadError('No supported build number remains below 10000.')
     return str(number)
+
+
+def used_versions(included, runs):
+    """Every app version Apple has, and any that a run here sent and Apple may not list yet."""
+    used = {item['attributes']['version'] for item in included if item.get('type') == 'preReleaseVersions'}
+    for path in runs.glob('*/upload-state.json'):
+        state = json.loads(path.read_text())
+        if state.get('uploadAttempted') and state.get('version'):
+            used.add(state['version'])
+    return used
 
 
 def exact_build(rows, included, app, version, number, *, for_friends=False):
@@ -516,6 +527,9 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
         if args[0] == 'xcodebuild': args.extend(auth.arguments())
         return execute(args, **kwargs)
 
+    def choose_version(source):
+        return next_version(release_number(source), used_versions(api.builds(app)[1], tf.RUNS))
+
     def tests(source, revision, cancel):
         from update_apps import Updater
         Updater(run, run, {}, execute=execute).release_log_notice(source, revision)
@@ -550,7 +564,8 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
                 receipt = prior
             else:
                 receipt = tf.prepare(run, state['buildNumber'], execute=signed_execute,
-                                     gate=tests, resume=resume and (run / 'source').exists(), **audience)
+                                     gate=tests, resume=resume and (run / 'source').exists(),
+                                     choose_version=choose_version, **audience)
             revision = receipt['revision']
             if state.get('testedRevision') != revision:
                 raise UploadError('This source has not passed the release test gate.')
