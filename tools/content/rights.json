@@ -48,7 +48,26 @@
         "Apps/Shared/SkillAssets.xcassets/Items/Item_plate_greaves.imageset/*",
         "Apps/Shared/SkillAssets.xcassets/Items/Item_plate_gauntlets.imageset/*",
         "Apps/Shared/SkillAssets.xcassets/Items/Item_plate_sabatons.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Roadwarden*"
+        "Apps/Shared/SkillAssets.xcassets/Items/Roadwarden*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_knurled_tabard.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_twinbell_bracers.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_chalked_cape.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_mile_eaters_leggings.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_summit_hood.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_tidewater_amulet.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_stoker_gauntlets.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_tattered_cape.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_strength_draught.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_hawkeye_tonic.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_stoneskin_draught.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_lotus_band.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_bread.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_stew.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_pie.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_willow_wreath.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_quarryman_ring.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/*"
       ],
       "right": "made for us",
       "from": "an image tool, from prompts we wrote and kept; approved piece by piece from September to October 2026",
@@ -63,6 +82,53 @@
         "design/items/approved/reward-potions-v1/runtime-exports.json",
         "design/items/candidates/equipment-pilot-v2/road-amulet-compact/runtime-exports.json"
       ]
+    },
+    {
+      "what": "Diary and visitor rewards, the food and the draughts",
+      "paths": [
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_knurled_tabard.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_twinbell_bracers.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_chalked_cape.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_mile_eaters_leggings.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_summit_hood.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_tidewater_amulet.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_stoker_gauntlets.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_tattered_cape.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_strength_draught.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_hawkeye_tonic.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_stoneskin_draught.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_lotus_band.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_bread.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_stew.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_pie.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_willow_wreath.imageset/*"
+      ],
+      "right": "ours",
+      "from": "eleven recoloured by script from the approved item pictures, and five drawn by script, 29 December 2026 (AD-058, AD-060)",
+      "evidence": [
+        "design/items/composed-v1/README.md",
+        "tools/design/compose_item_pictures.py",
+        "tools/design/draw_item_pictures.py",
+        "tools/art/visitor_keepsakes.py"
+      ]
+    },
+    {
+      "what": "Five visitors, and the ring, the sash and the scarf",
+      "paths": [
+        "Apps/iOS/RoadwardenAssets.xcassets/Visitor*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_quarryman_ring.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/*",
+        "Apps/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/*"
+      ],
+      "right": "unclear",
+      "from": "Apple Image Playground, from words we wrote and kept, 28 and 29 December 2026; the scarf is cut from the llama's painting",
+      "evidence": [
+        "design/concepts/random-events/2026-12-28-visitor-choices/PROVENANCE.md"
+      ],
+      "hashes": [
+        "design/concepts/random-events/2026-12-28-visitor-choices/exports.json"
+      ],
+      "ask": "Nobody has read Apple's terms for Image Playground pictures inside an app. Read them before anybody else is let in."
     },
     {
       "what": "Six recoloured leather and plate pieces",
@@ -314,6 +380,9 @@
         "Apps/Shared/SkillAssets.xcassets/Items/Roadwarden*",
         "Apps/watchOS/LampRitualWatch.xcassets/*",
         "Apps/watchOS/LootCasketWatch.xcassets/*"
+      ],
+      "except": [
+        "Apps/iOS/RoadwardenAssets.xcassets/Visitor*"
       ],
       "right": "made for us",
       "from": "OpenAI's image tool, from prompts we wrote and kept; September and October 2026",
