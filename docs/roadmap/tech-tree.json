@@ -3820,10 +3820,11 @@
       ],
       "evidence": [
         "Tests/IronroadServerTests/SignInRoutesTests.swift",
+        "docs/operations/production-runbook.md",
         "docs/product/2026-12-28-friends-everybody.md"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/open-sign-up-on"
+      "branch": "claude/open-sign-up"
     },
     {
       "id": "pl-accounts",
