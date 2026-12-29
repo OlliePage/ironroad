@@ -117,6 +117,7 @@ struct MigrationLedgerTests {
         "v100-own-exercise",
         "v101-routine-library",
         "v102-sign-in-devices",
+        "v109-fight-leg",
         "v113-achievement-rank"
     ]
 
