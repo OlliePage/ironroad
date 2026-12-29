@@ -378,6 +378,22 @@ struct JourneyRouteTests {
         }
     }
 
+    @Test("A walk past an open fight answers 409 with the code a fight's own route uses")
+    func openFightIs409() async throws {
+        let store = RecordingJourneyStore()
+        await store.setSpendResult(.fightOpen)
+        try await makeApplication(journey: store).test(.router) { client in
+            try await client.execute(
+                uri: "/journey/spend", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"regionID":"lowlands","toLeg":3,"ordinal":1}"#)
+            ) { response in
+                #expect(response.status == .conflict)
+                #expect(String(buffer: response.body).contains(#""encounter_open""#))
+            }
+        }
+    }
+
     @Test("A wrong or repeated ordinal answers 409")
     func wrongOrdinalIs409() async throws {
         let store = RecordingJourneyStore()

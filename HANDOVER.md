@@ -432,7 +432,8 @@ a quarter of today's XP with a smaller level bonus, four real outfits (Leather,
 Ironbound, Plate, Blackiron) multiply it by up to 7, and each workout rolls once
 for a piece. Ollie chose both that it ships switched on and that existing players
 start with nothing on. Runs, rides and rows pay leg, back and core skills at the
-same quarter rate, and a lost fight never takes an outfit piece. Deploy the server
+same quarter rate. A lost fight takes outfit pieces like anything else since
+29 December 2026 (`fi-death`); fights are still closed. Deploy the server
 and release the app build on the same day. To stop it, set
 `IRONROAD_GEAR_ENGINE=false`; do not put an older server back once it has scored a
 workout, because that server refuses version 9. `ironroad-server rescore --to 9`

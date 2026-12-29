@@ -22,6 +22,13 @@ public struct FightSession: Sendable, Equatable {
         latestEvents = state.events
     }
 
+    /// The same fight as far as these plays had taken it: one seed and the
+    /// same plays always come to the same end.
+    public init(ticket: FightTicketPayload, revealState: RevealState, replaying plays: [FightPlay]) throws {
+        try self.init(ticket: ticket, revealState: revealState)
+        for play in plays { latestEvents = try state.apply(play) }
+    }
+
     // MARK: Rows
 
     public struct Bar: Sendable, Equatable {

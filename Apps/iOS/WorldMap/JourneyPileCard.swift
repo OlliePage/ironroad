@@ -62,6 +62,7 @@ struct JourneyPileCard: View {
                 }
             }
             words(JourneyPileCopy.nextLoss(pile, now: Date()), IronroadStyle.muted)
+            words(JourneyPileCopy.fallAgain, IronroadStyle.decayText)
             if let failure { words(failure, IronroadStyle.decayText) }
             HStack(spacing: 8) {
                 button(pile.isInReach ? JourneyPileCopy.leave : JourneyPileCopy.close, id: "leave", prominent: false, action: leave)

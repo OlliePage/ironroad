@@ -620,9 +620,26 @@ struct FightRouteTests {
 
     // MARK: End to end over the real store
 
-    private static func sqliteFights() throws -> SQLiteFightStore {
+    private static func sqliteFights(opensOnlyWhatWasMet: Bool = false) throws -> SQLiteFightStore {
         let database = try IronroadDatabase.inMemory()
-        return SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
+        return SQLiteFightStore(
+            database: database, equipment: SQLiteEquipmentStore(database: database), opensOnlyWhatWasMet: opensOnlyWhatWasMet
+        )
+    }
+
+    @Test("What was not met on the road answers 404 and opens nothing")
+    func whatWasNotMetIsRefused() async throws {
+        try await makeApplication(fights: try Self.sqliteFights(opensOnlyWhatWasMet: true)).test(.router) { client in
+            try await client.execute(uri: "/fights", method: .post, headers: Self.encounterAware,
+                                     body: ByteBuffer(string: #"{"speciesID":"moor_bandit","leg":7}"#)) { response in
+                #expect(response.status == .notFound)
+                let code = try Self.errorCode(response.body)
+                #expect(code == "species_not_met")
+            }
+            try await client.execute(uri: "/fights/open", method: .get, headers: Self.encounterAware) { response in
+                #expect(response.status == .notFound)
+            }
+        }
     }
 
     /// The first attack while Stamina allows, after every prayer that would do something.

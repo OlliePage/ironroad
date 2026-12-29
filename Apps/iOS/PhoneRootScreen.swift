@@ -284,6 +284,7 @@ struct PhoneRootScreen: View {
                 journeyStore = PhoneJourneyStore.demo(at: leg)
             }
         #endif
+        journeyStore.fight = coordinator
         _journey = StateObject(wrappedValue: journeyStore)
 
         var initialShell = ShellOverlayPresentation()
@@ -1861,6 +1862,7 @@ struct PhoneRootScreen: View {
                 .background(Color.black.opacity(0.5))
         case .encounter(let encounter, let reveal):
             FightEncounterCard(encounter: encounter, revealState: reveal,
+                               atStake: journey.pile.map { JourneyPileCopy.atStake($0, place: journey.title(ofLeg: $0.leg)) },
                                fight: { Task { await fight.fight() } }, walkOn: { fight.cancelEncounter() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.opacity(0.6))
@@ -2149,19 +2151,16 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
                     Task { await journey.encounterClosed() }
                 }
             }
-            .onChange(of: fight.phase) { closed, phase in
-                guard phase == .idle, journey.waitingEncounter != nil else { return }
-                Task { await journey.encounterClosed(knockedOut: closed.isKnockOut) }
-            }
             // A knock-out moves the avatar on the server and a win can close the
             // region's boss, so the journey is read again while the ending still
             // covers the map. A result whose answer was lost may have been
             // recorded all the same. Closing the card reads once more, because
             // the connection that lost the answer may have lost that read too.
-            .onChange(of: fight.phase) { _, phase in
+            .onChange(of: fight.phase) { closed, phase in
                 guard readsJourney else { return }
                 switch phase {
-                case .ended, .submitFailed, .idle: Task { await journey.refresh() }
+                case .idle: Task { await journey.fightClosed(closed) }
+                case .ended, .submitFailed: Task { await journey.refresh() }
                 default: break
                 }
             }

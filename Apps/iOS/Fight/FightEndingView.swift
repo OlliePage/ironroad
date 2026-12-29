@@ -113,6 +113,11 @@ struct FightEndingView: View {
                 stacks(result.kept, empty: "Nothing.")
                 Text("LEFT WHERE YOU FELL").font(IronroadStyle.gameFont(size: 11)).foregroundStyle(IronroadStyle.header)
                 stacks(result.dropped, empty: "Nothing.")
+                if let lost = result.lostForGood {
+                    Text("GONE FOR GOOD").font(IronroadStyle.gameFont(size: 11)).foregroundStyle(IronroadStyle.decayText)
+                        .lineLimit(1)
+                    stacks(lost, empty: "Nothing.")
+                }
                 Text("You wake at the last campfire.")
                     .font(.system(size: 12))
                     .foregroundStyle(IronroadStyle.muted)

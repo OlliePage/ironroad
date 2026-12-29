@@ -2120,6 +2120,9 @@ public enum WebhookRouter {
                     // read any 409 here as an encounter to go and resume.
                     return apiError(.gone, code: "boss_defeated",
                         message: "You have already beaten this boss.")
+                case .notMet:
+                    return apiError(.notFound, code: "species_not_met",
+                        message: "Nothing of that kind waits there.")
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
@@ -2572,6 +2575,9 @@ public enum WebhookRouter {
                 case .invalidLeg:
                     return apiError(.badRequest, code: "invalid_leg",
                         message: "That leg cannot be reached from here.")
+                case .fightOpen:
+                    return apiError(.conflict, code: "encounter_open",
+                        message: "Finish the fight that is still open first.")
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",

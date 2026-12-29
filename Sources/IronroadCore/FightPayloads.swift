@@ -205,11 +205,14 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
     /// On a knock-out, what stayed in the bag and what fell. Empty otherwise.
     public let kept: [ItemStack]
     public let dropped: [ItemStack]
+    /// What still lay on the road from the knock-out before, which this one
+    /// took for good. Nil when nothing did.
+    public let lostForGood: [ItemStack]?
     public let bag: BagPayload
 
     public init(
         fightID: Int64, outcome: FightOutcome, turns: Int, fingerprint: String,
-        kept: [ItemStack], dropped: [ItemStack], bag: BagPayload
+        kept: [ItemStack], dropped: [ItemStack], lostForGood: [ItemStack]? = nil, bag: BagPayload
     ) {
         self.fightID = fightID
         self.outcome = outcome
@@ -217,21 +220,22 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
         self.fingerprint = fingerprint
         self.kept = kept
         self.dropped = dropped
+        self.lostForGood = lostForGood
         self.bag = bag
     }
 }
 
-/// What lies on the road from lost fights (`GET /pile`), or what was just
-/// picked up from it (`POST /pile/recover`).
+/// What lies on the road from the last lost fight (`GET /pile`), or what was
+/// just picked up from it (`POST /pile/recover`).
 public struct PilePayload: Codable, Sendable, Equatable {
-    /// The latest fight lost, what it was against and when.
+    /// The fight lost, what it was against and when.
     public let fightID: Int64?
     public let speciesID: String?
     public let droppedAt: Date?
-    /// Every pile together, one stack an item.
     public let remaining: [ItemStack]
-    /// Each pile where it lies, nearest the entrance first. Optional on the
-    /// wire: an older server sends none.
+    /// The pile where it lies. There is only ever one, because a knock-out
+    /// takes whatever was left of the one before. Optional on the wire: an
+    /// older server sends none.
     public let piles: [FallenPilePayload]?
 
     public init(
@@ -246,6 +250,11 @@ public struct PilePayload: Codable, Sendable, Equatable {
     }
 
     public static let empty = PilePayload(fightID: nil, speciesID: nil, droppedAt: nil, remaining: [])
+
+    public init(_ pile: FallenPilePayload) {
+        self.init(fightID: pile.fightID, speciesID: pile.speciesID, droppedAt: pile.droppedAt,
+                  remaining: pile.items, piles: [pile])
+    }
 }
 
 /// What one lost fight left on the road.
@@ -260,15 +269,18 @@ public struct FallenPilePayload: Codable, Sendable, Equatable, Identifiable {
     /// them (they woke at a campfire past it, or walked by) stays in reach.
     public let isReached: Bool
     public let droppedAt: Date
-    /// When the road takes the next thing from it.
+    /// When the road takes the next thing from it. While `isHeld`, that is how
+    /// long is left once the pause ends, counted from now.
     public let nextLossAt: Date
+    /// True while the decay pause holds the pile as it lies. Nil otherwise.
+    public let isHeld: Bool?
     public let items: [ItemStack]
 
     public var id: Int64 { fightID }
 
     public init(
         fightID: Int64, speciesID: String, regionID: String, leg: Int, isReached: Bool,
-        droppedAt: Date, nextLossAt: Date, items: [ItemStack]
+        droppedAt: Date, nextLossAt: Date, isHeld: Bool? = nil, items: [ItemStack]
     ) {
         self.fightID = fightID
         self.speciesID = speciesID
@@ -277,6 +289,7 @@ public struct FallenPilePayload: Codable, Sendable, Equatable, Identifiable {
         self.isReached = isReached
         self.droppedAt = droppedAt
         self.nextLossAt = nextLossAt
+        self.isHeld = isHeld
         self.items = items
     }
 }

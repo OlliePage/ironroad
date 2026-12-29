@@ -670,9 +670,9 @@ level.
 
 On a knock-out the character keeps its **three most valuable items**, valued at
 the shop's sell price, and **four** once the prayer level has reached the
-Protect Item threshold (see Prayers). Everything else in the bag drops as a
-pile at the fight's stage. The weapon is not exempt; if it is not in the top
-three it is on the ground. That is RuneScape's rule, and it is the one that
+Protect Item threshold (see Prayers). Everything else, worn or carried, drops as
+a pile at the fight's stage. The weapon is not exempt, and since 29 December 2026
+neither is the lifting outfit; what is not in the top three is on the ground. That is RuneScape's rule, and it is the one that
 makes Protect Item worth a prayer level and a valuable weapon worth being
 nervous about.
 
@@ -682,16 +682,23 @@ Respawn is the last campfire stood on, or the entrance. The pile is at the stage
 where the fight was, or at the road position of a wild encounter, reachable
 without re-engaging: collection and the next fight are separate decisions. The
 walk is priced in Move Points, which are sessions. The pile **rots on elapsed
-days**, lowest value first, and the pause toggle suspends rot on the same terms
-as decay. All of this is the world map document's design, kept. Only the Energy
+days**, the dearest first, and the pause toggle suspends rot on the same terms
+as decay. Knocked out again before the pile is fetched, the character loses it
+for good: there is one pile at a time (both 29 December 2026). All of this is the world map document's design, kept. Only the Energy
 term in death risk is removed, since death is now a fight the user played and
 lost rather than a probability.
 
 **As built (28 December 2026).** A pile can be picked up once the traveller has
 come as far as the leg it lies on. The road only runs forward, so a pile that
 ends up behind them (they woke at a campfire past it, or walked by) stays in
-reach. Picking up takes every pile in reach. The pause toggle does not suspend
-rot yet.
+reach.
+
+**As built (29 December 2026).** The outfit falls too, there is one pile, the
+dearest thing in it goes first, and the pause holds it. A fight still open is the
+first thing on the road at the next opening, at the turn it was left, and nobody
+walks on until it is won, lost or fled. `POST /fights` opens a fight only with
+what the last walk met on that leg, or with the creature of a den or a boss the
+traveller has walked to.
 
 ### Campfires are far from bosses
 
@@ -921,7 +928,8 @@ Numbered on from the world map document's twenty-one.
 28. Run is available at some escape level for every species, and fleeing costs
     nothing but the fight.
 29. On death the three most valuable items are kept, four at or above the
-    Protect Item prayer level, and the rest drop where the character fell.
+    Protect Item prayer level, and the rest, outfit included, drop where the
+    character fell. A second knock-out takes a pile not yet fetched for good.
 30. The nearest campfire to a boss is at least the minimum gap away on every
     path.
 31. No smoothing on the fight route: drop rates and hit rolls are what the table
@@ -1000,7 +1008,7 @@ None of these has evidence behind it and all must be configurable.
 - A gather node yields into the bag once per arrival, replays from the spend
   log, and never yields a ledger-side item.
 - A knock-out keeps three items, four at the Protect Item prayer level, drops
-  the rest at the stage, moves the character to the last campfire and starts
+  the rest at the stage, worn or carried, moves the character to the last campfire and starts
   rot.
 - No fight writes XP. Deleting the fight log leaves every level where it was.
 - Every species in the registry passes the two-routes property test.
