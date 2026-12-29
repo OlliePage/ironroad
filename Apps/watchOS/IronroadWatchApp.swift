@@ -103,6 +103,8 @@ struct IronroadWatchApp: App {
                         } else if screen == "levelup" {
                             ScrollView { WatchLevelUpDialog(gain: .init(subject: .skill(.chest), before: 29, after: 30,
                                 congratulations: "Congratulations!", newLevel: "Your Chest level is now 30.")) }
+                        } else if screen.hasPrefix("levels-lost-") {
+                            WatchLevelsLostPage(lost: .review(String(screen.dropFirst(12))), isSettled: true, landed: {}, close: {})
                         } else if screen == "forge" {
                             ScrollView { KineticsRewardView(receipt: try! Kinetics.forge(xp: 26_000, bankedUnits: 0), animate: true) }
                         } else if screen == "receipt" {
@@ -195,6 +197,8 @@ struct IronroadWatchApp: App {
                     .toolbar(destination == .tab(.train) ? .hidden : .visible, for: .navigationBar)
                 }
             }
+            .modifier(WatchLevelsLostHost(skills: viewModel, mayPresent: scenePhase == .active && !train.isBusy
+                && notifications.presentedOutcome == nil && WatchOutingResultPlace.isFree(outcomePath)))
             .sheet(item: $notifications.presentedOutcome) { presentation in
                 NavigationStack {
                     WatchWorkoutOutcomeScreen(

@@ -57,6 +57,7 @@ struct PhoneRootScreen: View {
     @State private var presentsFind = false
     @State private var waitingBannerHeight: CGFloat = 0
     @State private var presentsRandomEvent = false
+    @State private var showsLevelsLost = false
     @State private var challengesPresentation = ChallengesPresentation()
     @State private var widgetDefersRandomEvent = false
     @State private var widgetPresentationRevision = 0
@@ -691,6 +692,7 @@ struct PhoneRootScreen: View {
                     .environment(\.shellLayout, shellLayout)
             }
         }
+        .modifier(LevelsLostHost(skills: viewModel, mayPresent: canTellOfLevelsLost, layout: shellLayout, isPresented: $showsLevelsLost))
         // The diary celebration (nt-diary-celebration, DESIGN.md §2): never
         // covers the outcome sheet, the casket reveal, a random event, the
         // keyboard or a system sheet — the same top-level-panel gate the
@@ -1143,7 +1145,7 @@ struct PhoneRootScreen: View {
 
     private var canPresentRandomEvent: Bool {
         guard runsLiveRefreshes, allows(.visitor), randomEvents.currentEvent != nil, !presentsRandomEvent,
-              !widgetDefersRandomEvent else { return false }
+              !widgetDefersRandomEvent, !awaitsLevelsLost else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
@@ -1197,7 +1199,14 @@ struct PhoneRootScreen: View {
     }
 
     private var canPresentDiaryCelebration: Bool {
-        allows(.diary) && canPresentDiaryCelebration(on: shell.openDestination)
+        allows(.diary) && !awaitsLevelsLost && canPresentDiaryCelebration(on: shell.openDestination)
+    }
+
+    /// A loss is told before anything else that comes up by itself.
+    private var awaitsLevelsLost: Bool { showsLevelsLost || viewModel.levelsLost != nil }
+
+    private var canTellOfLevelsLost: Bool {
+        allows(.levelsLost) && !showsLevelsLost && canPresentDiaryCelebration(on: shell.openDestination)
     }
 
     /// Only the page open now keeps a tapped diary notification waiting.

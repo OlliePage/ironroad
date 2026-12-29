@@ -78,6 +78,8 @@ enum WatchOutcomeHaptic: Sendable, Equatable {
     case record
     /// You have just gone past the ghost.
     case overtake
+    /// A level lost to atrophy: the Watch's own falling blow.
+    case levelLost
 
     /// The Watch's three taps for the three sizes of the celebrations design (3 October 2026).
     init(_ size: CelebrationSize) {
@@ -398,6 +400,7 @@ final class SystemWatchHaptics: WatchHapticPlaying {
         case .refused: WKInterfaceDevice.current().play(.failure)
         case .restOver: WKInterfaceDevice.current().play(.start)
         case .overtake: WKInterfaceDevice.current().play(.directionUp)
+        case .levelLost: WKInterfaceDevice.current().play(.directionDown)
         case .diaryComplete:
             WKInterfaceDevice.current().play(.notification)
             Task { @MainActor in

@@ -16,6 +16,12 @@ public enum CelebrationSize: Sendable, CaseIterable {
 }
 
 public enum CelebrationHaptics {
+    /// A level lost: one dull blow with no edge to it, and what is left of it going down.
+    public static let levelLost: [DiaryCelebrationHapticBeat] = [
+        .init(atMS: 0, intensity: 1, sharpness: 0),
+        .init(atMS: 40, intensity: 0.45, sharpness: 0, kind: .continuous(durationMS: 380)),
+    ]
+
     public static func beats(for size: CelebrationSize) -> [DiaryCelebrationHapticBeat] {
         switch size {
         case .small:

@@ -1,6 +1,6 @@
 /// Everything that can come up over the app, or change it, by itself.
 public enum WorkoutInterruption: CaseIterable, Sendable {
-    case visitor, diary, foundItem, launchResult, resultBanner, waitingBanner, equipmentToast, smallXP
+    case visitor, diary, foundItem, launchResult, resultBanner, waitingBanner, equipmentToast, smallXP, levelsLost
     /// The keyboard's keys that open a tab, and the ones for the page behind.
     case tabKeys, pageKeys
 }

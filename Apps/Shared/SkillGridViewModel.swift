@@ -36,6 +36,10 @@ final class SkillGridViewModel: ObservableObject {
     /// snapshots this never contains the level-one seed or preview fixtures.
     @Published private(set) var acceptedRead: SkillGridAcceptedRead?
 
+    /// Levels lost to atrophy that this device has yet to tell its player of.
+    @Published private(set) var levelsLost: LevelsLost?
+
+    private var levelsLostMemory = LevelsLostMemory()
     private let settings: ConnectionSettings?
     private var activeIdentity: ReadRequestIdentity?
     /// Pets come from their own read and are tagged with the account they
@@ -55,6 +59,7 @@ final class SkillGridViewModel: ObservableObject {
          cache: ReadSnapshotCache<SkillsPayload> = .skills(),
          now: @escaping @Sendable () -> Date = { Date() },
          warningSleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+         levelsLostMemory: LevelsLostMemory = LevelsLostMemory(),
          request: @escaping @Sendable (URL, String) async throws -> SkillsPayload = {
              try await SkillsAPIClient(baseURL: $0, readKey: $1).skills()
          }) {
@@ -62,6 +67,7 @@ final class SkillGridViewModel: ObservableObject {
         self.cache = cache
         self.now = now
         self.warningSleep = warningSleep
+        self.levelsLostMemory = levelsLostMemory
         self.request = request
         let seed = Self.seedState
         snapshots = seed.snapshots
@@ -177,6 +183,7 @@ final class SkillGridViewModel: ObservableObject {
             let date = now()
             lastSuccessfulUpdate = date
             acceptedRead = .init(payload: payload, identity: identity, updatedAt: date)
+            levelsLost = levelsLostMemory.untold(in: payload, scope: identity.scope, now: date)
             errorMessage = nil
             do {
                 try cache.save(payload, at: date, scope: identity.scope)
@@ -239,15 +246,25 @@ final class SkillGridViewModel: ObservableObject {
         resetToSeed()
         guard identity.scope != "unconfigured" else { return }
         do {
-            if let record = try cache.load(scope: identity.scope) {
+            let record = try cache.load(scope: identity.scope)
+            levelsLostMemory.begin(scope: identity.scope, lastSeen: record?.savedAt, now: now())
+            if let record {
                 apply(SkillsPayload(skills: record.value.skills, totalLevel: record.value.totalLevel,
                                     kinetics: record.value.kinetics), marksLoaded: true)
                 lastSuccessfulUpdate = record.savedAt
                 acceptedRead = .init(payload: record.value, identity: identity, updatedAt: record.savedAt)
             }
         } catch {
+            levelsLostMemory.begin(scope: identity.scope, lastSeen: nil, now: now())
             cacheErrorMessage = ReadSnapshotCacheError.unreadable.localizedDescription
         }
+    }
+
+    /// Its page is up, so this device never tells of these again.
+    func told(of page: LevelsLost) {
+        guard let acceptedRead else { return }
+        levelsLostMemory.told(page, in: acceptedRead.payload, scope: acceptedRead.identity.scope)
+        levelsLost = levelsLostMemory.untold(in: acceptedRead.payload, scope: acceptedRead.identity.scope, now: now())
     }
 
     private func accepts(_ generation: Int, identity: ReadRequestIdentity) -> Bool {
@@ -324,6 +341,7 @@ final class SkillGridViewModel: ObservableObject {
 
     private func resetToSeed() {
         acceptedRead = nil
+        levelsLost = nil
         clearDecayWarnings()
         kinetics = nil
         let seed = Self.seedState
