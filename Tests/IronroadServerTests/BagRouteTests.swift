@@ -161,7 +161,7 @@ struct BagRouteTests {
         let store = RecordingBagStore()
         await store.setRepairResult(result)
         let request = GearRepairRequest(transactionID: GearRepairRequest.newTransactionID(), itemID: "strongmans_harness", thousandths: 8_000)
-        func body(_ id: String, extra: String = "") -> ByteBuffer {
+        @Sendable func body(_ id: String, extra: String = "") -> ByteBuffer {
             ByteBuffer(string: #"{"transactionID":"\#(id)","itemID":"strongmans_harness","thousandths":8000\#(extra)}"#)
         }
         try await makeApplication(bag: store).test(.router) { client in

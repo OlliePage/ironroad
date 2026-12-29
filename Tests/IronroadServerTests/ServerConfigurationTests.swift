@@ -111,6 +111,24 @@ struct ServerConfigurationTests {
         }
     }
 
+    @Test("Gear wears out on the live server")
+    func productionWearsGear() throws {
+        let live = try productionEnvironment()
+        #expect(ServerConfiguration.gearWears(live, logger: LogCapture().logger))
+    }
+
+    @Test("Gear wears out only when that is asked for, and a slip in typing it is logged and never stops the server", arguments: [
+        ("true", true, 0), (" On\n", true, 0), ("1", true, 0),
+        (nil, false, 0), ("", false, 0), ("false", false, 0), ("off", false, 0), ("0", false, 0),
+        ("ture", false, 1), ("yes", false, 1)
+    ] as [(String?, Bool, Int)])
+    func gearWear(value: String?, isOn: Bool, errors: Int) throws {
+        let logs = LogCapture(), extra = value.map { ["IRONROAD_GEAR_WEAR": $0] } ?? [:]
+        #expect(ServerConfiguration.gearWears(extra, logger: logs.logger) == isOn)
+        #expect(logs.lines.count == errors && logs.lines.allSatisfy { $0.hasPrefix("error") && $0.contains("IRONROAD_GEAR_WEAR") })
+        _ = try ServerConfiguration.fromEnvironment(environment(extra: extra))
+    }
+
     @Test("The parts of Train are off until they are named, and a name nobody knows stops the server")
     func trainParts() throws {
         for (value, expected) in [(nil, []), ("", []), ("lift", [.lift]), ("lift, run,lockScreen", [.lift, .run, .lockScreen])]
