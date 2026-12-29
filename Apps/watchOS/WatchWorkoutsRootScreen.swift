@@ -115,6 +115,7 @@ struct WatchWorkoutsListScreen: View {
     var body: some View {
         WatchMasterScreen(title: "History") {
             if let train { WatchKeptLifts(train: train) }
+            WatchWaitingLifts(history: hub.history)
             WatchHistoryOutings(store: hub.outings)
             WatchDatedWorkouts(settings: settings, history: hub.history, onWorkout: onWorkout)
             if let message = notifications.receiptSyncMessage { Text(message) }
@@ -125,6 +126,22 @@ struct WatchWorkoutsListScreen: View {
         }.refreshable { await hub.refresh() }.accessibilityIdentifier("watch.workouts.list")
     }
 
+}
+
+/// Lifts the server has and cannot pay, and where the player puts that right.
+private struct WatchWaitingLifts: View {
+    @ObservedObject var history: WatchWorkoutListViewModel
+
+    var body: some View {
+        ForEach(history.waiting) { lift in
+            WatchMasterPanel {
+                Text(lift.title).fixedSize(horizontal: false, vertical: true)
+                Text(WorkoutLogCopy.sets(lift.setCount)).foregroundStyle(WatchMasterStyle.muted)
+                Text(WorkoutLogCopy.giveWeightOnPhone).foregroundStyle(WatchMasterStyle.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityIdentifier("watch.train.waiting.\(lift.id)")
+        }
+    }
 }
 
 private struct WatchDatedWorkouts: View {
@@ -138,7 +155,7 @@ private struct WatchDatedWorkouts: View {
     }
     var body: some View {
         let identity = ReadRequestIdentity.current(settings)
-        if history.workouts.isEmpty {
+        if history.workouts.isEmpty, history.waiting.isEmpty {
             Text(history.isLoading ? "Loading workouts…" : "No imported workouts yet.")
                 .foregroundStyle(WatchMasterStyle.muted)
         }

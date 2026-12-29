@@ -48,8 +48,9 @@ wait at once. If strangers have filled the list, `refuse` turns one away.
 1. **"What should we call you?"** It starts with the name you typed. They can put it off,
    and show as "New player" until they choose one.
 2. **"What do you weigh?"** There is no way past this page, because lifts are scored
-   against it. A lift that gets there first is kept, says "XP on its way", and is paid
-   within five minutes of a weight.
+   against it. A lift that gets there first is kept with no XP. The finish and the Log
+   say "Waiting for your weight" with a button to the page that takes it, and a Watch
+   says "Give your weight on the iPhone". Saving a weight pays what waited, once.
 3. **Connect Hevy**, only once the server
    [takes players' keys](production-runbook.md#hevy_key_encryption_key_base64). Without
    it, or without Hevy Pro, they lift in Ironroad and are paid the same.

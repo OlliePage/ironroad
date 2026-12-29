@@ -426,7 +426,8 @@ public enum WebhookRouter {
                 }
                 await medals.add(to: &workouts, for: caller)
                 var buffer = ByteBuffer()
-                try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts))
+                let waiting = try await train?.workouts.waitingForWeight(for: user) ?? []
+                try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts, waiting: waiting))
                 return Response(
                     status: .ok,
                     headers: [.contentType: "application/json"],
@@ -2631,6 +2632,8 @@ public enum WebhookRouter {
                 let user = caller.user
                 switch try await bodyMass.record(reading, receivedAt: receivedAt, for: user) {
                 case .recorded(let receipt), .duplicate(let receipt):
+                    // Before the answer, because the app reads its Log again on it.
+                    await train?.others?.weightGiven(by: user)
                     return try apiJSONResponse(.ok, receipt)
                 case .conflict:
                     return apiError(.conflict, code: "body_mass_conflict",

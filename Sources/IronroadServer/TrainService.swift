@@ -22,6 +22,9 @@ public struct TrainService: Sendable {
     private let records: (any LiftRecordsStore)?
     private let historyEnabled: Bool
     let on: Set<TrainPart>
+    /// Where the lifts of anybody but the server's own player are scored. Nil
+    /// on a server with nowhere to.
+    let others: OthersLifts?
     private let now: @Sendable () -> Date
 
     public init(forecasts: XPForecastService, workouts: any LoggedWorkoutStore, history: any WorkoutHistoryStore,

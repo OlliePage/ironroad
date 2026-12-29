@@ -424,15 +424,28 @@ struct TwoPlayersTests {
             #expect(try await server.ask(.put, "/dev/hevy/exercise-templates", key: Self.secret, body: Self.exercises).status == .ok)
             let friend = try await server.join(as: "test.sam") { ["account-admit", "--words", $0, "--label", "Sam"] }
             let id = "66666666-0000-4000-8000-000000000001", sent = try lift(id, 50, on: server)
-            func state() async throws -> LoggedWorkoutReceipt.State {
+            func send() async throws -> LoggedWorkoutReceipt {
                 let said = try await server.ask(.post, "/train/workouts", key: friend.appWriteKey, body: sent)
-                return try APIJSONCoding.decode(LoggedWorkoutReceipt.self, from: said.body).state
+                return try APIJSONCoding.decode(LoggedWorkoutReceipt.self, from: said.body)
             }
-            #expect(try await state() == .pending)
+            func log() async throws -> WorkoutListPayload {
+                try JSONDecoder().decode(WorkoutListPayload.self, from: await server.ask(.get, "/workouts", key: friend.readKey).body)
+            }
+            // The app is told what is missing, when it is sent and in the Log.
+            let kept = try await send(), before = try await log()
+            #expect(kept.state == .pending && kept.needsWeight == true)
+            #expect(before.workouts.isEmpty && before.waiting?.map(\.id) == ["ironroad-\(id)"])
             #expect(try await paid(on: server).isEmpty)
+
+            // The weight pays it by itself, and once.
             try await weighIn(id, 64, key: friend.appWriteKey, on: server)
-            #expect(try await state() == .scored)
+            let after = try await log(), xp = try await paid(on: server).values.map(\.xp)
+            #expect(after.workouts.map(\.id) == ["ironroad-\(id)"] && after.waiting == nil)
             #expect(try await paid(on: server).values.map(\.kilograms) == [64])
+            try await weighIn(id, 64, key: friend.appWriteKey, on: server)
+            let again = try await send()
+            #expect(again.state == .scored && again.duplicate && again.needsWeight == nil)
+            #expect(try await paid(on: server).values.map(\.xp) == xp && xp.count == 1)
         }
     }
 

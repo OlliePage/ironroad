@@ -921,6 +921,7 @@ struct PhoneRootScreen: View {
         .environment(place)
         .environment(liveWorkout)
         .environment(\.openConnection, { openConnection() })
+        .environment(\.openBodyWeight, { openBodyWeight() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
         .onChange(of: settings.configurationVersion) {
             place.clear()
@@ -1403,10 +1404,18 @@ struct PhoneRootScreen: View {
 
     /// Every unconnected screen's CONNECT: Settings, opened fresh at
     /// Connection, where the setup code goes at the top.
-    private func openConnection() {
+    private func openConnection() { openSettings(atConnection: true) }
+
+    /// From a lift that waits for the player's weight.
+    private func openBodyWeight() {
+        openSettings(atConnection: false)
+        place.settings.form(for: settingsPresentationID, on: shellLayout.style, opensConnection: false, settings: settings).chosen = .bodyWeight
+    }
+
+    private func openSettings(atConnection: Bool) {
         fitnessGuideSource = nil
         shrinkWorkout()
-        settingsOpensConnection = true
+        settingsOpensConnection = atConnection
         settingsPresentationID = UUID()
         if shell.openDestination != .settings { shell.select(.settings) }
     }

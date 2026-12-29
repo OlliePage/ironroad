@@ -12,6 +12,8 @@ struct FinishPresentation {
         /// Saved a moment ago. Its result, or the words, come next.
         case waiting
         case saved(words: String, note: String?)
+        /// Saved, and paid once the player has said what they weigh.
+        case needsWeight
     }
 
     struct SkillRow: Equatable, Identifiable {
@@ -50,7 +52,7 @@ struct FinishPresentation {
         switch saved {
         case .setAside: ""
         case .pending, .scored: hasWaited ? WorkoutLogCopy.xpOnItsWay : WorkoutLogCopy.xpWaiting
-        case .waitingForSignal, .alreadyInLog, nil: WorkoutLogCopy.xpWaiting
+        case .needsWeight, .waitingForSignal, .alreadyInLog, nil: WorkoutLogCopy.xpWaiting
         }
     }
 
@@ -61,6 +63,8 @@ struct FinishPresentation {
         case .waitingForSignal: .saved(words: onThisDevice, note: WorkoutLogCopy.sendsWithSignal)
         case .setAside(let reason): .saved(words: onThisDevice, note: Self.reason(reason))
         case .alreadyInLog: .ask
+        // Its result will not come by itself, so there is nothing to wait for.
+        case .needsWeight: .needsWeight
         case .pending, .scored: hasWaited ? .saved(words: WorkoutLogCopy.saved, note: nil) : .waiting
         // No answer is no signal, as far as the player can tell.
         case nil: hasWaited ? .saved(words: onThisDevice, note: WorkoutLogCopy.sendsWithSignal) : .waiting

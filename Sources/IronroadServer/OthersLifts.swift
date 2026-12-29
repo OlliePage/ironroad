@@ -52,6 +52,15 @@ public actor OthersLifts {
         }
     }
 
+    /// This player has just said what they weigh. What they logged here before
+    /// that is paid now, and not at the next round. The weight is kept, so a
+    /// fault here only leaves the lifts to that round.
+    func weightGiven(by user: UserID) async {
+        do { _ = try await queue(for: user)?.ingest.retryLogged() } catch {
+            logger.error("Could not pay what waited for a player's weight", metadata: ["error": .string(String(describing: error))])
+        }
+    }
+
     /// The lifts logged here that could not be scored, tried again. One waits
     /// here, untold, for a player who has not said what they weigh.
     func retry() async throws -> [String] {

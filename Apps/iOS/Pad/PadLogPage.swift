@@ -177,6 +177,7 @@ struct PadLogPage: View {
             ScrollView {
                 VStack(spacing: 10) {
                     UnsentWorkoutRows(logged: [])
+                    WaitingWorkoutRows(waiting: viewModel.waiting)
                     state.padding(.top, 44)
                 }
                 .frame(maxWidth: 440).frame(maxWidth: .infinity)
@@ -227,7 +228,7 @@ struct PadLogPage: View {
         } else if let errorMessage = viewModel.errorMessage {
             PhoneLogMessagePanel(title: "LOG UNAVAILABLE", message: errorMessage, icon: .pixels(PhoneLogPixelArt.lock),
                                  seed: 3_001, actionTitle: "TRY AGAIN") { Task { await refresh() } }
-        } else if liveWorkout?.unsent.isEmpty != false {
+        } else if viewModel.waiting.isEmpty, liveWorkout?.unsent.isEmpty != false {
             PhoneLogMessagePanel(title: "NO WORKOUTS YET", message: "Complete a workout and it will appear here.",
                                  icon: .journal, seed: 3_002)
         }
@@ -337,6 +338,7 @@ private struct PadLogWorkoutList: View {
                             .listRowInsets(insets)
                     }
                     UnsentWorkoutRows(logged: viewModel.workouts, insets: insets)
+                    WaitingWorkoutRows(waiting: viewModel.waiting, insets: insets)
                     ForEach(viewModel.workouts) { workout in
                         card(workout)
                             .listRowInsets(insets)

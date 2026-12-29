@@ -169,6 +169,11 @@ public struct WebhookIngestService: Sendable {
         return .pending
     }
 
+    /// Whether a workout is left unscored for want of its player's weight alone.
+    func waitsForWeight(workoutID: String) async -> Bool {
+        (try? await ledger.status(workoutID: workoutID))?.waitsForWeight ?? false
+    }
+
     /// Tries again the lifts logged in Ironroad that could not be scored, one
     /// after another. One that is being scored now is left alone. One that still
     /// waits for its player's weight is tried too, and not told of.

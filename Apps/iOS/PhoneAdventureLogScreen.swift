@@ -121,6 +121,9 @@ struct PhoneAdventureLogScreen: View {
                                 UnsentWorkoutRows(logged: viewModel.workouts, insets: EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
                                     .listRowBackground(Color.clear)
                                     .listRowSeparator(.hidden)
+                                WaitingWorkoutRows(waiting: viewModel.waiting, insets: EdgeInsets(top: 5, leading: 2, bottom: 5, trailing: 2))
+                                    .listRowBackground(Color.clear)
+                                    .listRowSeparator(.hidden)
                                 content
                                     .listRowBackground(Color.clear)
                                     .listRowSeparator(.hidden)
@@ -273,7 +276,7 @@ struct PhoneAdventureLogScreen: View {
             ) {
                 _ = beginRefresh()
             }
-        } else if viewModel.workouts.isEmpty, liveWorkout?.unsent.isEmpty != false {
+        } else if viewModel.workouts.isEmpty, viewModel.waiting.isEmpty, liveWorkout?.unsent.isEmpty != false {
             PhoneLogMessagePanel(
                 title: "NO WORKOUTS YET",
                 message: "Complete a workout and it will appear here.",

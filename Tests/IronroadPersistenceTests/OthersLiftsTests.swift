@@ -157,10 +157,20 @@ struct OthersLiftsTests {
         #expect(try await world.paid(theirs, for: Self.friend) == nil)
         #expect(try await world.stores.monitoring.measure(at: Self.now, for: Self.friend).failedIngests == 0)
 
+        // It says what is missing, and stands in their Log meanwhile.
+        #expect(await lifts.queue(for: Self.friend)?.ingest.waitsForWeight(workoutID: theirs) == true)
+        #expect(try await world.stores.loggedWorkouts.waitingForWeight(for: Self.friend) == [WaitingWorkoutPayload(
+            id: theirs, title: "Upper", startedAt: Self.now.addingTimeInterval(-12_600), endedAt: Self.now.addingTimeInterval(-9_000), setCount: 4)])
+        #expect(try await world.stores.loggedWorkouts.waitingForWeight(for: .owner) == [])
+
         try await world.weigh(Self.friend, kilograms: 64)
-        #expect(try await lifts.retry() == [theirs])
+        await lifts.weightGiven(by: Self.friend)
         #expect(try await world.paid(theirs, for: Self.friend)?.kilograms == 64)
+        #expect(await lifts.queue(for: Self.friend)?.ingest.waitsForWeight(workoutID: theirs) == false)
+        #expect(try await world.stores.loggedWorkouts.waitingForWeight(for: Self.friend) == [])
         let after = try world.rows(of: Self.friend)
+        // A second weight, the next round and the same lift sent again pay nothing more.
+        await lifts.weightGiven(by: Self.friend)
         #expect(try await lifts.retry() == [])
         #expect(await lifts.queue(for: Self.friend)?.ingest.submitLogged(workoutID: theirs) == .scored)
         #expect(AccountDataFixture.differences(after, try world.rows(of: Self.friend)) == [])
