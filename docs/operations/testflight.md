@@ -109,7 +109,8 @@ opens a file on the 1 TB drive, so there the compiled apps go to
 first time, for the two simulators, which always go on the Mac's own disk).
 `IRONROAD_APP_CHECK_BUILD` names another folder. If the
 simulators themselves are broken, `upload --skip-app-check "<reason>"` leaves it
-out and records why; give it again on a resume. Never use that for a failing test. The
+out and records why; give it again on a resume. Never use that for a failing test: "When a test
+stops the app's half" in the runbook says how a second try leaves out what the first one showed. The
 tests and the archive
 are joined before anything is audited or exported: if the tests fail the archive is
 discarded, so nothing is exported or uploaded unless the tests passed on that exact
