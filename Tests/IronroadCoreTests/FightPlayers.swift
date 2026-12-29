@@ -94,15 +94,16 @@ enum FightPlayer: String, CaseIterable {
         }
         let weapon = Self.weapon(at: level, kit: kit, weakness: weakness, resistances: resistances, rules: rules)
         let worn = Self.armour(at: level, kit: kit, with: weapon)
-        let food: ItemID = level < 30 ? "bread" : level < 60 ? "stew" : "pie"
         return FightInput(
             character: Self.character(at: level, weapon: weapon, worn: worn, rules: rules), weapon: weapon,
             armourDefence: Self.defence(of: worn),
             prayersUnlocked: PrayerRegistry.unlocked(atLevel: level, rules: rules).map(\.id),
-            bag: [ItemStack(itemID: food, quantity: Self.foodCarried)],
+            bag: [ItemStack(itemID: Self.food(at: level), quantity: Self.foodCarried)],
             speciesID: speciesID, seed: 0, rulesVersion: rules.schemaVersion, formerSelf: former
         )
     }
+
+    private static func food(at level: Int) -> ItemID { level < 30 ? "bread" : level < 60 ? "stew" : "pie" }
 
     private static func levels(_ level: Int) -> [Skill: Int] {
         Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level) })
@@ -163,6 +164,45 @@ enum FightPlayer: String, CaseIterable {
             weapon(at: level, kit: .shop, weakness: $0, resistances: [], rules: rules)
         }
         return Set(weapons + armour(at: level, kit: .shop, with: nil)).map(\.rawValue).sorted()
+    }
+
+    /// Everything that makes a traveller stronger all at once, as far as one
+    /// has it at `level`: the shop's kit, for each creature too, the food, the
+    /// prayers and what Stamina comes back.
+    private static func reach(at level: Int, rules: CombatRules) -> Set<String> {
+        var reach = Set(shopKit(at: level, rules: rules))
+        for species in SpeciesRegistry.all {
+            let brought = Self.weapon(
+                at: level, kit: .shop, weakness: species.weakness, resistances: species.resistances, rules: rules)
+            if let brought { reach.insert(brought.rawValue) }
+        }
+        reach.insert(food(at: level).rawValue)
+        for prayer in PrayerRegistry.unlocked(atLevel: level, rules: rules) { reach.insert(prayer.id.rawValue) }
+        let body = character(at: level, weapon: nil, worn: [], rules: rules)
+        reach.insert("\(body.staminaRegen) Stamina a turn")
+        return reach
+    }
+
+    /// The levels at which a traveller is suddenly stronger, and by what. Read
+    /// from the item catalogue and the rules, so a new weapon is in it at once.
+    static func steps(rules: CombatRules) -> [Int: [String]] {
+        var steps: [Int: [String]] = [:]
+        for level in (LevelCurve.minimumLevel + 1)...LevelCurve.maximumLevel {
+            let new = reach(at: level, rules: rules).subtracting(reach(at: level - 1, rules: rules))
+            if !new.isEmpty { steps[level] = new.sorted() }
+        }
+        return steps
+    }
+
+    /// The levels a creature's numbers have to be given at: each step and the
+    /// level below it, and where a creature begins to rise with the traveller.
+    static func rowLevels(for strength: CreatureStrength, rules: CombatRules) -> [Int] {
+        var levels: Set<Int> = [LevelCurve.minimumLevel, LevelCurve.maximumLevel]
+        for step in steps(rules: rules).keys { levels.formUnion([step - 1, step]) }
+        for own in strength.bossOwnLevels + strength.lesserOwnLevels {
+            levels.formUnion([own, own + strength.levelsBelowTraveller])
+        }
+        return levels.sorted()
     }
 
     /// A fight still going after this many turns has not been won.

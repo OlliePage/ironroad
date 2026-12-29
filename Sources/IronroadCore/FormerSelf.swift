@@ -131,7 +131,7 @@ public struct FormerSelf: Codable, Sendable, Equatable {
             drops: DropTable(coinsMinimum: 0, coinsMaximum: 0, entries: []), isBoss: true,
             armourDefence: armourDefence
         )
-        return rules.creatureStrength?.meeting(self, as: species) ?? species
+        return rules.creatureStrength?.meeting(self, as: species, rules: rules) ?? species
     }
 
     /// The tier whose `pursuitRating` is nearest its own Endurance, which is
