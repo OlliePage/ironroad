@@ -3790,6 +3790,21 @@
       "updated": "2026-09-02"
     },
     {
+      "id": "pl-v59-last-mends",
+      "area": "platform",
+      "title": "Version 59's last two tests",
+      "status": "active",
+      "size": "S",
+      "summary": "One test names the file that deletes a workout among those that record what is worn. One knows the words for levels won back.",
+      "session": "claude/pl-v59-mends — mending the two tests that stopped version 59",
+      "depends": [
+        "pl-delete-one-workout"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "Tests only: players receive nothing from it."
+    },
+    {
       "id": "pl-notification-scoping",
       "area": "platform",
       "title": "Scope the five notification stores",
