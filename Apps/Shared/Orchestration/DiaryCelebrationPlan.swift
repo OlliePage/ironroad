@@ -144,8 +144,7 @@ public enum DiaryCelebrationPage: Identifiable, Sendable, Equatable {
         case .task(let page):
             guard let id = page.tickedRowID else { return page.rows.map(\.id) }
             return [id]
-        // The pages before a new rank have answered for its tasks.
-        case .tier(let page): return page.rank == nil ? [page.finishingTaskID] : []
+        case .tier(let page): return [page.finishingTaskID]
         case .catchUp(let page): return page.items.map(\.finishingTaskID)
         }
     }
@@ -196,23 +195,22 @@ public enum DiaryCelebrationPlan {
                 pages.append(.tier(tierPage(for: notice, book: book, highestTierByDiary: highestTierByDiary)))
             }
         }
-        if let score = book.score, let last = live.last(where: { score.reachedWith.contains($0.taskID) }),
-           let page = rankPage(score, after: last) {
-            pages.append(.tier(page))
-        }
+        if let page = rankPage(in: book) { pages.append(.tier(page)) }
         return pages
     }
 
     /// A new rank ends the session, on the page a finished tier has: the gold
-    /// crest, a bar with a part for each rank, and nothing to claim.
-    private static func rankPage(_ score: AchievementScorePayload, after notice: DiaryNoticePayload) -> DiaryCelebrationTierPage? {
-        guard let name = score.rankName, score.rank > 0, score.rankCount >= score.rank else { return nil }
+    /// crest, a bar with a part for each rank, and nothing to claim. It needs no
+    /// task beside it: one missed when the app closed comes alone at the next opening.
+    private static func rankPage(in book: DiariesPayload) -> DiaryCelebrationTierPage? {
+        guard let score = book.score, let newRankID = score.newRankID, let name = score.rankName, score.rank > 0,
+              score.rankCount >= score.rank, let diary = book.diaries.first else { return nil }
         return .init(
-            diaryID: notice.diary, diaryName: "", icon: "book", tier: notice.tier,
+            diaryID: diary.id, diaryName: "", icon: "book", tier: .elite,
             intensity: score.rank == score.rankCount ? .eliteOrDiary : .tier, isDiaryComplete: false,
             headline: name.uppercased(), chatLine: DiaryCopy.rankNotice(name), secondChatLine: nil,
             lastTaskText: "\(DiaryCopy.score(score.points)) · \(DiariesPresentation.nextRank(score))",
-            rewardItems: [], alreadyClaimed: true, tierMarkers: [], finishingTaskID: notice.taskID,
+            rewardItems: [], alreadyClaimed: true, tierMarkers: [], finishingTaskID: newRankID,
             rank: .init(number: score.rank, count: score.rankCount))
     }
 

@@ -45,14 +45,24 @@ public enum AchievementScore {
     public static func rank(at points: Int) -> Int { ranks.count(where: { $0.points <= points }) }
 
     /// `kept` is the highest rank this player has ever reached. It stands when
-    /// the score has fallen since.
-    public static func payload(points: Int, kept: Int, reachedWith: [String] = []) -> AchievementScorePayload {
+    /// the score has fallen since. `isNew` until its page has been seen.
+    public static func payload(points: Int, kept: Int, isNew: Bool = false) -> AchievementScorePayload {
         let rank = min(max(kept, self.rank(at: points)), ranks.count)
         let next = ranks.dropFirst(rank).first
         return AchievementScorePayload(
             points: points, rank: rank, rankCount: ranks.count, rankName: rank > 0 ? ranks[rank - 1].name : nil,
             rankPoints: rank > 0 ? ranks[rank - 1].points : 0, nextRankName: next?.name, nextRankPoints: next?.points,
-            reachedWith: reachedWith)
+            newRankID: isNew && rank > 0 ? noticeID(rank: rank) : nil)
+    }
+
+    private static let noticePrefix = "rank."
+
+    /// What `POST /diaries/seen` calls a rank, beside the ids of tasks.
+    static func noticeID(rank: Int) -> String { "\(noticePrefix)\(rank)" }
+
+    /// The rank a seen id names. Nil for a task's.
+    public static func rank(noticeID: String) -> Int? {
+        noticeID.hasPrefix(noticePrefix) ? Int(noticeID.dropFirst(noticePrefix.count)) : nil
     }
 }
 
@@ -67,11 +77,11 @@ public struct AchievementScorePayload: Codable, Sendable, Equatable {
     /// Nil at the highest rank.
     public let nextRankName: String?
     public let nextRankPoints: Int?
-    /// The tasks that reached this rank, while the player has yet to see them ticked.
-    public let reachedWith: [String]
+    /// What to mark seen once this rank has had its page. Nil when it has.
+    public let newRankID: String?
 
     public init(points: Int, rank: Int, rankCount: Int, rankName: String?, rankPoints: Int, nextRankName: String?,
-                nextRankPoints: Int?, reachedWith: [String]) {
+                nextRankPoints: Int?, newRankID: String?) {
         self.points = points
         self.rank = rank
         self.rankCount = rankCount
@@ -79,6 +89,12 @@ public struct AchievementScorePayload: Codable, Sendable, Equatable {
         self.rankPoints = rankPoints
         self.nextRankName = nextRankName
         self.nextRankPoints = nextRankPoints
-        self.reachedWith = reachedWith
+        self.newRankID = newRankID
+    }
+
+    func removingNewRank(ifIn seen: Set<String>) -> Self {
+        guard let newRankID, seen.contains(newRankID) else { return self }
+        return Self(points: points, rank: rank, rankCount: rankCount, rankName: rankName, rankPoints: rankPoints,
+                    nextRankName: nextRankName, nextRankPoints: nextRankPoints, newRankID: nil)
     }
 }

@@ -47,7 +47,7 @@ struct AchievementScoreTests {
         let old = Data(#"{"catalogueVersion":1,"diaries":[],"notices":[]}"#.utf8)
         #expect(try JSONDecoder().decode(DiariesPayload.self, from: old).score == nil)
 
-        let score = AchievementScore.payload(points: 610, kept: 0, reachedWith: ["a"])
+        let score = AchievementScore.payload(points: 610, kept: 0, isNew: true)
         let book = DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [], notices: []).scoring(score)
         #expect(book.removingNotices(["a"]).score == score)
         #expect(book.wantingOlderOutings().score == score)

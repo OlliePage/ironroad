@@ -64,10 +64,8 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
     func presentIfNeeded(workoutName: String = "Today") {
         guard !isPresenting else { return }
         retrySuppressedAcknowledgements()
-        guard let book = diaries.book, !book.notices.isEmpty else { return }
-        let notices = book.notices.filter { !suppressedTaskIDs.contains($0.taskID) }
-        guard !notices.isEmpty else { return }
-        let built = DiaryCelebrationPlan.pages(notices: notices, book: book, workoutName: workoutName)
+        guard let book = diaries.book?.removingNotices(suppressedTaskIDs), !book.unseenIDs.isEmpty else { return }
+        let built = DiaryCelebrationPlan.pages(notices: book.notices, book: book, workoutName: workoutName)
         guard !built.isEmpty else { return }
         // Another device may have played these, and opened the chest, since
         // the book was read. The answer brings the root screen back here; if

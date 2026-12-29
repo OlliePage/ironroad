@@ -14,6 +14,8 @@ Points come out switched on. Wear stays off with the closed world: nothing may w
 
 The ranks are named Greenboot (100 points), Dustfoot (250), Packbearer (600), Hillbreaker (1,200), Roadwright (2,000) and
 Legend of the Road (3,000). Claude chose the names, and they need no new drawing. A new name needs only a server release.
+A new rank is shown once. If the app closes first, it is shown at the next opening. A player who had already ticked enough sees
+their rank the first time they open the app with points in it.
 
 The rest of this page is the proposal as it was put, with its options and figures. Ollie had said yes to both ideas
 ([answers 12 and 14](2026-12-28-owner-answers-train.md)): each achievement is worth points towards a score, and gear loses

@@ -1220,28 +1220,33 @@ struct SQLiteDiaryStoreTests {
         let first = AchievementScore.ranks[0]
 
         let before = try #require(try await store.diaries(at: now, for: .owner).score)
-        #expect(before.points == 50 && before.rank == 0 && before.reachedWith.isEmpty)
+        #expect(before.points == 50 && before.rank == 0 && before.newRankID == nil)
         #expect(before.nextRankName == first.name)
         #expect(try await rankCount(database) == 0)
 
-        // The second lift reaches the first rank. It is new until its tick has been seen.
+        // The second lift reaches the first rank. Seeing the tick is not seeing
+        // the rank: it stays new, however often it is read, until it has been shown.
         try await seedWorkout(database, id: "w2", endedAt: now.addingTimeInterval(60),
                               exercises: [("curl", [(20, 5, "normal")])])
         let reached = try #require(try await store.diaries(at: now.addingTimeInterval(120), for: .owner).score)
-        #expect(reached.points == 100 && reached.rankName == first.name && reached.reachedWith == ["test.elite.curl"])
+        #expect(reached.points == 100 && reached.rankName == first.name && reached.newRankID == "rank.1")
         #expect(try await store.diaries(at: now.addingTimeInterval(180), for: .owner).score == reached)
         _ = try await store.acknowledge(.init(taskIDs: ["test.elite.curl"]), at: now.addingTimeInterval(240), for: .owner)
-        #expect(try await store.diaries(at: now.addingTimeInterval(300), for: .owner).score?.reachedWith == [])
+        #expect(try await store.diaries(at: now.addingTimeInterval(300), for: .owner).score == reached)
+        _ = try await store.acknowledge(.init(taskIDs: ["rank.1"]), at: now.addingTimeInterval(310), for: UserID("friend"))
+        #expect(try await store.diaries(at: now.addingTimeInterval(315), for: .owner).score == reached)
+        #expect(try await store.acknowledge(.init(taskIDs: ["rank.1"]), at: now.addingTimeInterval(320), for: .owner).acknowledged == 1)
+        #expect(try await store.diaries(at: now.addingTimeInterval(330), for: .owner).score?.newRankID == nil)
 
         try await markDeleted(database, workoutID: "w2", at: now.addingTimeInterval(360))
         let fallen = try #require(try await store.diaries(at: now.addingTimeInterval(420), for: .owner).score)
-        #expect(fallen.points == 50 && fallen.rankName == first.name && fallen.reachedWith.isEmpty)
+        #expect(fallen.points == 50 && fallen.rankName == first.name && fallen.newRankID == nil)
 
         // The same rank is never reached twice, and nobody else has it.
         try await seedWorkout(database, id: "w3", endedAt: now.addingTimeInterval(480),
                               exercises: [("curl", [(20, 5, "normal")])])
         let again = try #require(try await store.diaries(at: now.addingTimeInterval(540), for: .owner).score)
-        #expect(again.points == 100 && again.rankName == first.name && again.reachedWith.isEmpty)
+        #expect(again.points == 100 && again.rankName == first.name && again.newRankID == nil)
         #expect(try await rankCount(database) == 1)
         let other = try #require(try await store.diaries(at: now.addingTimeInterval(540), for: UserID("friend")).score)
         #expect(other.points == 0 && other.rank == 0)
@@ -1252,7 +1257,7 @@ struct SQLiteDiaryStoreTests {
         }
     }
 
-    @Test("What was ticked before there were points counts from the first reading")
+    @Test("What was ticked before there were points counts from the first reading, and its rank is shown once")
     func earlierTicksCount() async throws {
         let database = try IronroadDatabase.inMemory()
         try await seedLibrary(database, pressLibrary + [("curl", "Curl", "weight_reps", "biceps", false)])
@@ -1265,6 +1270,6 @@ struct SQLiteDiaryStoreTests {
 
         let score = try #require(try await store.diaries(at: now.addingTimeInterval(60), for: .owner).score)
         #expect(score.points == 100 && score.rankName == AchievementScore.ranks[0].name)
-        #expect(score.reachedWith.isEmpty)
+        #expect(score.newRankID == "rank.1")
     }
 }
