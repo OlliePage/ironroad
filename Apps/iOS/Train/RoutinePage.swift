@@ -710,10 +710,7 @@ extension TrainPlace {
         guard let planningDay, let forecast, let plan else {
             return RoutineButton(title: WorkoutLogCopy.start) { self.startRoutine(store) }
         }
-        // What is ticked in the list goes too, and it says how many that makes.
-        var going = othersTicked(forecast)
-        if let opened = row(store) { going.insert(opened) }
-        return RoutineButton(title: ChooserCopy.add(going.count, to: planningDay, in: forecast.calendar), isBusy: isAddingToWeek || forecast.isSaving) {
+        return RoutineButton(title: ChooserCopy.add(to: planningDay, in: forecast.calendar), isBusy: isAddingToWeek || forecast.isSaving) {
             Task { await self.addToWeek(store, forecast, plan) }
         }
     }
@@ -727,8 +724,8 @@ extension TrainPlace {
         }
     }
 
-    /// "Add to Monday": the page's own, as it is now, goes into the week with
-    /// whatever is ticked in the list, and the week is what it goes back to.
+    /// "Add to Monday": what is open goes into the week as it is now, whether it
+    /// was ticked in the list or not, and the week is what it goes back to.
     func addToWeek(_ store: LiveWorkoutStore, _ forecast: XPForecastPhoneStore, _ plan: PlanPlace) async {
         guard let day = planningDay, let opened = row(store), !isAddingToWeek, !forecast.isSaving else { return }
         isAddingToWeek = true
@@ -736,7 +733,7 @@ extension TrainPlace {
         await store.routines.settle()
         // It may have been left, or be gone from the library, while its last change was on its way.
         guard row(store) == opened, !forecast.isSaving else { return }
-        forecast.ticked = othersTicked(forecast)
+        keepTick(in: forecast, store)
         await plan.add(opened, to: day, in: forecast)
         if row(store) == opened { closeRoutine(store, forecast) }
     }
@@ -747,12 +744,10 @@ extension TrainPlace {
         return store.routines.page.map { .routine($0.document.id) }
     }
 
-    /// What is ticked besides the page that is open, which may have been ticked
-    /// by the name it had before it was changed.
-    private func othersTicked(_ forecast: XPForecastPhoneStore) -> Set<ChooserPick> {
-        var ticked = forecast.ticked
-        if let openedRoutineID { ticked.remove(.routine(openedRoutineID)) }
-        return ticked
+    /// Its own version has another name than the one it was ticked by in the week's list.
+    private func keepTick(in forecast: XPForecastPhoneStore, _ store: LiveWorkoutStore) {
+        guard let old = openedRoutineID, let new = store.routines.page?.document.id, new != old else { return }
+        if forecast.pickedRoutineIDs.remove(old) != nil { forecast.pickedRoutineIDs.insert(new) }
     }
 
     /// The list has one name or the other, by whether it has been read since.
@@ -779,7 +774,7 @@ extension TrainPlace {
         // new one is what the player means to do next.
         if isRoutineOpen, let id = store.routines.page?.document.id, id != openedRoutineID {
             if planningDay != nil {
-                if let opened = openedRoutineID, let forecast, forecast.pickedRoutineIDs.remove(opened) != nil { forecast.pickedRoutineIDs.insert(id) }
+                if let forecast { keepTick(in: forecast, store) }
             } else if let opened = openedRoutineID {
                 keepTick(on: opened, as: id)
             } else {

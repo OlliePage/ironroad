@@ -13,6 +13,6 @@
   },
   "presses": {
     "verdict": "differs",
-    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. One press adds the routine, with whatever else is ticked in the list, and the week is what stands there afterwards (TrainPlace.addToWeek)."
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. One press adds the routine, ticked in the list or not, and the week is what stands there afterwards (TrainPlace.addToWeek)."
   }
 }

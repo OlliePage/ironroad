@@ -237,14 +237,17 @@ final class PlanPlace {
         await store.remove(planID: plan.id)
     }
 
-    /// "Add to Wednesday" on the page of one row of the list: into the week with
-    /// whatever else is ticked there, and back to the week.
+    /// "Add to Wednesday" on the page of one row of the list: that one, ticked or
+    /// not, goes into the week, and the week is what it goes back to.
     func add(_ pick: ChooserPick, to day: Date, in store: XPForecastPhoneStore) async {
         guard !store.isSaving else { return }
         dayPage = nil
-        store.ticked.insert(pick)
-        let page = routinePage
-        let isAdded = await save(.adding(routineIDs: store.pickedRoutineIDs, pastSessionIDs: store.pickedPastSessionIDs), to: day, in: store)
+        let page = routinePage, drag: PlanDrag
+        switch pick {
+        case .pastSession(let id): drag = .adding(routineIDs: [], pastSessionIDs: [id])
+        case .routine(let id), .plan(let id): drag = .adding(routineIDs: [id], pastSessionIDs: [])
+        }
+        let isAdded = await save(drag, to: day, in: store)
         // The player may have gone back to the list while it was on its way.
         if routinePage == page { routinePage = nil }
         if isAdded { closePicker(notAdded: nil, in: store) }

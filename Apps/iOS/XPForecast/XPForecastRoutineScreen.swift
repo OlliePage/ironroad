@@ -124,10 +124,8 @@ struct XPForecastRoutineScreen: View {
         }
     }
 
-    /// "Add to Wednesday", or "Add 2 to Wednesday" with another ticked in the list.
-    private func addTitle(_ day: Date) -> String {
-        ChooserCopy.add(store.ticked.union([page.pick]).count, to: day, in: store.calendar)
-    }
+    /// "Add to Wednesday".
+    private func addTitle(_ day: Date) -> String { ChooserCopy.add(to: day, in: store.calendar) }
 
     private func exerciseCard(_ exercise: XPForecastRoutineExercisePayload) -> some View {
         VStack(alignment: .leading, spacing: 8) {

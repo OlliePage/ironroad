@@ -304,7 +304,7 @@ struct RoutineStoreTests {
         #expect(device.sent.last?.routine.title == "Mine" && device.sent.last?.baseRevision == 0)
     }
 
-    @Test("Add on a page opened from the week: the routine goes in as it is now, with what is ticked, and one press is at the week")
+    @Test("Add on a page opened from the week: that one goes in as it is now, and one press is at the week with nothing left ticked")
     func addedFromItsPage() async throws {
         let device = Device(), store = device.store(), week = device.week(), plan = PlanPlace(), place = TrainPlace()
         await store.refreshHome()
@@ -317,19 +317,18 @@ struct RoutineStoreTests {
         let press = try #require(store.routines.page?.document.exercises.first)
         store.routines.change(.weight(90), set: press.sets[0].id, of: press.id)
         let own = try #require(store.routines.page?.document.id)
-        #expect(own != "push-a" && place.button(store, week, plan).title == "Add 2 to Sunday")
+        #expect(own != "push-a" && place.button(store, week, plan).title == "Add to Sunday")
         await place.addToWeek(store, week, plan)
         // The server has the change before it is asked to plan it.
         let changes = device.asked.filter { !$0.hasPrefix("GET") }
-        #expect(changes.count == 3 && changes.first?.contains(own) == true)
-        #expect(Set(device.planned.map(\.routineID)) == [own, "legs"])
+        #expect(changes.count == 2 && changes.first?.contains(own) == true)
+        #expect(device.planned.map(\.routineID) == [own])
         #expect(!place.isPageOpen && plan.pickerDay == nil && !week.hasPicked && week.actionMessage == nil)
 
         // A past workout's page goes the same way.
         plan.pick(for: Self.six, in: week)
         place.planningDay = Self.six
         place.pastPage = .init(start: .pastSession("swim"), title: "Swimming")
-        #expect(place.button(store, week, plan).title == "Add to Sunday")
         await place.addToWeek(store, week, plan)
         #expect(device.planned.last?.pastSessionID == "swim" && !place.isPageOpen && plan.pickerDay == nil)
     }
