@@ -11541,6 +11541,7 @@
         "sh-forge-muscle-blows"
       ],
       "evidence": [
+        "app/sources/iOS/Vibration.swift",
         "game/tests/IronroadCoreTests/TenMinuteRowTests.swift"
       ],
       "updated": "2026-12-29",
