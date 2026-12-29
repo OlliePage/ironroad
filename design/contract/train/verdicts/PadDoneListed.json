@@ -8,8 +8,9 @@
  "checkedOn": "2026-12-29",
  "results": {
   "green-row": {
-   "verdict": "differs",
-   "note": "Picture: Bench Press is a green row with a thin green edge, as high as the rows under it, its name cream and \"Finished\" beneath. But its picture is 64 points and not 60, as on every page, so that each drawn dot is a whole number of the screen's. For the lead, with the pictures of Main.",
+   "verdict": "agreed",
+   "note": "Picture: Bench Press is a green row with a thin green edge, as high as the rows under it, its name cream and \"Finished\" beneath. But its picture is 64 points and not 60, as on every page, so that each drawn dot is a whole number of the screen's. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "Bench Press, which is finished, is a green row (#1B3421) with a thin green edge, 76 high like the rows under it. Its drawn picture is 60 points, its name cream, and 'Finished' stands under it in muted letters."
   },
   "paid": {

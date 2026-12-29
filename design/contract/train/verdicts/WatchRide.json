@@ -28,8 +28,9 @@
    "asked": "Distance to one decimal, \"13.9 km\". Speed, not pace: \"35.4 km/h\". The green words read \"62 in 0.7 km\"."
   },
   "really-pedalling": {
-   "verdict": "differs",
-   "note": "Code: eight drawings by the bike's own cadence, so a turn is 0.68 s at the example's 88 a minute and not 0.9. It shows how fast you really pedal. For the lead.",
+   "verdict": "agreed",
+   "note": "Code: eight drawings by the bike's own cadence, so a turn is 0.68 s at the example's 88 a minute and not 0.9. It shows how fast you really pedal. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "Photograph at 0, 225, 450 and 675 ms. The knees and pedals are in a different place in each: one full turn in about 0.9 s from eight drawings, while the road moves past."
   },
   "one-level-on-strip": {

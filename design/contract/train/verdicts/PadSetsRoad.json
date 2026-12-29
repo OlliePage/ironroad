@@ -8,8 +8,9 @@
  "checkedOn": "2026-12-28",
  "results": {
   "place": {
-   "verdict": "differs",
-   "note": "Picture: the scene is 698 wide with round corners but 423 high and not 440: the app's own frame on this iPad is that much lower than the drawn one, and the scene gives way (SetRoadScreen.swift: at most 440). Swap and Finish are as they were. Under Sprints the dashed \"+ Add exercises\" stands, as on every workout's page; the board has nothing there.",
+   "verdict": "agreed",
+   "note": "Picture: the scene is 698 wide with round corners but 423 high and not 440: the app's own frame on this iPad is that much lower than the drawn one, and the scene gives way (SetRoadScreen.swift: at most 440). Swap and Finish are as they were. Under Sprints the dashed \"+ Add exercises\" stands, as on every workout's page; the board has nothing there. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
    "asked": "The scene has the place of the sets, 698 by 440 with round corners. The exercises, Swap and Finish stay at the left as they were."
   },
   "clock": {
