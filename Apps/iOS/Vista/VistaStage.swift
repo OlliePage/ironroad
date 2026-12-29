@@ -21,6 +21,13 @@ final class VistaStage {
     private(set) var fault: String?
     /// Whether the traveller is on the way somewhere, so that a tap may hurry them.
     private(set) var isWalking = false
+    /// What the next leg costs, and where in the picture its mark is.
+    private(set) var price: Price?
+    struct Price: Equatable {
+        let tag: String
+        let spot: CGPoint
+    }
+
     /// Off the screen or behind a page, nothing moves and nothing is worked out.
     @ObservationIgnored var isActive = true {
         didSet { root.isEnabled = isActive }
@@ -63,6 +70,12 @@ final class VistaStage {
     @ObservationIgnored private var growth: [Entity] = []
     @ObservationIgnored private var look: VistaLook?
 
+    @ObservationIgnored private var purse: VistaPurse?
+    /// One of each mark, to be copied onto the road.
+    @ObservationIgnored private var dies: [VistaMark: Entity] = [:]
+    @ObservationIgnored private var steps: [VistaStep] = []
+    @ObservationIgnored private var marks: [Entity] = []
+
     /// A new scene is asked for each time the traveller has gone this far.
     private static let refreshMM = 2_000
     /// Beyond this the ground in view may not have been drawn yet.
@@ -98,6 +111,21 @@ final class VistaStage {
         if travel.go(toMM: world.route.alongMM(stop: stop)) { follow = nil }
     }
 
+    /// What the road's marks say, or nil until the server has been heard from.
+    func show(purse: VistaPurse?) { self.purse = purse }
+
+    /// Whether the walk to a stop is over. A road that cannot be drawn keeps nobody waiting.
+    func hasArrived(at stop: Int) -> Bool {
+        fault != nil || world == nil || self.stop == stop && travel.walk == nil
+    }
+
+    /// The stop whose mark was touched, if one was.
+    func stop(at touch: CGPoint) -> Int? {
+        VistaSteps.touched(SIMD2(Float(touch.x), Float(touch.y)), steps) { step in
+            spot(of: step).map { SIMD2(Float($0.x), Float($0.y)) }
+        }
+    }
+
     func show(size: CGSize) {
         guard size.width >= 1, size.height >= 1 else { return }
         viewport = WorldViewport(width: Int(size.width), height: Int(size.height))
@@ -126,7 +154,10 @@ final class VistaStage {
             ahead = nil
             clearAway()
         }
-        if place(moment, in: world, seconds: Float(seconds)) { work(moment, in: world) }
+        if place(moment, in: world, seconds: Float(seconds)) {
+            mark(moment, in: world)
+            work(moment, in: world)
+        }
         let dark = covers(here, moment) ? moment.veil : 1
         if dark != veil { veil = dark }
         if isWalking != (travel.walk != nil) { isWalking.toggle() }
@@ -155,6 +186,37 @@ final class VistaStage {
         self.follow = follow
         camera.look(at: follow.aim, from: follow.eye, relativeTo: nil)
         return true
+    }
+
+    // MARK: The marks on the road
+
+    private func mark(_ moment: VistaWalk.Moment, in world: VistaWorld) {
+        let wanted = VistaSteps.around(alongMM: moment.alongMM, on: world.route, purse)
+        if wanted != steps || marks.isEmpty, !dies.isEmpty {
+            marks.forEach { $0.removeFromParent() }
+            steps = wanted
+            marks = wanted.compactMap { step in
+                guard let die = dies[step.mark], let lie = try? world.lie(alongMM: step.alongMM) else { return nil }
+                let entity = Entity()
+                entity.transform = Transform(matrix: VistaMeshLoader.place(lie))
+                entity.addChild(die.clone(recursive: true))
+                root.addChild(entity)
+                return entity
+            }
+        }
+        let next = VistaSteps.priced(steps)
+        let fresh = next.flatMap { spot(of: $0) }.flatMap { spot in purse?.priceTag.map { Price(tag: $0, spot: spot) } }
+        if fresh != price { price = fresh }
+    }
+
+    /// Where a mark is in the picture, to half a point.
+    private func spot(of step: VistaStep) -> CGPoint? {
+        guard let follow, let position = (try? world?.lie(alongMM: step.alongMM))?.position else { return nil }
+        let size = SIMD2(Float(viewport.width), Float(viewport.height))
+        let lens = VistaLens(eye: follow.eye, aim: follow.aim, verticalFOVDegrees: 40)
+        guard let spot = lens.spot(of: position, aspect: size.x / size.y), spot.isInPicture else { return nil }
+        return CGPoint(
+            x: CGFloat((spot.across * size.x * 2).rounded() / 2), y: CGFloat((spot.down * size.y * 2).rounded() / 2))
     }
 
     // MARK: The scene around
@@ -270,12 +332,22 @@ final class VistaStage {
         glow.components.set(VirtualEnvironmentProbeComponent(
             source: .single(.init(environment: environment, intensityExponent: new.skyExponent))))
         sky = environment
-        if materials == nil || look?.haze != new.haze { try redress(VistaMaterials(haze: new.haze)) }
+        if materials == nil || look?.haze != new.haze { try await redress(VistaMaterials(haze: new.haze)) }
         look = new
     }
 
-    private func redress(_ new: VistaMaterials) throws {
+    private func redress(_ new: VistaMaterials) async throws {
         materials = new
+        for mark in VistaMark.allCases {
+            if let die = dies[mark] {
+                loader.redress(die, asset: mark.asset, materials: new, plain: new.mark)
+            } else {
+                dies[mark] = try await loader.entity(for: mark, materials: new)
+            }
+        }
+        // Laid again from the new ones at the next frame.
+        marks.forEach { $0.removeFromParent() }
+        marks = []
         for land in lands.values {
             land.ground.model?.materials = [new.land]
             land.water?.model?.materials = [new.water]

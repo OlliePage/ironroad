@@ -42,6 +42,11 @@ final class PhoneJourneyStore: ObservableObject {
     /// boss opens another.
     @Published private(set) var region: WorldMapRegion
     private let firstRegion: WorldMapRegion
+    /// Whether the traveller has been seen to get to a stop. The 3D road takes
+    /// its own time over a walk, and nothing met there may show before.
+    var hasArrived: (@MainActor (Int) -> Bool)?
+    /// A walk on a road that is not being drawn is not waited for longer.
+    private static let longestWalk = 40
     private let makeClient: (() throws -> SkillsAPIClient)?
     /// `ConnectionSettings.accountScope`: whose journey this is now.
     private let player: () -> String
@@ -102,6 +107,12 @@ final class PhoneJourneyStore: ObservableObject {
     /// moves the avatar and records nothing, the demo-fight precedent.
     static func demo(at leg: Int, region: WorldMapRegion = .lowlands) -> PhoneJourneyStore {
         PhoneJourneyStore(demoAt: leg, region: region)
+    }
+
+    /// The stop asked for in a spend nobody has answered yet.
+    var sentFor: Int? {
+        if case .spending(let plan) = phase { return plan.toLeg }
+        return state.flatMap { JourneySpendOrdinal.awaited(pendingStore.pendingSpend, in: $0) }
     }
 
     // MARK: Reading
@@ -278,7 +289,7 @@ final class PhoneJourneyStore: ObservableObject {
     func encounterClosed(knockedOut: Bool = false) async {
         guard let waiting = waitingEncounter else { return }
         guard knockedOut else { return await continueWalk() }
-        let end = queue.last?.leg ?? waiting.leg
+        let end = walkEnd ?? waiting.leg
         queue = []
         noticeAfterWalk = nil
         phase = .idle
@@ -286,6 +297,9 @@ final class PhoneJourneyStore: ObservableObject {
         // avatar stays where it fell until a read says where it woke.
         if let state, state.position != end { stand(at: state.position) }
     }
+
+    /// Where the walk now stopped at an encounter was paid to go.
+    var walkEnd: Int? { waitingEncounter.map { queue.last?.leg ?? $0.leg } }
 
     struct WaitingEncounter: Equatable {
         let speciesID: String
@@ -348,6 +362,12 @@ final class PhoneJourneyStore: ObservableObject {
             if displayedLeg != step.leg {
                 displayedLeg = step.leg
                 try? await Task.sleep(for: Self.stepPause)
+                // Legs with nothing on them are walked as one.
+                if step.show != nil || queue.isEmpty {
+                    for _ in 0..<Self.longestWalk where walker == owner && hasArrived?(step.leg) == false {
+                        try? await Task.sleep(for: .milliseconds(300))
+                    }
+                }
                 // The next player must not meet what this one was walking to.
                 guard walker == owner else { return }
             }

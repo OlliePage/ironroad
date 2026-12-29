@@ -644,8 +644,8 @@ struct JourneyWalkTests {
 
     @Test("A knock-out says what it cost: where the traveller wakes, how far back, and the price of the way up again")
     func whatAKnockOutCost() {
-        func wakes(on leg: Int?, at campfire: Int?, price: Int? = 2) -> String {
-            JourneyWalkCopy.wakes(fellOn: leg, state: JourneyStatePayload(
+        func wakes(on leg: Int?, at campfire: Int?, price: Int? = 2, paidTo: Int? = nil) -> String {
+            JourneyWalkCopy.wakes(fellOn: leg, paidTo: paidTo, state: JourneyStatePayload(
                 balance: 0, position: campfire ?? 0, regionID: region.id, spendable: 0, respawnLeg: campfire,
                 movePointsPerLeg: price), region: region)
         }
@@ -653,6 +653,11 @@ struct JourneyWalkTests {
         #expect(wakes(on: 1, at: nil, price: 1)
             == "You have rested at no campfire, so you wake at The Gate. That is 1 leg back: 1 Move Point to walk again.")
         #expect(wakes(on: 3, at: 2, price: nil) == "You wake at The Hearth. That is 1 leg back.")
+        // The walk it broke off was paid for whole.
+        #expect(wakes(on: 3, at: 2, paidTo: 5) == "You wake at The Hearth. That is 1 leg back: 2 Move Points to walk again. "
+            + "The 2 legs you had paid for beyond that are lost.")
+        #expect(wakes(on: 7, at: 9, paidTo: 10) == "You wake at The Shallows. The 1 leg you had paid for beyond that is lost.")
+        #expect(wakes(on: 8, at: 2, paidTo: 8) == wakes(on: 8, at: 2))
         // Woken further up a walk already paid for, or a fight taken up again.
         #expect(wakes(on: 7, at: 9) == "You wake at The Shallows.")
         #expect(wakes(on: nil, at: 9) == "You wake at The Shallows.")

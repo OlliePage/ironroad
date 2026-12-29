@@ -97,6 +97,13 @@ public enum JourneySpendOrdinal {
         )
     }
 
+    /// Where a spend nobody has answered would put the traveller. It may have
+    /// landed or not, so the road shows it as neither walked nor to be had.
+    public static func awaited(_ pending: JourneyPendingSpend?, in state: JourneyStatePayload) -> Int? {
+        guard let pending, !hasLanded(pending, in: state), pending.toLeg > state.position else { return nil }
+        return pending.toLeg
+    }
+
     /// Whether the server's log has reached the pending spend's ordinal:
     /// then it landed (or another device used that ordinal first), and
     /// either way it must never be sent again.
@@ -428,20 +435,30 @@ public enum JourneyWalkCopy {
     }
 
     /// What a knock-out cost, and where it leaves the traveller. `fellOn` is
-    /// nil when the phone does not know where the fight was.
-    public static func wakes(fellOn: Int?, state: JourneyStatePayload?, region: WorldMapRegion) -> String {
+    /// nil when the phone does not know where the fight was; `paidTo` is the
+    /// end of the walk it broke off, whose Move Points are spent.
+    public static func wakes(
+        fellOn: Int?, paidTo: Int? = nil, state: JourneyStatePayload?, region: WorldMapRegion
+    ) -> String {
         guard let state, let stop = region.node(atLegIndex: state.respawnLeg ?? 0) else {
             return "You wake at the last campfire."
         }
         let name = ParchmentMapProjection(region: region, avatarLegIndex: stop.legIndex).title(for: stop)
-        let wakes = state.respawnLeg == nil
-            ? "You have rested at no campfire, so you wake at \(name)." : "You wake at \(name)."
-        guard let fellOn, fellOn > stop.legIndex else { return wakes }
+        var words = [state.respawnLeg == nil
+            ? "You have rested at no campfire, so you wake at \(name)." : "You wake at \(name)."]
+        guard let fellOn else { return words[0] }
         let back = fellOn - stop.legIndex
-        let legs = back == 1 ? "1 leg" : "\(back) legs"
-        guard let price = state.movePointsPerLeg else { return "\(wakes) That is \(legs) back." }
-        let cost = back * price
-        return "\(wakes) That is \(legs) back: \(cost) Move \(cost == 1 ? "Point" : "Points") to walk again."
+        if back > 0 {
+            let cost = state.movePointsPerLeg.map { ": \(counted(back * $0, "Move Point")) to walk again" }
+            words.append("That is \(counted(back, "leg")) back\(cost ?? "").")
+        }
+        let unwalked = (paidTo ?? 0) - max(fellOn, stop.legIndex)
+        if unwalked > 0 { words.append("The \(counted(unwalked, "leg")) you had paid for beyond that \(unwalked == 1 ? "is" : "are") lost.") }
+        return words.joined(separator: " ")
+    }
+
+    private static func counted(_ count: Int, _ thing: String) -> String {
+        "\(count) \(thing)\(count == 1 ? "" : "s")"
     }
 
     /// Beating a boss closed `last` and opened `next`.

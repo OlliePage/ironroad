@@ -385,13 +385,15 @@ struct PhoneRootScreen: View {
                                             region: .lowlands,
                                             music: worldMusic.mix,
                                             stop: journey.displayedLeg,
+                                            purse: journey.state.map { VistaPurse($0, sentFor: journey.sentFor) },
                                             isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
-                                            onTapRoad: {
+                                            onTapRoad: { touched in
                                                 guard journey.phase == .idle, fight.phase == .idle,
-                                                      let next = WorldMapRegion.lowlands.node(atLegIndex: journey.displayedLeg + 1)
+                                                      let node = journey.region.node(atLegIndex: touched ?? journey.displayedLeg + 1)
                                                 else { return }
-                                                Task { await journey.tap(next) }
-                                            }
+                                                Task { await journey.tap(node) }
+                                            },
+                                            onOpen: { journey.hasArrived = $0 }
                                         )
                                     } else {
                                         WorldMapView(
@@ -1877,7 +1879,7 @@ struct PhoneRootScreen: View {
     }
 
     private var wakes: String {
-        JourneyWalkCopy.wakes(fellOn: fight.leg, state: journey.state, region: journey.region)
+        JourneyWalkCopy.wakes(fellOn: fight.leg, paidTo: journey.walkEnd, state: journey.state, region: journey.region)
     }
 
     /// The fight's own overlays: opening, the encounter card, the endings

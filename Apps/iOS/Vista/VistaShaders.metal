@@ -27,12 +27,13 @@ static float vista_noise(float2 at) {
                mix(vista_hash(cell + float2(0, 1)), vista_hash(cell + float2(1, 1)), part.x), part.y);
 }
 
-static void vista_finish(realitykit::surface_parameters params, half3 base, half roughness, constant VistaHaze &air) {
+static void vista_finish(realitykit::surface_parameters params, half3 base, half roughness, constant VistaHaze &air,
+                         half3 glow = half3(0)) {
     float3 seen = (params.uniforms().world_to_view() * float4(params.geometry().world_position(), 1)).xyz;
     half thick = half(smoothstep(air.reach.x, air.reach.y, length(seen)) * air.colour.w);
     params.surface().set_base_color(base * (1 - thick));
     params.surface().set_specular(0.5h * (1 - thick));
-    params.surface().set_emissive_color(half3(air.colour.rgb) * thick);
+    params.surface().set_emissive_color(half3(air.colour.rgb) * thick + glow * (1 - thick));
     params.surface().set_roughness(roughness);
     params.surface().set_metallic(0);
 }
@@ -52,6 +53,12 @@ static void vista_finish(realitykit::surface_parameters params, half3 base, half
 // A thing with no model yet: one flat colour.
 [[stitchable]] void vista_block(realitykit::surface_parameters params, constant VistaHaze &air) {
     vista_finish(params, half3(params.geometry().color().rgb), 0.9h, air);
+}
+
+// A mark on the road. The fourth number of the colour is how much it glows.
+[[stitchable]] void vista_mark(realitykit::surface_parameters params, constant VistaHaze &air) {
+    half4 colour = half4(params.geometry().color());
+    vista_finish(params, colour.rgb, 0.7h, air, colour.rgb * colour.a);
 }
 
 // An approved model, in its own colours.

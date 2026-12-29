@@ -5299,7 +5299,7 @@
       "id": "wd-movement-markers",
       "area": "world",
       "title": "Spendable route steps and traveller motion",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "VS-03/04: faint grounded landing cues reflect actual leg prices and travelled, affordable, unaffordable and pending states. Confirmed spends drive one walk; repeated taps, rejection, zero/negative MP and encounters never invent distance or double-charge. Include VoiceOver and Reduce Motion.",
       "depends": [
@@ -5310,8 +5310,9 @@
       "evidence": [
         "docs/art/visual-standard.md"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true
+      "updated": "2026-12-28",
+      "releaseRequired": true,
+      "session": "claude/wd-movement-markers — step markers that show what each leg costs and whether it can be afforded"
     },
     {
       "id": "wd-scene-motion",
