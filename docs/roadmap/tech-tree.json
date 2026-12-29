@@ -3284,9 +3284,10 @@
         "AppsTests/watchOS/WatchSignInTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteSignInStoreTests.swift",
         "Tests/IronroadServerTests/SignInRoutesTests.swift",
+        "Tests/iOSUITests/IronroadJourneyTests.swift",
         "docs/superpowers/specs/2026-12-22-sign-in-design.md"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "branch": "claude/sign-in-every-device"
     },
     {
