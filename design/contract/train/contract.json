@@ -511,7 +511,7 @@
     {
      "id": "prizes",
      "kind": "layout",
-     "text": "Three small prizes share one row under the skills: the best, the Kinetics and the sets that beat last time, each with its art above its words. A prize that was not won is left out, with no gap."
+     "text": "Three small prizes share one row under the skills: the best, the Kinetics and the sets that beat last time, each with its art above its words. A prize that was not won is left out, with no gap, but sets that fell short of last time are told: '4 sets', 'beat last time' and, in amber, '3 fell short'. With none that beat last time it reads '0 sets'. Under the prizes, by lift, each of them has both figures in amber ('80 kg × 6, was 82.5 kg × 8') and what was left out of the routine is named ('2 of 4 sets'). Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "prize-art",
@@ -1949,7 +1949,7 @@
     {
      "id": "rest-as-today",
      "kind": "layout",
-     "text": "Everything else is the app's workout page as it is today, in this order: Back, the card, NEW BEST, the Energy line, XP GAINED with a stone tile for each skill, then EXERCISES."
+     "text": "Everything else is the app's workout page as it is today, in this order: Back, the card with how it stood beside the last workout, NEW BEST, FELL SHORT with both figures of each set below last time's, LEFT OUT with the exercise at the left and '2 of 4 sets' at the right, the Energy line, XP GAINED with a stone tile for each skill, then EXERCISES. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "sums-match",
@@ -1990,7 +1990,7 @@
     {
      "id": "rest-as-today",
      "kind": "layout",
-     "text": "Everything else in the row is the app's Log as it is today: drawn log book (42), name in gold (22), the date and time it ended in grey capitals, '5 exercises · 52 min', blue rosette for a best, Energy line, and a stone tile for each skill, two in a row."
+     "text": "Everything else in the row is the app's Log as it is today: drawn log book (42), name in gold (22), the date and time it ended in grey capitals, '5 exercises · 52 min', blue rosette for a best, Energy line, and a stone tile for each skill, two in a row. Between the length and the Energy line it says how the workout stood beside the last one, better in green and worse in amber: '571 XP less than last time', '4 sets beat last time, 2 fell short', '11 of 16 sets done', 'Stopped at 3.20 of 5 km'. One with none before it says nothing. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "no-recorded-line",
@@ -3982,7 +3982,7 @@
     {
      "id": "last-time-in-metres",
      "kind": "words",
-     "text": "The fourth figure is the difference from last time in metres, green and signed, for example \"+58 m\" over \"Last time\". With no earlier run it is absent."
+     "text": "The fourth figure is the difference from last time in metres, green and signed, for example \"+58 m\" over \"Last time\". With no earlier run it is absent. One that ended before its target says so under them in amber: 'Stopped at 3.20 of 5 km'. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "chest-after",
@@ -7217,7 +7217,7 @@
     {
      "id": "four-figures",
      "kind": "layout",
-     "text": "Exactly four figures stand in equal columns: 6.00 km in gold, '33:28' Time, '5:35' Pace /km and '+58 m' Last time, with the last in green #4CE887. With no earlier run to compare, Last time is absent and three remain."
+     "text": "Exactly four figures stand in equal columns: 6.00 km in gold, '33:28' Time, '5:35' Pace /km and '+58 m' Last time, with the last in green #4CE887. With no earlier run to compare, Last time is absent and three remain. One that ended before its target says so under them in amber: 'Stopped at 3.20 of 5 km'. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "last-time",
@@ -10533,7 +10533,7 @@
     {
      "id": "skill-rows",
      "kind": "layout",
-     "text": "One row for each skill: framed muscle picture at the left, then name and level, the XP at the right in yellow, and a thin bar beneath name and XP."
+     "text": "One row for each skill: framed muscle picture at the left, then name and level, the XP at the right in yellow, and a thin bar beneath name and XP. Once all are filled, each lift with a set below last time's follows, with both figures in amber, and so does what was left out. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "new-levels-green",
@@ -10841,7 +10841,7 @@
     {
      "id": "caption-xp-alone",
      "kind": "words",
-     "text": "The caption is just 'XP'. Nothing says that there was no last time, or that this one was less."
+     "text": "The caption is just 'XP'. Nothing says that there was no last time. One that paid less than last time says by how much, in amber: 'XP, 571 less than last time'. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "prize-in-the-middle",
@@ -12746,7 +12746,7 @@
     {
      "id": "four-figures",
      "kind": "layout",
-     "text": "Distance in yellow, time, average pace and last time stand two by two, each with its word in grey beneath. In front of last time is green, behind it amber."
+     "text": "Distance in yellow, time, average pace and last time stand two by two, each with its word in grey beneath. In front of last time is green, behind it amber. One that ended before its target has 'of 5 km' in amber beneath the distance, or 'of 30:00' beneath the time. Ollie, 29 December 2026: an app that shows only the wins 'hides the fact of losing, which is just a true infraction'."
     },
     {
      "id": "waiting",
