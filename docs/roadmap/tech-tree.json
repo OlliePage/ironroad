@@ -4660,7 +4660,8 @@
         "it-ladder-pictures",
         "fi-former-self-party",
         "ch-gear-wear-places",
-        "ch-pet-tortoise"
+        "ch-pet-tortoise",
+        "ch-traveller-richer"
       ],
       "evidence": [],
       "updated": "2026-12-29"
@@ -11198,6 +11199,22 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "Design-reference preservation only; no runtime asset, model acceptance or production release gate is changed."
+    },
+    {
+      "id": "ch-traveller-richer",
+      "area": "character",
+      "title": "The fight's traveller, drawn as richly as the approved picture",
+      "status": "active",
+      "size": "M",
+      "summary": "design/style/fight.png shows a traveller with modelled muscle, folded cloth and separate straps, belt and boots; the app's own is a few flat bands on smooth tubes. The side by side of 29 December 2026 shows that materials and light cannot give it: it needs the sculpted body (ch-body-script) and clothes of their own shape (ch-garments). Then the bands, edges and stuffs are worked over.",
+      "session": "claude/ch-traveller-richer — The two travellers side by side at a player's size, and what ours lacks",
+      "depends": [
+        "ch-fight-treatment"
+      ],
+      "evidence": [
+        "design/reviews/2026-12-29-traveller-richer/README.md"
+      ],
+      "updated": "2026-12-29"
     },
     {
       "id": "ch-exercise-picture-coverage",
