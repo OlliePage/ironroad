@@ -150,8 +150,13 @@ public struct WorldGroundTile: Sendable, Equatable {
         public let ground: WorldTint
         /// The road's.
         public let earth: WorldTint
-        /// How much of the road shows, 0 to 1000: `ground` at 0, `earth` at 1000.
+        /// How much of the road shows, 0 to 1000: `ground` at 0, `earth` at
+        /// 1000. It changes over more than a metre, so that a renderer has room
+        /// to break the edge up; the edge itself is at 500.
         public let roadPerMille: Int
+        /// How far the middle of the nearest road is, positive where this is to
+        /// the traveller's left of it: where its ruts and its crown are.
+        public let acrossMM: Int
         /// The height of the water over this corner, below which it is wet; nil
         /// where the ground is dry. Draw water over a cell with any wet corner.
         public let waterMM: Int?

@@ -79,7 +79,7 @@ public struct MedalEffort: Codable, Sendable, Equatable, Identifiable {
 
     /// Tenths of a second a kilometre, so that a tie is a tie whatever the last
     /// decimal says.
-    fileprivate var pace: Double { (raceSeconds / metres * 10_000).rounded() }
+    var pace: Double { (raceSeconds / metres * 10_000).rounded() }
 }
 
 /// An effort with the medal it holds, and what it holds it at.

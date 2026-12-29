@@ -2198,7 +2198,7 @@ built: a beaten look for the boss's marker. The Lowlands campfire stays two legs
 affordance: the QA server runs the real routes, so beating the Anvil there
 closes it, and `ironroad-qa reset` stands it up again. Proved by
 `SQLiteBeatenBossTests`, `LostAnswerRetryTests`, `JourneyWalkTests`,
-`ParchmentMapProjectionTests` and `FightPayloadsTests`.
+`JourneyChartTests` and `FightPayloadsTests`.
 
 **Fight rules v3: damage from the weapon's lifting skills (decision 18,
 `fi-damage-skills`, 2026-09-23).** Each attack scales by the mean of the
@@ -2669,7 +2669,20 @@ seed, generator version and SHA-256. The phone keeps the newest under
 (`VistaDoor`). A document that would be drawn differently from how it was made is
 refused, so a change to the road sampler needs a new generator version.
 Still needed before the switch goes on: a new region has no painted chart, so its
-stops stand on bare paper.
+road and stops are drawn on bare paper (`wd-region-charts`).
+
+**The route map (`wd-route-map`, 2026-12-29).** The chart lies folded at the edge
+of the 3D road (`JourneyChartFolded`) and opens from nowhere else; the Map tab
+goes to the world. `RouteChart` (IronroadCore) decides what is shown and
+`JourneyChart` fills it from `GET /journey`; `RouteChartPage` lays the road, the
+names and the locks; the phone draws them. A place says what it is and how far.
+A shut short cut says what it asks and what the player has. Where a short cut is
+open, both ways are offered with their prices, and `JourneyWalkPlanner.decide`
+takes the chosen one (`taking:`). Two optional fields of `GET /journey` are read
+from what is already stored, with no migration: `stopRecords`, the knock-outs and
+wins at each den and the boss (a flight is neither), and `goneRoundLegs`, the
+stops short cuts passed by. Forks are drawn and tested, but no road that can be
+opened has one, and the journey has no way yet to say which was taken.
 
 **Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg

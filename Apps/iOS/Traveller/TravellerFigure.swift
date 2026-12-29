@@ -94,7 +94,7 @@ final class TravellerFigure {
             guard dress == wanted else { return }
             var surfaces: [ObjectIdentifier: [TravellerMaterials.Surface]] = [:]
             func draw(_ parts: [TravellerFigureMesh.Part], rig: TravellerRig?) throws -> ModelEntity {
-                let drawn = ModelEntity(mesh: try .traveller(parts, rig: rig), materials: [])
+                let drawn = ModelEntity(mesh: try .traveller(parts, joints: rig?.joints), materials: [])
                 surfaces[ObjectIdentifier(drawn)] = try parts.map { try TravellerMaterials.Surface($0.material) }
                 return drawn
             }
@@ -160,6 +160,9 @@ final class TravellerFigure {
     /// Whether they are on their feet. The road waits while they get up from camp.
     var isUp: Bool { motion.isUp }
 
+    /// They have been in this camp for a while, and are not seen making it.
+    func stay(in camp: CampState) { motion = TravellerMotion(in: camp) }
+
     /// One frame further on: a step along the road, a shift of the weight, or a
     /// little more of the camp.
     func advance(_ moment: TravellerMotion.Moment) throws {
@@ -208,10 +211,10 @@ extension simd_quatf {
 }
 
 extension MeshResource {
-    /// One mesh of these parts, each in its own material, in order. With a rig
-    /// it bends; without one it keeps its shape.
+    /// One mesh of these parts, each in its own material, in order. With joints
+    /// it bends; without them it keeps its shape.
     @MainActor
-    static func traveller(_ parts: [TravellerFigureMesh.Part], rig: TravellerRig?) throws -> MeshResource {
+    static func traveller(_ parts: [TravellerFigureMesh.Part], joints: [TravellerModel.Joint]?) throws -> MeshResource {
         var contents = Contents()
         contents.models = .init([Model(id: "traveller", parts: parts.enumerated().map { index, source in
             var part = Part(id: "\(index)-\(source.owner)-\(source.name)", materialIndex: index)
@@ -222,7 +225,7 @@ extension MeshResource {
             part.textureCoordinates = MeshBuffers.TextureCoordinates(
                 source.onPicture.isEmpty ? source.grain.map { SIMD2($0, 0) } : source.onPicture.map { SIMD2($0.x, 1 - $0.y) })
             part.triangleIndices = MeshBuffers.TriangleIndices(source.triangles)
-            if rig != nil {
+            if joints != nil {
                 part.skeletonID = "traveller"
                 let influences = zip(source.joints, source.weights).flatMap { joints, weights in
                     (0..<4).map { MeshJointInfluence(jointIndex: Int(joints[$0]), weight: weights[$0]) }
@@ -232,10 +235,11 @@ extension MeshResource {
             return part
         })])
         contents.instances = .init([Instance(id: "traveller", model: "traveller")])
-        if let rig {
-            contents.skeletons = .init([Skeleton(id: "traveller", joints: zip(rig.joints, rig.reach).map { joint, reach in
+        if let joints {
+            contents.skeletons = .init([Skeleton(id: "traveller", joints: joints.map { joint in
                 // Every joint rests square to the world (§1.3): only its place matters.
-                Skeleton.Joint(
+                let reach = joint.rest - (joint.parent.map { joints[$0].rest } ?? .zero)
+                return Skeleton.Joint(
                     name: joint.name, parentIndex: joint.parent,
                     inverseBindPoseMatrix: Transform(translation: -SIMD3<Float>(joint.rest)).matrix,
                     restPoseTransform: Transform(translation: SIMD3<Float>(reach)))

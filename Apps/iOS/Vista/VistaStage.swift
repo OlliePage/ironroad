@@ -48,7 +48,11 @@ final class VistaStage {
     @ObservationIgnored private let traveller = Entity()
     @ObservationIgnored private let cloud = Entity()
     @ObservationIgnored private var figure: TravellerFigure?
-    @ObservationIgnored private var dress: TravellerDress?
+    @ObservationIgnored private var pet: PetFigure?
+    /// Whose pet was asked for last.
+    @ObservationIgnored private var chosen: Skill?
+    @ObservationIgnored private var camp = CampState.standing
+    @ObservationIgnored private var lead = PetLead()
 
     @ObservationIgnored private let loader: VistaMeshLoader
     @ObservationIgnored private var materials: VistaMaterials?
@@ -156,11 +160,35 @@ final class VistaStage {
             } else {
                 let made = try await timed("the traveller read") { try await TravellerFigure(TravellerFigure.wardrobe()) }
                 figure = self.figure ?? made
+                if self.figure == nil { figure.stay(in: camp) }
                 self.figure = figure
             }
             try await timed("the traveller dressed") { try await figure.wear(dress) }
-            self.dress = dress
             if figure.entity.parent == nil { traveller.addChild(figure.entity) }
+        } catch {
+            fault = "\(error)"
+        }
+    }
+
+    /// How long the player has been away, as the camp shows it.
+    func show(camp: CampState) { self.camp = camp }
+
+    /// The pet the player shows off, by its skill; nil with none. One that has
+    /// no model of its own yet is not seen on the road.
+    func show(pet skill: Skill?) async {
+        chosen = skill
+        do {
+            let new: PetFigure? = if let file = VistaReview.petFile {
+                try await PetFigure(file: file)
+            } else if let skill {
+                try await PetFigure.pet(of: skill)
+            } else {
+                nil
+            }
+            guard chosen == skill else { return }
+            pet?.entity.removeFromParent()
+            pet = new
+            if let new { root.addChild(new.entity) }
         } catch {
             fault = "\(error)"
         }
@@ -204,6 +232,9 @@ final class VistaStage {
     private func cut() {
         follow = nil
         fades.startAfresh()
+        pet?.startAfresh()
+        lead.startAfresh()
+        if travel.walk == nil { figure?.stay(in: camp) }
     }
 
     // MARK: Each frame
@@ -214,7 +245,8 @@ final class VistaStage {
         // After a pause the world goes on from where it was.
         let seconds = min(max(delta, 0), 0.1)
         let farEndIsReady = ahead != nil && ahead?.alongMM == travel.walk?.resumesAtMM
-        let jumped = travel.advance(seconds: seconds, farEndIsReady: farEndIsReady)
+        // They get up before they go.
+        let jumped = travel.advance(seconds: isUp ? seconds : 0, farEndIsReady: farEndIsReady)
         let moment = travel.moment
         lived += seconds
         if jumped { cut() }
@@ -249,7 +281,7 @@ final class VistaStage {
             return false
         }
         traveller.transform = Transform(matrix: VistaMeshLoader.place(standing.position, standing.facing))
-        pose(moment)
+        move(moment, in: world, seconds: Double(seconds))
 
         var follow = follow ?? VistaFollow(at: wanted)
         follow.advance(to: wanted, seconds: seconds)
@@ -297,8 +329,6 @@ final class VistaStage {
         let lit = VistaFirelight.lit(scene.things)
         guard lit.map(\.id) != blazes.map(\.thing.id) else { return }
         blazes.forEach { $0.entity.removeFromParent() }
-        let wind = SIMD3(Float(scene.air.windToward.xE6), 0, Float(scene.air.windToward.zE6)) / 1_000_000
-            * Float(scene.air.windMMPerSecond) / 1000
         blazes = lit.map { VistaBlaze($0, wind: wind) }
         blazes.forEach { root.addChild($0.entity) }
     }
@@ -492,24 +522,36 @@ final class VistaStage {
         }
     }
 
-    // MARK: The traveller
+    // MARK: The traveller and the pet
 
-    /// The feet go by the road covered, so they never slide, and between
-    /// standing and walking by how fast the traveller goes.
-    private func pose(_ moment: VistaWalk.Moment) {
-        guard let figure, let dress else { return }
-        let rig = figure.wardrobe.rig
+    /// The traveller goes by the road they have covered, and the pet by its own.
+    private func move(_ moment: VistaWalk.Moment, in world: VistaWorld, seconds: Double) {
+        // Whoever sets off has broken camp first.
+        let wanted = travel.walk == nil ? camp : .standing
+        let told = lead.advance(to: wanted, hasPet: pet != nil, seconds: seconds)
         do {
-            let still = try rig.pose("idle_stand", frame: lived * 30, loops: true, build: dress.build)
-            let part = min(1, moment.metresPerSecond / VistaWalk.pace)
-            guard part > 0 else { return figure.hold(still) }
-            let cycles = moment.steppedMetres / rig.stride(dress.build)
-            let walking = try rig.pose(
-                "walk", frame: cycles * Double(rig.frames(in: "walk")), loops: true, build: dress.build)
-            figure.hold(still.towards(walking, part))
+            if let figure {
+                try figure.advance(.init(
+                    seconds: seconds, stepped: moment.steppedMetres, speed: moment.metresPerSecond, camp: told,
+                    wind: figure.feels(wind)))
+            }
+            if let pet, let place = try world.pet(behindMM: moment.alongMM) {
+                pet.entity.transform = Transform(matrix: VistaMeshLoader.place(place))
+                pet.advance(.init(seconds: seconds, place: place, camp: wanted))
+            }
         } catch {
             fault = "\(error)"
         }
+    }
+
+    /// Whether everybody is on their feet, and so whether a walk can go on.
+    private var isUp: Bool { fault != nil || (figure?.isUp ?? true) && (pet?.isUp ?? true) }
+
+    /// Metres a second, across the world.
+    private var wind: SIMD3<Float> {
+        guard let air = here?.scene.air else { return .zero }
+        let way: SIMD3<Float> = SIMD3(Float(air.windToward.xE6), 0, Float(air.windToward.zE6)) / 1_000_000
+        return way * Float(air.windMMPerSecond) / 1_000
     }
 }
 

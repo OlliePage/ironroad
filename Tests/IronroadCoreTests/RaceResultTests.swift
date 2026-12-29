@@ -123,9 +123,9 @@ struct RaceResultTests {
 
     // MARK: - The score
 
-    private static func item(_ day: Double, _ pace: Double, hasTrack: Bool = true) -> RunHistoryItem {
+    private static func item(_ day: Double, _ pace: Double, hasTrack: Bool = true, wonBy: RaceWinner? = nil) -> RunHistoryItem {
         RunHistoryItem(id: "\(day)", recordID: nil, title: "Run", startedAt: start - day * 86_400, activeSeconds: pace * 5, raceSeconds: pace * 5,
-                       distanceMetres: 5_000, hasTrack: hasTrack, source: "ironroad")
+                       distanceMetres: 5_000, hasTrack: hasTrack, source: "ironroad", wonBy: wonBy)
     }
 
     @Test("The score is worked out from the runs, and from what this device saw")
@@ -137,6 +137,17 @@ struct RaceResultTests {
                      RacedRun(startedAt: Self.start - 3_600, ghostWon: true), RacedRun(startedAt: Self.start, ghostWon: true)]
         // Yesterday's was won against somebody else, the one before was no race, and this morning's is not with the server yet.
         #expect(GhostScore(history, raced: raced, before: Self.start) == GhostScore(ghost: 1, you: 1))
+    }
+
+    @Test("Where the list of runs says who won, every device has the same score, whatever it remembers itself")
+    func oneScore() {
+        // By pace alone it would be the other way round.
+        let history = [Self.item(1, 290, wonBy: .ghost), Self.item(2, 300, wonBy: .nobody), Self.item(3, 299, wonBy: .ghost), Self.item(5, 305)]
+        let watch = [RacedRun(startedAt: Self.start - 86_400, ghostWon: false), RacedRun(startedAt: Self.start - 2 * 86_400, ghostWon: true)]
+        for raced in [[], watch] { #expect(GhostScore(history, raced: raced, before: Self.start) == GhostScore(ghost: 2, you: 0)) }
+        // One that waited for a signal while another device ran on is counted too.
+        let late = [RacedRun(startedAt: Self.start - 4 * 86_400, wonBy: .you)]
+        #expect(GhostScore(history, raced: late, before: Self.start) == GhostScore(ghost: 2, you: 1))
     }
 
     @Test("Beating a ghost that has beaten you before is as loud as its own win, and any other win is a line")

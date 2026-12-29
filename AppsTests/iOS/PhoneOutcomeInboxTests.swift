@@ -2292,6 +2292,23 @@ extension PhoneOutcomeInboxTests {
         #expect(inbox.presentedDetail == nil)
     }
 
+    @Test("A first session that comes in behind the welcome is still new after one of Apple's sheets, and comes up once the welcome is over")
+    func heldBehindTheWelcome() async throws {
+        let outcome = try phoneOutcomeFixture()
+        let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0))
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        inbox.isHeldByWorkout = true
+        await inbox.refresh(evaluateLaunchRule: true)
+        await api.setUnseen(try phoneOutcomeList([outcome], unseenCount: 1))
+        await inbox.refresh()
+        // The app comes back to the front as the sheet closes.
+        await inbox.acknowledgeShown()
+        #expect(inbox.outcomes == [outcome], "the welcome shows its page from these")
+        #expect(await api.markedEventIDs().isEmpty)
+        inbox.isHeldByWorkout = false
+        #expect(inbox.presentedDetail == .canonical(outcome))
+    }
+
     @Test("A notification that is no result opens the bell when it is tapped, and not by itself over a workout")
     func diaryPushLeavesTheWorkout() async throws {
         let inbox = PhoneOutcomeInbox(clientProvider: { nil })

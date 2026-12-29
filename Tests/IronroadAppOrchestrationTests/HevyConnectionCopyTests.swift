@@ -16,4 +16,15 @@ struct HevyConnectionCopyTests {
             #expect(HevyConnectionCopy.staticCopy.contains(HevyConnectionCopy.words(for: refusal)))
         }
     }
+
+    @Test("A first session is on its way while Hevy is read, queued and scored, and not once Hevy fails or is not connected")
+    func firstSession() {
+        let day = Date(timeIntervalSince1970: 1_798_804_800)
+        #expect(WorkoutSyncPayload(configured: true).isBringingFirstSession)
+        #expect(WorkoutSyncPayload(configured: true, bootstrapCompletedAt: day, queuedCount: 1).isBringingFirstSession)
+        #expect(WorkoutSyncPayload(configured: true, bootstrapCompletedAt: day, processingCount: 1).isBringingFirstSession)
+        #expect(!WorkoutSyncPayload(configured: true, bootstrapCompletedAt: day).isBringingFirstSession)
+        #expect(!WorkoutSyncPayload(configured: true, failureCode: .sourceUnavailable).isBringingFirstSession)
+        #expect(!WorkoutSyncPayload(configured: false).isBringingFirstSession)
+    }
 }

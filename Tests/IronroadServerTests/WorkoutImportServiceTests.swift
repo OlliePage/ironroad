@@ -116,6 +116,20 @@ private actor ImportCadenceProbe {
     }
 }
 
+/// Keeps every wait it is asked for, and takes none of them.
+private actor ImportDelays {
+    struct Finished: Error {}
+    private(set) var seen: [Duration] = []
+    private let last: Int
+
+    init(stoppingAfter last: Int) { self.last = last }
+
+    func sleep(_ duration: Duration) throws {
+        seen.append(duration)
+        if seen.count == last { throw Finished() }
+    }
+}
+
 private struct ImportHarness: Sendable {
     let database: IronroadDatabase
     let store: SQLiteWorkoutImportStore
@@ -163,6 +177,42 @@ struct WorkoutImportServiceTests {
         let status = try await harness.store.status(configured: true, for: .owner)
         #expect(status.bootstrapCompletedAt == importConnection)
         #expect(status.failureCode == nil)
+    }
+
+    @Test("A new player's long history is read to its end at once, so their last session is not kept waiting between passes")
+    func firstLookGoesOnSoon() async throws {
+        let harness = try ImportHarness()
+        let source = ImportPageSource((1...6).map { index in
+            [sourceWorkout("w\(index)", endedAt: importConnection.addingTimeInterval(Double(-index)))]
+        })
+        let delays = ImportDelays(stoppingAfter: 7)
+        let service = WorkoutImportService(store: harness.store, user: .owner,
+            fetchPage: { try await source.fetch(page: $0, size: $1) }, fetchWorkout: { try await source.workout($0) },
+            submit: { await harness.ingest.submitDiscoveredWorkout(workoutID: $0) },
+            constants: WorkoutImportConstants(intervalSeconds: 300, maximumPagesPerPass: 3, firstLookPauseSeconds: 5),
+            now: { importConnection }, sleep: { try await delays.sleep($0) })
+        await #expect(throws: ImportDelays.Finished.self) { try await service.run() }
+        // Six pages, read twice: three in the first pass, and in each after it two
+        // and a look at the newest. Nothing is hurried once the session is in.
+        #expect(await delays.seen == Array(repeating: .seconds(5), count: 5) + [.seconds(300), .seconds(300)])
+        #expect(await harness.processor.ids == ["w1"])
+    }
+
+    @Test("A list that never holds still is not hurried after for ever")
+    func firstLookGivesUpHurrying() async throws {
+        let harness = try ImportHarness()
+        let source = ImportPageSource([[sourceWorkout("selected", endedAt: importConnection.addingTimeInterval(-100))]])
+        // What the list says of it and what Hevy says of it alone never agree.
+        await source.override("selected", with: sourceWorkout("selected", endedAt: importConnection.addingTimeInterval(-200)))
+        let delays = ImportDelays(stoppingAfter: 4)
+        let service = WorkoutImportService(store: harness.store, user: .owner,
+            fetchPage: { try await source.fetch(page: $0, size: $1) }, fetchWorkout: { try await source.workout($0) },
+            submit: { await harness.ingest.submitDiscoveredWorkout(workoutID: $0) },
+            constants: WorkoutImportConstants(intervalSeconds: 300, firstLookPauseSeconds: 5, firstLookPasses: 2),
+            now: { importConnection }, sleep: { try await delays.sleep($0) })
+        await #expect(throws: ImportDelays.Finished.self) { try await service.run() }
+        #expect(await delays.seen == [.seconds(5), .seconds(5), .seconds(300), .seconds(300)])
+        #expect(await harness.processor.ids.isEmpty)
     }
 
     @Test("Shutdown rejects a late response without source success, cursor or error writes")

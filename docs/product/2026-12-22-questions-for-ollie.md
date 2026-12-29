@@ -109,7 +109,9 @@ quarter of today's XP, and a full outfit multiplies it by 1.5 to 7. It is built 
 40. *Settled by Claude (D29).* Where does the bestiary live: the Log, Quests or the map? (`fi-compendium`)
 41. *Settled by Claude for now, 28 December: made in code, and heard only with Sound on (`docs/world/music.md`). You
     have not heard it yet.* Where does the music come from, and does it play by default? (`wd-audio`)
-42. Are the world's props drawn or modelled? (`wd-journey-view`)
+42. *Settled by Claude on 28 December 2026, after Ollie said "you can decide and ship".* Are the world's props drawn or
+    modelled? (`wd-journey-view`) Modelled, by script, in the look of `design/style/map-framing.png`. The scripts are in
+    `tools/world/ironroad_props`.
 
 ## Screens and rewards
 
@@ -156,5 +158,11 @@ Asked on 28 December 2026 by the session that built it (`en-polish`). Nothing wa
     the player turns it on. *Suggested:* no. The moment shows when Ironroad is next opened.
 59. Should a night be measured against how long you usually sleep, instead of eight hours for everyone? It would
     change how much Energy a night gives, and so the XP that follows. *Suggested:* not yet.
+
+## Pets
+
+60. Which creature is each skill's pet? None had one, and no pet's look has ever been approved. Claude gave
+    Endurance a fox for the closed 3D road (AD-063), as a first version. The old concept sheet draws a golem for Core,
+    a turtle for Conditioning and a deer for Flexibility. *Suggested:* keep the fox, and those three. (`ch-pet-rig`)
 
 And question 50 above (audit finding F18). *Suggested:* draw the dark track behind the bar on each tile.

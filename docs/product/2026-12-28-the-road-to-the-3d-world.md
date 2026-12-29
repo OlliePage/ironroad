@@ -42,8 +42,8 @@ They need only the door to open.
 | | `fi-former-self` | code; question 32 | the rules |
 | | `fi-progression-loot-sources` | approval: which gear, what odds (question 27) | no |
 | | `wd-campfire-services` | approval: does gear wear out (question 28) | no |
-| 3. The one look decision | `wd-props-2d` props drawn or modelled | **approval (question 42).** Steps 4 and 6 wait for it | no |
-| 4. Things by the road | `wd-stage-props` trees, rocks, fire, stall, gate | meshes, by script in Blender; approval | no |
+| 3. The one look decision | `wd-props-2d` props drawn or modelled | settled 28 December: modelled, by script (question 42) | no |
+| 4. Things by the road | `wd-stage-props` trees, rocks, fire, stall, gate | meshes, by script (`tools/world/ironroad_props`); approval of each picture | no |
 | | `wd-hero-meshes` ruins, carts, bosses | meshes, generated (may cost money); approval | no |
 | | `wd-scene-motion` wind, water, loading | code, after the props; a phone | no |
 | 5. The traveller | `ch-body-uv-seams` | code and a contract decision | no |
@@ -71,7 +71,7 @@ battery on a real phone before the content grows.
 
 ## What only Ollie can give
 
-1. **Question 42: are the props drawn or modelled?** The view is live 3D and the camera follows the road, so
+1. **Question 42: are the props drawn or modelled?** *Settled on 28 December: modelled, by script.* The view is live 3D and the camera follows the road, so
    modelled is what this note would choose.
 2. **A 3D traveller they like,** and the photos for the face, when they want to. They said later, so nobody asks.
 3. Questions 27, 28, 32, 34, 35, 36, 37 and 41 in `2026-12-22-questions-for-ollie.md`.

@@ -9,6 +9,10 @@ import Testing
 struct VistaWorldTests {
     private static let world = Result { try VistaWorld(region: .lowlands) }
     private let noon = VistaHour(day: 20_815, hour: 12)
+    /// The models that are in the app, and the list of them.
+    private static let meshes = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("Apps/iOS/Resources/WorldMeshes")
 
     private func picture(
         _ alongMM: Int, _ time: VistaHour? = nil, stops: VistaStops = VistaStops(), without drawn: Set<WorldGroundTile.ID> = []
@@ -30,7 +34,8 @@ struct VistaWorldTests {
     @Test("Any place on the road can be drawn within what a phone has", arguments: [0, 60_000, 119_000, 480_000, 777_000, 1_300_000])
     func cost(alongMM: Int) async throws {
         let picture = try await picture(alongMM)
-        let cost = VistaCost.of(things: picture.scene.things, tiles: picture.ground.map(\.tile), register: .empty)
+        let register = try VistaMeshRegister(manifest: Data(contentsOf: Self.meshes.appendingPathComponent("WorldMeshes.json")))
+        let cost = VistaCost.of(things: picture.scene.things, tiles: picture.ground.map(\.tile), register: register)
         #expect(cost.fits(.limit), "\(cost) with \(picture.ground.count) tiles and \(picture.scene.things.count) things")
         #expect(Set(picture.scene.things.map(\.id)).count == picture.scene.things.count)
     }
@@ -128,13 +133,10 @@ struct VistaWorldTests {
 
     @Test("The list of models in the app can be read, and every model on it is there")
     func manifest() throws {
-        let folder = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Apps/iOS/Resources/WorldMeshes")
-        let data = try Data(contentsOf: folder.appendingPathComponent("WorldMeshes.json"))
+        let data = try Data(contentsOf: Self.meshes.appendingPathComponent("WorldMeshes.json"))
         let register = try VistaMeshRegister(manifest: data)
         #expect(register.refused.isEmpty, "\(register.refused)")
-        let files = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".usdz") }
+        let files = try FileManager.default.contentsOfDirectory(atPath: Self.meshes.path).filter { $0.hasSuffix(".usdz") }
         #expect(Set(files) == Set(register.files))
     }
 }

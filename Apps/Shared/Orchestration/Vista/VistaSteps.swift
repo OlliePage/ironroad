@@ -156,6 +156,16 @@ struct VistaLie: Sendable, Equatable {
             onward.y * left.z - onward.z * left.y, onward.z * left.x - onward.x * left.z,
             onward.x * left.y - onward.y * left.x)
     }
+
+    private init(_ other: VistaLie, at position: SIMD3<Float>) {
+        self.position = position
+        onward = other.onward
+        up = other.up
+        left = other.left
+    }
+
+    /// Somewhere beside it, lying the same way.
+    func moved(to position: SIMD3<Float>) -> VistaLie { VistaLie(self, at: position) }
 }
 
 extension VistaWorld {

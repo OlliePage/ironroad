@@ -1,4 +1,157 @@
 {
   "version": 1,
-  "meshes": []
+  "meshes": [
+    {
+      "asset": "cairn",
+      "file": "cairn.usdz",
+      "heightMM": 980,
+      "triangles": 539,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "fire",
+      "file": "campfire.usdz",
+      "heightMM": 800,
+      "triangles": 566,
+      "materials": 2,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "gate",
+      "file": "field_gate.usdz",
+      "heightMM": 1425,
+      "triangles": 888,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "marker_moor_01",
+      "file": "milestone.usdz",
+      "heightMM": 700,
+      "triangles": 158,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "marker_moor_02",
+      "file": "milestone.usdz",
+      "heightMM": 700,
+      "triangles": 158,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "marker_moor_03",
+      "file": "lantern_post.usdz",
+      "heightMM": 2052,
+      "triangles": 198,
+      "materials": 2,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "pebble_0",
+      "file": "pebble_0.usdz",
+      "heightMM": 995,
+      "triangles": 8,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "pebble_1",
+      "file": "pebble_1.usdz",
+      "heightMM": 995,
+      "triangles": 8,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "pebble_2",
+      "file": "pebble_2.usdz",
+      "heightMM": 995,
+      "triangles": 8,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "rock_moor_01",
+      "file": "boulder_dome.usdz",
+      "heightMM": 740,
+      "triangles": 497,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "rock_moor_02",
+      "file": "boulder_pair.usdz",
+      "heightMM": 840,
+      "triangles": 534,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "rock_moor_03",
+      "file": "boulder_ledge.usdz",
+      "heightMM": 760,
+      "triangles": 492,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "ruin_moor_01",
+      "file": "bothy.usdz",
+      "heightMM": 3250,
+      "triangles": 2839,
+      "materials": 2,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "ruin_moor_02",
+      "file": "drystone_wall.usdz",
+      "heightMM": 1223,
+      "triangles": 3456,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "ruin_moor_03",
+      "file": "stile.usdz",
+      "heightMM": 1621,
+      "triangles": 3528,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "trailStone",
+      "file": "milestone.usdz",
+      "heightMM": 700,
+      "triangles": 158,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "tree_moor_01",
+      "file": "spruce_full.usdz",
+      "heightMM": 3200,
+      "triangles": 1454,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "tree_moor_02",
+      "file": "spruce_wind.usdz",
+      "heightMM": 3200,
+      "triangles": 1326,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    },
+    {
+      "asset": "tree_moor_03",
+      "file": "spruce_full.usdz",
+      "heightMM": 3200,
+      "triangles": 1454,
+      "materials": 1,
+      "approvedIn": "AD-062"
+    }
+  ]
 }

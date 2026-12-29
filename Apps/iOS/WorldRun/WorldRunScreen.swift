@@ -135,7 +135,7 @@ struct WorldRunScreen: View {
             VistaView(
                 region: .lowlands, music: WorldMusicMix(region: .lowlands), stop: run.stop,
                 purse: VistaPurse(stop: run.stop, balance: 20, price: 1, reach: 20), stops: VistaStops(), dress: dress,
-                isActive: run.isInFront, stage: stage, onTapRoad: { _ in }, onOpen: { _ in }
+                camp: .standing, pet: nil, isActive: run.isInFront, stage: stage, onTapRoad: { _ in }, onOpen: { _ in }
             )
             .id(run.part)
         } else if let fight = run.fight {

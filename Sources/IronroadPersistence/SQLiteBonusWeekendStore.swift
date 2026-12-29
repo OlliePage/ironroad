@@ -86,7 +86,7 @@ func stampBonusWeekend(workoutID: String, startedAt: Date?, occurredAt: Date, re
     var weekend: BonusWeekend?
     if let state = try Row.fetchOne(db, sql: "SELECT enabled, activated_at FROM bonus_weekend_state WHERE id = 1"),
        state["enabled"] as Bool, let activated: Double = state["activated_at"], occurredAt.timeIntervalSince1970 >= activated,
-       occurredAt <= receivedAt {
+       occurredAt <= receivedAt, try !endedBeforeJoining(occurredAt, in: db, for: user) {
         try ensureBonusWeekendSchedule(at: occurredAt, in: db)
         weekend = try scheduledBonusWeekend(at: occurredAt, in: db) ?? startedAt.flatMap { try scheduledBonusWeekend(at: $0, in: db) }
     }

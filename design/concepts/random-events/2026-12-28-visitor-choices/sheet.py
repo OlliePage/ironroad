@@ -5,10 +5,13 @@
 Run from the repository's root. Needs Pillow. It is not part of the test gate.
 """
 from pathlib import Path
+import sys
 from PIL import Image, ImageDraw, ImageFont
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
+sys.path.insert(0, str(ROOT / "tools/art"))
+import picture_label  # noqa: E402
 FONT = str(ROOT / "Apps/Shared/Fonts/runescape_uf.ttf")
 PAPER, INK, BRONZE, DARK, YELLOW = "#eadcb6", "#2a2118", "#8f6a35", "#171410", "#ffe53b"
 # picture, the name until now, what it asks, the name, other ideas, reward picture, reward name
@@ -66,6 +69,7 @@ def sheet(name, visitors):
     for i, row in enumerate(rows):
         out.paste(card(row), (GAP + (i % across) * (WIDE + GAP), 150 + (i // across) * (PIC + NOTE + GAP)))
     out.save(HERE / name, optimize=True)
+    picture_label.label(HERE / name, picture_label.KINDS["part"], "Made with Apple Image Playground")
     print(name, out.size, [r[0] for r in rows])
 
 

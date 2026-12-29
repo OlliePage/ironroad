@@ -13,7 +13,7 @@ public struct ShellOverlayPresentation: Sendable, Equatable {
     public var selectedButton: ShellDestination? { openDestination }
 
     /// Stable identity keeps each visited destination's navigation and scroll
-    /// state alive, including the chart's zoom and the Settings form draft.
+    /// state alive, including the Settings form draft.
     public var retainedDestinations: [ShellDestination] {
         ShellDestination.allCases.filter { rememberedDepth[$0] != nil }
     }

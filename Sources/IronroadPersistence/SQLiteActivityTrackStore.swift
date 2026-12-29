@@ -41,14 +41,34 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
             try db.execute(sql: """
                 INSERT INTO activity_track (user_id, record_id, run_id, activity_type, started_at, active_seconds, race_seconds,
                     distance_metres, is_indoor, distance_source, step_seconds, metres_json, body_sha256, received_at,
-                    planned_metres, planned_seconds)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    planned_metres, planned_seconds, won_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, arguments: [user.rawValue, recordID, submission.runID, submission.activity.rawValue,
                                  submission.startedAt.timeIntervalSince1970, submission.activeSeconds, submission.raceSeconds,
                                  submission.distanceMetres,
                                  submission.isIndoor, submission.distanceSource.rawValue, submission.stepSeconds, metres, digest,
-                                 receivedAt.timeIntervalSince1970, submission.target.metres, submission.target.seconds])
+                                 receivedAt.timeIntervalSince1970, submission.target.metres, submission.target.seconds,
+                                 submission.wonBy?.rawValue])
             return .recorded
+        }
+    }
+
+    public func keep(_ races: [RaceWinnersSubmission.Race], for user: UserID) async throws {
+        try await database.writer.write { db in
+            for race in races {
+                // The list names a run by the record that pays it, which may be Health's own copy and not the one with the track.
+                let tracks = try Row.fetchAll(db, sql: """
+                    SELECT track.record_id, track.won_by FROM activity_record named
+                    JOIN activity_record record ON record.user_id = named.user_id AND record.activity_id = named.activity_id
+                    JOIN activity_track track ON track.user_id = record.user_id AND track.record_id = record.record_id
+                    WHERE named.user_id = ? AND named.record_id = ? AND named.link_state <> 'pending' AND record.link_state <> 'pending'
+                    ORDER BY track.received_at, track.record_id
+                    """, arguments: [user.rawValue, race.recordID])
+                // One run is one race, however many devices recorded it.
+                guard let first = tracks.first, tracks.allSatisfy({ ($0["won_by"] as String?) == nil }) else { continue }
+                try db.execute(sql: "UPDATE activity_track SET won_by = ? WHERE user_id = ? AND record_id = ?",
+                               arguments: [race.wonBy.rawValue, user.rawValue, first["record_id"] as String])
+            }
         }
     }
 
@@ -109,7 +129,8 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
                                source: run.id.hasPrefix("outing-") ? LogBadge.health.rawValue
                                    : try logBadge(ofEntry: run.workoutID, in: db, for: user).rawValue,
                                workoutID: run.entryID, medal: medals[run.id],
-                               distance: MedalKind(kind, isIndoor: run.isIndoor)?.distance(of: run.metres), isIndoor: run.isIndoor)
+                               distance: MedalKind(kind, isIndoor: run.isIndoor)?.distance(of: run.metres), isIndoor: run.isIndoor,
+                               wonBy: run.wonBy)
             }
             return RunHistoryPayload(items: items, next: runs.count > limit ? items.last?.id : nil)
         }

@@ -15,7 +15,7 @@ struct LiveRunTests {
     private final class Server: @unchecked Sendable {
         enum Answer { case ok, pending, another, conflict, invalid, noSignal, lost }
         private let lock = NSLock()
-        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = [], _plans: [String?] = []
+        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = [], _plans: [String?] = [], _winners: [String?] = []
 
         private func with<Value>(_ body: () -> Value) -> Value { lock.withLock(body) }
         var answer: Answer { get { with { _answer } } set { with { _answer = newValue } } }
@@ -32,6 +32,8 @@ struct LiveRunTests {
         var keys: [String] { with { _keys } }
         /// The plan each run said it was.
         var plans: [String?] { with { _plans } }
+        /// Who each track was said to have been won by.
+        var winners: [String?] { with { _winners } }
         func submissions() throws -> [HealthActivitySubmission] { try runs.map { try APIJSONCoding.decode(HealthActivitySubmission.self, from: $0) } }
 
         func respond(_ request: URLRequest) async throws -> (Data, URLResponse) {
@@ -67,7 +69,10 @@ struct LiveRunTests {
                 receipt.medal = medal
                 return try reply(200, APIJSONCoding.encode(receipt))
             case "/activities/track":
-                with { _tracks.append(body) }
+                with {
+                    _tracks.append(body)
+                    _winners.append(request.value(forHTTPHeaderField: ActivityTrackSubmission.raceHeader))
+                }
                 return reply(track)
             case "/diaries/outings":
                 with { _outings.append(body) }
@@ -229,6 +234,28 @@ struct LiveRunTests {
         // Worked out from the time of day, so the last decimals differ from one minute to the next.
         #expect(abs((again.body?.race?.gap(at: 70) ?? 0) + 9) < 0.001)
         await again.discard()
+    }
+
+    /// The server here is one from before it: it reads the track, and takes no notice of who won.
+    @Test("Who won goes beside the run's track, and a server that knows nothing of it saves the run all the same")
+    func whoWon() async throws {
+        let device = Device(), run = device.open(Self.steady(100))
+        let quicker = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 100, distanceMetres: 350, headStartMetres: 0)
+        #expect(await run.start(Self.outdoors, target: .none, against: quicker))
+        await device.pass(run, through: 100)
+        await run.finish()
+        #expect(run.stillToSend == [Self.start])
+        await run.save()
+        #expect(device.server.winners == ["ghost"])
+        let sent = try JSONSerialization.jsonObject(with: try #require(device.server.tracks.first)) as? [String: Any]
+        #expect(sent.map { Set($0.keys) } == ActivityTrackSubmission.keys)
+        #expect(run.saved == .accepted(activityID: ActivityAwards.activityID(foundingRecordID: "health-" + ScriptedRecorder.healthID)))
+        run.leaveFinish()
+        #expect(device.kept("run-").isEmpty && run.stillToSend == [])
+
+        let alone = Device()
+        await finished(alone).save()
+        #expect(alone.server.winners == ["nobody"])
     }
 
     @Test("Medals run from START, and one switched on while paused is where its own run was by then")

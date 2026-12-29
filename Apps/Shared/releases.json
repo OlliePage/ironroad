@@ -74,15 +74,17 @@
         "Nearly every exercise now shows a picture, and dumbbell, cable and machine lifts show the right kit.",
         "Gear now wears out in about 20 workouts, then breaks and comes off. Repairs cost Kinetics.",
         "Reach level 99 in Chest, Endurance or Prayer, stand there, and its cape is yours.",
-        "Find the Blued-Steel Barbell: 10% more Chest and Quads XP from every barbell lift."
+        "Find the Blued-Steel Barbell: 10% more Chest and Quads XP from every barbell lift.",
+        "Your score against your ghost is now the same on your iPhone, iPad and Watch.",
+        "When a new run takes one of your old medals, you now see which one, and by how much.",
+        "Many more exercises have their own picture: squats, cleans, snatches, kettlebells and carries.",
+        "Join with your own Hevy, and your last session is brought in and scored in about a minute."
       ]
     },
     {
       "date": "2026-12-28",
       "label": "Server v56",
       "notes": [
-        "Sign in with Apple in Settings, Connection: no codes, and your iPhone and iPad both stay signed in.",
-        "Your Apple Watch can sign in with Apple by itself, so it no longer needs your iPhone to be set up.",
         "Pick your rowing machine in Train and its distance, pace and time come straight from it.",
         "Ride in Train: outdoors by GPS, or on a gym bike with your distance and watts typed at the end.",
         "As a skill levels up after a workout, its new bar starts with a sliver of green, not empty.",
