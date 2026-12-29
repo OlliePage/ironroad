@@ -70,9 +70,13 @@ final class IronroadJourneyTests: XCTestCase {
         check(!button("phone.navigation.map").isEnabled, "The Map is open before the road is")
         tap("phone.connect-prompt.action")
         see(Self.connection)
-        // One code is all it asks for: the addresses and keys are folded away.
+        // Apple's button is all it asks for: codes, addresses and keys are folded away.
+        see("phone.settings.sign-in")
         check(!element("phone.settings.server-url").exists && !element("phone.settings.keys-disclosure").exists
+              && !element("phone.settings.setup-code").exists
               && !app.segmentedControls["phone.settings.world"].exists, "The developer's settings are open")
+        tap("phone.settings.developer-disclosure")
+        bring("phone.settings.setup-code", on: Self.connection)
         // The keyboard covers the page and moves neither its panel nor the tabs.
         let still = ["phone.shell.overlay", "phone.navigation.skills", "phone.navigation.settings"]
         let frames = still.map { element($0).frame }
@@ -85,9 +89,9 @@ final class IronroadJourneyTests: XCTestCase {
         bring("phone.settings.setup-code.message", on: Self.connection)
         see(Self.connection)
         // Each world has its own address: a practice workout must never reach the real one.
-        bring("phone.settings.developer-disclosure", on: Self.connection)
-        tap("phone.settings.developer-disclosure")
         bring("phone.settings.server-url", on: Self.connection)
+        // Just above it, and the page has come up from the code below them both.
+        bring("phone.settings.world", on: Self.connection)
         let world = app.segmentedControls["phone.settings.world"].firstMatch
         check(world.exists, "There is no choice of world")
         if !isLost { world.buttons["Dev"].tap() }
@@ -107,7 +111,10 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.settings.sign-out")
         tap("phone.settings.sign-out.confirm")
         gone("phone.settings.signed-in")
-        // A good code is the only step: it connects and opens Home.
+        // A good code still connects, and opens Home.
+        bring("phone.settings.developer-disclosure", on: Self.connection)
+        tap("phone.settings.developer-disclosure")
+        bring("phone.settings.setup-code", on: Self.connection)
         type(Self.setupCode + "\n", into: "phone.settings.setup-code")
         see("phone.home.screen")
         gone(Self.connection)
@@ -949,7 +956,14 @@ final class IronroadJourneyTests: XCTestCase {
         bring(identifier, on: Self.connection, line: line)
         guard !isLost else { return }
         let field = app.textFields[identifier].firstMatch
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        // Letters sent before the keyboard is up count as typed on a real one, and then it
+        // never comes. A busy Mac can be that slow, so the keyboard is waited for first.
+        for _ in 0..<3 {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            if comes(app.keyboards.firstMatch) { break }
+        }
+        check(app.keyboards.firstMatch.exists, "No keyboard came up", line: line)
+        guard !isLost else { return }
         let old = field.value as? String ?? ""
         let rubbedOut = old == field.placeholderValue ? "" : String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)
         field.typeText(rubbedOut + text)
