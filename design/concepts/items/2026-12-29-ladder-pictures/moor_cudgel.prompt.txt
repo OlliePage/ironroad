@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:31
+item-id: moor_cudgel
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one rustic wooden cudgel, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the whole cudgel. It lies on a diagonal, the grip at the lower left and the thick end at the upper right. One gnarled mid-brown branch of hawthorn wood, thicker towards the top and ending in a heavy round burl of the same wood, with small stumps of trimmed twigs along it. The grip is wrapped in worn brown leather. Wood only, no metal. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.

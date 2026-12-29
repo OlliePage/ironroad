@@ -41,7 +41,7 @@ PIECES = {
     "larch_caber": ([], 30),
     "wheelwrights_axle": (ALL, 50),
     "linen_vest": ([], 30),
-    "hobnailed_boots": ([(700, 285)], 30),
+    "hobnailed_boots": ([], 30),
     "linen_wrist_wraps": ([(382, 804)], 30),
     "bumper_plate_buckler": ([(581, 455)], 60),
     "iron_plate_targe": ([], 30),
@@ -57,10 +57,14 @@ PIECES = {
     "frayed_skipping_rope": (ALL, 95),
     "cracked_iron_plate": (ALL, 40),
     "sweat_stained_towel": ([], 30),
-    "odd_glove": ([], 45),
+    "odd_glove": (ALL, 45),
     "empty_shaker_flask": ([], 30),
     "bog_iron_lump": ([], 30),
     "wolf_chewed_boot": ([], 45),
+    "drowned_hymnal": ([], 30),
+    "gilded_laurel": ([], 30),
+    "belted_plaid": ([], 30),
+    "moor_cudgel": ([], 30),
 }
 
 

@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:30
+item-id: belted_plaid
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one great tartan cloak, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the whole cloak. It hangs empty, nobody in it, gathered at the upper left shoulder and falling in long heavy uneven folds to the lower right, with a ragged fringe at the hem. Thick wool in a large simple check of muted heather purple and moss green with thin dark lines. One large plain round iron brooch holds the gathered cloth at the shoulder. No hood, no belt. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.
