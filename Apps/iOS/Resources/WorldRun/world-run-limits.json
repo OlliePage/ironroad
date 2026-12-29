@@ -94,6 +94,11 @@
       "source": "https://developer.apple.com/documentation/xcode/understanding-hitches-in-your-app"
     },
     {
+      "id": "low_power_simpler_percent", "name": "Low Power Mode: the road drawn simpler", "unit": "%", "least": 95,
+      "why": "Ours. At serious heat Apple asks for thirty pictures a second and less in each, and Low Power Mode gets the same. Nobody can make a phone hot to order, so this is where a run sees that the game does it.",
+      "source": "https://developer.apple.com/documentation/foundation/processinfo/thermalstate-swift.enum/serious"
+    },
+    {
       "id": "return_first_picture_ms", "name": "Back from the Home Screen", "unit": "ms", "most": 1000,
       "why": "Ours. Apple says only that coming back is much faster than opening, and a road that is still in memory has nothing to load.",
       "source": "https://developer.apple.com/documentation/xcode/reducing-your-app-s-launch-time"

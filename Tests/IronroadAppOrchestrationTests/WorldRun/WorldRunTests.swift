@@ -86,8 +86,12 @@ struct WorldRunTests {
 
     // MARK: Notes
 
-    private func moment(_ at: Double, memory: Double, heat: WorldRunRecord.Heat = .nominal, isLowPower: Bool = false) -> WorldRunRecord.Moment {
-        .init(at: at, heat: heat, memoryMB: memory, memoryLeftMB: 1_000, batteryPercent: 80, isLowPower: isLowPower, brightnessPercent: 50)
+    private func moment(
+        _ at: Double, memory: Double, heat: WorldRunRecord.Heat = .nominal, isLowPower: Bool = false, ease: VistaEase? = nil
+    ) -> WorldRunRecord.Moment {
+        .init(
+            at: at, heat: heat, memoryMB: memory, memoryLeftMB: 1_000, batteryPercent: 80, isLowPower: isLowPower, brightnessPercent: 50,
+            ease: ease)
     }
 
     /// A whole run without a phone: sixty pictures a second, 10 MB more each round.
@@ -108,7 +112,9 @@ struct WorldRunTests {
             notes.drawn(at: now, isSeen: false)
             now += 0.3
             notes.drawn(at: now, isSeen: true)
-            notes.note(moment(now - 100, memory: 500 + Double(part.round) * 10, heat: part.round > 3 ? .fair : .nominal, isLowPower: isLowPower))
+            notes.note(moment(
+                now - 100, memory: 500 + Double(part.round) * 10, heat: part.round > 3 ? .fair : .nominal, isLowPower: isLowPower,
+                ease: part.place == .fight ? nil : isLowPower ? .simpler : .whole))
             if leaves, part.number == 4 { notes.left() }
             notes.end(at: now, played: seconds + 0.04)
         }
@@ -146,6 +152,9 @@ struct WorldRunTests {
         #expect(run.measured["return_first_picture_ms"] == 250)
         #expect(run.measured["place_ready_ms"] == 500)
         #expect(run.measured["hottest"] == 1)
+        #expect(run.measured["low_power_simpler_percent"] == 100)
+        #expect(run.parts.filter { $0.place == .fight }.allSatisfy { $0.simplerPercent == nil })
+        #expect(run.parts.filter { $0.place == .road && $0.purpose == .fifteenMinutes }.allSatisfy { $0.simplerPercent == 0 })
         #expect(run.loads == [.init(name: "the sky", times: 2, slowestMS: 400, totalMS: 600)])
     }
 
@@ -154,7 +163,7 @@ struct WorldRunTests {
         #expect(try limits.refusals(whole(leaves: true)).count == 1)
         let run = try whole(lowPower: false)
         #expect(run.measured["low_power_median_frame_ms"] == nil)
-        #expect(limits.answer(run) == "IT DOES NOT HOLD: 2 NOT MEASURED")
+        #expect(limits.answer(run) == "IT DOES NOT HOLD: 3 NOT MEASURED")
     }
 
     @Test("A place that never showed is a fault")

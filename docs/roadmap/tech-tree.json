@@ -5585,6 +5585,21 @@
       "session": "claude/wd-scene-motion — wind, water, embers and weather, things seen through as they pass, and meshes let go when they are out of sight"
     },
     {
+      "id": "wd-scene-weathered",
+      "area": "world",
+      "title": "The days away on the road, and a hot phone",
+      "status": "active",
+      "size": "M",
+      "summary": "The traveller on the 3D road wears what a fight shows, gathers dust with every day since the last workout and is wet in the rain, with no word about it. When the device is hot or in Low Power Mode the road is drawn at 30 pictures a second and simpler; when it is too hot it stands still on a finished picture. It comes back by itself after a pause. The world run measures it.",
+      "session": "claude/wd-scene-weathered — The days since the last workout and the wet look on the traveller, and what a hot phone draws",
+      "depends": [
+        "wd-scene-motion",
+        "ch-realitykit"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "fi-bestiary-max-hit",
       "area": "fights",
       "title": "Bestiary damage ceilings, not scaling stats",
@@ -5639,7 +5654,8 @@
         "ch-realitykit",
         "ch-fight-treatment",
         "fi-stage-motion",
-        "wd-scene-motion"
+        "wd-scene-motion",
+        "wd-scene-weathered"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"

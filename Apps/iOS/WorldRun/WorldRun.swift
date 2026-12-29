@@ -27,7 +27,6 @@ final class WorldRun {
     private(set) var fight: PhoneFightCoordinator?
     private(set) var stop = 0
     private(set) var looks: TravellerLooks?
-    private(set) var dress: TravellerDress?
     private(set) var isInFront = true
 
     @ObservationIgnored private var notes: WorldRunNotes?
@@ -44,7 +43,6 @@ final class WorldRun {
 
     private struct Kit: Sendable {
         let looks: TravellerLooks
-        let dress: TravellerDress
         let notDrawn: [String]
     }
 
@@ -165,8 +163,7 @@ final class WorldRun {
             let kits = ["plate", "leather"].map { set -> Kit in
                 let kit = wardrobe.fullKit(set)
                 return Kit(
-                    looks: TravellerLooks(channels: channels, equipped: kit.map(\.id)),
-                    dress: wardrobe.dress(channels: channels, equipped: kit), notDrawn: wardrobe.notDrawn(kit))
+                    looks: TravellerLooks(channels: channels, equipped: kit.map(\.id)), notDrawn: wardrobe.notDrawn(kit))
             }
             return (weight, kits)
         }.value
@@ -188,7 +185,7 @@ final class WorldRun {
         let first = WorldRunPlan.firstStop(part.light, of: lastStop, legs: plan.legs)
         // Another kit each round, as changing it makes the traveller anew.
         let kit = kits[part.round % kits.count]
-        (looks, dress, stop) = (kit.looks, kit.dress, first)
+        (looks, stop) = (kit.looks, first)
         hasBeenSeen = false
         notes?.begin(part, at: CACurrentMediaTime(), isLowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
         switch part.place {
@@ -220,7 +217,7 @@ final class WorldRun {
                 nextPlay = now + fightOn()
             }
             if now >= nextMoment {
-                notes?.note(WorldRunPhone.moment(at: now - begunAt))
+                notes?.note(WorldRunPhone.moment(at: now - begunAt, ease: stage?.ease))
                 nextMoment = now + 1
             }
         }
@@ -232,6 +229,8 @@ final class WorldRun {
         let hour = light.hour(in: .lowlands)
         let stage = VistaStage(stop: stop, load: load) { hour }
         stage.onDrawn = { [weak self] in self?.drawn($0) }
+        // Too hot, it stands still on purpose. That is no late picture.
+        stage.onRest = { [weak self] in self?.notes?.paused() }
         stage.onReady = { [weak self] in self?.notes?.ready($0, seconds: $1) }
         return stage
     }

@@ -58,6 +58,9 @@ struct WorldRunRecord: Codable, Sendable, Equatable {
         var memoryAtEndMB: Double?
         var heatAtEnd: Heat?
         var isLowPower: Bool
+        /// How much of the time the road was drawn simpler than it can be, or
+        /// stood still (`VistaEase`). Nil for a fight, which is always drawn whole.
+        var simplerPercent: Double?
     }
 
     /// `ProcessInfo.ThermalState`, in its own order.
@@ -73,6 +76,8 @@ struct WorldRunRecord: Codable, Sendable, Equatable {
         let batteryPercent: Int?
         let isLowPower: Bool
         let brightnessPercent: Int
+        /// How the road was drawn; nil in a fight.
+        var ease: VistaEase?
     }
 
     struct Load: Codable, Sendable, Equatable {
@@ -113,8 +118,6 @@ struct WorldRunRecord: Codable, Sendable, Equatable {
     var memoryWarnings = 0
     var battery: Battery?
     var absence: Absence?
-    /// What the app does by itself when the phone is hot.
-    var whenHot = "nothing yet: fewer pictures and a simpler scene are owed by wd-scene-motion"
     var measured: [String: Double] = [:]
 
     // MARK: The file
