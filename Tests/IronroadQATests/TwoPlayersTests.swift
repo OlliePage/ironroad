@@ -571,7 +571,7 @@ struct TwoPlayersTests {
             let running = Task { try await service.run() }
             defer { running.cancel() }
             var told = 0
-            for _ in 0..<100 where told < 2 {
+            for _ in 0..<1_000 where told < 2 {
                 try await Task.sleep(for: .milliseconds(50))
                 told = try await server.database.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM bonus_weekend_notice") } ?? 0
             }

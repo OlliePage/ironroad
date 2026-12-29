@@ -97,7 +97,10 @@ final class IronroadJourneyTests: XCTestCase {
         type("not a setup", into: "phone.settings.setup-code")
         check(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard came up")
         check(still.map { element($0).frame } == frames, "The keyboard moved the panel or a tab")
-        check(element("phone.settings.setup-code").frame.maxY <= app.keyboards.firstMatch.frame.minY, "The keyboard hides the code")
+        // The keyboard is there before the page has moved out of its way.
+        let code = element("phone.settings.setup-code"), keys = app.keyboards.firstMatch, end = Date().addingTimeInterval(10)
+        while !isLost, code.frame.maxY > keys.frame.minY, Date() < end {}
+        check(code.frame.maxY <= keys.frame.minY, "The keyboard hides the code")
         photograph("05-settings-connection-keyboard")
         // A code that is none leaves the page open and says so.
         type("not a setup code\n", into: "phone.settings.setup-code")
@@ -120,6 +123,7 @@ final class IronroadJourneyTests: XCTestCase {
         bring("phone.settings.sign-in", on: Self.connection)
         tap("phone.settings.sign-in")
         see("phone.home.screen")
+        gone(Self.connection)
         openConnection()
         see("phone.settings.signed-in")
         bring("phone.settings.sign-out", on: Self.connection)
