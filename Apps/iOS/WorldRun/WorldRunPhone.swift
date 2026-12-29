@@ -5,8 +5,12 @@ import UIKit
 /// What this phone says of itself.
 @MainActor
 enum WorldRunPhone {
+    private static var screen: UIScreen? {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen }.first
+    }
+
     static var device: WorldRunRecord.Device {
-        let (build, screen, device) = (AppBuildInfo.current, UIScreen.main, UIDevice.current)
+        let (build, screen, device) = (AppBuildInfo.current, Self.screen, UIDevice.current)
         #if targetEnvironment(simulator)
             let isSimulator = true
         #else
@@ -20,8 +24,8 @@ enum WorldRunPhone {
         return .init(
             model: DeviceWords.model, kind: DeviceWords.kind, system: "\(device.systemName) \(device.systemVersion)",
             isSimulator: isSimulator, isDebugBuild: isDebugBuild, appVersion: build.versionLabel, revision: build.sourceLabel,
-            screenPoints: [Int(screen.bounds.width), Int(screen.bounds.height)], pixelsPerPoint: Int(screen.scale),
-            picturesPerSecond: screen.maximumFramesPerSecond)
+            screenPoints: screen.map { [Int($0.bounds.width), Int($0.bounds.height)] } ?? [], pixelsPerPoint: Int(screen?.scale ?? 0),
+            picturesPerSecond: screen?.maximumFramesPerSecond ?? 0)
     }
 
     static func moment(at seconds: Double) -> WorldRunRecord.Moment {
@@ -32,7 +36,7 @@ enum WorldRunPhone {
             memoryMB: WorldRunPace.tidy(memory().now), memoryLeftMB: WorldRunPace.tidy(Double(os_proc_available_memory()) / 1_000_000),
             batteryPercent: level < 0 ? nil : Int((level * 100).rounded()),
             isLowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
-            brightnessPercent: Int((UIScreen.main.brightness * 100).rounded()))
+            brightnessPercent: Int(((screen?.brightness ?? 0) * 100).rounded()))
     }
 
     /// Megabytes the app has of its own, which is what the system's limit is on,
