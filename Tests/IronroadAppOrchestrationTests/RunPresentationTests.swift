@@ -17,6 +17,21 @@ struct RunPresentationTests {
     }
     private func at(_ seconds: Double) -> Date { Self.start.addingTimeInterval(seconds) }
 
+    @Test("What the steps came to stands in the finish's field, and what the player puts there is the distance")
+    func finishBySteps() {
+        var body = RunBody(runID: UUID(), activity: .running, isIndoor: true, plannedMetres: 5_000, startedAt: Self.start, distanceSource: .steps)
+        #expect(RunNumbers(.init(body: body, now: at(3), signal: .looking)).lookingWords == "Counting steps")
+        body.reach(4_830, at: at(1_500))
+        body.finishPressedAt = at(1_500)
+        let page = RunFinish(.init(body: body, now: at(1_500), signal: .good))
+        #expect(page.asksHowFar && page.suggested == "4.83" && page.howFar == RunCopy.bySteps && page.canSave)
+        // It stands once, in the field.
+        #expect(!page.figures.contains { if case .distance = $0 { true } else { false } })
+        body.typedMetres = 5_000
+        let right = RunFinish(.init(body: body, now: at(1_500), signal: .good))
+        #expect(right.asksHowFar && right.stopped == nil && right.canSave)
+    }
+
     @Test("Every fixed sentence is registered and passes the rule for logging")
     func words() {
         RunCopy.registerDisplayStrings()

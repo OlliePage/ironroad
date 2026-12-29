@@ -105,3 +105,30 @@ asked. A skill that fades from 49 and then earns enough to have reached 50 had i
 - `/skills` sends `bestHeldLevel` only to an app that asks (`X-Ironroad-Bests-Held`). Until the first answer that has it, the app names
   the older figure, as it did before: hiding a lost level would be worse.
 - A result keeps what it said when it was made.
+
+## The Watch says whose medal lost its place (29 December 2026)
+
+Ollie was shown the Watch's medal page as drawn (A) and as built (B). B has two orange lines under the medal: "Your silver of 8 December is
+bronze now, by 0:30". Asked which: **"B"**. The lines stay.
+
+When first asked in words, Ollie said: "I don't know what you mean by your question. You have to show me." A question about a screen comes with
+the two pictures, side by side.
+
+## Routines are dragged into folders (29 December 2026)
+
+Ollie: "if there is a routine that's outside of a folder, maybe it makes sense to be able to put it inside of a folder. And the modern way of
+actually doing that is just holding on to the routine row and dragging it into a folder so it becomes within that."
+
+- Hold a routine's row on the routines list and it lifts. The folders close up so that all of them can be seen, and the one under the finger
+  lights up. Let go and the routine is in it. "+ New folder" and "No folder" take a routine too.
+- "Move to a folder" stays at the foot of a routine's page, as the second way.
+- It holds for every routine, the ready-made Push, Pull and Legs as well.
+
+Asked "When a new player keeps one of the three, should the other two stay?": **"yes"**. Until now all three left the list as soon as the player
+had a routine of their own, so putting Push in a folder would have lost Pull and Legs. Now each stays until the player deletes it. This takes
+the place of "They leave once you have one of your own" in `docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md`.
+
+## Our own sessions merge without a review (29 December 2026)
+
+The source is public and master is locked: every pull request asks for Ollie's review. Asked "May your own Claude sessions merge finished, tested
+work into master without your review?": **"Yes, they may."** Anybody else's change still needs Ollie's yes.

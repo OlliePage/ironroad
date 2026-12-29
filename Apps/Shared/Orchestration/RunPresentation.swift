@@ -348,7 +348,7 @@ public struct RunNumbers: Equatable, Sendable {
         self.unit = unit
         paceHead = RunCopy.head(unit)
         paceMark = RunCopy.mark(unit)
-        lookingWords = body.distanceSource == .machine ? MachineCopy.joining : RunCopy.lookingForYou
+        lookingWords = body.distanceSource == .machine ? MachineCopy.joining : body.isEstimate ? RunCopy.countingSteps : RunCopy.lookingForYou
         isReconnecting = reading.isReconnecting
         // In a pause a bike keeps its last, as every other figure keeps its own (board `RidePause`).
         let perMinute = isRow ? reading.cadence : body.clock.isPaused ? body.turns?.held : body.turns?.perMinute(at: reading.now)
@@ -459,7 +459,10 @@ public struct RunFinish: Equatable, Sendable {
     /// player has said how far it was.
     public let stopped: StoppedShort?
     /// Nothing measured it, so the player says how far it was. It is asked wherever Save waits for the answer, and of a gym bike, where it does not.
+    /// What their steps came to stands in the field already, to be put right.
     public let asksHowFar: Bool
+    /// Beside the field.
+    public let howFar: String
     /// Of a ride indoors that no machine told the watts of: there is room for the average the bike's screen shows.
     public let asksWatts: Bool
     /// It was left going: what is said of it, and on the wrist. The player can then say how long it was.
@@ -509,16 +512,17 @@ public struct RunFinish: Equatable, Sendable {
         let body = reading.body, end = body.end(at: reading.now)
         let active = body.paidSeconds(at: end), all = body.clock.raceSeconds(at: end), isStretch = body.stretches != nil
         name = body.kind.name
-        asksHowFar = !body.isMeasured && !isStretch
+        asksHowFar = body.asksHowFar
+        howFar = body.isMeasured ? RunCopy.bySteps : RunCopy.howFarDidYouGo
         asksWatts = body.isPaidByPower && body.power?.averageWatts == nil
         (leftGoing, leftGoingOnWatch) = Self.leftGoing(body, end: end)
         minutes = "\(max(1, Int((active / 60).rounded())))"
-        suggested = asksHowFar ? body.plannedMetres.map { Self.typed($0, body.activity) } : nil
+        suggested = asksHowFar ? (body.isMeasured ? body.metres : body.plannedMetres).map { Self.typed($0, body.activity) } : nil
         unit = body.activity.isToldInMetres ? RunCopy.metresHead : RunCopy.kilometresHead
         let metres = body.distance
         canSave = active >= 1 && !body.needsDistance
         var figures: [Figure] = []
-        if let metres, body.isMeasured {
+        if let metres, body.isMeasured, !asksHowFar {
             figures.append(.distance(RunCopy.distance(metres, body.activity), per: JourneyKit.kit(for: body.activity).pace))
         }
         if isStretch {

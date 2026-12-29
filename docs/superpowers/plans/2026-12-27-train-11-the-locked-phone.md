@@ -318,7 +318,7 @@ notifications refused neither voice speaks, as the line the player was shown say
   it. Then it is a third answer to "can the app", tested as above. If not, write what happened in the pull request and tell Ollie in
   one line.
   Every success other people report was on a simulator ([what was
-  found](../../research/2026-12-27-david-lloyd-bristol-machines.md)), so a pass
+  found](../../research/2026-12-27-gym-machines.md)), so a pass
   here ships switched off, with the ordinary alert speaking and the owner's row "Try the timed rest card" (slice 17, Task 1) in the same release.
   It is switched on for everybody after it passes on Ollie's own locked iPhone, by slice 17's rule in Task 4.
 

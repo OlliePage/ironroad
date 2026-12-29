@@ -143,7 +143,7 @@ passes is crossed off here with its build and date.
 - [x] Every sentence quoted on the page was read in the app's own words (`WorkoutLogCopy`, `RunCopy`, `RaceWords`, `SettingsCopy`).
 - [ ] What has worked in ordinary use already: calls made with the Watch's own key since Server v42, saves, and any trial records sent. Read-only, by whoever
       may read the live server. Not done on 28 December: the builders did not touch it that night.
-- [ ] With slices 14 and 15: the club is David Lloyd in Bristol. Name on the second page the best treadmill, bike and rower to try first, by make.
+- [ ] With slices 14 and 15: name on the second page the best treadmill, bike and rower to try first, by make.
 - [x] `qa-train-replay` claimed, draft pull request open, this plan corrected.
 
 ### Task 2: Replay a record
@@ -230,7 +230,7 @@ fails the same way, change the adapter, run every recording, one pull request.
 - [ ] Every line of the hands-on table is passed, or carries its reason and a node. Update `HANDOVER.md`, `sh-train-in-ironroad`'s summary, and the
       privacy audit's list of permissions against what the finished app asks for. Check that decisions 16 and 25 in
       `docs/product/2026-09-06-grill-session-decisions.md` say what slices 6, 11 and 13 made true.
-- [ ] Nothing to do for the version: it is the release's own number ("One version number" in `CLAUDE.md`), and "1.0" here means Train
+- [ ] Nothing to do for the version: it is the release's own number ("One version number" in `AGENTS.md`), and "1.0" here means Train
       finished.
 - [ ] Do the steps in "The contract for this slice": every screen of slices 1 to 16 looked at once more on the build that becomes 1.0, with
       `gate --slice 16 --photos <photos>`, and no line left `differs`.

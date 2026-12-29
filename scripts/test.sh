@@ -40,7 +40,7 @@
 # Also enforces the QA rig's isolation guarantee: nothing in `Sources/IronroadQA`
 # or `Sources/ironroad-qa-server` may construct a `HevyClient` or name
 # `api.hevyapp.com`, so the QA server has no path to production Hevy at all
-# (see `Sources/ironroad-qa-server/Entrypoint.swift` and `HANDOVER.md` for why
+# (see `Sources/ironroad-qa-server/Entrypoint.swift` and `docs/handover.md` for why
 # this is what makes that guarantee "mechanical" rather than merely asserted
 # in prose). This was previously checked nowhere — not here, not in CI — so a
 # regression would have shipped silently; it now fails this script before

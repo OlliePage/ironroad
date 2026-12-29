@@ -1,0 +1,51 @@
+{
+ "board": "bb4db9b6e5df18f46fce399a5ae262ada8d8bb0555db638218bb15af2959f575",
+ "source": "661a29495a97642ca2d60c1ee513394b7aea7140397a6d103256315545f9075d",
+ "photo": "9e1980cbc54d4a5a4da1a04332bf69ae601b7f9b60adfe0e48b22868c8f23a98",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "tinted": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Gold, silver and bronze are the same runner, faint, each in its own metal, a little further up the road than the ghost, with its coin over its head and no name."
+  },
+  "no-tabs": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "A medal more than 48 m away is not on the road, and nothing at the edge says so. It is still on the strip."
+  },
+  "coin-clear": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "A coin never lies over the ghost's name or over another coin. One that would goes up, straight above its runner, until it is clear."
+  },
+  "strip": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "On the strip each coin is at its true distance. Those that would touch you or each other stand in a column: over the line when in front of you, under it when behind, the nearest closest to it. None is moved sideways, and you are drawn on top."
+  },
+  "ghost-is-a-medal": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "A ghost that is also a medal is one runner: grey, with the coin inside its label before the name, and no second figure."
+  },
+  "passing": {
+   "verdict": "match",
+   "note": "Read in the code at Sources/IronroadCore/Train/MedalGhosts.swift:38, Apps/watchOS/Train/WatchRunMedals.swift:35; not seen moving.",
+   "asked": "Photograph at 0, 175, 350 and 700 ms after passing one. Its coin turns over once. There are no words, no sound and no buzz."
+  },
+  "nothing-else-moved": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "All the rest of the page is where WatchRun has it, and with every medal switched off it is WatchRun exactly."
+  },
+  "iphone-switches": {
+   "verdict": "match",
+   "note": "Held by \"The iPhone's medals are taken as they were last set\" (WatchRunPresentationTests.swift).",
+   "asked": "Which medals run is what was last set on the iPhone for that kind of outing. The Watch has no switches of its own, and with none set it shows no medals."
+  }
+ }
+}

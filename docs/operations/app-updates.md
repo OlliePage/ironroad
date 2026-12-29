@@ -141,7 +141,7 @@ build. It builds the tip captured at the start of the run; changes merged during
 the build arrive on the next update.
 
 Before building, `make update-local` checks `Apps/Shared/releases.json` — the "What's new" log
-Settings shows on both apps (see `CLAUDE.md`, "Release log (What's new)") — against the
+Settings shows on both apps (see `AGENTS.md`, "Release log (What's new)") — against the
 revision it is about to build. It logs the newest release date the build will ship, and,
 if any commit under `Apps/` or `Sources/` landed since the log was last touched, a
 non-blocking warning naming how many. This never stops the update; it is a nudge to check

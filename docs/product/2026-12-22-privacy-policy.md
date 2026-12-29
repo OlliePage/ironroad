@@ -60,8 +60,12 @@ gets neither, and none of these messages go through it.
 
 Workouts, mindful sessions and weigh-ins also come with an id number from Health, so that nothing counts twice.
 
-**A rowing machine, a treadmill or a bike, if you join one:** Ironroad looks for machines over Bluetooth only while its list is open, or to
-find yours again when the link drops, and joins only the one you tap. While the list is open it hears everything near you that uses Bluetooth, because
+**Your steps on a treadmill, if you allow it:** when you run or walk on a treadmill without joining it, your iPhone works out how far you went from your
+steps, between START and Finish. My server gets the distance as it gets any run's, and never your steps.
+
+**A rowing machine, a treadmill or a bike, if you join one:** Ironroad looks for machines over Bluetooth only while the page of a
+treadmill, a gym bike or a rowing machine is open in Train, for two minutes at most unless its list is open, or to
+find yours again when the link drops, and joins only the one you tap. While it looks it hears everything near you that uses Bluetooth, because
 some machines do not say what they are, and it keeps nothing of what is not a gym machine. It reads the distance, time, speed, strokes or pedal turns, power and
 heart rate that the machine sends, and sets nothing on it but how often it sends them. My server gets the workout as it gets a run: when, how long, how far, and your distance at every ten seconds. Of a ride indoors it
 also gets your average power, which it is paid by. It never gets your speed, strokes, pedal turns or heart rate from the machine, or which machine it was. Your iPhone or iPad remembers

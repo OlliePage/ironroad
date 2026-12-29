@@ -53,7 +53,7 @@ At most two people build the app at once, with one more on the server, so parts 
 - **Apple Health:** runs are saved there, and distance is kept every ten seconds. No location or heart rate goes to the server.
 - **The Watch launcher:** ten hexagons, with TRAIN in the centre. The canvas shows it.
 - **Stretching:** pays Flexibility, in its own part after 1.0.
-- **Your gym:** all three David Lloyd clubs in Bristol list Wattbikes and Woodway curved treadmills. Concept2 rowers are proven at Long Ashton and Westbury and likely at Emersons Green. A Concept2 can send its distance. A Wattbike sends power and no distance. No club page names the make of its ordinary treadmills, so typing the distance always works.
+- **Your gym:** it has Wattbikes, Woodway curved treadmills and Concept2 rowers. A Concept2 can send its distance. A Wattbike sends power and no distance. No club page names the make of its ordinary treadmills, so typing the distance always works.
 
 ## What is left for you
 

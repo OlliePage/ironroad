@@ -1,0 +1,16 @@
+{
+ "board": "762b7c2c735e2586772b6c790fce9d10aeb66411e4f3ea3bc85c873d2b184c86",
+ "source": "85a4b8f6521e97ccde3104219aa200a8c0bb02ead5d952eace8b3ba92e2bd8ad",
+ "photo": "426ba4050312d85921b8714de568d83f3299c7071d69081c2e80b8c77d048fa6",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "column-larger": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "As PadRunTallHeart at 507 by 834. Nothing is cut. Without a reading it is PadRunNarrow."
+  }
+ }
+}

@@ -332,20 +332,20 @@ struct TrainRunFinish: View {
             }
             if page.asksHowFar, page.asksWatts {
                 HStack(alignment: .top, spacing: 12) {
-                    under(.distance, RunCopy.howFarDidYouGo, sizes)
+                    under(.distance, page.howFar, sizes)
                     under(.watts, RunCopy.averageWatts, sizes)
                 }
                 .padding(.top, 8)
             } else if page.asksHowFar {
-                beside(.distance, RunCopy.howFarDidYouGo, sizes)
+                beside(.distance, page.howFar, sizes)
             } else if page.asksWatts {
                 beside(.watts, RunCopy.averageWatts, sizes)
             }
         }
         .allowsHitTesting(saved == .no)
         .onChange(of: typing) { _, now in typed = now == nil ? nil : "" }
-        // It begins at the distance that was set.
-        .onAppear { if page.asksHowFar, !hasCleared, reading.body.typedMetres == nil, let planned = reading.body.plannedMetres { actions.type(planned) } }
+        // It begins at the distance that was set, or at what the steps came to, which is there without being typed.
+        .onAppear { if page.asksHowFar, !hasCleared, !reading.body.isMeasured, reading.body.typedMetres == nil, let planned = reading.body.plannedMetres { actions.type(planned) } }
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { figuresFoot = $0 }
     }
 
@@ -456,8 +456,8 @@ struct TrainRunFinish: View {
                 hasCleared = false
                 actions.type(metres)
             } else if words.allSatisfy({ "0., ".contains($0) }) {
-                // Save waits until there is one again, but for a gym bike's.
-                hasCleared = true
+                // Save waits until there is one again, but for a gym bike's, and where the steps have said.
+                hasCleared = !reading.body.isMeasured
                 actions.type(0)
             }
         // Without them the ride is paid by its time, so taking them away again is an answer too.

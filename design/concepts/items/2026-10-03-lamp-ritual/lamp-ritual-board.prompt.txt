@@ -6,7 +6,7 @@ reference 1: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-1-i
 reference 2: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-2-choose.png
 reference 3: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-3-hold.png
 reference 4: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-4-light.png
-reference 5: migrate_accessibility/lamp-ritual/lamp-ritual-iphone-4-reduce-motion.png
+reference 5: docs/migrate-accessibility/lamp-ritual/lamp-ritual-iphone-4-reduce-motion.png
 reference 6: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-5-result.png
 reference 7: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-iphone-6-edge.png
 reference 8: design/concepts/items/2026-10-03-lamp-ritual/lamp-ritual-watch-W1-choose.png

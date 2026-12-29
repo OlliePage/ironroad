@@ -174,7 +174,7 @@ enum ChooserBoards {
                              recordInReach: board == .padRecord && row.id == pull.id ? record : nil)
         }
         let plans = planned.map { [TrainPlannedToday(planID: planID($0), routineID: $0.id, title: $0.title, xp: $0.xp, plannedAt: evening)] }
-        return TrainHomePayload(schemaVersion: 1, parts: .init([.lift, .run]), suggested: nil, routines: cards, problem: nil, fetchedAt: TrainFixture.instant,
+        return TrainHomePayload(schemaVersion: 1, parts: .init(TrainFixture.photograph?.isOnPad == true ? [.lift, .run, .machines] : [.lift, .run]), suggested: nil, routines: cards, problem: nil, fetchedAt: TrainFixture.instant,
                                 planned: plans ?? [])
     }()
 

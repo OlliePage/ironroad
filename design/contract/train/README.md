@@ -69,6 +69,20 @@ Its picture was drawn from the board's file with the app's own art. The answer b
 are still listed) is newer than two lines slice 1 was judged by, which say they are not: `last-exercise` of `SetsCable` and `comes-next`
 of `SetsDumbbell`. Whoever compares those two screens next answers both lines with it.
 
+`radio` of `MachineList` was changed on 29 December 2026. It had Bluetooth left alone until the list was opened. Asked "Should Train look for a
+machine by itself when you open its page?", Ollie said "yes". The row on the page then says what is near, which no board shows: `PhotoMachineNear`
+opens it in the app. `page-behind` still holds, because the row has its old words while the list is open over it. `calls` and `start-asks`
+were added the same day, after Ollie had seen that row. First: "It should be more sort of eye-catching as a call to action", so it has larger gold words and a
+gold edge. Then: "Shouldn't it just be that you press start? And then it asks you if you want to join a machine or start without the machine", so START
+asks when one is near. Asked whether the row should stay as well, for joining early and choosing whom to race, Ollie said "both". No board shows either:
+`PhotoMachineNear`, `PhotoMachineFar`, `PhotoPadMachineNear`, `PhotoStartAsks`, `PhotoStartAsksWhich` and `PhotoPadStartAsks` open them in the app.
+
+A treadmill run is measured by the iPhone's step counter since the same day, with no machine joined. Ollie asked whether the iPhone could do it "if you have it
+in your pocket. Or on your wrist or on your arm as people do. Basically using the built-in step counter and accelerometer", and to the offer to build it said
+"both". `run-with` of `MachineJoined` has the runs to race there from the first on an iPhone; the boards, which a simulator draws, keep the picture. The finish
+then has `RunDoneAsk`'s field with what the steps came to already in it, beside "By your steps. Is it right?", because the treadmill's own screen knows better:
+`PhotoStepsDone`. On an iPad, on a gym bike and on a rowing machine nothing changes.
+
 With no distance Save is dim and there is no XP until the player has said how far, as `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk` says (Ollie,
 28 December 2026: "Ask for a distance first"). A ride on a gym bike alone is saved either way, as `neither-needed` of `RideDoneAsk` says (Ollie, later that day: "Save
 either way"), because its distance earns nothing. So `typed-if-no-machine` of `PadRideDone`, which has the distance asked for before it can be saved, is out of date:

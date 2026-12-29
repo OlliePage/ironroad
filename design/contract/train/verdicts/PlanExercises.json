@@ -1,0 +1,36 @@
+{
+ "board": "01221ed4c734ec6aaeaddccf8c23eb5728917cc08e96eb9a40a41a1dc7d40b39",
+ "source": "7f99f54271881e01474127c8a11305bf0836f106e70346bd3c41c29e96a8cd74",
+ "photo": "cc373f6e002e041084af48e7c2afd7a7b6b92ef00f69f80cf7c9aaab9d289c86",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "same": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. At the same heights as Exercises now.",
+   "asked": "It is the list of Exercises, row for row and button for button, in the same places."
+  },
+  "heading": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The first line is \"ADD TO MONDAY 28\" after the cream back arrow, with nothing at its right. The HOME tab is lit."
+  },
+  "one-back": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "That arrow is the only way back on the screen."
+  },
+  "opens": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/iOS/Chooser/PlanChooser.swift:48; not seen moving. The page and its button are PlanBike's photograph.",
+   "asked": "Pressing a kind opens its page with \"Add to Monday\" on the button (PlanBike)."
+  },
+  "lift": {
+   "verdict": "match",
+   "note": "Held by \"One lift goes into the week from the list of every exercise\" (XPForecastPhoneStoreTests.swift).",
+   "asked": "A lift picked from All exercises goes on the day at once with last time's sets, which can be changed there. A run picked there opens its page."
+  }
+ }
+}

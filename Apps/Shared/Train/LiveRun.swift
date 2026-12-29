@@ -196,6 +196,8 @@ final class LiveRun {
         listenAgain(taken)
         tick()
         setTimeAlert()
+        // What was walked about in a pause is no part of it.
+        distance?.tookUp(from: taken.clock.isPaused ? now : taken.measuredUntil)
         await distance?.start(from: taken.metres ?? 0, at: now)
         if taken.clock.isPaused, distance?.isInDoubt != true { distance?.pause(at: now) }
         await recover()
@@ -744,8 +746,8 @@ final class LiveRun {
         goOnPressed(.keptGoing)
     }
 
-    /// Nothing measures it, or something did and has stopped for good.
-    var asksHowFar: Bool { isFinishing && body?.stretches == nil && (body?.isMeasured != true || signal == .refused) }
+    /// Nothing measures it, or something did and has stopped for good, or it was worked out from steps.
+    var asksHowFar: Bool { isFinishing && body?.stretches == nil && (body?.asksHowFar == true || signal == .refused) }
 
     /// Whatever was measuring it has the word again.
     private func takeBackTyped() {
@@ -757,9 +759,12 @@ final class LiveRun {
     /// How far it went, from the player, where nothing measured it to the end.
     func type(metres: Double?) {
         guard asksHowFar else { return }
-        measuredBy = measuredBy ?? body?.distanceSource
         body?.typedMetres = metres.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
-        body?.distanceSource = .typed
+        // An estimate stays one: with the field empty again it is what there is.
+        if body?.isEstimate == false {
+            measuredBy = measuredBy ?? body?.distanceSource
+            body?.distanceSource = .typed
+        }
         write()
         showPreview()
     }

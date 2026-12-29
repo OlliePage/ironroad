@@ -40,7 +40,7 @@ snapshot, republished when convenient. Pages is the truth if they differ.
 ## The contract (any agent, local or cloud)
 
 Every change to code or docs moves one node here, and the graph travels in the same commits as the
-work. `CLAUDE.md` states it; the hooks enforce it; §4 of the schematic is the full text.
+work. `AGENTS.md` states it; the hooks enforce it; §4 of the schematic is the full text.
 
 ```sh
 python3 tools/roadmap/claim.py --list ready                          # what could start now

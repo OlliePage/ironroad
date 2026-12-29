@@ -1,0 +1,56 @@
+{
+ "board": "1078f2c15f4bfac696dbb4328c8c297f22a405edad87ff11e4075e20a3b02b01",
+ "source": "26961c7113f197a33775383e3652105530734c4ef2c8246638084a46ad87d114",
+ "photo": "0a11a8e8a55c7535bcb52ff3e4cdac8c47ec781f1bfad358fe28b44733eba975",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "heading": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"ADD TO MONDAY 28\" stands in small letters over \"Gym bike\" in gold, beside the back arrow."
+  },
+  "three": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. At ExerciseSwim's heights now.",
+   "asked": "The switch, the minus, \"20 min\" and the plus stand where they do on ExerciseSwim."
+  },
+  "no-usual": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Nothing says how far 20 minutes is, because there is no usual pace yet. No distance is guessed."
+  },
+  "picture": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The picture is a gym bike with its rider, large in a bordered box. It is not the cyclist of the road."
+  },
+  "how": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Under it: \"Your iPhone times the ride. Enter the distance and watts when you finish.\""
+  },
+  "worth": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Over the button one line says what the ride would pay: \"≈ 3,070 XP\", in green. It is there from the first, so nothing moves when the figure comes in."
+  },
+  "button": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The button at the foot says \"Add to Monday\"."
+  },
+  "no-ghosts": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Nobody is offered to race while planning, for a run or a walk either: that is chosen on the day."
+  },
+  "planned": {
+   "verdict": "match",
+   "note": "Held by \"A run planned first today opens TRAIN on Exercises\" (ChooserModelTests.swift). Read in the code at Apps/iOS/Chooser/TrainChooser.swift:69; not seen moving.",
+   "asked": "Add to Monday goes back to the week, where the day has \"Gym bike, 20 min\" with its picture. That day TRAIN opens with it marked and set."
+  }
+ }
+}

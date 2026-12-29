@@ -1,0 +1,51 @@
+{
+ "board": "4cf51d307eedb4ffdbe6ee2802846f1195447a373f3a93cd47047aefe684c408",
+ "source": "1aadb3add99d43c5b6b07781add7e51c5ae5a8f9382f8092191c76e0e48884a6",
+ "photo": "f97977f5d36bc7072fae78a17fe0f063608012f569782f05224aa26a4bf5df34",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "top": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Its picture is older than Routines and Exercises. The top is as on TrainRoutines: TRAIN NOW, \"+ New routine\", the switch and the box, with no \"Your routines\" and no Run button."
+  },
+  "says": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Under the search one line in cream says \"2 added, 1 updated, 1 newer in Hevy\". What did not happen is left out."
+  },
+  "new": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "A routine that has just come in has \"New\" in gold under its facts."
+  },
+  "newer": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The row that was changed both here and in Hevy has a line in gold, a round arrow and \"Newer in Hevy\". It comes under \"Planned for today\", and the row grows to hold both."
+  },
+  "in-place": {
+   "verdict": "match",
+   "note": "Held by \"New in Hevy: added, in its folder\" (KeptRoutineLibraryTests.swift). The tick is kept by the routine: Read in the code at Apps/iOS/Train/RoutinePage.swift:755; not seen moving.",
+   "asked": "The new routines stand in the folders they have in Hevy, and the counts beside the folders have grown. The tick stays where it was."
+  },
+  "nothing": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/Shared/Orchestration/WorkoutLogCopy.swift:217, Apps/Shared/Orchestration/WorkoutLogCopy.swift:220; not seen moving.",
+   "asked": "With nothing to bring in, the line says \"Nothing new in Hevy\". If Hevy does not answer, the list stays as it was and the line says so."
+  },
+  "asked": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/iOS/XPForecast/XPForecastPhoneStore.swift:614; not seen moving. The one read without a press is the first copy of a library never read, as the design says; HevyKit sends nothing to Hevy.",
+   "asked": "It reads Hevy only when the round arrow is pressed, never by itself, and nothing is sent to Hevy."
+  },
+  "deleted": {
+   "verdict": "match",
+   "note": "Held by \"Deleted here: it does not come back\" (KeptRoutineLibraryTests.swift), \"Deleted in Hevy, or its folder deleted\" (KeptRoutineLibraryTests.swift).",
+   "asked": "A routine deleted in Hevy stays here. One deleted here does not come back, even when Hevy's changes later."
+  }
+ }
+}

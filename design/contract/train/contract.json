@@ -9630,9 +9630,19 @@
      "text": "'Carry on without a machine' is at the foot in every state of the list: Bluetooth off, not allowed, nothing found or nothing shared. It closes the list, and the distance is typed at the end."
     },
     {
+     "id": "calls",
+     "kind": "look",
+     "text": "On the page before the list is opened, 'Join a machine' has larger gold words and a gold edge until one is joined, and START below it is always the filled button. Ollie, 29 December 2026: 'It should be more sort of eye-catching as a call to action.'"
+    },
+    {
+     "id": "start-asks",
+     "kind": "behaviour",
+     "text": "START with a machine near and none joined asks first, in a sheet from the foot: 'Treadmill 7 is near. Yours?' over 'Join and start' and 'Start without it'. With more than one near it lists them, and 'Start without one' is under them. The run begins by itself once the machine has answered, from 0 m. One that does not answer is said there, and nothing has begun. With none near, or one joined already, START starts at once. Ollie, 29 December 2026: 'Shouldn't it just be that you press start? And then it asks you if you want to join a machine or start without the machine if it can detect it.'"
+    },
+    {
      "id": "radio",
      "kind": "behaviour",
-     "text": "Bluetooth is not touched, and Apple's question about it is not asked, before this list is opened."
+     "text": "The search begins as the page of a treadmill, a gym bike or a rowing machine opens, which is when Apple asks about Bluetooth the first time, and it ends as the page closes. Until this list is opened the row on the page says what is near: 'Treadmill 7 is near. Yours?'. Nothing is joined without a tap, and planning a day never searches. Ollie, 29 December 2026, asked 'Should Train look for a machine by itself when you open its page?': 'yes'."
     }
    ]
   },
@@ -9694,7 +9704,7 @@
     {
      "id": "run-with",
      "kind": "layout",
-     "text": "The runs to race are there once a machine is joined, with the first one chosen, and scroll under START. Before that there is the picture, for nobody can be raced on a run that is typed."
+     "text": "The runs to race are there once a machine is joined, with the first one chosen, and scroll under START. Before that there is the picture, for nobody can be raced on a run that is typed. On an iPhone they are there from the first for a treadmill, which the player's own steps measure, with 'Keep your iPhone on you. It measures the distance by your steps.' under them. Ollie, 29 December 2026, of the iPhone 'in your pocket' or 'on your arm': 'using the built-in step counter and accelerometer'."
     },
     {
      "id": "own-kind",

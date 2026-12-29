@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Push the roadmap, and only the roadmap, straight to master, then publish the page.
 #
-# Rule 5 of the roadmap contract (CLAUDE.md): a claim or release must not wait for
+# Rule 5 of the roadmap contract (AGENTS.md): a claim or release must not wait for
 # the pull request that carries the work, or the status page lags the truth. This
 # three-way merges the graph at HEAD into origin/master in a throwaway worktree,
 # checks it builds, pushes that roadmap-only commit to master, and runs

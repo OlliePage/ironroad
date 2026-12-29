@@ -1,0 +1,16 @@
+{
+ "board": "36739abedef1a0f6a93bb7e924e1019214335ec8a0931b44a4eff48fe826c7cf",
+ "source": "c2ab1f8b0c17310d2e68cb43c4938baff956f233c3b0047d3bb06504218304ac",
+ "photo": "0611a24738a138935688ced7419e6923668cda890ba7e2ea12dd57f6cc955acd",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "one-column": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "As PadRunTall at 507 by 834. Both buttons are on the screen and no text is cut."
+  }
+ }
+}

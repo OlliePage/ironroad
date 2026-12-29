@@ -1,0 +1,86 @@
+{
+ "board": "c5470f4db0a4509abea88d361a134d9e168cce9df351ff045220acef8d52a9bc",
+ "source": "47bce5862491bbe2555aa23c8040dc5db5888a187d0e4b1ac30b6afad61042a2",
+ "photo": "1f8d1e2ea97cda758af51649d2d7fc55ee76c9ee43d0fbc2a1f64459e2a8c34f",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "heading": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Inside the app's frame, at the top, \"ADD TO MONDAY 28\" is in cream after a cream back arrow, with \"+ New routine\" in an outlined button at the right of the same line. It is the only way back on the screen, and it goes to the week."
+  },
+  "switch": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Under it one switch, the width of the frame, has two equal halves: \"Routines\", filled brown with gold words, and \"Exercises\", dark with muted words."
+  },
+  "tally": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "A gold-bordered box follows. At the left are SELECTED and \"≈ 13,010 XP\" in large gold figures; after a thin upright line, at the right, THIS WEEK, \"≈ 13,010\" and the coin with \"+3\"."
+  },
+  "in-reach": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The last line of the box says \"In reach\" with the drawn back and 59 and the drawn arm and 42: the levels the ticked workouts would reach. They are the same as in TRAIN with the same routine ticked."
+  },
+  "search": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Then come a search field with a glass and \"Routines and past sessions\", and beside it a button with a round arrow and 18:03, the time the list was last read."
+  },
+  "folder": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "A folder is one line without a box: an arrow, a folder, \"Opus 5.5\" in cream, and \"7 routines · 1 ticked\" in gold at the right. Pressing it folds its rows away."
+  },
+  "row": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Each routine is one row: a tick box, the drawn skill it raises most in a dark square, its name in cream, a line of facts with Hevy's small white badge, its XP in gold at the right, and after a thin line a › of its own."
+  },
+  "not-known": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "What is not known is said and never guessed. Day 6 has \"0 of 7 estimated\" in orange, a list mark where the skill would be and \"?\" for its XP. Day 5 has \"4 of 8 estimated\"."
+  },
+  "planned-already": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "A workout that is in this week already says so in gold under its name, with the calendar: \"Planned for Monday\", or \"Planned for Monday, Wednesday\". On the picture the week is still empty, so none does."
+  },
+  "ticked": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The ticked row has a gold border, a brown ground and a gold box with a dark tick. The others have a dark border and an empty box."
+  },
+  "add": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"Add to Monday\", brown with a gold border and about 56 high, stays at the foot of the frame while the list scrolls behind it. The HOME tab is lit."
+  },
+  "several": {
+   "verdict": "match",
+   "note": "Held by \"In TRAIN a tick takes the last one\" (ChooserModelTests.swift). Read in the code at Apps/iOS/Pad/PlanPlace.swift:158, Apps/Shared/Orchestration/ChooserModel.swift:247; not seen moving.",
+   "asked": "Nothing is ticked when it opens. Pressing a row ticks it and pressing it again takes the tick off. Several can be ticked: the box adds them up, and the button says \"Add 2 to Monday\"."
+  },
+  "adds": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/iOS/Chooser/PlanChooser.swift:23; not seen moving.",
+   "asked": "\"Add to Monday\" puts every ticked workout on that day and goes back to the week."
+  },
+  "arrow": {
+   "verdict": "match",
+   "note": "Held by \"Add on a page opened from the week\" (RoutineStoreTests.swift). Read in the code at Apps/iOS/Train/RoutinePage.swift:730; not seen moving.",
+   "asked": "The › opens the routine's own page, whose button says \"Add to Monday\". Coming back, the ticks are as they were."
+  },
+  "typing": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/iOS/Chooser/ChooserScreen.swift:23, Apps/iOS/Chooser/ChooserScreen.swift:45; not seen moving.",
+   "asked": "While something is typed in the search, the box, the switch and the button make way for the rows. Ticking a row puts the keyboard away and brings them back."
+  }
+ }
+}

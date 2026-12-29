@@ -492,7 +492,7 @@ after eight minutes each:
 ```
 
 First see that the newest label in `Apps/Shared/releases.json` on `master` is this release's number, `Version N`:
-the app takes its own version from it ("One version number" in `CLAUDE.md`).
+the app takes its own version from it ("One version number" in `AGENTS.md`).
 
 Start both halves together, in two terminals on the Mac, from the same up-to-date
 `master`. Give the rehearsal the new server's number: without a name it takes up any older one that was left
@@ -614,7 +614,7 @@ or after the release:
 
 A failure there is fixed in the next build. It stops or undoes a release only if
 it shows lost data, a crash at launch, or an app that cannot connect. Screen tests
-that cost more than they find are deleted (Ollie, 28 December 2026; `CLAUDE.md`,
+that cost more than they find are deleted (Ollie, 28 December 2026; `AGENTS.md`,
 "Tests: one short check, then release").
 
 For a release with no server change, `make update` is the whole of it.
