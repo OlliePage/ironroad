@@ -362,8 +362,7 @@ struct PhoneVisitorsOnTwoDevicesTests {
 
     /// On the board, or with his own page open: either way the page turns to
     /// his farewell at once, and the server hears of it without another read.
-    @Test(.notBeforeARelease("waits for a visitor to leave while the page is open"))
-    func aVisitThatRunsOutHereIsReportedAtOnce() async throws {
+    @Test func aVisitThatRunsOutHereIsReportedAtOnce() async throws {
         for pageOpen in [false, true] {
             let server = VisitorServer(clock: clock); await server.set(active: visit(1, leftAgo: -1))
             let phone = try await Device(server); defer { phone.close() }
@@ -437,27 +436,31 @@ struct PhoneVisitorsOnTwoDevicesTests {
         }
     }
 
-    @Test(.notBeforeARelease("a rare moment: a visitor who left while the page was open"))
-    func aPageLeftOpenUntilHeHasGoneWaitsToBeToldWhichFarewellItIs() async throws {
-        for saidElsewhere in [true, false] {
-            let server = VisitorServer(clock: clock); await server.set(active: visit(1, leftAgo: -3_600))
-            let tablet = try await Device(server); defer { tablet.close() }
-            await tablet.refresh()
-            #expect(await tablet.store.setReturnDestination(nil))
-            await server.set(active: visit(1, leftAgo: -2))
-            await tablet.refresh()
-            tablet.store.setActive(false)
-            try await Task.sleep(for: .milliseconds(2_300))
-            tablet.store.setActive(true)
-            try await Task.sleep(for: .milliseconds(200))
-            #expect(tablet.store.currentEvent?.id == 1 && !tablet.store.isDepartureFarewell)
-            #expect(tablet.store.presentationStage == "arrival")
-            await server.pass(3)
-            await server.set(departed: [visit(1, leftAgo: -2, seen: saidElsewhere)])
-            await tablet.refresh()
-            #expect((tablet.store.currentEvent == nil) == saidElsewhere)
-            #expect(tablet.store.isDepartureFarewell == !saidElsewhere)
-        }
+    @Test func aPageLeftOpenUntilHeHasGoneWaitsToBeToldWhichFarewellItIs() async throws {
+        // Side by side, because each has to wait until he has gone.
+        async let elsewhere: Void = leaveAPageOpen(saidElsewhere: true)
+        async let nowhere: Void = leaveAPageOpen(saidElsewhere: false)
+        _ = try await (elsewhere, nowhere)
+    }
+
+    private func leaveAPageOpen(saidElsewhere: Bool) async throws {
+        let server = VisitorServer(clock: clock); await server.set(active: visit(1, leftAgo: -3_600))
+        let tablet = try await Device(server); defer { tablet.close() }
+        await tablet.refresh()
+        #expect(await tablet.store.setReturnDestination(nil))
+        await server.set(active: visit(1, leftAgo: -2))
+        await tablet.refresh()
+        tablet.store.setActive(false)
+        try await Task.sleep(for: .milliseconds(2_300))
+        tablet.store.setActive(true)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(tablet.store.currentEvent?.id == 1 && !tablet.store.isDepartureFarewell)
+        #expect(tablet.store.presentationStage == "arrival")
+        await server.pass(3)
+        await server.set(departed: [visit(1, leftAgo: -2, seen: saidElsewhere)])
+        await tablet.refresh()
+        #expect((tablet.store.currentEvent == nil) == saidElsewhere)
+        #expect(tablet.store.isDepartureFarewell == !saidElsewhere)
     }
 
     @Test func documentsSavedBeforeThisStillLoad() throws {

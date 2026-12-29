@@ -608,6 +608,41 @@ that cost more than they find are deleted (Ollie, 28 December 2026; `CLAUDE.md`,
 
 For a release with no server change, `make update` is the whole of it.
 
+**When a test stops the app's half.** Every kind of test runs to its end, even when another
+has failed: the script tests, the package tests, the iPhone's and the Watch's. So one try names
+every fault, and nothing is uploaded. Read them all in the run's `upload.log` before mending
+anything. Only a failed archive, or stopping it by hand, ends the tests early.
+
+The second try may leave out what the first one showed. Name the first run's folder, for this one
+command only:
+
+```sh
+IRONROAD_APP_CHECK_FOLLOWS=<the run's folder> make update-after-server
+```
+
+Both apps are still built whole. Left out are only the iPhone's and Watch's suites that ran whole and
+passed in that run, and that nothing has touched since. These always run:
+
+- a suite that failed, or had a test that was skipped or never finished, and one that never ran;
+- a suite whose test file has changed, or that names something in any file that has changed;
+- the scans that read the source, if anything has changed;
+- the journeys through the iPhone app, if anything that goes into an app has changed;
+- one suite on each device, so that the app is started there;
+- all the package tests and script tests. They guard scoring, saving and the migrations, and they
+  end before the archive does, so leaving some out would save no time.
+
+Everything runs after all, and the check says why, when that run cannot be found or read, when a
+release has gone out since, when it was itself the second follow-up in a row, or when the changes
+touch migrations, saving, scoring, `Package.swift`, `Package.resolved`, `project.yml`, the `Makefile`
+or `scripts/`. `scripts/app_check_follows.py` has the exact list.
+
+A follow-up is not a whole check. The log says so with every suite that it left out, and the run's
+`upload-state.json` keeps the list at `appCheckFollows`, with the run and commit it followed. A mend
+can still break something that no suite names; the daily run of every test is there to find that.
+
+What it saves, by the clock of the run of 02:04 on 29 December 2026: 4 minutes of iPhone suites, and
+6 more for the journeys if only tests have changed. Building the apps took 13 minutes and still does.
+
 **Afterwards, move the cards.** The public roadmap says what players have, and
 only this step tells it. Until 27 December 2026 no release did, and 255 finished
 cards still said they were waiting. Give the commit
