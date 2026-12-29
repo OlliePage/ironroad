@@ -12,12 +12,12 @@ struct PhoneInventoryScreen: View {
     private let itemLog: PhoneItemLogStore?
     private let isActive: Bool
     @KitKept(\.mixingFrom) private var mixingFrom
-    @KitKept(sheet: \.selectedBagItem) private var selectedBagItem
+    @KitKept(\.selectedBagItem) private var selectedBagItem
     @KitKept(sheet: \.rubbingLamp) private var rubbingLamp
     @KitKept(sheet: \.showsOverflow) private var showsOverflow
     @KitKept(sheet: \.showsLampRecovery) private var showsLampRecovery
     @KitKept(\.showsStall) private var showsStall
-    @KitKept(sheet: \.showsWhetstone) private var showsWhetstone
+    @KitKept(\.showsWhetstone) private var showsWhetstone
     @KitKept(\.examinedCopyID) private var examinedCopyID
     @KitKept(\.menuIndex) private var menuIndex
     @KitKept(\.pendingDrop) private var pendingDrop
@@ -172,6 +172,18 @@ struct PhoneInventoryScreen: View {
                        identifier: "phone.inventory.stall", title: { _ in ShopCopy.title }, hasOwnBack: true) { stall in
             PhoneShopScreen(stall: stall, outfitsCount: outfitsCount, onTraded: bag.onRefresh) { showsStall = false }
         }
+        .inFrameDetail(item: Binding(get: { showsWhetstone ? bag.whetstones : nil }, set: { showsWhetstone = $0 != nil }),
+                       identifier: "phone.inventory.whetstone", title: { _ in ItemCatalog.name(of: Whetstone.itemID) }, hasOwnBack: true) { book in
+            PhoneWhetstoneSheet(book: book, skills: skills, onUsed: bag.whetstoneWasUsed) { showsWhetstone = false }
+        }
+        // As a piece that can be worn is shown: Back, and then the page with its own name on it.
+        .inFrameDetail(item: $selectedBagItem, identifier: "phone.inventory.item",
+                       title: { ItemCatalog.name(of: $0.stack.itemID) }, hasOwnBack: true) { selection in
+            VStack(spacing: 0) {
+                PhonePanelBackRow { selectedBagItem = nil }
+                PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable, bag: bag)
+            }
+        }
         .sheet(isPresented: $showsLampRecovery) {
             NavigationStack {
                 ScrollView { PhoneLampRecoveryPanel(book: lampSpends, onRecovered: bag.onBagChanged).padding() }
@@ -181,10 +193,6 @@ struct PhoneInventoryScreen: View {
                     }
             }
         }
-        .sheet(isPresented: $showsWhetstone) {
-            if let book = bag.whetstones { PhoneWhetstoneSheet(book: book, skills: skills, onUsed: bag.whetstoneWasUsed) }
-        }
-        .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable, bag: bag) }
         .fullScreenCover(item: $rubbingLamp) { selection in
             if let grade = LampGrade(itemID: selection.stack.itemID) {
                 PhoneLampRitualScreen(grade: grade,
@@ -212,7 +220,7 @@ struct PhoneInventoryScreen: View {
                     }
                     ForEach(bagItems, id: \.itemID) { stack in
                         NavigationLink {
-                            PhoneBagItemDetail(stack: stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable, embedded: true, bag: bag)
+                            PhoneBagItemDetail(stack: stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable, drawsGround: true, bag: bag)
                                 .onAppear { bag.place.overflowChoice = "bag:\(stack.itemID.rawValue)" }
                         } label: {
                             HStack {
@@ -416,7 +424,7 @@ enum PhoneBagItemMenu {
     }
 
     private static func repairRow(_ itemName: String?) -> Row {
-        Row(action: .repair, verb: GearWearCopy.repair, itemName: itemName, isEnabled: true,
+        Row(action: .repair, verb: GearWearCopy.repairWord, itemName: itemName, isEnabled: true,
             accessibilityIdentifier: "phone.inventory.menu.repair")
     }
 

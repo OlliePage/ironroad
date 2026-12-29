@@ -104,7 +104,7 @@ extension FirstRunHevyPage {
                         .padding(.vertical, canvas(6))
                     FirstRunPadLine(connection.title, size: canvas(50, atLeast: 24))
                         .padding(.horizontal, 24)
-                    FirstRunPadLine(connection.day, size: canvas(38, atLeast: 23), colour: FirstRunPalette.line)
+                    FirstRunPadLine(connection.whenDone, size: canvas(38, atLeast: 23), colour: FirstRunPalette.line)
                         .padding(.top, canvas(18))
                 }
             } else {

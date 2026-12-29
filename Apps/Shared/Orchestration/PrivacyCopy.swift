@@ -76,6 +76,8 @@ public enum PrivacyCopy {
         public let title: String
         public let lines: [Line]
         public var id: String { title }
+        /// As it stands over its lines.
+        public var heading: String { title.uppercased() }
     }
 
     public static let sections: [Section] = [

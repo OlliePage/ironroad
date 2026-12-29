@@ -402,7 +402,7 @@ struct FirstRunHevyPage: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(connection.title).font(IronroadStyle.gameFont(size: 24))
                         .foregroundStyle(IronroadStyle.cream).lineLimit(2)
-                    Text(connection.day).font(IronroadStyle.gameFont(size: 23))
+                    IronroadStyle.wordsText(connection.whenDone, size: 23).font(IronroadStyle.gameFont(size: 23))
                         .foregroundStyle(FirstRunPalette.line)
                 }
             }
