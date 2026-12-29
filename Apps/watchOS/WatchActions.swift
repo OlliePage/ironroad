@@ -104,6 +104,7 @@ final class WatchActions {
             switch answer?.status {
             case 404: WatchActionCopy.barbellGone
             case 400: WatchActionCopy.wrongSlot
+            case 409 where answer?.code == "item_broken": GearWearCopy.repairOnPhone
             default: nil
             }
         }
@@ -244,7 +245,7 @@ private extension EquipmentDiscoveryClientError {
     /// never be one: nothing was changed.
     var isRefusal: Bool {
         switch self {
-        case .invalidRequest, .notFound, .itemNotOwned, .requirementNotMet, .staleSlot, .operationConflict: true
+        case .invalidRequest, .notFound, .itemNotOwned, .requirementNotMet, .broken, .staleSlot, .operationConflict: true
         case .notConfigured, .writeNotConfigured, .unauthorized, .transport, .malformedResponse, .server: false
         }
     }

@@ -23,8 +23,9 @@ public enum GearWear {
         }
     }
 
-    /// Below this a piece's number is drawn in amber.
+    /// From here down a piece's number is drawn in amber.
     public static let low = 25
+    public static func isLow(_ left: Int) -> Bool { left <= low }
     public static let full = 100
     private static let steps = 4
 
@@ -49,6 +50,12 @@ public enum GearWear {
     /// The number a piece shows after so many uses since it was new or repaired.
     public static func left(after uses: Int, of use: Use) -> Int {
         full - full / steps * min(steps, max(0, uses) * steps / lifetime(use))
+    }
+
+    /// The number a held piece shows, from the bag's own account of its gear.
+    /// Nil for something that never wears out.
+    public static func left(_ itemID: ItemID, in gear: GearPayload?) -> Int? {
+        use(of: itemID).map { _ in gear?.condition(of: itemID)?.left ?? full }
     }
 
     /// What repairing a piece costs now, in whole Kinetics, by how far it has
@@ -94,9 +101,7 @@ public struct GearPayload: Codable, Sendable, Equatable {
 
 extension BagPayload {
     /// What a piece reads now. Nil for something that never wears out.
-    public func gearLeft(_ itemID: ItemID) -> Int? {
-        GearWear.use(of: itemID).map { _ in gear?.condition(of: itemID)?.left ?? GearWear.full }
-    }
+    public func gearLeft(_ itemID: ItemID) -> Int? { GearWear.left(itemID, in: gear) }
 
     public func isBroken(_ itemID: ItemID) -> Bool { gearLeft(itemID) == 0 }
 }
@@ -145,12 +150,16 @@ public enum GearWearCopy {
     }
 
     public static let broken = "Broken. It cannot be worn until it is repaired."
-    public static let repair = "REPAIR"
+    public static let repair = "Repair"
     public static let repairing = "Repairing…"
     /// The Watch shows a broken piece and repairs nothing.
     public static let repairOnPhone = "Broken. Repair it on your iPhone."
 
-    public static func price(_ thousandths: Int64) -> String { kinetics(thousandths) }
+    /// A lost answer to a repair. Asking again pays once.
+    public static let unconfirmed = "Couldn't confirm the repair. Try again: you will not pay twice."
+
+    /// The button, price and all.
+    public static func repair(for thousandths: Int64) -> String { "\(repair) for \(kinetics(thousandths))" }
     public static func holding(_ thousandths: Int64) -> String { "You have \(kinetics(thousandths))" }
 
     /// The guide's paragraph.
@@ -175,8 +184,8 @@ public enum GearWearCopy {
     }
 
     static func samples() -> [String] {
-        [named("Ironbound Harness", left: 0), broke("Ironbound Harness"), broken, repair, repairing, repairOnPhone, guide,
-         price(1_000), price(48_000), holding(2_250)]
+        [named("Ironbound Harness", left: 0), broke("Ironbound Harness"), broken, repair, repairing, repairOnPhone, unconfirmed, guide,
+         repair(for: 1_000), repair(for: 48_000), holding(2_250)]
             + GearWear.Use.allCases.map(lifetime) + GearRepairRefusal.allCases.map(refusal)
     }
 }

@@ -378,6 +378,8 @@ struct PhoneWorkoutOutcomeScreen: View {
                         .transition(.opacity)
                     petCard(outcome)
                         .transition(.opacity)
+                    BrokenGearPanel(items: outcome.brokenGear, picture: 76, size: 24)
+                        .transition(.opacity)
                     savedPanel(outcome)
                 }
 
