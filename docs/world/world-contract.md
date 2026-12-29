@@ -522,6 +522,14 @@ no draw can leave a constraint unsatisfiable.
 > region-start record stores this vector alongside the document hash. This is
 > a specification amendment only; the reference implementation's Python is out
 > of scope for this pass and is not touched here.
+>
+> *How it is normalised, 2026-12-28 (chosen by Claude as a stand-in; question
+> 37 is still Ollie's to settle).* Each skill's earned XP over the ninety days
+> before the region starts is measured against the busiest skill's:
+> `level_s = 1 + round(98 × xp_s / max xp)`, and 1 throughout when nothing was
+> earned. Those fifteen numbers are the `levels` input, so every step below,
+> every golden file and every recorded region stays as it is. XP from lamps is
+> left out: the player picks where it goes. (`WorldTraining`.)
 
 > **Amended 2026-09-22 (Ollie: reseed on refusal).** The steps below do not
 > always keep every constraint satisfiable: in about one region in two hundred,
