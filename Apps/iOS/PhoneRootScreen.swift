@@ -962,8 +962,11 @@ struct PhoneRootScreen: View {
             })
             outcomeInbox.setSmallXPActive(scenePhase == .active)
             equipmentModel.onBarbellWriteFinished = { [weak bagStore] in await bagStore?.refresh() }
-            workoutCoordinator.onNewWorkouts = { [weak energyStore] _ in
+            workoutCoordinator.onNewWorkouts = { [weak energyStore, weak bagStore, weak equipmentModel] _ in
                 Task { await energyStore?.refresh() }
+                // A workout wears what was worn, and what broke is off the body.
+                Task { await bagStore?.refresh() }
+                Task { await equipmentModel?.refresh() }
             }
             xpForecast.follow(workoutCoordinator)
             xpForecast.onUpdate = { [weak liveWorkout] library in
@@ -1768,6 +1771,7 @@ struct PhoneRootScreen: View {
                 bagItems: bagStore.items, bagReady: bagStore.ready,
                 bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt, bagIsLoading: bagStore.isLoading,
                 bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier, skillGear: bagStore.skillGear,
+                gear: bagStore.gear,
                 // Rubbing a lamp or opening a clue casket changes the bag
                 // on the server.
                 onBagChanged: {
@@ -1788,6 +1792,12 @@ struct PhoneRootScreen: View {
                 // read follows, whatever the wear's outcome.
                 onWear: { itemID, slot in await changeKit(itemID, in: slot) },
                 onTakeOff: { slot in await changeKit(nil, in: slot) },
+                // The skills hold the Kinetics every other page shows.
+                onRepair: { itemID, price in
+                    let notice = await bagStore.repair(itemID, for: price)
+                    await viewModel.refresh()
+                    return notice
+                },
                 wearIsUpdating: bagStore.isUpdating,
                 mixingAvailable: bagStore.mixingAvailable,
                 mixNeedsRecovery: bagStore.needsMixRecovery,
@@ -1825,7 +1835,7 @@ struct PhoneRootScreen: View {
         case .wornEquipment:
             PhoneEquipmentScreen(
                 viewModel: equipmentModel, bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier,
-                skillGear: bagStore.skillGear,
+                skillGear: bagStore.skillGear, gear: bagStore.gear,
                 bagIsUpdating: bagStore.isUpdating,
                 onTakeOff: { slot in await changeKit(nil, in: slot) },
                 onRefreshBag: { await bagStore.refresh() })
