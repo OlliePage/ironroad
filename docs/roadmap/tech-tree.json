@@ -1977,6 +1977,21 @@
       "session": "claude/wd-shop-ui — Building the merchant's stall, opened from the Kinetics pouch and kept behind the closed shop switch"
     },
     {
+      "id": "wd-shop-worn-gear",
+      "area": "world",
+      "title": "The shop knows worn gear",
+      "status": "active",
+      "size": "S",
+      "summary": "The shop refuses a broken piece and says what a repair costs. A worn piece sells for the part of its price that is left. A piece bought is whole, and never costs less than what a whole one sells for plus the repair it saves, so buying one back is never a cheap repair. Behind the closed shop.",
+      "session": "claude/wd-shop-worn-gear — claude/wd-shop-worn-gear: worn and broken pieces at the shop, server first and then its screen",
+      "depends": [
+        "wd-shop-ui",
+        "it-degradation"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "wd-audio",
       "area": "world",
       "title": "Adaptive music",
@@ -4501,6 +4516,7 @@
         "wd-audio",
         "wd-coins-shop",
         "wd-shop-ui",
+        "wd-shop-worn-gear",
         "wd-region-lifecycle",
         "wd-campfire-services",
         "fi-bosses",
