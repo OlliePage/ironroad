@@ -2250,8 +2250,11 @@ public enum WebhookRouter {
                 let records = try await fights.records(for: caller.user)
                 let walked = try await journey?.walkedRegionIDs(for: caller.user) ?? []
                 let formerSelves = try await fights.formerSelves(for: caller.user)
+                let traveller = CombatStatistics.project(
+                    levelsBySkill: try await levels(for: caller.user), weapon: nil)
                 return try apiJSONResponse(.ok, Compendium.build(
-                    records: records, walkedRegionIDs: walked, formerSelves: formerSelves
+                    records: records, walkedRegionIDs: walked, formerSelves: formerSelves,
+                    fightingLevel: traveller.fightingLevel
                 ))
             } catch {
                 logger.error("Could not read fight records", metadata: ["error": .string(String(describing: error))])

@@ -36,10 +36,14 @@ public struct FightInput: Codable, Sendable, Equatable {
         self.formerSelf = formerSelf
     }
 
-    /// Who is fought: a creature from the registry, or the former self this
-    /// input carries. Nil when it names neither.
+    /// Who is fought: a creature from the registry, as strong as the rules make
+    /// it for this traveller, or the former self this input carries. Nil when
+    /// it names neither.
     public func opponent(rules: CombatRules) -> Species? {
-        speciesID == FormerSelf.speciesID ? formerSelf?.species(rules: rules) : SpeciesRegistry.species(speciesID)
+        guard speciesID != FormerSelf.speciesID else { return formerSelf?.species(rules: rules) }
+        return SpeciesRegistry.species(speciesID).map {
+            CreatureStrength.species($0, against: character.fightingLevel, rules: rules)
+        }
     }
 }
 
