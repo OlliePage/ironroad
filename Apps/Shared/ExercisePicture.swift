@@ -225,8 +225,8 @@ enum ExercisePicture {
         "128A2381": "ExerciseStepUp", // Step Up
         "3F5F8D40": "ExerciseSumoSquat", // Sumo Squat
         "6622E5A0": "ExerciseSumoSquatBarbell", // Sumo Squat (Barbell)
-        "05293BCA": "ExerciseSumoSquat", // Sumo Squat
-        "5E10D0E6": "ExerciseSumoSquat", // Sumo Squat
+        "05293BCA": "ExerciseSumoSquatDumbbell", // Sumo Squat (Dumbbell)
+        "5E10D0E6": "ExerciseSumoSquatKettlebell", // Sumo Squat (Kettlebell)
         "A733CC5B": "ExerciseWalkingLunge", // Walking Lunge
         "F30A4F01": "ExerciseWalkingLunge", // Walking Lunge
         "C8706C80": "ExerciseWallSit", // Wall Sit

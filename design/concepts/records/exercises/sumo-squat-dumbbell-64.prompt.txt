@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Sumo Squat (Dumbbell), Hevy template 05293BCA
+status: in the app (AD-056)
+prompt: The sumo squat, holding the dumbbell of the goblet squat upright at the chest.

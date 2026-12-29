@@ -1117,6 +1117,19 @@ def sumo_barbell():
     return centred(stack(moved(legs, 5, 5), top))
 
 
+def sumo_kettlebell():
+    """The sumo squat, with the bell of the goblet squat held at the chest."""
+    return stack(art("SumoSquat"), moved(part(art("KettlebellGobletSquat"), (35, 11, 46, 32), is_metal), -4, 1))
+
+
+def sumo_dumbbell():
+    """The sumo squat, with the dumbbell of the goblet squat upright at the chest, the fingers round its handle."""
+    weight = moved(part(art("GobletSquat"), (35, 14, 43, 32), is_metal), -4, 1)
+    fingers = {**{(x, y): SKIN if x in (32, 37) else SHADED_SKIN for x in (31, 32, 37, 38) for y in (21, 22, 23)},
+               **{(x, 24): OUTLINE for x in (31, 32, 37, 38)}}
+    return stack(art("SumoSquat"), weight, painted(empty(), fingers))
+
+
 def dip_weighted():
     chain = {(28, y): HANDLE if y % 2 else SHADE for y in range(31, 46)}
     return stack(art("TricepsDip"), painted(empty(), chain), moved(belt_plate(), 24, 45))
@@ -1247,6 +1260,8 @@ PICTURES = {
     "single-leg-romanian-deadlift-dumbbell": single_leg_deadlift_dumbbell,
     "sprints": sprint,
     "sumo-squat-barbell": sumo_barbell,
+    "sumo-squat-dumbbell": sumo_dumbbell,
+    "sumo-squat-kettlebell": sumo_kettlebell,
     "triceps-dip-weighted": dip_weighted,
     "triceps-extension-dumbbell": extension_dumbbell,
     "triceps-extension-suspension": extension_suspension,
