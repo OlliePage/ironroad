@@ -25,6 +25,28 @@ struct FightPayloadsTests {
         #expect(Flee.chancePercent(escape: decoded.character.escape, species: species, rules: displayRules) == 90)
     }
 
+    @Test("A ticket carries its plays and its day, and one from before either still reads")
+    func openTicket() throws {
+        let rules = CombatRules.default
+        let input = FightInput(
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil, armourDefence: 0,
+            prayersUnlocked: [], bag: [], speciesID: "reeve", seed: 4, rulesVersion: rules.schemaVersion
+        )
+        let opened = Date(timeIntervalSince1970: 1_788_270_000)
+        let ticket = FightTicketPayload(
+            fightID: 7, seed: SeedHex.encode(4), input: input, species: SpeciesRegistry.species("reeve")!,
+            plays: [.endTurn, .play(.attack(0))], lostAt: OpenFight.lostAt(openedAt: opened)
+        )
+        let decoded = try APIJSONCoding.decode(FightTicketPayload.self, from: APIJSONCoding.encode(ticket))
+        #expect(decoded == ticket)
+        #expect(decoded.lostAt == opened.addingTimeInterval(7 * 86_400))
+
+        var wire = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(ticket)) as? [String: Any])
+        for key in ["plays", "lostAt"] { #expect(wire.removeValue(forKey: key) != nil) }
+        let older = try APIJSONCoding.decode(FightTicketPayload.self, from: JSONSerialization.data(withJSONObject: wire))
+        #expect(older.plays == nil && older.lostAt == nil && older.holding([.endTurn]).plays == [.endTurn])
+    }
+
     @Test("A versioned preview retains the server's selected rules", arguments: [2, 3, 4])
     func versionedFightPreview(version: Int) throws {
         let rules = try #require(CombatRules.supported(schemaVersion: version))

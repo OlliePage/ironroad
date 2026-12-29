@@ -332,10 +332,11 @@ struct FightRouteTests {
             #expect(await store.sentToKeep.map(\.0) == [7])
             #expect(await store.sentToKeep.map(\.1) == [[.endTurn]])
 
-            for (rejection, status) in [
-                (FightRejection.notFound, HTTPResponse.Status.notFound), (.alreadySubmitted, .conflict),
-                (.invalidPlays, .badRequest), (.staleRules, .gone), (.abandoned, .gone)
-            ] {
+            let refusals: [(FightRejection, HTTPResponse.Status)] = [
+                (.notFound, .notFound), (.alreadySubmitted, .conflict), (.invalidPlays, .badRequest),
+                (.staleRules, .gone), (.abandoned, .gone)
+            ]
+            for (rejection, status) in refusals {
                 await store.setKeeping(.rejected(rejection))
                 #expect(try await send(#"{"plays":[{"endTurn":{}}]}"#).0 == status, "\(rejection)")
             }
@@ -350,10 +351,11 @@ struct FightRouteTests {
                 try await client.execute(uri: path, method: .get, headers: [.authorization: Self.readKey]) { _ in }
             }
             try await client.execute(uri: "/fights/open", method: .get, headers: [.authorization: Self.writeKey]) { _ in }
-            for (method, path, body) in [
-                (HTTPRequest.Method.post, "/fights", #"{"speciesID":"anvil"}"#), (.put, "/fights/7/turns", #"{"plays":[]}"#),
+            let writes: [(HTTPRequest.Method, String, String)] = [
+                (.post, "/fights", #"{"speciesID":"anvil"}"#), (.put, "/fights/7/turns", #"{"plays":[]}"#),
                 (.post, "/fights/7/plays", #"{"plays":[],"fingerprint":"0"}"#)
-            ] {
+            ]
+            for (method, path, body) in writes {
                 try await client.execute(uri: path, method: method, headers: Self.encounterAware, body: ByteBuffer(string: body)) { _ in }
             }
         }

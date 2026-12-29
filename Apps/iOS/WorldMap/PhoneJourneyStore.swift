@@ -106,10 +106,11 @@ final class PhoneJourneyStore: ObservableObject {
     // MARK: Reading
 
     /// Reads the road again, and brings up what must be faced on it before
-    /// anything else: a fight still open, or a walk not all shown.
+    /// anything else: a fight still open, one lost by leaving it, or a walk not
+    /// all shown.
     func refresh() async {
         guard await read() else { return }
-        if await !faceOpenFight() { await tellUntoldWalk() }
+        if await !faceOpenFight(), !faceLostFight() { await tellUntoldWalk() }
     }
 
     /// Whether the server answered.
@@ -135,6 +136,14 @@ final class PhoneJourneyStore: ObservableObject {
     private func faceOpenFight() async -> Bool {
         guard let open = state?.openFight else { return false }
         await fight?.resume(open)
+        return true
+    }
+
+    /// A fight lost by leaving it open has its ending like any other, once.
+    private func faceLostFight() -> Bool {
+        guard let lost = state?.lostFight, lost.result.fightID != pendingStore.toldLostFight,
+              fight?.show(lost) == true else { return false }
+        if waitingEncounter != nil { endWalk() }
         return true
     }
 
@@ -210,6 +219,7 @@ final class PhoneJourneyStore: ObservableObject {
             phase = .idle
             if let restingLeg { displayedLeg = restingLeg }
             if await faceOpenFight() { return }
+            if faceLostFight() { return }
             await tellUntoldWalk()
             guard phase == .idle else { return }
             decision = state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region) }
@@ -312,11 +322,15 @@ final class PhoneJourneyStore: ObservableObject {
 
     /// The fight's card, its ending or its failure has closed, on a walk or not.
     func fightClosed(_ closed: PhoneFightCoordinator.Phase) async {
+        if case .ended(_, let result?) = closed, result.leftOpen == true { pendingStore.toldLostFight = result.fightID }
         // One that went wrong may be open on the server all the same. Then the
         // walk waits, and the next tap on the road goes back to the fight.
-        if closed.mayHaveLeftAFightOpen, await read(), state?.openFight != nil {
-            if waitingEncounter != nil { endWalk() }
-            return
+        if closed.mayHaveLeftAFightOpen, await read() {
+            if state?.openFight != nil {
+                if waitingEncounter != nil { endWalk() }
+                return
+            }
+            if faceLostFight() { return }
         }
         if closed.isKnockOut { pendingStore.untoldWalk = nil }
         await encounterClosed(knockedOut: closed.isKnockOut)
@@ -465,4 +479,5 @@ final class PhoneJourneyStore: ObservableObject {
 private final class MemoryJourneyPendingSpendStore: JourneyPendingSpendStore {
     var pendingSpend: JourneyPendingSpend?
     var untoldWalk: JourneyUntoldWalk?
+    var toldLostFight: Int64?
 }

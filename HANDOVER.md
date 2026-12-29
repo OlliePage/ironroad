@@ -2065,6 +2065,20 @@ Stamina cost (decision 10a); damage reads the weapon's named lifting skills
 and hit points read lifting and body mass (decisions 18 and 19). Unbuilt:
 `fi-flee`, `fi-hit-points`.
 
+**An open fight is kept play by play (`fi-open-fight-kept`, 2026-12-29).** The
+phone sends the whole list of plays after each one (`PUT /fights/:id/turns`).
+The server (`SQLiteFightStore.keepPlays`, v118) keeps what goes on from what it
+holds, once and in order, and answers with its own list; where the two part its
+own stands, and the phone gives its up. Tickets carry the plays, so any device
+or a fresh install goes on where the fight was. Plays made with no signal wait
+on the phone and go with the next. The end is refused `412 turns_missing` until
+every play is kept, so the server must be released before the app. What is eaten
+or drunk leaves the bag with its play. A fight open seven days after it was
+opened is lost in full as of that moment (`loseFightLeftOpen`, asked by every
+route that reads the road, the bag or a fight), and `GET /journey` carries it as
+`lostFight` until the next walk, so its ending is shown. One opened before v118
+has no such day.
+
 **Open encounters (decision 10, `fi-open-encounter`, 2026-09-23).** A fight
 is a server-side encounter that stays open until a win, a death or a Flee,
 one at a time. `SQLiteFightStore.open` refuses a second inside its write
@@ -2081,8 +2095,8 @@ read, so a phone that names nothing is taken to play up to v5. The phone checks
 the open fight on every den tap and shows
 the open encounter's card (RESUME, LATER) whichever den was tapped; a fresh
 card reads the seedless `GET /fights/preview/:speciesID`, so WALK ON writes
-nothing and FIGHT issues the seed. Resuming restarts at turn 1 with the same
-seed and board. Rows left open before the rule were closed by v45 as
+nothing and FIGHT issues the seed. Resuming goes on at the last play made
+(see the next paragraph). Rows left open before the rule were closed by v45 as
 abandoned (`abandoned_reason = 'pre_encounter_rule'`), and an encounter
 under retired rules closes as `rules_retired` at the next open; neither is a
 death or a compendium count, and a late submission answers

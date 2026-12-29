@@ -88,6 +88,16 @@ struct FightCopyTests {
         #expect(FightSurfaceStyle.violations(in: FightCopy.notRecorded).isEmpty)
     }
 
+    @Test("An open fight says to the minute when it is lost, and one that was lost so says why")
+    func leftOpen() throws {
+        var london = Calendar(identifier: .gregorian)
+        london.timeZone = try #require(TimeZone(identifier: "Europe/London"))
+        let date = try #require(london.date(from: DateComponents(year: 2027, month: 1, day: 5, hour: 14, minute: 5)))
+        #expect(FightCopy.lostIfOpen(at: date, now: date, calendar: london)
+            == "If it is still open on 5 January at 14:05, you have lost it.")
+        #expect(FightCopy.lostByLeaving == "You left this fight open for 7 days, so you lost it.")
+    }
+
     @Test("The intent panel names the kind at every state, and the move only once it is learned")
     func intentText() {
         let unknown = FightCopy.intentText(for: .unknown(kind: .heavy, tell: "The Anvil rears up."))

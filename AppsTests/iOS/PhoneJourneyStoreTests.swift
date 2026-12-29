@@ -31,13 +31,14 @@ struct PhoneJourneyStoreTests {
     }
 
     private func state(
-        position: Int, ordinal: Int64, met: [Int] = [], openFight: JourneyOpenFightPayload? = nil
+        position: Int, ordinal: Int64, met: [Int] = [], openFight: JourneyOpenFightPayload? = nil,
+        lostFight: JourneyLostFightPayload? = nil
     ) -> JourneyStatePayload {
         JourneyStatePayload(
             balance: 9, position: position, regionID: "lowlands", spendable: 9, lastSpendOrdinal: ordinal,
             movePointsPerLeg: 1,
             recentEncounters: met.map { JourneyRecentEncounterPayload(leg: $0, speciesID: "moor_bandit", spendOrdinal: ordinal) },
-            openFight: openFight
+            openFight: openFight, lostFight: lostFight
         )
     }
 
@@ -155,6 +156,34 @@ struct PhoneJourneyStoreTests {
         await journey.fightClosed(.failed("No answer."))
         #expect(journey.phase == .idle)
         #expect(journey.displayedLeg == 3)
+    }
+
+    @Test("A fight lost by leaving it open is shown on the road until its ending has been read, and then never again")
+    func aFightLeftTooLongIsToldOnce() async throws {
+        let stub = FightServerStub(), defaults = try freshDefaults()
+        let result = FightResultPayload(fightID: 11, outcome: .knockedOut, turns: 1, fingerprint: "a", kept: [], dropped: [],
+                                        bag: .init(stacks: [], worn: [], coins: 0), leftOpen: true)
+        let lost = JourneyLostFightPayload(ticket: FightFixtures.ticket(fightID: 11, species: "reeve", seed: 99), result: result)
+        await stub.reply("GET", "/journey", status: 200,
+                         body: try APIJSONCoding.encode(state(position: 2, ordinal: 2, lostFight: lost)))
+        for hasBeenRead in [false, false, true] {
+            // A new launch each time. The first is closed with the ending still on the screen.
+            let journey = try store(stub, defaults: defaults), fight = coordinator(stub)
+            journey.fight = fight
+            await journey.refresh()
+            #expect(journey.displayedLeg == 2)
+            #expect(fight.phase.isKnockOut == !hasBeenRead)
+            if hasBeenRead { #expect(fight.phase == .idle) }
+            guard fight.phase != .idle, defaults.bool(forKey: "closed once") else {
+                defaults.set(true, forKey: "closed once")
+                continue
+            }
+            let closed = fight.phase
+            fight.dismissEnding()
+            await journey.fightClosed(closed)
+            await journey.refresh()
+            #expect(fight.phase == .idle)
+        }
     }
 
     // MARK: Walking on, and what was dropped

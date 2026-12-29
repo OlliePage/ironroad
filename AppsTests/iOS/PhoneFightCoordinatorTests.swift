@@ -16,6 +16,25 @@ struct PhoneFightCoordinatorTests {
         }, finished: finished)
     }
 
+    private func newFile() throws -> FinishedFightFile {
+        FinishedFightFile(defaults: try #require(UserDefaults(suiteName: "fight-\(UUID().uuidString)")), scope: { "one" })
+    }
+
+    private func wait(_ what: String, until isTrue: () async throws -> Bool) async throws {
+        for _ in 0 ..< 1_000 {
+            if try await isTrue() { return }
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        Issue.record("never happened: \(what)")
+    }
+
+    /// The lists of plays sent to be kept, in the order they went.
+    private func sent(_ stub: FightServerStub) async throws -> [[FightPlay]] {
+        try await stub.requests("PUT", "/fights/11/turns").map {
+            try APIJSONCoding.decode(FightTurnsPayload.self, from: try #require($0.httpBody)).plays
+        }
+    }
+
     @Test("Walking on from a fresh card opens nothing on the server")
     func walkOnWritesNothing() async throws {
         let stub = FightServerStub()
@@ -145,6 +164,76 @@ struct PhoneFightCoordinatorTests {
 
         fight.leave()
         #expect(fight.phase == .idle, "somebody else has signed in")
+    }
+
+    @Test("A fight begun on another device goes on at the play the server holds, not from its start")
+    func anotherDevicesFight() async throws {
+        let stub = FightServerStub()
+        let open = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99).holding([.endTurn])
+        await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
+        // This phone was at the start of it, or had played it otherwise.
+        for here in [[], [.run, .endTurn]] as [[FightPlay]] {
+            let file = try newFile()
+            file.save(FinishedFight(fightID: 11, plays: here))
+            let fight = coordinator(stub, finished: file)
+            await fight.beginEncounter(speciesID: "reeve")
+            await fight.fight()
+            #expect(fight.phase == .fighting(try FightSession(ticket: open, revealState: .undiscovered, replaying: [.endTurn])))
+        }
+        #expect(try await sent(stub).isEmpty, "the server has every play that counts")
+    }
+
+    @Test("Each play is sent as it is made; one made with no signal waits and goes with the next")
+    func playsAreSentAsTheyAreMade() async throws {
+        let stub = FightServerStub(), open = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99)
+        await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
+        await stub.reply("PUT", "/fights/11/turns", status: 503)
+        await stub.reply("PUT", "/fights/11/turns", status: 200, body: try APIJSONCoding.encode(
+            FightTurnsPayload(plays: [.play(.attack(0)), .play(.attack(0))])))
+        let fight = coordinator(stub, finished: try newFile())
+        await fight.beginEncounter(speciesID: "moor_bandit")
+        await fight.fight()
+        fight.play(.attack(0))
+        try await wait("the first play is sent") { try await sent(stub).count == 1 }
+        // The answer to the first has to be heard before the next is sent.
+        try await Task.sleep(for: .milliseconds(50))
+        guard case .fighting = fight.phase else { Issue.record("no signal stops no fight: \(fight.phase)"); return }
+        fight.play(.attack(0))
+        try await wait("the second goes with the first") { try await sent(stub).count == 2 }
+        #expect(try await sent(stub) == [[.play(.attack(0))], [.play(.attack(0)), .play(.attack(0))]])
+    }
+
+    @Test("Where the server holds other plays, this phone's are given up and the fight says so")
+    func theServersPlaysWin() async throws {
+        let stub = FightServerStub(), open = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99)
+        await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
+        await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open.holding([.endTurn])))
+        await stub.reply("PUT", "/fights/11/turns", status: 200,
+                         body: try APIJSONCoding.encode(FightTurnsPayload(plays: [.endTurn])))
+        let file = try newFile(), fight = coordinator(stub, finished: file)
+        await fight.beginEncounter(speciesID: "moor_bandit")
+        await fight.fight()
+        fight.play(.attack(0))
+        try await wait("it is given up") { fight.phase == .failed(FightCopy.playsNotKept) }
+        #expect(file.load() == nil)
+
+        fight.cancelEncounter()
+        await fight.beginEncounter(speciesID: "moor_bandit")
+        await fight.fight()
+        #expect(fight.session?.state.plays == [.endTurn])
+    }
+
+    @Test("A fight lost by leaving it open has its ending, as far as it had got")
+    func lostByLeavingItOpen() async throws {
+        let ticket = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99).holding([.endTurn])
+        let result = FightResultPayload(fightID: 11, outcome: .knockedOut, turns: 2, fingerprint: "a", kept: [], dropped: [],
+                                        bag: .init(stacks: [], worn: [], coins: 0), leftOpen: true)
+        let fight = coordinator(FightServerStub())
+        #expect(fight.show(JourneyLostFightPayload(ticket: ticket, result: result)))
+        #expect(fight.phase.isKnockOut && fight.session?.state.plays == [.endTurn])
+        #expect(!fight.show(JourneyLostFightPayload(ticket: ticket, result: result)), "one ending at a time")
+        fight.dismissEnding()
+        #expect(fight.phase == .idle)
     }
 
     @Test("A fight the road thought open and that has ended leaves nothing on the screen")

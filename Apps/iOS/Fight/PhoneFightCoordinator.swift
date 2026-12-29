@@ -51,11 +51,16 @@ enum FightEncounter: Equatable {
     var isResuming: Bool {
         if case .resuming = self { true } else { false }
     }
+
+    /// When a fight already open is lost, if nobody goes back to it.
+    var lostAt: Date? {
+        if case .resuming(let ticket) = self { ticket.lostAt } else { nil }
+    }
 }
 
-/// A fight the server has not said is over, as far as it has been played. Every
-/// play is written down as it is made, so that closing the app gives back no
-/// turn, and an app that closed at the end does not play it to another one.
+/// A fight the server has not said is over, as far as it has been played here.
+/// Every play is written down as it is made, for those made with no signal, and
+/// so that an app that closed at the end does not play it to another one.
 struct FinishedFight: Codable, Equatable {
     let fightID: Int64
     let plays: [FightPlay]
@@ -78,8 +83,8 @@ struct FinishedFightFile {
 }
 
 /// Owns the fight's phase and its network calls: the open-encounter check,
-/// the preview, the seed on Fight, then the submit. Everything in between is
-/// `FightSession`, offline.
+/// the preview, the seed on Fight, each play as it is made, then the submit.
+/// The fight itself is `FightSession`, and waits for none of them.
 @MainActor
 final class PhoneFightCoordinator: ObservableObject {
     enum Phase: Equatable {
@@ -114,6 +119,9 @@ final class PhoneFightCoordinator: ObservableObject {
     @Published private(set) var phase: Phase = .idle
     /// The leg the card now open is on.
     private var leg: Int?
+    /// How many plays of which fight the server is known to hold.
+    private var held: (fightID: Int64, plays: Int) = (0, 0)
+    private var sending: Task<Void, Never>?
 
     private let makeClient: (() throws -> SkillsAPIClient)?
     private let finished: FinishedFightFile?
@@ -206,18 +214,42 @@ final class PhoneFightCoordinator: ObservableObject {
 
     /// The card of a fight already open, or its end if it was over when the app
     /// closed or the signal went.
-    private func show(_ open: FightTicketPayload, client: SkillsAPIClient) async {
+    private func show(_ ticket: FightTicketPayload, client: SkillsAPIClient) async {
+        var open = ticket
         let reveal = await revealState(of: open.species.id, client: client)
         guard case .opening = phase else { return }
-        if let left = try? continued(open, reveal: reveal), left.isOver { return await submit(left) }
+        held = (open.fightID, open.plays?.count ?? 0)
+        if let left = try? continued(open, reveal: reveal) {
+            if left.isOver { return await submit(left) }
+            // What was played with no signal goes now, before another device takes the fight up.
+            let plays = left.state.plays
+            if plays.count > held.plays, (try? await client.keepFightPlays(fightID: open.fightID, plays: plays)) != nil {
+                guard case .opening = phase else { return }
+                open = open.holding(plays)
+            }
+        }
         phase = .encounter(.resuming(open), reveal)
     }
 
-    /// The fight as far as this phone had taken it.
+    /// The ending of a fight that was lost because nobody came back to it.
+    /// False when something else is on the screen.
+    func show(_ lost: JourneyLostFightPayload) -> Bool {
+        guard case .idle = phase, var session = try? FightSession(
+            ticket: lost.ticket, revealState: .undiscovered, replaying: lost.ticket.plays ?? []
+        ) else { return false }
+        session.loseByLeaving()
+        finished?.clear()
+        phase = .ended(session, lost.result)
+        return true
+    }
+
+    /// The fight as far as the server holds it, and past that as far as this
+    /// phone had taken it. Where the two part, the server's stands.
     private func continued(_ ticket: FightTicketPayload, reveal: RevealState) throws -> FightSession {
-        if let kept = finished?.load(), kept.fightID == ticket.fightID,
+        let known = ticket.plays ?? []
+        if let kept = finished?.load(), kept.fightID == ticket.fightID, kept.plays.starts(with: known),
            let left = try? FightSession(ticket: ticket, revealState: reveal, replaying: kept.plays) { return left }
-        return try FightSession(ticket: ticket, revealState: reveal)
+        return try FightSession(ticket: ticket, revealState: reveal, replaying: known)
     }
 
     /// Fight on a fresh card issues the seed; on a resuming card it goes on
@@ -226,7 +258,7 @@ final class PhoneFightCoordinator: ObservableObject {
         guard case .encounter(let encounter, let reveal) = phase else { return }
         switch encounter {
         case .resuming(let ticket):
-            start(ticket, reveal: reveal)
+            await start(ticket, reveal: reveal)
         case .preview(let preview):
             let speciesID = preview.species.id.rawValue
             phase = .opening(speciesID: speciesID)
@@ -235,7 +267,7 @@ final class PhoneFightCoordinator: ObservableObject {
                 switch try await client.openFight(speciesID: speciesID, leg: leg) {
                 case .opened(let ticket):
                     guard case .opening = phase else { return }
-                    start(ticket, reveal: reveal)
+                    await start(ticket, reveal: reveal)
                 case .bossDefeated:
                     // Beaten on another device, or by a win whose answer was lost.
                     phase = .failed("You have already beaten this boss.")
@@ -268,9 +300,13 @@ final class PhoneFightCoordinator: ObservableObject {
         phase = .idle
     }
 
-    private func start(_ ticket: FightTicketPayload, reveal: RevealState) {
+    private func start(_ ticket: FightTicketPayload, reveal: RevealState) async {
         do {
-            phase = .fighting(try continued(ticket, reveal: reveal))
+            let session = try continued(ticket, reveal: reveal)
+            held = (ticket.fightID, ticket.plays?.count ?? 0)
+            if session.isOver { return await submit(session) }
+            phase = .fighting(session)
+            sendPlays()
         } catch {
             phase = .failed(message(for: error))
         }
@@ -301,9 +337,35 @@ final class PhoneFightCoordinator: ObservableObject {
         }
         phase = .fighting(session)
         finished?.save(FinishedFight(fightID: session.fightID, plays: session.state.plays))
+        sendPlays()
         if session.isOver {
             Task { await submit(session) }
         }
+    }
+
+    /// Sends the server what it does not hold yet, one request at a time. With
+    /// no answer the plays wait here, and go with the next one.
+    private func sendPlays() {
+        guard !isDemo, sending == nil else { return }
+        sending = Task {
+            defer { sending = nil }
+            while case .fighting(let session) = phase, held.plays < session.state.plays.count {
+                do {
+                    try await keep(session)
+                } catch {
+                    guard case .fighting(let now) = phase, now.fightID == session.fightID, Self.isFinal(error) else { return }
+                    finished?.clear()
+                    phase = .failed(message(for: error))
+                    return
+                }
+            }
+        }
+    }
+
+    private func keep(_ session: FightSession) async throws {
+        let plays = session.state.plays
+        try await client().keepFightPlays(fightID: session.fightID, plays: plays)
+        if held.fightID == session.fightID { held.plays = plays.count }
     }
 
     // MARK: Ending
@@ -316,6 +378,8 @@ final class PhoneFightCoordinator: ObservableObject {
         phase = .submitting(session)
         do {
             guard let request = try session.submitRequest() else { return }
+            await sending?.value
+            if held.plays < request.plays.count { try await keep(session) }
             let result = try await client().submitFight(
                 fightID: session.fightID, plays: request.plays, fingerprint: request.fingerprint
             )
@@ -326,13 +390,15 @@ final class PhoneFightCoordinator: ObservableObject {
         } catch {
             guard case .submitting = phase else { return }
             if Self.isFinal(error) { finished?.clear() }
+            // Some are missing after all, so the next try sends every one.
+            if error as? SkillsAPIError == .stale { held.plays = 0 }
             phase = .submitFailed(session, message(for: error))
         }
     }
 
     /// The server has read this fight and will never take it, so it is not sent for ever.
     private static func isFinal(_ error: any Error) -> Bool {
-        if error is FightNotRecorded { return true }
+        if error is FightNotRecorded || error is FightPlaysNotKept { return true }
         return switch error as? SkillsAPIError {
         case .conflict?, .replayMismatch?, .fightRetired?, .server(status: 404)?: true
         default: false
@@ -361,6 +427,7 @@ final class PhoneFightCoordinator: ObservableObject {
     private func message(for error: Error) -> String {
         if let apiError = error as? SkillsAPIError {
             if apiError == .conflict { return "This fight has already been played." }
+            if apiError == .stale { return FightCopy.playsMissing }
             return apiError.errorDescription ?? "Something went wrong."
         }
         return error.localizedDescription

@@ -286,6 +286,8 @@ public enum JourneyArrivalSteps {
 public protocol JourneyPendingSpendStore: AnyObject {
     var pendingSpend: JourneyPendingSpend? { get set }
     var untoldWalk: JourneyUntoldWalk? { get set }
+    /// The last fight lost by leaving it open whose ending has been read here.
+    var toldLostFight: Int64? { get set }
 }
 
 /// One player's, so that somebody else's walk on the same phone is never sent
@@ -307,6 +309,11 @@ public final class UserDefaultsJourneyPendingSpendStore: JourneyPendingSpendStor
     public var untoldWalk: JourneyUntoldWalk? {
         get { read("ironroad.journey.untoldWalk.\(player)") }
         set { write(newValue, "ironroad.journey.untoldWalk.\(player)") }
+    }
+
+    public var toldLostFight: Int64? {
+        get { read("ironroad.journey.toldLostFight.\(player)") }
+        set { write(newValue, "ironroad.journey.toldLostFight.\(player)") }
     }
 
     private func read<Value: Decodable>(_ key: String) -> Value? {

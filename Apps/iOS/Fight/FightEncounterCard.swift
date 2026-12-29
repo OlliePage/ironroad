@@ -73,6 +73,13 @@ struct FightEncounterCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("phone.fight.encounter.still-open")
             }
+            if let lostAt = encounter.lostAt {
+                IronroadStyle.wordsText(FightCopy.lostIfOpen(at: lostAt, now: Date(), calendar: .current), size: 14)
+                    .foregroundStyle(IronroadStyle.decayText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("phone.fight.encounter.lost-at")
+            }
             HStack(spacing: 8) {
                 if !encounter.isResuming {
                     Button(action: walkOn) {

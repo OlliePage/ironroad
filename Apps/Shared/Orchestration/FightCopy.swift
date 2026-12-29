@@ -105,6 +105,22 @@ public enum FightCopy {
     /// play this build knows cannot.
     public static let notRecorded = "The server could not read this fight, so nothing was recorded."
 
+    /// Shown when the server holds this fight otherwise than the phone does.
+    public static let playsNotKept = "What you played last was not saved. The fight goes on from the last play that was."
+
+    /// Shown when the server refuses an ending that it lacks some plays of.
+    public static let playsMissing = "Part of this fight had not been saved. Try again."
+
+    /// On the card of a fight still open: the moment it is lost.
+    public static func lostIfOpen(at date: Date, now: Date, calendar: Calendar) -> String {
+        let time = calendar.dateComponents([.hour, .minute], from: date)
+        let clock = String(format: "%02d:%02d", time.hour ?? 0, time.minute ?? 0)
+        return "If it is still open on \(RaceWords.day(date, now: now, calendar: calendar)) at \(clock), you have lost it."
+    }
+
+    /// Why a fight was lost that nobody came back to.
+    public static let lostByLeaving = "You left this fight open for \(OpenFight.daysUntilLost) days, so you lost it."
+
     /// What the intent panel says once fights or aura sight have shown what the
     /// move means.
     public static func gloss(for kind: FightSession.AttackKind) -> String {
@@ -358,7 +374,8 @@ public enum FightCopy {
         }
         samples += FightSession.AttackKind.allCases.map { gloss(for: $0) }
         samples.append(needsNewerApp)
-        samples.append(notRecorded)
+        samples += [notRecorded, playsNotKept, playsMissing, lostByLeaving]
+        samples.append(lostIfOpen(at: .distantPast, now: .distantPast, calendar: .current))
         return samples
     }
 }
