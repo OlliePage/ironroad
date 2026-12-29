@@ -178,7 +178,7 @@ struct XPForecastNudgeServiceTests {
         #expect(nudge.body.hasPrefix("Two sessions as planned: "))
     }
 
-    @Test("A planned session not done is nudged the next morning as one that can still count")
+    @Test("A planned session not done is nudged the next morning as one that was missed")
     func slipped() async throws {
         let fixture = try await fixture()
         fixture.clock.set(instant("2026-10-10T07:05:00Z")) // Saturday 08:05 London; Friday's legs not done
@@ -186,8 +186,8 @@ struct XPForecastNudgeServiceTests {
         let nudge = try #require(try await fixture.nudges().first)
         #expect(nudge.kind == "sessionSlipped")
         #expect(nudge.day == "2026-10-10")
-        #expect(nudge.title == "Legs A can still count")
-        #expect(nudge.body.hasPrefix("Fit it in today and "))
+        #expect(nudge.title == "You missed Legs A")
+        #expect(nudge.body.hasPrefix("Do it today and "))
     }
 
     @Test("A session that was trained is not called slipped")
