@@ -470,6 +470,8 @@ struct TwoPlayersTests {
     func liftingForEverybodyOrNobody() async throws {
         for (parts, isOn) in [("lift,watch", true), ("run", false)] {
             try await withServer(changing: ["IRONROAD_TRAIN_PARTS": parts]) { server in
+                // With the exercise there either way, only the switch can say no.
+                #expect(try await server.ask(.put, "/dev/hevy/exercise-templates", key: Self.secret, body: Self.exercises).status == .ok)
                 let owner = try await server.join(as: "test.ollie") { ["account-link", "--words", $0, "--user", "owner"] }
                 let friend = try await server.join(as: "test.sam") { ["account-admit", "--words", $0, "--label", "Sam"] }
                 for keys in [owner, friend] {

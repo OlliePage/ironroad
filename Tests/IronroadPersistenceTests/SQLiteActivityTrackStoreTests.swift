@@ -397,7 +397,10 @@ struct SQLiteActivityTrackStoreTests {
     func stoppedShort() async throws {
         let world = try World()
         var entries: [String] = []
-        for number in 1...4 { entries.append(try #require(try await world.run(number, hoursAgo: Double(number))).activityID) }
+        // The first went 3.2 km, and is recorded as that far: a track that says another distance than its run is not kept.
+        for (number, metres) in [(1, 3_200.0), (2, 5_000.0), (3, 5_000.0), (4, 5_000.0)] {
+            entries.append(try #require(try await world.run(number, hoursAgo: Double(number), metres: metres)).activityID)
+        }
         #expect(try await world.save(1, hoursAgo: 1, metres: 3_200, target: .metres(5_000)) == .recorded)
         #expect(try await world.save(2, hoursAgo: 2, target: .metres(5_000)) == .recorded)
         #expect(try await world.save(3, hoursAgo: 3, target: .seconds(2_700)) == .recorded)
