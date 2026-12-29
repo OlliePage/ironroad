@@ -54,7 +54,8 @@ struct PhoneKeepsPlayersApartTests {
         "WatchComplicationStore": "what the clock face reads with, which follows the connection",
         "HealthKitWorkoutClient": "set again from the player's own file", "HealthKitBodyMassClient": "set again from the player's own file",
         "HealthKitMindfulClient": "set again from the player's own file",
-        "PhoneKineticsForgeView": "reads the sound switch", "SettingsLockScreenPanelRow": "a setting of this device",
+        "PhoneKineticsForgeView": "reads the sound switch", "GhostPartyPage": "reads the sound switch",
+        "SettingsLockScreenPanelRow": "a setting of this device",
         "TrainPanelController": "a setting of this device, and the panel now on it", "TrainRunHost": "how the page of a run is drawn here",
         "KnownMachines": "the machines near this device",
         "MorningEnergyMoment": "one time for each account inside"

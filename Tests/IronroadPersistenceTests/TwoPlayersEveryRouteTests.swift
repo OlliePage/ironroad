@@ -612,6 +612,10 @@ private struct Step: Sendable {
         Step("POST /bag/drink", or: [409], body: { mine, _ in
             try wire(ItemDrinkRequest(requestID: mine.uuid(23), itemID: "creatine_shake"))
         }),
+        // Neither has one of these, and nobody's Kinetics move.
+        Step("POST /bag/repairs", or: [409], body: { mine, _ in
+            try wire(GearRepairRequest(transactionID: "repair-\(mine.uuid(38))", itemID: "strongmans_harness", thousandths: 8_000))
+        }),
         Step("PUT /bag/worn/{slot}", parts: { _ in ["ammunition"] }, body: { _, _ in try wire(WornSlotUpdateRequest(itemID: nil)) }),
         Step("POST /bag/lamps/spend", or: [409], body: { mine, _ in
             try wire(LampSpendRequest(requestID: "lamp-\(mine.uuid(25))", itemID: "lamp_lesser", skill: .chest, quantity: 1))
