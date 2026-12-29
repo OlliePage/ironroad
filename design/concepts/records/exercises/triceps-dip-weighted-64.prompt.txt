@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Triceps Dip (Weighted), Hevy template 10347BAC
+status: in the app (AD-056)
+prompt: The triceps dip with the plate of the weighted pull up on a chain from the waist.

@@ -988,6 +988,175 @@ def shrug_machine():
     return centred(stack(painted(empty(), frame), bar((19, 25), (41, 48), y=36), moved(ends, 0, 2), man))
 
 
+def beam(*box):
+    return painted(empty(), block(*box))
+
+
+def plate():
+    """The round plate of the weighted twist, at 0, 0. 15 wide, 18 high."""
+    return moved(part(art("RussianTwistWeighted"), (3, 36, 17, 54), is_metal), -3, -36)
+
+
+def belt_plate():
+    return moved(part(art("PullUpWeighted"), (27, 37, 36, 49), is_metal), -27, -37)
+
+
+def held(x, y):
+    """A dumbbell with the middle of its handle at this place."""
+    return moved(dumbbell(), x - 25, y - 4)
+
+
+def chin_weighted():
+    man = art("ChinUp")
+    frame = part(man, (0, 0, 14, 64)), part(man, (50, 0, 64, 64)), part(man, (14, 0, 50, 28))
+    return stack(*frame, moved(part(art("PullUpWeighted"), (16, 26, 44, 60)), -2, 1))
+
+
+def decline_dumbbell():
+    man = without(art("DeclineBenchPress"), (0, 12, 13, 29), (13, 18, 38, 23), only=is_metal)
+    man = without(man, (36, 12, 47, 28), only=is_metal)
+    hip = {}
+    for y in range(16, 30):  # the shorts, and the thigh that leaves them
+        for x in range(max(34, 41 - (y - 16) * 2 // 3), min(46, 40 + (y - 14) * 2 // 3)):
+            hip[(x, y)] = SHORTS
+        hip[(max(34, 41 - (y - 16) * 2 // 3), y)] = DARK_SHORTS
+    for y in range(15, 23):
+        for x in range(41 + max(0, y - 17), 47):
+            hip[(x, y)] = SHADED_SKIN if y > 20 or x == 41 + max(0, y - 17) else SKIN
+        hip[(40 + max(0, y - 17), y)] = OUTLINE
+    return stack(painted(empty(), hip), man, held(32, 20), held(16, 20), part(man, (13, 17, 20, 23), is_skin), part(man, (29, 17, 35, 23), is_skin))
+
+
+def decline_smith():
+    return stack(smith(), moved(art("DeclineBenchPress"), 0, 6))
+
+
+def on_chest(name, at, hand):
+    """A plate hugged to the chest, the fingers round its edge."""
+    return centred(stack(art(name), outlined(moved(plate(), *at)), painted(empty(), fist(*hand))))
+
+
+def floor_dumbbell():
+    man = without(art("FloorPress"), (0, 10, 64, 29), only=is_metal)
+    return centred(stack(man, held(42, 19), held(21, 19), part(man, (18, 16, 25, 22), is_skin), part(man, (38, 16, 45, 22), is_skin)))
+
+
+def thrust_barbell():
+    """The bar lies across the hips, away from us: its near plate stands before him, its far one behind."""
+    return centred(stack(moved(plate(), 47, 8), art("HipThrust"), bar((37, 52), y=22), outlined(moved(plate(), 27, 13))))
+
+
+def thrust_smith():
+    man = moved(art("HipThrust"), 0, 6)
+    near, far = beam(33, 3, 37, 60), beam(53, 1, 56, 56)
+    top, feet = beam(33, 1, 56, 4), stack(beam(28, 59, 44, 62), beam(49, 55, 62, 58))
+    return stack(far, moved(plate(), 48, 14), man, top, bar((36, 53), y=28), near, feet, outlined(moved(plate(), 27, 19)))
+
+
+def reaching(start):
+    """The straight arm of the arm circles, from here to its fist."""
+    return part(art("ArmCircles"), (start, 13, 57, 20), lambda pixel: is_skin(pixel) and not is_red(pixel))
+
+
+def thrust_dumbbell():
+    return centred(stack(art("HipThrust"), moved(reaching(42), -21, 7), held(40, 22), painted(empty(), fist(38, 19))))
+
+
+def thrust_single_dumbbell():
+    return centred(stack(moved(reaching(44), -24, 7), art("SingleLegHipThrust"), held(33, 21), painted(empty(), fist(31, 18))))
+
+
+def rear_delt_machine():
+    seat = without(art("SeatedRow"), (18, 0, 58, 32), (7, 17, 24, 31))
+    seat = without(seat, (43, 30, 49, 34), only=is_metal)
+    small = drawn_again(RECORDS + "rear-delt-reverse-fly.png", 78)
+    man = empty()
+    man.paste(small.crop((7, 9, 71, 40)), (0, 0))
+    man = part(man, (3, 0, 60, 31), lambda pixel: is_skin(pixel) or pixel[0] > pixel[2] + 8)
+    grips = [beam(4, 17, 6, 26), beam(59, 17, 61, 26)]
+    return centred(stack(seat, *grips, moved(man, 2, 4)))
+
+
+def recumbent():
+    """The man and seat of the horizontal leg press, his feet at the wheel of the gym bike."""
+    seat = without(art("LegPressHorizontal"), (49, 0, 64, 64), (43, 0, 49, 19), (43, 29, 49, 40))
+    foot = part(seat, (42, 18, 49, 30))
+    wheel = moved(part(art("GymBike"), (38, 39, 57, 58), is_metal), 7, -20)
+    return stack(seat, beam(53, 6, 56, 20), beam(47, 4, 57, 9), beam(40, 47, 58, 51), beam(53, 36, 57, 52), wheel, line((48, 25), (54, 28), HANDLE, HANDLE), foot)
+
+
+def seal_dumbbell():
+    man = without(art("SealRow"), (0, 32, 10, 48), (10, 38, 55, 41), (42, 32, 54, 47), only=is_metal)
+    man = stack(beam(46, 33, 50, 48), beam(10, 33, 14, 48), man)
+    return centred(stack(man, held(37, 39), held(20, 39), part(man, (17, 36, 24, 42), is_skin), part(man, (34, 36, 40, 42), is_skin)))
+
+
+def side_bend_dumbbell():
+    man = art("SideBend")
+    return centred(stack(man, held(27, 41), part(man, (24, 36, 30, 43), is_skin)))
+
+
+def single_leg_deadlift_dumbbell():
+    man = without(art("SingleLegRomanianDeadlift"), (15, 33, 31, 49), (36, 33, 64, 49), only=is_metal)
+    for x in range(30, 38):  # the bar ran across his shin
+        for y in range(38, 42):
+            man.putpixel((x, y), man.getpixel((x, 37)))
+    return centred(stack(held(50, 42), man, held(43, 42), part(man, (40, 37, 46, 42), is_skin)))
+
+
+def sprint():
+    man = art("Treadmill")
+    man = stack(part(man, (0, 0, 43, 64), is_skin), part(man, (0, 0, 36, 45)), part(man, (28, 45, 40, 51)))
+    man = without(man, (0, 49, 28, 64), (40, 22, 64, 64))
+    return centred(man)
+
+
+def sumo_barbell():
+    legs = on_canvas(drawn_again(RECORDS + "sumo-squat.png", 51), (0, 27, 51, 51))
+    top = without(part(art("SquatBarbell"), (0, 0, 64, 33)), (0, 30, 24, 33), (36, 32, 64, 33))
+    return centred(stack(moved(legs, 5, 5), top))
+
+
+def dip_weighted():
+    chain = {(28, y): HANDLE if y % 2 else SHADE for y in range(31, 46)}
+    return stack(art("TricepsDip"), painted(empty(), chain), moved(belt_plate(), 24, 45))
+
+
+def extension_dumbbell():
+    man = without(art("TricepsExtension"), (0, 0, 28, 20))
+    weight = part(art("SeatedTricepsPress"), (18, 0, 28, 16), is_metal)
+    return centred(stack(man, moved(weight, 5, 8), part(man, (27, 5, 31, 12), is_skin)))
+
+
+def extension_suspension():
+    small = empty()
+    small.paste(drawn_again(RECORDS + "overhead-triceps-extension.png", 58, 14), (0, 0))
+    man = stack(part(small, (30, 8, 62, 35), lambda pixel: not is_metal(pixel)), part(small, (38, 33, 51, 47)),
+                part(small, (26, 42, 52, 64), lambda pixel: not is_metal(pixel)), part(small, (23, 53, 33, 62)), part(small, (40, 58, 51, 64)))
+    return moved(stack(straps(((44, 12), (12, 0)), ((47, 11), (20, 0))), man), -4, 0)
+
+
+def kickback_dumbbell():
+    man = without(art("TricepsKickback"), (34, 30, 64, 64), (49, 0, 64, 64))
+    man = without(man, (0, 26, 12, 34), only=is_metal)
+    man = filled(man, (12, 26, 25, 38), SHORTS, only=lambda pixel: is_metal(pixel) and pixel[0] > 74)
+    man = filled(man, (24, 34, 33, 45), SKIN, only=lambda pixel: pixel[3] and pixel[0] > 74 and pixel[0] - pixel[2] < 60)
+    man = moved(without(man, (28, 40, 42, 46), only=is_metal), 5)
+    return centred(stack(man, held(9, 27), part(man, (5, 20, 12, 29), is_skin)))
+
+
+def upright(kind):
+    man = without(art("UprightRow"), (0, 10, 21, 28), (42, 10, 64, 28), only=is_metal)
+    man = filled(man, (20, 17, 43, 20), SKIN)
+    hands = stack(part(man, (20, 14, 26, 21), is_skin), part(man, (39, 14, 43, 21), is_skin))
+    if kind == "dumbbell":
+        return centred(stack(man, held(39, 20), held(23, 20), hands))
+    man = stack(moved(man, -10), moved(bar((17, 48), y=18), -10), moved(hands, -10))
+    stand = part(art("SingleArmCurl"), (42, 0, 60, 64))
+    chain = {(21 + round(step * 23 / 30), 20 + step): HANDLE if step % 2 else SHADE for step in range(31)}
+    return centred(stack(stand, man, painted(empty(), chain)))
+
+
 PICTURES = {
     "lunge-barbell": lunge_barbell,
     "seated-overhead-press-barbell": seated_press_barbell,
@@ -1061,6 +1230,29 @@ PICTURES = {
     "shrug-machine": shrug_machine,
     "single-leg-standing-calf-raise-machine": single_calf_machine,
     "single-leg-standing-calf-raise-barbell": single_calf_barbell,
+    "chin-up-weighted": chin_weighted,
+    "decline-bench-press-dumbbell": decline_dumbbell,
+    "decline-bench-press-smith-machine": decline_smith,
+    "decline-crunch-weighted": lambda: on_chest("DeclineCrunch", (12, 12), (23, 19)),
+    "sit-up-weighted": lambda: on_chest("SitUp", (18, 15), (29, 22)),
+    "floor-press-dumbbell": floor_dumbbell,
+    "hip-thrust-barbell": thrust_barbell,
+    "hip-thrust-smith-machine": thrust_smith,
+    "hip-thrust-dumbbell": thrust_dumbbell,
+    "single-leg-hip-thrust-dumbbell": thrust_single_dumbbell,
+    "rear-delt-reverse-fly-machine": rear_delt_machine,
+    "recumbent-bike": recumbent,
+    "seal-row-dumbbell": seal_dumbbell,
+    "side-bend-dumbbell": side_bend_dumbbell,
+    "single-leg-romanian-deadlift-dumbbell": single_leg_deadlift_dumbbell,
+    "sprints": sprint,
+    "sumo-squat-barbell": sumo_barbell,
+    "triceps-dip-weighted": dip_weighted,
+    "triceps-extension-dumbbell": extension_dumbbell,
+    "triceps-extension-suspension": extension_suspension,
+    "triceps-kickback-dumbbell": kickback_dumbbell,
+    "upright-row-dumbbell": lambda: upright("dumbbell"),
+    "upright-row-cable": lambda: upright("cable"),
 }
 
 if __name__ == "__main__":
