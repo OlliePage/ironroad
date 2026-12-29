@@ -132,10 +132,14 @@ public struct WorkoutOutcomeSkillProgression: Codable, Sendable, Equatable {
 public struct WorkoutOutcomeProgressionSnapshot: Codable, Sendable, Equatable {
     public let asOf: Date
     public let skills: [WorkoutOutcomeSkillProgression]
+    /// The highest Power had been before the workout. Nil where it did not rise, and on a receipt from before
+    /// it was kept. Additive, as `bestLevelBefore` is.
+    public var bestPowerBefore: Int?
 
-    public init(asOf: Date, skills: [WorkoutOutcomeSkillProgression]) {
+    public init(asOf: Date, skills: [WorkoutOutcomeSkillProgression], bestPowerBefore: Int? = nil) {
         self.asOf = asOf
         self.skills = skills
+        self.bestPowerBefore = bestPowerBefore
     }
 
     public var levelIncreases: [WorkoutOutcomeSkillProgression] { skills.filter { $0.levelChange > 0 } }
@@ -364,7 +368,7 @@ public struct WorkoutOutcomePayload: Codable, Sendable, Equatable, Identifiable 
             energyXP: energyXP, totalXP: totalXP,
             totalLevelBefore: rows.reduce(0) { $0 + $1.levelBefore }, totalLevelAfter: totalLevelAfter,
             skillAwards: awards, reward: reward, presentation: presentation, seenAt: seenAt,
-            progression: WorkoutOutcomeProgressionSnapshot(asOf: progression.asOf, skills: rows),
+            progression: WorkoutOutcomeProgressionSnapshot(asOf: progression.asOf, skills: rows, bestPowerBefore: progression.bestPowerBefore),
             kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins,
             brokenGear: brokenGear
         )

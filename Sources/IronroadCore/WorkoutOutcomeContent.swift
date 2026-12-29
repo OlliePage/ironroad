@@ -229,8 +229,10 @@ public enum WorkoutOutcomePresenter {
             categoryIdentifier = .workoutSummary
         }
 
+        // Only a level-up notice tells a gain by itself. Any other tells it after the loss beside it.
+        let risen = category == .levelUp || levelFalls.isEmpty ? "" : levelsRisen(facts.progression)
         let title = switch category {
-        case .workoutSummary where !levelFalls.isEmpty: fallenTitle(levelFalls)
+        case .workoutSummary where !levelFalls.isEmpty: mixedTitle(facts.progression, lossFirst: true) ?? fallenTitle(levelFalls)
         case .levelUp: mixedTitle(facts.progression) ?? rendered.title
         default: rendered.title
         }
@@ -239,7 +241,7 @@ public enum WorkoutOutcomePresenter {
             category: category,
             categoryIdentifier: categoryIdentifier,
             title: title,
-            body: rendered.body + levelsLost(levelFalls) + kineticsPart(of: facts, bothEarned: bothEarned),
+            body: rendered.body + levelsLost(levelFalls) + risen + kineticsPart(of: facts, bothEarned: bothEarned),
             iconToken: rendered.iconToken,
             actionIdentifier: rendered.actionIdentifier,
             actionTitle: rendered.actionTitle,
@@ -259,20 +261,40 @@ public enum WorkoutOutcomePresenter {
     }
 
     /// The title where the same result raised a level and lost one: it congratulates nobody. Power counts
-    /// as a rise, since it has a notice of its own. Nil where the result did not do both.
-    public static func mixedTitle(_ progression: WorkoutOutcomeProgressionSnapshot?) -> String? {
+    /// as a rise, since it has a notice of its own. Nil where the result did not do both. The loss comes
+    /// first where the player has switched level-up notices off.
+    public static func mixedTitle(_ progression: WorkoutOutcomeProgressionSnapshot?, lossFirst: Bool = false) -> String? {
         guard let progression, !progression.levelIncreases.isEmpty, !progression.levelFalls.isEmpty else { return nil }
         let rose = progression.levelIncreases.count + (progression.fitnessLevelIncrease == nil ? 0 : 1)
-        return rose == 1 && progression.levelFalls.count == 1 ? "One up, one down" : "Levels up and down"
+        if rose == 1, progression.levelFalls.count == 1 { return lossFirst ? "One down, one up" : "One up, one down" }
+        return lossFirst ? "Levels down and up" : "Levels up and down"
     }
 
     /// " Chest fell from level 4 to 3." The two that fell furthest are named and the rest
     /// counted, as for a gain. Nothing where none fell.
     public static func levelsLost(_ falls: [WorkoutOutcomeSkillProgression]) -> String {
-        guard !falls.isEmpty else { return "" }
-        let worst = falls.enumerated().sorted { ($0.element.levelChange, $0.offset) < ($1.element.levelChange, $1.offset) }.map(\.element)
-        var words = worst.prefix(2).map { "\($0.skill.displayName) fell from level \($0.levelBefore) to \($0.levelAfter)" }
-        if worst.count > 2 { words.append("\(worst.count - 2) more fell") }
+        sentences(falls, moved: "fell")
+    }
+
+    /// " Back rose from level 3 to 4." The same for the gains, with Power's after them.
+    static func levelsRisen(_ progression: WorkoutOutcomeProgressionSnapshot?) -> String {
+        guard let progression else { return "" }
+        let power = progression.fitnessLevelIncrease.map { " \(LevelUpSubject.fitness.displayName) rose from level \($0.before) to \($0.after)." }
+        return sentences(progression.levelIncreases, moved: "rose") + (power ?? "")
+    }
+
+    /// Whether `words` open as `levelsLost` does.
+    static func isLevelsLost(_ words: Substring) -> Bool {
+        Skill.allCases.contains { words.hasPrefix(" \($0.displayName) fell from level ") }
+    }
+
+    private static func sentences(_ changes: [WorkoutOutcomeSkillProgression], moved: String) -> String {
+        guard !changes.isEmpty else { return "" }
+        let furthest = changes.enumerated().sorted {
+            (-abs($0.element.levelChange), $0.offset) < (-abs($1.element.levelChange), $1.offset)
+        }.map(\.element)
+        var words = furthest.prefix(2).map { "\($0.skill.displayName) \(moved) from level \($0.levelBefore) to \($0.levelAfter)" }
+        if furthest.count > 2 { words.append("\(furthest.count - 2) more \(moved)") }
         return " " + words.joined(separator: ". ") + "."
     }
 
@@ -424,14 +446,14 @@ enum SealedRewardWords {
         rewritten(body, after: { _ in "" }, alone: { "\($1) brought a \($0)." })
     }
 
-    /// Only what the workout forged comes after the box. A workout's title may
-    /// say the same words, and has more after it.
+    /// Only the levels it lost and what it forged come after the box. A workout's
+    /// title may say the same words, and has more after it.
     private static func rewritten(_ body: String, after: (_ container: String) -> String,
                                   alone: (_ container: String, _ workoutTitle: Substring) -> String) -> String? {
         func last(_ words: String) -> Range<String.Index>? {
             body.range(of: words, options: .backwards).flatMap { place in
                 let rest = body[place.upperBound...]
-                return rest.isEmpty || rest.hasPrefix(" Forged ") ? place : nil
+                return rest.isEmpty || rest.hasPrefix(" Forged ") || WorkoutOutcomePresenter.isLevelsLost(rest) ? place : nil
             }
         }
         for container in [lootBox, clueCasket] {

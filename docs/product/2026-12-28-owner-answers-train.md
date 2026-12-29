@@ -74,3 +74,6 @@ the question above.
   normal Energy.
 - There is still no push notification for a level lost. The warning before it falls is unchanged.
 - "Level up!" is only for a level never reached before. One climbed back to says "Back to level 69".
+- Power is judged by its own best, on the card `pr-power-best-level`. That best is not stored: the XP records are added up again in the
+  order they happened. What an earlier result said does not change.
+- With level-up notices off, a workout that lost a level and gained one says both, the loss first: "One down, one up".

@@ -522,6 +522,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let result = try #require(try await outcome(database: database, id: "fitness"))
         #expect(result.progression != nil, "Fitness needs the complete schema-2 snapshot")
         #expect(result.progression?.fitnessLevelChange == WorkoutOutcomeFitnessLevelChange(before: 1, after: 7))
+        #expect(result.progression?.bestPowerBefore == 1)
         #expect(try LevelUpNotificationContent.notices(for: result).map(\.subject) == [.skill(.chest), .fitness])
         let snapshot = try await scoreSnapshot(database: database)
         #expect(snapshot["workout_level_up_notice"]?.count == 2)

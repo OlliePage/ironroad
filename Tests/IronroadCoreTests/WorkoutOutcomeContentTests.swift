@@ -133,6 +133,35 @@ struct WorkoutOutcomeContentTests {
         #expect(title([.back: (1, 2)]) == nil && title([.chest: (3, 2)]) == nil && WorkoutOutcomePresenter.mixedTitle(nil) == nil)
     }
 
+    @Test("With level-up notices off, a result that lost a level and gained one says both, the loss first")
+    func bothToldWithLevelNoticesOff() throws {
+        let quiet = NotificationPreferenceSet(workoutSummaries: true, levelUps: false, lootReady: true,
+                                              zeroXPDiagnostics: true, decayWarnings: true, bonusEvents: true)
+        func shown(back: Int, chest: Int = 2, reward: WorkoutOutcomeReward? = nil) throws -> WorkoutOutcomePresentationPayload {
+            let reached = [Skill.back: back, .chest: chest]
+            let progression = WorkoutOutcomeProgressionSnapshot(asOf: Date(timeIntervalSince1970: 100), skills: Skill.allCases.map { skill in
+                let before = skill == .chest ? 3 : 1, after = reached[skill] ?? before
+                return .init(skill: skill, totalXPBefore: Double(LevelCurve.xp(forLevel: before)),
+                             totalXPAfter: Double(LevelCurve.xp(forLevel: after)), levelBefore: before, levelAfter: after)
+            })
+            return try WorkoutOutcomePresenter.make(
+                facts: .init(workoutTitle: "Workout", totalXP: 600, skillAwards: [], reward: reward, progression: progression),
+                preferences: quiet, content: EnglishWorkoutOutcomeContentV3()).presentation
+        }
+        let earned = "600 XP earned from Workout.", updated = earned + " Current stats updated.", fell = " Chest fell from level 3 to 2."
+        #expect(try shown(back: 2).title == "One down, one up")
+        #expect(try shown(back: 2).body == updated + fell + " Back rose from level 1 to 2.")
+        #expect(try shown(back: 30).title == "Levels down and up")
+        #expect(try shown(back: 30).body == updated + fell + " Back rose from level 1 to 30. Power rose from level 1 to 4.")
+        #expect(try shown(back: 1).title == "Level lost")
+        #expect(try shown(back: 1).body == updated + fell)
+        #expect(try shown(back: 2, chest: 3).body == updated, "A gain alone waits for those notices to be on")
+        // The box's own sentence still changes once it is open.
+        let boxed = try shown(back: 2, reward: .sealed(dropID: "workout"))
+        #expect(boxed.body == earned + " A loot box is waiting." + fell + " Back rose from level 1 to 2.")
+        #expect(boxed.withRewardOpened.body == earned + " Its loot box is open." + fell + " Back rose from level 1 to 2.")
+    }
+
     @Test("Preference decoding requires exactly the six version-one keys")
     func exactPreferences() throws {
         let valid = #"{"workoutSummaries":true,"levelUps":true,"lootReady":true,"zeroXPDiagnostics":true,"decayWarnings":true,"bonusEvents":true}"#

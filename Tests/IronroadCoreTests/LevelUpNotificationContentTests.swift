@@ -31,6 +31,31 @@ struct LevelUpNotificationContentTests {
         #expect(try APIJSONCoding.encode(outcome) == original)
     }
 
+    @Test("Power is judged by its own best, whatever the skills that rose with it had been")
+    func regainedPower() throws {
+        func power(best: Int, chest: Int) throws -> String {
+            let notice = try #require(try LevelUpNotificationContent.notices(
+                for: fixture(schema: 2, bests: [.chest: chest, .triceps: 2], power: best)).last)
+            #expect(notice.subject == .fitness && notice.isRegained == (best >= 8))
+            return "\(notice.title) \(notice.body)"
+        }
+        // Chest is higher than it ever was, and Power is not.
+        #expect(try power(best: 9, chest: 29) == "Back to level 8 Your Power level was 9 at its best.")
+        #expect(try power(best: 8, chest: 29) == "Back to level 8 Your Power level is at its best again.")
+        // Both skills only climbed back, and never stood so high together.
+        #expect(try power(best: 7, chest: 72) == "Congratulations! Your Power level is now 8.")
+    }
+
+    @Test("The list of notices congratulates nobody who lost a level, or only climbed back")
+    func heading() throws {
+        #expect(try LevelUpNotificationContent.heading(for: fixture(schema: 1)) == "Congratulations!")
+        for outcome in try [fixture(schema: 1, bests: [.chest: 72, .triceps: 2]), fixture(schema: 2)] {
+            #expect(LevelUpNotificationContent.heading(for: outcome) == outcome.presentation.title)
+        }
+        #expect(try fixture(schema: 2).presentation.title == "Levels up and down")
+    }
+
+    /// A receipt from before Power's best was kept says what it said then.
     @Test("A level held before says Back to it, and Power does too when nothing new was reached")
     func regained() throws {
         func words(chest: Int, triceps: Int) throws -> [String] {
@@ -108,7 +133,7 @@ struct LevelUpNotificationContentTests {
         }
     }
 
-    private func fixture(schema: Int, gains: Bool = true, bests: [Skill: Int] = [:]) throws -> WorkoutOutcomePayload {
+    private func fixture(schema: Int, gains: Bool = true, bests: [Skill: Int] = [:], power: Int? = nil) throws -> WorkoutOutcomePayload {
         let finalized = Date(timeIntervalSince1970: 1_000)
         let progression = Skill.allCases.map { skill -> WorkoutOutcomeSkillProgression in
             let before = schema == 2 && skill == .back ? 10 : skill == .forearms ? 99 : 1
@@ -124,7 +149,7 @@ struct LevelUpNotificationContentTests {
                 levelBefore: row.levelBefore, levelAfter: row.levelAfter, bestLevelBefore: bests[row.skill])
         }
         let totalXP = awards.reduce(0) { $0 + $1.xpAwarded }
-        let snapshot: WorkoutOutcomeProgressionSnapshot? = schema == 2 ? .init(asOf: finalized, skills: progression) : nil
+        let snapshot: WorkoutOutcomeProgressionSnapshot? = schema == 2 ? .init(asOf: finalized, skills: progression, bestPowerBefore: power) : nil
         let presentation = try WorkoutOutcomePresenter.make(facts: .init(workoutTitle: "Recorded workout", totalXP: totalXP,
             skillAwards: awards, reward: nil, progression: snapshot), preferences: .defaults,
             content: EnglishWorkoutOutcomeContentV2()).presentation
