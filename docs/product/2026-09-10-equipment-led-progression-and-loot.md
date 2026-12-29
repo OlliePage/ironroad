@@ -37,7 +37,7 @@ deployed formula or any historical award.
 | EP3 | Each completed workout offers a loot opportunity. Greater eligible effort/earned session XP improves odds and/or access to better tables. Runs belong in this rule too. | At a fixed loadout and comparable inputs, stronger eligible effort cannot receive worse loot opportunity. Empty/unsupported/zero-XP eligibility and cross-modality normalisation must be explicitly selected before release. |
 | EP4 | Gear may improve future loot through higher workout XP; beneficial feedback is intentional. | Controlled tests with identical future training and different equipped boosts demonstrate the selected odds/table difference. Do not restore the old pre-equipment-only restriction. |
 | EP5 | Equipment has skill/level requirements. Early tables should mostly yield usable gear, while rare above-level drops remain possible. | Below-requirement items can be owned and shown with their requirements. No forced reroll into an equipable item. The chosen requirement policy is checked server-side on equip and when effects are applied. |
-| EP6 | Workouts, regular fights and bosses can drop loot. | Reward provenance can represent all three. Workout rewards ship first. Combat source tables and encounter access are a later work order. |
+| EP6 | Workouts, regular fights and bosses can drop loot. | Reward provenance can represent all three. Workout rewards ship first. Combat sources: [28 December 2026](../superpowers/specs/2026-12-28-fight-gear-design.md). |
 | EP7 | Luck can save substantial time. | Balance reports include rare fast careers and long dry tails. A five-year regular-training reference is a population comparison, not a promise to an individual. |
 | EP8 | This is the same Ironroad app, including a useful native Watch experience. | Existing Inventory, Worn Equipment, log/results and Skills share one server state and the established art/navigation. Configure on iPhone once; supported Watch reward actions subsequently work directly with the server. |
 | EP9 | Reward a new personal best with an XP bump, preferably using Hevy's own record signal. | The [personal-record investigation](2026-09-10-personal-record-xp-bonus.md) records the public API limitation, inexpensive local fallback and required history/calibration work. No bonus amount has been selected. |
@@ -124,17 +124,19 @@ Any requested historical rescore is a separately named, reviewed operation.
 |---|---|---|---|
 | Eligible Hevy workout | Yes | Workout table, including progression equipment | First implementation |
 | Eligible recorded Health workout, including runs | Existing derived-award policy | Same design, with modality-specific evidence/normalisation | Include in calibration; wire its own award path before claiming all workouts are supported |
-| Regular fight victory | No | Fight table | Later combat card |
-| Boss victory | No | Boss table | Later combat card |
+| Regular fight victory | No | Fight table, and a chance of a lifting outfit piece | `fi-progression-loot-sources`; fights are closed |
+| Boss victory | No | Boss table, and a better chance of one | `fi-progression-loot-sources`; fights are closed |
 | Open an already won bundle | No fresh earned XP | Credit that fixed result once | First implementation |
 | Equip/unequip | No | No new roll | First implementation |
 | Retry, app relaunch, second device, formula deployment | No new award | No new random opportunity | Required invariants |
 
 The existing no-direct-combat-XP rule remains. **Fight → gear → improved XP from
-a later real workout** is a different policy question: whether fight/boss tables
-may contain that gear remains open for the later combat card. Do not silently
-permit lamps/direct XP through that ambiguity, or block workout equipment work
-on resolving it. Gathering, shops and clue rewards retain their existing scope.
+a later real workout** was a different policy question, and Ollie answered it on
+24 September 2026: *"monsters & bosses as well as from workouts."* The lifting
+outfits may come from both; Prayer and Endurance gear only from its own kind of
+workout; lamps and anything else that pays XP by itself never from a fight. The
+[fight gear page](../superpowers/specs/2026-12-28-fight-gear-design.md) has the
+rules, and odds that still wait for Ollie. Gathering, shops and clue rewards retain their existing scope.
 
 ## State and action requirements
 
@@ -173,7 +175,7 @@ mutations or silently transfer the broad server write key.
 | Unified catalogue/ownership identity, legacy Barbell mapping, source-neutral DTO and stale-write guard | Inventory/migration contract; preserve old owned items and exact historical effects | Server/client implementation |
 | Narrow Watch mutation credential and version compatibility | Auth/connection contract with route and offline tests | Watch open/equip |
 | Personal-record categories, complete-history baseline, bonus size/scope and its loot treatment | Public API investigation plus offline comparison; all-time records are separate from decaying intensity references | Personal-record bonus activation |
-| Fight/boss XP-equipment eligibility and encounter gating | Later combat specification | Combat source integration only |
+| How often a fight or boss leaves an outfit piece | [Proposed 28 December 2026](../superpowers/specs/2026-12-28-fight-gear-design.md); which pieces and when is settled there | Fights opening to players |
 
 No additional artwork programme, battle implementation, loot guarantee, new
 app mode, new Journey tab or live XP reset is authorised by this amendment.

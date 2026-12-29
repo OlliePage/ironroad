@@ -11,11 +11,21 @@ struct RunsToRaceTests {
         var runs: [RunHistoryItem] = []
         var isOut = false
         var asked: [String] = []
+        /// What it was told of who won, once it can keep that.
+        var keepsRaces = false, races: [RaceWinnersSubmission] = []
 
         func answer(_ request: URLRequest) throws -> (Data, URLResponse) {
             if isOut { throw URLError(.notConnectedToInternet) }
             let url = request.url!, body: Data
             asked.append(url.path)
+            if url.path == "/activities/races" {
+                if keepsRaces {
+                    let sent = try APIJSONCoding.decode(RaceWinnersSubmission.self, from: request.httpBody ?? Data())
+                    races.append(sent)
+                    for race in sent.races { for index in runs.indices where runs[index].recordID == race.recordID { runs[index].wonBy = race.wonBy } }
+                }
+                return (Data(), HTTPURLResponse(url: url, statusCode: keepsRaces ? 200 : 404, httpVersion: nil, headerFields: nil)!)
+            }
             if url.path.contains("/activities/track/") {
                 body = try APIJSONCoding.encode(ActivityTrackPayload(activeSeconds: 2_000, raceSeconds: 2_000, distanceMetres: 6_000, stepSeconds: 10,
                                                                     metres: (1...200).map { Double($0) * 30 }))
@@ -37,15 +47,27 @@ struct RunsToRaceTests {
                        activeSeconds: 2_000, raceSeconds: 2_000 + Double(days), distanceMetres: 6_000, hasTrack: tracked, source: "health", isIndoor: isIndoor)
     }
 
-    private func open(_ activity: ActivityType = .running, as player: String = "me") -> RunsToRace {
-        let server = server
+    /// `waiting`: when the runs began that this device has still to send.
+    private func open(_ activity: ActivityType = .running, as player: String = "me", on device: String = "iPhone", waiting: [Date] = []) -> RunsToRace {
+        let server = server, folder = folder.appendingPathComponent(device)
         return RunsToRace(activity: activity, target: .metres(6_000), services: .init(
             client: { SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "key", appWriteKey: "key", transport: { try server.answer($0) }) },
-            scope: { player }, directory: folder, defaults: defaults, now: { Self.now }))
+            scope: { player }, directory: folder, defaults: defaults, now: { Self.now }, stillToSend: { waiting }))
+    }
+
+    /// Six kilometres in so many seconds, against whoever is chosen.
+    private func ran(_ runs: RunsToRace, from start: Date, _ seconds: Double) -> RunBody {
+        var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: 6_000, startedAt: start, distanceSource: .gps, figures: nil)
+        body.race = RaceState(activity: .running, plannedMetres: 6_000, ghost: runs.ghost)
+        body.reach(6_000, at: start + seconds)
+        body.reachRace(at: start + seconds)
+        body.clock.pause(at: start + seconds)
+        body.finishPressedAt = start + seconds
+        return body
     }
 
     @Test("Every page is read, kept for a start with no signal, and never shown to another player")
-    func keptOnTheDevice() async {
+    func keptOnTheDevice() async throws {
         server.runs = [Self.run(1, tracked: true), Self.run(4), Self.run(9), Self.run(20), Self.run(31)]
         let first = open()
         #expect(first.chosen == .setPace && first.pace == 360)
@@ -60,6 +82,10 @@ struct RunsToRaceTests {
         await later.refresh()
         #expect(later.runs.count == 5)
         #expect(open(as: "somebody else").runs.isEmpty)
+        // No backup has them. A new iPhone asks the server.
+        let other = folder.appendingPathExtension("other")
+        try FileManager.default.restoreBackup(of: folder, to: other)
+        #expect(try FileManager.default.subpathsOfDirectory(atPath: other.path) == [])
     }
 
     @Test("The one you chose stays while runs arrive, and gives way once it is deleted")
@@ -120,6 +146,57 @@ struct RunsToRaceTests {
         #expect(open().medalsOn.isEmpty)
     }
 
+    @Test("Who won is kept with the runs, and the same race again waits for its START")
+    func theScoreAndTheNext() async throws {
+        server.runs = [Self.run(4), Self.run(9)]
+        let runs = open()
+        await runs.refresh()
+        let body = ran(runs, from: Self.now, 2_045)
+        let end = try #require(runs.end(of: body, at: Self.now + 2_045))
+        #expect(end.moment == .ghostWins && end.score == GhostScore(ghost: 1, you: 0) && abs(end.result.gapSeconds + 41) < 0.01)
+        #expect(runs.standing(of: body, at: Self.now + 2_045)?.place == 3)
+        runs.keep(raceOf: body, at: Self.now + 2_045)
+        runs.keep(raceOf: body, at: Self.now + 2_045)
+
+        // The next one, once the app has been closed, has that loss in its score and once only.
+        runs.raceAgain(Rematch(body, against: end.result))
+        let later = open()
+        #expect(later.chosen == .lastTime && later.ghost?.runID == "run-4" && later.rematch?.target == .metres(6_000))
+        let tomorrow = Self.now + 86_400
+        let won = try #require(later.end(of: ran(runs, from: tomorrow, 1_992), at: tomorrow + 1_992))
+        #expect(won.moment == .youWin && won.score == GhostScore(ghost: 1, you: 1))
+        // Somebody else was chosen, so it is off.
+        later.choose(.nobody)
+        #expect(later.rematch == nil && open().rematch == nil && open(as: "somebody else").rematch == nil)
+    }
+
+    @Test("What a device kept is sent up once, when the server can keep it. Then the score is one on every device, and a deleted run takes its race with it")
+    func oneScore() async throws {
+        server.runs = [Self.run(1, tracked: true), Self.run(4, tracked: true), Self.run(9)]
+        let later = Self.now - 3_600, runs = open(waiting: [later])
+        // Against 6:00 a kilometre, which is 36 minutes: lost, won, lost with no signal since, and lost and deleted.
+        for (start, seconds) in [(Self.now - 86_400, 2_200.0), (Self.now - 4 * 86_400, 2_045), (later, 2_200), (Self.now - 6 * 86_400, 2_200)] {
+            runs.keep(raceOf: ran(runs, from: start, seconds), at: start + seconds)
+        }
+        /// With one more that is lost now.
+        func score(_ runs: RunsToRace) -> GhostScore? { runs.end(of: ran(runs, from: Self.now, 2_900), at: Self.now + 2_900)?.score }
+        await runs.refresh()
+        #expect(server.races.isEmpty && score(runs) == GhostScore(ghost: 3, you: 1), "The server is from before it, and this device goes by its own word")
+
+        server.keepsRaces = true
+        for _ in 0..<2 { await runs.refresh() }
+        #expect(server.races == [.init(races: [.init(recordID: "health-1", wonBy: .ghost), .init(recordID: "health-4", wonBy: .you)])])
+        #expect(score(runs) == GhostScore(ghost: 3, you: 1) && score(open(waiting: [later])) == GhostScore(ghost: 3, you: 1))
+        let watch = open(on: "Watch")
+        await watch.refresh()
+        #expect(score(watch) == GhostScore(ghost: 2, you: 1))
+
+        server.runs.removeFirst()
+        await watch.refresh()
+        await runs.refresh()
+        #expect(score(watch) == GhostScore(ghost: 1, you: 1) && score(runs) == GhostScore(ghost: 2, you: 1))
+    }
+
     @Test("The Watch is told of every switch, with those of each kind of outing, and only this player's")
     func toldToTheWatch() {
         var told = 0
@@ -134,6 +211,9 @@ struct RunsToRaceTests {
         let mine = RunsToRace.switches(in: defaults, scope: "me")
         #expect(told == 3 && mine?.medals(.running) == [.gold, .silver] && mine?.medals(.rowing) == [.bronze])
         #expect(RunsToRace.switches(in: defaults, scope: "somebody else")?.medals(.running).isEmpty == true)
+        // Of any kind of outing, and at the same moment: the Watch has to know which was last.
+        open(.rowing, as: "me").set(medals: [])
+        #expect(RunsToRace.switches(in: defaults, scope: "me")?.isNewer(than: mine) == true && mine?.revision != nil)
 
         let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false, bundledCredentials: { _ in nil },
                                           phoneProfileWriter: { _ in 0 })

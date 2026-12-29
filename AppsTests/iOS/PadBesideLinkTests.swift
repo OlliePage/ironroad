@@ -73,6 +73,23 @@ struct PadBesideLinkTests {
         #expect(!radio.isOn && link.state == .none)
     }
 
+    @Test("With the key gone while the Watch helps, it is off and not lost, whether the iPhone lets go or says nothing more", arguments: [true, false])
+    func keyGoneWhileHelped(letsGo: Bool) async throws {
+        var isOn = true
+        let radio = ScriptedRadio()
+        let link = PadBesideLink(radio: radio, key: { [bench] in isOn ? bench.key : nil }, now: { [bench] in bench.now })
+        let pad = NearbyBench.Pad(link: link, radio: radio)
+        await link.ask(bench.lift())
+        let iPhone = try self.iPhone(near: pad)
+        try say(try pulse(120), from: iPhone, to: pad)
+        #expect(link.state == .helping)
+        isOn = false
+        if letsGo { radio.part(from: iPhone) } else { bench.now += 20 }
+        #expect(link.state == .helping)
+        link.tick()
+        #expect(link.state == .none && !radio.isOn)
+    }
+
     @Test("With no iPhone near nothing waits and nothing shows, and one that comes later is still heard")
     func nobodyNear() async throws {
         let pad = bench.pad(bench.key)

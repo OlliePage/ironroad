@@ -9,11 +9,16 @@ import GRDB
 /// this target so the server-facing protocols do not depend on GRDB.
 public struct IronroadDatabase: Sendable {
     public let writer: any DatabaseWriter
+    let regionsBeingMade = RegionsBeingMade()
 
-    public init(path: String) throws {
+    /// `gearWears` is `IRONROAD_GEAR_WEAR`, for as long as this server runs.
+    /// Everything that wears or repairs gear works inside a transaction, so
+    /// its connection holds the answer (`gearWears(in:)`) and no store has to
+    /// be told.
+    public init(path: String, gearWears: Bool = true) throws {
         let pool = try DatabasePool(
             path: path,
-            configuration: Self.configuration(enableWAL: true)
+            configuration: Self.configuration(enableWAL: true, gearWears: gearWears)
         )
         try Self.migrator.migrate(pool)
         self.writer = pool
@@ -67,9 +72,10 @@ public struct IronroadDatabase: Sendable {
         return queue
     }
 
-    private static func configuration(enableWAL: Bool) -> Configuration {
+    private static func configuration(enableWAL: Bool, gearWears: Bool = true) -> Configuration {
         var configuration = Configuration()
         configuration.prepareDatabase { db in
+            db.add(function: gearWearsFunction(gearWears))
             try db.execute(sql: "PRAGMA foreign_keys = ON")
             // Zeros go over whatever is deleted, so that a deleted name is not
             // left in the file. Ubuntu's SQLite does this unasked, and Apple's
@@ -2758,8 +2764,21 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v102-sign-in-devices") { db in
             try migrateSignInDevices(in: db)
         }
+        // `sh-friends`: what each player goes by (`SQLiteFriendStore`).
+        migrator.registerMigration("v103-player-name") { db in
+            try migratePlayerNames(in: db)
+        }
+        // `pl-data-deletion`: what a player deleted that their phone could send
+        // again (`SQLiteDataLeftOut`).
+        migrator.registerMigration("v104-data-left-out") { db in
+            try migrateDataLeftOut(in: db)
+        }
+        // `pl-hevy-per-user`: each player's own Hevy (`SQLiteHevyConnectionStore`).
+        migrator.registerMigration("v106-hevy-per-player") { db in
+            try migrateHevyConnections(in: db)
+        }
         // `wd-move-point-economy`: what has been sold and bought, in Kinetics
-        // (`KineticsLedger.swift`). v102 to v106 belong to other branches.
+        // (`KineticsLedger.swift`).
         migrator.registerMigration("v107-kinetics-ledger") { db in
             try migrateKineticsLedger(in: db)
         }
@@ -2776,6 +2795,17 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v109-fight-leg") { db in
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN leg INTEGER")
         }
+        // `it-charged-items`: Whetstones in use, and each session's roll for
+        // one (`SQLiteWhetstoneStore`).
+        migrator.registerMigration("v110-whetstone") { db in
+            try migrateWhetstones(in: db)
+        }
+        // `it-random-events-health`: which of the Floating Llama, the Stoker and
+        // the Willow each player's phone can judge, and since when
+        // (`SQLiteRandomEventStore`). The Roadwarden's own row stays where it is.
+        migrator.registerMigration("v111-health-visitors") { db in
+            try migrateHealthVisitorCapability(in: db)
+        }
         // `qa-session-recovery`: the plan a recorded outing was started from, so
         // that one finished after midnight ticks off none of the next day's.
         // Outings from before this, and from an app that does not say, keep
@@ -2787,6 +2817,40 @@ public struct IronroadDatabase: Sendable {
         // (`SQLiteDiaryStore`). They fill from the ticks at the next reading.
         migrator.registerMigration("v113-achievement-rank") { db in
             try migrateAchievementRanks(in: db)
+        }
+        // `wd-shortcuts`: what a walk went round (`SQLiteJourneyRegions.swift`).
+        migrator.registerMigration("v115-journey-shortcut") { db in
+            try migrateJourneyShortcuts(in: db)
+        }
+        // `it-degradation`: what is left of each piece of gear (`GearWear`).
+        migrator.registerMigration("v116-gear-wear") { db in
+            try migrateGearWear(in: db)
+        }
+        // `sh-finish-truth`: the distance or the time set before a recorded
+        // outing, so that the Log can say it stopped short. Tracks from before
+        // this, from an app that does not say, and with no target keep NULL.
+        // Additive columns, no CHECK; see `MigrationPortabilityTests`.
+        migrator.registerMigration("v117-outing-target") { db in
+            try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN planned_metres DOUBLE")
+            try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN planned_seconds DOUBLE")
+        }
+        // An open fight's plays so far, as a JSON list, and when it is lost if
+        // it is still open. A fight opened before this has no such time and is
+        // never lost by leaving it.
+        migrator.registerMigration("v118-open-fight-plays") { db in
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN open_plays_json TEXT")
+            try db.execute(sql: "ALTER TABLE fight ADD COLUMN lost_if_open_at DOUBLE")
+        }
+        // `nt-ghost-score-shared`: who won the race that a run was, so that every
+        // device tells the same score. NULL on a run from before this, and from
+        // an app that does not say. Additive column, no CHECK; see
+        // `MigrationPortabilityTests`.
+        migrator.registerMigration("v119-race-winner") { db in
+            try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN won_by TEXT")
+        }
+        // `wd-route-forks`: which way a walk took (`SQLiteJourneyRegions.swift`).
+        migrator.registerMigration("v120-journey-fork") { db in
+            try migrateJourneyForks(in: db)
         }
         return migrator
     }

@@ -12,6 +12,10 @@ struct AccountScopeScanTests {
         ("SQLiteAccountCommands", "SELECT label FROM account", "the operator's list of names, so that no two are alike"),
         ("SQLiteAccountCommands", "DELETE FROM watch_key", "the operator's way of ending every key at once"),
         ("SQLiteAccountCommands", "UPDATE account SET apple_subject = NULL", "for a copy that is no longer the real server"),
+        ("SQLiteAccountCommands", "DELETE FROM hevy_connection", "for a copy that is no longer the real server"),
+        ("SQLiteExerciseTemplateCache", "SELECT DISTINCT template_id FROM hevy_custom_exercise",
+         "which exercises did not come from the owner's Hevy, whoever's they came from"),
+        ("SQLiteExerciseTemplateCache", "DELETE FROM hevy_custom_exercise WHERE template_id = ?", "one found in the owner's Hevy is nobody else's"),
         ("SQLiteAccountErasure", "DELETE FROM \\(table.quotedDatabaseIdentifier) WHERE \\(Self.toThisAccountsPhones)",
          "what was sent to a phone before it was this account's: the condition names the player"),
         ("SQLiteCorrectionStore", "SELECT EXISTS (SELECT 1 FROM game_event WHERE event_id = ?)", "no two events share an id"),
@@ -64,9 +68,10 @@ struct AccountScopeScanTests {
         "UsageRecordingService": "counts each player's use of the server",
         "RecoveryEnergyCheckService": "one round of everybody's workouts, and each names its player",
         "RecoveryEnergyXPTimeoutService": "one round of everybody's workouts, and each names its player",
-        "FailedWorkoutRetryService": "lifts, which only the owner can send until sh-train-friends",
-        "WorkoutImportService": "reads Hevy, for which only the owner has a key", "WorkoutReconciliationService": "reads Hevy, as above",
-        "LiftHistoryImportService": "reads Hevy, as above", "HealthHeartbeatService": "tells the operator how the server is"
+        "HevyPlayersService": "starts the four below for each player who has given a Hevy key",
+        "FailedWorkoutRetryService": "one for the owner, one that goes through `OthersLifts` for what everybody else logged, and one for each player with a Hevy key",
+        "WorkoutImportService": "reads one player's Hevy, as above", "WorkoutReconciliationService": "reads one player's Hevy, as above",
+        "LiftHistoryImportService": "reads one player's Hevy, as above", "HealthHeartbeatService": "tells the operator how the server is"
     ]
 
     @Test("What the server does by itself is done for every player, or is on the list")

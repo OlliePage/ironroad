@@ -40,6 +40,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testForgedCosmeticStageWithoutAwardCannotClaimBagGrant() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         var display = notice(verified: true)
         display.cosmeticAwarded = false
         let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: display,
@@ -63,6 +64,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testNarrowRewardKeepsPinnedActionAndReceipt() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let configuration = RoadwardenProofConfiguration(arguments: ["--roadwarden-grade=radiant"])
         let host = try WorkoutViewHost(PhoneRandomEventEncounter(
             notice: configuration.notice(for: .lamp), stage: .lamp, advance: {}, skip: {},
@@ -81,6 +83,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testBackgroundPoseDoesNotAdvancePresentation() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         var advances = 0
         var skips = 0
         let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(verified: true),
@@ -124,6 +127,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testPendingBoardNeverClaimsVerifiedOrBagGrant() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let host = try WorkoutViewHost(PhoneRandomEventBoard(notice: notice(checking: true)) {})
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "roadwarden-checking") { $0.contains("checking progress") }
@@ -133,6 +137,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testActualRewardViewsHaveReadableGradeAndSeparateCosmeticBeat() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         for stage in [RandomEventPresentationStage.lamp, .cosmetic] {
             let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(verified: true),
                 stage: stage, advance: {}, skip: {}).environment(\.scenePhase, .active))
@@ -148,6 +153,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testUnverifiedForgedPresentationStateCannotShowReward() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice(checking: true),
             stage: .lamp, advance: {}, skip: {}))
         defer { host.close() }
@@ -158,6 +164,7 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
     }
 
     func testQuietBoardAndChallengeKeepActionsReadable() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let quiet = try WorkoutViewHost(PhoneRandomEventBoard(notice: nil) {})
         let quietText = try await quiet.renderedText(test: self, name: "roadwarden-quiet") { $0.contains("quiet") }
         quiet.close()
@@ -181,7 +188,17 @@ final class PhoneRoadwardenPresentationTests: XCTestCase {
 
 
 extension PhoneRoadwardenPresentationTests {
-    func testLiftingBoardUsesItsOwnVisitorProgressAndNeutralArt() async throws {
+    /// A visitor the server may send is never met as bare paper, nor with a keepsake in the bronze box.
+    func testEveryVisitorWhoMayComeHasAPaintingAndAKeepsakePicture() {
+        for visitor in RandomEventVisitors.all where visitor.id != .roadwarden {
+            XCTAssertTrue(RandomEventArtwork(visitorID: visitor.id).hasScene, visitor.name)
+            let asset = ItemCatalog.item(visitor.cosmeticItemID)?.assetName ?? ""
+            XCTAssertNotNil(UIImage(named: asset), visitor.name)
+        }
+    }
+
+    func testLiftingBoardUsesItsOwnVisitorProgressAndPainting() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let instant = Date(timeIntervalSince1970: 1_800_000_000)
         let event = RandomEventPayload(id: 81, visitorID: .quarryman, templateID: .effortsOnSkill,
             params: .init(skill: .chest, target: 5), conditionText: "Make five efforts in one sitting",
@@ -192,41 +209,68 @@ extension PhoneRoadwardenPresentationTests {
         let artwork = RandomEventArtwork(visitorID: event.visitorID)
         XCTAssertNotEqual(artwork.backdropSlot, "RoadwardenRoad")
         let host = try WorkoutViewHost(PhoneRandomEventBoard(notice: notice, artwork: artwork,
-            continueAction: {}, referenceDate: instant).frame(width: 320, height: 568))
+            continueAction: {}, referenceDate: instant).frame(width: 402, height: 874))
         defer { host.close() }
-        let text = try await host.renderedText(test: self, name: "visitors-quarryman-board") {
-            $0.contains("quarryman") && $0.contains("efforts")
+        let text = try await host.renderedText(test: self, name: "visitors-waller-board") {
+            $0.contains("drystone waller") && $0.contains("efforts")
         }
         XCTAssertTrue(text.replacingOccurrences(of: " ", with: "").contains("3/5efforts"), text)
         XCTAssertTrue(text.contains("leaves in 3 days"), text)
         XCTAssertFalse(text.contains("best outing"), text)
         try host.scrollMainContentToBottom()
-        let rewards = try await host.renderedText(test: self, name: "visitors-quarryman-reward") {
-            $0.contains("quarryman") && $0.contains("ring")
+        let rewards = try await host.renderedText(test: self, name: "visitors-waller-reward") {
+            $0.contains("waller") && $0.contains("ring")
         }
         XCTAssertTrue(rewards.contains("greater lamp"), rewards)
         XCTAssertFalse(rewards.contains("boots"), rewards)
     }
 
     func testDepartureShowsVisitorFarewellWithoutRewardControls() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let event = RandomEventPayload(id: 82, visitorID: .ironbelly, templateID: .coreHold,
             params: .init(skill: .core, target: 60), conditionText: "Hold for one minute",
             pitch: .atLevel, targetLevel: 20, lampGrade: .lesser, cosmeticAlreadyOwned: false,
             arrivedAt: Date(timeIntervalSince1970: 1_799_000_000), departsAt: Date(timeIntervalSince1970: 1_799_100_000),
-            completedAt: nil, reward: [], rewardWorkoutID: nil)
+            completedAt: nil, reward: [], rewardWorkoutID: nil, progress: 40)
         let notice = RandomEventNotice(event: event, bestMetres: 0, checking: false, isDeparture: true)
         let host = try WorkoutViewHost(PhoneRandomEventEncounter(notice: notice, stage: .farewell,
-            artwork: .init(visitorID: event.visitorID), advance: {}, skip: {}).frame(width: 320, height: 568))
+            artwork: .init(visitorID: event.visitorID), advance: {}, skip: {}).frame(width: 402, height: 874))
         defer { host.close() }
-        let text = try await host.renderedText(test: self, name: "visitors-ironbelly-farewell") {
-            $0.contains("unclenches")
+        let text = try await host.renderedText(test: self, name: "visitors-gatepost-farewell") {
+            $0.contains("stands aside")
         }
         XCTAssertTrue(text.contains("return"), text)
         XCTAssertFalse(text.contains("open casket"), text)
         XCTAssertFalse(text.contains("added to your inventory"), text)
+        // No soft landing: it says the challenge failed and what that cost.
+        XCTAssertTrue(text.contains("challenge failed"), text)
+        XCTAssertTrue(text.replacingOccurrences(of: " ", with: "").contains("40/60seconds"), text)
+        XCTAssertTrue(text.contains("lesser lamp"), text)
+        // It won, and crows before it says goodbye.
+        let crow = try XCTUnwrap(text.range(of: "neither did my lamp"), text)
+        let goodbye = try XCTUnwrap(text.range(of: "stands aside"), text)
+        XCTAssertLessThan(crow.lowerBound, goodbye.lowerBound, text)
+    }
+
+    func testTheBareBoardKeepsEveryVisitMetOrFailed() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
+        let day = Date(timeIntervalSince1970: 1_800_000_000)
+        let record = RandomEventRecordPage(
+            visits: [.init(id: 2, visitorID: .quarryman, isMet: false, howFar: "3 / 5 efforts", endedAt: day),
+                     .init(id: 1, visitorID: .quarryman, isMet: true, howFar: "5 / 5 efforts", endedAt: day.addingTimeInterval(-1_000_000))],
+            tallies: [.init(visitorID: .quarryman, met: 1, failed: 1)])
+        let host = try WorkoutViewHost(PhoneRandomEventBoard(notice: nil, continueAction: {}, record: record)
+            .frame(width: 402, height: 1_400))
+        defer { host.close() }
+        let text = try await host.renderedText(test: self, name: "visitors-record") { $0.contains("your record") }
+        // The reader loses a space between a figure and a word.
+        XCTAssertTrue(text.replacingOccurrences(of: " ", with: "").contains("met1of2"), text)
+        XCTAssertTrue(text.contains("failed"), text)
+        XCTAssertTrue(text.replacingOccurrences(of: " ", with: "").contains("3/5efforts"), text)
     }
 
     func testPermanentVisitorsBoardCanStandBare() async throws {
+        try ReleaseCheck.leavesOut("reads the words of the visitors' board")
         let host = try WorkoutViewHost(PhoneRandomEventBoard(notice: nil, continueAction: {})
             .frame(width: 320, height: 568))
         defer { host.close() }

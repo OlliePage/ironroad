@@ -1,0 +1,42 @@
+{
+  "heading": {
+    "verdict": "differs",
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. HOME and the bell are gone from above ADD TO MONDAY 28 (614869b47). The arrow stays cream, by the lead's decision, and the line says so."
+  },
+  "switch": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Two equal halves, 46 high, brown #77502B with gold words and dark with muted ones (ChooserSwitch)."
+  },
+  "in-reach": {
+    "verdict": "differs",
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. Planning says what is in reach too, two levels at most, from the figures TRAIN has (98a9a4db6)."
+  },
+  "search": {
+    "verdict": "differs",
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. The field says \"Routines and past sessions\" (cd1bef81b)."
+  },
+  "not-known": {
+    "verdict": "differs",
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. The rows say \"0 of 7 estimated\" and \"4 of 8 estimated\" (c40606cad)."
+  },
+  "ticked": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. Gold border, #3A2F1A ground, gold box with a dark tick; the others #4A3D2A and an empty box (ChooserRow)."
+  },
+  "several": {
+    "verdict": "differs",
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. Nothing is ticked when the list opens, whichever way it was left before. The button counts what is ticked, as the drawing's own code has it: \"Add 2 to Monday\"."
+  },
+  "adds": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. addPicked puts every one on the day and close goes back to the week, with what to say if one was refused (PlanChooser)."
+  },
+  "arrow": {
+    "verdict": "differs",
+    "note": "Mended, and to be judged from a photograph by somebody who did not mend it. The page's button adds the routine and goes to the week, in one press. The ticks are left alone by the way there and back."
+  },
+  "typing": {
+    "verdict": "match",
+    "note": "Code only, no picture yet. ChooserScreen takes the box, the switch and the button away while the field has the keyboard, and a tick puts the keyboard away."
+  }
+}

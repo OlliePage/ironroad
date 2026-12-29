@@ -7,7 +7,7 @@ import Testing
 @testable import IronroadPersistence
 
 /// `fi-former-self`: the traveller of 90 days ago waits on the last leg before
-/// the boss, wearing what was worn then, for a player who has grown since.
+/// the boss, wearing what was worn then, whether the player has grown or not.
 @Suite("A former self on the road")
 struct SQLiteFormerSelfTests {
     /// 1 May 2027. Ninety days earlier is 31 January.
@@ -49,6 +49,11 @@ struct SQLiteFormerSelfTests {
         #expect(former.character == CombatStatistics.project(
             levelsBySkill: [.endurance: endurance], weapon: "iron_maul", bodyMassKilograms: 90))
         #expect(ticket.species == former.species(rules: .default))
+        // It is drawn as it was too: that day's hauberk and that day's body.
+        #expect(former.armour == ["body": "chain_hauberk"])
+        #expect(former.kit == ["chain_hauberk", "iron_maul"])
+        #expect(former.levels?["endurance"] == endurance)
+        #expect(former.body == AvatarChannels(levels: [.endurance: endurance]))
 
         // The card before it says the same, and a closed app resumes the same fight.
         let card = try await fights.preview(
@@ -59,17 +64,16 @@ struct SQLiteFormerSelfTests {
 
     /// Why there is nobody there. Each differs from `met` in one thing.
     enum Absence: CaseIterable, Sendable {
-        case nothingGained, tooNew, gearUnknown, stoppedShort
+        case tooNew, gearUnknown, stoppedShort
     }
 
-    @Test("Nobody is there for a player who has not grown, is too new, dressed before the record or stopped short",
+    @Test("Nobody is there for a player who is too new, dressed before the record or stopped short",
           arguments: Absence.allCases)
     func nobody(because absence: Absence) async throws {
         // Sixty days sooner, the day 90 days before the walk comes before the record.
         let shift: Double = absence == .gearUnknown ? -60 : 0
         if absence != .tooNew { try await award("then", xp: 20_000, at: shift - 91) }
-        // With nothing fed since, Endurance has only faded. Enough here for the walk.
-        if absence != .nothingGained { try await award("since", xp: 40_000, at: shift - 1) }
+        try await award("since", xp: 40_000, at: shift - 1)
         let leg = absence == .stoppedShort ? Self.leg - 1 : Self.leg
         let arrival = try await walk(to: leg, ordinal: 1, at: shift)
         #expect(!arrival.arrivals.contains { $0.wildSpeciesID == "former_self" })
@@ -79,7 +83,43 @@ struct SQLiteFormerSelfTests {
         #expect(try await SQLiteFightStoreTests.fightRowCount(fights) == 0)
     }
 
-    @Test("Lost to, it is there again on the way back; beaten once in a region, it stays beaten, and the margin is kept")
+    /// Endurance is fed 91 days before the walk and never again, so it has only
+    /// faded since. Ollie, 28 December 2026: "If you're weaker than you were 90
+    /// days ago, then you should be shown that."
+    @Test("A weaker player meets it too, at its full strength; losing costs what any boss does, and it stands on the road again")
+    func weaker() async throws {
+        try await award("then", xp: 20_000, at: -91)
+        try await database.writer.write { db in
+            for item: ItemID in ["iron_maul", "chain_hauberk", "quarry_blade", "stew", "bread"] {
+                try bagAdjust(db, item: item, by: 1, at: Self.day(-1), for: .owner)
+            }
+        }
+        let met = try await walk(to: Self.leg, ordinal: 1, at: 0)
+        #expect(met.arrivals.last?.wildSpeciesID == "former_self")
+        let ticket = try await openedTicket(level: 1, at: 1)
+        let former = try #require(ticket.input.formerSelf)
+        #expect(former.totalLevelNow < former.totalLevel)
+        #expect(former.character.defence > ticket.input.character.defence)
+        #expect(ticket.species == former.species(rules: .default))
+
+        let bag = try await fights.bag(for: .owner).stacks
+        let cost = DeathResolver.resolve(bag: bag, protectItem: false)
+        let result = try await lose(ticket, at: 1)
+        #expect(result.kept == cost.kept && result.dropped == cost.dropped && !cost.dropped.isEmpty)
+        #expect(result.formerSelfLeg == Self.leg)
+        #expect(try await fights.formerSelves(for: .owner) == [FormerSelfRecordPayload(
+            ending: .lost, totalLevel: former.totalLevel, totalLevelNow: former.totalLevelNow, date: Self.day(1))])
+
+        // The second try is against the one of a day later, and no easier.
+        let again = try await walk(to: Self.leg, ordinal: 2, at: 2)
+        #expect(again.arrivals.map(\.wildSpeciesID) == ["former_self"])
+        let second = try await openedTicket(level: 1, at: 3)
+        #expect(second.input.formerSelf?.character == former.character)
+        #expect(second.species == ticket.species)
+        #expect(try await fights.formerSelves(for: .owner).count == 1, "a fight still open has no ending")
+    }
+
+    @Test("Beaten once in a region it stays beaten, and the bestiary keeps the one walked past before it")
     func onceBeaten() async throws {
         try await grow()
         try await walk(to: Self.leg, ordinal: 1, at: 0)
@@ -90,12 +130,15 @@ struct SQLiteFormerSelfTests {
         let ticket = try await openedTicket(at: 3)
         try await finish(ticket, at: 3)
         let former = try #require(ticket.input.formerSelf)
-        #expect(try await fights.formerSelves(for: .owner) == [FormerSelfRecordPayload(
-            totalLevel: former.totalLevel, totalLevelNow: former.totalLevelNow, beatenAt: Self.day(3))])
+        let records = try await fights.formerSelves(for: .owner)
+        #expect(records.map(\.ending) == [.walkedPast, .won])
+        #expect(records.map(\.date) == [Self.day(0), Self.day(3)])
+        #expect(records.last?.totalLevel == former.totalLevel && records.last?.totalLevelNow == former.totalLevelNow)
         #expect(try await fights.formerSelves(for: try UserID("friend")).isEmpty)
         #expect(try await open(at: 4) == .bossDefeated)
-        // The walk that met it still says so: that is what it met.
-        #expect(try await journey.state(for: .owner).recentEncounters?.last?.speciesID == "former_self")
+        // Fought out, it is not met again on the walk that met it.
+        let left = try await journey.state(for: .owner).recentEncounters ?? []
+        #expect(!left.contains { $0.speciesID == "former_self" })
 
         try await knockOut(at: 5)
         let past = try await walk(to: Self.leg, ordinal: 3, at: 6)
@@ -103,6 +146,41 @@ struct SQLiteFormerSelfTests {
         #expect(try await open(at: 7) == .bossDefeated)
         // It was never the region's own boss.
         #expect(try await journey.state(for: .owner).bossDefeated == false)
+    }
+
+    @Test("Walked past, it is written down as the next walk sets off, and stands on the next leg that can hold it")
+    func walkedPast() async throws {
+        let road = Journey.Constants(
+            regionLegCounts: ["lowlands": 12, "next": 6],
+            regionNodeKinds: [
+                "lowlands": Journey.Constants.default.regionNodeKinds["lowlands"] ?? [:],
+                "next": [0: .waypoint, 1: .den, 2: .waypoint, 3: .waypoint, 4: .waypoint, 5: .boss]
+            ]
+        )
+        let journey = SQLiteJourneyStore(database: database, constants: road, bodyMassResolver: { _, _, _ in 90 })
+        try await grow()
+        func walk(_ regionID: String, to leg: Int, ordinal: Int64, at days: Double) async throws -> [Int] {
+            let answer = try await journey.spend(
+                regionID: regionID, toLeg: leg, ordinal: ordinal, at: Self.day(days), for: .owner)
+            guard case .spent(let arrived) = answer else { throw UnexpectedAnswer(answer: "\(answer)") }
+            return arrived.arrivals.filter { $0.wildSpeciesID == "former_self" }.map(\.leg)
+        }
+        #expect(try await walk("lowlands", to: Self.leg, ordinal: 1, at: 0) == [Self.leg])
+        #expect(try await fights.formerSelves(for: .owner).isEmpty, "it can still be fought")
+
+        // On to the boss, where nothing else can stand.
+        #expect(try await walk("lowlands", to: 11, ordinal: 2, at: 1) == [])
+        let records = try await fights.formerSelves(for: .owner)
+        #expect(records.map(\.ending) == [.walkedPast] && records.first?.date == Self.day(0))
+        #expect(try await fights.hasOpenFight(for: .owner) == false)
+        #expect(try await fights.records(for: .owner).allSatisfy { $0.fought == 0 }, "it is no fight fought")
+        #expect(try await open(at: 1.5) == .unknownSpecies)
+
+        // Not on the last leg of the next region, where a new one would wait,
+        // but on the first that can hold it; and then on the one after that.
+        #expect(try await walk("next", to: 2, ordinal: 3, at: 2) == [2])
+        #expect(try await walk("next", to: 4, ordinal: 4, at: 3) == [3])
+        #expect(try await fights.formerSelves(for: .owner).map(\.ending) == [.walkedPast, .walkedPast])
     }
 
     @Test("Meeting it writes nothing, and beating it pays no XP and no loot")
@@ -177,13 +255,25 @@ struct SQLiteFormerSelfTests {
         var state = try FightState(input: ticket.input)
         try SQLiteFightStoreTests.fightOn(&state)
         let log = try FightEngine.run(input: ticket.input, plays: state.plays)
-        let submission = try await fights.submit(fightID: ticket.fightID, plays: state.plays,
+        let submission = try await fights.finish(fightID: ticket.fightID, plays: state.plays,
                                                  fingerprint: try log.fingerprint(), at: Self.day(days), for: .owner)
         guard case .accepted = submission else { throw UnexpectedAnswer(answer: "\(submission)") }
         let outcome = try await database.writer.read {
             try String.fetchOne($0, sql: "SELECT outcome FROM fight WHERE id = ?", arguments: [ticket.fightID])
         }
         #expect(outcome == ending)
+    }
+
+    /// The player never lifts a hand, so there is only one way it can end.
+    private func lose(_ ticket: FightTicket, at days: Double) async throws -> FightResultPayload {
+        var state = try FightState(input: ticket.input)
+        while !state.isOver { try state.apply(.endTurn) }
+        #expect(state.outcome == .knockedOut)
+        let log = try FightEngine.run(input: ticket.input, plays: state.plays)
+        let submission = try await fights.finish(fightID: ticket.fightID, plays: state.plays,
+                                                 fingerprint: try log.fingerprint(), at: Self.day(days), for: .owner)
+        guard case .accepted(let result) = submission else { throw UnexpectedAnswer(answer: "\(submission)") }
+        return result
     }
 
     /// A real fight nobody survives at level 1: back to the campfire on leg 9.

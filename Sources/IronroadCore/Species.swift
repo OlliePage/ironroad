@@ -21,7 +21,7 @@ public struct EnemyMove: Codable, Sendable, Equatable {
     /// a move with no tell. Never a number.
     public let tell: String?
     /// The figure this move scales by, where it is not the creature's own:
-    /// only a former self's, whose two attacks each read their own.
+    /// only a former self's, which reads its weapon's.
     public let maxHit: Int?
 
     public init(name: String, power: Int, tell: String? = nil, maxHit: Int? = nil) {
@@ -39,6 +39,9 @@ public enum EnemyPattern: Codable, Sendable, Equatable {
     /// The heaviest move on every `rounds`-th round, a uniform draw among the
     /// rest otherwise.
     case heaviestEvery(rounds: Int)
+    /// The heaviest move as the fight opens, and a uniform draw among the rest
+    /// from then on. Only a former self's.
+    case heaviestFirst
 }
 
 public struct DropEntry: Codable, Sendable, Equatable {
@@ -121,7 +124,7 @@ public struct Species: Codable, Sendable, Equatable, Identifiable {
         self.armourDefence = armourDefence
     }
 
-    /// The first move with the greatest power: the one `heaviestEvery`
+    /// The first move with the greatest power: the one a pattern
     /// schedules and the fight screen labels a heavy attack.
     public var heaviestMoveIndex: Int {
         var best = 0

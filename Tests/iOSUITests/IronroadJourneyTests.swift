@@ -1,6 +1,7 @@
+import UIKit
 import XCTest
 
-/// The iPhone's screen tests: nine journeys, each through several screens as a
+/// The iPhone's screen tests: ten journeys, each through several screens as a
 /// player would go, on the app's own demo data. What a page says, its sizes and
 /// its rarer states belong to the fast tests in AppsTests and Tests.
 /// Three more run on the practice server: an app closed before its result came, rests on the road, and holds.
@@ -28,11 +29,17 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.firstRun.gate", 30)
         walkTheOpening()
         see("phone.firstRun.apple")
+        tap("phone.firstRun.privacy")
+        see("phone.firstRun.privacy.page")
+        tap("phone.firstRun.primary")
+        see("phone.firstRun.apple")
         check(!element("phone.home.screen").exists && !button("phone.navigation.settings").exists, "The game shows behind the welcome")
         tap("phone.firstRun.setup-code")
         gone("phone.firstRun.apple")
-        // Developer settings stand open already, for the code.
+        // The code's field alone: no choice of server, no address and no keys.
         bring("phone.settings.setup-code", on: Self.connection)
+        check(!element("phone.settings.server-url").exists && !element("phone.settings.keys-disclosure").exists
+              && !app.segmentedControls["phone.settings.world"].exists, "The developer's settings are open")
 
         // The welcome was that once.
         open()
@@ -40,8 +47,8 @@ final class IronroadJourneyTests: XCTestCase {
         check(!element("phone.firstRun.gate").exists, "The welcome came a second time")
     }
 
-    /// The welcome, a first connection by Apple and by a setup code, and a weight
-    /// the server will not take. A release runs this one: nothing in it needs a server.
+    /// The welcome, and a first connection by Apple and by a setup code.
+    /// A release runs this one: nothing in it needs a server.
     func testFirstSignInAndSetUp() {
         open("--ironroad-first-run")
         walkTheOpening()
@@ -49,6 +56,8 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.firstRun.waiting")
         see("phone.firstRun.setup-code")
         tap("phone.firstRun.let-in")
+        see("phone.firstRun.name")
+        tap("phone.firstRun.primary")
         see("phone.firstRun.weight")
         let weight = words("phone.firstRun.kilograms")
         tap("phone.firstRun.weight.heavier")
@@ -91,7 +100,11 @@ final class IronroadJourneyTests: XCTestCase {
         type("not a setup", into: "phone.settings.setup-code")
         check(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard came up")
         check(still.map { element($0).frame } == frames, "The keyboard moved the panel or a tab")
-        check(element("phone.settings.setup-code").frame.maxY <= app.keyboards.firstMatch.frame.minY, "The keyboard hides the code")
+        // The keyboard is there before the page has moved out of its way.
+        let code = element("phone.settings.setup-code"), keys = app.keyboards.firstMatch, end = Date().addingTimeInterval(10)
+        while !isLost, code.frame.maxY > keys.frame.minY, Date() < end {}
+        check(code.frame.maxY <= keys.frame.minY, "The keyboard hides the code")
+        photograph("05-settings-connection-keyboard")
         // A code that is none leaves the page open and says so.
         type("not a setup code\n", into: "phone.settings.setup-code")
         bring("phone.settings.setup-code.message", on: Self.connection)
@@ -107,6 +120,20 @@ final class IronroadJourneyTests: XCTestCase {
         if !isLost { world.buttons["Prod"].tap() }
         read("phone.settings.server-url", "== 'https://ironroad.fly.dev'", of: "value")
         // The first sign-in waits to be let in and the second plays.
+        bring("phone.settings.sign-in", on: Self.connection, isAbove: true)
+        tap("phone.settings.sign-in")
+        bring("phone.settings.sign-in.words", on: Self.connection)
+        bring("phone.settings.sign-in", on: Self.connection)
+        tap("phone.settings.sign-in")
+        see("phone.home.screen")
+        gone(Self.connection)
+        openConnection()
+        see("phone.settings.signed-in")
+        bring("phone.settings.sign-out", on: Self.connection)
+        tap("phone.settings.sign-out")
+        tap("phone.settings.sign-out.confirm")
+        gone("phone.settings.signed-in")
+        // In once more, and the account is deleted for good.
         bring("phone.settings.sign-in", on: Self.connection)
         tap("phone.settings.sign-in")
         bring("phone.settings.sign-in.words", on: Self.connection)
@@ -114,10 +141,11 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.settings.sign-in")
         see("phone.home.screen")
         openConnection()
-        see("phone.settings.signed-in")
-        bring("phone.settings.sign-out", on: Self.connection)
-        tap("phone.settings.sign-out")
-        tap("phone.settings.sign-out.confirm")
+        bring("phone.settings.delete-account", on: Self.connection)
+        tap("phone.settings.delete-account")
+        bring("phone.settings.delete-account.confirm", on: Self.connection)
+        tap("phone.settings.delete-account.confirm")
+        see("phone.settings.account-deleted")
         gone("phone.settings.signed-in")
         // A good code still connects, and opens Home.
         bring("phone.settings.developer-disclosure", on: Self.connection)
@@ -131,16 +159,6 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.settings.developer-disclosure")
         bring("phone.settings.server-url", on: Self.connection)
         read("phone.settings.server-url", "== 'https://ironroad-dev.fly.dev'", of: "value")
-
-        // Sent when it was recorded and again as the page opened, and refused both times.
-        open("--ironroad-ui-smoke", "--ironroad-body-weight-refused-proof")
-        seeWords("Sent: 2")
-        tap("phone.body-mass.retry")
-        seeWords("Sent: 3")
-        see("phone.body-mass.discard")
-        tap("phone.body-mass.discard")
-        gone("phone.body-mass.discard")
-        seeWords("Sent: 3")
     }
 
     /// START to paid, on the real app and a real server:
@@ -238,6 +256,9 @@ final class IronroadJourneyTests: XCTestCase {
         let delete = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.delete.ironroad-' OR label == 'Delete'")).firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 5))
         delete.tap()
+        // It says what is lost first.
+        see("phone.workout.deletion.xp", 20)
+        tap("phone.workout.deletion.confirm")
         XCTAssertTrue(row.waitForNonExistence(timeout: 20), "It is still in the Log")
         try await server.check(ironroad: 0, hevy: 0, shown: 0)
 
@@ -253,6 +274,56 @@ final class IronroadJourneyTests: XCTestCase {
             XCTAssertEqual(isOff.evaluate(with: hevy), !off, "The server did not keep the switch")
             flip("phone.settings.hevy.toggle", on: "phone.settings.cardio.screen", until: isOff.evaluate(with: hevy) == off)
         }
+    }
+
+    /// An iPhone that is updated in the middle of everything: connected by the app of the release before, with one
+    /// workout saved while there was no signal and another under way.
+    /// `tools/qa/check_train.py journeys testAnUpdateInTheMiddle --before <that release's Ironroad.app>`.
+    func testAnUpdateInTheMiddle() async throws {
+        continueAfterFailure = false
+        let server = try PracticeServer()
+        try await server.installTheAppBefore()
+        open("--ironroad-home-first")
+        try server.connect(app)
+        tap("phone.navigation.train")
+        see("chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
+        startWorkout()
+        log(8, rows: 1)
+        allowAlerts()
+        keepToTheSets()
+        log(6, rows: 2)
+        tap("train.finish")
+        see("train.finish.save")
+        let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
+        try await server.stop()
+        tap("train.finish.save")
+        see("train.finish.saved", 15)
+        tap("train.finish.done")
+        see("chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
+        tap("chooser.press")
+        see("train.workout", 20)
+        log(8, rows: 1)
+        photograph("update-1 before")
+        app.terminate()
+
+        // The new app is still connected and has both. What was under way goes on.
+        try await server.updateTheApp()
+        open("--ironroad-home-first")
+        tap("train.bar")
+        if element("train.rest-road").waitForExistence(timeout: 4) { tap("train.road.back") }
+        rows(are: 1)
+        log(6, rows: 2)
+        photograph("update-2 after")
+        // What waited is sent by itself, and paid what the app before it had shown.
+        app.terminate()
+        try await server.start()
+        open("--ironroad-home-first")
+        see("phone.home.screen", 20)
+        XCTAssertTrue(app.homeSays(shown), "What was saved before the update is not on Home")
+        try await server.check(ironroad: 1, shown: shown)
+        photograph("update-3 paid")
     }
 
     /// Rests on the real app and a real server, with short ones:
@@ -536,7 +607,9 @@ final class IronroadJourneyTests: XCTestCase {
         tap("chooser.row.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b")
         tap("chooser.press")
         see("phone.forecast.plan.repeats")
+        // It is in the week already. The first way out plays what it will bring.
         tap("phone.panel.back")
+        tap("phone.forecast.reveal.continue", until: !element("phone.forecast.reveal.continue").exists)
         see("phone.home.forecast.session.plan-swim")
 
         open(forecast + ["--ironroad-xp-forecast-demo=mid", "--ironroad-xp-forecast-changed-routine=plan-03"])
@@ -567,6 +640,11 @@ final class IronroadJourneyTests: XCTestCase {
         tapInView("phone.forecast.plan.compare")
         see("phone.forecast.compare")
         tap("phone.panel.back")
+        see("phone.forecast.plan.day.12")
+        // Another tab is a way out too. The plan is still there after, and Back plays nothing a second time.
+        tap("phone.navigation.skills")
+        tap("phone.forecast.reveal.continue", until: !element("phone.forecast.reveal.continue").exists)
+        tap("phone.navigation.home")
         see("phone.forecast.plan.day.12")
         tap("phone.panel.back")
         tapInView("phone.home.forecast.month")
@@ -705,7 +783,7 @@ final class IronroadJourneyTests: XCTestCase {
         check(held("bag:creatine_shake").waitForExistence(timeout: 5), "Mixing made nothing")
         choose("examine", for: "bag:wood_axe")
         see("event.bag-item")
-        tap(app.buttons["Done"].firstMatch, "Done")
+        tap("phone.panel.back")
         // Taken off, it is in the bag again.
         tap("phone.navigation.worn-equipment")
         see("phone.equipment.screen")
@@ -726,6 +804,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("event.continue")
         if !diaryCameFirst { closeTheDiary() }
         see("event.board")
+        photograph("12-after-diary")
         tap("phone.navigation.skills")
         see("phone.skills.screen")
         tap("phone.navigation.quests")
@@ -759,7 +838,41 @@ final class IronroadJourneyTests: XCTestCase {
         gone("phone.diary.chest.continue")
     }
 
-    /// Every tab, a den, Settings, a turn of a fight and the pause.
+    /// The 3D road, the chart opened from it, and a walk begun on the chart.
+    func testTheChartOnTheRoad() {
+        open("--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-journey-view", "--ironroad-demo-journey-leg=8")
+        see("phone.vista.purse", 30)
+        tap("phone.vista.chart")
+        see("phone.route-map.screen")
+        tap("phone.route-map.zoom-in")
+        see("phone.route-map.zoom-150")
+        tap("phone.route-map.fit")
+        see("phone.route-map.zoom-100")
+        tap("phone.route-map.close")
+        gone("phone.route-map.screen")
+        // Where they stood, with the chart to open again.
+        tap("phone.vista.chart")
+        touch(element("phone.route-map.node.shallows"), "The next stop")
+        tap("phone.route-map.walk")
+        gone("phone.route-map.screen")
+        see("phone.vista.purse")
+
+        // On a device that is too hot, after three weeks away: a finished picture, and it stands still.
+        open(["--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-journey-view", "--ironroad-demo-journey-leg=8",
+              "--ironroad-journey-heat=3"], ["IRONROAD_DEMO_IDLE_DAYS": "21"])
+        see("phone.vista.purse", 30)
+        guard !isLost else { return }
+        var (last, now) = ([UInt8](), middleOfTheScreen())
+        for _ in 0..<20 where now != last || Set(now).count < 20 {
+            Thread.sleep(forTimeInterval: 2)
+            (last, now) = (now, middleOfTheScreen())
+        }
+        check(now == last, "The road never stood still")
+        check(Set(now).count >= 20, "What stands still is no picture of the road")
+        photograph("the-road-too-hot")
+    }
+
+    /// Every tab, a den, Settings and a turn of a fight.
     /// A release runs this one: nothing in it needs a server.
     func testTheMapAFightAndSettings() {
         open("--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-demo-journey-leg=8")
@@ -777,15 +890,13 @@ final class IronroadJourneyTests: XCTestCase {
         }
         tap("phone.skills.chest")
         see("phone.skill.chest.detail")
+        // The Map is the world, under every page.
         tap("phone.navigation.map")
-        see("phone.route-map.screen")
-        tap("phone.route-map.zoom-in")
-        see("phone.route-map.zoom-150")
-        tap("phone.route-map.fit")
-        see("phone.route-map.zoom-100")
+        gone("phone.shell.overlay")
         tap("phone.navigation.settings")
         see(Self.settings)
         for (row, page) in [("body-mass", "phone.body-mass.screen"), ("notifications", "phone.settings.notifications.screen"),
+                            ("privacy", "phone.settings.privacy.screen"),
                             ("workout-diagnostics", "phone.settings.diagnostics.screen"), ("whats-new", "phone.settings.whats-new.screen")] {
             bring("phone.settings.\(row)", on: Self.settings)
             tap("phone.settings.\(row)")
@@ -793,6 +904,7 @@ final class IronroadJourneyTests: XCTestCase {
             tap("phone.panel.back")
             gone(page)
         }
+        photograph("03-settings-lower")
         // A tab tapped again closes its page, and the world is under it.
         tap("phone.navigation.settings")
         gone("phone.shell.overlay")
@@ -805,6 +917,20 @@ final class IronroadJourneyTests: XCTestCase {
         read("phone.fight.turn", "!= '\(turn)'")
         tap("phone.navigation.bag")
         see("phone.fight.bag")
+    }
+
+    /// What Settings does more rarely: a weight the server will not take, the pause, and a source switched off
+    /// and on. The day's full run has this one, and no release waits for it.
+    func testARefusedWeightThePauseAndTheSources() {
+        // Sent when it was recorded and again as the page opened, and refused both times.
+        open("--ironroad-ui-smoke", "--ironroad-body-weight-refused-proof")
+        seeWords("Sent: 2")
+        tap("phone.body-mass.retry")
+        seeWords("Sent: 3")
+        see("phone.body-mass.discard")
+        tap("phone.body-mass.discard")
+        gone("phone.body-mass.discard")
+        seeWords("Sent: 3")
 
         // Paused in Settings, and resumed from the curtain.
         open("--ironroad-pause-curtain-shell-proof")
@@ -912,7 +1038,8 @@ final class IronroadJourneyTests: XCTestCase {
 
     private func gone(_ identifier: String, _ seconds: TimeInterval = 10, line: UInt = #line) {
         guard !isLost else { return }
-        check(element(identifier).waitForNonExistence(timeout: seconds), "\(identifier) is still there", line: line)
+        let target = element(identifier)
+        check(!target.exists || target.waitForNonExistence(timeout: seconds), "\(identifier) is still there", line: line)
     }
 
     /// A text or a button by its identifier, which a container can carry as well.
@@ -1004,16 +1131,17 @@ final class IronroadJourneyTests: XCTestCase {
 
     /// Drags a page of Settings by its left margin, clear of its switches, until a row
     /// lies between its top and the pill or keyboard over its foot. A row out of
-    /// sight may not exist yet, so it is looked for downwards and then up.
-    private func bring(_ identifier: String, on page: String, line: UInt = #line) {
+    /// sight may not exist yet, so it is looked for downwards and then up, or first
+    /// upwards where it is known to lie above.
+    private func bring(_ identifier: String, on page: String, isAbove: Bool = false, line: UInt = #line) {
         see(page, line: line)
         guard !isLost else { return }
         let row = element(identifier), form = element(page)
-        _ = row.waitForExistence(timeout: 2)
+        _ = comes(row, 2)
         for step in 0..<14 {
             let covers = [element("phone.resources.island"), app.keyboards.firstMatch].filter(\.exists).map(\.frame.minY)
             let foot = min(covers.min() ?? form.frame.maxY, form.frame.maxY)
-            var goesDown = step < 6
+            var goesDown = (step < 6) != isAbove
             if row.exists, !row.frame.isEmpty {
                 if row.frame.minY >= form.frame.minY, row.frame.maxY <= foot { return }
                 goesDown = row.frame.maxY > foot
@@ -1040,6 +1168,21 @@ final class IronroadJourneyTests: XCTestCase {
     }
 
     // MARK: A workout
+
+    /// What is in the middle of the screen, small enough to compare.
+    private func middleOfTheScreen() -> [UInt8] {
+        var bytes = [UInt8](repeating: 0, count: 64 * 64 * 4)
+        guard let screen = XCUIScreen.main.screenshot().image.cgImage else { return bytes }
+        let (width, height) = (screen.width, screen.height)
+        guard let middle = screen.cropping(to: CGRect(x: width / 3, y: height / 3, width: width / 3, height: height / 4)) else { return bytes }
+        bytes.withUnsafeMutableBytes { bytes in
+            let context = CGContext(
+                data: bytes.baseAddress, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 64 * 4,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            context?.draw(middle, in: CGRect(x: 0, y: 0, width: 64, height: 64))
+        }
+        return bytes
+    }
 
     private func photograph(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

@@ -625,6 +625,13 @@ struct SQLiteProjectionStoreTests {
             )
             try db.execute(
                 sql: """
+                    INSERT INTO gear_wear (user_id, item_id, source_kind, source_id, worn_at, broke)
+                    VALUES (?, 'leather_hood', 'workout', 'anchor-workout', 100.0, 1)
+                    """,
+                arguments: ["owner"]
+            )
+            try db.execute(
+                sql: """
                     INSERT INTO skill_pet
                         (user_id, skill, source_workout_id, peak_earned_xp_before,
                          peak_earned_xp_after, roll, chance, acquired_at)
@@ -647,7 +654,7 @@ struct SQLiteProjectionStoreTests {
         let worldStateTables: [(table: String, selectSQL: String, arguments: StatementArguments)] = [
             (
                 "journey_spend",
-                "SELECT id, user_id, ordinal, region_id, from_leg, to_leg, cost, spent_at FROM journey_spend WHERE user_id = ?",
+                "SELECT id, user_id, ordinal, region_id, from_leg, to_leg, cost, spent_at, skipped_legs, ways FROM journey_spend WHERE user_id = ?",
                 ["owner"]
             ),
             (
@@ -708,6 +715,11 @@ struct SQLiteProjectionStoreTests {
                 SELECT id, user_id, transaction_id, kind, item_id, quantity, thousandths, occurred_at
                 FROM kinetics_ledger WHERE user_id = ?
                 """,
+                ["owner"]
+            ),
+            (
+                "gear_wear",
+                "SELECT id, user_id, item_id, source_kind, source_id, worn_at, broke FROM gear_wear WHERE user_id = ?",
                 ["owner"]
             ),
             (

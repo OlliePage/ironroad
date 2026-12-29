@@ -62,14 +62,16 @@ extension XPForecastService {
     }
 
     /// The plans still ahead today, the first first, each with what it pays in
-    /// the week: its changes on it, beside the others. With none planned the
-    /// player's history is not read.
+    /// the week: its changes on it, beside the others. What a Whetstone adds is
+    /// not in it, as it is not in the figure the workout itself runs up and is
+    /// paid, but on a line of its own there. With none planned the player's
+    /// history is not read.
     func plannedToday(at instant: Date, timeZone: String, energy: RecoveryEnergyXPTier?, for user: UserID) async throws
         -> [(plan: XPForecastPlanRecord, xp: Double?)] {
         let calendar = XPForecastCalendar(timeZone: try Self.zone(timeZone))
         let tomorrow = calendar.end(of: calendar.day(containing: instant))
         let today = try await stillAhead(at: instant, calendar: calendar, for: user).filter { $0.doneAt < tomorrow }
-            .sorted { ($0.plan.plannedAt, $0.plan.createdAt, $0.plan.id) < ($1.plan.plannedAt, $1.plan.createdAt, $1.plan.id) }
+            .sorted { XPForecastPlanRecord.inOrder($0.plan, $1.plan) }
         guard let last = today.map(\.doneAt).max() else { return [] }
         let context = try await planningContext(asOf: instant, energy: energy, for: user)
         // Those Hevy has not told us of leave a gap in the figure, never the tab empty.
@@ -79,7 +81,7 @@ extension XPForecastService {
         let paid = try XPForecast.forecast(state: context.state, sessions: sessions, horizon: last).sessions
         return today.map { next in
             let session = paid.first { $0.id == next.plan.id }
-            return (next.plan, session.flatMap { $0.coverage.estimatedExerciseCount == 0 ? nil : $0.xp })
+            return (next.plan, session.flatMap { $0.coverage.estimatedExerciseCount == 0 ? nil : $0.xp - $0.whetstoneXP })
         }
     }
 }

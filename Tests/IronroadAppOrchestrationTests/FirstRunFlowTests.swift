@@ -5,7 +5,7 @@ import Testing
 struct FirstRunFlowTests {
     /// A friend who has just been let in, with everything on offer.
     private static let everything = FirstRunFacts(
-        isConnected: true, offersSignIn: true, needsWeight: true, offersHevy: true,
+        isConnected: true, offersSignIn: true, needsName: true, needsWeight: true, offersHevy: true,
         liftsCount: true, alertsUndecided: true, hasSession: true)
 
     private func walk(from step: FirstRunStep = .gate, tourOnly: Bool = false,
@@ -27,7 +27,27 @@ struct FirstRunFlowTests {
         signedOut.isConnected = false
         #expect(walk(signedOut) == [.gate, .levelUp, .loot, .rest, .signIn])
         #expect(walk(from: .signIn, Self.everything)
-            == [.signIn, .weight, .hevy, .health, .alerts, .firstSession])
+            == [.signIn, .name, .weight, .hevy, .health, .alerts, .firstSession])
+    }
+
+    @Test("Somebody back on a device that knows nothing of them is asked for Apple's permissions, and nothing the server knows")
+    func returning() {
+        func walk(_ facts: FirstRunFacts) -> [FirstRunStep] {
+            var flow = FirstRunFlow(startingAt: .health, isReturning: true), seen: [FirstRunStep] = []
+            while !flow.isFinished, seen.count < 5 {
+                seen.append(flow.step)
+                flow.next(facts)
+            }
+            #expect(flow.ending == .game)
+            return seen
+        }
+        var facts = Self.everything
+        #expect(walk(facts) == [.health, .alerts])
+        // Before their results have come, alerts are asked about all the same.
+        (facts.liftsCount, facts.hasSession) = (false, false)
+        #expect(walk(facts) == [.health, .alerts])
+        facts.alertsUndecided = false
+        #expect(walk(facts) == [.health])
     }
 
     @Test("Nobody passes sign-in or the waiting screen without their own keys", arguments: [FirstRunStep.signIn, .waiting])
@@ -38,13 +58,21 @@ struct FirstRunFlowTests {
         #expect(!flow.isFinished)
     }
 
-    @Test("Being let in opens the weight screen from the waiting one")
+    @Test("Being let in opens the name screen from the waiting one")
     func letIn() {
         var flow = FirstRunFlow(startingAt: .signIn)
         flow.wait()
         #expect(flow.step == .waiting)
         flow.next(Self.everything)
-        #expect(flow.step == .weight)
+        #expect(flow.step == .name)
+    }
+
+    @Test("A name is asked for once: whoever puts it off goes on, and whoever has one is not asked")
+    func nameOnce() {
+        #expect(walk(from: .name, Self.everything).prefix(2) == [.name, .weight])
+        var named = Self.everything
+        named.needsName = false
+        #expect(walk(from: .signIn, named).prefix(2) == [.signIn, .weight])
     }
 
     @Test("Asking again and still not being let in ends at Connection, where the setup code goes")
@@ -75,6 +103,11 @@ struct FirstRunFlowTests {
         held.liftsCount = false
         held.hasSession = false
         #expect(walk(from: .weight, held) == [.weight, .health])
+    }
+
+    @Test("Asked about by themselves, after the first session, alerts are the only screen")
+    func alertsAlone() {
+        #expect(walk(from: .alerts, FirstRunFacts(isConnected: true)) == [.alerts])
     }
 
     @Test("Without Hevy Pro the player goes on to Apple Health, and can change their mind")
@@ -114,6 +147,7 @@ struct FirstRunFlowTests {
     @Test("A known weight, decided alerts and no session are each passed over")
     func passedOver() {
         var facts = Self.everything
+        facts.needsName = false
         facts.needsWeight = false
         #expect(walk(from: .signIn, facts) == [.signIn, .hevy, .health, .alerts, .firstSession])
         facts.alertsUndecided = false

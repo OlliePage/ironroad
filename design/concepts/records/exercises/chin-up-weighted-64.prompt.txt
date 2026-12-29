@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Chin Up (Weighted), Hevy template 023943F1
+status: in the app (AD-056)
+prompt: The upper body of the chin up, on the legs, chain and plate of the weighted pull up.

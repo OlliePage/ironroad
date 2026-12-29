@@ -17,7 +17,7 @@ enum WorkoutOutcomeClientError: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .readNotConfigured:
-            "Add an HTTPS server address and read key in Settings."
+            ConnectionCopy.notConnected
         case .notificationWriteNotConfigured:
             ConnectionCopy.needsFullAccess(to: "sync notifications")
         case .appWriteNotConfigured:
@@ -588,6 +588,8 @@ struct WorkoutOutcomeClient: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Outcome-Extras")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Broken-Gear")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Outcome-Bests")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Digest")
         return request
     }
@@ -614,6 +616,8 @@ struct WorkoutOutcomeClient: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Kinetics")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Outcome-Extras")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Broken-Gear")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Outcome-Bests")
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Digest")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
@@ -865,6 +869,11 @@ private struct StrictWorkoutOutcome: Decodable, Sendable {
                 throw WorkoutOutcomeClientError.malformedResponse
             }
         }
+        if container.contains(.brokenGear) {
+            keys.insert("brokenGear")
+            let broken = try container.decode([ItemID].self, forKey: .brokenGear)
+            guard !broken.isEmpty, Set(broken).count == broken.count else { throw WorkoutOutcomeClientError.malformedResponse }
+        }
         if container.contains(.bonusWeekend) {
             keys.insert("bonusWeekend")
             _ = try container.decode(StrictBonusWeekend.self, forKey: .bonusWeekend)
@@ -878,7 +887,7 @@ private struct StrictWorkoutOutcome: Decodable, Sendable {
         value = try WorkoutOutcomePayload(from: decoder)
     }
 
-    private enum Keys: String, CodingKey { case schemaVersion, progression, kinetics, petWins, bonusWeekend, comeback }
+    private enum Keys: String, CodingKey { case schemaVersion, progression, kinetics, petWins, brokenGear, bonusWeekend, comeback }
     private static let legacyKeys: Set<String> = [
         "schemaVersion", "id", "source", "sourceWorkoutID", "workoutID",
         "workoutTitle", "occurredAt", "finalizedAt", "energyXP", "totalXP",
@@ -912,11 +921,19 @@ private struct StrictComeback: Decodable {
 
 private struct StrictProgression: Decodable {
     init(from decoder: Decoder) throws {
-        try requireExactOutcomeKeys(decoder, keys: ["asOf", "skills"])
         let container = try decoder.container(keyedBy: Keys.self)
+        var keys: Set<String> = ["asOf", "skills"]
+        if container.contains(.bests) {
+            keys.insert("bests")
+            let bests = try container.decode([String: Int].self, forKey: .bests)
+            guard !bests.isEmpty, bests.allSatisfy({
+                LevelUpSubject(rawValue: $0.key) != nil && (LevelCurve.minimumLevel...LevelCurve.maximumLevel).contains($0.value)
+            }) else { throw WorkoutOutcomeClientError.malformedResponse }
+        }
+        try requireExactOutcomeKeys(decoder, keys: keys)
         _ = try container.decode([StrictProgressionSkill].self, forKey: .skills)
     }
-    private enum Keys: String, CodingKey { case skills }
+    private enum Keys: String, CodingKey { case skills, bests }
 }
 
 private struct StrictProgressionSkill: Decodable {

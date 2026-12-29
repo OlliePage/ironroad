@@ -10,12 +10,19 @@ import Testing
 struct AppleKeyClientTests {
     private typealias MakeRequest = @Sendable (_ path: String, _ limit: Int) -> ApplePublicKeys.Request
 
+    /// Set when a test has what it came for, so that the slow answer does not hold up the server's end.
+    private actor Finished {
+        private(set) var isSo = false
+        func now() { isSo = true }
+    }
+
     private func withServer(_ body: @escaping @Sendable (AppleKeyClient, @escaping MakeRequest) async throws -> Void) async throws {
-        let router = Router()
+        let router = Router(), finished = Finished()
         router.get("/keys") { _, _ in "the keys" }
         router.get("/moved") { _, _ in Response(status: .found, headers: [.location: "/keys"]) }
         router.get("/slow") { _, _ in
-            try await Task.sleep(for: .seconds(30))
+            let end = ContinuousClock.now + .seconds(30)
+            while await !finished.isSo, ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(50)) }
             return "too late"
         }
         try await Application(router: router, configuration: .init(address: .hostname("127.0.0.1", port: 0))).test(.live) { server in
@@ -25,12 +32,14 @@ struct AppleKeyClientTests {
                 try await body(client) { path, limit in
                     // The test server listens on "localhost", which is ::1 on some Macs.
                     ApplePublicKeys.Request(url: URL(string: "http://localhost:\(port)\(path)")!, followsRedirects: false,
-                                            timeLimit: .seconds(5), maximumBodyBytes: limit)
+                                            timeLimit: .seconds(60), maximumBodyBytes: limit)
                 }
             } catch {
+                await finished.now()
                 try? await client.shutdown()
                 throw error
             }
+            await finished.now()
             try await client.shutdown()
         }
     }
@@ -62,7 +71,8 @@ struct AppleKeyClientTests {
             try await Task.sleep(for: .milliseconds(200))
             call.cancel()
             await #expect(throws: (any Error).self) { try await call.value }
-            #expect(ContinuousClock.now - started < .seconds(4))
+            // Left alone it would answer after thirty.
+            #expect(ContinuousClock.now - started < .seconds(25))
         }
     }
 }

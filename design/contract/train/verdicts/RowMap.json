@@ -1,0 +1,41 @@
+{
+ "board": "2c7779b2cbddb0066fca3b9c35d8f36d14a53df9bb046f1e1ce027c146f29962",
+ "source": "e30228ef44b80afaea1ecd4350018fd67b5cd61dd1c899aec214555f2e18c6db",
+ "photo": "db23564eb777c5d222912fb4e21dcb68403c39655d1585039b98c10a88be2cb0",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 16",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "stays-on-lake": {
+   "verdict": "match",
+   "note": "Picture: a loop of dashes on the lake, clear of land, bridge and road. Test: waterCourseStaysOnWater.",
+   "asked": "The course is a loop of dashes drawn on the lake and never crosses land, a bridge or the road."
+  },
+  "red-dashes": {
+   "verdict": "match",
+   "note": "Picture: what is rowed is in red dashes and the rest in thin brown ones. The road has no red.",
+   "asked": "The part already rowed is in red ink dashes and the rest in thin brown dashes. The road round the lake has no red on it."
+  },
+  "back-hill": {
+   "verdict": "match",
+   "note": "Picture: a brown mountain with an open flag, lettered \"Back 57\". It stands below the lake and not at the right.",
+   "asked": "The level ahead is a brown mountain at the right of the map with an open flag, lettered \"Back 57\"."
+  },
+  "you-on-water": {
+   "verdict": "match",
+   "note": "Picture: the gold square at the end of the red with \"Last time +10 m\" beside it, whole, and a red flag at the start.",
+   "asked": "You are the gold square on the water at the end of the red, with \"Last time +10 m\" beside it and fully on the screen. The ghost is RunMap's pale round dot, hidden beneath the square at this gap. A red flag marks the start."
+  },
+  "switch": {
+   "verdict": "match",
+   "note": "Picture: two waves, the map and \"12\", the map filled brown.",
+   "asked": "The switch at the top right shows two waves, the map and \"12\", with the map filled brown."
+  },
+  "rest-as-map": {
+   "verdict": "match",
+   "note": "Picture: the parchment and the short chart are RunMap's, and the figures are Row's.",
+   "asked": "The map matches RunMap (parchment, start-and-km, chart-short) and the figures below match Row (distance-metres, row-figures, back-level)."
+  }
+ }
+}

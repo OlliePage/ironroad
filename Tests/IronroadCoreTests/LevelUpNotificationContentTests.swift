@@ -31,6 +31,59 @@ struct LevelUpNotificationContentTests {
         #expect(try APIJSONCoding.encode(outcome) == original)
     }
 
+    @Test("Power is judged by its own best, whatever the skills that rose with it had been")
+    func regainedPower() throws {
+        func power(best: Int, chest: Int) throws -> String {
+            let notice = try #require(try LevelUpNotificationContent.notices(
+                for: fixture(schema: 2, bests: [.chest: chest, .triceps: 2], power: best)).last)
+            #expect(notice.subject == .fitness && notice.isRegained == (best >= 8))
+            return "\(notice.title) \(notice.body)"
+        }
+        // Chest is higher than it ever was, and Power is not.
+        #expect(try power(best: 9, chest: 29) == "Back to level 8 Your Power level was 9 at its best.")
+        #expect(try power(best: 8, chest: 29) == "Back to level 8 Your Power level is at its best again.")
+        // Both skills only climbed back, and never stood so high together.
+        #expect(try power(best: 7, chest: 72) == "Congratulations! Your Power level is now 8.")
+    }
+
+    @Test("Beside a level lost, one held before says Back to it and a new one congratulates, paid by the workout or not")
+    func mixed() throws {
+        func words(awarded: Set<Skill>) throws -> [String] {
+            let outcome = try fixture(schema: 2, bests: [.chest: 72, .triceps: 1], power: 8, awarded: awarded)
+            #expect(outcome.progression?.levelFalls.map(\.skill) == [.back] && outcome.skillAwards.count == awarded.count)
+            return try LevelUpNotificationContent.notices(for: outcome).map { "\($0.title) \($0.body)" }
+        }
+        let expected = ["Back to level 30 Your Chest level was 72 at its best.", "Congratulations! Your Triceps level is now 2.",
+                        "Back to level 8 Your Power level is at its best again."]
+        #expect(try words(awarded: [.chest, .triceps]) == expected)
+        // Fading undone raises a skill that the workout paid nothing.
+        #expect(try words(awarded: [.triceps]) == expected)
+    }
+
+    @Test("The list of notices congratulates nobody who lost a level, or only climbed back")
+    func heading() throws {
+        #expect(try LevelUpNotificationContent.heading(for: fixture(schema: 1)) == "Congratulations!")
+        for outcome in try [fixture(schema: 1, bests: [.chest: 72, .triceps: 2]), fixture(schema: 2)] {
+            #expect(LevelUpNotificationContent.heading(for: outcome) == outcome.presentation.title)
+        }
+        #expect(try fixture(schema: 2).presentation.title == "Levels up and down")
+    }
+
+    /// A receipt from before Power's best was kept says what it said then.
+    @Test("A level held before says Back to it, and Power does too when nothing new was reached")
+    func regained() throws {
+        func words(chest: Int, triceps: Int) throws -> [String] {
+            let notices = try LevelUpNotificationContent.notices(for: fixture(schema: 2, bests: [.chest: chest, .triceps: triceps]))
+            #expect(notices.map(\.isRegained) == notices.map { $0.title != "Congratulations!" })
+            return notices.map { "\($0.title) \($0.body)" }
+        }
+        #expect(try words(chest: 72, triceps: 2) == ["Back to level 30 Your Chest level was 72 at its best.",
+            "Back to level 2 Your Triceps level is at its best again.", "Back to level 8 Your Power level is 8 again."])
+        // Past its old best is new, however little of the climb was.
+        #expect(try words(chest: 29, triceps: 2) == ["Congratulations! Your Chest level is now 30.",
+            "Back to level 2 Your Triceps level is at its best again.", "Congratulations! Your Power level is now 8."])
+    }
+
     @Test("The Fitness notice uses the shared copy, its own identity and the Fitness art")
     func fitnessNotice() throws {
         let notice = try LevelUpNotificationContent.make(eventID: Self.eventID, subject: .fitness, finalLevel: 12)
@@ -94,7 +147,8 @@ struct LevelUpNotificationContentTests {
         }
     }
 
-    private func fixture(schema: Int, gains: Bool = true) throws -> WorkoutOutcomePayload {
+    private func fixture(schema: Int, gains: Bool = true, bests: [Skill: Int] = [:], power: Int? = nil,
+                         awarded: Set<Skill> = [.chest, .triceps]) throws -> WorkoutOutcomePayload {
         let finalized = Date(timeIntervalSince1970: 1_000)
         let progression = Skill.allCases.map { skill -> WorkoutOutcomeSkillProgression in
             let before = schema == 2 && skill == .back ? 10 : skill == .forearms ? 99 : 1
@@ -103,14 +157,16 @@ struct LevelUpNotificationContentTests {
             return .init(skill: skill, totalXPBefore: Double(LevelCurve.xp(forLevel: before)),
                 totalXPAfter: Double(LevelCurve.xp(forLevel: after)), levelBefore: before, levelAfter: after)
         }
-        let awards = progression.filter { $0.skill == .chest || $0.skill == .triceps }.map { row in
+        let awards = progression.filter { awarded.contains($0.skill) }.map { row in
             WorkoutOutcomeSkillAward(skill: row.skill,
                 xpAwarded: schema == 1 ? row.xpChange : 100,
                 totalXPBefore: row.totalXPBefore, totalXPAfter: row.totalXPAfter,
-                levelBefore: row.levelBefore, levelAfter: row.levelAfter)
+                levelBefore: row.levelBefore, levelAfter: row.levelAfter, bestLevelBefore: bests[row.skill])
         }
         let totalXP = awards.reduce(0) { $0 + $1.xpAwarded }
-        let snapshot: WorkoutOutcomeProgressionSnapshot? = schema == 2 ? .init(asOf: finalized, skills: progression) : nil
+        var kept = Dictionary(uniqueKeysWithValues: bests.map { (LevelUpSubject.skill($0.key), $0.value) })
+        kept[.fitness] = power
+        let snapshot: WorkoutOutcomeProgressionSnapshot? = schema == 2 ? .init(asOf: finalized, skills: progression, bests: kept) : nil
         let presentation = try WorkoutOutcomePresenter.make(facts: .init(workoutTitle: "Recorded workout", totalXP: totalXP,
             skillAwards: awards, reward: nil, progression: snapshot), preferences: .defaults,
             content: EnglishWorkoutOutcomeContentV2()).presentation

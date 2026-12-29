@@ -14,12 +14,8 @@ final class SkillGridViewModel: ObservableObject {
     @Published private(set) var kinetics: KineticsWallet?
     @Published private(set) var totalLevel: Int
     @Published private(set) var fitnessLevel: Int
-    /// What the best levels would come to, while some of them are lost.
-    var bestFitnessLevel: Int? {
-        levelsToWinBack == 0 ? nil
-            : HeadlineNumbers.powerLevel(levelsBySkill: Dictionary(snapshots.map { ($0.skill, max($0.level, $0.peakLevel ?? $0.level)) },
-                                                                   uniquingKeysWith: { first, _ in first }))
-    }
+    /// The highest Power has been, while it is lower now. An older server does not say, and nothing here can work it out.
+    @Published private(set) var bestFitnessLevel: Int?
     var levelsToWinBack: Int { snapshots.reduce(0) { $0 + $1.levelsLost } }
     /// What every Home surface leads with; see `HomeHeadline`.
     var bonusWeekend: BonusWeekend? { acceptedRead?.payload.bonusWeekend }
@@ -36,6 +32,10 @@ final class SkillGridViewModel: ObservableObject {
     /// snapshots this never contains the level-one seed or preview fixtures.
     @Published private(set) var acceptedRead: SkillGridAcceptedRead?
 
+    /// Levels lost to atrophy that this device has yet to tell its player of.
+    @Published private(set) var levelsLost: LevelsLost?
+
+    private var levelsLostMemory = LevelsLostMemory()
     private let settings: ConnectionSettings?
     private var activeIdentity: ReadRequestIdentity?
     /// Pets come from their own read and are tagged with the account they
@@ -55,6 +55,7 @@ final class SkillGridViewModel: ObservableObject {
          cache: ReadSnapshotCache<SkillsPayload> = .skills(),
          now: @escaping @Sendable () -> Date = { Date() },
          warningSleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+         levelsLostMemory: LevelsLostMemory = LevelsLostMemory(),
          request: @escaping @Sendable (URL, String) async throws -> SkillsPayload = {
              try await SkillsAPIClient(baseURL: $0, readKey: $1).skills()
          }) {
@@ -62,6 +63,7 @@ final class SkillGridViewModel: ObservableObject {
         self.cache = cache
         self.now = now
         self.warningSleep = warningSleep
+        self.levelsLostMemory = levelsLostMemory
         self.request = request
         let seed = Self.seedState
         snapshots = seed.snapshots
@@ -119,7 +121,7 @@ final class SkillGridViewModel: ObservableObject {
             let total = goal - Double(row.xpLeft)
             return SkillSnapshot(skill: held.skill, level: row.level, progress: (total - floor) / (goal - floor), earnedXP: total,
                                  grantedXP: 0, totalXP: total, xpToNextLevel: row.xpLeft, decayDaysRemaining: nil, hasPet: held.hasPet,
-                                 isLagging: false, peakLevel: row.level, decayedXP: 0)
+                                 isLagging: false, best: row.level, peakLevel: row.level, decayedXP: 0)
         }
         let model = SkillGridViewModel(previewing: skills, totalLevel: skills.reduce(0) { $0 + $1.level }, fitnessLevel: 55)
         model.kinetics = .init(balance: coins, remainderUnits: 0)
@@ -177,6 +179,7 @@ final class SkillGridViewModel: ObservableObject {
             let date = now()
             lastSuccessfulUpdate = date
             acceptedRead = .init(payload: payload, identity: identity, updatedAt: date)
+            levelsLost = levelsLostMemory.untold(in: payload, scope: identity.scope, now: date)
             errorMessage = nil
             do {
                 try cache.save(payload, at: date, scope: identity.scope)
@@ -239,15 +242,25 @@ final class SkillGridViewModel: ObservableObject {
         resetToSeed()
         guard identity.scope != "unconfigured" else { return }
         do {
-            if let record = try cache.load(scope: identity.scope) {
+            let record = try cache.load(scope: identity.scope)
+            levelsLostMemory.begin(scope: identity.scope, lastSeen: record?.savedAt, now: now())
+            if let record {
                 apply(SkillsPayload(skills: record.value.skills, totalLevel: record.value.totalLevel,
-                                    kinetics: record.value.kinetics), marksLoaded: true)
+                                    kinetics: record.value.kinetics, bestPower: record.value.bestPower), marksLoaded: true)
                 lastSuccessfulUpdate = record.savedAt
                 acceptedRead = .init(payload: record.value, identity: identity, updatedAt: record.savedAt)
             }
         } catch {
+            levelsLostMemory.begin(scope: identity.scope, lastSeen: nil, now: now())
             cacheErrorMessage = ReadSnapshotCacheError.unreadable.localizedDescription
         }
+    }
+
+    /// Its page is up, so this device never tells of these again.
+    func told(of page: LevelsLost) {
+        guard let acceptedRead else { return }
+        levelsLostMemory.told(page, in: acceptedRead.payload, scope: acceptedRead.identity.scope)
+        levelsLost = levelsLostMemory.untold(in: acceptedRead.payload, scope: acceptedRead.identity.scope, now: now())
     }
 
     private func accepts(_ generation: Int, identity: ReadRequestIdentity) -> Bool {
@@ -288,6 +301,7 @@ final class SkillGridViewModel: ObservableObject {
                 decayWarning: warnedSkills.contains($0.skill) ? forecast.map {
                     SkillDecayWarning(generatedAt: $0.generatedAt, validUntil: $0.validUntil, forecastAt: $0.forecastAt)
                 } : nil,
+                best: entry?.bestLevel,
                 peakLevel: entry?.peakLevelIsKnown == true ? entry?.peakLevel : nil,
                 bestLiftingLevel: bestLiftingLevel,
                 decayedXP: entry?.decayedIsKnown == true ? entry?.decayed : nil,
@@ -300,6 +314,7 @@ final class SkillGridViewModel: ObservableObject {
         let levels = Dictionary(uniqueKeysWithValues: states.map { ($0.skill, $0.level) })
         totalLevel = HeadlineNumbers.totalLevel(levelsBySkill: levels)
         fitnessLevel = HeadlineNumbers.powerLevel(levelsBySkill: levels)
+        bestFitnessLevel = payload.bestPower.flatMap { $0 > fitnessLevel ? $0 : nil }
         hasLoadedOnce = marksLoaded
     }
 
@@ -324,12 +339,14 @@ final class SkillGridViewModel: ObservableObject {
 
     private func resetToSeed() {
         acceptedRead = nil
+        levelsLost = nil
         clearDecayWarnings()
         kinetics = nil
         let seed = Self.seedState
         snapshots = seed.snapshots
         totalLevel = seed.totalLevel
         fitnessLevel = seed.fitnessLevel
+        bestFitnessLevel = nil
         hasLoadedOnce = false
         lastSuccessfulUpdate = nil
         lastSuccessfulReadStartedAt = nil

@@ -5,12 +5,12 @@ import Testing
 
 @Suite("What the app says about Prayer and Endurance gear")
 struct SkillGearCopyTests {
-    @Test("A piece's facts are its boost, what its outfit comes to, defence, level and slot")
+    @Test("A piece's facts are its boost, what its outfit comes to, defence, what else it adds in a fight, level and slot")
     func facts() throws {
         let robe = try #require(ItemCatalog.item("abbey_robe"))
         #expect(EquipmentBoostSummary.facts(robe, liftingXPMultiplier: nil, skillGear: .live) == [
-            "+5% Prayer XP", "+18% with all five Abbey pieces on", "+\(robe.defence) defence",
-            "Requires Prayer level 10 to equip", "Body slot"
+            "+5% Prayer XP", "+18% with all five Abbey pieces on", "+\(robe.defence) defence", "+2 Chi",
+            "Requires Prayer level 10 to equip", "Breaks after adding XP 20 times", "Body slot"
         ])
         let goggles = try #require(ItemCatalog.item("night_divers_goggles"))
         #expect(EquipmentBoostSummary.facts(goggles, liftingXPMultiplier: nil, skillGear: .live).first == "+10% Endurance XP from swimming")
@@ -64,5 +64,6 @@ struct SkillGearCopyTests {
                      "Book of the Dead: +15% Prayer XP", "Night-Diver's Goggles: +10% Endurance XP from swimming"] {
             #expect(text.contains(line), "\(line)")
         }
+        #expect(!text.localizedCaseInsensitiveContains("fight"), "a lost one takes this gear too, and fights are closed")
     }
 }

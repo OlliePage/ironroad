@@ -6,7 +6,7 @@ import Testing
 struct HoldingWorkoutTests {
     private let now = Date(timeIntervalSince1970: 1_798_400_000)
     private func fades(in days: Double?) -> SkillFading {
-        SkillFading(level: 40, peakLevel: 41, decayStartsAt: now, dropsAt: days.map { now.addingTimeInterval($0 * 86_400) }, now: now)!
+        SkillFading(level: 40, best: 41, decayStartsAt: now, dropsAt: days.map { now.addingTimeInterval($0 * 86_400) }, now: now)!
     }
     private func workout(_ title: String, _ skills: [Skill], daysAgo: Double? = nil) -> HoldingWorkout {
         .init(id: title, title: title, skills: skills, lastDoneAt: daysAgo.map { now.addingTimeInterval(-$0 * 86_400) })

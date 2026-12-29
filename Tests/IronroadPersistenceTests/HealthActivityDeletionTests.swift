@@ -136,6 +136,59 @@ struct HealthActivityDeletionTests {
         #expect(try await totals(database).values.allSatisfy { $0 == 0 })
     }
 
+    private func units(_ id: String, _ database: IronroadDatabase) async throws -> Int64 {
+        try await database.writer.read {
+            try Int64.fetchOne($0, sql: "SELECT current_units FROM kinetics_forge WHERE workout_id = ?", arguments: [id]) ?? 0
+        }
+    }
+
+    @Test("An older app only hides it, and its Kinetics go even so; one that an older server hid keeps them")
+    func hidingTakesTheKinetics() async throws {
+        let database = try IronroadDatabase.inMemory(), (old, new) = ("activity-health-\(Self.first)", "activity-health-\(Self.second)")
+        // These runs are older than this database.
+        try await database.writer.write { try $0.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
+        try await record(Self.first, .running, endingAt: Self.morning, in: database)
+        try await record(Self.second, .running, endingAt: Self.evening, in: database)
+        let kept = try await units(old, database), given = try await units(new, database)
+        #expect(kept > 0 && given > 0)
+        try await deleteOnAnOlderServer(old, from: database)
+        #expect(try await units(old, database) == kept, "nobody has said that these go")
+
+        try await delete(new, from: database)
+        #expect(try await units(new, database) == 0)
+        #expect(try await units(old, database) == kept)
+    }
+
+    /// The Log lists the row under Hevy's workout, and by itself once that is hidden.
+    @Test("One that Hevy has too is deleted whole, and none of it is left to count", arguments: [false, true])
+    func aRowThatHevyHasToo(hidesHevysFirst: Bool) async throws {
+        let database = try IronroadDatabase.inMemory(), row = "activity-health-a"
+        // A server makes the owner's account before it answers anybody.
+        try await SQLiteAccountStore(database: database).prepareOwner(readKey: "a-read-key", at: Self.morning)
+        try logHevyWorkout(in: database)
+        try arrive(healthRow(), database)
+        try arrive(hevyRow(), database)
+        try #require(try await count("activity_record WHERE activity_id = '\(row)'", database) == 2)
+        let data = SQLitePlayerDataStore(database: database, provider: SQLiteBodyMassProvider(database: database))
+        let now = Self.evening.addingTimeInterval(3_600)
+        await #expect(throws: PlayerDataRefusal.nothingThere, "it goes with the workout it is in") {
+            try await data.previewWorkout(row, at: now, for: .owner)
+        }
+        if hidesHevysFirst { try await delete("w", from: database) }
+
+        let id = hidesHevysFirst ? row : "w"
+        let asked = try await data.previewWorkout(id, at: now, for: .owner)
+        #expect(asked.copies == [.hevy, .health])
+        _ = try await data.deleteWorkout(id, stamp: asked.stamp, at: now, for: .owner)
+        #expect(try await count("activity", database) == 0)
+        #expect(try await count("activity_record", database) == 0)
+        #expect(try await totals(database).values.allSatisfy { $0 == 0 })
+        for gone in [row, "w"] {
+            await #expect(throws: PlayerDataRefusal.nothingThere) { try await data.previewWorkout(gone, at: now, for: .owner) }
+        }
+        #expect(try await log(database).isEmpty)
+    }
+
     @Test("Its unread result leaves the inbox, and the other's stays")
     func theUnreadResultGoesToo() async throws {
         let database = try IronroadDatabase.inMemory()
@@ -379,6 +432,37 @@ struct HealthActivityDeletionTests {
             try await record(Self.second, .yoga, endingAt: Self.evening, metres: nil, minutes: 60, in: server)
         }
         try await expectSameTotals(database, as: alone)
+    }
+
+    @Test("Stretches recorded here are paid as yoga is, share its day, and are paid once however often they are sent")
+    func stretchingSharesTheDay() async throws {
+        let stretched = try IronroadDatabase.inMemory(), yoga = try IronroadDatabase.inMemory()
+        try await record(Self.first, .yoga, endingAt: Self.morning, metres: nil, minutes: 60, in: stretched)
+        try await record(Self.first, .yoga, endingAt: Self.morning, metres: nil, minutes: 60, in: yoga)
+        guard case .recorded = try await record(Self.second, .stretching, endingAt: Self.evening, metres: nil, minutes: 6, in: stretched) else {
+            Issue.record("A stretch was not recorded")
+            return
+        }
+        try await record(Self.second, .yoga, endingAt: Self.evening, metres: nil, minutes: 6, in: yoga)
+        try await expectSameTotals(stretched, as: yoga)
+        guard case .duplicate = try await record(Self.second, .stretching, endingAt: Self.evening, metres: nil, minutes: 6, in: stretched) else {
+            Issue.record("The same stretch was paid again")
+            return
+        }
+        try await expectSameTotals(stretched, as: yoga)
+    }
+
+    @Test("Two devices that stretched through the same minutes are asked about, and only one is paid until then")
+    func twoDevicesStretched() async throws {
+        let both = try IronroadDatabase.inMemory(), one = try IronroadDatabase.inMemory()
+        for database in [both, one] { try await record(Self.first, .stretching, endingAt: Self.evening, metres: nil, minutes: 6, in: database) }
+        guard case .recorded(let receipt) = try await record(
+            Self.second, .stretching, endingAt: Self.evening.addingTimeInterval(10), metres: nil, minutes: 6, in: both) else {
+            Issue.record("The second was not kept to ask about")
+            return
+        }
+        #expect(receipt.linkState == .pending && receipt.baseXP.isEmpty)
+        try await expectSameTotals(both, as: one)
     }
 
     /// Two apps saved one class, and the player called them separate. Whichever

@@ -100,18 +100,21 @@ struct SQLiteAccountStoreTests {
     func laterStarts() async throws {
         let database = try IronroadDatabase.inMemory()
         let store = SQLiteAccountStore(database: database)
-        try await store.prepareOwner(readKey: Self.readKey, at: Self.now)
-        try await store.prepareOwner(readKey: Self.readKey, at: Self.now.addingTimeInterval(60))
+        #expect(try await store.prepareOwner(readKey: Self.readKey, at: Self.now))
+        #expect(try await store.prepareOwner(readKey: Self.readKey, at: Self.now.addingTimeInterval(60)))
         #expect(try owner(database) == Owner(tag: Self.tag, joinedAt: 1_797_930_000))
 
         // A new read key gives the iPhone new file names, so the tag goes too.
-        try await store.prepareOwner(readKey: Self.laterKey, at: Self.now.addingTimeInterval(120))
+        #expect(try await store.prepareOwner(readKey: Self.laterKey, at: Self.now.addingTimeInterval(120)))
         #expect(try owner(database) == Owner(tag: Self.laterTag, joinedAt: 1_797_930_000))
 
         try await database.writer.write { db in
             try db.execute(sql: "UPDATE account SET apple_subject = 'person', apple_linked_at = 1 WHERE user_id = 'owner'")
         }
-        try await store.prepareOwner(readKey: Self.readKey, at: Self.now.addingTimeInterval(180))
+        // From now on another key names other files than the tag, and only that is worth a warning.
+        #expect(try await store.prepareOwner(readKey: Self.laterKey, at: Self.now.addingTimeInterval(180)))
+        #expect(try await store.prepareOwner(readKey: nil, at: Self.now.addingTimeInterval(180)))
+        #expect(try await store.prepareOwner(readKey: Self.readKey, at: Self.now.addingTimeInterval(180)) == false)
         #expect(try owner(database) == Owner(tag: Self.laterTag, joinedAt: 1_797_930_000))
     }
 
@@ -169,6 +172,8 @@ struct SQLiteAccountStoreTests {
         let steps = [".prepareOwner(", "ServerComposition.build("].map { source.range(of: $0)?.lowerBound }
         let (prepares, builds) = (try #require(steps[0]), try #require(steps[1]))
         #expect(prepares < builds)
+        // With the shared keys off, nothing is named after the key any more.
+        #expect(source.contains("if !tagIsTheKeys, configuration.readAPIKey != nil { logger.warning(\"\\(SQLiteAccountStore.changedReadKeyWarning)\") }"))
     }
 
     // MARK: account-list
@@ -215,6 +220,16 @@ struct SQLiteAccountStoreTests {
             green-kettle\tasked: 2026-12-22T08:00:00Z
             """)
         for hidden in ["apple-name", "tag-of", "sign-in-", "1797000000"] { #expect(!text.contains(hidden), "\(hidden)") }
+    }
+
+    @Test("account-list says whose own Hevy is connected, and shows nothing of the key")
+    func listsOwnHevy() async throws {
+        let text = try await list("INSERT INTO account (user_id, local_tag, label, joined_at) VALUES ('sam', '\(Self.tag)', 'Sam', 1)", """
+            INSERT INTO hevy_connection (user_id, sealed_key, fingerprint, state, connected_at, checked_at)
+            VALUES ('sam', x'0102', 'fingerprint-of-sams', 'refused', 1797843600, 1797843600)
+            """)
+        #expect(text.contains("\tsign-in: never\town Hevy: refused\n"))
+        #expect(!text.contains("fingerprint-of-sams"))
     }
 
     /// Every way the server can end one, and one that a later server might add.

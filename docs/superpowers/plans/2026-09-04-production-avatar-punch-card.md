@@ -34,7 +34,7 @@ per-appearance-key sprite bake (§9.5) is the right thing to feed both.
 | Texture coordinates | carried through the codec and the builds since 2026-09-04 (P1); T-GAR-14 ties a textured material to pieces with UVs |
 | Sculpted body source (`generator: "sculpted"`) | loader shipped 2026-09-05 (P2); no sculpted body exists yet |
 | `bake` command and shipped bake profiles | `python -m ironroad_bake bake` since 2026-09-05 (P3); `journey.json` and `equipment.json` shipped; 11–15 min per journey key |
-| **Renderer** | proof renderer Lambert-shaded and 3× supersampled since 2026-09-04; still no textures, aura or shadow; **no production renderer** |
+| **Renderer** | `ironroad_bake.raster`/`aura` since 2026-09-05 (P4, D1 = Python): shading, textures, aura and contact shadow |
 | Finger joints, facial rig, pose-space correctives | outside the contract by decision |
 
 Every item below is a box to tick, with the file it lands in, the test that
@@ -136,7 +136,7 @@ body script; `tools/character/blender/_rig.py` is its shared part.*
   journey key takes 11–15 min with all cores, an equipment key 11 min; the
   rasteriser is 47 ms per body, the rest is image-space work on the full
   render-volume canvas.*
-- [ ] **P4 Production renderer** (per D1):
+- [x] **P4 Production renderer** (per D1):
   - (b) Blender: `tools/character/bake_blender.py` imports the built glTF,
     applies morph weights and clip frame, lights from a fixed rig, renders
     the profile's yaws with alpha, composites aura and shadow, writes the
@@ -153,8 +153,10 @@ body script; `tools/character/blender/_rig.py` is its shared part.*
   `ironroad_bake.raster`/`aura`: vectorised rasteriser byte-identical to the
   proof renderer when unlit, Lambert + rim + Blinn-Phong, base-colour texture
   sampling, weathering on the body (coherent 4 cm speckle), contact shadow,
-  aura pool/rim/motes/cast and the halo billboard. Open: the perceptual golden
-  frames, and the speed (Gate 1).*
+  aura pool/rim/motes/cast and the halo billboard. The perceptual golden
+  frames (`tests_bake/test_golden.py`: the body, the full aura, each garment,
+  the spear and the camp props) and the speed work came on 2026-12-29. Open:
+  a timed whole key (Gate 1).*
 - [x] **P5 Worn set in the bake.** `occlusion.resolve` output applied to the
   composed mesh; hidden body vertices dropped; halo visibility; pack/weapon
   visibility by camp state; per-slot depth bias. *Tests:* `tests_bake/
@@ -170,8 +172,10 @@ garments in under 60 s per key, deterministic twice over, with the proof
 renderer showing shaded geometry. *2026-09-05: deterministic and shaded, yes;
 under 60 s, no: about 4.6 min per journey key uncontended after the
 covered-pixels compositing fix (29 ms per sprite), 3 min per equipment key.
-What remains is the fragment bucketing, the sprite count, the supersample,
-or leaving Python.*
+2026-12-29: about a sixth of the work for the same pixels (18 ms of one core
+per journey sprite, was 106). 72 sprites of the three bakes the app carries,
+drawn again, match them exactly. By that measure a journey key is well inside
+60 s, but no whole key has been timed yet, so the gate stays open.*
 
 ---
 

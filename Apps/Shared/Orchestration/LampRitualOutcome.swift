@@ -11,9 +11,12 @@ public struct LampRitualOutcome: Sendable, Equatable, Identifiable {
     public let levelBefore: Int
     public let levelAfter: Int
     public let duplicate: Bool
+    public let bestLevelBefore: Int?
 
     public var id: String { requestID }
     public var crossedLevel: Bool { levelAfter > levelBefore }
+    /// Only back to a level the skill had lost.
+    public var isRegained: Bool { crossedLevel && levelAfter <= (bestLevelBefore ?? levelBefore) }
 
     public init(response: LampSpendResponse) {
         requestID = response.requestID
@@ -24,11 +27,12 @@ public struct LampRitualOutcome: Sendable, Equatable, Identifiable {
         levelBefore = response.levelBefore
         levelAfter = response.levelAfter
         duplicate = response.duplicate
+        bestLevelBefore = response.bestLevelBefore
     }
 
     /// The payout the app worked out before sending, shown at once while the server confirms.
     /// It carries no request id; the server's outcome replaces it when the reply arrives.
-    public init(predicted preview: LampSpend.Outcome, skill: Skill, grade: LampGrade, quantity: Int) {
+    public init(predicted preview: LampSpend.Outcome, skill: Skill, grade: LampGrade, quantity: Int, best: Int? = nil) {
         requestID = ""
         self.skill = skill
         self.grade = grade
@@ -37,6 +41,7 @@ public struct LampRitualOutcome: Sendable, Equatable, Identifiable {
         levelBefore = preview.levelBefore
         levelAfter = preview.levelAfter
         duplicate = false
+        bestLevelBefore = best
     }
 }
 

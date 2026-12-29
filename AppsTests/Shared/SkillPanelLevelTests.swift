@@ -53,7 +53,8 @@ struct SkillPanelLevelTests {
     @Test("A skill below its best is read against its best, and a fight against the level it began on")
     func belowItsBest() {
         var s = snapshot(level: 55)
-        s.peakLevel = 56
+        s.best = 56
+        s.peakLevel = 57 // The rules' number, which the panel never shows.
         #expect(s.displayedCurrentLevel == 55 && s.displayedBaseLevel == 56 && s.levelsLost == 1)
         s.currentLevel = 50
         #expect(s.displayedBaseLevel == 55)

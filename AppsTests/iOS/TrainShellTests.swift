@@ -118,7 +118,8 @@ struct TrainShellTests {
         }
     }
 
-    @Test("The finish of a routine with a long name is whole in any window")
+    @Test("The finish of a routine with a long name is whole in any window",
+          .notBeforeARelease("reads a long name in six sizes of window"))
     func finishWindows() async throws {
         let drawn = try #require(TrainBoards.scene(for: .save)).workout
         var kept = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(drawn)) as? [String: Any])
@@ -137,7 +138,7 @@ struct TrainShellTests {
                     try windowPicture(shell.host.window).pngData()?.write(to: URL(fileURLWithPath: "\(folder)/finish-\(width)\(asks ? "-discard" : "").png"))
                 }
                 let text = try PageReading(shell.host.window).text.lowercased()
-                for word in asks ? ["discard 16 sets", "brought back", "keep them"] : ["arms and a bit", "16 sets", "xp waiting", "shoulders 54", "keep going"] {
+                for word in asks ? ["discard 16 sets", "goes with them", "keep them"] : ["arms and a bit", "16 sets", "xp waiting", "shoulders 54", "keep going"] {
                     #expect(text.contains(word), "\(width): \(word) in \(text)")
                 }
             }
@@ -180,7 +181,8 @@ struct TrainShellTests {
         #expect(try PageReading(shell.host.window).text.contains("push a"))
     }
 
-    @Test("On a small iPad a long routine name is whole beside a clock that has gone past the hour")
+    @Test("On a small iPad a long routine name is whole beside a clock that has gone past the hour",
+          .notBeforeARelease("a rare size: a long name on a small iPad"))
     func longName() async throws {
         let start = TrainFixture.start
         let named = TrainStartPayload(schemaVersion: start.schemaVersion, routineID: "long", title: "Shoulders, Arms and a Bit of Core",
@@ -214,7 +216,7 @@ struct TrainShellTests {
         }
     }
 
-    /// Measured on the boards `TrainHome` and `PadTrainHome`, at the widths they draw.
+    /// As the drawings have them, at the widths they draw.
     @Test("The tiles of the levels in reach are as high as the boards draw them")
     func boardHeights() throws {
         let home = TrainFixture.home, pushA = try #require(home.suggested)

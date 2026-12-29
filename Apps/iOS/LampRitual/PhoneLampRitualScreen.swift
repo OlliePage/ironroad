@@ -49,6 +49,7 @@ struct PhoneLampRitualScreen: View {
     var totals: [Skill: Double] {
         Dictionary(uniqueKeysWithValues: skills.snapshots.map { ($0.skill, $0.totalXP) })
     }
+    func best(_ skill: Skill) -> Int? { skills.snapshots.first { $0.skill == skill }?.best }
     var levelsAreLive: Bool {
         #if DEBUG
         if session.reviewLevels != nil { return false }
@@ -61,7 +62,7 @@ struct PhoneLampRitualScreen: View {
         return LampSpendPresentation.options(grade: grade, quantity: quantity, totalXPBySkill: totals)
     }
     func bar(_ option: LampSpendPresentation.SkillOption) -> LampRitualBar {
-        LampRitualBar.preview(totalXP: totals[option.skill] ?? 0, outcome: option.preview)
+        LampRitualBar.preview(totalXP: totals[option.skill] ?? 0, outcome: option.preview, best: best(option.skill))
     }
     var selectedSkill: Skill? {
         if case .selected(let skill) = phase { return skill }
@@ -391,7 +392,7 @@ struct PhoneLampRitualScreen: View {
     func submit(_ option: LampSpendPresentation.SkillOption) {
         guard let preview = option.preview else { return }
         let skill = option.skill
-        let predicted = LampRitualOutcome(predicted: preview, skill: skill, grade: grade, quantity: quantity)
+        let predicted = LampRitualOutcome(predicted: preview, skill: skill, grade: grade, quantity: quantity, best: best(skill))
         let next = LampRitualFlow.reduce(phase, .holdCompleted(predicted))
         guard next != phase else { return }
         // The reveal card keeps the bar the drawer showed, taken now because the refresh after

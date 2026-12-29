@@ -1,0 +1,34 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "The small words over \"Gym bike\", by the arrow."
+ },
+ "three": {
+  "verdict": "match",
+  "note": "The same page as ExerciseSwim, so the same places."
+ },
+ "no-usual": {
+  "verdict": "match",
+  "note": "With nothing done before there is no line, and nothing is guessed."
+ },
+ "how": {
+  "verdict": "differs",
+  "note": "It says \"Enter the distance and watts when you finish.\", because a gym bike is paid by its watts."
+ },
+ "worth": {
+  "verdict": "differs",
+  "note": "\"≈ 3,070\" is in gold and \"XP\" in grey, where the line says green. Its place is kept from the first."
+ },
+ "button": {
+  "verdict": "match",
+  "note": "\"Add to Monday\"."
+ },
+ "no-ghosts": {
+  "verdict": "match",
+  "note": "Planning offers nobody, for a run or a walk either."
+ },
+ "planned": {
+  "verdict": "match",
+  "note": "The week has \"Gym bike, 20 min\", and TRAIN opens that day on Exercises with it marked and set. ChooserModelTests has it."
+ }
+}

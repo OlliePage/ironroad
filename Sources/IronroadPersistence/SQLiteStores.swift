@@ -163,7 +163,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// `it-quests`'s odds and generation numbers, read by the clue-scroll
     /// judge/issue step the `clueScrollRoll:` commit overload runs.
     private let clueScrollRules: ClueScrollRules
-    /// `it-random-events-server`: whether the Quarryman and the Ironbelly are
+    /// `it-random-events-server`: whether the Drystone Waller and the Gatepost are
     /// drawn and judged beside the clue scrolls, and the rules they read.
     private let liftingVisitorsEnabled: Bool
     /// `ROADWARDEN_ENABLED`: gates the Roadwarden's arrival at an activity's
@@ -174,6 +174,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     /// on whether Hevy or Health arrived first — a whichever-arrived-first
     /// difference owner decision 2 forbids.
     private let randomEventsEnabled: Bool
+    private let healthVisitorsEnabled: Bool
     private let randomEventRules: RandomEventRules
     /// `IRONROAD_ITEM_MIXING`: whether an activity settled here rolls for the
     /// mixing ingredients, and a new workout uses a waiting drink.
@@ -196,6 +197,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         liftingVisitorsEnabled: Bool = false,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        healthVisitorsEnabled: Bool = false,
         mixingEnabled: Bool = false,
         visitorLogger: Logger = Logger(label: "ironroad.random-events"),
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
@@ -212,6 +214,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.clueScrollRules = clueScrollRules
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.randomEventsEnabled = randomEventsEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.mixingEnabled = mixingEnabled
         self.visitorLogger = visitorLogger
@@ -246,6 +249,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         liftingVisitorsEnabled: Bool = false,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        healthVisitorsEnabled: Bool = false,
         mixingEnabled: Bool = false,
         visitorLogger: Logger = Logger(label: "ironroad.random-events"),
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
@@ -254,6 +258,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         self.clueScrollRules = clueScrollRules
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.randomEventsEnabled = randomEventsEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.mixingEnabled = mixingEnabled
         self.visitorLogger = visitorLogger
@@ -310,6 +315,15 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
         try await database.writer.read { db in
             let levels = try readTotals(in: db, for: user).map { ($0.skill, $0.peakLevel) }
             return ladder.wornPieces(try bagReadWorn(db, for: user), levelsBySkill: Dictionary(uniqueKeysWithValues: levels))
+        }
+    }
+
+    public func wornBarbellBoosts() async throws -> [EquipmentXPBoost] {
+        try await database.writer.read { db in
+            let worn = try bagReadWorn(db, for: user)
+            guard worn[.weapon].map(Barbells.itemIDs.contains) == true else { return [] }
+            let levels = try readTotals(in: db, for: user).map { ($0.skill, $0.peakLevel) }
+            return Barbells.boosts(worn: worn, levelsBySkill: Dictionary(uniqueKeysWithValues: levels))
         }
     }
 
@@ -796,8 +810,8 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
             try writeWorkoutHistory(
                 workout, scoringVersion: scoringVersion, to: db, for: user
             )
-            let pilotBaseXP = scoringResult?.unmodified.xpBySkill.values.reduce(0, +)
-                ?? xpBySkill.values.reduce(0, +)
+            let pilotBaseXP = scoringResult?.unmodified.xpBySkill.total
+                ?? xpBySkill.total
             try writeEquipmentPilotRolls(workoutID: workoutID, baseWorkoutXP: pilotBaseXP,
                 acquiredAt: occurredAt, pilotDropRoll: pilotDropRoll, in: db, for: user)
             try writeWorkoutExerciseAttribution(
@@ -826,7 +840,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                                                      recordedAt: committedAt,
                                                      settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                                                          randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-                                                         mixingEnabled: mixingEnabled),
+                                                         mixingEnabled: mixingEnabled, healthVisitorsEnabled: healthVisitorsEnabled),
                                                      settlementFinalizer: outcomeFinalizer, settlementEventID: eventIDGenerator,
                                                      settleImmediately: false, bodyMassResolver: bodyMassResolver,
                                                      in: db, for: user)
@@ -853,7 +867,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                     VALUES (?, ?, ?, ?)
                     """, arguments: [user.rawValue, workoutID,
                         scoringResult.journeyBaseXP,
-                        scoringResult.unmodified.xpBySkill.values.reduce(0, +)])
+                        scoringResult.unmodified.xpBySkill.total])
             }
             // The debit's parent history row now exists, but this remains the
             // same GRDB writer transaction as the award and rolling bests.
@@ -896,7 +910,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                                   bodyMassResolver: bodyMassResolver, beforeTotals: beforeTotals,
                                   causeKey: "hevy-import:\(workoutID)")
                 let actualBase = try Double.fetchOne(db, sql: "SELECT unmodified_base_xp FROM workout_base_award WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, workoutID])
-                let preparedBase = scoringResult.unmodified.xpBySkill.values.reduce(0, +)
+                let preparedBase = scoringResult.unmodified.xpBySkill.total
                 guard let actualBase, WorkoutHistoryConstants.default.reconciles(actualBase, preparedBase) else {
                     throw WorkoutScoring.Error.scoringContextChanged
                 }
@@ -905,6 +919,21 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                     guard let skill = Skill(rawValue: row["skill"]) else { throw WorkoutScoring.Error.invalidProgression }
                     return (skill, row["xp"] as Double)
                 })
+                // Paid for by the replay above, so what breaks here still gave
+                // this workout all it had.
+                if kind == .earned, let scoringInput, committedXPBySkill.contains(where: { $0.key.isLifting && $0.value > 0 }) {
+                    var pieces = scoringInput.outfit?.worn.map(\.itemID) ?? []
+                    if scoringInput.exercises.contains(where: { !$0.modifiersBySkill.isEmpty }) {
+                        // One barbell is in the hand at a time: a better one, or the Ironbound.
+                        if let better = Barbells.behind(scoringInput.equipmentBoostsAtIngest) {
+                            pieces.append(better)
+                        } else {
+                            pieces += EquipmentItemID.allCases.map { ItemID(rawValue: $0.rawValue) }
+                        }
+                    }
+                    try wearGear(pieces,
+                                 by: .workout, id: workoutID, at: committedAt, in: db, for: user)
+                }
             }
             // Deferred from the loop above: this workout's own historical
             // input now exists, so a settling activity's nested replay can
@@ -914,7 +943,7 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                 try settleActivity(activityID, now: committedAt,
                                    rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                                        randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-                                       mixingEnabled: mixingEnabled),
+                                       mixingEnabled: mixingEnabled, healthVisitorsEnabled: healthVisitorsEnabled),
                                    finalizer: outcomeFinalizer, eventIDGenerator: eventIDGenerator,
                                    bodyMassResolver: bodyMassResolver, in: db, for: user)
             }
@@ -1020,6 +1049,10 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
                     workoutID: workoutID, for: user, from: db
                 ) else {
                     throw SQLiteRecoveryEnergyXPError.invalidStoredOutcome(workoutID: workoutID)
+                }
+                if kind == .earned {
+                    try applyWhetstones(sessionID: workoutID, occurredAt: occurredAt, at: committedAt,
+                                        deferEnergyHistoryUntilScoreCommit: true, in: db, for: user)
                 }
                 _ = try outcomeFinalizer.finalizeWorkoutOutcome(
                     workoutID: workoutID, terminalEnergy: energy,

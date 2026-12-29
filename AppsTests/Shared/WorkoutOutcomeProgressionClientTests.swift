@@ -28,18 +28,21 @@ struct WorkoutOutcomeProgressionClientTests {
         #expect(old["kinetics"] == nil)
     }
 
-    @Test("Pet wins, the bonus weekend and a comeback decode through detail, list and seen; requests opt in")
+    @Test("Pet wins, broken gear, the bonus weekend and a comeback decode through detail, list and seen; requests opt in")
     func outcomeExtrasCapability() async throws {
         let seed = try phoneProgressionOutcomeFixture()
         let weekend = BonusWeekend(startsAt: Date(timeIntervalSince1970: 172_800))
         let comeback = Comeback(gapStartedAt: Date(timeIntervalSince1970: -700_000))
         var json = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(seed)) as? [String: Any])
         json["petWins"] = ["chest", "triceps"]
+        json["brokenGear"] = ["strongmans_harness"]
         json["bonusWeekend"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(weekend))
         json["comeback"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(comeback))
         let read = ProgressionHTTPRecorder(data: try JSONSerialization.data(withJSONObject: json))
         let result = try await progressionClient(read).outcome(eventID: seed.id)
         #expect(result.petWins == [.chest, .triceps])
+        #expect(result.brokenGear == ["strongmans_harness"])
+        #expect(await read.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Broken-Gear") == "1")
         #expect(result.bonusWeekend == weekend)
         #expect(result.comeback == comeback)
         #expect(await read.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Outcome-Extras") == "1")
@@ -53,14 +56,37 @@ struct WorkoutOutcomeProgressionClientTests {
         ] as [String: Any]))
         #expect(try await progressionClient(list).unseenOutcomes().outcomes == [other, result])
         #expect(await list.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Outcome-Extras") == "1")
+        #expect(await list.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Broken-Gear") == "1")
 
         json["seenAt"] = "1970-01-01T00:20:00Z"
         let write = ProgressionHTTPRecorder(data: try JSONSerialization.data(withJSONObject: json))
         let seen = try await progressionClient(write).markSeen(eventID: seed.id)
-        #expect(seen.petWins == result.petWins)
+        #expect(seen.petWins == result.petWins && seen.brokenGear == result.brokenGear)
+        #expect(await write.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Broken-Gear") == "1")
         #expect(seen.bonusWeekend == weekend)
         #expect(seen.comeback == comeback)
         #expect(await write.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Outcome-Extras") == "1")
+    }
+
+    /// This reader refuses a field it does not know, and with it the whole list the result is in, so
+    /// the server sends the bests only to an app that asks (`OutcomeRouteTests`).
+    @Test("The bests a result is judged by decode through detail, list and seen; requests opt in")
+    func bestsCapability() async throws {
+        let bests: [LevelUpSubject: Int] = [.skill(.triceps): 5, .fitness: 2]
+        let outcome = try phoneProgressionOutcomeFixture(bests: bests), other = try phoneOutcomeFixture()
+        let read = ProgressionHTTPRecorder(data: try APIJSONCoding.encode(outcome))
+        let result = try await progressionClient(read).outcome(eventID: outcome.id)
+        #expect(result == outcome && result.progression?.bests == bests)
+        let notices = try LevelUpNotificationContent.notices(for: result)
+        #expect(notices.first { $0.subject == .skill(.triceps) }?.title == "Back to level 3")
+        let list = ProgressionHTTPRecorder(data: try progressionListData([other, outcome]))
+        #expect(try await progressionClient(list).unseenOutcomes().outcomes == [other, outcome])
+        let seen = try phoneProgressionOutcomeFixture(seenAt: outcome.finalizedAt.addingTimeInterval(10), bests: bests)
+        let write = ProgressionHTTPRecorder(data: try APIJSONCoding.encode(seen))
+        #expect(try await progressionClient(write).markSeen(eventID: outcome.id) == seen)
+        for recorder in [read, list, write] {
+            #expect(await recorder.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Outcome-Bests") == "1")
+        }
     }
 
     @Test("Schema two detail, mixed list and seen receipts preserve raw awards and signed Stats")
@@ -86,6 +112,9 @@ struct WorkoutOutcomeProgressionClientTests {
             { $0.removeValue(forKey: "progression") },
             { $0["progression"] = NSNull() },
             { value in var p = value["progression"] as! [String: Any]; p["unknownSnapshotField"] = true; value["progression"] = p },
+            { value in var p = value["progression"] as! [String: Any]; p["bests"] = [String: Int](); value["progression"] = p },
+            { value in var p = value["progression"] as! [String: Any]; p["bests"] = ["unknownSubject": 2]; value["progression"] = p },
+            { value in var p = value["progression"] as! [String: Any]; p["bests"] = ["fitness": 0]; value["progression"] = p },
             { value in var p = value["progression"] as! [String: Any]; var rows = p["skills"] as! [[String: Any]]; rows[0]["unknownSkillField"] = true; p["skills"] = rows; value["progression"] = p },
             { value in var p = value["progression"] as! [String: Any]; var rows = p["skills"] as! [[String: Any]]; rows.removeLast(); p["skills"] = rows; value["progression"] = p },
             { value in var p = value["progression"] as! [String: Any]; var rows = p["skills"] as! [[String: Any]]; rows[1] = rows[0]; p["skills"] = rows; value["progression"] = p },
@@ -168,7 +197,8 @@ func progressionListData(_ outcomes: [WorkoutOutcomePayload]) throws -> Data {
     ])
 }
 
-func phoneProgressionOutcomeFixture(id: String = phoneEventID(91), seenAt: Date? = nil) throws -> WorkoutOutcomePayload {
+func phoneProgressionOutcomeFixture(id: String = phoneEventID(91), seenAt: Date? = nil,
+                                    bests: [LevelUpSubject: Int] = [:]) throws -> WorkoutOutcomePayload {
     let date = Date(timeIntervalSince1970: 1_100)
     let rows = Skill.allCases.map { skill in
         WorkoutOutcomeSkillProgression(skill: skill,
@@ -187,5 +217,5 @@ func phoneProgressionOutcomeFixture(id: String = phoneEventID(91), seenAt: Date?
         presentation: .init(contentVersion: 1, category: .levelUp, categoryIdentifier: .levelUp,
             title: "Stats updated", body: "Stored workout result.", iconToken: .skill(.triceps),
             actionIdentifier: .viewLevels, actionTitle: "View levels", route: .workoutOutcome),
-        seenAt: seenAt, progression: .init(asOf: date, skills: rows)).validated()
+        seenAt: seenAt, progression: .init(asOf: date, skills: rows, bests: bests)).validated()
 }

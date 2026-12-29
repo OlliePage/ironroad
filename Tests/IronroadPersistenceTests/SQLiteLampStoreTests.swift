@@ -144,6 +144,7 @@ struct SQLiteLampStoreTests {
             return
         }
         #expect(response.xp == Self.share(Self.cost(after: 55), 100))
+        #expect(response.bestLevelBefore == 60)
         #expect(try await count(database, "SELECT COUNT(*) FROM muscle_memory_event") == bonusRowsBefore)
         let after = try await totals(database)
         #expect(after.earned == before.earned)
@@ -344,7 +345,7 @@ struct SQLiteLampStoreTests {
             return
         }
         let shown = liveDecay ? liveLevel : nightlyLevel
-        #expect(response.levelBefore == shown)
+        #expect(response.levelBefore == shown && response.bestLevelBefore == 60)
         #expect(response.xp == Self.share(Self.cost(after: shown), 100))
     }
 

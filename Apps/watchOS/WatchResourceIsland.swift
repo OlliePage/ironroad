@@ -34,8 +34,8 @@ struct WatchResourceIsland: View {
                   detail: "Latest Energy from iPhone",
                   debt: energy.storeInstanceID != "uninitialised" && RecoveryEnergyBalanceDisplay.isDebt(energy.balance)),
             .init(id: "moves", title: "Kinetics", icon: "KineticCoin",
-                  value: skills.kinetics.map { CountFormat.whole($0.balance) } ?? "—",
-                  detail: "Energy forged from workout XP")
+                  value: ShellChrome.reading(.kinetics, hitPoints: nil, powerLevel: 0, energyBalance: nil, kinetics: skills.kinetics?.standing),
+                  detail: "Energy forged from workout XP", debt: skills.kinetics?.shortThousandths != nil)
         ]
     }
 
@@ -188,11 +188,11 @@ struct WatchJourneyScreen: View {
                 KineticCoin().frame(width: 52, height: 52)
                     .shadow(color: .orange.opacity(0.5), radius: 8)
                 if let wallet = skills.kinetics {
-                    IronroadStyle.numberText(CountFormat.whole(wallet.balance), size: 32)
-                        .foregroundStyle(WatchMasterStyle.gold)
+                    IronroadStyle.numberText((wallet.standing < 0 ? "-" : "") + CountFormat.whole(wallet.standing), size: 32)
+                        .foregroundStyle(wallet.standing < 0 ? IronroadStyle.decay : WatchMasterStyle.gold)
                     Text("Stored effort").ironroadText(.body, size: 14).foregroundStyle(WatchMasterStyle.cream)
                     ProgressView(value: wallet.progress).tint(WatchMasterStyle.gold)
-                    IronroadStyle.numberText("\(XPFormat.whole(wallet.progressXP)) / 4,000 XP", size: 13)
+                    IronroadStyle.numberText("\(XPFormat.whole(wallet.wholeXP)) / 4,000 XP", size: 13)
                         .foregroundStyle(WatchMasterStyle.cream)
                 } else { Text("Kinetics balance unavailable") }
             }.frame(maxWidth: .infinity)

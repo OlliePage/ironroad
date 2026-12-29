@@ -282,6 +282,7 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
     try reconcileKinetics(in: db, for: user)
     let after = try readTotals(in: db, for: user)
     try WorkoutScoring.validate(totals: Dictionary(uniqueKeysWithValues: after.map { ($0.skill, $0) }))
+    try giveSkillCapes(levelsBySkill: Dictionary(uniqueKeysWithValues: after.map { ($0.skill, $0.level) }), at: now, in: db, for: user)
     var changed: [Skill: (before: Int, after: Int)] = [:]
     let beforeBySkill = Dictionary(uniqueKeysWithValues: before.map { ($0.skill, $0.level) })
     for row in after where beforeBySkill[row.skill] != row.level {
@@ -446,7 +447,7 @@ func readProjectionStream(from db: Database, for user: UserID,
                 setXP: try rows.map { .init(exerciseIndex: $0["exercise_index"], setIndex: $0["set_index"], skill: try storedSkill($0["skill"]), xp: $0["xp"]) },
                 xpBySkill: recordedXP,
                 rawMuscleMemoryBonus: try recordedAmounts(table: "muscle_memory_event", column: "xp_bonus", workoutID: id, db: db, user: user),
-                baseXPBeforeP: base?["base_xp_before_p"] ?? (version.id == 1 ? recordedXP.values.reduce(0, +) : nil),
+                baseXPBeforeP: base?["base_xp_before_p"] ?? (version.id == 1 ? recordedXP.total : nil),
                 unmodifiedBaseXP: base?["unmodified_base_xp"]
             )
         } else { record = nil }

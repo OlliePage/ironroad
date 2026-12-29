@@ -343,6 +343,57 @@ struct SQLiteDecayDigestStoreTests {
         #expect(try await liveSnapshotRows(database) == afterReceipt)
     }
 
+    @Test("A live read names the levels lost from the day the page went out, and only to the player who lost them")
+    func levelFalls() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let trained = LevelFall.announcedFrom.addingTimeInterval(-10 * 86_400), later = LevelFall.announcedFrom.addingTimeInterval(20 * 86_400)
+        try await seed(database, at: trained)
+        let before = try await liveSnapshotRows(database)
+        let store = SQLiteDecayDigestStore(database: database, enabled: true)
+        func level(_ date: Date) async throws -> Int {
+            let live = try #require(try await store.skillsSnapshot(at: date, for: .owner))
+            return try #require(live.totals.first { $0.skill == .endurance }).level
+        }
+        let held = try await level(LevelFall.announcedFrom), left = try await level(later)
+        #expect(held > left)
+        let read = try #require(try await store.skillsSnapshot(at: later, for: .owner))
+        #expect(read.levelFalls.map(\.level) == Array(stride(from: held, to: left, by: -1)))
+        #expect(read.levelFalls.allSatisfy { $0.skill == .endurance && $0.lastTrainedAt == trained && ($0.sessionsToWinBack ?? 0) > 0 })
+        #expect(try await store.skillsSnapshot(at: LevelFall.announcedFrom, for: .owner)?.levelFalls.isEmpty == true)
+        #expect(try await store.skillsSnapshot(at: later, for: UserID("other"))?.levelFalls.isEmpty == true)
+        #expect(try await liveSnapshotRows(database) == before)
+    }
+
+    @Test("Power's best is the most it was at one time, not what bests reached on different days would come to", arguments: [false, true])
+    func bestPower(legacy: Bool) async throws {
+        let database = try IronroadDatabase.inMemory(), records = SQLiteSkillXPStore(database: database)
+        if legacy {
+            try await records.append(workoutID: "ride", xpBySkill: [.endurance: 98_500], kind: .earned, occurredAt: origin, for: .owner)
+        } else { try await seed(database) }
+        let store = SQLiteDecayDigestStore(database: database, enabled: true)
+        func power(day: Double, for user: UserID = .owner) async throws -> [Int?] {
+            let live = try #require(try await store.skillsSnapshot(at: origin.addingTimeInterval(day * 86_400), for: user))
+            return [HeadlineNumbers.powerLevel(levelsBySkill: Dictionary(uniqueKeysWithValues: live.totals.map { ($0.skill, $0.level) })), live.bestsHeld?.power]
+        }
+        // Endurance 49, and 31 once it has faded for three months.
+        #expect(try await power(day: 1) == [6, 6])
+        #expect(try await power(day: 99) == [4, 6])
+        #expect(try await power(day: 99, for: UserID("other")) == [1, 1])
+        guard !legacy else { return }
+        // Chest is 49 only after that. Both at 49 would be 11, and they never were.
+        try await records.append(workoutID: "lamp", xpBySkill: [.chest: 98_500], kind: .granted,
+                                 occurredAt: origin.addingTimeInterval(100 * 86_400), for: .owner)
+        #expect(try await power(day: 101) == [9, 9])
+        #expect(try await power(day: 300) == [8, 9])
+        // All of Endurance's XP now comes to 50, and it never stood above 49.
+        try await records.append(workoutID: "lamp-2", xpBySkill: [.endurance: 8_000], kind: .granted,
+                                 occurredAt: origin.addingTimeInterval(301 * 86_400), for: .owner)
+        let live = try #require(try await store.skillsSnapshot(at: origin.addingTimeInterval(302 * 86_400), for: .owner))
+        let endurance = try #require(live.totals.first { $0.skill == .endurance })
+        #expect(endurance.level < 49 && endurance.peakLevel == 50)
+        #expect(live.bestsHeld?.level(of: endurance) == 49)
+    }
+
     @Test("Standing grace date follows canonical pause and version without writes", arguments: ScoringVersion.registry.keys.sorted())
     func standingGrace(version: Int) async throws {
         let database = try IronroadDatabase.inMemory()

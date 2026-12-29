@@ -78,6 +78,12 @@ enum WatchOutcomeHaptic: Sendable, Equatable {
     case record
     /// You have just gone past the ghost.
     case overtake
+    /// The ghost has just gone past you: heavy, and twice.
+    case overtaken
+    /// The ghost has won, and stands in front of you with its arms in the air.
+    case ghostWins
+    /// A level lost to atrophy: the Watch's own falling blow.
+    case levelLost
 
     /// The Watch's three taps for the three sizes of the celebrations design (3 October 2026).
     init(_ size: CelebrationSize) {
@@ -397,12 +403,20 @@ final class SystemWatchHaptics: WatchHapticPlaying {
         case .smallReward: WKInterfaceDevice.current().play(.click)
         case .refused: WKInterfaceDevice.current().play(.failure)
         case .restOver: WKInterfaceDevice.current().play(.start)
-        case .overtake: WKInterfaceDevice.current().play(.directionUp)
-        case .diaryComplete:
-            WKInterfaceDevice.current().play(.notification)
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(180))
-                WKInterfaceDevice.current().play(.click)
+        case .overtake: WKInterfaceDevice.current().play(.click)
+        case .overtaken: Self.play([.directionDown, .directionDown], apart: 350)
+        case .ghostWins: Self.play([.failure, .notification, .success], apart: 450)
+        case .levelLost: WKInterfaceDevice.current().play(.directionDown)
+        case .diaryComplete: Self.play([.notification, .click], apart: 180)
+        }
+    }
+
+    /// One after another. Two that come too close are felt as one.
+    private static func play(_ types: [WKHapticType], apart milliseconds: Int) {
+        Task { @MainActor in
+            for (index, type) in types.enumerated() {
+                if index > 0 { try? await Task.sleep(for: .milliseconds(milliseconds)) }
+                WKInterfaceDevice.current().play(type)
             }
         }
     }

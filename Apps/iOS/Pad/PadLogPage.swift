@@ -132,6 +132,7 @@ struct PadLogPage: View {
         .tint(IronroadStyle.figure)
         .padRefreshes(isActive) { await refreshBesideTheList() }
         .modifier(LogUpkeep(place: place, viewModel: viewModel, isActive: isActive, showDrop: showDrop))
+        .modifier(WorkoutDeletionQuestion(store: place.deletion(settings: settings), deleted: wasDeleted))
         .onChange(of: viewModel.workouts.map(\.id), initial: true) { _, _ in
             place.settle(on: viewModel.workouts)
         }
@@ -177,6 +178,7 @@ struct PadLogPage: View {
             ScrollView {
                 VStack(spacing: 10) {
                     UnsentWorkoutRows(logged: [])
+                    WaitingWorkoutRows(waiting: viewModel.waiting)
                     state.padding(.top, 44)
                 }
                 .frame(maxWidth: 440).frame(maxWidth: .infinity)
@@ -187,7 +189,7 @@ struct PadLogPage: View {
         } else {
             let covered = layout.columns == .one && place.selection.isOpened
             PadLogWorkoutList(viewModel: viewModel, settings: settings, place: place, layout: layout,
-                              refresh: refreshAll, showDrop: showDrop, delete: delete)
+                              refresh: refreshAll, showDrop: showDrop, delete: ask)
                 .frame(width: layout.list + (layout.columns == .one ? 0 : layout.reach), height: height - top)
                 .offset(y: top)
                 .opacity(covered ? 0 : 1)
@@ -227,7 +229,7 @@ struct PadLogPage: View {
         } else if let errorMessage = viewModel.errorMessage {
             PhoneLogMessagePanel(title: "LOG UNAVAILABLE", message: errorMessage, icon: .pixels(PhoneLogPixelArt.lock),
                                  seed: 3_001, actionTitle: "TRY AGAIN") { Task { await refresh() } }
-        } else if liveWorkout?.unsent.isEmpty != false {
+        } else if viewModel.waiting.isEmpty, liveWorkout?.unsent.isEmpty != false {
             PhoneLogMessagePanel(title: "NO WORKOUTS YET", message: "Complete a workout and it will appear here.",
                                  icon: .journal, seed: 3_002)
         }
@@ -242,13 +244,13 @@ struct PadLogPage: View {
         place.open(drop, over: viewModel.drops.row(of: dropID))
     }
 
-    private func delete(_ id: String) {
-        Task {
-            guard await viewModel.removeWorkout(id: id) else { return }
-            if let chest = place.drop?.chest.reveal, chest.isShut, viewModel.drops.row(of: chest.dropID) == id { place.drop = nil }
-            outcomeInbox?.workoutWasDeleted(id)
-            await removed()
-        }
+    private func ask(toDelete id: String) { Task { await place.deletion(settings: settings).ask(.one(id: id)) } }
+
+    private func wasDeleted(_ id: String) {
+        viewModel.workoutWasDeleted(id: id)
+        if let chest = place.drop?.chest.reveal, chest.isShut, viewModel.drops.row(of: chest.dropID) == id { place.drop = nil }
+        outcomeInbox?.workoutWasDeleted(id)
+        Task { await removed() }
     }
 
     private func refreshAll() async {
@@ -337,12 +339,14 @@ private struct PadLogWorkoutList: View {
                             .listRowInsets(insets)
                     }
                     UnsentWorkoutRows(logged: viewModel.workouts, insets: insets)
+                    WaitingWorkoutRows(waiting: viewModel.waiting, insets: insets)
                     ForEach(viewModel.workouts) { workout in
                         card(workout)
                             .listRowInsets(insets)
-                            .disabled(viewModel.removingIDs.contains(workout.id))
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button("Delete", role: .destructive) { delete(workout.id) }
+                                // Without the destructive role, which takes the row
+                                // away before the question is answered.
+                                Button("Delete") { delete(workout.id) }
                                     .tint(.red)
                                     .accessibilityIdentifier("phone.workout.delete.\(workout.id)")
                             }

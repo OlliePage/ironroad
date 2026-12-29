@@ -38,6 +38,7 @@ public struct AccountList: Sendable, Equatable {
         let isLinkedToApple: Bool
         let signIns: [SignIn]
         let sharedKeysUsedAt: Date?
+        let hevy: String?
         let closedAt: Date?
         let isToBeErased: Bool
     }
@@ -68,11 +69,11 @@ public struct AccountList: Sendable, Equatable {
             }
             let players = try Row.fetchAll(db, sql: """
                 SELECT user_id, label, apple_subject IS NOT NULL AS linked, shared_keys_used_at, closed_at,
-                       erase_requested_at IS NOT NULL AS erasing
-                FROM account ORDER BY user_id <> ?, label, user_id
+                       erase_requested_at IS NOT NULL AS erasing, state AS hevy
+                FROM account LEFT JOIN hevy_connection USING (user_id) ORDER BY user_id <> ?, label, user_id
                 """, arguments: [UserID.owner.rawValue]).map { row in
                 Player(user: row["user_id"], label: row["label"], isLinkedToApple: row["linked"],
-                       signIns: try signIns(of: row["user_id"]), sharedKeysUsedAt: date(row["shared_keys_used_at"]),
+                       signIns: try signIns(of: row["user_id"]), sharedKeysUsedAt: date(row["shared_keys_used_at"]), hevy: row["hevy"],
                        closedAt: date(row["closed_at"]), isToBeErased: row["erasing"])
             }
             let waiting = try Row.fetchAll(db, sql: "SELECT words, requested_at FROM join_request ORDER BY requested_at, words")
@@ -95,6 +96,7 @@ public struct AccountList: Sendable, Equatable {
                           "sign-in: \(player.signIns.isEmpty ? "never" : player.signIns.map(words).joined(separator: "; "))"]
             // They open nobody else's record.
             if player.user == UserID.owner.rawValue { fields.append("shared keys last used: \(time(player.sharedKeysUsedAt))") }
+            if let hevy = player.hevy { fields.append("own Hevy: \(hevy)") }
             if let closedAt = player.closedAt {
                 fields.append("closed: \(time(closedAt))\(player.isToBeErased ? ", to be erased" : "")")
             }

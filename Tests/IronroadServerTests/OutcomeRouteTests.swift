@@ -164,6 +164,59 @@ struct OutcomeRouteTests {
         }
     }
 
+    /// The same again for gear that broke: an app that does not say it knows
+    /// the key is sent the result without it.
+    @Test("What a workout broke is opt-in on list, detail and acknowledgement")
+    func brokenGearWireCompatibility() async throws {
+        for knows in [false, true] {
+            let store = InMemoryWorkoutOutcomeStore(outcomes: [Self.outcome(brokenGear: ["strongmans_harness"])])
+            try await makeApplication(outcomes: store).test(.router) { client in
+                var headers: HTTPFields = [.authorization: Self.readKey]
+                if knows { headers[.init("X-Ironroad-Broken-Gear")!] = "1" }
+                for uri in ["/outcomes?state=unseen", "/outcomes/\(Self.eventID)"] {
+                    try await client.execute(uri: uri, method: .get, headers: headers) { response in
+                        #expect(response.status == .ok)
+                        #expect(String(decoding: Data(buffer: response.body), as: UTF8.self).contains("strongmans_harness") == knows)
+                    }
+                }
+                headers[.authorization] = Self.notificationKey
+                headers[.contentType] = "application/json"
+                try await client.execute(uri: "/outcomes/\(Self.eventID)/seen", method: .post,
+                    headers: headers, body: ByteBuffer(string: #"{"schemaVersion":1}"#)) { response in
+                    #expect(response.status == .ok)
+                    #expect(String(decoding: Data(buffer: response.body), as: UTF8.self).contains("strongmans_harness") == knows)
+                }
+            }
+        }
+    }
+
+    /// An app from before the bests refuses the result they are in, and the list with it.
+    @Test("What each level had been at its best is opt-in on list, detail and acknowledgement")
+    func bestsWireCompatibility() async throws {
+        for knows in [false, true] {
+            let store = InMemoryWorkoutOutcomeStore(outcomes: [Self.risen(bests: [.skill(.chest): 9, .fitness: 4])])
+            let expected = try APIJSONCoding.encode(Self.risen(bests: knows ? [.skill(.chest): 9, .fitness: 4] : [:]))
+            try await makeApplication(outcomes: store).test(.router) { client in
+                var headers: HTTPFields = [.authorization: Self.readKey]
+                if knows { headers[.init("X-Ironroad-Outcome-Bests")!] = "1" }
+                try await client.execute(uri: "/outcomes/\(Self.eventID)", method: .get, headers: headers) { response in
+                    #expect(Data(buffer: response.body) == expected)
+                }
+                try await client.execute(uri: "/outcomes?state=unseen", method: .get, headers: headers) { response in
+                    #expect(response.status == .ok)
+                    #expect(String(decoding: Data(buffer: response.body), as: UTF8.self).contains("\"bests\"") == knows)
+                }
+                headers[.authorization] = Self.notificationKey
+                headers[.contentType] = "application/json"
+                try await client.execute(uri: "/outcomes/\(Self.eventID)/seen", method: .post,
+                    headers: headers, body: ByteBuffer(string: #"{"schemaVersion":1}"#)) { response in
+                    #expect(response.status == .ok)
+                    #expect(String(decoding: Data(buffer: response.body), as: UTF8.self).contains("\"bests\"") == knows)
+                }
+            }
+        }
+    }
+
     @Test("List and direct outcome routes use the read key and canonical JSON codec")
     func readRoutesAndGoldenBytes() async throws {
         let outcome = Self.outcome()
@@ -355,9 +408,23 @@ struct OutcomeRouteTests {
         ))
     }
 
+    /// The same workout with the levels every skill stood at.
+    private static func risen(bests: [LevelUpSubject: Int]) -> WorkoutOutcomePayload {
+        let base = outcome()
+        let rows = Skill.allCases.map { skill -> WorkoutOutcomeSkillProgression in
+            let award = base.skillAwards.first { $0.skill == skill }
+            return .init(skill: skill, totalXPBefore: 0, totalXPAfter: award?.totalXPAfter ?? 0, levelBefore: 1, levelAfter: award?.levelAfter ?? 1)
+        }
+        return WorkoutOutcomePayload(schemaVersion: 2, id: base.id, source: base.source, sourceWorkoutID: base.sourceWorkoutID,
+            workoutID: base.workoutID, workoutTitle: base.workoutTitle, occurredAt: base.occurredAt, finalizedAt: base.finalizedAt,
+            energyXP: base.energyXP, totalXP: base.totalXP, totalLevelBefore: base.totalLevelBefore, totalLevelAfter: base.totalLevelAfter,
+            skillAwards: base.skillAwards, reward: nil, presentation: base.presentation, seenAt: nil,
+            progression: .init(asOf: base.finalizedAt, skills: rows, bests: bests))
+    }
+
     private static func outcome(seenAt: Date? = nil, kinetics: KineticsForgeReceipt? = nil,
                                 bonusWeekend: BonusWeekend? = nil, comeback: Comeback? = nil,
-                                petWins: [Skill] = []) -> WorkoutOutcomePayload {
+                                petWins: [Skill] = [], brokenGear: [ItemID] = []) -> WorkoutOutcomePayload {
         WorkoutOutcomePayload(
             id: eventID,
             source: .hevy,
@@ -395,7 +462,7 @@ struct OutcomeRouteTests {
                 actionTitle: "View levels",
                 route: .workoutOutcome
             ),
-            seenAt: seenAt, kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins
+            seenAt: seenAt, kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins, brokenGear: brokenGear
         )
     }
 }

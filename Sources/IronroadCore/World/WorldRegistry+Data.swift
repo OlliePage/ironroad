@@ -163,6 +163,9 @@ extension WorldRegistry {
         WorldStageSocket(stage: "stage_gather", socket: "yield_mark", xMM: -600, yMM: 0, zMM: 800, yawDeg: 180),
     ]
 
+    /// §2.9: how a gate of each skill is crossed.
+    public static let gateVerbs: [String: String] = ["quads": "Climb", "calves": "Climb", "back": "Haul", "biceps": "Haul", "chest": "Force", "triceps": "Force", "shoulders": "Hoist", "glutes": "Leap", "hamstrings": "Leap", "core": "Balance", "forearms": "Grip", "endurance": "Cross", "conditioning": "Dash", "flexibility": "Squeeze", "prayer": "Walk on water"]
+
     /// §2.8.
     public static let bosses: [WorldBoss] = [
         WorldBoss(

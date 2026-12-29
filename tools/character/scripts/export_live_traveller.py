@@ -34,7 +34,7 @@ from export_golden_vectors import (  # noqa: E402
     RANDOM_LOOKING_B,
 )
 from ironroad_bake import compose  # noqa: E402
-from ironroad_character import appearance, contract, geometry, morph  # noqa: E402
+from ironroad_character import appearance, contract, geometry, morph, occlusion  # noqa: E402
 
 OUT = _ROOT / "Tests" / "Fixtures" / "avatar" / "live-traveller.json"
 
@@ -104,6 +104,22 @@ def _appearance(name: str, levels: dict, worn: dict) -> dict:
     }
 
 
+def _camp() -> dict:
+    """For every movement, the frames where what can be seen changes, and what is seen from there."""
+    out: dict = {}
+    for clip in contract.CLIPS:
+        runs: list = []
+        for frame in range(clip.frames):
+            worn_pack, ground = compose.props_for_frame(clip.name, frame)
+            seen = (["pack_worn"] if worn_pack else []) + list(ground)
+            hidden = occlusion.resolve({}, 0, compose.camp_state_for_clip(clip.name, frame))["hidden_props"]
+            seen += [s for s in ("weapon", "shield") if s not in hidden]
+            if not runs or runs[-1][1] != sorted(seen):
+                runs.append([frame, sorted(seen)])
+        out[clip.name] = [{"from": frame, "seen": seen} for frame, seen in runs]
+    return out
+
+
 def main() -> None:
     body = compose.load_assets(_ROOT, {}).body
     out = {
@@ -112,6 +128,7 @@ def main() -> None:
         "sockets": [{"name": s.name, "joint": s.parent, "rest": _n(s.position)} for s in contract.SOCKETS],
         "movements": {c.name: c.frames for c in contract.CLIPS},
         "standsOut": {s.id: s.depth_mm for s in contract.SLOTS},
+        "camp": _camp(),
         "corners": len(body.primitives[0].positions),
         "appearances": [_appearance(*a) for a in APPEARANCES],
     }

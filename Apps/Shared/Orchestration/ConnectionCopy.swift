@@ -27,10 +27,19 @@ public enum ConnectionCopy {
     public static let signedIn = "Signed in with Apple."
     public static let signOut = "Sign out"
     public static let signOutHint = "Your progress stays safe. Sign in again to carry on."
+    public static let deleteAccount = "Delete my account"
+    public static let deleteTitle = "Delete your Ironroad account?"
+    public static let deleteHint = "Everything Ironroad keeps about you is deleted for good: your levels and items, all you have lifted and run, and your weight. It can't be brought back. What is in Apple Health or Hevy stays there. Apple will ask you to sign in once more."
+    public static let deleteAction = "Delete for good"
+    public static let deleted = "Your account is deleted, and nothing of it is left here. The server clears the rest within a day, and its safety copies within 30 days. If you also played on another iPhone or iPad, delete Ironroad there too."
+    /// Apple's own list, for when the server could not take Ironroad off it.
+    public static let deletedAtApple = "If your Apple Account still lists Ironroad, you can take it off: open the Settings app, tap your name, then Sign in with Apple, then Ironroad."
     public static let joinAsNew = "Play as a new player"
     public static let signInEndedOnWatch = "Sign in again, here or on your iPhone."
     public static let signInHintOnWatch = "Sign in here to play without your iPhone. It stays signed in as well."
     public static let signOutHintOnWatch = "Only this Watch signs out. It still follows your iPhone while that is connected."
+    /// Beside an iPhone that is connected as somebody else, or to the other world.
+    public static let keepsToItsOwnSignIn = "Your iPhone plays as somebody else, so this Watch takes nothing from it. Sign out here to follow your iPhone."
     public static let signInTestWorld = "This signs in to the test world."
 
     public static let promptTitle = "NOT CONNECTED"
@@ -42,7 +51,8 @@ public enum ConnectionCopy {
                                     replaceTitle, replaceAction, replaceHint, startCleanTitle, startCleanAction, readOnlyCode,
                                     signInWaiting, signedIn,
                                     signOut, signOutHint, joinAsNew, signInEndedOnWatch,
-                                    signInHintOnWatch, signOutHintOnWatch, signInTestWorld,
+                                    deleteAccount, deleteTitle, deleteHint, deleteAction, deleted, deletedAtApple,
+                                    signInHintOnWatch, signOutHintOnWatch, keepsToItsOwnSignIn, signInTestWorld,
                                     promptTitle, promptAction]
 
     public static func signInReplaceHint(on device: String) -> String {

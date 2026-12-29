@@ -9,6 +9,11 @@ public enum ActivityType: String, Sendable, Codable, CaseIterable {
     case elliptical, stairClimbing, intervals, crossTraining, mixedCardio, jumpRope
     case tennis, badminton, golf
     case pilates, yoga
+    /// Held stretches, recorded here. What other apps call flexibility is not sent.
+    case stretching
+
+    /// Paid by its minutes and by the day (decision 8), whatever else was measured.
+    public var isFlexibility: Bool { self == .yoga || self == .pilates || self == .stretching }
 }
 
 /// Which app supplied the evidence. Recorded for receipts and linking only:
@@ -109,7 +114,7 @@ public enum ActivityScoring {
 
     /// Scores one activity. An unscoreable record is data, returned as
     /// `.invalid` or `.insufficientEvidence` with its reason, never thrown.
-    /// Order: validate; flexibility for yoga and Pilates; then distance,
+    /// Order: validate; flexibility for yoga, Pilates and stretching; then distance,
     /// power, heart rate, duration estimate. The first that applies is the
     /// only one used (decision D1: never combined, never `max`).
     public static func score(_ evidence: ActivityEvidence, version: ScoringVersion) throws -> ActivityScore {
@@ -119,7 +124,7 @@ public enum ActivityScoring {
         if let reason = invalidityReason(for: evidence, rules: rules) {
             return .unscored(.invalid, reason)
         }
-        if evidence.activity == .yoga || evidence.activity == .pilates {
+        if evidence.activity.isFlexibility {
             return scoreFlexibility(evidence, rules: rules)
         }
         // Every non-flexibility ActivityType has an entry; ScoringVersionV6Tests pins it.

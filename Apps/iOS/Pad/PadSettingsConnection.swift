@@ -8,6 +8,7 @@ struct PadSettingsConnection: View {
     @ObservedObject var settings: ConnectionSettings
     @Bindable var form: SettingsForm
     let layout: SettingsPadLayout
+    var hevy: PhoneHevyConnectionStore?
     let onConnected: (() -> Void)?
     @Environment(\.joinAsNewPlayer) private var joinAsNewPlayer
 
@@ -16,13 +17,15 @@ struct PadSettingsConnection: View {
             .accessibilityIdentifier("phone.settings.connection.status")
             .padding(.vertical, 8)
             .padSettingsCard()
+            .task(id: settings.configurationVersion) { await hevy?.refresh() }
         if let world = form.worldToSignInTo { signInCard(world).padSettingsCard(padding: 20) }
         if settings.isSignedIn {
             PadSignedIn(hasEnded: form.endedWorld != nil, signIn: form.signIn).padSettingsCard(padding: 20)
         }
+        if let hevy { PadHevyConnection(store: hevy) }
         if let world = form.selectedBundledWorld { worldCard(world) }
-        developerCard
-        if form.showsDeveloperSettings {
+        if form.offersDeveloperSettings { developerCard }
+        if form.showsSetupCode {
             setupCodeCard
             if let pending = form.pendingReplacement { replacementCard(pending) }
         }

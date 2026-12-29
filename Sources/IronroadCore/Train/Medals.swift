@@ -79,7 +79,7 @@ public struct MedalEffort: Codable, Sendable, Equatable, Identifiable {
 
     /// Tenths of a second a kilometre, so that a tie is a tie whatever the last
     /// decimal says.
-    fileprivate var pace: Double { (raceSeconds / metres * 10_000).rounded() }
+    var pace: Double { (raceSeconds / metres * 10_000).rounded() }
 }
 
 /// An effort with the medal it holds, and what it holds it at.
@@ -118,7 +118,7 @@ public struct MedalOffer: Sendable, Equatable {
 /// efforts each time and never stored, so deleting one moves the others up.
 public struct Medals: Sendable, Equatable {
     private let kind: MedalKind
-    private let places: [Double: [MedalEffort]]
+    let places: [Double: [MedalEffort]]
 
     public init(_ efforts: [MedalEffort], kind: MedalKind) {
         self.kind = kind

@@ -14,7 +14,7 @@ id, not a list), each entry `appearance_key`/`profile_id`/
 `Bakes/<bake_id>/{atlas.json,sheet_0.png,sheet_1.png,...}` (one sheet file
 per page, M5), matching how `BundledBakeStore` resolves them.
 
-Journey bakes are the expensive ones (the design's target: under two minutes
+Journey bakes are the expensive ones (Gate 1's target: under a minute
 per key on this machine); this script reports each bake's wall time and
 sprite count and does not silently shrink a profile if one runs long -- it
 bakes with every core (`--jobs`, default `os.cpu_count()`) instead.
@@ -99,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
 
     bakes_map: dict[str, dict] = {}
     default_bake_id: str | None = None
-    two_minute_overruns = []
+    over_a_minute = []
 
     for appearance_id in APPEARANCE_IDS:
         appearance_path = ROOT / "assets" / "character" / "appearances" / f"{appearance_id}.json"
@@ -121,8 +121,8 @@ def main(argv: list[str] | None = None) -> int:
                 f"elapsed={elapsed:.1f}s sprites={n_sprites} ({per_sprite_ms:.1f} ms/sprite) -> {out_dir}",
                 flush=True,
             )
-            if profile_id == "journey" and elapsed > 120.0:
-                two_minute_overruns.append((appearance_id, profile_id, elapsed, per_sprite_ms))
+            if profile_id == "journey" and elapsed > 60.0:
+                over_a_minute.append((appearance_id, profile_id, elapsed, per_sprite_ms))
 
             dest_dir = dest_root / bake_id
             dest_dir.mkdir(parents=True, exist_ok=True)
@@ -146,9 +146,9 @@ def main(argv: list[str] | None = None) -> int:
     index_path.write_text(json.dumps(index, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"wrote {index_path} ({len(bakes_map)} bakes)", flush=True)
 
-    if two_minute_overruns:
-        print("\nJourney bakes over the two-minute budget (not silently shrunk):", flush=True)
-        for appearance_id, profile_id, elapsed, per_sprite_ms in two_minute_overruns:
+    if over_a_minute:
+        print("\nJourney bakes over Gate 1's minute (not silently shrunk):", flush=True)
+        for appearance_id, profile_id, elapsed, per_sprite_ms in over_a_minute:
             print(f"  {appearance_id} x {profile_id}: {elapsed:.1f}s ({per_sprite_ms:.1f} ms/sprite)", flush=True)
 
     return 0

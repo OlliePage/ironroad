@@ -1,0 +1,36 @@
+{
+ "board": "466c08f0c9827ec37bcf647a0c5c5a6526077125cef9b1df3968878695b1fe16",
+ "source": "df1804cbae4b013d05da19831dd72f8c36ff99fcc38b01d3ecb6a882719c081b",
+ "photo": "a3cf3fbae39a2875802daa6377f0417d6d1bf448fd692bacf0abfb5f9440a794",
+ "commit": "c34e4e720",
+ "builtBy": "the medals' builder",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "medal-at-foot": {
+   "verdict": "match",
+   "note": "Picture: the medal at the foot of the picture, at the left, with \"Silver, 6 km\" in gold and \"Second fastest of 10\" under it, where the name was.",
+   "asked": "The medal has come to rest at the foot of the picture, at the left, 46 wide: \"Silver, 6 km\" in gold and \"Second fastest of 10\" under it. It stands where the run's name was."
+  },
+  "stays": {
+   "verdict": "match",
+   "note": "What the climb left is drawn for as long as the page is there.",
+   "asked": "It stays there for as long as the page is open."
+  },
+  "rest-as-saved": {
+   "verdict": "match",
+   "note": "Picture: the figures, the total, the skills, the Kinetics, the chest and the button are RunSavedRun's.",
+   "asked": "The figures, the total, the skills, the Kinetics, the chest and the button match RunSavedRun."
+  },
+  "no-medal": {
+   "verdict": "match",
+   "note": "No climb is laid over it, and the name stands where it stood.",
+   "asked": "A run with no medal has the page exactly as it was, with its name there."
+  },
+  "picture-until-map": {
+   "verdict": "match",
+   "note": "Picture: the drawn road, since the example has no route.",
+   "asked": "Until slice 16 the picture is the drawn road and not the map."
+  }
+ }
+}

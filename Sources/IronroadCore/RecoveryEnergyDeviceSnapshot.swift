@@ -38,6 +38,9 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
     /// Whether the reading this Energy carries on from counts the player's real
     /// nights, on another device. Nil from an iPhone app that did not say.
     public let sleepCountsElsewhere: Bool?
+    /// The Energy a usual night gives this player, which the few entries here
+    /// cannot tell. Nil until enough have been measured, and from an older app.
+    public let usualNight: Int?
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion
@@ -49,6 +52,7 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
         case sleepState
         case refreshedAt
         case sleepCountsElsewhere
+        case usualNight
     }
 
     public init(
@@ -60,7 +64,8 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
         entries: [RecoveryEnergyLedgerEntry],
         sleepState: SleepRecoveryConnectionState,
         refreshedAt: Date,
-        sleepCountsElsewhere: Bool? = nil
+        sleepCountsElsewhere: Bool? = nil,
+        usualNight: Int? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.storeInstanceID = storeInstanceID
@@ -73,6 +78,7 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
         self.sleepState = sleepState
         self.refreshedAt = refreshedAt
         self.sleepCountsElsewhere = sleepCountsElsewhere
+        self.usualNight = usualNight
     }
 
     /// Decoding is itself a privacy boundary. The public initializer already
@@ -99,6 +105,7 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
         )
         refreshedAt = try container.decode(Date.self, forKey: .refreshedAt)
         sleepCountsElsewhere = try container.decodeIfPresent(Bool.self, forKey: .sleepCountsElsewhere)
+        usualNight = try container.decodeIfPresent(Int.self, forKey: .usualNight)
     }
 
     /// "Not enabled" and "no sleep data yet" are about this iPhone, and would
@@ -118,6 +125,9 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
             refreshedAt: now
         )
     }
+
+    /// False for `initial`, which stands where no iPhone has counted any Energy yet.
+    public var isFromAStore: Bool { storeInstanceID != "uninitialised" }
 
     @discardableResult
     public func validated() throws -> Self {

@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 import base64
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -20,6 +21,7 @@ import urllib.request
 import update_push
 import app_check_follows
 from app_check import SETTINGS
+import full_check
 from release_progress import Progress
 from update_apps import Cancelled, UpdateError, atomic_json, now, run_concurrently, state_directory
 
@@ -174,7 +176,8 @@ class Connect:
 
     def snapshot(self, state):
         rows, included = self.builds(state['appID'], state['buildNumber'])
-        row = exact_build(rows, included, state['appID'], state['version'], state['buildNumber'])
+        row = exact_build(rows, included, state['appID'], state['version'], state['buildNumber'],
+                          for_friends=bool(state.get('forFriends')))
         if row is None: return None, []
         # Apple does not support GET_RELATED for build.betaGroups (HTTP403).
         # Read the supported inverse relation, including every page.
@@ -195,7 +198,7 @@ def next_number(rows, local):
     return str(number)
 
 
-def exact_build(rows, included, app, version, number):
+def exact_build(rows, included, app, version, number, *, for_friends=False):
     if not rows: return None
     if len(rows) != 1: raise UploadError('Ambiguous build number in App Store Connect.')
     row = rows[0]; attrs = row['attributes']; rel = row.get('relationships', {})
@@ -205,9 +208,38 @@ def exact_build(rows, included, app, version, number):
             or len(versions) != 1 or versions[0]['attributes'].get('version') != version
             or versions[0]['attributes'].get('platform') != 'IOS'):
         raise UploadError('App Store Connect build does not match app/version/platform/number.')
-    if attrs.get('buildAudienceType') != 'INTERNAL_ONLY':
-        raise UploadError('Uploaded build is not internal-only.')
+    if attrs.get('buildAudienceType') != (FOR_FRIENDS if for_friends else 'INTERNAL_ONLY'):
+        raise UploadError('Apple does not let this build out to friends.' if for_friends
+                          else 'Uploaded build is not internal-only.')
     return row
+
+
+# Apple's name for a build that testers outside the team may be given.
+FOR_FRIENDS = 'APP_STORE_ELIGIBLE'
+
+
+def refuse_public_links(rows):
+    """Friends are invited one by one, by email. Whoever finds a public link would be in."""
+    for row in rows:
+        if row.get('attributes', {}).get('publicLinkEnabled') is True:
+            raise UploadError('A testing group has a public link, which lets in anybody who finds it. Switch it off in '
+                              'App Store Connect, TestFlight, before making a build for friends.')
+
+
+def friends_build(rows, today):
+    """What friends have to play on, in one line. Apple stops a build 90 days after its upload."""
+    given = [row['attributes'] for row in rows if row['attributes'].get('buildAudienceType') == FOR_FRIENDS
+             and not row['attributes'].get('expired') and row['attributes'].get('expirationDate')]
+    if not given:
+        return 'Friends: no build can be given to them. Make one with `make update-for-friends`.'
+    newest = max(given, key=lambda build: int(build['version']))
+    last = datetime.fromisoformat(newest['expirationDate']).date()
+    line = f"Friends: build {newest['version']} is the newest they can have. It stops on {last.day} {last:%B %Y}"
+    left = (last - today).days
+    return line + (f', in {left} days: make them a new one.' if left <= FRIENDS_WARNING_DAYS else '.')
+
+
+FRIENDS_WARNING_DAYS = 21
 
 
 def automatic_groups(rows):
@@ -349,13 +381,15 @@ def release_tests(source, run, execute, *, package_cache, cancel=None, app_check
         execute([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'scripts/tests'],
                 cwd=source, timeout=600, build=True, stdin=subprocess.DEVNULL, cancel=cancel)
     def swift_tests():
-        execute([source / 'scripts/test.sh', *arguments, '--jobs', '4',
+        # No package test uses XCTest, which would be started once for each of the ten test
+        # programs all the same, and nobody searches this build by its index.
+        execute([source / 'scripts/test.sh', '--release', *arguments, '--jobs', '4', '--disable-xctest', '--disable-index-store',
                  '-Xswiftc', '-module-cache-path', '-Xswiftc', paths['test-modules'],
                  '-Xcc', '-fmodules-cache-path=' + str(paths['test-modules'])],
                 cwd=source, timeout=3600, build=True, stdin=subprocess.DEVNULL, cancel=cancel)
     def app_tests():
-        # Every app unit test and four screen tests. The other screen tests take an hour or more
-        # and never stand in front of a release (Ollie's 20 minutes, 23 December 2026).
+        # The app tests that protect a player's history or would stop a broken app. The rest take an
+        # hour or more and never stand in front of a release (Ollie's 20 minutes, 23 December 2026).
         execute([sys.executable, '-B', source / 'scripts/app_check.py',
                  '--output', run / 'app-check', '--package-cache', package_cache],
                 cwd=source, timeout=3600, build=True, keep=SETTINGS, stdin=subprocess.DEVNULL, cancel=cancel)
@@ -439,19 +473,23 @@ def wait_for_server(root, revision, *, timeout=2400, clock=time.monotonic, sleep
         sleep(10)
 
 
-def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, after_server=False, skip_app_check=None):
+def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, after_server=False, skip_app_check=None,
+               for_friends=False):
     """Local audit/tests precede upload. An uncertain upload is never sent twice."""
     import plistlib
     execute = tf.logged_command if execute is None else execute
     with Progress().stage('Checks: App Store Connect and testing group'):
         app = api.app(tf.MAIN_ID, os.environ.get('ASC_APP_ID'))
-        group_ids = automatic_groups(api.rows('/apps/' + app + '/betaGroups?limit=200'))
+        testing_groups = api.rows('/apps/' + app + '/betaGroups?limit=200')
+        group_ids = automatic_groups(testing_groups)
     path = run / 'upload-state.json'
     if resume:
         state = json.loads(path.read_text())
         validate_state(state, tf.MAIN_ID, app)
         if state.get('groupIDs') != group_ids:
             raise UploadError('Automatic testing group changed since this upload was planned.')
+        if for_friends and not state.get('forFriends'):
+            raise UploadError('This run is not for friends. Start a new one with `make update-for-friends`.')
         if state.get('phase') == SHIPPED and not (run / 'source').exists():
             # On TestFlight, and tidied since: nothing is left to check or do here. The
             # caller still sends the "ready" notice, which is what such a resume is for.
@@ -461,8 +499,12 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
         local = [json.loads(p.read_text())['buildNumber'] for p in tf.RUNS.glob('*/upload-state.json')]
         state = dict(schema=1, appID=app, bundleID=tf.MAIN_ID,
                      buildNumber=next_number(builds, local), groupIDs=group_ids,
-                     uploadAttempted=False, phase='planned')
+                     uploadAttempted=False, phase='planned', **(dict(forFriends=True) if for_friends else {}))
         atomic_json(path, state)
+    for_friends = bool(state.get('forFriends'))
+    audience = dict(for_friends=True) if for_friends else {}
+    if for_friends:
+        refuse_public_links(testing_groups)
     # Remembered, so a resumed run waits for its server even if nobody asks again.
     if after_server and not state.get('afterServer'):
         state['afterServer'] = True
@@ -508,7 +550,7 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
                 receipt = prior
             else:
                 receipt = tf.prepare(run, state['buildNumber'], execute=signed_execute,
-                                     gate=tests, resume=resume and (run / 'source').exists())
+                                     gate=tests, resume=resume and (run / 'source').exists(), **audience)
             revision = receipt['revision']
             if state.get('testedRevision') != revision:
                 raise UploadError('This source has not passed the release test gate.')
@@ -516,8 +558,9 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
                 archive_app = run / 'Ironroad.xcarchive/Products/Applications/Ironroad.app'
                 if earlier_process:
                     # Prepared by an earlier process: the archive and export sat on disk, so prove them again.
-                    tf.audit(run / 'export-audit/Payload/Ironroad.app', revision, state['buildNumber'], distribution=True)
-                    tf.audit(archive_app, revision, state['buildNumber'])
+                    tf.audit(run / 'export-audit/Payload/Ironroad.app', revision, state['buildNumber'],
+                             distribution=True, **audience)
+                    tf.audit(archive_app, revision, state['buildNumber'], **audience)
                     if tree_digest(run / 'Ironroad.xcarchive') != receipt['archiveSHA256']:
                         raise UploadError('Archive changed after audit; refusing upload.')
                 # Within one process prepare audited the archive and the exported app once each and
@@ -535,7 +578,7 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
                 with Progress().stage('Wait for the server'):
                     state['serverSource'] = wait_for_server(tf.ROOT, revision)
                     atomic_json(path, state)
-            options = tf.export_options(); options['destination'] = 'upload'
+            options = tf.export_options(**audience); options['destination'] = 'upload'
             options_path = run / 'UploadOptions.plist'; options_path.write_bytes(plistlib.dumps(options))
             try:
                 with Progress().stage('Upload'):
@@ -656,6 +699,19 @@ def trim_releases(tf, apply):
     return plans
 
 
+def shipped_commits(tf):
+    """This Mac's releases, oldest first."""
+    commits = []
+    for path in sorted(tf.RUNS.glob('*/upload-state.json')):
+        try:
+            state = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        if state.get('phase') == SHIPPED:
+            commits.append(state.get('revision'))
+    return commits
+
+
 def after_release(tf):
     # The build is already on TestFlight here, so a tidy-up problem is reported, never a failed release.
     try:
@@ -714,11 +770,11 @@ def announce_available(state, directory, *, send=update_push.send):
     return messages
 
 
-def main(tf, resume=None, *, timeout=1800, after_server=False, skip_app_check=None):
+def main(tf, resume=None, *, timeout=1800, after_server=False, skip_app_check=None, for_friends=False):
     report = {}
     try:
         result = _main(tf, resume, timeout=timeout, report=report, after_server=after_server,
-                       skip_app_check=skip_app_check)
+                       skip_app_check=skip_app_check, for_friends=for_friends)
         if report.get('run') is not None:
             (report['run'] / 'invocation-error.json').unlink(missing_ok=True)
         return result
@@ -748,10 +804,9 @@ def main(tf, resume=None, *, timeout=1800, after_server=False, skip_app_check=No
                     print('Saved receipt:', run / name, file=sys.stderr)
 
 
-def _main(tf, resume=None, *, timeout=1800, report, after_server=False, skip_app_check=None):
+def _main(tf, resume=None, *, timeout=1800, report, after_server=False, skip_app_check=None, for_friends=False):
     import signal
     from contextlib import redirect_stdout, redirect_stderr
-    from datetime import datetime, timezone
     import uuid
     with Progress().stage('Checks: credentials and storage'):
         auth = credentials(repo=tf.ROOT)
@@ -784,9 +839,14 @@ def _main(tf, resume=None, *, timeout=1800, report, after_server=False, skip_app
                 with redirect_stdout(tf.RunOutput(sys.stdout, log)), redirect_stderr(tf.RunOutput(sys.stderr, log)):
                     if native:
                         tf.check_storage()
+                        print(full_check.reminder(tf.ROOT, shipped_commits(tf)), flush=True)
                     result = upload_run(run, tf, Connect(auth.token), auth, resume=bool(resume), timeout=timeout,
-                                        after_server=after_server, skip_app_check=skip_app_check)
+                                        after_server=after_server, skip_app_check=skip_app_check,
+                                        for_friends=for_friends)
                     print(f"TestFlight ready: {result['version']} ({result['buildNumber']}); Apple build: {result['appleBuildID']}")
+                    if result.get('forFriends'):
+                        print('Friends may be given this build, and nobody has been. Ollie does that: '
+                              'docs/operations/a-friend-comes-in.md')
                     print('Server: unchanged (this command releases the apps only).')
                     print('Then move the cards it shipped to live: python3 tools/roadmap/shipped.py --help')
                     if result.get('appCheckFollows'):
@@ -801,6 +861,7 @@ def _main(tf, resume=None, *, timeout=1800, report, after_server=False, skip_app
                         print('Notification failed:', error, file=sys.stderr)
                     atomic_json(run / 'upload-state.json', result)
                     after_release(tf)
+                    print(full_check.left_out(tf.ROOT, result.get('revision')))
             return 0
         finally:
             stop.set()
@@ -818,5 +879,6 @@ def check_auth(tf):
     print('App Store Connect read access verified; app:', app)
     print('Existing automatic internal group:', ', '.join(groups))
     print('Next remote build number:', next_number(builds, []))
+    print(friends_build(builds, datetime.now(timezone.utc).date()))
     print('Signing and upload permissions still require an actual release run.')
     return 0

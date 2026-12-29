@@ -92,7 +92,9 @@ final class TrainPanelHost {
             return (workout.id, workout.startedAt,
                     TrainPanelState.lift(workout, reading: store.reading, revision: store.revision, now: store.now) { ExercisePicture.assetName(templateID: $0) })
         }
-        guard let run, let reading = run.reading(at: store.now), reading.body.finishPressedAt == nil else { return nil }
+        guard let run, let reading = run.reading(at: store.now), reading.body.finishPressedAt == nil,
+              // Its panel would be a run's. A stretch has none yet.
+              reading.body.stretches == nil else { return nil }
         return (reading.body.runID, reading.body.clock.startedAt, TrainPanelState.run(reading, revision: run.revision))
     }
 

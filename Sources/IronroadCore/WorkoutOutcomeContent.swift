@@ -25,6 +25,8 @@ public struct WorkoutOutcomeContentArguments: Sendable, Equatable {
     public let wholeXP: Int
     public let skillAwards: [WorkoutOutcomeSkillAward]
     public let levelChanges: [WorkoutOutcomeSkillProgression]
+    /// The best each risen skill had been, for one that no award tells of.
+    public let bests: [LevelUpSubject: Int]
     public let reward: WorkoutOutcomeReward?
     /// The part of `wholeXP` that `activities` earned, when the workout's sets earned some
     /// as well. Nil when one or the other earned all of it.
@@ -37,6 +39,7 @@ public struct WorkoutOutcomeContentArguments: Sendable, Equatable {
         wholeXP: Int,
         skillAwards: [WorkoutOutcomeSkillAward],
         levelChanges: [WorkoutOutcomeSkillProgression]? = nil,
+        bests: [LevelUpSubject: Int] = [:],
         reward: WorkoutOutcomeReward? = nil,
         wholeActivityXP: Int? = nil,
         activities: [ActivityType] = []
@@ -44,6 +47,7 @@ public struct WorkoutOutcomeContentArguments: Sendable, Equatable {
         self.workoutTitle = workoutTitle
         self.wholeXP = wholeXP
         self.skillAwards = skillAwards
+        self.bests = bests
         self.reward = reward
         self.wholeActivityXP = wholeActivityXP
         self.activities = activities
@@ -177,9 +181,13 @@ public enum WorkoutOutcomePresenter {
             ? .singleLevel
             : .multiLevel
 
+        let levelFalls = facts.progression?.levelFalls ?? []
+
         let selected: (key: WorkoutOutcomeContentKey, push: Bool)
         if !levelChanges.isEmpty, preferences.levelUps {
             selected = (defaultLevelKey, true)
+        } else if !levelFalls.isEmpty, facts.reward == nil, preferences.levelUps {
+            selected = (totalXP > 0 ? .summary : .zeroXP, true)   // a level lost is told where one gained is
         } else if facts.reward != nil, preferences.lootReady {
             selected = (.sealedReward, true)
         } else if totalXP > 0, preferences.workoutSummaries {
@@ -203,6 +211,7 @@ public enum WorkoutOutcomePresenter {
             wholeXP: whole(totalXP),
             skillAwards: levelAwards,
             levelChanges: levelChanges,
+            bests: facts.progression?.bests ?? [:],
             reward: facts.reward,
             wholeActivityXP: bothEarned ? whole(facts.activityXP) : nil,
             activities: totalXP > 0 ? facts.activities : facts.sentBefore
@@ -225,12 +234,19 @@ public enum WorkoutOutcomePresenter {
             categoryIdentifier = .workoutSummary
         }
 
+        // Only a level-up notice tells a gain by itself. Any other tells it after the loss beside it.
+        let risen = category == .levelUp || levelFalls.isEmpty ? "" : levelsRisen(facts.progression)
+        let title = switch category {
+        case .workoutSummary where !levelFalls.isEmpty: mixedTitle(facts.progression, lossFirst: true) ?? fallenTitle(levelFalls)
+        case .levelUp: mixedTitle(facts.progression) ?? rendered.title
+        default: rendered.title
+        }
         let presentation = WorkoutOutcomePresentationPayload(
             contentVersion: content.contentVersion,
             category: category,
             categoryIdentifier: categoryIdentifier,
-            title: rendered.title,
-            body: rendered.body + kineticsPart(of: facts, bothEarned: bothEarned),
+            title: title,
+            body: rendered.body + levelsLost(levelFalls) + risen + kineticsPart(of: facts, bothEarned: bothEarned),
             iconToken: rendered.iconToken,
             actionIdentifier: rendered.actionIdentifier,
             actionTitle: rendered.actionTitle,
@@ -241,6 +257,50 @@ public enum WorkoutOutcomePresenter {
             presentation: presentation,
             isPushEligible: selected.push
         )
+    }
+
+    /// "Level lost" or "3 levels lost", where a gain says "Level up!".
+    private static func fallenTitle(_ falls: [WorkoutOutcomeSkillProgression]) -> String {
+        let count = falls.reduce(0) { $0 - $1.levelChange }
+        return count == 1 ? "Level lost" : "\(count) levels lost"
+    }
+
+    /// The title where the same result raised a level and lost one: it congratulates nobody. Power counts
+    /// as a rise, since it has a notice of its own. Nil where the result did not do both. The loss comes
+    /// first where the player has switched level-up notices off.
+    public static func mixedTitle(_ progression: WorkoutOutcomeProgressionSnapshot?, lossFirst: Bool = false) -> String? {
+        guard let progression, !progression.levelIncreases.isEmpty, !progression.levelFalls.isEmpty else { return nil }
+        let rose = progression.levelIncreases.count + (progression.fitnessLevelIncrease == nil ? 0 : 1)
+        if rose == 1, progression.levelFalls.count == 1 { return lossFirst ? "One down, one up" : "One up, one down" }
+        return lossFirst ? "Levels down and up" : "Levels up and down"
+    }
+
+    /// " Chest fell from level 4 to 3." The two that fell furthest are named and the rest
+    /// counted, as for a gain. Nothing where none fell.
+    public static func levelsLost(_ falls: [WorkoutOutcomeSkillProgression]) -> String {
+        sentences(falls, moved: "fell")
+    }
+
+    /// " Back rose from level 3 to 4." The same for the gains, with Power's after them.
+    static func levelsRisen(_ progression: WorkoutOutcomeProgressionSnapshot?) -> String {
+        guard let progression else { return "" }
+        let power = progression.fitnessLevelIncrease.map { " \(LevelUpSubject.fitness.displayName) rose from level \($0.before) to \($0.after)." }
+        return sentences(progression.levelIncreases, moved: "rose") + (power ?? "")
+    }
+
+    /// Whether `words` open as `levelsLost` does.
+    static func isLevelsLost(_ words: Substring) -> Bool {
+        Skill.allCases.contains { words.hasPrefix(" \($0.displayName) fell from level ") }
+    }
+
+    private static func sentences(_ changes: [WorkoutOutcomeSkillProgression], moved: String) -> String {
+        guard !changes.isEmpty else { return "" }
+        let furthest = changes.enumerated().sorted {
+            (-abs($0.element.levelChange), $0.offset) < (-abs($1.element.levelChange), $1.offset)
+        }.map(\.element)
+        var words = furthest.prefix(2).map { "\($0.skill.displayName) \(moved) from level \($0.levelBefore) to \($0.levelAfter)" }
+        if furthest.count > 2 { words.append("\(furthest.count - 2) more \(moved)") }
+        return " " + words.joined(separator: ". ") + "."
     }
 
     /// " Forged 21 Kinetics (7 from Rowing)." The iPhone's forge shows only what the sets
@@ -321,7 +381,7 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
 
     public func content(for key: WorkoutOutcomeContentKey, arguments: WorkoutOutcomeContentArguments) throws -> WorkoutOutcomeContent {
         guard key == .sealedReward else {
-            return try EnglishWorkoutOutcomeContentV2().content(for: key, arguments: arguments)
+            return try regained(key, arguments) ?? EnglishWorkoutOutcomeContentV2().content(for: key, arguments: arguments)
         }
         guard case .sealed(_, let clueCasket)? = arguments.reward else {
             throw WorkoutOutcomeContentError.invalidFacts
@@ -341,6 +401,34 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
             actionIdentifier: .openLoot,
             actionTitle: clueCasket ? "Open casket" : "Open loot"
         )
+    }
+
+    /// Levels that were held before and lost. "Level up!" and "gained" are
+    /// only for new ones. Nil where there is none.
+    private func regained(_ key: WorkoutOutcomeContentKey, _ arguments: WorkoutOutcomeContentArguments) throws -> WorkoutOutcomeContent? {
+        guard key == .singleLevel || key == .multiLevel else { return nil }
+        let new = try EnglishWorkoutOutcomeContentV2().content(for: key, arguments: arguments)
+        func levels(_ count: Int) -> String { count == 1 ? "1 level" : "\(count) levels" }
+        func bestLevel(of skill: Skill) -> Int? {
+            arguments.skillAwards.first { $0.skill == skill }?.bestLevelBefore ?? arguments.bests[.skill(skill)]
+        }
+        let title: String, body: String
+        if key == .singleLevel {
+            guard let change = arguments.levelChanges.first, let best = bestLevel(of: change.skill), change.levelAfter <= best else { return nil }
+            let xp = EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP), inside = EnglishWorkoutOutcomeContentV2.activityPart(of: arguments)
+            title = "Back to level \(change.levelAfter)"
+            body = "\(change.skill.displayName) is back to level \(change.levelAfter)" + (best > change.levelAfter ? ". Its best is \(best)." : ", its best.")
+                + (arguments.wholeXP > 0 ? " \(xp) XP earned from \(arguments.workoutTitle)\(inside)." : "")
+        } else {
+            let back = arguments.levelChanges.reduce(0) { count, change in
+                count + max(0, min(change.levelAfter, bestLevel(of: change.skill) ?? change.levelBefore) - change.levelBefore)
+            }
+            guard back > 0 else { return nil }
+            let gained = arguments.levelChanges.reduce(0) { $0 + $1.levelChange } - back
+            title = gained > 0 ? "\(levels(gained)) gained, \(back) won back" : "\(levels(back)) won back"
+            body = new.body
+        }
+        return WorkoutOutcomeContent(title: title, body: body, iconToken: new.iconToken, actionIdentifier: new.actionIdentifier, actionTitle: new.actionTitle)
     }
 }
 
@@ -365,14 +453,14 @@ enum SealedRewardWords {
         rewritten(body, after: { _ in "" }, alone: { "\($1) brought a \($0)." })
     }
 
-    /// Only what the workout forged comes after the box. A workout's title may
-    /// say the same words, and has more after it.
+    /// Only the levels it lost and what it forged come after the box. A workout's
+    /// title may say the same words, and has more after it.
     private static func rewritten(_ body: String, after: (_ container: String) -> String,
                                   alone: (_ container: String, _ workoutTitle: Substring) -> String) -> String? {
         func last(_ words: String) -> Range<String.Index>? {
             body.range(of: words, options: .backwards).flatMap { place in
                 let rest = body[place.upperBound...]
-                return rest.isEmpty || rest.hasPrefix(" Forged ") ? place : nil
+                return rest.isEmpty || rest.hasPrefix(" Forged ") || WorkoutOutcomePresenter.isLevelsLost(rest) ? place : nil
             }
         }
         for container in [lootBox, clueCasket] {

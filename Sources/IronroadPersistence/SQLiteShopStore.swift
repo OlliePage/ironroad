@@ -25,9 +25,11 @@ public struct SQLiteShopStore: ShopStore {
 
     public func stock(at date: Date, for user: UserID) async throws -> ShopPayload {
         try await database.writer.read { db in
-            ShopPayload.build(
+            let uses = isOpen ? try readGearUses(in: db, for: user) : [:]
+            return ShopPayload.build(
                 userSeed: ShopStock.userSeed(user), at: date,
-                balanceThousandths: try kineticsWallet(in: db, for: user).balanceThousandths, rules: rules
+                balanceThousandths: try kineticsWallet(in: db, for: user).balanceThousandths,
+                holdings: isOpen ? try Self.holdings(in: db, for: user, uses: uses) : [:], uses: uses, isOpen: isOpen, rules: rules
             )
         }
     }
@@ -36,21 +38,19 @@ public struct SQLiteShopStore: ShopStore {
         _ request: ShopTransactionRequest, at date: Date, for user: UserID
     ) async throws -> ShopTransactionResult {
         try await perform(request, kind: .sell, at: date, for: user) { db, item, quantity in
-            guard let held = try bagReadStacks(db, for: user).first(where: { $0.itemID == item.id }), held.quantity >= quantity else {
-                return .refused(.insufficientHeld)
-            }
+            guard let holding = try Self.holdings(in: db, for: user, uses: readGearUses(in: db, for: user))[item.id] else { return .refused(.insufficientHeld) }
             let price: Int64
-            switch ShopStock.sellable(item.id, worn: held.wornSlot != nil) {
-            case .success(let thousandths): price = thousandths
+            switch ShopStock.sale(of: item.id, quantity: quantity, from: holding) {
+            case .success(let sale): price = sale.thousandths
             case .failure(let refusal): return .refused(ShopTransactionRefusal(refusal))
             }
-            // Resuming an open encounter replays the bag it opened with, and
-            // its submission debits what was eaten from the bag as it is then.
-            let packed = try fightOpenEncounter(db, for: user)?
-                .input.bag.first { $0.itemID == item.id }?.quantity ?? 0
-            guard held.quantity - quantity >= packed else { return .refused(.heldForOpenFight) }
             guard let total = KineticsPrices.total(price, quantity: quantity) else { return .refused(.invalidQuantity) }
-            try bagAdjust(db, item: item.id, by: -quantity, at: date, for: user)
+            guard total == request.thousandths else { return .refused(.priceChanged) }
+            if let barbell = EquipmentItemID(rawValue: item.id.rawValue) {
+                try discardOldestSpares(of: barbell, count: quantity, at: date, in: db, for: user)
+            } else {
+                try bagAdjust(db, item: item.id, by: -quantity, at: date, for: user)
+            }
             return .proceed(thousandths: total)
         }
     }
@@ -61,16 +61,38 @@ public struct SQLiteShopStore: ShopStore {
         try await perform(request, kind: .buy, at: date, for: user) { db, item, quantity in
             let day = ShopStock.day(at: date, rules: rules)
             let stocked = ShopStock.stock(userSeed: ShopStock.userSeed(user), day: day, rules: rules)
-            guard stocked.contains(where: { $0.itemID == item.id }), let price = KineticsPrices.buy(item.id, rules: rules) else {
-                return .refused(.notInStock)
-            }
+            guard stocked.contains(where: { $0.itemID == item.id }) else { return .refused(.notInStock) }
+            let uses = try readGearUses(in: db, for: user)[item.id] ?? 0
+            guard let price = KineticsPrices.buy(item.id, after: uses, rules: rules) else { return .refused(.notInStock) }
             guard let total = KineticsPrices.total(price, quantity: quantity) else { return .refused(.invalidQuantity) }
+            guard total == request.thousandths else { return .refused(.priceChanged) }
             guard try kineticsBalanceThousandths(in: db, for: user) >= total else { return .refused(.insufficientKinetics) }
             // No capacity check: `SQLiteFightStore.submit` applies none when
             // it credits a fight's drops either.
             try bagAdjust(db, item: item.id, by: quantity, at: date, for: user)
+            if uses > 0 { try startGearWearAgain(item.id, transactionID: request.transactionID, at: date, in: db, for: user) }
             return .proceed(thousandths: -total)
         }
+    }
+
+    /// Everything a sale could take from: the bag's stacks, and the Barbells,
+    /// which are separate copies and not a stack.
+    private static func holdings(in db: Database, for user: UserID, uses: [ItemID: Int]) throws -> [ItemID: ShopHolding] {
+        // Resuming an open encounter replays the bag it opened with, and its
+        // submission debits what was eaten from the bag as it is then.
+        let packed = try fightOpenEncounter(db, for: user)?.input.bag ?? []
+        var holdings: [ItemID: ShopHolding] = [:]
+        for stack in try bagReadStacks(db, for: user) {
+            holdings[stack.itemID] = ShopHolding(
+                held: stack.quantity, worn: stack.wornSlot != nil,
+                packed: packed.first { $0.itemID == stack.itemID }?.quantity ?? 0, uses: uses[stack.itemID] ?? 0)
+        }
+        for copy in try readEquipmentState(from: db, includePending: false, for: user).items {
+            let id = ItemID(rawValue: copy.item.id.rawValue)
+            holdings[id] = ShopHolding(held: (holdings[id]?.held ?? 0) + 1, worn: copy.isEquipped || holdings[id]?.worn == true,
+                                       uses: uses[id] ?? 0)
+        }
+        return holdings
     }
 
     private enum MutationOutcome {
@@ -92,13 +114,14 @@ public struct SQLiteShopStore: ShopStore {
         try await database.writer.write { db in
             func response(thousandths: Int64, duplicate: Bool) throws -> ShopTransactionResponse {
                 ShopTransactionResponse(
-                    kind: kind.rawValue, itemID: request.itemID, quantity: request.quantity, thousandths: thousandths,
+                    transactionID: request.transactionID, kind: kind.rawValue, itemID: request.itemID, quantity: request.quantity, thousandths: thousandths,
                     balanceThousandths: try kineticsWallet(in: db, for: user).balanceThousandths,
                     bag: try bagReadBag(db, for: user), duplicate: duplicate
                 )
             }
             if let first = try readKinetics(transactionID: request.transactionID, in: db, for: user) {
-                guard first.kind == kind, first.itemID == request.itemID, first.quantity == request.quantity else { return .conflict }
+                guard first.kind == kind, first.itemID == request.itemID, first.quantity == request.quantity,
+                      first.thousandths == (kind == .sell ? request.thousandths : -request.thousandths) else { return .conflict }
                 return .duplicate(try response(thousandths: first.thousandths, duplicate: true))
             }
             guard isOpen else { return .refused(.closed) }
@@ -123,9 +146,14 @@ private extension ShopTransactionRefusal {
     init(_ refusal: ShopSellRefusal) {
         switch refusal {
         case .worn: self = .worn
+        case .lastOne: self = .lastOne
+        case .keepsake: self = .keepsake
+        case .insufficientHeld: self = .insufficientHeld
+        case .heldForOpenFight: self = .heldForOpenFight
         case .ledgerSide: self = .ledgerSide
         case .unpriced: self = .unpriced
         case .unknownItem: self = .unknownItem
+        case .broken(let repairThousandths): self = .broken(repairThousandths: repairThousandths)
         }
     }
 }

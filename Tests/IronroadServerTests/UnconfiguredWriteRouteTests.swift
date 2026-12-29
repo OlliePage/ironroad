@@ -23,6 +23,13 @@ private struct NeverCalledFightStore: FightStore {
         Issue.record("fights.preview is not a write route and is not under test here")
         return nil
     }
+    func keepPlays(fightID: Int64, plays: [FightPlay], at date: Date, for user: UserID) async throws -> FightKeeping {
+        Issue.record("fights.keepPlays should not be reached with an unconfigured write key")
+        return .rejected(.notFound)
+    }
+    func loseFightLeftOpen(at date: Date, for user: UserID) async throws {
+        Issue.record("fights.loseFightLeftOpen should not be reached with an unconfigured write key")
+    }
     func submit(fightID: Int64, plays: [FightPlay], fingerprint: String,
                 at date: Date, for user: UserID) async throws -> FightSubmission {
         Issue.record("fights.submit should not be reached with an unconfigured write key")
@@ -43,6 +50,10 @@ private struct NeverCalledBagStore: BagStore {
               at date: Date, for user: UserID) async throws -> BagUpdateResult {
         Issue.record("bag.wear should not be reached with an unconfigured write key")
         return .unknownItem
+    }
+    func repair(_ request: GearRepairRequest, at date: Date, for user: UserID) async throws -> GearRepairResult {
+        Issue.record("bag.repair should not be reached with an unconfigured write key")
+        return .conflict
     }
     func pile(at date: Date, for user: UserID) async throws -> PilePayload {
         Issue.record("bag.pile should not be reached with an unconfigured write key")
@@ -83,11 +94,14 @@ private struct NeverCalledWorkoutEnergyXPStore: WorkoutEnergyXPStore {
 }
 
 private struct NeverCalledJourneyStore: JourneyStore {
+    func openNextRegion(for user: UserID) async throws {
+        Issue.record("journey.openNextRegion should not be reached with an unconfigured write key")
+    }
     func state(for user: UserID) async throws -> JourneyStatePayload {
         Issue.record("journey.state should not be reached with an unconfigured write key")
         return JourneyStatePayload(balance: 0, position: 0, regionID: "lowlands", spendable: 0)
     }
-    func spend(regionID: String, fromLeg: Int?, toLeg: Int, ordinal: Int64, at date: Date,
+    func spend(regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], through ways: [String], ordinal: Int64, at date: Date,
                for user: UserID) async throws -> JourneySpendResult {
         Issue.record("journey.spend should not be reached with an unconfigured write key")
         return .unknownRegion
@@ -95,6 +109,10 @@ private struct NeverCalledJourneyStore: JourneyStore {
     func regionDocument(for user: UserID) async throws -> String {
         Issue.record("journey.regionDocument should not be reached with an unconfigured write key")
         return "{}"
+    }
+    func walkedBiomes(for user: UserID) async throws -> Set<String> {
+        Issue.record("journey.walkedBiomes should not be reached with an unconfigured write key")
+        return []
     }
 }
 
@@ -194,9 +212,11 @@ struct UnconfiguredWriteRouteTests {
         (.delete, "/devices/x/push", .notificationWrite),
         (.put, "/devices/x/timezone", .notificationWrite),
         (.post, "/fights", .appWrite),
+        (.put, "/fights/1/turns", .appWrite),
         (.post, "/fights/1/plays", .appWrite),
         (.get, "/fights/open", .appWrite),
         (.put, "/bag/worn/weapon", .appWrite),
+        (.post, "/bag/repairs", .appWrite),
         (.post, "/pile/recover", .appWrite),
         (.post, "/journey/spend", .appWrite),
         (.post, "/awards/derived", .appWrite),
@@ -204,6 +224,7 @@ struct UnconfiguredWriteRouteTests {
         (.post, "/body-mass", .appWrite),
         (.post, "/train/workouts", .appWrite),
         (.post, "/activities/track", .appWrite),
+        (.post, "/activities/races", .appWrite),
         (.put, "/train/routines/ir-3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
         (.delete, "/train/routines/ir-3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
         (.post, "/train/routines/ir-3f2504e0-4f89-41d3-9a0c-0305e82c33aa/restore", .appWrite),
@@ -211,7 +232,14 @@ struct UnconfiguredWriteRouteTests {
         (.put, "/train/routines/push/hevy", .appWrite),
         (.put, "/train/exercises/own-3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
         (.delete, "/train/exercises/own-3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
-        (.put, "/workout-sources", .appWrite)
+        (.put, "/workout-sources", .appWrite),
+        (.put, "/hevy/connection", .appWrite),
+        (.delete, "/hevy/connection", .appWrite),
+        (.delete, "/my-data/weight", .appWrite),
+        (.delete, "/my-data/weight/3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
+        (.delete, "/my-data/workouts/activity-health-3f2504e0-4f89-41d3-9a0c-0305e82c33aa", .appWrite),
+        (.delete, "/my-data/hidden-workouts", .appWrite),
+        (.put, "/friends/name", .appWrite)
     ]
 
     @Test("Every write route answers 503, not 401, when its write key is unconfigured",

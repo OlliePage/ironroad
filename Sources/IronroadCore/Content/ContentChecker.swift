@@ -505,7 +505,8 @@ public enum ContentChecker {
                     problems.append(problem("item", id, "requirement_skill is blank; a weapon must ask for a lifting skill and a level"))
                 }
             case let (skill?, level?):
-                let allowed = kind == .weapon ? Skill.lifting : kind == .armour ? ItemCatalog.armourRequirementSkills : Skill.allCases
+                let allowed = kind == .weapon ? Skill.lifting : kind == .armour
+                    ? ItemCatalog.armourRequirementSkills(for: ItemID(rawValue: id)) : Skill.allCases
                 let names = allowed.map(\.rawValue) + (kind == .weapon ? [] : ["any_lifting"])
                 if EquipRequirement(contentSkill: skill, level: level) == nil {
                     problems.append(problem("item", id, "requirement_skill \"\(skill)\" is not a skill"))

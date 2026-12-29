@@ -577,9 +577,13 @@ does the first one on a new builder.
 
 **What a release waits for.** Whatever protects the data or stops a broken app:
 
-- the package tests, the script tests, and every iPhone and Watch unit test;
-- three journeys through the iPhone app: the first launch of a new install, the
-  welcome and a first connection, and every page with Settings and a fight;
+- the script tests, the package tests, and the iPhone and Watch unit tests, less
+  those that leave themselves out, each with its reason: the ones that draw a page
+  to read its words, its sizes or a rare moment (`ReleaseCheck`), and the scans of
+  the code for a matter of looks, which ran once before the release began;
+- three journeys through the iPhone app: the first launch of a new install
+  (before any other test has used that phone), the welcome and a first connection,
+  and every page with Settings and a fight;
 - the migrations and the way back, tested on a copy of the live data by the
   exact images concerned, with a snapshot under 30 minutes old;
 - the checks on the live server afterwards.
@@ -587,7 +591,12 @@ does the first one on a new builder.
 **What it never waits for.** These run at most once a day in the background,
 or after the release:
 
-- every other screen test (`make app-check-full`, an hour or more);
+- every other test of the apps, and the scans once more (`make app-check-full`, an
+  hour or more). No Mac starts it by itself: whoever released starts it once, when
+  the build is with Apple. A release ends by saying how many tests it left out and
+  which command has them, and begins by saying when this Mac's last full run ended,
+  on which commit, what failed and how many releases have gone out since. That is a
+  warning and stops nothing (`scripts/full_check.py`);
 - the Linux migration gate below, which belongs to the change that adds a
   migration;
 - the slow Python suites, the character conformance run and screenshots;
@@ -646,6 +655,72 @@ python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --labe
 
 Work that is still hidden from players needs `--switched-off ID "what keeps it off"`.
 Commit the result and publish it with `tools/roadmap/push_roadmap_to_master.sh`.
+
+## A whole rehearsal, once a quarter
+
+A release goes out after its rehearsal and its short check. Now and then everything
+around it is tried as well: what happens when a release goes wrong, an update in the
+middle of a workout, the backup and the warning email. **None of this stands in front of
+a release.** Do it once a quarter, and in the days after a release that changed the
+database a great deal.
+
+| What it shows | How |
+|---|---|
+| The new server upgrades a copy of the live data and runs on it, and the old one runs on the result | The rehearsal of the release itself (section 3) |
+| Killed in the middle of its upgrade, the new server finishes when it is started again | The drill, "cut off" |
+| The snapshot by itself is a working game | The drill, "restore" |
+| XP, levels, workouts, the bag, what is worn, pets, chests and Kinetics are the same after the upgrade, and after going back | The drill, "upgrade" |
+| Everyone can be signed out after a restore, and the server still starts | The drill, "sign out" |
+| An app updated in the middle of a workout is still connected, goes on with it, and is paid once for one saved before | `testAnUpdateInTheMiddle` (below) |
+| The iPhone and its Watch, the content, a real workout from Hevy, the warning email, the backup away from Fly, a server on Fly from a snapshot | By hand (below) |
+
+**The drill** uses the copy and the two servers that the last rehearsal left on this Mac.
+It needs Docker, does not touch the live server, and gives its servers no network:
+
+```sh
+python3 scripts/recovery_drill.py
+```
+
+Its answers are counts and never name a workout. It keeps its copies, which hold private
+history, in the rehearsal's folder, and its containers, whose names start with
+`ironroad-drill-`.
+
+**The update** needs the app of the release before, built signed for the Simulator from
+that release's commit, beside the build of this one:
+
+```sh
+python3 tools/qa/check_train.py journeys testAnUpdateInTheMiddle --before <that release's Ironroad.app>
+```
+
+**By hand.** Each is written down when it has been seen, in a few words, without names or keys:
+
+```sh
+python3 scripts/release_evidence.py record alert "The email came 4 minutes after /fail"
+```
+
+| Kind | What must be seen | How often |
+|---|---|---|
+| `devices` | The iPhone and its Watch, updated from the build before, are still signed in, and a workout from each is in the Log | each release |
+| `content` | New names, pictures and figures were looked at | each release |
+| `hevy` | A real workout from Hevy came in and was paid once (section 6) | each release |
+| `alert` | The email came after `/fail` (section 9, "Check that it works") | 90 days |
+| `backup` | A verified copy of the database is kept, encrypted, away from Fly (section 8) | 90 days |
+| `restore` | A server was started on Fly on a volume restored from a snapshot (section 3, "Rehearsal using the Fly snapshot") | 90 days |
+
+`restore` makes a volume and a Machine on Fly, which cost money and hold private data, so
+it is done only when Ollie has said so, and so is removing them.
+
+**The page of evidence** gathers it all: the server's version, commit, image, migrations
+and settings; the app's version, build, commit and archive; the content and the drawings
+of both; what was shown; and what was not:
+
+```sh
+python3 scripts/release_evidence.py                        # the release rehearsed last
+python3 scripts/release_evidence.py --label <label> --run <TestFlight run folder>
+```
+
+It only reads. Run it on the Mac that made the rehearsal, and put what it prints in the
+release's page.
 
 ## 1. Release preflight
 
@@ -867,11 +942,8 @@ transaction_id)` is what makes a retried `POST /shop/sell` or `POST
 /shop/buy` idempotent, and deleting every row here loses only the sale/purchase
 history, never a skill level or earned XP — the coins it moved already live in
 `bag_item`, exactly as a fight drop's coins did before coins were retired
-(24 Sep 2026, `it-coins-removed`): `/shop/sell` and `/shop/buy` now refuse
-every request outright, and `SQLiteFightStore.submit` no longer credits a
-win's coins to `bag_item`. This row-safety accounting for `v18`'s history
-stays correct either way; it is only the shop's live behaviour, described
-above, that has since changed.
+(24 Sep 2026, `it-coins-removed`). Nothing writes to it any more: a trade is now
+a row of `kinetics_ledger` (`v107`), under the same rule about its id.
 `v19` adds the append-only
 `workout_revision` log and the
 `reconciliation_cursor` table `WorkoutReconciliationService` uses; neither
@@ -1005,7 +1077,9 @@ and compiles nothing; with `--local-build` it also builds this checkout and migr
 the Mac first, as releases did until 23 December 2026 (4 to 14 minutes). With
 `--preapprove-rehearsal`, Fly builds the release image while the snapshot is taken, restored
 and downloaded. The `bootcheck` step boots that exact amd64 image twice against a second copy,
-offline, as 19 September did, so the image itself applies the migrations; then it starts the
+offline, as 19 September did, so the image itself applies the migrations. Of the exercises it reads
+every row: those that were there must come out the same in every column, the only new ones allowed are
+the whole of `ExerciseLibrary.swift`, and the second start may change nothing. Then it starts the
 image that production runs now on a copy of the result (section 7 says why). Its `predeploy` step is run
 before and after `fly deploy`; before, it fails if the newest snapshot is over 30 minutes
 old (`freshsnapshot` takes a new one each time), and after, it fails unless production
@@ -1567,6 +1641,16 @@ python3 scripts/snapshot_rehearsal.py report --label <label>
 it. Without one, `report` answers for the rehearsal used last, and names it. The
 answer never stops a deploy: a release may rightly be one-way.
 
+**A release that only switches something on** (a change in `fly.toml`, perhaps with a
+test, and none in the server's code) is a release like any other: `all` with a label of
+its own, `freshsnapshot`, `predeploy`, the deploy, `predeploy`. Undoing it means putting
+the old settings back, also when both use one image. So the rehearsal starts
+production's image with the settings production has today, and the command has
+`--config` with a file of them. It must say "its own settings, those of commit …". It
+says NOT TESTED if production's settings are not exactly those of the commit its image
+was built from, for example after a switch was turned off by hand. Any other release is
+undone with the settings it brought.
+
 - **PROVEN:** the old server starts on the upgraded database, stops cleanly, and
   leaves the migration ledger and the protected tables as they were. The exact
   command is printed. It is a **PRODUCTION MUTATION**: run it from the rehearsed
@@ -1718,11 +1802,44 @@ and deploy the same image. Workouts already paid keep what they earned.
   the comeback bonus. If you go back to it before any workout is stamped version 9
   ("Gear engine", above), set `IRONROAD_COMEBACK_BONUS` to `"false"` first.
 
+### Whetstones: stop them with their switch
+
+Set `IRONROAD_WHETSTONE` to `"false"` in `fly.toml` and deploy the same image
+(`it-charged-items`). No session finds one and none can be used. One already at work
+goes on paying until it is finished, and what was paid stays: it is granted XP, which
+no rescore touches. Stones in the bag stay there.
+
+- What is at work: `SELECT user_id, skill, level, charge, remaining FROM whetstone_use WHERE finished_at IS NULL`.
+- What each session rolled, with its odds: `whetstone_roll`.
+- Never run a server from before migration `v110` once a stone has been found or used.
+  It does not know the item or the award.
+
+### Gear that wears out: stop wear and repairs with their switch
+
+Set `IRONROAD_GEAR_WEAR` to `"false"` in `fly.toml`, or take the line out, and deploy the
+same image (`it-wear-switch`). It is the quick answer if wear goes wrong on a player's gear.
+
+- **Off:** no session, sitting or fight wears anything. A repair is refused with
+  `gear_repairs_stopped` and takes no Kinetics. A piece's page says "Repairs are stopped for
+  now, and nothing wears out." and has no button; a broken piece on the Watch says the same.
+- **Nothing already done changes.** Every piece keeps its number, a repair already paid for
+  stands, and a broken piece stays off and stays broken. A phone that asks again about a
+  repair it has already paid for still gets its answer.
+- **On again** (`"true"`): wear goes on from where it stood. Sessions that arrived in between
+  are not charged. One can be: an outing that was waiting to be called the same as another or
+  separate, if the player answers "separate" only after the switch is on again.
+- A value it does not know counts as off and is logged as an error. It never stops the server.
+- To see what is worn: `SELECT user_id, item_id, source_kind, source_id, broke FROM gear_wear ORDER BY id`.
+
 ### The shop: shut unless its switch says otherwise
 
 `IRONROAD_SHOP_OPEN` is not in `fly.toml`, which means shut: every trade is refused
-with `shop_closed`. It stays out until the world opens and the shop's gear has pictures.
+with `shop_closed`, and no phone shows a way to the stall. It stays out until the world
+opens and the shop's gear has pictures.
 
+- Before opening it, add the shop's gear to `NextWearable.obtainable`: a test stops
+  `fly.toml` turning the shop on without it. The gear still without a picture is in
+  `Tests/Allowlists/catalogue-art-gaps.txt`, and shows as a plain box.
 - To shut an open shop, set it to `"false"` and deploy the same image. Nobody loses a
   Kinetic: what was bought and sold stands, and a phone that asks again about a trade
   already made still gets its answer.
@@ -1733,7 +1850,7 @@ with `shop_closed`. It stays out until the world opens and the shop's gear has p
 ### Train: take the tab away with its switch
 
 `IRONROAD_TRAIN_PARTS` in `fly.toml` names the parts of Train that are on, with commas
-between: `lift`, `run`, `watch`, `lockScreen`, `watchRun`, `machines`. A name the server
+between: `lift`, `run`, `watch`, `lockScreen`, `watchRun`, `machines`, `stretch`. A name the server
 does not know stops it starting. It has been `"lift"` since the first look
 (`sh-train-first-look`, 27 December 2026). Whatever it says, only the owner has any of it.
 
@@ -1748,14 +1865,38 @@ does not know stops it starting. It has been `"lift"` since the first look
   Log ended, so the server goes out before the app.
 - Apps before 0.2.0 never ask, and have no such tab.
 
+### The three Health visitors: switch on, and stop them with their switch
+
+`HEALTH_VISITORS_ENABLED` in `fly.toml` brings the Floating Llama, the Stoker and the Withy (id `willow`). Their
+names and pictures are in the app since 29 December 2026 (`it-visitors-three-pictures`). It has nothing to do
+with `ROADWARDEN_ENABLED`: neither changes what the other does.
+
+**Before it goes on:** migration `v111-health-visitors` has run, and the app that players have is one
+from this work or later. An older app never says it can judge them, so for that player nobody new comes.
+
+**To switch on:** set it to `"true"` and deploy. Then, with the read key:
+
+1. `GET /events` has `healthVisitors` with three names, each `false`.
+2. Open Ironroad on an iPhone that reads recorded workouts. `stoker` and `willow` turn `true`.
+   `floating_llama` turns `true` where Mindful Minutes is on.
+3. `enabled`, which is the Roadwarden's, is what it was, and so is a visit of his that is under way.
+
+**To stop them:** set it to `"false"` and deploy. A visit of theirs that is under way disappears from
+every device at once, without a farewell, and cannot be finished while the switch is off. Nothing is
+deleted: switched on again before it was due to leave, the visit is back, and a sitting done meanwhile
+still answers it. Until that day it also still counts as the one visitor who may be here, so no other
+comes in its place. Rewards already given stay in the bag.
+
+An older server image ignores the new table, so going back to one is safe.
+
 ### Regions past the Lowlands: leave their switch off
 
 `IRONROAD_REGION_TIERS` is not in `fly.toml`, so it is off. With it on, beating the
 boss opens the next region (`wd-region-tiers`). Do not turn it on before the phone can
 draw a region other than the Lowlands: a player who has won could then not walk at all.
 
-- When it goes on, the server opens what earlier wins have earned as it starts, and the
-  log says how many.
+- When it goes on, the server opens what earlier wins have earned, one player after
+  another, while it is already answering. The log says how many once it is through.
 - To go back, set it to `"false"` and deploy the same image. Everybody is in the
   Lowlands again, where they left it. The regions already opened are kept, and come
   back with the switch. Move Points spent in them stay spent.
@@ -1868,7 +2009,10 @@ selected snapshot.
    Machine again for each of them ([how](account-data.md#after-restoring-a-backup)).
    It has also brought back sign-ins that had ended and players who had been
    closed. Sign everyone out, take every Apple Account's link away and empty the
-   waiting list, so that no old key or old player opens anything:
+   waiting list, so that no old key or old player opens anything. The same command
+   deletes every player's own Hevy key, because one of them may have been taken back
+   since. Unset `HEVY_KEY_ENCRYPTION_KEY_BASE64` on the Machine until it has run, or
+   the server reads Hevy with those keys as soon as it starts:
 
    ```sh
    fly ssh console -a ironroad --machine <literal-recovery-machine-id> \
@@ -1907,7 +2051,7 @@ off.
 - Manual snapshot: immediately before every migration, credential incident or
   data-repair attempt.
 - Snapshot-backed restore rehearsal: quarterly and before a schema change with
-  destructive SQL.
+  destructive SQL ("A whole rehearsal, once a quarter", above).
 - Encrypted off-platform backup: weekly once automation exists; until then,
   create one during the quarterly drill and keep it on access-controlled,
   encrypted storage.
@@ -2108,6 +2252,11 @@ shared keys are turned off.
   workout from before the Hevy connection is ever brought in, so the others
   are left out and the note says how many. One whose date is later moved past
   the connection in Hevy is brought in after all, so it counts.
+- A player's own Hevy (every signal above but `webhookSilence`, which is only the
+  owner's): the note names the account. `reconciliationStale` for anybody but the
+  owner stops at `warn`. When the note says `Hevy does not take their key.`, their
+  failed and unscored workouts stop at `warn` too: only that player can put it
+  right, in the app. The server asks Hevy again once a day by itself.
 - `deadLetterPushes`: notifications that failed for good in the last seven
   days, across every queue, warning at one and critical at five. A replaced or
   reinstalled phone or Watch retires its old address, which can lose several
@@ -2241,10 +2390,97 @@ General rules:
    variables.
 5. Revoke the old provider credential only after the new path is proven.
 
+### Retiring the three shared keys
+
+`READ_API_KEY`, `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` open the
+owner's record to whoever holds them. Signing in with Apple replaces them. **They
+stay on until Ollie names the day**, because a device still connected by key stops
+working the moment they go. Nobody new gets in by this step.
+
+Before the day:
+
+1. On each iPhone, iPad and Watch of Ollie's, open Settings, Connection. It has to
+   say "Signed in with Apple". On one that does not, sign in there now.
+2. **READ-ONLY:** run [`account-list`](account-data.md#before-either-command). For
+   `owner` it says when a shared key was last used. That should be before the last
+   device signed in. A later use that nobody can explain is a reason to go sooner,
+   not to wait.
+3. Put the live `READ_API_KEY` in the password manager. Restoring an old snapshot
+   can need it (section 7).
+
+On the day:
+
+1. **PRODUCTION MUTATION:** set `IRONROAD_SHARED_KEYS` to `"false"` in `fly.toml`
+   and release as usual. The way back is `"true"` on the same image, as long as the
+   three secrets are still there.
+2. Open Ironroad on every device. If one is shut out, sign in with Apple there.
+3. **PRODUCTION MUTATION:** choose `sign-out` for `owner` in
+   `python3 scripts/player_accounts.py`, and sign in again on each device. That ends
+   anything that had registered with a shared key, and proves the way in without one.
+4. After a week with no trouble, unset the three Fly secrets. Take Prod out of
+   `Secrets/worlds.json`, so that the next app build has no live key inside it.
+5. In a later app release, let typed keys and setup codes connect to the test server
+   only.
+
+These stop working against the live server. Point them at the test server or retire
+them: `tools/connection/setup_code.py`, `scripts/verify-notifications.sh`,
+`tools/qa/skill_ledger_probe.py` and `tools/art/logged_exercises.py`
+(`scripts/list_exercises_without_art.py` asks the live server much the same without a
+key). `scripts/snapshot_rehearsal.py` makes keys of its own for its copy and goes on
+working. The checks in section 5 that send a key need one from a signed-in device,
+or the test server.
+
 ### `READ_API_KEY` or `APP_WRITE_API_KEY`
 
-The server currently supports one value for each, so rotation has a brief
-client cutover window:
+**Do not change `READ_API_KEY` once the owner's Apple Account is linked.**
+[`account-list`](account-data.md#before-either-command) says "Apple Account: linked"
+beside `owner`. If it says "not linked" but names a sign-in, one was linked before, and
+that counts too. `APP_WRITE_API_KEY` names nothing and can still be changed.
+
+A device keeps everything of the owner's under a name, workouts it has not sent
+included. One connected with the shared keys makes that name from `READ_API_KEY`
+itself. One that is signed in is given it by the server, from the tag on the owner's
+account. Until an Apple Account is linked the tag follows the key at each start of the
+server, so the two agree. After that it never changes again. A new key then means:
+
+- A device still on the shared keys keeps its things under a new name. It looks as if
+  it had just been installed, and what it had not sent waits under the old name.
+- A signed-in device notices nothing.
+- Signing in with Apple on that device brings the old name back, with all that was
+  left there. What it kept under the new name is then taken for somebody else's and
+  cleared, after a question if any of it was still to be sent. A Watch cannot ask: it
+  keeps that, but under a name that nobody will use again.
+
+Do this instead, in this order:
+
+1. On every iPhone, iPad and Watch, open Ironroad with a signal and wait until the last
+   workout finished on it is in the Log. App versions 56 and 57 can lose part of a run
+   (its distance every ten seconds, or its line in the diary) if its sending is refused
+   halfway, so nothing may be on its way when a key stops working.
+2. On each one that does not say "Signed in with Apple" in Settings, Connection, sign in
+   there. The key has not changed yet, so its name stays the same and it keeps everything.
+3. Turn the shared keys off: [the steps above](#retiring-the-three-shared-keys). No key
+   opens the owner's record from then on, so one that has got out is worth nothing. A
+   device that was missed is shut out, but nothing on it is renamed: sign in with Apple
+   there and it goes on where it was.
+
+If a key has got out and there is no time for steps 1 and 2, do step 3 first and sign in
+on each device afterwards. That is still better than a new key.
+
+If the key has been changed already, sign in with Apple on every device that was on the
+shared keys, before anything is done on it. Or stage the old value again and deploy.
+The server says so as it starts, for as long as the shared keys are on. It is a warning
+only, and the server runs as usual:
+
+> READ_API_KEY has changed since the owner's Apple Account was linked.
+
+A rehearsal on a copy says it every time, because it makes keys of its own. There it
+means nothing.
+
+The rest of this section is for `APP_WRITE_API_KEY`, and for `READ_API_KEY` while no
+Apple Account is linked. Even then a new `READ_API_KEY` renames what each device keeps,
+so do step 1 above first. The server supports one value for each, so rotation has a
+brief client cutover window:
 
 1. Prepare a signed iPhone build/profile ready to receive both new values.
 2. Stage the new Fly secret and deploy.
@@ -2253,18 +2489,36 @@ client cutover window:
    iPhone. Do not enter credentials on Watch. A new `APP_WRITE_API_KEY` also ends
    the Watch's own key; the iPhone asks for another as soon as it has the new value.
 4. Prove authenticated reads and the malformed-body `400` write check.
-5. If the client cannot be updated, stage the old value again and redeploy.
+5. If the client cannot be updated, stage the old value again and redeploy. With the old
+   `READ_API_KEY` the old name comes back too.
 
 Dual-key overlap is not implemented. If zero-downtime rotation becomes a
 requirement, add bounded previous/current key support before the next rotation.
 
+### `APPLE_SIGN_IN_KEY_ID` and `APPLE_SIGN_IN_PRIVATE_KEY_BASE64`
+
+Used for one thing: when a player deletes their account in the app, the server asks
+Apple to forget them as well. **Optional.** Without them everything else is deleted
+all the same, and the phone tells the player how to take Ironroad off their Apple
+Account by hand. Set both or neither: the server refuses to start with one, or
+without `APNS_TEAM_ID`.
+
+1. In the Apple Developer portal, under Keys, make a key with **Sign in with Apple**
+   switched on for `uk.co.ollie.ironroad`. It is not the notifications key. Apple
+   lets it be downloaded once.
+2. Stage both values over stdin as the general rules above say, the key as base64
+   (`base64 < AuthKey_*.p8 | tr -d '\n'`), and deploy.
+3. Prove it on the test server with a made-up player and an Apple Account that can be
+   spared: after the deletion, Ironroad is gone from Settings, Sign in with Apple.
+
 ### `HEVY_API_KEY`
 
-To run with no Hevy at all, set `IRONROAD_HEVY` to `false` and deploy: neither
+To run with no Hevy for the owner, set `IRONROAD_HEVY` to `false` and deploy: neither
 this key nor `HEVY_WEBHOOK_SECRET` is then needed or used. The exercises come
 from Ironroad's own list, which every start puts in the database, and records
 stand on what has been counted. A key that is only refused needs nothing done
-to the list, the scoring or the records.
+to the list, the scoring or the records. Players' own keys do not depend on this
+setting: they are read for as long as `HEVY_KEY_ENCRYPTION_KEY_BASE64` is set.
 
 1. Create the replacement in Hevy without revoking the old key if the provider
    permits overlap.
@@ -2272,6 +2526,32 @@ to the list, the scoring or the records.
 3. Complete the real Hevy delivery proof.
 4. Revoke the old key. If overlap is unavailable, do the same steps back-to-
    back during a no-workout window and watch failed-ingest retries.
+
+### `HEVY_KEY_ENCRYPTION_KEY_BASE64`
+
+What each player's own Hevy key is sealed with before it goes into the database.
+The owner's Hevy key is not one of them: it stays in `HEVY_API_KEY`. Without this
+secret the server takes nobody's key, and the app shows no place to give one.
+
+**Set it only once Apple has answered** whether asking a player for a Hevy key is
+allowed (App Review Guideline 5.1.1(v)). From then on anybody who is let in can give one.
+
+1. Make the value with `openssl rand -base64 32`, straight into the password
+   manager. The practice and rehearsal servers must never have it.
+2. Stage and deploy it as the general rules say. The server does not start if the
+   value is not exactly 32 bytes in base64, and names the variable, never the value.
+3. Every player who has given a key can be seen with `account-list`, which says
+   `own Hevy: connected` or `refused`.
+
+To switch it all off, unset the secret and deploy. Kept keys stay sealed, nobody's
+Hevy but the owner's is read, and it carries on where it left off when the same
+value is back.
+
+A new value opens none of the keys kept under the old one. Hevy is not asked with
+them, and each player sees that they have to give their key again. Lifts they do
+before then count once they have. Keep the old value until you are sure: it is the
+only way back. If the old value has leaked, change it and ask each player to make a
+new key at `hevy.com/settings?developer` as well.
 
 ### `HEVY_WEBHOOK_SECRET`
 
@@ -2302,7 +2582,8 @@ Only one value is accepted, and Hevy and Fly must match exactly, including any
 ### Reads return `401`
 
 1. Confirm the app URL and that the request sends the read key, not the webhook
-   or write key.
+   or write key. If `IRONROAD_SHARED_KEYS` is `"false"`, no shared key opens
+   anything: sign in with Apple on that device.
 2. Compare the Fly digest with the password-manager version through a staged
    re-import; never reveal either value.
 3. Check whether a rotation deployed before the physical client was updated.

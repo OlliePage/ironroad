@@ -196,7 +196,9 @@ struct DiariesPresentationTests {
     @Test("The example names the first exercise that counts, and the rest follow it with how many more there are")
     func sheetShowsItsGuide() throws {
         let sheet = try #require(DiariesPresentation.sheet(Self.task(id: "t6", guide: DiaryGuidePayload(
-            example: Self.reps(nil), note: "Sets with added weight don't count.", exercises: Self.lifts, moreExercises: 2))))
+            example: Self.reps(nil), note: "Sets with added weight don't count.", exercises: Self.lifts, moreExercises: 2,
+            shortfall: "Your best is Pull Up, 4 repetitions. It is 1 rep short."))))
+        #expect(sheet.shortfall == "Your best is Pull Up, 4 repetitions. It is 1 rep short.")
         #expect(sheet.example == Self.reps(nil))
         #expect(sheet.exampleExercise == "Bench Press (Barbell)")
         #expect(sheet.exercisesHeading == "Also counts")
@@ -224,7 +226,7 @@ struct DiariesPresentationTests {
         #expect(bare.detail == "Any press counts.")
         #expect(bare.example == nil)
         #expect(bare.exercises.isEmpty)
-        #expect(bare.moreExercises == nil)
+        #expect(bare.moreExercises == nil && bare.shortfall == nil)
 
         let later = try APIJSONCoding.decode(DiaryExample.self, from: Data(#"{"rule":"a-later-rule","target":5,"numbers":[]}"#.utf8))
         let sheet = try #require(DiariesPresentation.sheet(Self.task(

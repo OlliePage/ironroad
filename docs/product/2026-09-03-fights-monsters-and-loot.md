@@ -29,6 +29,21 @@ been calibrated against real training data.
 > language. The *Run* and *statistics* sections below stand only until
 > `fi-flee`, `fi-damage-skills`, `fi-hit-points` and `fi-telegraph` land.
 
+> **Amended 2026-12-28 (`fi-progression-loot-sources`).** Ollie, 24 September
+> 2026, asked whether monsters and bosses may drop gear that raises real-workout
+> XP: *"monsters & bosses as well as from workouts."* They may: a win can leave a
+> piece of the four lifting outfits, once for each creature a walk meets. Fights
+> still pay no XP themselves, and lamps, XP potions, pets, the Barbells and the
+> Prayer and Endurance gear still never come from one. How it works, and the
+> proposed odds with a worked example:
+> `docs/superpowers/specs/2026-12-28-fight-gear-design.md`.
+
+> **Amended 2026-12-29 (`fi-open-fight-kept`).** The server keeps every play of
+> an open fight as it is made, so no other device and no new install begins it
+> again from turn one: whoever is losing goes on losing from where they were. A
+> fight still open seven days after it was opened is lost in full. The card of
+> an open fight says when that is; no pause puts it off.
+
 **Related product authority:** `ironroad-app-spec.md`, especially the
 no-coaching boundary, the fifteen skills, Headline numbers, Drops and the Bag;
 the Energy document for what Energy is and is not; the world contract
@@ -482,9 +497,9 @@ encounter interrupts the walk, and comes before whatever the stop itself holds.
 A leg walked again after a knock-out is a new spend, so it rolls again.
 
 **Your former self.** The last leg before a region's boss that does not end at a
-den may hold the traveller as they were 90 days ago instead of its own roll:
-once a region, and only for a player whose total level has risen since. It pays
-the margin and nothing else
+den holds the traveller as they were 90 days ago instead of its own roll, once
+a region until it is beaten, whether the player has grown since or not. Losing
+to it costs what losing to any boss does. It pays the margin and nothing else
 (`docs/superpowers/specs/2026-12-28-former-self-design.md`).
 
 ### Gathering nodes
@@ -549,6 +564,20 @@ and dens make the kill counts real numbers. The tell reveal is what turns a
 fight you lost blind into a fight you can read, which is the die, learn, return
 loop the compendium was built for.
 
+**As built (28 December 2026).** It is called the bestiary, and it is the last
+part of the Log's Collections, under the pets. While the world is closed it is
+not there at all. Below the creatures are the kinds of land walked so far, each
+with the skills it follows ("Follows Quads, Calves and Hamstrings."), or a line
+saying that it follows none. The server sends a land only once a leg of it has
+been walked, and nothing says that there are others.
+
+**The score (29 December 2026).** Every card counts the fights won, lost and fled,
+and how often the creature was met in the wild and walked past, all four in one
+row. Walking past stays free. It teaches nothing, so a creature never fought is
+still a dark shape, but the count stands under it. The server writes one down as
+the next walk sets off, while it could still have been fought before that. A den
+or a boss is not counted: it waits where it is.
+
 What a species card shows, mapped from the model cards of Baldur's Gate 3:
 
 | Card element | Ironroad |
@@ -564,7 +593,7 @@ What a species card shows, mapped from the model cards of Baldur's Gate 3:
 | Attributes | Not carried over: Flee stopped using the escape threshold in rules v4, and no creature has a size |
 | Saving throws | Not carried over |
 | Drops | Gated by reveal state |
-| Record | Times fought, times killed, times it has killed you |
+| Record | Won, lost, fled and walked past |
 
 Layout is a design task and is not decided here.
 
@@ -575,10 +604,18 @@ Layout is a design task and is not decided here.
 Workouts keep rolling the spec's drop table, and that table may hold anything:
 lamps and XP potions as now, and also gear, food and fight potions. Fights roll
 species drop tables, which hold gear, coins, food, fight potions and cosmetics
-and **never anything that touches the ledger**. No lamp, no XP potion, no
-Barbell-style boost, no pet, ever, from a fight. The free source is restricted;
+and **never anything that pays XP by itself**. No lamp, no XP potion, no
+Barbell, no pet, ever, from a fight. The free source is restricted;
 the effort-priced source is not. That is the same guarantee the spec built with
 session-scaled rolls, restated for a source that has no session.
+
+Since 28 December 2026 a win may also leave a **lifting outfit piece**, which
+raises the XP of workouts done afterwards in it. That is not free either: only a
+creature the road put there counts, once for each walk, and walks are paid for
+with Move Points, which are training. The server rolls for it apart from the
+species table, from `FightGearOdds`. The Leather and Plate pieces that some
+species tables have named since 4 September are from before outfits raised XP;
+where outfits count, the server holds those back, so there is one set of odds.
 
 ### Gear stats
 
@@ -591,7 +628,7 @@ and widens the middle:
 | Appearance | The character | No |
 | Damage, with a type | Weapons, in every fight | No |
 | Defence | Armour, in every fight | No |
-| XP boost | Scoring, as today | Yes, and only ever from the workout route |
+| XP boost | Scoring, as today | Yes. Lifting outfits come from workouts and fights, everything else only from workouts |
 
 An item may carry any combination. "Boss damage" becomes fight damage, since
 there are now things to fight that are not bosses.
@@ -663,9 +700,9 @@ level.
 
 On a knock-out the character keeps its **three most valuable items**, valued at
 the shop's sell price, and **four** once the prayer level has reached the
-Protect Item threshold (see Prayers). Everything else in the bag drops as a
-pile at the fight's stage. The weapon is not exempt; if it is not in the top
-three it is on the ground. That is RuneScape's rule, and it is the one that
+Protect Item threshold (see Prayers). Everything else, worn or carried, drops as
+a pile at the fight's stage. The weapon is not exempt, and since 29 December 2026
+neither is the lifting outfit; what is not in the top three is on the ground. That is RuneScape's rule, and it is the one that
 makes Protect Item worth a prayer level and a valuable weapon worth being
 nervous about.
 
@@ -675,18 +712,25 @@ Respawn is the last campfire stood on, or the entrance. The pile is at the stage
 where the fight was, or at the road position of a wild encounter, reachable
 without re-engaging: collection and the next fight are separate decisions. The
 walk is priced in Move Points, which are sessions. The pile **rots on elapsed
-days**, lowest value first, and the pause toggle suspends rot on the same terms
-as decay. All of this is the world map document's design, kept. Only the Energy
+days**, the dearest first, and the pause toggle suspends rot on the same terms
+as decay. Knocked out again before the pile is fetched, the character loses it
+for good: there is one pile at a time (both 29 December 2026). All of this is the world map document's design, kept. Only the Energy
 term in death risk is removed, since death is now a fight the user played and
 lost rather than a probability.
 
 **As built (28 December 2026).** A pile can be picked up once the traveller has
 come as far as the leg it lies on. The road only runs forward, so a pile that
 ends up behind them (they woke at a campfire past it, or walked by) stays in
-reach. Picking up takes every pile in reach. The pause toggle does not suspend
-rot yet. Beating the region's boss closes its road, and a pile still on it is lost
-with it; the pile's card says so beforehand (decided by Claude on 29 December 2026,
-because losses are to bite in full; Ollie may overrule).
+reach.
+
+**As built (29 December 2026).** The outfit falls too, there is one pile, the
+dearest thing in it goes first, and the pause holds it. A fight still open is the
+first thing on the road at the next opening, at the turn it was left, and nobody
+walks on until it is won, lost or fled. `POST /fights` opens a fight only with
+what the last walk met on that leg, or with the creature of a den or a boss the
+traveller has walked to. Beating the region's boss closes its road, and a pile still
+on it is lost with it; the pile's card says so beforehand (decided by Claude, because
+losses are to bite in full; Ollie may overrule).
 
 ### Campfires are far from bosses
 
@@ -813,8 +857,9 @@ fixture that beats the Anvil is a fixture that beats the Anvil.
 - **Requirement mapping and spread.** Over the item registry, every item names a
   skill that feeds the statistic it affects, no skill carries more than a
   configurable share of requirements, and no set's pieces all name one skill.
-- **Route disjointness.** No species drop table contains an item with an XP
-  boost stat or a ledger-side consumable.
+- **Route disjointness.** No creature leaves a ledger-side item or a piece of
+  Prayer or Endurance gear, and the only pieces that raise XP are the outfits in
+  `FightGearOdds` (`FightGearTests`).
 - **Escape gate.** Run is locked below the species threshold and its success
   rate is monotone in escape.
 - **Tells.** In every fight log a move that carries a tell is preceded by that
@@ -906,7 +951,9 @@ Numbered on from the world map document's twenty-one.
     signature enforces it.
 23. Fighting never earns XP, a level, a collection log entry, a pet or a
     strength standard.
-24. No item that touches the ledger is ever dropped by a fight.
+24. No item that pays XP by itself is ever dropped by a fight. A lifting outfit
+    piece may be, and raises only the workouts done in it afterwards (amended
+    2026-12-28).
 25. Every weapon and armour piece names one skill and a level to equip; the
     skill feeds the statistic the item affects, and requirements spread across
     skills.
@@ -916,7 +963,8 @@ Numbered on from the world map document's twenty-one.
 28. Run is available at some escape level for every species, and fleeing costs
     nothing but the fight.
 29. On death the three most valuable items are kept, four at or above the
-    Protect Item prayer level, and the rest drop where the character fell.
+    Protect Item prayer level, and the rest, outfit included, drop where the
+    character fell. A second knock-out takes a pile not yet fetched for good.
 30. The nearest campfire to a boss is at least the minimum gap away on every
     path.
 31. No smoothing on the fight route: drop rates and hit rolls are what the table
@@ -995,7 +1043,7 @@ None of these has evidence behind it and all must be configurable.
 - A gather node yields into the bag once per arrival, replays from the spend
   log, and never yields a ledger-side item.
 - A knock-out keeps three items, four at the Protect Item prayer level, drops
-  the rest at the stage, moves the character to the last campfire and starts
+  the rest at the stage, worn or carried, moves the character to the last campfire and starts
   rot.
 - No fight writes XP. Deleting the fight log leaves every level where it was.
 - Every species in the registry passes the two-routes property test.

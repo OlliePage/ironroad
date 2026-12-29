@@ -602,7 +602,7 @@ GATE_VERBS: tuple[GateVerb, ...] = (
     GateVerb(("core",), "balance", "Balance", "beam"),
     GateVerb(("forearms",), "grip", "Grip", "chain"),
     GateVerb(("endurance",), "cross", "Cross", "moor"),
-    GateVerb(("conditioning",), "sprint", "Sprint", "timed gate"),
+    GateVerb(("conditioning",), "sprint", "Dash", "timed gate"),
     GateVerb(("flexibility",), "squeeze", "Squeeze", "grate"),
     GateVerb(("prayer",), "walk_on_water", "Walk on water", "consecrated ford"),
 )

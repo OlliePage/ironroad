@@ -35,8 +35,13 @@ public struct DecaySkillSnapshot: Sendable {
     public let decayStartsAt: [Skill: Date]?
     /// When each skill loses each level still to go, soonest first. Empty while fading is paused.
     public let dropDates: [Skill: [Date]]
+    public let levelFalls: [LevelFall]
+    /// The highest Power and each skill have been, worked out from the same history.
+    public let bestsHeld: HeadlineNumbers.BestsHeld?
     public init(totals: [SkillTotals], forecast: SkillDecayForecastPayload, decayStartsAt: [Skill: Date]? = nil,
-                dropDates: [Skill: [Date]] = [:]) {
+                dropDates: [Skill: [Date]] = [:], levelFalls: [LevelFall] = [], bestsHeld: HeadlineNumbers.BestsHeld? = nil) {
+        self.levelFalls = levelFalls
+        self.bestsHeld = bestsHeld
         self.totals = totals
         self.forecast = forecast
         self.decayStartsAt = decayStartsAt

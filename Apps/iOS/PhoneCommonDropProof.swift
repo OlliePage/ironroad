@@ -214,7 +214,7 @@ private final class CommonDropProofFixture: ObservableObject, CelebrationFeedbac
                 exerciseCount: 1, attributions: [], detailsAvailable: false)
         ])
         return PhoneAdventureLogViewModel(settings: settings, cache: .history(rootURL: cacheRoot),
-            request: { _, _ in workouts }, removeRequest: { _, _, _, _ in },
+            request: { _, _ in workouts },
             dropsRequest: { [weak self] _, _ in
                 guard let self else { throw CancellationError() }
                 return await self.listing()

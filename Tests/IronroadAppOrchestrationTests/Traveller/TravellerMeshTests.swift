@@ -155,6 +155,31 @@ struct TravellerRuleTests {
         #expect(try wardrobe.figure(dress(20, ["cape": "road_cloak"])).carried["pack_worn"] == nil)
     }
 
+    @Test("What is marked for a picture and carries none is read as if it had no marks; what carries one keeps its places",
+          arguments: TravellerModels.all)
+    func places(_ name: String) throws {
+        let file = try TravellerModels.data(name)
+        let model = try TravellerModel(file), bare = try TravellerModel(Self.unmarked(file))
+        #expect(model.pieces.count == bare.pieces.count)
+        for (piece, plain) in zip(model.pieces, bare.pieces) {
+            #expect(plain.onPicture.isEmpty)
+            if model.materials[piece.material].picture == nil {
+                // Anything here would be drawn as the grain of the stuff, and
+                // rust would run down one side of it.
+                #expect(piece == plain, "\(piece.name)")
+            } else {
+                #expect(piece.onPicture.count == piece.positions.count, "\(piece.name)")
+            }
+        }
+    }
+
+    /// The same file with its places on a picture under a name that nobody reads, as long as the old one.
+    private static func unmarked(_ file: Data) -> Data {
+        var file = file
+        while let mark = file.range(of: Data("TEXCOORD_0".utf8)) { file.replaceSubrange(mark, with: Data("_UNMARKED_".utf8)) }
+        return file
+    }
+
     @Test("A damaged file is refused, never drawn", arguments: ["base_body", "clips", "tunic_linen", "spear_ash"])
     func damage(_ name: String) throws {
         let whole = try TravellerModels.data(name)

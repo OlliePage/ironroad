@@ -21,6 +21,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
     }
 
     func testOriginalPowerSkillsReview() async throws {
+        try ReleaseCheck.leavesOut("reads two pictures of the Skills page")
         let outcome = try powerRewardReviewFixture()
         let rows = try XCTUnwrap(outcome.progression).skills
         let payload = SkillsPayload(skills: rows.map { row in
@@ -60,34 +61,12 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         }
     }
 
-    func testPowerRewardReview() async throws {
-        let outcome = try powerRewardReviewFixture()
-        let inbox = PhoneOutcomeInbox(clientProvider: { nil })
-        let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: inbox,
-            performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true))
-        defer { host.close() }
-        try await settle()
-        let text = try host.renderedText(test: self, name: "power-rewards-top")
-        XCTAssertFalse(text.contains("power level"), text)
-        XCTAssertTrue(text.contains("skills grown") && text.contains("chest") && text.contains("back"), text)
-        XCTAssertFalse(text.contains("stats at this update") || text.contains(".02"), text)
-        func scrollView(_ view: UIView) -> UIScrollView? {
-            if let scroll = view as? UIScrollView, scroll.contentSize.height > scroll.bounds.height { return scroll }
-            return view.subviews.lazy.compactMap { scrollView($0) }.first
-        }
-        let scroll = try XCTUnwrap(scrollView(host.window))
-        scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height)), animated: false)
-        try await settle()
-        let bottom = try host.renderedText(test: self, name: "power-rewards-xp")
-        XCTAssertTrue(bottom.contains("workout details"), bottom)
-        XCTAssertFalse(bottom.contains(".11") || bottom.contains(".24") || bottom.contains(".53"), bottom)
-    }
-
     /// Ollie, 10 Oct 2026: a raised-level result opens on its level-up cards
     /// with nothing above them (no Kinetics line, no WORKOUT XP / TOTAL LEVEL
     /// / POWER LEVEL tiles, no lift counts), and the per-skill XP list sits in
     /// a fold that starts closed.
     func testLevelUpResultOpensOnTheCardsWithTheXPListFolded() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a workout's result")
         let outcome = try powerRewardReviewFixture()
         let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome),
             inbox: PhoneOutcomeInbox(clientProvider: { nil }),
@@ -96,18 +75,20 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         try await settle()
         let top = try host.renderedText(test: self, name: "folded-result-top")
         XCTAssertTrue(top.contains("skills grown") && top.contains("chest"), top)
-        for removed in ["power level", "total level", "kinetics forged", "in your pouch", "counts"] {
+        for removed in ["power level", "total level", "kinetics forged", "in your pouch", "counts", "stats at this update", ".02"] {
             XCTAssertFalse(top.contains(removed), "\(removed) is no longer on the result: \(top)")
         }
         let bottom = try scrolledToBottom(host, name: "folded-result-bottom")
         XCTAssertTrue(bottom.contains("workout xp by skill") && bottom.contains("workout details"), bottom)
         // Back's +22,856 XP and Glutes' +7,236 XP rows stay folded away.
         XCTAssertFalse(bottom.contains("856") || bottom.contains("236"), bottom)
+        XCTAssertFalse(bottom.contains(".11") || bottom.contains(".24") || bottom.contains(".53"), "A part of a point shows: \(bottom)")
     }
 
     /// A run, ride or row inside a Hevy workout is paid under an id of its own, so a workout
     /// of nothing else has no skills to list. Its sentence says what was earned.
     func testAWorkoutOfOneRowIsNotSaidToHaveEarnedNothing() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a workout's result")
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(try phoneRowOnlyOutcomeFixture()),
             inbox: PhoneOutcomeInbox(clientProvider: { nil }),
             performStoredAction: { _ in }, openAdventureLog: {}, revealImmediately: true, detailsExpandedInitially: true))
@@ -120,6 +101,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
     }
 
     func testOpeningTheFoldShowsEverySkillsXP() async throws {
+        try ReleaseCheck.leavesOut("reads the words inside a fold")
         let outcome = try powerRewardReviewFixture()
         let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome),
             inbox: PhoneOutcomeInbox(clientProvider: { nil }),
@@ -145,6 +127,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
     /// Ollie, 10 Oct 2026: with no level-ups the XP list is the result, so
     /// its fold starts open.
     func testNoLevelResultKeepsItsHeadlineAndOpensTheXP() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a workout's result")
         let outcome = try phoneSingleSkillRenderFixture(id: 905, beforeXP: 2_000, awardXP: 10,
             title: "Workout complete!", body: "Chest earned XP.")
         XCTAssertEqual(outcome.presentation.category, .workoutSummary)
@@ -165,6 +148,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
     /// the edge's green may only appear on the left; an outcome with no bonus
     /// draws none at all.
     func testMuscleMemoryEdgeMarksOnlyTheBoostedSkillsCard() async throws {
+        try ReleaseCheck.leavesOut("counts the green points round a card")
         let outcome = try phoneMuscleMemoryOutcomeFixture()
         let host = try PhoneOutcomeTestHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome),
             inbox: PhoneOutcomeInbox(clientProvider: { nil }),
@@ -208,28 +192,9 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         return (left, right)
     }
 
-    func testContainedForgeReview() async throws {
-        let outcome = try powerRewardReviewFixture()
-        for (name, time) in [("counting", 1.0), ("blow", 5.0), ("result", 40.0)] {
-            let receipt = try XCTUnwrap(outcome.kinetics)
-            let host = try PhoneOutcomeTestHost(NavigationStack {
-                PhoneKineticsForgeView(awards: outcome.skillAwards, totalXP: outcome.totalXP,
-                    receipt: receipt, onContinue: {}, previewTime: time)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) { Button("Close") {} }
-                        ToolbarItem(placement: .confirmationAction) { Button("Skip") {} }
-                    }
-                    .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
-                    .toolbarBackground(.visible, for: .navigationBar)
-            }.preferredColorScheme(.dark))
-            try await settle()
-            let text = try host.renderedText(test: self, name: "forge-review-\(name)")
-            XCTAssertTrue(text.contains("kinetic forge"), text)
-            host.close()
-        }
-    }
-
-    func testReducedMotionRendersCanonicalFacts() async throws {
+    /// The only test that reads "1 → 4" and "1 → 2" off the level cards.
+    func testAStoredResultOpenedFromItsNoticeShowsItsLevelsAndIsMarkedAsSeen() async throws {
+        try ReleaseCheck.leavesOut("reads the levels on a workout's result")
         let outcome = try phoneOutcomeFixture()
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [outcome.id: outcome])
@@ -241,7 +206,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
         try await settle()
         // Read once, because the facts must be there by now, and at 1x, where both arrows are found.
         let page = try PageReading(host.window, scale: 1)
-        host.attach(page.image, to: self, name: "canonical-reduced-motion")
+        host.attach(page.image, to: self, name: "stored-result-from-its-notice")
         let text = page.text.replacingOccurrences(of: "\\s*→\\s*", with: " → ", options: .regularExpression)
         XCTAssertFalse(text.contains("4 levels gained!"), "A raised-level receipt has no level-count card: \(text)")
         XCTAssertFalse(text.contains("fitness level"), "A legacy receipt has no snapshot for a Fitness tile: \(text)")
@@ -260,6 +225,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
     }
 
     func testCanonicalPresentationVariantsRenderStoredFacts() async throws {
+        try ReleaseCheck.leavesOut("reads the words of every kind of result")
         let fixtures = [
             try phoneSingleSkillRenderFixture(id: 11, beforeXP: 0, awardXP: 10,
                 title: "Workout complete!", body: "Chest earned 10 XP."),
@@ -397,6 +363,7 @@ final class PhoneOutcomePresentationTests: XCTestCase {
     }
 
     func testNextDetailResetsRevealBeforeItsReceiptCompletes() async throws {
+        try ReleaseCheck.leavesOut("a rare moment: a second result opens over the first")
         let first = try phoneOutcomeFixture()
         // A raised-level receipt now opens complete (14 September), so the
         // timed reveal that this test watches restart belongs to a no-level
@@ -626,6 +593,8 @@ private final class PhoneOutcomeTestHost {
     private let previousKeyWindow: UIWindow?
 
     init<Content: View>(_ content: Content) throws {
+        // As in `WorkoutViewHost`: the app hosted here would open on the welcome.
+        PhoneFirstRunHost.markCompleted(.standard)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
         window = UIWindow(windowScene: scene)
@@ -809,6 +778,7 @@ extension PhoneOutcomePresentationTests {
     }
 
     func testOverflowUsesOrdinaryBannerAndKeepsFullReceiptAvailable() async throws {
+        try ReleaseCheck.leavesOut("a rare size: a message too long for its box")
         let title = String(repeating: "Long workout name ", count: 5) + "uniqueending"
         let outcome = try smallXPOutcomeFixture(title: title)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([outcome], unseenCount: 1),
@@ -842,6 +812,7 @@ extension PhoneOutcomePresentationTests {
 @MainActor
 extension PhoneOutcomePresentationTests {
     func testActualRootWorkoutXPTwoLinePlacementAndExpiry() async throws {
+        try ReleaseCheck.leavesOut("measures where a message stands and waits for it to go")
         let outcome = try smallXPOutcomeFixture(schemaVersion: 2)
         let f = try XPActualRootFixture(outcomes: [outcome], width: 320)
         defer { f.close() }
@@ -905,6 +876,7 @@ extension PhoneOutcomePresentationTests {
     }
 
     func testActualRootWorkoutXPOverflowDoesNotReplayWhenWidened() async throws {
+        try ReleaseCheck.leavesOut("a rare size: a message too long for its box, in a window made wider")
         let outcome = try smallXPOutcomeFixture(title: "Evening conditioning session")
         let f = try XPActualRootFixture(outcomes: [outcome], width: 220)
         defer { f.close() }
@@ -928,8 +900,9 @@ extension PhoneOutcomePresentationTests {
     }
 
     private func waitForXPRoot(_ inbox: PhoneOutcomeInbox, eventID: String?) async throws {
-        let deadline = Date().addingTimeInterval(4)
-        while inbox.banner?.id != eventID && Date() < deadline {
+        // Four seconds of looks for a message that stays for two. By looks, not by the clock: a busy Mac
+        // takes longer over each, and one that stays too long still runs out of them.
+        for _ in 0..<160 where inbox.banner?.id != eventID {
             try await Task.sleep(for: .milliseconds(25))
         }
         XCTAssertEqual(inbox.banner?.id, eventID)

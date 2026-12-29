@@ -13,7 +13,7 @@
 # SectionLabel, IronroadStyle.numberText or IconAsset and delete its line.
 
 # Audited screens: each remaining site with its own reason.
-Apps/iOS/PhoneAdventureLogScreen.swift: } label: { Label("Delete", systemImage: "trash") } # the swipe-to-delete action's system trash glyph, drawn by iOS's own swipe action
+Apps/iOS/PhoneAdventureLogScreen.swift: Button { ask(toDelete: workout.id) } label: { Label("Delete", systemImage: "trash") } # the swipe-to-delete action's system trash glyph, drawn by iOS's own swipe action
 Apps/iOS/Train/HevyMark.swift: .font(.system(size: size * 9.5 / 34, weight: .bold)) # Hevy's own badge, which the agreed board draws in the system face, not the house one
 
 ## not yet moved to the house styles; outside the screens the 3 October 2026 audit cleared (PC1)
@@ -24,15 +24,12 @@ Apps/iOS/Fight/FightCardView.swift: .font(.system(size: 10))
 Apps/iOS/Fight/FightCardView.swift: .font(.system(size: 9, weight: .bold))
 Apps/iOS/Fight/FightEncounterCard.swift: .font(.system(size: 12))
 Apps/iOS/Fight/FightEncounterCard.swift: .font(.system(size: 12))
-Apps/iOS/Fight/FightEncounterCard.swift: .font(.system(size: 12))
 Apps/iOS/Fight/FightEndingView.swift: .font(.system(size: 11))
 Apps/iOS/Fight/FightEndingView.swift: .font(.system(size: 12))
 Apps/iOS/Fight/FightEndingView.swift: .font(.system(size: 12))
 Apps/iOS/Fight/FightEndingView.swift: .font(.system(size: 12))
 Apps/iOS/Fight/FightEndingView.swift: .font(.system(size: 12))
 Apps/iOS/Fight/FightEndingView.swift: Text(empty).font(.system(size: 12)).foregroundStyle(IronroadStyle.muted)
-Apps/iOS/Fight/FightIntentPanel.swift: .font(.system(size: 11))
-Apps/iOS/Fight/FightIntentPanel.swift: .font(.system(size: 12, design: .serif))
 Apps/iOS/Fight/FightIntentPanel.swift: .font(.system(size: 20, weight: .bold))
 Apps/iOS/Fight/FightLoadoutStrip.swift: .font(.system(size: 11))
 Apps/iOS/Fight/FightLoadoutStrip.swift: .font(.system(size: 12, weight: .bold))
@@ -143,7 +140,7 @@ Apps/iOS/PhoneNotificationOverlay.swift: .font(.system(size: 12)).tint(IronroadS
 Apps/iOS/PhoneNotificationOverlay.swift: .font(.system(size: 23, weight: .regular))
 Apps/iOS/PhoneNotificationOverlay.swift: Image(systemName: "bell").font(.system(size: 30))
 Apps/iOS/PhoneNotificationOverlay.swift: Image(systemName: "bell").font(.system(size: 30))
-Apps/iOS/PhoneNotificationOverlay.swift: Text(item.presentation.body).font(.system(size: 12)) # Existing non-level notification body font retained after PR352 rename.
+Apps/iOS/PhoneNotificationOverlay.swift: Text(words).font(.system(size: 12)) # Existing non-level notification body font retained after PR352 rename.
 Apps/iOS/PhoneNotificationOverlay.swift: Text(message).font(.system(size: 12)).padding(.vertical, 8)
 Apps/iOS/PhoneNotificationOverlay.swift: }.font(.system(size: 12)).padding(.vertical, 12)
 Apps/iOS/PhoneOutcomeBanner.swift: .font(.system(size: 10, weight: .black))
@@ -200,12 +197,6 @@ Apps/iOS/SettingsScreen.swift: Image(systemName: "sparkles").font(.system(size: 
 Apps/iOS/SettingsScreen.swift: Image(systemName: "sparkles").font(.system(size: 21, weight: .regular))
 Apps/iOS/SettingsScreen.swift: Image(systemName: icon).font(.system(size: 21, weight: .regular))
 Apps/iOS/SettingsScreen.swift: Image(systemName: icon).font(.system(size: 21, weight: .regular))
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: .font(.system(size: 11))
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: .font(.system(size: 15, weight: .semibold))
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Text("YOU ARE HERE").font(.system(size: 9, weight: .bold, design: .serif))
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Text(chart.title(for: node)).font(.system(size: 10, weight: .semibold, design: .serif))
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Text(text).font(.system(size: 10, weight: .semibold, design: .serif))
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Text(title).font(title == "−" || title == "+" ? .system(size: 22) : IronroadStyle.gameFont(size: 18))
 Apps/iOS/WorldMap/PhoneShellNavigationDepth.swift: .font(.system(size: 12, weight: .black))
 Apps/iOS/WorldMap/WorldMapNodeMarker.swift: .font(
 Apps/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 7, weight: .heavy))
@@ -295,7 +286,6 @@ Apps/iOS/Fight/FightIntentPanel.swift: Image(systemName: text.symbol)
 Apps/iOS/Fight/FightLoadoutStrip.swift: Image(systemName: "lock.fill")
 Apps/iOS/Fight/FightLoadoutStrip.swift: Image(systemName: perk.isEarned ? "lock.open.fill" : "lock.fill")
 Apps/iOS/Fight/FightYourPlate.swift: Image(systemName: symbol)
-Apps/iOS/Fight/FightYourPlate.swift: Label("BLOCK \(session.block)", systemImage: "shield.fill")
 Apps/iOS/Fight/FightYourPlate.swift: Label(condition, systemImage: "sun.max.fill")
 Apps/iOS/PhoneDiaryViews.swift: Image(systemName: "checkmark.circle.fill").foregroundStyle(ParchmentInk.doneGreen)
 Apps/iOS/PhoneDiaryViews.swift: Image(systemName: task.isDone ? "checkmark.square.fill" : "square")
@@ -309,8 +299,6 @@ Apps/iOS/SettingsBodyMassHealthSyncSection.swift: Image(systemName: "scalemass")
 Apps/iOS/SettingsScreen.swift: Label(error, systemImage: "exclamationmark.triangle.fill")
 Apps/iOS/SettingsScreen.swift: systemImage: "checkmark.circle.fill"
 Apps/iOS/SettingsScreen.swift: systemImage: setupCodeFailed
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Image(systemName: "location.fill")
-Apps/iOS/WorldMap/PhoneParchmentMapScreen.swift: Image(systemName: isPlayer ? "location.north.fill" : symbol(for: node.kind))
 Apps/iOS/WorldMap/WorldMapNodeMarker.swift: Image(systemName: glyph)
 Apps/watchOS/WatchEquipmentScreens.swift: Image(systemName: "shippingbox").foregroundStyle(WatchMasterStyle.muted)
 Apps/watchOS/WatchEquipmentScreens.swift: Image(systemName: entry.assetName).resizable().scaledToFit().scaleEffect(0.55)

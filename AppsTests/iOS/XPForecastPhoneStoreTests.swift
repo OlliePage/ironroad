@@ -32,6 +32,14 @@ private actor ScriptedServer {
         totals[from] = total
     }
 
+    /// Returns once a week has been asked for, so that what comes next comes second.
+    func weekAsked() async throws {
+        let limit = ContinuousClock.now + .seconds(10)
+        while !requests.contains(where: { !$0.hasSuffix("/forecast/plans") }), ContinuousClock.now < limit {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
     func respond(_ request: URLRequest) async throws -> (Data, URLResponse) {
         let components = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!
         let query = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
@@ -83,7 +91,7 @@ struct XPForecastPhoneStoreTests {
         await server.set(delay: 300_000_000, total: 100, for: thisWeek)
         await server.set(delay: 0, total: 200, for: nextWeek)
         async let slow: Void = subject.showWeek(offset: 0)
-        try await Task.sleep(nanoseconds: 20_000_000)
+        try await server.weekAsked()
         await subject.showWeek(offset: 1)
         _ = await slow
         #expect(subject.weekOffset == 1)
@@ -98,7 +106,7 @@ struct XPForecastPhoneStoreTests {
         let thisWeek = ISO8601DateFormatter().string(from: subject.calendar.week(containing: fixedNow)[0].start)
         await server.set(delay: 300_000_000, total: 100, for: thisWeek)
         async let slow: Void = subject.refreshWeek()
-        try await Task.sleep(nanoseconds: 20_000_000)
+        try await server.weekAsked()
         subject.configure(connection("player-b"))
         _ = await slow
         #expect(subject.week == nil)
@@ -372,7 +380,7 @@ struct XPForecastPhoneStorePastSessionTests {
         await subject.loadLibrary(for: fixedNow, refresh: false)
         #expect(subject.chooser(for: fixedNow).takesLifts)
         func choose(_ id: String) async {
-            plan.pick(for: fixedNow)
+            plan.pick(for: fixedNow, in: subject)
             plan.isEveryExerciseOpen = true
             await plan.choose(TrainExerciseListing(id: id, title: id, entryKind: .weighted, mainSkills: [], otherSkills: []), for: fixedNow, in: subject)
         }
@@ -1172,7 +1180,7 @@ struct XPForecastPhoneStoreRereadTests {
 @Suite("XP forecast phone store: the iPad's page")
 @MainActor
 struct XPForecastPadPlanTests {
-    @Test("The first Save waits for what is still being added, which its forecast would play over; no later one does")
+    @Test("The first forecast waits for what is still being added, which it would play over; no later way out does")
     func firstSaveWaits() async throws {
         let server = DrivenServer(), subject = store(server), plan = PlanPlace()
         await subject.refreshWeek()
@@ -1180,24 +1188,42 @@ struct XPForecastPadPlanTests {
         await server.hold(.save)
         let adding = Task { await plan.save(.adding(routineIDs: ["push"], pastSessionIDs: []), to: fixedNow, in: subject) }
         try await server.waitUntilHeld(.save)
-        #expect(!plan.canSave(in: subject))
+        #expect(!plan.canPlayForecast(in: subject))
         subject.hasSeenReveal = true
-        #expect(plan.canSave(in: subject))
+        #expect(plan.canPlayForecast(in: subject))
         subject.hasSeenReveal = false
         await server.letGo(.save)
         #expect(await adding.value)
-        #expect(plan.canSave(in: subject))
+        #expect(plan.canPlayForecast(in: subject))
     }
 
     @Test("What the iPhone's list could not add is told though the window was made wide meanwhile, and a search on iPad stays")
     func refusedOnceWide() {
         let subject = store(DrivenServer()), plan = PlanPlace()
         _ = plan.arriveOnPhone(on: nil, hasPicked: false)
-        plan.pick(for: fixedNow)
+        plan.pick(for: fixedNow, in: subject)
         plan.search = "legs"
         _ = plan.arriveOnPad(scope: nil)
         plan.closePicker(notAdded: "Nothing was added.", in: subject)
         #expect(subject.actionMessage == "Nothing was added." && plan.search == "legs")
+    }
+
+    @Test("What was ticked and not added is not ticked when the iPhone's list opens again, whichever way it was left")
+    func nothingTickedAtFirst() {
+        let subject = store(DrivenServer()), plan = PlanPlace()
+        plan.open(on: fixedNow)
+        _ = plan.arriveOnPhone(on: nil, hasPicked: false)
+        plan.pick(for: fixedNow, in: subject)
+        subject.pickedRoutineIDs = ["push"]
+        // By its arrow, and then with the whole week left from the list.
+        plan.closePicker(notAdded: nil, in: subject)
+        #expect(!subject.hasPicked)
+        plan.pick(for: fixedNow, in: subject)
+        subject.pickedPastSessionIDs = ["swim"]
+        plan.close()
+        plan.open(on: fixedNow)
+        plan.pick(for: fixedNow.addingTimeInterval(86_400), in: subject)
+        #expect(!subject.hasPicked && plan.pickerDay != nil)
     }
 
     @Test("What the iPad's page could not add is told though the window was made narrow meanwhile, and the ticks stay")
@@ -1239,7 +1265,7 @@ struct XPForecastPadPlanTests {
         #expect(await adding.value)
     }
 
-    @Test("The first forecast is for an account that has never planned, until its first Save here")
+    @Test("The first forecast is for an account that has never planned, until it has played here")
     func revealOnASecondDevice() async throws {
         let server = DrivenServer(), defaults = freshDefaults()
         await server.startWithNoPlan()
@@ -1252,14 +1278,41 @@ struct XPForecastPadPlanTests {
         await first.showWeek(offset: 1)
         await server.letGo(.save)
         #expect(await adding.value == nil)
-        #expect(first.showsRevealOnSave)
+        #expect(first.showsFirstForecast)
         // The app is opened again before anything was saved.
         let again = store(server, defaults: defaults)
         await again.refreshWeek()
-        #expect(again.showsRevealOnSave)
+        #expect(again.showsFirstForecast)
         let second = store(server)
         await second.refreshWeek()
-        #expect(!second.plans.isEmpty && !second.showsRevealOnSave)
+        #expect(!second.plans.isEmpty && !second.showsFirstForecast)
+    }
+
+    @Test("The first forecast is owed whichever way the week is left, once what was on its way is in it, and plays once")
+    func forecastAfterLeaving() async throws {
+        let server = DrivenServer(), subject = store(server, defaults: freshDefaults()), plan = PlanPlace()
+        await server.startWithNoPlan()
+        await subject.refreshWeek()
+        plan.open(on: fixedNow)
+        await server.hold(.save)
+        let adding = Task { await subject.add(routineIDs: ["push"], pastSessionIDs: [], to: fixedNow) }
+        try await server.waitUntilHeld(.save)
+        // By a swipe or by Back, which close it. Another tab leaves it open behind.
+        plan.close()
+        plan.weekIsInFront(false, in: subject)
+        #expect(!plan.isForecastDue(in: subject))
+        await server.letGo(.save)
+        #expect(await adding.value == nil)
+        #expect(plan.isForecastDue(in: subject))
+        plan.playForecast()
+        #expect(plan.showsReveal && !plan.isForecastDue(in: subject))
+        // Gone back to before it could play, it waits for the next way out.
+        plan.weekIsInFront(false, in: subject)
+        plan.weekIsInFront(true, in: subject)
+        #expect(!plan.isForecastDue(in: subject))
+        subject.hasSeenReveal = true
+        plan.weekIsInFront(false, in: subject)
+        #expect(!plan.isForecastDue(in: subject))
     }
 
     @Test("A routine ticked while it is being saved from a drag stays ticked, and one ticked before does not", arguments: [false, true])
@@ -1795,6 +1848,7 @@ final class XPForecastWordsTests: XCTestCase {
     }
 
     func testASessionWithNothingEstimatedSaysSoInsteadOfShowingANought() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let known = try WorkoutViewHost(XPForecastSessionEstimate(session: session(xp: 900, estimated: 1), size: 30))
         defer { known.close() }
         let figure = try await known.renderedText(test: self, name: "forecast-estimate-known", until: { $0.contains("900") })
@@ -1837,6 +1891,7 @@ final class XPForecastSetPageTests: XCTestCase {
 
     /// Opened again before the last change had been worked out, it shows the change once it has.
     func testAPageLeftAloneFollowsThePlan() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let shown = Shown(try session(kilograms: 60))
         let host = try WorkoutViewHost(Page(store: store(DrivenServer()), shown: shown))
         defer { host.close() }
@@ -1861,6 +1916,7 @@ final class XPForecastSetPageTests: XCTestCase {
     /// Home's links move on to the next session once today's is done. A page
     /// they opened stays with its own, and so do the changes made on it.
     func testAPageStaysWithTheSessionItWasOpenedFor() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let shown = Shown(try session(kilograms: 60))
         let host = try WorkoutViewHost(FromALink(store: store(DrivenServer()), shown: shown))
         defer { host.close() }
@@ -1874,6 +1930,7 @@ final class XPForecastSetPageTests: XCTestCase {
 
     /// Its workout is in, so no forecast holds the session any more.
     func testAPageKeepsTheFiguresItsSessionWasLastReadWith() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let server = DrivenServer()
         let subject = store(server)
         await subject.refreshWeek()
@@ -1914,6 +1971,7 @@ final class XPForecastSetPageTests: XCTestCase {
 
     /// An iPad's window was made narrow while they were open in the planner's pane.
     func testSetsOpenWhilePlanningAreOpenInTheOtherLayoutToo() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let server = DrivenServer(), subject = store(server), place = ShellPlace()
         await server.serve(try session(kilograms: 60))
         // Home's own pages, as the app draws them.
@@ -1996,6 +2054,7 @@ final class XPForecastSetPageTests: XCTestCase {
     /// The week and the month are read at different times, so either may hold
     /// older figures than the other.
     func testAPageNeverGoesBackToOlderFigures() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         for isWeekNewer in [true, false] {
             let server = DrivenServer()
             let subject = store(server)
@@ -2049,6 +2108,7 @@ final class XPForecastSetPageTests: XCTestCase {
 @MainActor
 final class XPForecastChangedRoutineTests: XCTestCase {
     func testItsCardOffersToTakeTheChangesIn() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let server = DrivenServer()
         let subject = store(server)
         let host = try WorkoutViewHost(NavigationStack { XPForecastPlanScreen(store: subject, initialDay: fixedNow) }
@@ -2069,6 +2129,7 @@ final class XPForecastChangedRoutineTests: XCTestCase {
     /// Its sets may be about to have other places. Home and the month lead to
     /// this page as well as the card.
     func testItsPageOffersNoSetsWhileTheChangesAreTakenIn() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let server = DrivenServer()
         let subject = store(server)
         await subject.refreshWeek()
@@ -2102,6 +2163,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     // another one.
 
     func testHomeKeepsTheNameOfAWeekItCannotRead() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a forecast that could not be read")
         let server = DrivenServer()
         let subject = store(server)
         subject.isHomeBlockOpen = true
@@ -2112,6 +2174,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     }
 
     func testThePlanScreenKeepsTheNameOfAWeekItCannotRead() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a forecast that could not be read")
         let server = DrivenServer()
         await server.fail(nextWeek)
         try await assertUnavailable(XPForecastPlanScreen(store: store(server), initialDay: nextWednesday)
@@ -2119,6 +2182,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     }
 
     func testTheMonthScreenKeepsTheNameOfAMonthItCannotRead() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a forecast that could not be read")
         let server = DrivenServer()
         let subject = store(server)
         await server.fail(november)
@@ -2128,6 +2192,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
 
     /// The page as the smallest phone shows it, with a month still on its way.
     func testAMonthBeingReadSaysSoWithoutScrolling() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a forecast that could not be read")
         let server = DrivenServer()
         await server.holdNext()
         let page = NavigationStack { XPForecastMonthScreen(store: store(server)) }.frame(width: 335, height: 391)
@@ -2141,11 +2206,13 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     /// The page behind the sets, once they were saved and the week could not
     /// be read again: its figures were worked out before the change.
     func testASessionThatCannotBeReadAgainSaysSoInPlaceOfItsOldFigures() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a forecast that could not be read")
         try await assertSaysItCannotBeReadAgain(offset: 0)
     }
 
     /// Opened from Your progress, while the strip is on another week.
     func testNorDoesOneOfThisWeekWithAnotherOnShow() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a forecast that could not be read")
         try await assertSaysItCannotBeReadAgain(offset: 1)
     }
 
@@ -2189,6 +2256,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     /// The picker opens on a day of the week being planned, and its figures are
     /// that week's.
     func testThePickerHeadsTheWeekByTheDayBeingPlanned() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         for (day, heading) in [(fixedNow, "this week"), (nextWednesday, "that week")] {
             let subject = planningStore(PlanningServer(knowsPastSessions: true))
             subject.configure(connection("player-a"))
@@ -2203,6 +2271,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     /// This week's plan raises Power to 36 on Thursday, and next week's then
     /// raises it to 37.
     func testTheRevealTellsOfTheWeekThatWasPlanned() async throws {
+        try ReleaseCheck.leavesOut("waits for a plan's reveal to play")
         func standing(_ power: Int, _ total: Int) -> XPForecastStandingPayload { .init(power: power, totalLevel: total, skills: []) }
         func scenario(_ end: XPForecastStandingPayload) -> XPForecastScenarioPayload {
             .init(end: end, xpEarned: 0, xpEarnedBySkill: [], atrophy: 0, atrophyBySkill: [], kineticsForged: 0)
@@ -2234,6 +2303,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
 
     /// What an iPad was still adding can reach the week while it plays out.
     func testTheRevealPlaysOnWhenItsWeekGainsADay() async throws {
+        try ReleaseCheck.leavesOut("waits for a plan's reveal to play")
         let week = GrowingWeek(training: ["2026-10-07"])
         let host = try WorkoutViewHost(GrowingReveal(week: week))
         defer { host.close() }

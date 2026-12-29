@@ -15,9 +15,14 @@ struct PhoneRandomEventDocument: Codable, Sendable, Equatable {
         let eventID: Int64
         let body: Data
         let request: RandomEventCompletionRequest
+        /// Whose visit it is. Absent for the Roadwarden's, as in every document
+        /// saved before he had company.
+        let visitorID: RandomEventVisitorID?
 
-        init(eventID: Int64, request: RandomEventCompletionRequest) throws {
+        init(eventID: Int64, request: RandomEventCompletionRequest,
+             visitorID: RandomEventVisitorID = .roadwarden) throws {
             self.eventID = eventID
+            self.visitorID = visitorID == .roadwarden ? nil : visitorID
             body = try APIJSONCoding.encode(request)
             self.request = try APIJSONCoding.decode(RandomEventCompletionRequest.self, from: body)
         }
@@ -36,6 +41,8 @@ struct PhoneRandomEventDocument: Codable, Sendable, Equatable {
     /// This device's cardio was on while it had the Roadwarden, so turning it
     /// off here may send him away. Absent in documents saved before 27 Dec 2026.
     var hasRoadwarden: Bool?
+    /// The same for each of the other visitors that this device can judge.
+    var declaredVisitors: Set<RandomEventVisitorID>?
     var schemaVersion = 1
     var cachedPayload: RandomEventsPayload?
     var cachedAt: Date?

@@ -15,7 +15,7 @@ struct AtrophyBoardTests {
         calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: now))!.addingTimeInterval(Double(hour) * 3_600)
     }
     private func fades(_ drops: Int...) -> SkillFading {
-        SkillFading(level: 40, peakLevel: 41, decayStartsAt: now, dropsAt: drops.first.map { day($0) },
+        SkillFading(level: 40, best: 41, decayStartsAt: now, dropsAt: drops.first.map { day($0) },
                     laterDropsAt: drops.dropFirst().map { day($0) }, now: now)!
     }
     private func workout(_ id: String, _ skills: [Skill], levels: [Skill] = []) -> HoldingWorkout {

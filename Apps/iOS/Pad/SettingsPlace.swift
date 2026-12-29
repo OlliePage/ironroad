@@ -78,6 +78,16 @@ final class SettingsForm {
     private(set) var setupCodeMessage: String?
     private(set) var setupCodeFailed = false
     var showsDeveloperSettings = false
+    /// The welcome sent somebody here with a setup code. They get its field and
+    /// no more: servers, addresses and keys are for whoever builds Ironroad.
+    private var cameWithSetupCode = false
+    var showsSetupCode: Bool { showsDeveloperSettings || cameWithSetupCode }
+    /// What five taps on the build number last asked for on this device, and
+    /// what to say of it while Settings stays open.
+    private var developerChoice: Bool?
+    private(set) var developerNote: String?
+    @ObservationIgnored private var buildNumberTaps = 0
+    @ObservationIgnored private let defaults: UserDefaults
     /// The three keys, hidden by default. They are still three keys and
     /// still separately scoped; nobody should have to look at them.
     var showsIndividualKeys = false
@@ -98,8 +108,10 @@ final class SettingsForm {
 
     @ObservationIgnored private let settings: ConnectionSettings
 
-    init(settings: ConnectionSettings, opens page: SettingsPage? = nil) {
+    init(settings: ConnectionSettings, opens page: SettingsPage? = nil, defaults: UserDefaults = .standard) {
         self.settings = settings
+        self.defaults = defaults
+        developerChoice = defaults.object(forKey: DeveloperSettingsDoor.choiceKey) as? Bool
         weight = WeightEntry()
         cardio = HeartRateEntry()
         signIn = .forThisLaunch(settings: settings)
@@ -109,6 +121,8 @@ final class SettingsForm {
 
     init(keeping old: SettingsForm, opens page: SettingsPage) {
         settings = old.settings
+        defaults = old.defaults
+        developerChoice = old.developerChoice
         chosen = page
         serverURLString = old.serverURLString
         readKey = old.readKey
@@ -163,7 +177,9 @@ final class SettingsForm {
     /// Settings is no longer in front: folded away, or on iPad left by the rail.
     func putAway() {
         showsDeveloperSettings = false
+        cameWithSetupCode = false
         showsIndividualKeys = false
+        (buildNumberTaps, developerNote) = (0, nil)
         forgetAnswer()
         signIn.putAway()
         weight.dropUnusedPick()
@@ -224,6 +240,34 @@ final class SettingsForm {
         fill(from: world)
     }
 
+    // MARK: Developer settings
+
+    /// Open, they are always on the page.
+    var offersDeveloperSettings: Bool { showsDeveloperSettings || developerDoor.isOpen }
+
+    private var developerDoor: DeveloperSettingsDoor {
+        #if DEBUG
+        let isDeveloperBuild = true
+        #else
+        let isDeveloperBuild = !settings.availableBundledWorlds.isEmpty
+        #endif
+        return DeveloperSettingsDoor(
+            choice: developerChoice, isDeveloperBuild: isDeveloperBuild,
+            isConnectedAnotherWay: !settings.isUnconnected && signedInWorld != .production,
+            knowsTestWorld: settings.remembered(world: .dev) != nil)
+    }
+
+    func tapBuildNumber() {
+        buildNumberTaps += 1
+        guard buildNumberTaps == DeveloperSettingsDoor.tapsToTurn else { return }
+        buildNumberTaps = 0
+        let shows = !developerDoor.isOpen
+        developerChoice = shows
+        defaults.set(shows, forKey: DeveloperSettingsDoor.choiceKey)
+        if !shows { showsDeveloperSettings = false }
+        developerNote = shows ? SettingsCopy.developerShown : SettingsCopy.developerHidden
+    }
+
     // MARK: Signing in with Apple
 
     /// The page's first line.
@@ -238,7 +282,7 @@ final class SettingsForm {
     func openSetupCode(for world: ServerWorld, saying problem: String?) {
         selectWorld(world.id)
         signIn.say(problem)
-        showsDeveloperSettings = true
+        cameWithSetupCode = true
     }
 
     private var signedInWorld: ServerWorld? {
@@ -326,6 +370,7 @@ final class SettingsForm {
         if words.contains("sample") { samples = PadSettingsSamples() }
         // Harmless words where a key would be: a picture must never hold a real one.
         if words.contains("typed") || words.contains("refused") || words.contains("replace") { showsDeveloperSettings = true }
+        if words.contains("code") { cameWithSetupCode = true }
         if words.contains("typed") { setupCode = "IRONROAD1-half-typed" }
         if words.contains("refused") { say(failure: "That does not look like a setup code. One starts with IRONROAD1.") }
         if words.contains("replace") { pendingReplacement = .init(code: "", configurationVersion: -1, canWrite: true) }

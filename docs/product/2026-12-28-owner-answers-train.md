@@ -55,3 +55,53 @@ straight after".
 off and it be forgotten. So if it's merged and deployed, it should be switched on by default, and that applies to every feature.
 Otherwise it's just going to get forgotten." So a part goes out on. What is not ready to be used is not merged yet. The world, fights
 and shop stay closed until the 3D world is finished, which Ollie decided earlier.
+
+**Losing a level gets its own page.** Two answers, the second in place of the first:
+
+- 24 September 2026, "when a skill loses a level overnight, should there be a combined notification plus a card and a tile marker
+  showing the old peak?": **"not built."** A drop stayed silent.
+- 29 December 2026, 00:15, "Should losing a level get its own page, as big as gaining one?": **"Yes, losing a level should get its own
+  page"**.
+
+What was built for the second answer, on the card `sh-level-lost`. The details below were chosen while building; Ollie was asked only
+the question above.
+
+- iPhone, iPad and Watch each show it once, at the first opening after a level falls: what fell and to what, why, what wins it back, and
+  what the total level fell by. Several levels share one page, the worst first. It has its own low sound and a dull haptic.
+- Only levels that fall from 29 December 2026 on are told (`LevelFall.announcedFrom`), and on a device new to a player only from that day.
+- A level that falls and is won back before the app is opened is told once, as both.
+- What wins it back is the hardest of the last five sessions for that skill, scored again as the XP forecast scores a planned session, at
+  normal Energy.
+- There is still no push notification for a level lost. The warning before it falls is unchanged.
+- "Level up!" is only for a level never reached before. One climbed back to says "Back to level 69".
+- Power is judged by its own best, on the card `pr-power-best-level`. That best is not stored: the XP records are added up again in the
+  order they happened. What an earlier result said does not change.
+- "best 42" beside Power on Home and Skills is that same number: the most Power has been at one time. It is not what the skills' separate
+  bests would come to, which were reached on different days. It shows only while Power is lower. A server that does not send it shows none.
+- A level that rises beside the workout, as when its fading is undone, is judged by its own best too: "Back to level 30" when held before.
+- The bests travel in a result only to an app that asks for them (`X-Ironroad-Outcome-Bests`): an older one refuses a result with a field
+  it does not know, and the whole list with it.
+- A skill's best goes by the same rule as Power's, on the card `pr-skill-best-held`. See "Two figures" below.
+- With level-up notices off, a workout that lost a level and gained one says both, the loss first: "One down, one up".
+
+**Two figures for a skill's best, and which is which.** Chosen while building `pr-skill-best-held` on 29 December 2026; Ollie was not
+asked. A skill that fades from 49 and then earns enough to have reached 50 had it never faded has two "bests":
+
+| In the code | What it is | In the example | What uses it |
+|---|---|---|---|
+| `BestsHeld`, `bestHeldLevel`, `best` | the highest level the skill has really stood at, at one moment | 49 | every word and picture that names a best: the skill's page, Skills, a result, a notice, the Log, a lamp, the levels-lost page, the widget, the Watch |
+| `peakLevel` | the level all its earned and lamp XP comes to, as if none had faded | 50 | two rules: which gear may be worn (the closed world's locked paths ask the same way), and how far lost levels return at double XP |
+
+- Why the words changed: "best 50" was never true, and reaching 50 for the first time then said "Back to level 50", which hid a real gain.
+- Why the rules did not: moving them would take gear off some players and end double XP a level sooner. That is a change to the game, not
+  to how it is told.
+- Where a line states the rule, it gives the rule's number: "Double XP until Endurance is 50", without "again" for a level never held.
+- The best held can also be the higher of the two. Double XP is worked out to fill the gap and no more, but a bonus weekend (1.5), the
+  comeback bonus (2), a shake (1.1) and fresh legs (1.1) multiply it as well: 3.63 times at most. Past twice, a skill goes beyond what
+  its own XP comes to. So the code never takes "at the rule's number" to mean "at its best": it reads the records of any skill that has
+  ever faded. Where double XP has ended with levels still lost, the page says "No double XP", not "Nothing lost".
+- Beside "PEAK 49, At peak" the page says "Double XP to 50, for faded XP", since "Double XP to 50" by itself gave no reason.
+- Neither figure is stored. The best held comes from the same pass over the XP records that gives Power's best.
+- `/skills` sends `bestHeldLevel` only to an app that asks (`X-Ironroad-Bests-Held`). Until the first answer that has it, the app names
+  the older figure, as it did before: hiding a lost level would be worse.
+- A result keeps what it said when it was made.

@@ -25,6 +25,28 @@ struct FightPayloadsTests {
         #expect(Flee.chancePercent(escape: decoded.character.escape, species: species, rules: displayRules) == 90)
     }
 
+    @Test("A ticket carries its plays and its day, and one from before either still reads")
+    func openTicket() throws {
+        let rules = CombatRules.default
+        let input = FightInput(
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil, armourDefence: 0,
+            prayersUnlocked: [], bag: [], speciesID: "reeve", seed: 4, rulesVersion: rules.schemaVersion
+        )
+        let opened = Date(timeIntervalSince1970: 1_788_270_000)
+        let ticket = FightTicketPayload(
+            fightID: 7, seed: SeedHex.encode(4), input: input, species: SpeciesRegistry.species("reeve")!,
+            plays: [.endTurn, .play(.attack(0))], lostAt: OpenFight.lostAt(openedAt: opened)
+        )
+        let decoded = try APIJSONCoding.decode(FightTicketPayload.self, from: APIJSONCoding.encode(ticket))
+        #expect(decoded == ticket)
+        #expect(decoded.lostAt == opened.addingTimeInterval(7 * 86_400))
+
+        var wire = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(ticket)) as? [String: Any])
+        for key in ["plays", "lostAt"] { #expect(wire.removeValue(forKey: key) != nil) }
+        let older = try APIJSONCoding.decode(FightTicketPayload.self, from: JSONSerialization.data(withJSONObject: wire))
+        #expect(older.plays == nil && older.lostAt == nil && older.holding([.endTurn]).plays == [.endTurn])
+    }
+
     @Test("A versioned preview retains the server's selected rules", arguments: [2, 3, 4])
     func versionedFightPreview(version: Int) throws {
         let rules = try #require(CombatRules.supported(schemaVersion: version))
@@ -56,6 +78,19 @@ struct FightPayloadsTests {
             try APIJSONCoding.decode(WornSlotUpdateRequest.self, from: Data("{}".utf8))
         }
         #expect(String(data: try APIJSONCoding.encode(WornSlotUpdateRequest(itemID: nil)), encoding: .utf8) == #"{"itemID":null}"#)
+    }
+
+    @Test("Only land already walked says what it follows, in the names the skills go by")
+    func landsWalked() throws {
+        #expect(Compendium.build(records: []).biomes == [])
+        #expect(Compendium.build(records: [], walkedBiomes: ["lowland_moor", "nowhere"]).biomes == [
+            BiomeNotePayload(id: "lowland_moor", name: "Lowland moor", line: "Follows no skill. It is there for everyone.")
+        ])
+        func line(_ id: String) throws -> String {
+            BiomeNotePayload(try #require(WorldRegistry.biomes.first { $0.id == id })).line
+        }
+        #expect(try line("still_grove") == "Follows Prayer and Flexibility.")
+        #expect(try line("pine_scarp") == "Follows Quads, Calves and Hamstrings.")
     }
 
     @Test("Reveal states follow the counts and the threshold")
@@ -92,6 +127,13 @@ struct FightPayloadsTests {
             SpeciesRecordCounts(speciesID: "anvil", fought: 1, killed: 0, killedYou: 1, dropsSeen: []),
             SpeciesRecordCounts(speciesID: "anvil", fought: 2, killed: 1, killedYou: 0, dropsSeen: ["coins"])
         ])
+        let fled = Compendium.build(records: [
+            SpeciesRecordCounts(speciesID: "fell_wolf", fought: 6, killed: 2, killedYou: 1, dropsSeen: [], walkedPast: 1),
+            SpeciesRecordCounts(speciesID: "fell_wolf", fought: 1, killed: 0, killedYou: 0, dropsSeen: [], walkedPast: 2)
+        ]).records.first { $0.speciesID == "fell_wolf" }
+        #expect(fled?.fled == 4)
+        #expect(fled?.walkedPast == 3)
+
         let anvil = merged.records.first { $0.speciesID == "anvil" }!
         #expect(anvil.fought == 3 && anvil.killed == 1 && anvil.killedYou == 1)
         #expect(anvil.revealState == .killedRepeatedly)
@@ -321,6 +363,19 @@ struct FightPayloadsTests {
         #expect(Set(object.keys) == ["stacks", "worn", "coins"])
     }
 
+    @Test("A bag says that the shop is open only when it is, and keeps saying so beside everything else")
+    func bagShopOpen() throws {
+        func decoded(_ bag: BagPayload) throws -> BagPayload { try APIJSONCoding.decode(BagPayload.self, from: APIJSONCoding.encode(bag)) }
+        let bag = BagPayload(stacks: [ItemStack(itemID: "bread", quantity: 1)], worn: [], coins: 0)
+        let open = bag.withShopOpen(true)
+        #expect(try decoded(open).shopOpen)
+        #expect(try decoded(open.withMixingAvailable(true).withLiftingXPMultiplier(1.5).withSkillGear([])).shopOpen)
+        // Shut, the bag is sent as an older server sends it, and an older server's bag shows no way in.
+        #expect(try APIJSONCoding.encode(bag.withShopOpen(false)) == APIJSONCoding.encode(bag))
+        let older = Data(#"{"coins":0,"stacks":[],"worn":[]}"#.utf8)
+        #expect(try !APIJSONCoding.decode(BagPayload.self, from: older).shopOpen)
+    }
+
     @Test("A bag says what the worn Prayer and Endurance gear raises, and keeps it beside everything else")
     func bagSkillGear() throws {
         func decoded(_ bag: BagPayload) throws -> BagPayload { try APIJSONCoding.decode(BagPayload.self, from: APIJSONCoding.encode(bag)) }
@@ -354,7 +409,9 @@ struct FightPayloadsTests {
                              worn: [WornItemPayload(slot: "weapon", itemID: "iron_maul")], coins: 3)
         let result = FightResultPayload(fightID: 12, outcome: .knockedOut, turns: 4, fingerprint: "00",
                                         kept: [], dropped: [ItemStack(itemID: "coins", quantity: 3)], bag: bag)
-        #expect(try APIJSONCoding.decode(FightResultPayload.self, from: try APIJSONCoding.encode(result)) == result)
+        let written = try APIJSONCoding.encode(result)
+        #expect(try APIJSONCoding.decode(FightResultPayload.self, from: written) == result)
+        #expect(!String(decoding: written, as: UTF8.self).contains("formerSelfLeg"), "only a former self stands anywhere next")
 
         let pile = PilePayload(fightID: 12, speciesID: "anvil", droppedAt: Date(timeIntervalSince1970: 1_788_270_000),
                                remaining: [ItemStack(itemID: "coins", quantity: 3)])

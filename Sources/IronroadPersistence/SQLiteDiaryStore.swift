@@ -104,6 +104,12 @@ public struct SQLiteDiaryStore: DiaryStore {
             var duplicates = 0
             var conflicts: [String] = []
             for outing in submission.outings {
+                let session = EndedSession(kind: outing.kind.session, endedAt: outing.endedAt.timeIntervalSince1970)
+                if try isLeftOut(outing.id, session: session, kind: .healthWorkouts, in: db, for: user),
+                   try !isRecordedHere(outing, in: db, for: user) {
+                    duplicates += 1
+                    continue
+                }
                 let canonical = String(decoding: try APIJSONCoding.encode(outing), as: UTF8.self)
                 if let existing = try Row.fetchOne(db, sql: """
                     SELECT payload_json FROM diary_outing WHERE user_id = ? AND outing_id = ?
@@ -398,6 +404,40 @@ public struct SQLiteDiaryStore: DiaryStore {
         let massByDate = resolving
         return DiaryEvidence(sets: sets, healthOutings: healthOutings,
             bodyMass: { massByDate[$0] }, pauses: pauses, now: date)
+    }
+}
+
+/// What a player's achievements come to at one moment.
+struct AchievementsStanding: Equatable, Sendable {
+    struct Tier: Hashable, Sendable {
+        let diary: DiaryID
+        let tier: DiaryTier
+    }
+
+    let ticked: Set<String>
+    /// The number of the highest rank its points reach. 0 for none.
+    let rank: Int
+    /// The tiers with every task ticked, whose reward can be claimed.
+    let whole: Set<Tier>
+
+    var rankName: String? { rank > 0 ? AchievementScore.ranks[rank - 1].name : nil }
+}
+
+extension SQLiteDiaryStore {
+    /// Judged as `diaries` does, and nothing is written: no notice, no rank, no
+    /// push. Nil while there are no diaries.
+    func achievements(in db: Database, at date: Date, for user: UserID) throws -> AchievementsStanding? {
+        guard enabled else { return nil }
+        let catalogue = source.current.catalogue
+        let standings = DiaryJudge.evaluate(try currentEvidence(in: db, for: user, at: date), tasks: catalogue.tasks,
+                                            strikes: DiaryBook.strikeMap(try readStrikes(in: db, for: user)), rules: rules)
+        let ticked = Set(standings.filter { $0.completion != nil }.map(\.taskID))
+        let points = catalogue.tasks.filter { ticked.contains($0.id) }.reduce(0) { $0 + AchievementScore.points(for: $1) }
+        let whole = catalogue.diaries.flatMap { diary in
+            DiaryTier.allCases.filter { DiaryBook.tierIsComplete(diary.id, $0, standings: standings, catalogue: catalogue) }
+                .map { AchievementsStanding.Tier(diary: diary.id, tier: $0) }
+        }
+        return AchievementsStanding(ticked: ticked, rank: AchievementScore.rank(at: points), whole: Set(whole))
     }
 }
 

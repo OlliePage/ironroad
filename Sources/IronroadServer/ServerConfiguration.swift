@@ -144,10 +144,15 @@ public struct ServerConfiguration: Sendable, Equatable {
         public static let `default` = Constants()
     }
 
-    /// Hevy API key. Server-side only; it never reaches the device. Nil with
-    /// `IRONROAD_HEVY=false`: such a server asks Hevy nothing. It has Ironroad's
-    /// own list of exercises and takes the workouts logged in Ironroad.
+    /// The owner's Hevy API key. Server-side only; it never reaches the device.
+    /// Nil with `IRONROAD_HEVY=false`: such a server asks Hevy nothing for the
+    /// owner. It has Ironroad's own list of exercises and takes the workouts
+    /// logged in Ironroad.
     public let hevyAPIKey: String?
+    /// What players' own Hevy keys are sealed with, from
+    /// `HEVY_KEY_ENCRYPTION_KEY_BASE64`. Nil takes nobody's, and the owner's
+    /// Hevy is read with `hevyAPIKey` either way.
+    public let hevyKeyVault: HevyKeyVault?
 
     /// The exact authorization header value configured alongside the webhook
     /// URL at `hevy.com/settings?developer`, including any "Bearer " prefix.
@@ -225,9 +230,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// needs this flag, off by default so the push ships dark and is
     /// switched on at release.
     public let diaryPushEnabled: Bool
-    /// The Quarryman and the Ironbelly (`it-random-events-server`). Off until
-    /// the phone can show them: one visit may be live at a time, so a hidden
-    /// lifting visitor would also block the Roadwarden.
+    /// The Drystone Waller and the Gatepost (`it-random-events-server`). Unset
+    /// means off: an app that cannot show them must not be sent them, since
+    /// one visit may be live at a time and a hidden one blocks the Roadwarden.
     public let liftingVisitorsEnabled: Bool
     /// `IRONROAD_LIFT_HISTORY_IMPORT` (plan 2026-09-27). Unset means **on**:
     /// Ollie's 27 Sep decision is the full Hevy history with no setting, so
@@ -256,10 +261,18 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// `IRONROAD_COMEBACK_BONUS` (`pr-comeback-neglect`). Off by default: the
     /// first session after a week or more without one pays the normal rate.
     public let comebackBonusEnabled: Bool
+    /// `IRONROAD_WHETSTONE` (`it-charged-items`). Off by default: none are
+    /// found or used, though one already in use goes on paying.
+    public let whetstonesEnabled: Bool
     public let xpForecastNudgesEnabled: Bool
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
+    /// `HEALTH_VISITORS_ENABLED` (`it-random-events-health`): the Floating
+    /// Llama, the Stoker and the Willow. Off until their names and paintings
+    /// are chosen, and independent of the Roadwarden's own switch. Each also
+    /// waits for the player's phone to say it can judge them.
+    public let healthVisitorsEnabled: Bool
     /// Stage 3: `POST /activities/health` answers 503 while this is false
     /// (default). The phone's own gate (`ScoringVersion.current.activity`)
     /// is independent, so both switches must be on before either side ever
@@ -343,6 +356,7 @@ public struct ServerConfiguration: Sendable, Equatable {
 
     public init(
         hevyAPIKey: String?,
+        hevyKeyVault: HevyKeyVault? = nil,
         webhookSecret: String,
         bodyMassKilograms: Double,
         readAPIKey: String?,
@@ -368,8 +382,10 @@ public struct ServerConfiguration: Sendable, Equatable {
         regionTiersEnabled: Bool = false,
         bonusWeekendsEnabled: Bool = false,
         comebackBonusEnabled: Bool = false,
+        whetstonesEnabled: Bool = false,
         xpForecastNudgesEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
+        healthVisitorsEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
         apnsTeamID: String?,
         apnsKeyID: String?,
@@ -400,6 +416,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         archiveDirectory: URL
     ) {
         self.hevyAPIKey = hevyAPIKey
+        self.hevyKeyVault = hevyKeyVault
         self.webhookSecret = webhookSecret
         self.bodyMassKilograms = bodyMassKilograms
         self.readAPIKey = readAPIKey
@@ -425,8 +442,10 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.trainParts = trainParts
         self.bonusWeekendsEnabled = bonusWeekendsEnabled
         self.comebackBonusEnabled = comebackBonusEnabled
+        self.whetstonesEnabled = whetstonesEnabled
         self.xpForecastNudgesEnabled = xpForecastNudgesEnabled
         self.roadwardenEnabled = roadwardenEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.activityScoringEnabled = activityScoringEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
@@ -632,6 +651,21 @@ public struct ServerConfiguration: Sendable, Equatable {
         let operatorKey = try optionalKey("OPERATOR_API_KEY")
         let ownersReadKey = try readKey ?? optionalKey("READ_API_KEY")
 
+        // Optional in the same way. Changing it makes every player give their
+        // key again, and nothing of the value is ever in an error.
+        let hevyKeyVault: HevyKeyVault?
+        let sealingSecret = environment["HEVY_KEY_ENCRYPTION_KEY_BASE64"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if sealingSecret.isEmpty {
+            hevyKeyVault = nil
+        } else if let secret = Data(base64Encoded: sealingSecret), Set(secret).count >= 8, let vault = HevyKeyVault(secret: secret) {
+            hevyKeyVault = vault
+        } else {
+            throw ConfigurationError.invalid(
+                variable: "HEVY_KEY_ENCRYPTION_KEY_BASE64",
+                reason: "must be \(HevyKeyVault.secretBytes) random bytes in base64, as `openssl rand -base64 32` makes"
+            )
+        }
+
         let scopedCredentials: [(String, String)] = [
             ("READ_API_KEY", ownersReadKey),
             ("APP_WRITE_API_KEY", writeKey),
@@ -716,6 +750,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         default:
             throw ConfigurationError.invalid(variable: "ROADWARDEN_ENABLED", reason: "Use true, false, 1 or 0.")
         }
+        let healthVisitorsEnabled: Bool
+        switch environment["HEALTH_VISITORS_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": healthVisitorsEnabled = true
+        case "false", "0": healthVisitorsEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "HEALTH_VISITORS_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
         let activityScoringEnabled: Bool
         switch environment["ACTIVITY_SCORING_ENABLED"]?.lowercased() ?? "false" {
         case "true", "1": activityScoringEnabled = true
@@ -782,6 +823,12 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "true", "1": comebackBonusEnabled = true
         case "false", "0": comebackBonusEnabled = false
         default: throw ConfigurationError.invalid(variable: "IRONROAD_COMEBACK_BONUS", reason: "Use true, false, 1 or 0.")
+        }
+        let whetstonesEnabled: Bool
+        switch environment["IRONROAD_WHETSTONE"]?.lowercased() ?? "false" {
+        case "true", "1": whetstonesEnabled = true
+        case "false", "0": whetstonesEnabled = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_WHETSTONE", reason: "Use true, false, 1 or 0.")
         }
         let xpForecastNudgesEnabled: Bool
         switch environment["IRONROAD_XP_FORECAST_NUDGES"]?.lowercased() ?? "false" {
@@ -1075,6 +1122,7 @@ public struct ServerConfiguration: Sendable, Equatable {
 
         return ServerConfiguration(
             hevyAPIKey: apiKey,
+            hevyKeyVault: hevyKeyVault,
             webhookSecret: secret,
             bodyMassKilograms: bodyMass,
             readAPIKey: readKey,
@@ -1100,8 +1148,10 @@ public struct ServerConfiguration: Sendable, Equatable {
             regionTiersEnabled: regionTiersEnabled,
             bonusWeekendsEnabled: bonusWeekendsEnabled,
             comebackBonusEnabled: comebackBonusEnabled,
+            whetstonesEnabled: whetstonesEnabled,
             xpForecastNudgesEnabled: xpForecastNudgesEnabled,
             roadwardenEnabled: roadwardenEnabled,
+            healthVisitorsEnabled: healthVisitorsEnabled,
             activityScoringEnabled: activityScoringEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,
@@ -1168,9 +1218,27 @@ extension ServerConfiguration {
         ])
     }
 
+    /// `IRONROAD_GEAR_WEAR` (`it-wear-switch`): whether sessions wear gear out
+    /// and repairs can be paid for. Off when it is not set. Log-only, never a
+    /// boot refusal, like the two above: this is what somebody reaches for when
+    /// wear goes wrong, so a slip in typing it must not stop the server. Such a
+    /// value is off, which takes nothing from a player.
+    public static func gearWears(
+        _ environment: [String: String] = ProcessInfo.processInfo.environment,
+        logger: Logger
+    ) -> Bool {
+        switch environment["IRONROAD_GEAR_WEAR"]?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? "" {
+        case "true", "1", "on": return true
+        case "false", "0", "off", "": return false
+        default:
+            logger.error("IRONROAD_GEAR_WEAR is not true or false, so gear does not wear out and repairs are stopped")
+            return false
+        }
+    }
+
     /// The address `HealthHeartbeatService` calls, or nil for no heartbeat,
     /// which is also what a blank value means. Log-only, never a boot refusal,
-    /// like the two above: a mistyped address must not stop the server it is
+    /// like the three above: a mistyped address must not stop the server it is
     /// there to watch. The address is a secret, so the error names only the
     /// setting, and the value is read here rather than kept on the
     /// configuration.

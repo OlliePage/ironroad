@@ -9,6 +9,9 @@ struct PadSignIn: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            ForEach(signIn.farewell, id: \.self) {
+                PadSettingsWords($0).accessibilityIdentifier("phone.settings.account-deleted")
+            }
             if let question = signIn.question {
                 PadSettingsWords(question.title, size: PadPanes.Size.button, colour: IronroadStyle.figure)
                 ForEach(question.lines, id: \.self) { PadSettingsWords($0) }
@@ -51,7 +54,19 @@ struct PadSignedIn: View {
                 PadSettingsWords(ConnectionCopy.signedIn)
                     .accessibilityIdentifier("phone.settings.signed-in")
             }
-            if signIn.asksToSignOut {
+            if signIn.asksToDelete {
+                PadSettingsWords(ConnectionCopy.deleteTitle, size: PadPanes.Size.button, colour: IronroadStyle.figure)
+                PadSettingsWords(ConnectionCopy.deleteHint)
+                HStack(spacing: 10) {
+                    Button(ConnectionCopy.deleteAction) { Task { await signIn.deleteAccount() } }
+                        .buttonStyle(SettingsButtonStyle())
+                        .accessibilityIdentifier("phone.settings.delete-account.confirm")
+                    Button(SettingsCopy.cancel) { signIn.asksToDelete = false }
+                        .buttonStyle(SettingsButtonStyle(weight: .quiet))
+                        .accessibilityIdentifier("phone.settings.delete-account.cancel")
+                }
+                .disabled(signIn.isAsking)
+            } else if signIn.asksToSignOut {
                 PadSettingsWords(ConnectionCopy.signOutTitle(on: DeviceWords.kind), size: PadPanes.Size.button,
                                  colour: IronroadStyle.figure)
                 PadSettingsWords(ConnectionCopy.signOutHint)
@@ -64,9 +79,17 @@ struct PadSignedIn: View {
                         .accessibilityIdentifier("phone.settings.sign-out.cancel")
                 }
             } else {
-                Button(ConnectionCopy.signOut) { signIn.asksToSignOut = true }
-                    .buttonStyle(SettingsButtonStyle(weight: .quiet))
-                    .accessibilityIdentifier("phone.settings.sign-out")
+                HStack(spacing: 10) {
+                    Button(ConnectionCopy.signOut) { signIn.asksToSignOut = true }
+                        .buttonStyle(SettingsButtonStyle(weight: .quiet))
+                        .accessibilityIdentifier("phone.settings.sign-out")
+                    if signIn.canDelete, !hasEnded {
+                        Button(ConnectionCopy.deleteAccount) { signIn.asksToDelete = true }
+                            .buttonStyle(SettingsButtonStyle(weight: .quiet))
+                            .accessibilityIdentifier("phone.settings.delete-account")
+                    }
+                }
+                .task(id: hasEnded) { await signIn.findOutWhetherDeletable() }
             }
             if !hasEnded, let problem = signIn.problem {
                 PadSettingsWords(problem, colour: IronroadStyle.decayText)

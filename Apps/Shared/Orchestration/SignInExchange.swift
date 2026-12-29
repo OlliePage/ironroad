@@ -27,6 +27,8 @@ public enum SignInAnswer: Equatable, Sendable {
 /// Why a sign-in stopped, in the words the player reads.
 public enum SignInProblem: Error, Equatable, Sendable, CaseIterable {
     case offline, appleUnreachable, appleFailed, refused, tookTooLong, notOpenYet, waitingListFull, switchedOff, unexpected
+    /// Asked to delete an account: with somebody else's Apple Account, or as the owner.
+    case notTheirAccount, ownerStays
 
     /// Nothing this player does will let them in for now.
     public var isShut: Bool { self == .notOpenYet || self == .waitingListFull || self == .switchedOff }
@@ -42,6 +44,8 @@ public enum SignInProblem: Error, Equatable, Sendable, CaseIterable {
         case .waitingListFull: "Too many people are waiting to be let in. Try again later."
         case .switchedOff: "Signing in is not open yet."
         case .unexpected: "Something went wrong. Try again soon."
+        case .notTheirAccount: "That is not the Apple Account you play with. Try again with that one."
+        case .ownerStays: "This account runs the server, so it can't be deleted here."
         }
     }
 }
@@ -123,6 +127,36 @@ public struct SignInExchange: Sendable {
         return answer.status == 204 || answer.status == 401
     }
 
+    /// Has the player's account deleted, with their own key and a fresh note.
+    ///
+    /// - Returns: Whether Apple has forgotten them too. If not, they take
+    ///   Ironroad off their Apple Account themselves.
+    public func deleteAccount(_ challenge: Challenge, identityToken: String, authorizationCode: String?,
+                              appWriteKey: String) async throws -> Bool {
+        struct Note: Encodable {
+            let schemaVersion = 1
+            let ticket: String
+            let identityToken: String
+            let authorizationCode: String?
+        }
+        struct Started: Decodable { let appleHasForgotten: Bool }
+        let note = Note(ticket: challenge.ticket, identityToken: identityToken, authorizationCode: authorizationCode)
+        let answer = try await send("/account/delete", Self.encoder.encode(note), appWriteKey)
+        // 401: the account went before, and the answer to that was lost.
+        if answer.status == 401 { return false }
+        guard answer.status == 202 else {
+            let problem = Self.problem(answer)
+            throw problem == .refused ? SignInProblem.notTheirAccount : problem
+        }
+        return (try? JSONDecoder().decode(Started.self, from: answer.body))?.appleHasForgotten == true
+    }
+
+    /// What `GET /account` says. A server from before it says nothing of the kind.
+    public static func canBeDeleted(_ answer: (status: Int, body: Data)) -> Bool {
+        struct Account: Decodable { let canBeDeleted: Bool }
+        return answer.status == 200 && (try? JSONDecoder().decode(Account.self, from: answer.body))?.canBeDeleted == true
+    }
+
     // MARK: Answers
 
     private struct Reply: Decodable {
@@ -151,8 +185,8 @@ public struct SignInExchange: Sendable {
         }
     }
 
-    private func send(_ path: String, _ body: Data) async throws -> (status: Int, body: Data) {
-        do { return try await post(path, body, nil) } catch { throw SignInProblem.offline }
+    private func send(_ path: String, _ body: Data, _ key: String? = nil) async throws -> (status: Int, body: Data) {
+        do { return try await post(path, body, key) } catch { throw SignInProblem.offline }
     }
 
     private static func problem(_ answer: (status: Int, body: Data)) -> SignInProblem {
@@ -162,6 +196,7 @@ public struct SignInExchange: Sendable {
         }
         switch (try? JSONDecoder().decode(Failure.self, from: answer.body))?.error.code {
         case "sign_in_refused": return .refused
+        case "owner_stays": return .ownerStays
         case "ticket_expired": return .tookTooLong
         case "apple_unreachable": return .appleUnreachable
         case "not_open_yet": return .notOpenYet

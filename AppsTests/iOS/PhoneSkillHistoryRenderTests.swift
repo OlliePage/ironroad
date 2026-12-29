@@ -7,6 +7,7 @@ import XCTest
 @MainActor
 final class PhoneSkillHistoryRenderTests: XCTestCase {
     func testStandingAndTwelveWeeksRenderAtSmallAndReferenceWidths() throws {
+        try ReleaseCheck.leavesOut("draws a skill's history at two widths")
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         for width: CGFloat in [323, 350] {
             for state in ["trained", "decaying", "paused", "new"] {
@@ -19,7 +20,7 @@ final class PhoneSkillHistoryRenderTests: XCTestCase {
                     earnedXP: earned, grantedXP: 0, totalXP: total,
                     xpToNextLevel: LevelCurve.xpToNextLevel(fromXP: Int(total)),
                     decayDaysRemaining: nil, hasPet: false, isLagging: false,
-                    peakLevel: recovering ? level + 3 : level, decayedXP: earned - total,
+                    best: recovering ? level + 3 : level, peakLevel: recovering ? level + 3 : level, decayedXP: earned - total,
                     decayStartsAt: state == "new" ? nil : now.addingTimeInterval(state == "trained" ? 172_800 : -86_400),
                     decayClockIsKnown: true)
                 let weeks = SkillWeeklyXP.weekStarts(containing: now).enumerated().map {

@@ -10,16 +10,19 @@ final class LiveRunSource: RunSource {
     @ObservationIgnored private let inbox: PhoneOutcomeInbox
     /// Everything a paid workout changes, read again.
     @ObservationIgnored private let refresh: () async -> Void
+    @ObservationIgnored private let lifts: LiveWorkoutStore?
     private var before: (runID: UUID, item: RunHistoryItem)?
     private var question: ActivityQuestionPayload?
     /// The result has had the time it is given.
     private var hasWaited = false
 
-    init(_ run: LiveRun, client: @escaping () -> SkillsAPIClient?, inbox: PhoneOutcomeInbox, refresh: @escaping () async -> Void) {
+    init(_ run: LiveRun, client: @escaping () -> SkillsAPIClient?, inbox: PhoneOutcomeInbox, refresh: @escaping () async -> Void,
+         lifts: LiveWorkoutStore?) {
         self.run = run
         self.client = client
         self.inbox = inbox
         self.refresh = refresh
+        self.lifts = lifts
     }
 
     var stage: RunStage? {
@@ -33,7 +36,7 @@ final class LiveRunSource: RunSource {
         let here = WorkoutLogCopy.saved(on: DeviceWords.kind)
         return switch run.saved {
         case .sending, nil: .waiting
-        case .waitingForSignal: .kept(words: here, note: WorkoutLogCopy.sendsWithSignal)
+        case .waitingForSignal: .kept(words: here, note: WorkoutLogCopy.notSentYetNote(max(1, NotSentYetNotice.count(lifts, run))))
         case .accepted: hasWaited ? .kept(words: WorkoutLogCopy.saved, note: WorkoutLogCopy.xpOnItsWay) : .waiting
         // It is asked in the Log as well, so with no signal nothing is lost.
         case .asked: question.map(RunSaved.asks) ?? (hasWaited ? .kept(words: WorkoutLogCopy.saved, note: nil) : .waiting)
@@ -46,6 +49,8 @@ final class LiveRunSource: RunSource {
     var win: MedalWin? { run.win }
     var owesClimb: Bool { run.owesClimb }
     func climbStarted() { run.climbStarted() }
+    var owesRace: Bool { run.owesRace }
+    func raceSeen() { run.raceSeen() }
 
     var problem: String? {
         switch run.problem {
@@ -73,8 +78,8 @@ final class LiveRunSource: RunSource {
     var actions: RunActions {
         RunActions(pause: run.pause, resume: run.resume, finish: { [run] in Task { await run.finish() } }, keepGoing: run.keepGoing,
                    type: { [run] in run.type(metres: $0) }, typeWatts: { [run] in run.type(watts: $0) }, typeSeconds: { [run] in run.type(seconds: $0) },
-                   save: { [run] in Task { await run.save() } },
-                   discard: { [run] in Task { await run.discard() } }, leave: run.leaveFinish)
+                   save: { [run] in Task { await run.save() } }, discard: { [run] in Task { await run.discard() } }, leave: run.leaveFinish,
+                   skipHold: run.skipHold, holdLonger: run.holdLonger)
     }
 
     var race: RaceActions { RaceActions(step: run.stepGhost, choose: { [run] in run.race($0) }, medals: { [run] in run.race(medals: $0) }) }
@@ -88,18 +93,22 @@ final class LiveRunSource: RunSource {
     func runsToRace(_ activity: ActivityType) -> RunsToRace? {
         RunsToRace(activity: activity, target: .none, services: .init(
             client: client, scope: { [run] in run.player }, health: { await HealthRunTrack.read($0, activity) },
-            switched: { RunRecording.medalsSwitched() }))
+            switched: { RunRecording.medalsSwitched() }, stillToSend: { [run] in run.stillToSend }))
     }
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async {
         _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals, planID: planID)
     }
 
+    func startStretches() async {
+        _ = await run.start(.stretching, target: .none, stretches: StretchSession())
+    }
+
     var routeFile: URL? { run.routeFile }
 
     /// What the finish sets this run beside. With no answer, or no earlier one, it has nothing.
     func readBefore() async {
-        guard let body = run.body ?? run.ending, before?.runID != body.runID,
+        guard let body = run.body ?? run.ending, body.stretches == nil, before?.runID != body.runID,
               let page = try? await client()?.activityHistory(kind: body.activity, limit: 20),
               let item = ExercisePageCopy.own(body.kind, in: page.items).first(where: { $0.startedAt < body.clock.startedAt }) else { return }
         before = (body.runID, item)

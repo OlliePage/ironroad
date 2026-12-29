@@ -1,16 +1,16 @@
 # What achievement points are for, and how gear wears out
 
 **Date:** 28 December 2026. **Status:** decided by Claude the same evening, on Ollie's word ("you can decide and ship").
-**Ollie has not seen these four choices, and can overrule any of them.**
+**Ollie has not seen the choice about points, and can overrule it. Ollie decided wear on 29 December 2026.**
 
 | | Decided | To change it |
 |---|---|---|
 | 1. Points | A score and six ranks | The points and the ranks are one table each in `AchievementScore.swift` |
 | 2. What wears gear | The work it does | The rule is one file, `GearWear.swift` |
-| 3. How it loses strength | In two steps, after 20 and 40 workouts | One table in the same file |
-| 4. What a repair costs | Kinetics, or a spare copy | One table in the same file |
+| 3. How it wears out | Down to 0, then it breaks and comes off (Ollie) | The two lifetimes, in the same file |
+| 4. What a repair costs | Kinetics and nothing else (Ollie) | One table of prices in the same file |
 
-Points come out switched on. Wear stays off with the closed world: nothing may wear while no campfire can mend.
+Points come out switched on. So does wear: it starts from the day it runs, and repair is on each piece's own page.
 
 The ranks are named Greenboot (95 points), Dustfoot (240), Packbearer (570), Hillbreaker (1,140), Roadwright (1,900) and
 Legend of the Road (2,860). Claude chose the names, and they need no new drawing. A new name needs only a server release.
@@ -23,7 +23,7 @@ falls with it. The page then says so: "Back to Dustfoot", 560 points, 10 to Pack
 The rest of this page is the proposal as it was put, with its options and figures. Ollie had said yes to both ideas
 ([answers 12 and 14](2026-12-28-owner-answers-train.md)): each achievement is worth points towards a score, and gear loses
 strength with use and is repaired at a campfire once the world opens. What was left was one question about points and three
-about wear.
+about wear. The part on wear is now the rule as Ollie set it and as it is built.
 
 ## The week used in the examples
 
@@ -115,81 +115,97 @@ names and the look of the ranks were to come to Ollie first; since "decide and s
 
 ## B. Gear that wears out
 
-### What exists now
+> "items should degrade to 0. They should disappear like Barrow's armor does on RuneScape. And you would need kinetics to repair
+> them, let's say."
+>
+> Ollie, 29 December 2026
 
-- **Outfits carry the climb.** Five pieces together multiply lifting XP by 1.5 (Leather), 2.5 (Ironbound), 4.5 (Plate) or 7
-  (Blackiron). They do nothing for a run; running and Prayer clothes are being built now. Other gear matters only in fights.
-- **Nothing wears yet.** The server already keeps which gear was on, and when.
-- **Kinetics have no use yet.** When the shop opens, the seven outfit pieces it can stock would cost 128 together, about three of
-  these weeks.
-- **Three finds in four are second copies**, which do nothing.
-- **Campfires are built but closed with the world.** They set where you wake after a lost fight. The first region has two, at
-  stops 2 and 9 of its road, and you can only walk forwards.
+This replaces the proposal that stood here, in which gear lost a quarter of its bonus at most and never broke.
 
-### Question 2: what wears gear out?
+### The rule
 
-| Option | What the player sees | In the example week |
-|---|---|---|
-| **1. The work it does** (recommended) | A piece that pays XP wears in the workouts it pays in. Weapons and armour that only matter in fights wear in fights | The outfit wears by four workouts. The run does not touch it |
-| **2. Fights only** | Nothing changes in the gym, ever | Nothing wears |
+1. **A piece reads 100, 75, 50, 25, then 0.** The number stands on it in the bag, where it is worn and in its page's title. It
+   turns amber at 25. There is no other warning.
+2. **It gives everything it has until 0.** The workout that takes it to 0 is paid in full too.
+3. **At 0 it breaks and comes off, there and then.** It is gone from the traveller on Home, the bag's figure and the Watch, and so
+   is its bonus. It lies in the bag at 0, grey, and cannot be worn. It is not destroyed.
+4. **The workout that broke it says so,** in a panel of its own under the level cards: "Your Ironbound Harness broke."
+5. **Kinetics repair it, and nothing else does.** Repair is on the piece's own page, on iPhone and iPad. Without enough Kinetics it
+   stays broken: the button is grey, and the page says the price, what the player holds and how many are missing. The Watch says to
+   repair it on the iPhone.
+6. **It stays off until the player puts it on again.**
 
-**Why option 1.** The outfits are the gear that matters most, and their work is in the gym. With option 2 their XP would never
-wear, and someone who does not fight would never see wear at all. Option 2 is the safer one: training could never lose XP by it.
+| | Reads 0 after | Which gear |
+|---|---:|---|
+| Gear that raises XP | 20 workouts or sessions that it adds XP to | The four outfits, the Prayer and Endurance gear, the Ironbound Barbell |
+| Gear that only matters in a fight | 40 fights | Every other weapon and piece of armour |
 
-How many fights a weapon lasts is left until fights are open and can be measured.
+### What a repair costs
 
-### Question 3: how does it lose strength?
+Kinetics for one piece. The last column is all five pieces of an outfit.
 
-| Option | What the player sees | In the example week |
-|---|---|---|
-| **1. In two steps** (recommended) | *Good* for 20 workouts. Then *Worn*: it gives nine tenths of its bonus. After 40, *Battered*: three quarters, and never less. The page shows "12 of 20" | Nothing changes until the fifth week ends. Then a gym workout pays 33,700 instead of 36,600 until the gear is mended |
-| **2. A little every workout** | The bonus shrinks by a hundredth with each workout, down to three quarters after 25 | The first gym workout pays 36,600, and the first of the next week 35,400 |
-| **3. All at once** | Full strength for 40 workouts, then it adds nothing until it is mended | Nothing for ten weeks. Then each broken piece takes a sixth off a workout, and all five take it to 14,700 |
-
-**Why option 1.** The figures on every page stay still for weeks, and a glance says when to act. It can look like the rust and
-cracks that a fading skill already has. Option 2 changes the promised XP every day. Option 3 is a trap for anyone who misses the
-day.
-
-### Question 4: what does a repair cost?
-
-| Option | What the player sees | In the example week |
-|---|---|---|
-| **1. Kinetics, or a spare copy** (recommended) | One piece costs what it sells for: Leather 2, Ironbound 4, Plate 8, Blackiron 16. A second copy of the piece pays instead | Four of the week's 42 Kinetics, on average |
-| **2. Move Points** | The same points that walk the road, so mending is ground not covered | Hardly felt: the gym alone banks about 130, and the whole first region takes 11 |
-| **3. Nothing** | Reaching the campfire is the price | Free |
-
-**Why option 1.** It gives Kinetics and second copies a lasting use, and mending always costs a quarter of buying new. The first
-three prices are the selling prices Ollie agreed on 22 December. Blackiron's 16 is new.
-
-The older design said Move Points. It dates from before Kinetics became the one currency.
-
-### The figures, if all three recommendations are taken
-
-Four gym workouts and one run a week. An outfit lasts 20 workouts, or five weeks, before it loses anything, and ten weeks before
-it is at its weakest.
-
-| Outfit, at level | A gym workout, Good | Worn | Battered | Mend all five | Share of the Kinetics from those five weeks |
+| Outfit, from level | At 75 | At 50 | At 25 | At 0 | Five from 0 |
 |---|---:|---:|---:|---:|---:|
-| Leather, 12 | 12,700 XP | 12,300 (−4%) | 11,600 (−9%) | 10 Kinetics | 13% |
-| Ironbound, 45 | 36,600 XP | 33,700 (−8%) | 29,600 (−19%) | 20 Kinetics | 10% |
-| Plate, 70 | 108,300 XP | 95,000 (−12%) | 77,400 (−29%) | 40 Kinetics | 7% |
-| Blackiron, 90 | 241,900 XP | 205,300 (−15%) | 158,900 (−34%) | 80 Kinetics | 6% |
+| Leather, 1 | 2 | 3 | 5 | 6 | 30 |
+| Ironbound, 20 | 4 | 8 | 12 | 16 | 80 |
+| Plate, 50 | 10 | 20 | 30 | 40 | 200 |
+| Blackiron, 75 | 24 | 48 | 72 | 96 | 480 |
 
-- **Mended as soon as it is Worn:** no XP is lost, and all five pieces cost what about two gym workouts forge.
-- **Five weeks late:** the example week pays 7% less XP while the outfit is Worn.
-- **Never mended:** from the eleventh week it pays 17% less, and it stays there. The outfit still pays twice what bare hands do.
-- The strongest gear has the most to lose, because five pieces multiply together.
+These are the prices on the day a piece first shows that number. Between two numbers the price goes on rising with each workout.
+Other gear costs what its own level says.
 
-### What wear can never do
+### At the shop
 
-- **Destroy an earned item.** A piece never breaks, never leaves the bag and never comes off by itself. It can always be mended
-  back to full strength.
-- **Punish rest.** It counts workouts, never days. After two weeks off, the gear is as you left it.
-- **Touch past XP.** Each workout keeps the strength the gear had that day, as it already keeps the gear itself. Deleting a
-  workout gives its wear back.
-- **Start too soon.** The count starts at zero the first time you rest at a campfire that can mend. Until then nothing wears.
-- **Strand you.** A campfire you have rested at stays yours, and mends from the map at any time, because the road only goes
-  forwards. This is Claude's addition; Ollie can overrule it.
+Decided by Claude on 29 December 2026, on the hard side. The shop is still shut. Ollie has not seen this and can overrule it.
+
+- **It does not take a broken piece.** The stall lists it in grey, and says so with the price of the repair.
+- **A worn piece sells for the part that is left:** three quarters of its price at 75, half at 50, a quarter at 25.
+- **What is bought is whole,** and its wear starts from nothing.
+- **It is never a cheap repair.** Wear belongs to the piece by name, so buying one makes every copy of it whole. A piece the player has
+  worn down therefore costs at least what a whole one sells for and the repair together. The stall says how much of the price that is.
+
+| Sold worn and bought back | Sells for at 25 | Usual price | Price now, the repair first due at 25 | The same, broken |
+|---|---:|---:|---:|---:|
+| Leather | 0.5 | 8 | 8 | 8 |
+| Ironbound | 1 | 16 | 16 | 20 |
+| Plate | 2 | 32 | 38 | 48 |
+
+At the usual price alone, Plate one workout from breaking would have come back whole for 30, and its repair costs 38. Blackiron has no
+price, so the shop neither takes nor sells it. To change this: `KineticsPrices.sell(_:after:)` and `buy(_:after:rules:)`, four lines.
+
+### What it does to a player
+
+From the [study with wear](../analysis/2026-12-28-gear-wear-study.md), for somebody who trains hard six times a week:
+
+- **Every break repaired before the next workout:** no XP lost. By arithmetic from the study, not measured, it takes about a quarter
+  of the Kinetics they forge on the way to the first level 99, and 58% from somebody who trains four half hours a week.
+- **One workout with a piece still broken** pays 8% less without a Leather piece, 17% Ironbound, 26% Plate and 32% Blackiron.
+- **Never repaired:** the first level 99 takes 1,346 workouts instead of 293. Over the first 300, they earn a fifth of the XP.
+
+### What Claude chose, for Ollie to overrule
+
+- **20 workouts and 40 fights.** Forty is a guess until fights are open and can be measured.
+- **The four prices, doubled on 29 December.** At half of them the study found nobody ever short, so paying was not felt. To somebody
+  who trains hard six times a week, a whole outfit is now about two weeks' Kinetics in Leather and Ironbound, nine days' in Plate and
+  five in Blackiron. At three hours a week it is about five weeks', three weeks' and under two. The study has not been run again.
+- **Another copy is no way round.** Wear belongs to the piece by name, so a second Leather Hood is broken too.
+- **A second copy buys nothing.** Three finds in four are second copies, and they still do nothing.
+- **Deleting a workout gives its wear back,** because its XP goes too. A piece that has come off stays off.
+- **Any session that a piece raises counts as one,** a ten-minute sitting as much as an hour under the bar.
+- **The number on the price is the price.** If a workout arrives between the page and the button, the repair is refused and the page
+  shows the new price.
+
+### What wear leaves alone
+
+- **XP already earned.** No figure of any past workout changes.
+- **Workouts from before.** Everything owned reads 100 on the day this first runs.
+- **Rest.** It counts sessions, never days.
+
+### The way to stop it
+
+One setting on the server, `IRONROAD_GEAR_WEAR`, on as shipped. Off, nothing wears and no repair can be paid, and the app says so.
+What is worn, broken or paid for stays as it is, and wear goes on from there when it is on again. The production runbook has the
+steps, in section 7.
 
 ---
 
@@ -198,12 +214,9 @@ it is at its weakest.
 As they stood in the proposal. None needs another decision.
 
 1. **Points:** work out the score from the ticks the server already has, and show it on the Achievements page.
-2. **Wear:** write the rule by itself, in the game's shared rules: how many workouts since the last mend, and what the piece still
-   gives. Nothing uses it yet.
-3. **Before wear is switched on:** run the December study again with wear in it. A hard trainee now reaches the first level 99
-   after 293 workouts, and the target is 260 to 365. That has not been measured with wear, mended or not.
-4. **Then:** mending at the campfire, and a way to spend Kinetics, which does not exist yet. Both come out with the world, in the
-   same release as wear.
+2. **Wear:** built on 29 December 2026, with repair, on the branch `claude/it-degradation`.
+3. **The December study with wear in it:** [done](../analysis/2026-12-28-gear-wear-study.md).
+4. **The campfire repairs as well:** built on 29 December 2026, with the same prices. It is closed until the world opens.
 
 **Figures from:** the [December economy study](../analysis/2026-12-23-economy-rehearsal.md), the
 [gear study](../analysis/2026-12-22-gear-grade-options.md), the [gear rules](../superpowers/specs/2026-12-22-gear-engine-design.md),

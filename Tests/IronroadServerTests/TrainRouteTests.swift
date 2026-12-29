@@ -30,18 +30,18 @@ struct TrainRouteTests {
     /// Two exercises of three sets.
     private static func lift(
         id: String = "3f2504e0-4f89-41d3-9a0c-0305e82c33aa", title: String = "Push", from start: Double = 0, minutes: Double = 60,
-        keepBoth: Bool = false, planID: String? = nil
+        keepBoth: Bool = false, planID: String? = nil, press: [Double] = [80, 82.5, 85], leftOut: [LeftOutLift]? = nil
     ) -> LoggedWorkoutSubmission {
         LoggedWorkoutSubmission(
             schemaVersion: 1, id: id, routineID: "push", title: title, startedAt: at(start), endedAt: at(start + minutes),
             keepBoth: keepBoth, exercises: [
-                .init(templateID: "train-press", title: "Press", supersetID: 0, sets: [80, 82.5, 85].map {
+                .init(templateID: "train-press", title: "Press", supersetID: 0, sets: press.map {
                     LoggedSet(kind: "normal", weightKilograms: $0, repetitions: 8)
                 }),
                 .init(templateID: "train-dip", title: "Dip", supersetID: 0, sets: [10, 12.5, 15].map {
                     LoggedSet(kind: "normal", weightKilograms: $0, repetitions: 10)
                 }),
-            ], planID: planID)
+            ], planID: planID, leftOut: leftOut)
     }
 
     /// An error's body, as a phone reads it.
@@ -386,6 +386,32 @@ struct TrainRouteTests {
 
     // MARK: A run's distance
 
+    @Test("The Log says for good what a lift did worse than the one before it, and what it left out")
+    func besideLastTime() async throws {
+        try await withServer { server in
+            func page(_ id: String) async throws -> WorkoutDetailPayload {
+                try JSONDecoder().decode(WorkoutDetailPayload.self, from: await server.ask(.get, "/workouts/\(id)").body)
+            }
+            let second = "3f2504e0-4f89-41d3-9a0c-0305e82c33ab", curl = LeftOutLift(templateID: "train-curl", title: "Curl", done: 0, planned: 3)
+            #expect(try await server.send(Self.lift()).status == .ok)
+            #expect(try await page(Self.workoutID).comparison == nil)
+            #expect(try await server.send(Self.lift(id: second, from: 90, press: [80, 80], leftOut: [curl])).status == .ok)
+
+            let log = try await server.log(), comparison = try #require(try await page("ironroad-\(second)").comparison)
+            let gain = try #require(comparison.gain)
+            #expect(Double(gain) == (log[0].totalXPIncludingMuscleMemory.rounded() - log[1].totalXPIncludingMuscleMemory.rounded()))
+            #expect(comparison.lastEndedAt == Self.at(60) && comparison.setsBeaten == 0 && comparison.setsShort == 1)
+            #expect(comparison.worse?.map(\.number) == [2] && comparison.worse?.first?.last.weightKilograms == 82.5)
+            #expect(comparison.leftOut == [curl] && comparison.setsDone == 5 && comparison.setsPlanned == 8)
+            #expect(log.map(\.comparison) == [comparison.counts, nil])
+
+            // The one before it is deleted, so there is nothing to have done worse than.
+            #expect(try await server.ask(.delete, "/workouts/\(Self.workoutID)").status.code < 300)
+            let alone = try #require(try await page("ironroad-\(second)").comparison)
+            #expect(alone.gain == nil && alone.worse == nil && alone.leftOut == [curl])
+        }
+    }
+
     private static let runID = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2"
 
     private static func track(_ runID: String = runID, from start: Double = 0, metres: Double = 5_000) -> ActivityTrackSubmission {
@@ -422,6 +448,60 @@ struct TrainRouteTests {
             for query in ["", "?kind=flying", "?kind=running&limit=0", "?kind=running&limit=201", "?kind=running&before=nothing",
                           "?kind=running&page=2", "?kind=running&kind=walking"] {
                 try server.refused(.badRequest, "invalid_request", await server.ask(.get, "/activities/history\(query)"))
+            }
+        }
+    }
+
+    @Test("A run stopped before its target says so in the Log and on its page, and a track without one is taken as before")
+    func stoppedShort() async throws {
+        try await withServer(parts: [.run]) { server in
+            #expect(try await server.ask(.post, "/activities/health", Self.run(1, from: 0, seconds: 1_800)).status == .ok)
+            let id = "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3b1"
+            let answer = try await server.client.execute(
+                uri: "/activities/track", method: .post,
+                headers: [.authorization: Self.writeKey, .init(ActivityTrackSubmission.targetHeader)!: "8000.0 m"],
+                body: ByteBuffer(bytes: APIJSONCoding.encode(Self.track(id)))) { $0.status }
+            #expect(answer == .created)
+            let short = StoppedShort(.running, target: .metres(8_000), metres: 5_000, activeSeconds: 1_800)
+            let entry = try #require(try await server.log().first)
+            #expect(entry.comparison == WorkoutComparison(stopped: short))
+            let page = try JSONDecoder().decode(WorkoutDetailPayload.self, from: await server.ask(.get, "/workouts/\(entry.id)").body)
+            #expect(page.comparison?.stopped == short)
+        }
+    }
+
+    /// The score has to be the same on every device, and a run has to be saved whoever knows nothing of it.
+    @Test("Who won comes back with the list of runs, sent with the track or later, and an app that knows nothing of it is served as before")
+    func whoWon() async throws {
+        try await withServer(parts: [.run]) { server in
+            func id(_ number: Int) -> String { "8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3b\(number)" }
+            func send(_ number: Int, from start: Double, saying winner: String?) async throws -> HTTPResponse.Status {
+                var headers: HTTPFields = [.authorization: Self.writeKey]
+                if let winner { headers[.init(ActivityTrackSubmission.raceHeader)!] = winner }
+                let body = ByteBuffer(bytes: try APIJSONCoding.encode(Self.track(id(number), from: start)))
+                return try await server.client.execute(uri: "/activities/track", method: .post, headers: headers, body: body) { $0.status }
+            }
+            func listed() async throws -> Data { try await server.ask(.get, "/activities/history?kind=running").body }
+            func winners() async throws -> [RaceWinner?] { try APIJSONCoding.decode(RunHistoryPayload.self, from: await listed()).items.map(\.wonBy) }
+
+            // The second is from an older app, and the third says what no server knows.
+            for (number, start, winner) in [(1, 0.0, "ghost" as String?), (2, 40, nil), (3, 80, "the crowd")] {
+                #expect(try await server.ask(.post, "/activities/health", Self.run(number, from: start, seconds: 1_800)).status == .ok)
+                #expect(try await send(number, from: start, saying: winner) == .created)
+            }
+            #expect(try await winners() == [nil, nil, .ghost])
+            #expect(try await send(1, from: 0, saying: "you") == .ok)
+            #expect(try await winners() == [nil, nil, .ghost], "a run sent twice is one race")
+
+            struct Older: Decodable { let items: [Item]; struct Item: Decodable { let id: String; let raceSeconds: Double; let hasTrack: Bool } }
+            #expect(try await APIJSONCoding.decode(Older.self, from: listed()).items.map(\.hasTrack) == [true, true, true])
+
+            let kept = RaceWinnersSubmission(races: [.init(recordID: "health-\(id(1))", wonBy: .you), .init(recordID: "health-\(id(2))", wonBy: .you),
+                                                     .init(recordID: "health-\(id(3))", wonBy: .nobody), .init(recordID: "health-none", wonBy: .ghost)])
+            for _ in 0..<2 { #expect(try await server.ask(.post, "/activities/races", APIJSONCoding.encode(kept)).status == .ok) }
+            #expect(try await winners() == [.nobody, .you, .ghost])
+            for bad in [#"{"races":[]}"#, #"{"races":[{"recordID":"a","wonBy":"me"}]}"#, #"{"races":[{"recordID":"","wonBy":"you"}]}"#, "{}", ""] {
+                try server.refused(.badRequest, "invalid_request", await server.ask(.post, "/activities/races", Data(bad.utf8)))
             }
         }
     }
@@ -578,6 +658,15 @@ struct TrainRouteTests {
             #expect(answers.map(\.status) == [.ok, .serviceUnavailable, .serviceUnavailable, .serviceUnavailable])
             let home = try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train").body)
             #expect(home == TrainHomePayload(schemaVersion: 1, parts: TrainParts([part])))
+        }
+    }
+
+    @Test("So does a stretch, which has a part of its own")
+    func stretchAlone() async throws {
+        try await withServer(parts: [.stretch]) { server in
+            #expect(try await server.ask(.get, "/train/figures").status == .ok)
+            let home = try APIJSONCoding.decode(TrainHomePayload.self, from: await server.ask(.get, "/train").body)
+            #expect(home == TrainHomePayload(schemaVersion: 1, parts: TrainParts([.stretch])))
         }
     }
 }

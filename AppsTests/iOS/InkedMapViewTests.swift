@@ -53,7 +53,8 @@ struct InkedMapViewTests {
         #expect(runners.coins == [.init(medal: .gold, metres: 1_075, gap: -75), .init(medal: .bronze, metres: 993, gap: 7)])
     }
 
-    @Test func aNewRouteGrowsAndIsWholeAtTheEnd() async throws {
+    @Test(.notBeforeARelease("waits for a line to be drawn on a map"))
+    func aNewRouteGrowsAndIsWholeAtTheEnd() async throws {
         defer { try? FileManager.default.removeItem(at: file) }
         try write(circle(480))
         let map = RunMap(routes: Written(), painter: InkedMapPainter()), id = UUID()
@@ -71,6 +72,18 @@ struct InkedMapViewTests {
         try FileManager.default.removeItem(at: file)
         await map.update(body(480, isOver: true, id: id), at: start, routeFile: file, ghostRun: nil, size: CGSize(width: 220, height: 159), scale: 1)
         #expect(map.page?.course == over.course)
+    }
+
+    /// What `RunDoneRun` and `RunDoneWalk` are photographed with.
+    @Test func aBoardsFinishHasARouteToDraw() async throws {
+        for (metres, lap) in [(6_000.0, 6_000.0), (4_400, 6_200)] {
+            let route = try #require(RunBoards.route(metres, lap: lap, seconds: metres / 3, from: start))
+            defer { try? FileManager.default.removeItem(at: route) }
+            let map = RunMap(routes: Written(), painter: InkedMapPainter())
+            await map.update(body(metres, isOver: true), at: start, routeFile: route, ghostRun: nil, size: size, scale: 1)
+            let course = try #require(map.page).course
+            #expect(course.ground == .route && course.isWhole)
+        }
     }
 
     @Test func aShortRunOnAKnownRoadLeavesTheRestPale() async throws {

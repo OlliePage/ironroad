@@ -5,8 +5,8 @@ import Observation
 /// The Watch as a helper of a workout that is going on the iPhone.
 @MainActor
 protocol BesideHelping: AnyObject {
-    /// START on the iPhone. False, with nothing begun, when the Watch has a
-    /// workout of its own or Health gives it no session. Nil is a lift.
+    /// START on the iPhone. False, with nothing begun, when somebody else plays there,
+    /// the Watch has a workout of its own, or Health gives it no session. Nil is a lift.
     @discardableResult func asked(_ kind: WorkoutRecordingKind?) async -> Bool
     func received(_ data: Data)
     func linkLost(at: Date)
@@ -25,6 +25,8 @@ final class WatchBesideSession: BesideHelping {
         var sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
         /// False while the Watch has a workout of its own, or may have.
         var isFree: () async -> Bool = { false }
+        /// Whether a workout is of this Watch's player, by the mark that came with it, if one did.
+        var isThisPlayers: (_ mark: String?) -> Bool = { _ in true }
         var haptic: (WatchOutcomeHaptic) -> Void = { _ in }
         /// Of so many beats a minute, 1 to 5. Nil until the player's own figures are known.
         var zone: (Double) -> Int? = { _ in nil }
@@ -86,7 +88,7 @@ final class WatchBesideSession: BesideHelping {
 
     @discardableResult
     func asked(_ kind: WorkoutRecordingKind?) async -> Bool {
-        guard await services.isFree() else { return false }
+        guard services.isThisPlayers(nil), await services.isFree() else { return false }
         // Asked again, it begins afresh, whatever became of the last one.
         await letGo().value
         // The player may have pressed START here meanwhile.
@@ -167,9 +169,21 @@ final class WatchBesideSession: BesideHelping {
 
     func received(_ data: Data) {
         guard isHelping else { return }
+        // Before anything of it is shown or felt, and before a heartbeat has gone out for it.
+        if let told = BesideState(data), !services.isThisPlayers(told.player) {
+            letGo()
+            return
+        }
         lostAt = nil
         let before = reader.state, isFirst = before == nil
-        for tap in reader.take(data) { services.haptic(tap == .record ? .record : .overtake) }
+        for tap in reader.take(data) {
+            let haptic: WatchOutcomeHaptic = switch tap {
+            case .record: .record
+            case .overtake: .overtake
+            case .overtaken: .overtaken
+            }
+            services.haptic(haptic)
+        }
         // One of another workout, or of an app too new to read, is no word about this one.
         if reader.state != before { heardAt = now }
         road.take(reader.state, at: now)

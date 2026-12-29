@@ -115,6 +115,12 @@ public enum ProgressionInboxItem: Codable, Equatable, Sendable, Identifiable {
     /// The moment it is listed under. A workout's is its own, as on its page:
     /// its result can arrive days later.
     public var listedAt: Date { workoutOutcome?.occurredAt ?? finalizedAt }
+    public var occurredAt: Date { switch self { case .outcome(let value): value.occurredAt; case .correction(let value): value.occurredAt; case .decayDigest(let value): value.occurredAt } }
+    /// The order results come in: the one finished first, then what happened
+    /// first, for a server may finish several at one moment. The id is random.
+    public func finishedBefore(_ other: ProgressionInboxItem) -> Bool {
+        (finalizedAt, occurredAt, id) < (other.finalizedAt, other.occurredAt, other.id)
+    }
     public var seenAt: Date? { switch self { case .outcome(let value): value.seenAt; case .correction(let value): value.seenAt; case .decayDigest(let value): value.seenAt } }
     public var presentation: WorkoutOutcomePresentationPayload { switch self { case .outcome(let value): value.presentation; case .correction(let value): value.presentation; case .decayDigest(let value): value.presentation } }
     public var workoutOutcome: WorkoutOutcomePayload? { if case .outcome(let value) = self { value } else { nil } }
@@ -177,7 +183,9 @@ public enum CorrectionContentV1 {
         case .weighIn: explanation = "Your recorded weight changed."
         case .rescore: explanation = "Scoring was re-run."
         }
-        let current = skills.map { "\($0.skill.displayName) is now level \($0.levelAfter)" }.joined(separator: "; ")
+        let current = skills.map { row in
+            "\(row.skill.displayName) " + (row.levelChange < 0 ? "fell from level \(row.levelBefore) to \(row.levelAfter)" : "is now level \(row.levelAfter)")
+        }.joined(separator: "; ")
         return try WorkoutOutcomePresentationPayload(contentVersion: 1, category: .correction,
             categoryIdentifier: .correction, title: "Stats updated", body: explanation + " " + current + ".",
             iconToken: .adventureLog, actionIdentifier: .viewLevels, actionTitle: "View levels", route: .workoutOutcome).validated()

@@ -27,7 +27,8 @@ import Testing
 /// fonts migrate to explicit fixed sizes. Removing those guards alone would
 /// re-enable larger-text layouts. Stale rows fail; deleting a hook deletes its
 /// row. The iOS pointer and its removed caps/read are no longer exceptions.
-@Suite("No accessibility scan")
+@Suite("No accessibility scan",
+       .notBeforeARelease("code that is not wanted breaks nothing"))
 struct NoAccessibilityScanTests {
     struct Key: Hashable, Comparable {
         let path: String

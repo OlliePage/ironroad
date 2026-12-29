@@ -9,19 +9,25 @@ struct VistaStops: Sendable, Equatable {
     /// The last stop on or behind where they are shown. A chest is opened by
     /// whoever gets to it, and not before they are seen to.
     var reached = 0
+    /// The short cuts whose gates stand open. Any other is locked.
+    var openGates: Set<String> = []
+
+    var gates: [String: WorldGate] { Dictionary(uniqueKeysWithValues: openGates.map { ($0, .open) }) }
 }
 
 /// The way through a region that the journey's stops lie on: the main road from
 /// the entrance to the boss, measured in one line from its start.
 ///
 /// The journey counts stops, 0 at the entrance. This is the one place that turns
-/// a stop into a place in the generated world. Where a road forks it keeps to
-/// the first branch, until the journey itself can say which was taken.
+/// a stop into a place in the generated world. Where the road forks it goes by
+/// the way the journey took, and by the main road until there is one.
 struct VistaRoute: Sendable, Equatable {
     /// A place as the composer asks for it.
     struct Place: Sendable, Equatable {
         let leg: String
         let sMM: Int
+        /// The leg after this one, for what can be seen past a fork.
+        var onward: String?
     }
 
     private struct Stretch: Sendable, Equatable {
@@ -34,8 +40,9 @@ struct VistaRoute: Sendable, Equatable {
     /// Each stop's place in the world, the entrance first.
     private let nodes: [WorldRegion.Node]
 
-    /// Nil for a region with no road out of its entrance.
-    init?(region: WorldRegion) {
+    /// Nil for a region with no road out of its entrance. `ways` are the ones
+    /// taken so far, each by its first stop (`JourneyRegionPayload.Way`).
+    init?(region: WorldRegion, by ways: Set<String> = []) {
         let roads = region.legs.filter { $0.kind == "road" }
         let entered = Set(roads.map(\.to))
         guard var node = region.nodes.map(\.id).first(where: { id in
@@ -45,7 +52,10 @@ struct VistaRoute: Sendable, Equatable {
         var passed = [node]
         var alongMM = 0
         // A region's roads only ever lead on, but no picture is worth a loop.
-        while stretches.count < roads.count, let leg = roads.filter({ $0.from == node }).min(by: { $0.ordinal < $1.ordinal }) {
+        while stretches.count < roads.count {
+            let out = roads.filter { $0.from == node }.sorted { $0.ordinal < $1.ordinal }
+            let main = out.first { leg in region.nodes.contains { $0.id == leg.to && $0.lane == 0 } }
+            guard let leg = out.first(where: { ways.contains($0.to) }) ?? main ?? out.first else { break }
             stretches.append(Stretch(leg: leg.id, fromMM: alongMM, lengthMM: leg.arcMM))
             alongMM += leg.arcMM
             node = leg.to
@@ -74,6 +84,9 @@ struct VistaRoute: Sendable, Equatable {
         stretches.count(where: { $0.fromMM + $0.lengthMM <= along })
     }
 
+    /// What a stop is called in the world.
+    func name(stop: Int) -> String? { nodes.indices.contains(stop) ? nodes[stop].id : nil }
+
     /// Every stop as the composer asks after it.
     func states(_ stops: VistaStops) -> [WorldNodeState] {
         nodes.enumerated().map { stop, node in
@@ -87,7 +100,10 @@ struct VistaRoute: Sendable, Equatable {
     /// At a stop, the end of the road that led to it.
     func place(alongMM: Int) -> Place {
         let along = min(max(alongMM, 0), lengthMM)
-        let stretch = stretches.first { along <= $0.fromMM + $0.lengthMM } ?? stretches[stretches.count - 1]
-        return Place(leg: stretch.leg, sMM: along - stretch.fromMM)
+        let index = stretches.firstIndex { along <= $0.fromMM + $0.lengthMM } ?? stretches.count - 1
+        let stretch = stretches[index]
+        return Place(
+            leg: stretch.leg, sMM: along - stretch.fromMM,
+            onward: index + 1 < stretches.count ? stretches[index + 1].leg : nil)
     }
 }

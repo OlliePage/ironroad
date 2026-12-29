@@ -194,17 +194,21 @@ Each platform's owner must tick its own complete route/state checklist:
 
 ### E6 — Later fights and bosses
 
-- [ ] Resolve whether these sources can drop future-training-XP equipment;
+> Built 28 December 2026: `docs/superpowers/specs/2026-12-28-fight-gear-design.md`.
+
+- [x] Resolve whether these sources can drop future-training-XP equipment;
   retain no direct combat XP. Item-source eligibility must distinguish that
   from lamps/potions instead of relying blindly on `ledgerSide`.
-- [ ] Add encounter eligibility to the actual fight-opening path if selected;
-  today it accepts any known species. Pin fight/catalogue/drop version or frozen
+- [x] Add encounter eligibility to the actual fight-opening path if selected;
+  today it accepts any known species. (Not selected: a fight may still be opened
+  against anything, and only what the road holds can leave a piece.) Pin fight/catalogue/drop version or frozen
   input so client/server replay cannot disagree after a content update.
-- [ ] Reuse canonical owned/worn state and reward provenance, with one
+- [x] Reuse canonical owned/worn state and reward provenance, with one
   victory/result claim and atomic reward credit. Extend `SQLiteFightStoreTests`,
   `FightPropertyTests` and route tests; no workout is required to test a fight.
 - [ ] Include fighting's acquisition contribution in a separate calibrated
   scenario. It is not an assumed source needed for the workout-only career.
+  (A worked example only, so far.)
 
 ## Durable-write and stale-state matrix for runtime work orders
 

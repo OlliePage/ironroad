@@ -37,6 +37,8 @@ public enum RoutinePlanAdapter {
         public let plannedAt: Date
         /// `XPForecast.PlannedSession.startsAt`: nil when it is `plannedAt`.
         public let startsAt: Date?
+        /// `XPForecast.PlannedSession.turn`: nil for one not in the plan yet.
+        public let turn: XPForecast.PlannedSession.Turn?
         public let version: ScoringVersion
         /// Nil for a player who has given no weight. Every lift is scored
         /// against it, so none can then be estimated.
@@ -53,10 +55,11 @@ public enum RoutinePlanAdapter {
         public init(sessionID: String, plannedAt: Date, version: ScoringVersion, bodyMassKilograms: Double?,
                     energyMultiplier: Double, energyAssumption: XPForecast.Assumption,
                     equipmentBoosts: [EquipmentXPBoost] = [], outfit: [WornOutfitPiece] = [], bonusWeekend: BonusWeekend? = nil,
-                    startsAt: Date? = nil, worn: [WornSlot: ItemID] = [:]) {
+                    startsAt: Date? = nil, worn: [WornSlot: ItemID] = [:], turn: XPForecast.PlannedSession.Turn? = nil) {
             self.sessionID = sessionID
             self.plannedAt = plannedAt
             self.startsAt = startsAt
+            self.turn = turn
             self.version = version
             self.bodyMassKilograms = bodyMassKilograms
             self.bonusWeekend = bonusWeekend
@@ -169,7 +172,7 @@ public enum RoutinePlanAdapter {
             if let score, score.baseXP > 0, !score.skillShares.isEmpty {
                 activities.append(.init(key: "a\(row.sourceExerciseIndex)", title: title, baseXPBySkill: score.skillShares,
                                         activity: row.record.activity))
-                if row.record.activity == .yoga || row.record.activity == .pilates { usesFlexibility = true }
+                if row.record.activity.isFlexibility { usesFlexibility = true }
                 estimatedIndices.insert(row.sourceExerciseIndex)
             } else {
                 notEstimated.append(.init(exerciseTitle: title,
@@ -311,7 +314,8 @@ public enum RoutinePlanAdapter {
             exerciseTitles: titles,
             sourceCoordinatesByExerciseID: coordinates,
             bodyMassExerciseIDs: bodyMassExerciseIDs,
-            unweightedExercises: unweightedExercises, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt, worn: context.worn
+            unweightedExercises: unweightedExercises, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt, worn: context.worn,
+            turn: context.turn
         )
     }
 
@@ -331,7 +335,7 @@ public enum RoutinePlanAdapter {
         if let score, score.baseXP > 0, !score.skillShares.isEmpty {
             activities.append(.init(key: "a0", title: title, baseXPBySkill: score.skillShares, activity: evidence.activity))
             if score.method == .heartRateFallback { assumptions.append(.heartRateEffortRepeated) }
-            if evidence.activity == .yoga || evidence.activity == .pilates { assumptions.append(.flexibilityFirstOfDay) }
+            if evidence.activity.isFlexibility { assumptions.append(.flexibilityFirstOfDay) }
         } else {
             let explanation = score?.explanation
             let reason = explanation == .noEvidenceRecorded ? noTarget : (explanation ?? .noEvidenceRecorded).message
@@ -342,7 +346,7 @@ public enum RoutinePlanAdapter {
             exercises: [], bodyMassKilograms: context.bodyMassKilograms ?? unusedBodyMass, activities: activities,
             energyMultiplier: context.energyMultiplier,
             coverage: .init(exerciseCount: 1, estimatedExerciseCount: activities.isEmpty ? 0 : 1, notEstimated: notEstimated),
-            assumptions: assumptions, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt, worn: context.worn)
+            assumptions: assumptions, bonusWeekend: context.bonusWeekend, startsAt: context.startsAt, worn: context.worn, turn: context.turn)
     }
 
     /// One entry per exercise and reason instead of one per set, so a

@@ -189,25 +189,20 @@ struct PhoneNotificationOverlay: View {
                 if item.presentation.category == .levelUp, !gains.isEmpty {
                     HStack(spacing: 7) {
                         unreadDot(isRead: isRead)
-                        Text("Congratulations!").font(IronroadStyle.gameFont(size: isPad ? 20 : 19))
+                        IronroadStyle.wordsText(heading(of: item), size: isPad ? 20 : 19).font(IronroadStyle.gameFont(size: isPad ? 20 : 19))
                             .foregroundStyle(isRead ? IronroadStyle.muted : IronroadStyle.cream)
                     }
                     PhoneNotificationLevelTiles(gains: gains)
+                    // The tiles are the gains alone.
+                    if let lost = lost(in: item) { small(lost) }
                 } else {
                     HStack(spacing: 12) {
                         PhoneOutcomeIcon(token: item.presentation.iconToken)
                             .frame(width: 40, height: 40).opacity(isRead ? 0.7 : 1)
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(item.presentation.title).font(IronroadStyle.gameFont(size: isPad ? 20 : 19))
+                            IronroadStyle.wordsText(item.presentation.title, size: isPad ? 20 : 19).font(IronroadStyle.gameFont(size: isPad ? 20 : 19))
                                 .foregroundStyle(isRead ? IronroadStyle.muted : IronroadStyle.cream)
-                            Group {
-                                if isPad {
-                                    IronroadStyle.numberText(item.presentation.body, size: PadPanes.Size.caption)
-                                } else {
-                                    Text(item.presentation.body).font(.system(size: 12))
-                                }
-                            }
-                                .foregroundStyle(IronroadStyle.cream).fixedSize(horizontal: false, vertical: true)
+                            small(item.presentation.body)
                         }
                         Spacer(minLength: 0)
                         unreadDot(isRead: isRead)
@@ -229,6 +224,26 @@ struct PhoneNotificationOverlay: View {
         .buttonStyle(.plain)
         .padHover()
         .accessibilityIdentifier("phone.notifications.entry." + item.id)
+    }
+
+    private func heading(of item: ProgressionInboxItem) -> String {
+        if case .outcome(let outcome) = item { LevelUpNotificationContent.heading(for: outcome) } else { item.presentation.title }
+    }
+
+    private func lost(in item: ProgressionInboxItem) -> String? {
+        guard case .outcome(let outcome) = item, let falls = outcome.progression?.levelFalls, !falls.isEmpty else { return nil }
+        return String(WorkoutOutcomePresenter.levelsLost(falls).dropFirst())
+    }
+
+    private func small(_ words: String) -> some View {
+        Group {
+            if isPad {
+                IronroadStyle.numberText(words, size: PadPanes.Size.caption)
+            } else {
+                Text(words).font(.system(size: 12))
+            }
+        }
+        .foregroundStyle(IronroadStyle.cream).fixedSize(horizontal: false, vertical: true)
     }
 
     private func unreadDot(isRead: Bool) -> some View {

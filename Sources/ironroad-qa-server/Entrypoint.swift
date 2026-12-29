@@ -193,10 +193,13 @@ struct Entrypoint {
                 at: configuration.dataDirectory,
                 withIntermediateDirectories: true
             )
-            database = try IronroadDatabase(path: configuration.databasePath)
+            database = try IronroadDatabase(path: configuration.databasePath,
+                                            gearWears: ServerConfiguration.gearWears(environment, logger: logger))
             // Step 2 has already refused any value but true, false, 1 or 0.
             try await SQLiteComebackStore(database: database).configure(
                 enabled: ["true", "1"].contains(environment["IRONROAD_COMEBACK_BONUS"]?.lowercased()), at: Date())
+            try await SQLiteWhetstoneStore(database: database).configure(
+                enabled: ["true", "1"].contains(environment["IRONROAD_WHETSTONE"]?.lowercased()), at: Date())
         } catch {
             logger.critical("Cannot open the database at \(configuration.databasePath): \(error)")
             exit(74) // EX_IOERR
@@ -263,7 +266,8 @@ struct Entrypoint {
 
         // The owner's account, as production makes it.
         do {
-            try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: now())
+            let tagIsTheKeys = try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: now())
+            if !tagIsTheKeys, configuration.readAPIKey != nil { logger.warning("\(SQLiteAccountStore.changedReadKeyWarning)") }
         } catch let error as SQLiteAccountStore.StartError {
             logger.critical("Cannot start: \(error)")
             exit(78) // EX_CONFIG
@@ -297,6 +301,7 @@ struct Entrypoint {
             exerciseTemplateTimeToLive: 0,
             decayDigestEnabled: configuration.decayDigestEnabled,
             randomEventsEnabled: configuration.roadwardenEnabled,
+            healthVisitorsEnabled: configuration.healthVisitorsEnabled,
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
@@ -310,17 +315,20 @@ struct Entrypoint {
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
 
         // With `IRONROAD_REGION_TIERS` on, a boss beaten before it was has
-        // earned its player a region. One that cannot be opened now is tried
-        // again at the next start, so it never stops the server.
-        do {
-            let regions = try await storeSet.journey.openEarnedRegions(at: now())
-            if regions.opened > 0 || regions.failed > 0 {
-                logger.notice("Opened the regions that earlier wins earned", metadata: [
-                    "opened": "\(regions.opened)", "failed": "\(regions.failed)"
-                ])
+        // earned its player a region. They are made beside the start, which
+        // waits for none of them: a player who looks at the road before theirs
+        // is made has it made then.
+        Task {
+            do {
+                let regions = try await storeSet.journey.openEarnedRegions()
+                if regions.opened > 0 || regions.failed > 0 {
+                    logger.notice("Opened the regions that earlier wins earned", metadata: [
+                        "opened": "\(regions.opened)", "failed": "\(regions.failed)"
+                    ])
+                }
+            } catch {
+                logger.error("Could not open the regions that earlier wins earned: \(error)")
             }
-        } catch {
-            logger.error("Could not open the regions that earlier wins earned: \(error)")
         }
 
         let settings = configuration.serverSettings(

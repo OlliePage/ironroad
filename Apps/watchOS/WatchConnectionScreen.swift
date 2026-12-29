@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Signs in on the Watch itself, and says how it is connected. While the iPhone
-/// has a connection the Watch follows that, and keeps the last one saved for
-/// when the iPhone is away.
+/// has a connection of the same player's the Watch follows that, and keeps the last
+/// one saved for when the iPhone is away (`WatchConnectionOwnershipModel`).
 struct WatchConnectionScreen: View {
     @ObservedObject var settings: ConnectionSettings
     let onSaved: () -> Void
@@ -22,8 +22,10 @@ struct WatchConnectionScreen: View {
             WatchWorkoutPanel(title: "AUTOMATIC SYNC", seed: 3_711) {
                 Text(status)
                     .accessibilityIdentifier("watch.connection.status")
-                Text("Make changes in Ironroad Settings on your iPhone. They sync to this Watch automatically.")
+                Text(settings.phoneIsSomebodyElses ? ConnectionCopy.keepsToItsOwnSignIn
+                     : "Make changes in Ironroad Settings on your iPhone. They sync to this Watch automatically.")
                     .foregroundStyle(WatchWorkoutStyle.muted)
+                    .accessibilityIdentifier("watch.connection.phone")
                 if settings.configuration != nil {
                     Text("Your workouts and levels stay available on this Watch when your iPhone is away.")
                         .foregroundStyle(WatchWorkoutStyle.muted)

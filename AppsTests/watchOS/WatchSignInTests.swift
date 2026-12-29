@@ -139,14 +139,177 @@ struct WatchSignInTests {
 
         // Signed out, and then somebody else.
         try write(files(owner).workout)
+        let record = folder.appendingPathComponent("Train/Ironroad trial record.txt")
+        try write(record)
+        let rub = try JSONEncoder().encode([owner: Data("a rub".utf8)])
+        defaults.set(rub, forKey: PlayerTraces.waitingRubs)
         #expect(connect(3, readKey: "irk1_friend", tag: Self.tag))
         #expect(settings.newPlayerNeedsInstallation)
         #expect(!has(files(owner).copy) && has(files(owner).workout))
+        #expect(defaults.data(forKey: PlayerTraces.waitingRubs) == rub, "a lamp rub with no answer waits for its own player as well")
+        #expect(has(record), "nobody's account is deleted")
 
         // The shared keys name nobody new, so they clear nothing.
         let friend = settings.accountScope
         try write(files(friend).copy)
         #expect(connect(4, readKey: "shared-read", tag: nil))
         #expect(has(files(friend).copy))
+    }
+
+    /// A Watch signed in as the player of `tag`, and what its iPhone says, whoever plays there.
+    @MainActor private final class Pair {
+        let settings: ConnectionSettings
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let defaults: UserDefaults
+        private let suite = UUID().uuidString
+        /// A key that is refused is refused everywhere in the process, so no two pairs share one.
+        private let id = UUID().uuidString
+        static let friend = String(repeating: "b2", count: 32)
+        static let switches = WatchMedalSwitches([.running: [.gold]])
+
+        init() {
+            defaults = UserDefaults(suiteName: suite)!
+            settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false,
+                                          watchProfileWriter: { _ in errSecSuccess }, playersFolder: folder)
+            #expect(settings.watchSignInHolder.keep(.init(serverURL: ServerWorld.production.defaultURLString, accountTag: WatchSignInTests.tag, readKey: key("watch"),
+                notificationWriteKey: key("watch-notice"), watchKey: "irw1_changes", appleUser: "apple-user")))
+            #expect(settings.ownSignInChanged())
+        }
+
+        func key(_ word: String) -> String { "irk1_\(word)-\(id)" }
+        var keyInUse: String? { settings.configuration?.key }
+
+        func clear() {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+
+        func connection(_ word: String, tag: String) -> WatchCompanionConnectionConfiguration {
+            .init(serverURL: ServerWorld.production.defaultURLString, readKey: key(word), notificationWriteKey: key(word + "-notice"),
+                  connectivityGeneration: 1, accountTag: tag)
+        }
+
+        /// All that an iPhone sends about its player.
+        func hear(_ word: String, tag: String, revision: Int64) {
+            let energy = RecoveryEnergyDeviceSnapshot(storeInstanceID: word, revision: revision, balance: 65, band: RecoveryEnergyCalculator.band(for: 65),
+                                                      entries: [], sleepState: .notEnabled, refreshedAt: Date(timeIntervalSince1970: 0))
+            settings.applyTransferredContext(.init(configuration: connection(word, tag: tag), snapshot: energy, inventory: .init(revision: 90),
+                                                   heart: WatchHeartReference(maximum: 190, resting: 50 + Double(revision)), medals: Self.switches))
+        }
+
+        var holdsNothingOfThePhones: Bool {
+            settings.heartReference == nil && settings.medalSwitches == nil && settings.inventoryTransfer.revision == 0
+                && !settings.recoveryEnergySnapshot.isFromAStore
+        }
+
+        func refuse(_ word: String) async {
+            NotificationCenter.default.post(name: .serverRefusedKey, object: key(word))
+            for _ in 0..<50 { await Task.yield() }
+        }
+    }
+
+    @Test("Two players, one pair: beside a friend's iPhone the Watch stays its own player's, until they sign out here")
+    func twoPlayersOnePair() throws {
+        let pair = Pair(), settings = pair.settings
+        defer { pair.clear() }
+        let player = settings.accountScope, friend = pair.connection("friend", tag: Pair.friend).player
+        let copy = pair.folder.appendingPathComponent("ReadSnapshots/skills-\(SHA256.hexDigest(Array(player.utf8))).json")
+        try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: copy)
+
+        pair.hear("friend", tag: Pair.friend, revision: 1)
+        pair.hear("friend", tag: Pair.friend, revision: 2)
+        settings.takeWatchGrant(WatchGrant(scope: friend, revision: 99, watchKey: "irw1_friend", changes: .on, readsOutings: false))
+        #expect(pair.keyInUse == pair.key("watch") && settings.accountScope == player && pair.holdsNothingOfThePhones)
+        #expect(settings.watchWriteConfiguration?.key == "irw1_changes")
+        #expect(FileManager.default.fileExists(atPath: copy.path) && !settings.newPlayerNeedsInstallation)
+
+        // A workout in hand there: with its mark, and from an older app that sends none.
+        #expect(settings.phoneIsSomebodyElses && !settings.phoneIsThisPlayers())
+        #expect(!settings.phoneIsThisPlayers(saying: BesideState.mark(of: friend)))
+        #expect(settings.phoneIsThisPlayers(saying: BesideState.mark(of: player)), "the iPhone is theirs again, and its connection is still on the way")
+
+        // With no sign-in of its own the Watch follows its iPhone, whoever plays there.
+        #expect(settings.watchSignInHolder.keep(nil) && settings.ownSignInChanged())
+        pair.hear("friend", tag: Pair.friend, revision: 3)
+        #expect(pair.keyInUse == pair.key("friend") && settings.medalSwitches == Pair.switches && settings.heartReference?.resting == 53)
+        #expect(settings.inventoryTransfer.revision == 90 && settings.recoveryEnergySnapshot.revision == 3)
+        #expect(!settings.phoneIsSomebodyElses && settings.phoneIsThisPlayers(saying: BesideState.mark(of: player)))
+    }
+
+    @Test("An iPhone of the same player goes on telling the Watch about them after the server has ended its keys")
+    func samePlayerWithEndedKeys() async throws {
+        let pair = Pair(), settings = pair.settings
+        defer { pair.clear() }
+        pair.hear("phone", tag: Self.tag, revision: 1)
+        #expect(pair.keyInUse == pair.key("phone") && !settings.phoneIsSomebodyElses)
+        await pair.refuse("phone")
+        #expect(pair.keyInUse == pair.key("watch"))
+        pair.hear("phone", tag: Self.tag, revision: 2)
+        #expect(pair.keyInUse == pair.key("watch") && settings.recoveryEnergySnapshot.revision == 2)
+        #expect(settings.medalSwitches == Pair.switches && settings.heartReference?.resting == 52 && settings.inventoryTransfer.revision == 90)
+        #expect(settings.phoneIsThisPlayers())
+    }
+
+    @Test("Once the server has ended the Watch's own sign-in it follows a friend's iPhone, and the two do not take it from each other")
+    func endedSignInGivesWay() async throws {
+        let pair = Pair(), settings = pair.settings
+        defer { pair.clear() }
+        pair.hear("friend", tag: Pair.friend, revision: 1)
+        await pair.refuse("watch")
+        #expect(pair.keyInUse == pair.key("friend") && settings.watchSignInHolder.current == nil)
+        let version = settings.configurationVersion
+        pair.hear("friend", tag: Pair.friend, revision: 2)
+        #expect(pair.keyInUse == pair.key("friend") && settings.configurationVersion == version && settings.medalSwitches == Pair.switches)
+    }
+
+    @Test("When the iPhone says that a player was deleted, the Watch keeps nothing of theirs, its own sign-in included", arguments: [false, true])
+    func deletedPlayer(isOwnSignIn: Bool) async throws {
+        let suite = UUID().uuidString, folder = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: folder) }
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false,
+                                          watchProfileWriter: { _ in errSecSuccess }, playersFolder: folder)
+        let address = ServerWorld.production.defaultURLString
+        if isOwnSignIn {
+            #expect(settings.watchSignInHolder.keep(.init(serverURL: address, accountTag: Self.tag, readKey: "irk1_read",
+                notificationWriteKey: "irk1_notice", watchKey: "irw1_changes", appleUser: "apple-user")))
+            #expect(settings.ownSignInChanged())
+        } else {
+            #expect(settings.applyTransferredContext(.init(configuration: .init(serverURL: address, readKey: "irk1_read",
+                notificationWriteKey: "irk1_notice", connectivityGeneration: 1, accountTag: Self.tag), snapshot: .initial())))
+        }
+        let player = settings.accountScope
+        let workout = folder.appendingPathComponent("Train/\(SHA256.hexDigest(Array(player.utf8)))/unsent-1.json")
+        try FileManager.default.createDirectory(at: workout.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: workout)
+        let record = folder.appendingPathComponent("Train/Ironroad trial record.txt")
+        try Data("{}".utf8).write(to: record)
+        let rubs = [player: Data("theirs".utf8), "somebody-else": Data("another's".utf8)]
+        defaults.set(try JSONEncoder().encode(rubs), forKey: PlayerTraces.waitingRubs)
+        func waiting() throws -> [String] {
+            let saved = try #require(defaults.data(forKey: PlayerTraces.waitingRubs))
+            return try JSONDecoder().decode([String: Data].self, from: saved).keys.sorted()
+        }
+
+        func hear(_ deleted: String) {
+            settings.applyTransferredContext(.init(configuration: .init(serverURL: "", readKey: "", notificationWriteKey: "",
+                connectivityGeneration: 2), snapshot: .initial(), deletedPlayer: deleted))
+        }
+        hear("somebody-else")
+        #expect(FileManager.default.fileExists(atPath: workout.path))
+        #expect(try waiting() == [player, "somebody-else"].sorted())
+        #expect(FileManager.default.fileExists(atPath: record.path))
+        hear(player)
+        #expect(!FileManager.default.fileExists(atPath: workout.path) && !FileManager.default.fileExists(atPath: record.path))
+        #expect(try waiting() == ["somebody-else"])
+        #expect(settings.configuration == nil && settings.watchSignInHolder.current == nil)
+
+        // A workout that was still being saved put its file back. There is nobody to keep it for.
+        try FileManager.default.createDirectory(at: workout.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: workout)
+        _ = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: true, bundledCredentials: { _ in nil },
+                               watchProfileLoader: { _ in .missing }, watchProfileWriter: { _ in errSecSuccess }, playersFolder: folder)
+        #expect(!FileManager.default.fileExists(atPath: workout.path))
     }
 }

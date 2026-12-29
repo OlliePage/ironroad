@@ -1,0 +1,56 @@
+{
+ "board": "0c3665b860c7850bd45b26aae997f00bce62329eb2d3a2f7ccae5f5b693ecd31",
+ "source": "e30228ef44b80afaea1ecd4350018fd67b5cd61dd1c899aec214555f2e18c6db",
+ "photo": "7c815b597c90f6fc835df0b7b00b7103c721aaa77ce6e3c3e8f677f77501b5d1",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "river-top": {
+   "verdict": "match",
+   "note": "Picture: the river with you in the boat fills the top and fades into the dark. No machine.",
+   "asked": "The river scene with you in the boat fills the top 318 or so and fades into the dark below. No rowing machine is drawn."
+  },
+  "four-figures": {
+   "verdict": "match",
+   "note": "Code: \"Rowing machine\" over 5,000 m, 22:40, \"Pace /500 m\" and the metres on Last time, green with a plus, at 32 points (RunFinishSizes; test \"A row is typed in metres, with its pace for 500 m\").",
+   "asked": "Under the gold title \"Rowing machine\" are four equal figures in 32-point letters: 5,000 \"m\", 22:40 \"Time\", 2:16 \"Pace /500 m\", and +44 m \"Last time\", green with a plus because this row was quicker. The gap is always in metres, never in seconds."
+  },
+  "xp-biggest": {
+   "verdict": "match",
+   "note": "Code: the total centred in gold at 62 points over \"XP waiting\" (RunFinishSizes).",
+   "asked": "\"24,208\" is the biggest thing on the screen, centred, in gold 62-point letters, with \"XP waiting\" beneath it."
+  },
+  "skills": {
+   "verdict": "match",
+   "note": "Picture: Endurance, Back, Hamstrings and Core, each with its picture, its level in gold, a green bar and the XP to come in muted letters.",
+   "asked": "One row for each skill the rowing pays, in this order: Endurance, Back, Hamstrings, Core. Each has a drawn picture, its name, its level in gold, a green bar and the XP to come in muted letters."
+  },
+  "levels-wait": {
+   "verdict": "match",
+   "note": "Code: \"XP waiting\", muted gains, and levels and bars from the totals before it, until the server's result is here (RunFinish.SkillRow, totalsBefore).",
+   "asked": "Before saving, the levels are the old ones (61, 56, 49, 44) and nothing has moved. No level has gone up yet."
+  },
+  "three-buttons": {
+   "verdict": "match",
+   "note": "Picture: \"SAVE WORKOUT\" full width with a gold edge, and under it plain \"Keep going\" at the left and red \"Discard\" at the right.",
+   "asked": "\"SAVE WORKOUT\" is full width, about 60 high with a gold edge. Beneath it, side by side and smaller, are plain \"Keep going\" at the left and \"Discard\" in red letters at the right."
+  },
+  "pour": {
+   "verdict": "match",
+   "note": "Code: the lifting finish's own WorkoutPourPlan: 0.3 s still, one skill at a time from the top at up to 1.2 s, a banner for each skill that rose, about 8 s at most (WorkoutPourPlanTests: theRowsPourFromTheTopDown, elevenSkillsStayShort). Here that is a banner for Back and then for Core. Not filmed.",
+   "asked": "SAVE WORKOUT plays the lifting finish's own pour (Rush: pour-motion; RushUp: banner-motion). Photograph once a second to the end: the gold squares fill one skill at a time from the top, and a banner drops for Back and then for Core, the two that rose. The bars never all climb together."
+  },
+  "keep-going": {
+   "verdict": "match",
+   "note": "Code: Finish is a pause, and Keep going is the same run from where it stood, with what was typed cleared (test \"Two minutes reading the finish, and Keep going, are a pause\"; testARunFromTheTileToTheChest). Discard asks once.",
+   "asked": "\"Keep going\" returns to the row with its distance and time as they were. \"Discard\" asks once before anything is lost."
+  },
+  "same-finish": {
+   "verdict": "match",
+   "note": "Picture: the finish of a run, with only the picture, the title, the figures and the skills changed.",
+   "asked": "It is the same finish screen as after lifting or a run, with only the picture, title, figures and skills changed."
+  }
+ }
+}

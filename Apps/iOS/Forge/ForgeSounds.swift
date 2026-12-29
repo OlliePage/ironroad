@@ -4,7 +4,7 @@ import AVFoundation
 /// mix with the player's music and follow the silent switch.
 @MainActor
 final class ForgeSoundPlayer {
-    private static let format = AVAudioFormat(standardFormatWithSampleRate: ForgeSynth.rate, channels: 1)!
+    static let format = AVAudioFormat(standardFormatWithSampleRate: ForgeSynth.rate, channels: 1)!
     private let engine = AVAudioEngine()
     private let voices = (0..<12).map { _ in AVAudioPlayerNode() }
     private var buffers: [ForgeSound: AVAudioPCMBuffer] = [:]
@@ -49,7 +49,7 @@ final class ForgeSoundPlayer {
         engine.pause()
     }
 
-    private static func buffer(_ samples: [Float]) -> AVAudioPCMBuffer? {
+    static func buffer(_ samples: [Float]) -> AVAudioPCMBuffer? {
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)),
               let channel = buffer.floatChannelData?[0] else { return nil }
         for (index, sample) in samples.enumerated() { channel[index] = sample }
@@ -61,8 +61,8 @@ final class ForgeSoundPlayer {
 /// Every sound as samples, worked out once.
 struct ForgeSynth: Sendable {
     static let rate = 44_100.0
-    private var samples: [Float]
-    private var noise: UInt32 = 9
+    var samples: [Float]
+    var noise: UInt32 = 9
 
     static func all() -> [ForgeSound: [Float]] {
         var made: [ForgeSound: [Float]] = [:]
@@ -102,7 +102,7 @@ struct ForgeSynth: Sendable {
         return made
     }
 
-    private static func make(_ seconds: Double, _ build: (inout ForgeSynth) -> Void) -> [Float] {
+    static func make(_ seconds: Double, _ build: (inout ForgeSynth) -> Void) -> [Float] {
         var sound = ForgeSynth(samples: Array(repeating: 0, count: Int(seconds * rate)))
         build(&sound)
         // Rounded off at the top, so a full blow is loud without crackling.
@@ -123,7 +123,7 @@ struct ForgeSynth: Sendable {
     }
 
     /// Noise through one narrow filter, which can slide.
-    private mutating func hiss(_ pitch: Double, to end: Double? = nil, _ length: Double, _ loudness: Double, attack: Double = 0.002) {
+    mutating func hiss(_ pitch: Double, to end: Double? = nil, _ length: Double, _ loudness: Double, attack: Double = 0.002) {
         let count = min(samples.count, Int(length * Self.rate)), rise = max(1, attack * Self.rate)
         let fade = pow(0.0001 / loudness, 1 / max(1, Double(count) - rise))
         var low = 0.0, band = 0.0, level = loudness

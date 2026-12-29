@@ -10,14 +10,20 @@ public struct SkillStandingPresentation: Equatable, Sendable {
     public let decay: Box
     public let memory: Box
 
-    public init(level: Int, peakLevel: Int?, decayedXP: Double?, decayStartsAt: Date?,
+    /// `best` is the highest level the skill has stood at. `peakLevel` is the rule's number, where double XP ends:
+    /// past the best the caption says what the double XP is for, and under it there can be levels lost and none.
+    public init(level: Int, best: Int?, peakLevel: Int?, decayedXP: Double?, decayStartsAt: Date?,
                 decayClockIsKnown: Bool, isPaused: Bool, now: Date) {
-        if let peakLevel {
-            let gap = max(0, peakLevel - level)
-            peak = Box(value: CountFormat.whole(peakLevel),
+        if let best, let peakLevel {
+            let gap = max(0, best - level)
+            peak = Box(value: CountFormat.whole(best),
                 caption: gap == 0 ? "At peak" : "\(gap) \(gap == 1 ? "level" : "levels") below")
-            memory = gap > 0 ? Box(value: "Active", caption: "Double XP to peak")
-                : Box(value: "None", caption: "Nothing lost")
+            memory = if peakLevel > level {
+                Box(value: "Active", caption: peakLevel == best ? "Double XP to peak"
+                    : "Double XP to \(CountFormat.whole(peakLevel))\(peakLevel > best ? ", for faded XP" : "")")
+            } else {
+                Box(value: "None", caption: gap == 0 ? "Nothing lost" : "No double XP")
+            }
         } else {
             peak = Box(value: "—", caption: "Not available")
             memory = Box(value: "—", caption: "Not available")

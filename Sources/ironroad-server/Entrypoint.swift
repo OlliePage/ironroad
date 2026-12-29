@@ -35,6 +35,12 @@ struct Entrypoint {
         connectionPool: .init(idleTimeout: .seconds(healthHeartbeatTimeLimitSeconds))
     ))
 
+    /// For the keys players give. A redirect is a failure and not followed: the
+    /// key goes with the request, and must reach Hevy and nowhere else.
+    private static func playersHevyClient() -> HTTPClient {
+        HTTPClient(configuration: .init(redirectConfiguration: .disallow))
+    }
+
     /// One GET with no key, no body and nothing about a player in it. The
     /// client is given no logger, because the address is a secret.
     private static func healthHeartbeat(to address: URL) -> HealthHeartbeatService.Send {
@@ -184,7 +190,7 @@ struct Entrypoint {
         // Step 2: open the database.
         let database: IronroadDatabase
         do {
-            database = try IronroadDatabase(path: configuration.databasePath)
+            database = try IronroadDatabase(path: configuration.databasePath, gearWears: ServerConfiguration.gearWears(logger: logger))
         } catch {
             logger.critical("Cannot open the database at \(configuration.databasePath): \(error)")
             exit(74) // EX_IOERR
@@ -192,6 +198,7 @@ struct Entrypoint {
         do {
             try await SQLiteBonusWeekendStore(database: database).configure(enabled: configuration.bonusWeekendsEnabled, at: Date())
             try await SQLiteComebackStore(database: database).configure(enabled: configuration.comebackBonusEnabled, at: Date())
+            try await SQLiteWhetstoneStore(database: database).configure(enabled: configuration.whetstonesEnabled, at: Date())
             let schedule = try await SQLiteRecoveryEnergyRules.record(
                 version: configuration.energyRulesVersion, at: Date(), in: database)
             logger.info("Energy rules", metadata: [
@@ -413,7 +420,8 @@ struct Entrypoint {
         // The owner's account. Every administrative command has returned above,
         // so only a server that is about to serve writes it.
         do {
-            try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: Date())
+            let tagIsTheKeys = try await SQLiteAccountStore(database: database).prepareOwner(readKey: configuration.ownersReadKey, at: Date())
+            if !tagIsTheKeys, configuration.readAPIKey != nil { logger.warning("\(SQLiteAccountStore.changedReadKeyWarning)") }
         } catch let error as SQLiteAccountStore.StartError {
             logger.critical("Cannot start: \(error)")
             exit(78) // EX_CONFIG
@@ -433,7 +441,7 @@ struct Entrypoint {
         // nothing asks for it by itself, and what a player asks of it is
         // answered as a refused key is.
         let hevy = configuration.hevyAPIKey.map { HevyClient(apiKey: $0, httpClient: .shared) }
-        if hevy == nil { logger.info("IRONROAD_HEVY is off: nothing is read from Hevy") }
+        if hevy == nil { logger.info("IRONROAD_HEVY is off: the owner has no Hevy to read") }
         let refreshExerciseTemplates: (@Sendable () async throws -> [HevyExerciseTemplate])?
         let fetchWorkoutEvents: (@Sendable (Date, Int, Int) async throws -> HevyPage<HevyWorkoutEvent>)?
         let fetchWorkouts: WorkoutImportService.FetchPage?
@@ -461,6 +469,7 @@ struct Entrypoint {
                 decayDigestEnabled: configuration.decayDigestEnabled,
             clueScrollRules: clueScrollRules,
             randomEventsEnabled: configuration.roadwardenEnabled,
+            healthVisitorsEnabled: configuration.healthVisitorsEnabled,
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
@@ -487,17 +496,20 @@ struct Entrypoint {
         ServerConfiguration.logContentFallback(storeSet.contentFallback, logger: logger)
 
         // With `IRONROAD_REGION_TIERS` on, a boss beaten before it was has
-        // earned its player a region. One that cannot be opened now is tried
-        // again at the next start, so it never stops the server.
-        do {
-            let regions = try await storeSet.journey.openEarnedRegions(at: Date())
-            if regions.opened > 0 || regions.failed > 0 {
-                logger.notice("Opened the regions that earlier wins earned", metadata: [
-                    "opened": "\(regions.opened)", "failed": "\(regions.failed)"
-                ])
+        // earned its player a region. They are made beside the start, which
+        // waits for none of them: a player who looks at the road before theirs
+        // is made has it made then.
+        Task {
+            do {
+                let regions = try await storeSet.journey.openEarnedRegions()
+                if regions.opened > 0 || regions.failed > 0 {
+                    logger.notice("Opened the regions that earlier wins earned", metadata: [
+                        "opened": "\(regions.opened)", "failed": "\(regions.failed)"
+                    ])
+                }
+            } catch {
+                logger.error("Could not open the regions that earlier wins earned: \(error)")
             }
-        } catch {
-            logger.error("Could not open the regions that earlier wins earned: \(error)")
         }
 
         let settings = ServerSettings(
@@ -537,6 +549,21 @@ struct Entrypoint {
         // reason the recovery `exit(74)` does: constructing the APNs pool can
         // fail, and exiting on that failure is entrypoint policy, not library
         // policy.
+        // Players' own Hevy keys, which each of them gives. Without the secret
+        // that seals them there is no client to call Hevy with one, so a copy of
+        // the database in the wrong place asks for nothing.
+        let playersHevyClient = configuration.hevyKeyVault.map { _ in Self.playersHevyClient() }
+        let hevyConnections: HevyConnections?
+        if let vault = configuration.hevyKeyVault, let client = playersHevyClient {
+            hevyConnections = HevyConnections(
+                store: storeSet.hevyConnections, vault: vault, ownersKey: configuration.hevyAPIKey,
+                makeCalls: { key in
+                    HevyCalls(client: HevyClient(apiKey: key.text, httpClient: client, configuration: .init(waitsWhenBusy: false)))
+                },
+                makeTemplates: { storeSet.exerciseTemplates(for: $0, refresh: $1) }, logger: logger)
+        } else {
+            hevyConnections = nil
+        }
         let xpForecast = XPForecastService(
             store: SQLiteXPForecastStore(database: database, bodyMassResolver: storeSet.bodyMassProvider.resolver,
                                          mixingEnabled: configuration.mixingEnabled),
@@ -549,8 +576,9 @@ struct Entrypoint {
             configuredBodyMassKilograms: configuration.bodyMassKilograms,
             scoringVersion: configuration.scoringVersion, outfits: configuration.outfits,
             bonusWeekends: storeSet.bonusWeekends,
-            playerTemplates: storeSet.stores.playerTemplates,
-            ownRoutines: storeSet.ownRoutines, workouts: storeSet.loggedWorkouts)
+            playerTemplates: storeSet.stores.playerTemplates.reading { try await hevyConnections?.templates(for: $0) },
+            ownRoutines: storeSet.ownRoutines, workouts: storeSet.loggedWorkouts,
+            playersRoutines: { try await hevyConnections?.routines(for: $0) })
         let apnsProviderPool: APNsProviderPool?
         let pushDeliveryService: PushDeliveryService?
         if configuration.pushEnabled {
@@ -611,6 +639,7 @@ struct Entrypoint {
                 pushDelivery: pushDeliveryService,
                 fetchWorkoutEvents: fetchWorkoutEvents,
                 fetchWorkouts: fetchWorkouts,
+                hevyConnections: hevyConnections,
                 diariesEnabled: configuration.diariesEnabled,
                 diaryPushEnabled: configuration.diaryPushEnabled,
                 xpForecast: xpForecast,
@@ -660,6 +689,7 @@ struct Entrypoint {
             await composition.runner.drain()
             if let apnsProviderPool { await apnsProviderPool.shutdown() }
             try? await appleKeys.shutdown()
+            try? await playersHevyClient?.shutdown()
             throw error
         }
 
@@ -669,6 +699,7 @@ struct Entrypoint {
         await composition.runner.drain()
         if let apnsProviderPool { await apnsProviderPool.shutdown() }
         try? await appleKeys.shutdown()
+        try? await playersHevyClient?.shutdown()
         logger.info("Shut down cleanly")
     }
 }

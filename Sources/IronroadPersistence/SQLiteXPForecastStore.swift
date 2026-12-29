@@ -54,18 +54,20 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 comebackGapStartedAt: comebackGap?.startedAt,
                 paidComebackGaps: comebackGap?.paidGaps ?? [],
                 waitingDrink: mixing ? try readWaitingDrink(in: db, for: user) : nil,
+                whetstonesLeft: try readWhetstonesLeft(in: db, for: user),
                 flexibilityMinutesEarlierToday: try flexibilityMinutesEarlier(
                     than: date, excludingActivityID: nil, in: db, for: user))
         }
     }
 
+    /// In the player's order (`XPForecastPlanRecord.inOrder`).
     public func plans(for user: UserID) async throws -> [XPForecastPlanRecord] {
         try await database.writer.read { db in
             try Row.fetchAll(db, sql: """
-                SELECT body_json FROM xp_forecast_plan WHERE user_id = ? ORDER BY planned_at, plan_id
+                SELECT body_json FROM xp_forecast_plan WHERE user_id = ?
                 """, arguments: [user.rawValue]).map { row in
                 try APIJSONCoding.decode(XPForecastPlanRecord.self, from: Data((row["body_json"] as String).utf8))
-            }
+            }.sorted(by: XPForecastPlanRecord.inOrder)
         }
     }
 

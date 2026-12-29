@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from ironroad_character import contract, gltf
+from ironroad_character import contract, geometry, gltf
 from ironroad_bake import compose
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -358,3 +358,14 @@ def test_body_skin_material_definition_equals_le():
         skin, speckle = compose._body_skin_materials(0.5, le)
         assert skin.definition == le
         assert speckle.definition == le
+
+
+# --------------------------------------------------------------------------
+# Speed: the bake's own normals are the package's, bit for bit
+# --------------------------------------------------------------------------
+
+
+def test_normals_are_the_character_packages_own():
+    prim = gltf.read_glb(BODY_PATH).primitives[0]
+    V, F = np.asarray(prim.positions, dtype=np.float64), np.asarray(prim.indices, dtype=np.int64)
+    np.testing.assert_array_equal(compose._normals(V, F), geometry.vertex_normals(V, F))

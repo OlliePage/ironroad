@@ -64,8 +64,9 @@ struct WorkoutToRewardTests {
         let body: Data
 
         /// Half an hour, less the seconds that somebody faster saves, or longer at the same pace.
+        /// They are saved from start to end: medals go by that, and time saved by standing still wins none.
         init(_ kind: Kind, number: Int, lasting length: Double = 1_800, saving seconds: Double = 0, endedAt end: Date) throws {
-            let uuid = WorkoutToRewardTests.uuid(number), start = end.addingTimeInterval(-length)
+            let uuid = WorkoutToRewardTests.uuid(number), start = end.addingTimeInterval(seconds - length)
             self.kind = kind
             guard let activity = kind.activity else {
                 id = LoggedWorkouts.workoutID(for: uuid)

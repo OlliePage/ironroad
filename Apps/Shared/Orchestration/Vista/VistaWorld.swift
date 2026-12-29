@@ -28,6 +28,8 @@ actor VistaWorld {
     /// For the view's own use between two pictures: the traveller and the
     /// camera are quick enough to ask for every frame.
     nonisolated let composer: WorldSceneComposer
+    /// By the main road: whoever has taken another way has a route of their own
+    /// (`route(by:)`), which everything here can be asked for along.
     nonisolated let route: VistaRoute
 
     enum Fault: Error { case noRoad }
@@ -36,6 +38,10 @@ actor VistaWorld {
         guard let route = VistaRoute(region: region) else { throw Fault.noRoad }
         self.route = route
         composer = try WorldSceneComposer(region: region)
+    }
+
+    nonisolated func route(by ways: Set<String>) -> VistaRoute {
+        VistaRoute(region: composer.region, by: ways) ?? route
     }
 
     struct Ground: Sendable {
@@ -47,6 +53,7 @@ actor VistaWorld {
     /// One scene, and the ground it needs that was not already drawn.
     struct Picture: Sendable {
         let alongMM: Int
+        let route: VistaRoute
         let time: VistaHour
         let stops: VistaStops
         let scene: WorldScene
@@ -55,19 +62,20 @@ actor VistaWorld {
     }
 
     func picture(
-        alongMM: Int, time: VistaHour, viewport: WorldViewport, stops: VistaStops,
+        alongMM: Int, on route: VistaRoute? = nil, time: VistaHour, viewport: WorldViewport, stops: VistaStops,
         without drawn: Set<WorldGroundTile.ID>
     ) throws -> Picture {
+        let route = route ?? self.route
         let place = route.place(alongMM: alongMM)
         let scene = try composer.scene(
             leg: place.leg, sMM: place.sMM, day: time.day, hour: time.hour, stops: route.states(stops),
-            viewport: viewport)
+            gates: stops.gates, onward: place.onward, viewport: viewport)
         let ground = scene.tiles.filter { !drawn.contains($0) }.map { id -> Ground in
             let tile = composer.tile(id)
             return Ground(tile: tile, land: .ground(tile), water: .water(tile))
         }
         return Picture(
-            alongMM: alongMM, time: time, stops: stops, scene: scene,
+            alongMM: alongMM, route: route, time: time, stops: stops, scene: scene,
             look: VistaLook(light: scene.light, air: scene.air), ground: ground)
     }
 }

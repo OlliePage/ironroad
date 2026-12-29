@@ -184,18 +184,36 @@ struct RunPreviewTests {
         return graded.progressionBeforeEnergy
     }
 
-    @Test("Standing still lowers what is paid, never what is shown, and the finish is the truth")
-    func neverDown() throws {
+    @Test("Standing still lowers what is paid, and the figure on screen with it, as far as the finish would")
+    func falls() throws {
         var body = Self.body(metres: 3_000, seconds: 1_080)
         let shown = try Self.figures(body, 1_080), server = try Self.paid(3_000, 1_080)
         #expect(abs(shown.total - server.values.reduce(0, +)) < 0.001 && shown.bySkill == server)
         body.keep(shown)
+        // Metres come in steps, and a few seconds without one are no loss yet.
+        body.reach(3_000, at: start + 1_085)
+        #expect(try Self.figures(body, 1_085).total == shown.total)
+        // Nor does it move when the same run is read again: its five skills are added in one order.
+        let again = try Set((0..<100).map { _ in try Self.figures(body, 1_085).total })
+        #expect(again == [shown.total])
         body.reach(3_000, at: start + 1_140)
-        #expect(try Self.figures(body, 1_140).total == shown.total)
+        let truth = try Self.paid(3_000, 1_140).values.reduce(0, +)
+        let standing = try Self.figures(body, 1_140)
+        #expect(abs(standing.total - truth) < 0.001 && standing.total < shown.total)
         body.clock.pause(at: start + 1_140)
         body.finishPressedAt = start + 1_140
-        let end = try Self.figures(body, 5_000), truth = try Self.paid(3_000, 1_140).values.reduce(0, +)
-        #expect(abs(end.total - truth) < 0.001 && end.total < shown.total)
+        #expect(try abs(Self.figures(body, 5_000).total - truth) < 0.001)
+    }
+
+    /// Five kilometres in three and a half minutes: a satellite's mistake.
+    @Test("Where no pace can be told, what was last shown stands")
+    func nothingToTell() throws {
+        var body = Self.body(metres: 600, seconds: 200)
+        let shown = try Self.figures(body, 200)
+        body.keep(shown)
+        body.reach(5_000, at: start + 210)
+        let held = try Self.figures(body, 210)
+        #expect(held.total == shown.total && held.bySkill == shown.bySkill && held.nextLevel == nil)
     }
 
     @Test("Five kilometres at six minutes each trains Endurance from the start")
@@ -214,8 +232,8 @@ struct RunPreviewTests {
         let after = try Self.figures(body, 601)
         #expect(before.lead == .conditioning && after.lead == .endurance)
         #expect((after.bySkill[.conditioning] ?? 0) < (after.bySkill[.endurance] ?? 0))
-        #expect(after.total >= before.total && after.total < before.total * 1.01)
-        #expect(abs(after.bySkill.values.reduce(0, +) - after.total) < 0.01 * after.total)
+        #expect(abs(after.total - before.total) < before.total * 0.01)
+        #expect(abs(after.bySkill.values.reduce(0, +) - after.total) < 0.001)
     }
 
     @Test("A weekend counts, and Energy and a drink do not")

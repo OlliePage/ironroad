@@ -175,6 +175,53 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
         #expect(win([2_000]) == nil)
     }
 
+    @Test func fromGoldDownToSilver() throws {
+        let won = try #require(win([2_010, 2_020, 2_000, 2_005]))
+        #expect(won.medal == .silver && won.story == .downFrom(.gold))
+        #expect(MedalWords.story(won, kind: .running) == "Down from gold last time" && MedalWords.short(won, kind: .running) == "6 km, down from gold")
+    }
+
+    /// Ollie, 29 December 2026: "you have corrupted my app by making sure the user can never fall over and hides the fact of losing".
+    @Test func whoeverIsPushedDownIsNamed() throws {
+        var london = Calendar(identifier: .gregorian)
+        london.timeZone = TimeZone(identifier: "Europe/London")!
+        let calendar = london, start = Date(timeIntervalSince1970: 1_796_900_000), now = start + 20 * 86_400
+        // Gold from the 10th, silver from the 11th and bronze from the 12th of December, a slower one, and one on the 28th.
+        func runs(_ last: Double) -> Medals {
+            let days: [(day: Double, seconds: Double)] = [(0, 2_009), (1, 2_020), (2, 2_030), (3, 2_100), (18, last)]
+            return Medals(days.map { day, seconds in
+                MedalEffort(id: "\(day)", workoutID: "\(day)", startedAt: start + day * 86_400, raceSeconds: seconds, metres: 6_000)
+            }, kind: .running)
+        }
+        func said(_ last: Double) throws -> [String] {
+            MedalWords.pushed(by: try #require(runs(last).win(ofWorkout: "18.0")), now: now, calendar: calendar)
+        }
+        #expect(try said(2_000) == ["Your gold of 10 December is silver now, by 0:09.", "Your silver of 11 December is bronze now, by 0:20.",
+                                    "Your bronze of 12 December is gone, by 0:30."])
+        #expect(try said(2_025) == ["Your bronze of 12 December is gone, by 0:05."])
+
+        let lost = runs(2_000).lost
+        #expect(Set(lost.keys) == ["0.0", "1.0", "2.0"] && lost["0.0"]?.now == .silver && lost["2.0"]?.now == nil)
+        #expect(lost["0.0"].map { MedalWords.until($0, now: now, calendar: calendar) } == "Gold until 28 December, by 0:09")
+        // A tie takes nothing, and the first run of all had beaten nobody yet.
+        #expect(runs(2_009).lost["0.0"] == nil)
+        #expect(Medals([effort("a", day: 1, km: 6, seconds: 2_100), effort("b", day: 2, km: 6, seconds: 2_000)], kind: .running).lost.isEmpty)
+    }
+
+    @Test func aRunWithNoMedalHasItsPlace() throws {
+        func standing(_ seconds: [Double]) -> MedalStanding? {
+            Medals(seconds.enumerated().map { effort("\($0)", day: $0, km: 6, seconds: $1) }, kind: .running).standing(ofWorkout: "\(seconds.count - 1)")
+        }
+        let fallen = try #require(standing([2_010, 2_020, 2_030, 2_100, 2_000, 2_050]))
+        #expect(MedalWords.place(fallen, kind: .running) == "5th of 6 at 6 km" && MedalWords.down(fallen) == "Down from gold last time")
+        let slowest = try #require(standing([2_010, 2_020, 2_030, 2_040, 2_050]))
+        #expect(MedalWords.place(slowest, kind: .running) == "Slowest of 5 at 6 km" && MedalWords.down(slowest) == "Down from 4th last time")
+        #expect(standing([2_000]).map { MedalWords.place($0, kind: .running) } == "Your first at 6 km")
+        // It has a medal, and the climb tells of that.
+        #expect(standing([2_010, 2_020, 2_000]) == nil)
+        #expect([1, 2, 3, 4, 11, 12, 21, 102, 113].map(MedalWords.figure) == ["1st", "2nd", "3rd", "4th", "11th", "12th", "21st", "102nd", "113th"])
+    }
+
     @Test func thirdOfThreeHeldNoMedal() throws {
         #expect(try #require(win([2_000, 2_010, 2_020, 1_990])).story == .upFrom(place: 3, medal: nil))
     }

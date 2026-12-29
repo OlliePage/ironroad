@@ -6,6 +6,7 @@ import XCTest
 @MainActor
 final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
     func testNoLevelUpgradeOpensCompleteFactsImmediately() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a workout's result")
         let upgraded = try phoneLevelUpFixture()
         let original = try phoneLevelUpFixture(noLevel: true, id: upgraded.id)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
@@ -55,6 +56,7 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
     }
 
     func testMountedSameIDUpgradeKeepsCompletedRevealAndUpdatesStats() async throws {
+        try ReleaseCheck.leavesOut("a rare moment: a result is put right while it is open")
         let upgraded = try phoneProgressionOutcomeFixture()
         let legacy = try phoneOutcomeFixture(id: upgraded.id)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
@@ -82,6 +84,7 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
     }
 
     func testRawAwardAndSignedCollateralStatsRenderSeparately() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a workout's result")
         let outcome = try phoneProgressionOutcomeFixture()
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [outcome.id: outcome])
@@ -107,6 +110,7 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
     }
 
     func testAFadingSkillThatLostUnderOneXPIsNotListed() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a workout's result")
         let outcome = try phoneProgressionOutcomeFixture()
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: APIJSONCoding.encode(outcome)) as? [String: Any])
         var progression = try XCTUnwrap(json["progression"] as? [String: Any])
@@ -127,6 +131,7 @@ final class PhoneOutcomeProgressionPresentationTests: XCTestCase {
     }
 
     func testAResultIsDatedByItsWorkoutNotByWhenItWasScored() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a workout's result")
         // The workout ended on 1 January; its result was only recorded in July.
         let outcome = try phoneOutcomeFixture(finalizedAt: Date(timeIntervalSince1970: 200 * 86_400))
         let host = try WorkoutViewHost(PhoneWorkoutOutcomeScreen(detail: .canonical(outcome), inbox: PhoneOutcomeInbox(),

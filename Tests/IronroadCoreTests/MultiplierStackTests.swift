@@ -9,6 +9,7 @@ import Testing
 /// a decision made here too.
 @Suite struct MultiplierStackTests {
     private let at = Date(timeIntervalSince1970: 1_800_000_000)
+    private let ironbound = EquipmentCatalog.ironboundBarbell.xpBoosts
     private let freshLegs = RecoveryEnergyXPCalculator.multiplier(for: .freshLegs).value
 
     /// One bench session for a skill that long ago fell far below its old
@@ -16,11 +17,10 @@ import Testing
     /// of the plain session, not one of these, and muscle memory pays on the
     /// XP before it, so it is divided out here.
     private func returning(energy: Double = 1, weekend: Double = 1, comeback: Double = 1, drink: Double = 1,
-                           gear: Bool = false) throws -> (progression: Double, memory: Double) {
-        let peak = DerivedAwardEntry(id: "peak", occurredAt: at.addingTimeInterval(-300 * 86_400),
-            scoringVersion: ScoringVersion.current.id, xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: 70))], source: "health")
-        let modifiers = EquipmentXPModifier.modifiers(boosts: gear ? EquipmentCatalog.ironboundBarbell.xpBoosts : [],
-                                                      taggedExerciseIDs: ["barbell": ["bench"]])
+                           gear: [EquipmentXPBoost] = []) throws -> (progression: Double, memory: Double) {
+        let peak = oldPeak(level: 70)
+        let modifiers = EquipmentXPModifier.modifiers(boosts: gear,
+                                                      taggedExerciseIDs: ["barbell": ["bench"], Barbells.exerciseTag: ["bench"]])
         let session = WorkoutEntry(id: "return", occurredAt: at, scoringVersion: ScoringVersion.current.id,
             exercises: [.init(id: "bench", sets: Array(repeating: .init(weightKilograms: 60, repetitions: 8, kind: .normal), count: 3),
                               attribution: [.init(skill: .chest, share: 1)])],
@@ -48,8 +48,18 @@ import Testing
         let plain = try returning()
         // Every point of the plain session is caught up at double.
         #expect(abs(plain.memory - plain.progression) < 1e-6)
-        let stacked = try returning(energy: freshLegs, weekend: BonusWeekend.multiplier, comeback: Comeback.multiplier, gear: true)
+        let stacked = try returning(energy: freshLegs, weekend: BonusWeekend.multiplier, comeback: Comeback.multiplier, gear: ironbound)
         #expect(abs((stacked.progression + stacked.memory) / plain.progression - 6.93) < 1e-9)
+    }
+
+    /// The Lodestone Barbell, at Back 75, in place of the Ironbound one.
+    @Test("The best barbell there is makes it 8.91")
+    func worstCaseWithTheBestBarbell() throws {
+        let best = try #require(Barbells.all.map { Barbells.boosts(of: $0.itemID) }.max { $0[0].multiplier < $1[0].multiplier })
+        #expect(best.map(\.multiplier).max() == 1.35)
+        let plain = try returning()
+        let stacked = try returning(energy: freshLegs, weekend: BonusWeekend.multiplier, comeback: Comeback.multiplier, gear: best)
+        #expect(abs((stacked.progression + stacked.memory) / plain.progression - 8.91) < 1e-9)
     }
 
     @Test("A creatine shake as well makes it 7.623")
@@ -57,7 +67,7 @@ import Testing
         #expect(ItemDrinking.boostMultiplier == 1.1)
         let plain = try returning()
         let stacked = try returning(energy: freshLegs, weekend: BonusWeekend.multiplier, comeback: Comeback.multiplier,
-                                    drink: ItemDrinking.boostMultiplier, gear: true)
+                                    drink: ItemDrinking.boostMultiplier, gear: ironbound)
         #expect(abs((stacked.progression + stacked.memory) / plain.progression - 7.623) < 1e-9)
     }
 
@@ -66,8 +76,38 @@ import Testing
     @Test("A Bonus XP Potion in the comeback bonus's place makes the same 6.93")
     func worstCaseWithAPotion() throws {
         let plain = try returning()
-        let stacked = try returning(energy: freshLegs, weekend: BonusWeekend.multiplier, drink: ItemDrinking.potionMultiplier, gear: true)
+        let stacked = try returning(energy: freshLegs, weekend: BonusWeekend.multiplier, drink: ItemDrinking.potionMultiplier, gear: ironbound)
         #expect(abs((stacked.progression + stacked.memory) / plain.progression - 6.93) < 1e-9)
+    }
+
+    /// Months ago, so the skill has fallen as far as it can.
+    private func oldPeak(level: Int) -> DerivedAwardEntry {
+        DerivedAwardEntry(id: "peak", occurredAt: at.addingTimeInterval(-300 * 86_400),
+            scoringVersion: ScoringVersion.current.id, xpBySkill: [.chest: Double(LevelCurve.xp(forLevel: level))], source: "health")
+    }
+
+    /// Muscle memory is worked out to close half the gap, so paid more than twice over it goes past the level the
+    /// skill's own XP comes to. A little fading later the skill is still at that level or above it, with a higher
+    /// one behind it, so comparing the two can never say that it stands at its best.
+    @Test("Muscle memory alone is paid up to 3.63 times, which carries a skill past the rules' number")
+    func muscleMemoryPastTheRulesNumber() throws {
+        let drinkOrComeback = max(Comeback.multiplier * ItemDrinking.boostMultiplier, ItemDrinking.potionMultiplier)
+        #expect(abs(freshLegs * BonusWeekend.multiplier * drinkOrComeback - 3.63) < 1e-9)
+
+        let session = WorkoutEntry(id: "return", occurredAt: at, scoringVersion: ScoringVersion.current.id,
+            exercises: [.init(id: "bench", sets: Array(repeating: .init(weightKilograms: 60, repetitions: 8, kind: .normal), count: 2),
+                              attribution: [.init(skill: .chest, share: 1)])],
+            energyMultiplier: freshLegs, bodyMassKilograms: 80, deleted: false, trainingMultiplier: BonusWeekend.multiplier,
+            comebackMultiplier: Comeback.multiplier, drinkMultiplier: ItemDrinking.boostMultiplier)
+        let fold = try Projection.folded(stream: [.derivedAward(oldPeak(level: 20)), .workout(session)], versions: ScoringVersion.registry,
+            decaySpeeds: [.init(startsAt: at.addingTimeInterval(-400 * 86_400), speed: .normal)], keepsXPChanges: true)
+        let back = try #require(try fold.snapshot(evaluateDecayThrough: at).totals[.chest])
+        #expect(back.level > back.peakLevel)
+
+        let later = try fold.snapshot(evaluateDecayThrough: at.addingTimeInterval(14 * 86_400))
+        let faded = try #require(later.totals[.chest]), bests = try #require(later.bestsHeld)
+        #expect(faded.level >= faded.peakLevel && faded.level < back.level)
+        #expect(faded.hasFaded && bests.level(of: faded) == back.level)
     }
 
     @Test("A weekend pays 1.5 times and nothing past 2 is ever accepted")

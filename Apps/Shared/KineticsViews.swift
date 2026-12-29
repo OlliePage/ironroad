@@ -10,8 +10,10 @@ struct KineticCoin: View {
 struct KineticsWalletView: View {
     let wallet: KineticsWallet
 
-    static func balance(_ wallet: KineticsWallet) -> String { "\(CountFormat.whole(wallet.balance)) Kinetics" }
-    static func progress(_ wallet: KineticsWallet) -> String { "\(XPFormat.whole(wallet.progressXP)) / 4,000 XP" }
+    static func balance(_ wallet: KineticsWallet) -> String {
+        wallet.shortThousandths.map { "\(KineticsFormat.named($0)) short" } ?? "\(CountFormat.whole(wallet.balance)) Kinetics"
+    }
+    static func progress(_ wallet: KineticsWallet) -> String { "\(XPFormat.whole(wallet.wholeXP)) / 4,000 XP" }
 
     private var walletFontSize: CGFloat {
         #if os(watchOS)
@@ -28,7 +30,7 @@ struct KineticsWalletView: View {
             #endif
             VStack(alignment: .leading, spacing: 4) {
                 IronroadStyle.numberText(Self.balance(wallet), size: walletFontSize)
-                    .foregroundStyle(IronroadStyle.figure)
+                    .foregroundStyle(wallet.shortThousandths == nil ? IronroadStyle.figure : IronroadStyle.decay)
                 ProgressView(value: wallet.progress).tint(IronroadStyle.figure)
                 IronroadStyle.numberText(Self.progress(wallet), size: 13)
                     .foregroundStyle(IronroadStyle.cream)

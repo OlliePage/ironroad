@@ -379,6 +379,41 @@ struct LiftingReattributionTests {
         #expect(try await rows(database, removed) == before)
     }
 
+    @Test("A workout deleted for good leaves the report and what was kept to undo it, and the others stay in both")
+    func deletedForGoodLeavesTheReport() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteAccountStore(database: database).prepareOwner(readKey: "a-read-key", at: at.addingTimeInterval(-90 * 86_400))
+        try await history(database, templates: Self.oldTemplates, policy: .energyEvidence)
+        try await cache(Self.newTemplates, in: database)
+        let first = try await store(database).reattributeLifting(operationID: "evidence-split", now: at, dryRun: false, for: .owner)
+        #expect(first.workouts.map(\.workoutID) == ["first", "second"] && first.rebasedWorkouts.map(\.workoutID) == ["first", "second"])
+        func kept() async throws -> [String] {
+            try await database.writer.read { db in
+                let row = try #require(try Row.fetchOne(db, sql: "SELECT report_json, before_json FROM lifting_reattribution_operation"))
+                return [row["report_json"], row["before_json"]]
+            }
+        }
+        let whole = try await kept()
+        #expect(whole.allSatisfy { $0.contains("Session first") })
+
+        let data = SQLitePlayerDataStore(database: database, provider: SQLiteBodyMassProvider(database: database, configured: { _, _, _ in 80 }))
+        let asked = try await data.previewWorkout("first", at: at, for: .owner)
+        #expect(try await kept() == whole, "asking changes nothing")
+        _ = try await data.deleteWorkout("first", stamp: asked.stamp, at: at, for: .owner)
+
+        let left = try await kept()
+        #expect(!left.contains { $0.contains("Session first") || $0.contains(#""first""#) })
+        #expect(left.allSatisfy { $0.contains("Session second") })
+        let again = try await store(database).reattributeLifting(operationID: "evidence-split", now: at, dryRun: false, for: .owner)
+        #expect(again.workouts == first.workouts.filter { $0.workoutID == "second" })
+        #expect(again.rebasedWorkouts == first.rebasedWorkouts.filter { $0.workoutID == "second" })
+        #expect(again.skills == first.skills && again.projectionRunID == first.projectionRunID)
+        let (undo, had) = try (JSONDecoder().decode(LiftingReattributionBefore.self, from: Data(left[1].utf8)),
+                               JSONDecoder().decode(LiftingReattributionBefore.self, from: Data(whole[1].utf8)))
+        #expect(!undo.shares.isEmpty && undo.shares.map(\.share) == had.shares.filter { $0.workoutID == "second" }.map(\.share))
+        #expect(undo.sources.map(\.displayJSON) == had.sources.filter { $0.sourceID == "second" }.map(\.displayJSON))
+    }
+
     // MARK: Fixtures
 
     private func store(_ database: IronroadDatabase) -> SQLiteProjectionStore {

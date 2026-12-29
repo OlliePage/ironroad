@@ -36,9 +36,28 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
     }
 
     private static func recording(of id: String, body: Data, in db: Database, for user: UserID) throws -> LoggedWorkoutRecording? {
+        let workoutID = LoggedWorkouts.workoutID(for: id)
         guard let row = try Row.fetchOne(db, sql: "SELECT user_id, body FROM logged_workout WHERE workout_id = ?",
-                                         arguments: [LoggedWorkouts.workoutID(for: id)]) else { return nil }
+                                         arguments: [workoutID]) else {
+            // Deleted by its player, who left only its id. A phone that sends it
+            // once more is done with it.
+            return try String.fetchOne(db, sql: "SELECT user_id FROM workout_log WHERE workout_id = ? AND deleted_at IS NOT NULL",
+                                       arguments: [workoutID]).map { $0 == user.rawValue ? .duplicate : .conflict }
+        }
         return row["user_id"] == user.rawValue && row["body"] == body ? .duplicate : .conflict
+    }
+
+    /// How far apart the ends of one lift may be in two apps, where the end is all
+    /// that is left of one.
+    private static let sameEndSeconds: Double = 600
+
+    /// Whether this is Hevy's copy of a lift logged here that the player has since
+    /// deleted. Nothing is left to compare the sets of.
+    private static func isOfADeletedLift(_ interval: DateInterval, in db: Database, for user: UserID) throws -> Bool {
+        let end = interval.end.timeIntervalSince1970
+        return try Bool.fetchOne(db, sql: """
+            SELECT EXISTS (SELECT 1 FROM data_left_out WHERE user_id = ? AND kind = ? AND session = ? AND ended_at BETWEEN ? AND ?)
+            """, arguments: [user.rawValue, leftOutByItself, liftSession, end - sameEndSeconds, end + sameEndSeconds]) ?? false
     }
 
     public func stored(workoutID: String, for user: UserID) async throws -> StoredLoggedWorkout? {
@@ -92,7 +111,11 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
             let setsLoggedHere = try rows.reduce(0) { sum, row in
                 try sum + APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: row["body"]).exercises.reduce(0) { $0 + $1.sets.count }
             }
-            guard let ours = rows.first, LoggedWorkouts.isCopy(sets: sets, ofSetsLoggedHere: setsLoggedHere) else { return false }
+            guard let ours = rows.first, LoggedWorkouts.isCopy(sets: sets, ofSetsLoggedHere: setsLoggedHere) else {
+                guard rows.isEmpty, try Self.isOfADeletedLift(interval, in: db, for: user) else { return false }
+                try leaveOutHevys(workoutID, endedAt: interval.end.timeIntervalSince1970, at: date, in: db, for: user)
+                return true
+            }
             try db.execute(sql: """
                 INSERT INTO logged_workout_repeat (workout_id, user_id, logged_workout_id, seen_at) VALUES (?, ?, ?, ?)
                 ON CONFLICT (workout_id) DO NOTHING
@@ -118,6 +141,22 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
         }
     }
 
+    public func waitingForWeight(for user: UserID) async throws -> [WaitingWorkoutPayload] {
+        try await database.writer.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT l.workout_id, l.body, l.started_at, l.ended_at
+                FROM logged_workout l JOIN ingest i ON i.workout_id = l.workout_id AND i.user_id = l.user_id
+                WHERE l.user_id = ? AND i.state = 'failed' AND i.error = ?
+                ORDER BY l.ended_at DESC, l.workout_id
+                """, arguments: [user.rawValue, IngestStatus.needsWeight]).map { row in
+                let sent = try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: row["body"])
+                return WaitingWorkoutPayload(
+                    id: row["workout_id"], title: sent.title, startedAt: Date(timeIntervalSince1970: row["started_at"]),
+                    endedAt: Date(timeIntervalSince1970: row["ended_at"]), setCount: sent.exercises.reduce(0) { $0 + $1.sets.count })
+            }
+        }
+    }
+
     public func lastSets(templateIDs: [String], for user: UserID) async throws -> [String: TrainLastSets] {
         guard !templateIDs.isEmpty else { return [:] }
         return try await database.writer.read { db in
@@ -139,13 +178,78 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
                 ORDER BY done.template_id, s.exercise_index, s.set_index
                 """, arguments: StatementArguments([user.rawValue] + templateIDs))
             return Dictionary(grouping: rows) { $0["template_id"] as String }.mapValues { rows in
-                TrainLastSets(doneAt: Date(timeIntervalSince1970: rows[0]["ended_at"]), sets: rows.map { row in
-                    let kind: String = row["set_type"], repetitions: Double? = row["repetitions"]
-                    return LoggedSet(
-                        kind: LoggedWorkouts.kinds.contains(kind) ? kind : "normal", weightKilograms: row["weight_kg"],
-                        repetitions: repetitions.flatMap { Int(exactly: $0.rounded()) },
-                        durationSeconds: row["duration_seconds"], distanceMetres: row["distance_metres"])
-                })
+                TrainLastSets(doneAt: Date(timeIntervalSince1970: rows[0]["ended_at"]), sets: rows.map(Self.loggedSet))
+            }
+        }
+    }
+
+    private static func loggedSet(_ row: Row) -> LoggedSet {
+        let kind: String = row["set_type"], repetitions: Double? = row["repetitions"]
+        return LoggedSet(
+            kind: LoggedWorkouts.kinds.contains(kind) ? kind : "normal", weightKilograms: row["weight_kg"],
+            repetitions: repetitions.flatMap { Int(exactly: $0.rounded()) },
+            durationSeconds: row["duration_seconds"], distanceMetres: row["distance_metres"])
+    }
+
+    public func againstLastTime(workoutIDs: [String], for user: UserID) async throws -> [String: [LiftAgainstLast]] {
+        guard !workoutIDs.isEmpty else { return [:] }
+        return try await database.writer.read { db in
+            let asked = workoutIDs.map { _ in "?" }.joined(separator: ", ")
+            // The same order as `lastSets`, the other way round, so that the one before is the one it named.
+            let before = try Row.fetchAll(db, sql: """
+                WITH done AS (
+                    SELECT DISTINCT e.template_id, w.workout_id, w.ended_at
+                    FROM workout_exercise e JOIN workout_log w ON w.user_id = e.user_id AND w.workout_id = e.workout_id
+                    WHERE e.user_id = ? AND w.deleted_at IS NULL
+                      AND e.template_id IN (SELECT template_id FROM workout_exercise WHERE user_id = ? AND workout_id IN (\(asked)))
+                      AND EXISTS (SELECT 1 FROM workout_set s WHERE s.workout_id = e.workout_id AND s.exercise_index = e.exercise_index)
+                ), placed AS (
+                    SELECT template_id, workout_id,
+                        LAG(workout_id) OVER (PARTITION BY template_id ORDER BY ended_at, workout_id DESC) AS before_id
+                    FROM done
+                )
+                SELECT template_id, workout_id, before_id FROM placed WHERE before_id IS NOT NULL AND workout_id IN (\(asked))
+                """, arguments: StatementArguments([user.rawValue, user.rawValue] + workoutIDs + workoutIDs))
+            struct Lift: Hashable { let workoutID: String, templateID: String }
+            var earlier: [Lift: String] = [:]
+            for row in before { earlier[Lift(workoutID: row["workout_id"], templateID: row["template_id"])] = row["before_id"] }
+            let read = Set(workoutIDs).union(earlier.values).sorted()
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT e.workout_id, e.exercise_index, e.template_id, e.title,
+                    s.set_type, s.weight_kg, s.repetitions, s.distance_metres, s.duration_seconds
+                FROM workout_exercise e JOIN workout_set s ON s.workout_id = e.workout_id AND s.exercise_index = e.exercise_index
+                WHERE e.user_id = ? AND e.workout_id IN (\(read.map { _ in "?" }.joined(separator: ", ")))
+                ORDER BY e.workout_id, e.exercise_index, s.set_index
+                """, arguments: StatementArguments([user.rawValue] + read))
+            var sets: [Lift: [LoggedSet]] = [:]
+            for row in rows {
+                guard let templateID = row["template_id"] as String? else { continue }
+                sets[Lift(workoutID: row["workout_id"], templateID: templateID), default: []].append(Self.loggedSet(row))
+            }
+            return Dictionary(grouping: rows) { $0["workout_id"] as String }.filter { workoutIDs.contains($0.key) }.mapValues { rows in
+                Dictionary(grouping: rows) { $0["exercise_index"] as Int }.sorted { $0.key < $1.key }.map { index, rows in
+                    let templateID: String? = rows[0]["template_id"], workoutID: String = rows[0]["workout_id"]
+                    let last = templateID.flatMap { id in
+                        earlier[Lift(workoutID: workoutID, templateID: id)].flatMap { sets[Lift(workoutID: $0, templateID: id)] }
+                    }
+                    return LiftAgainstLast(exerciseIndex: index, templateID: templateID, title: rows[0]["title"],
+                                           sets: rows.map(Self.loggedSet), last: last ?? [])
+                }
+            }
+        }
+    }
+
+    public func liftsDone(for user: UserID) async throws -> [LiftDone] {
+        try await database.writer.read { db in
+            try Row.fetchAll(db, sql: """
+                SELECT w.workout_id, w.title, w.ended_at, l.routine_id, l.workout_id IS NOT NULL AS is_logged_here
+                FROM workout_log w LEFT JOIN logged_workout l ON l.workout_id = w.workout_id
+                WHERE w.user_id = ? AND w.deleted_at IS NULL
+                  AND w.workout_id NOT LIKE 'activity-%' AND w.workout_id NOT LIKE 'derived-%'
+                ORDER BY w.ended_at DESC, w.workout_id
+                """, arguments: [user.rawValue]).map { row in
+                LiftDone(workoutID: row["workout_id"], title: row["title"], routineID: row["routine_id"], isLoggedHere: row["is_logged_here"],
+                         endedAt: Date(timeIntervalSince1970: row["ended_at"]))
             }
         }
     }

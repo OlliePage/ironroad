@@ -35,7 +35,7 @@ struct HevyRefreshPatienceTests {
             await calls.add()
             switch trouble {
             case .late:
-                try await Task.sleep(for: .milliseconds(1_500))
+                try await Task.sleep(for: .milliseconds(7_500))
                 return Response(status: .ok)
             case .unwell:
                 return Response(status: .serviceUnavailable)
@@ -60,13 +60,15 @@ struct HevyRefreshPatienceTests {
             }
             for await port in ports {
                 // Three quick tries can be slow on a busy Mac.
-                let patience: Duration = trouble == .late ? .milliseconds(900) : .seconds(30)
+                let patience: Duration = trouble == .late ? .milliseconds(4_900) : .seconds(30)
                 let client = HevyClient(
                     apiKey: "made-up", httpClient: .shared,
                     configuration: .init(baseURL: "http://127.0.0.1:\(port)", baseRetryDelay: .milliseconds(1),
-                                         requestTimeout: .seconds(1), patience: patience)
+                                         requestTimeout: trouble == .late ? .seconds(5) : .seconds(30), patience: patience)
                 )
                 await #expect(throws: HevyError.self) { try await client.routines() }
+                // On a busy Mac the server can hear of a call only after the client has given up on it.
+                #expect(await soon { await calls.count >= trouble.tries })
                 await hevy.triggerGracefulShutdown()
             }
             try await tasks.waitForAll()

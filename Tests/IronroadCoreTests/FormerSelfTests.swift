@@ -36,10 +36,16 @@ struct FormerSelfTests {
         #expect(FormerSelf.day(before: first.addingTimeInterval(-1)) == nil)
     }
 
-    @Test("It waits on the last leg before a region's boss that ends at neither a den nor the boss")
+    @Test("It waits on the last leg before a region's boss that ends at neither a den nor the boss, and once owed on the next")
     func leg() {
-        #expect(Journey.Constants.default.formerSelfLeg(for: "lowlands") == 10)
-        #expect(Journey.Constants.default.formerSelfLeg(for: "nowhere") == nil)
+        let road = Journey.Constants.default
+        #expect(road.formerSelfLeg(for: "lowlands") == 10)
+        #expect(road.formerSelfLeg(for: "lowlands", after: 9) == 10)
+        #expect(road.formerSelfLeg(for: "lowlands", after: 10) == nil)
+        #expect(road.formerSelfLeg(for: "lowlands", isOwed: true) == 1)
+        #expect(road.formerSelfLeg(for: "lowlands", after: 7, isOwed: true) == 9, "8 is the road to a den")
+        #expect(road.formerSelfLeg(for: "lowlands", after: 10, isOwed: true) == nil, "11 is the road to the boss")
+        #expect(road.formerSelfLeg(for: "nowhere") == nil)
         let short = Journey.Constants(
             regionLegCounts: ["short": 4],
             regionNodeKinds: ["short": [0: .waypoint, 1: .merchant, 2: .den, 3: .boss]]
@@ -53,7 +59,7 @@ struct FormerSelfTests {
 
     // MARK: Who
 
-    @Test("It has the numbers, the armour and the two attacks of that day")
+    @Test("It has the numbers, the armour and the best attack of that day")
     func opponent() throws {
         let former = Self.former(level: 40)
         let species = former.species(rules: .default)
@@ -62,31 +68,38 @@ struct FormerSelfTests {
         #expect(species.accuracy == former.character.accuracy)
         #expect(species.defence == former.character.defence)
         #expect(species.armourDefence == 14)
-        #expect(species.moves.map(\.name) == blade.moves.map(\.name))
-        #expect(species.moves.compactMap(\.maxHit) == former.character.maxHitByAttack)
+        #expect(species.moves.map(\.name) == [blade.moves[0].name, blade.moves[0].name])
+        let figure = try #require(former.character.maxHitByAttack?.first)
+        #expect(species.moves.map(\.maxHit) == [figure, figure])
         #expect(species.isBoss)
         #expect(species.drops.entries.isEmpty && species.drops.coinsMaximum == 0, "the margin is the reward")
     }
 
-    /// Stamina comes back three at a time at level 40, so its one-Stamina
-    /// attack lands three times over in a blow and its two-Stamina attack once.
-    @Test("A blow is what its Stamina returned in a turn, and the heavy one is told")
+    /// At level 40 there are nine Stamina to open with, and three come back
+    /// each turn. A slash takes one.
+    @Test("It opens with all its Stamina at once, told, and strikes with what comes back from then on")
     func blows() throws {
         let former = Self.former(level: 40)
-        let moves = try #require(ItemCatalog.item("quarry_blade")).moves
-        try #require(former.character.staminaRegen == 3 && moves.map(\.staminaCost) == [1, 2])
+        let slash = try #require(ItemCatalog.item("quarry_blade")).moves[0]
+        try #require(former.character.stamina == 9 && former.character.staminaRegen == 3 && slash.staminaCost == 1)
         let species = former.species(rules: .default)
-        #expect(species.moves.map(\.power) == [moves[0].power * 3, moves[1].power])
-        #expect(species.heaviestMoveIndex == 0)
+        #expect(species.moves.map(\.power) == [slash.power * 9, slash.power * 3])
         #expect(species.moves.map { $0.tell != nil } == [true, false])
-        #expect(species.pattern == .heaviestEvery(rounds: 3))
+
+        var state = try FightState(input: Self.input(now: 99, then: former))
+        var intents: [Int?] = []
+        while state.turn < 6 {
+            intents.append(state.intent)
+            try state.apply(.endTurn)
+        }
+        #expect(intents == [0, 1, 1, 1, 1])
     }
 
     @Test("Bare hands then are bare hands now, under every version of the rules",
           arguments: [CombatRules.v2, .v3, .v4, .v5, .v6])
     func bareHands(rules: CombatRules) throws {
         let former = Self.former(level: 20, weapon: nil, armour: 0, rules: rules)
-        #expect(former.species(rules: rules).moves.map(\.name) == ["Punch", "Kick"])
+        #expect(former.species(rules: rules).moves.map(\.name) == ["Punch", "Punch"])
         var state = try FightState(input: Self.input(now: 40, then: former, rules: rules))
         try FightStateTests.attackUntilOver(&state)
         #expect(state.isOver)
@@ -127,17 +140,53 @@ struct FormerSelfTests {
         #expect(landed > 0)
     }
 
-    @Test("A player who has grown beats it, and a phone and the server agree on every blow")
-    func outgrown() throws {
+    /// Every skill at `level`, with `change` levels shared out among them one
+    /// at a time.
+    private static func levels(_ level: Int, changedBy change: Int) -> [Skill: Int] {
+        var levels = FightStateTests.uniform(level)
+        for index in 0..<abs(change) {
+            levels[Skill.allCases[index % Skill.allCases.count], default: level] += change.signum()
+        }
+        return levels
+    }
+
+    /// Out of a hundred fights in the same weapon and armour, all Stamina spent
+    /// every turn on both sides.
+    private static func wins(changedBy change: Int) throws -> Int {
+        let character = CombatStatistics.project(
+            levelsBySkill: levels(40, changedBy: change), weapon: "quarry_blade", rules: .default)
+        let opponent = Self.former(level: 40)
         var wins = 0
+        for seed in UInt64(1)...100 {
+            var state = try FightState(input: FightInput(
+                character: character, weapon: "quarry_blade", armourDefence: 14, prayersUnlocked: [], bag: [],
+                speciesID: FormerSelf.speciesID, seed: seed, rulesVersion: CombatRules.default.schemaVersion,
+                formerSelf: opponent
+            ))
+            try FightStateTests.attackUntilOver(&state)
+            if case .won? = state.outcome { wins += 1 }
+        }
+        return wins
+    }
+
+    @Test("A player 41 total levels down loses to it most times, one 41 up beats it most times, and an equal is an even fight")
+    func fullStrength() throws {
+        let down = try Self.wins(changedBy: -41)
+        let level = try Self.wins(changedBy: 0)
+        let up = try Self.wins(changedBy: 41)
+        #expect(down < 50, "\(down) of 100")
+        #expect((30...70).contains(level), "\(level) of 100")
+        #expect(up > 50, "\(up) of 100")
+        #expect(down < level && level < up, "\(down), \(level), \(up)")
+    }
+
+    @Test("A phone and the server agree on every blow, and a win drops nothing")
+    func replays() throws {
         for seed in UInt64(1)...11 {
             let input = Self.input(now: 43, weapon: "quarry_blade", armour: 14, then: Self.former(level: 40), seed: seed)
             var state = try FightState(input: input)
             try FightStateTests.attackUntilOver(&state)
-            if case .won(let drops)? = state.outcome {
-                wins += 1
-                #expect(drops.isEmpty)
-            }
+            if case .won(let drops)? = state.outcome { #expect(drops.isEmpty) }
             // The server replays from the input it stored, not from the history.
             let stored = try APIJSONCoding.decode(FightInput.self, from: try APIJSONCoding.encode(input))
             #expect(stored == input)
@@ -145,7 +194,6 @@ struct FormerSelfTests {
             let server = try FightEngine.run(input: stored, plays: state.plays).fingerprint()
             #expect(phone == server)
         }
-        #expect(wins >= 9, "\(wins) of 11")
     }
 
     @Test("Without its snapshot there is nobody to fight")
@@ -156,7 +204,55 @@ struct FormerSelfTests {
         #expect(SpeciesRegistry.species(FormerSelf.speciesID) == nil)
     }
 
+    // MARK: What it is drawn from
+
+    @Test("It keeps the body and the kit of that day, both ends write them alike, and the fight reads neither")
+    func looks() throws {
+        let plain = Self.former(level: 40)
+        #expect(plain.body == nil && plain.kit == nil)
+        var levels = FightStateTests.uniform(30)
+        levels[.chest] = 80
+        let former = FormerSelf(
+            character: plain.character, weapon: plain.weapon, armourDefence: plain.armourDefence,
+            totalLevel: plain.totalLevel, totalLevelNow: plain.totalLevelNow,
+            armour: ["legs": "leather_leggings", "body": "chain_hauberk", "feet": "wayfarer_boots", "head": "chain_coif"],
+            levels: Dictionary(uniqueKeysWithValues: levels.map { ($0.key.rawValue, $0.value) })
+        )
+        #expect(former.body == AvatarChannels(levels: levels))
+        #expect(former.kit == ["chain_hauberk", "wayfarer_boots", "chain_coif", "leather_leggings", "quarry_blade"])
+        #expect(former.species(rules: .default) == plain.species(rules: .default))
+
+        let input = Self.input(now: 43, then: former), written = try APIJSONCoding.encode(input)
+        let stored = try APIJSONCoding.decode(FightInput.self, from: written)
+        #expect(stored == input)
+        #expect(try APIJSONCoding.encode(stored) == written)
+        var state = try FightState(input: input)
+        try FightStateTests.attackUntilOver(&state)
+        let phone = try FightEngine.run(input: input, plays: state.plays).fingerprint()
+        #expect(try FightEngine.run(input: stored, plays: state.plays).fingerprint() == phone)
+    }
+
+    @Test("One from before that was kept is still read, and says it has no looks")
+    func withoutLooks() throws {
+        let plain = Self.former(level: 40)
+        let written = try APIJSONCoding.encode(plain)
+        let keys = try #require(try JSONSerialization.jsonObject(with: written) as? [String: Any]).keys
+        #expect(!keys.contains("armour") && !keys.contains("levels"))
+        #expect(try APIJSONCoding.decode(FormerSelf.self, from: written) == plain)
+    }
+
     // MARK: What it changes for every other fight
+
+    @Test("The further apart the two stood, the bigger the winner's party, whichever of them it was")
+    func joy() {
+        func joy(_ then: Int, _ now: Int) -> Double {
+            FormerSelf(character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil, armourDefence: 0,
+                       totalLevel: then, totalLevelNow: now).joy
+        }
+        #expect(joy(512, 512) == 0.25)
+        #expect(abs(joy(530, 512) - 0.55) < 1e-9 && joy(530, 512) == joy(512, 530))
+        #expect(joy(557, 512) == 1 && joy(900, 512) == 1)
+    }
 
     @Test("Every other fight's input and creature are written exactly as before")
     func otherFightsUnchanged() throws {
@@ -178,15 +274,16 @@ struct FormerSelfTests {
         }
     }
 
-    @Test("The bestiary keeps the margins apart from the creatures, and says nothing before the first")
+    @Test("The bestiary keeps them apart from the creatures, and says nothing before the first")
     func bestiary() {
         #expect(Compendium.build(records: []).formerSelves == nil)
-        let beaten = FormerSelfRecordPayload(totalLevel: 512, totalLevelNow: 553, beatenAt: Date(timeIntervalSince1970: 0))
+        let lost = FormerSelfRecordPayload(
+            ending: .lost, totalLevel: 553, totalLevelNow: 512, date: Date(timeIntervalSince1970: 0))
         let book = Compendium.build(
-            records: [SpeciesRecordCounts(speciesID: FormerSelf.speciesID, fought: 1, killed: 1, killedYou: 0, dropsSeen: [])],
-            formerSelves: [beaten]
+            records: [SpeciesRecordCounts(speciesID: FormerSelf.speciesID, fought: 1, killed: 0, killedYou: 1, dropsSeen: [])],
+            formerSelves: [lost]
         )
-        #expect(book.formerSelves == [beaten])
+        #expect(book.formerSelves == [lost])
         #expect(book.records.count == SpeciesRegistry.all.count && book.encounteredCount == 0)
     }
 }

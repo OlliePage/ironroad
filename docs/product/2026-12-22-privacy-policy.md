@@ -1,6 +1,6 @@
 # Ironroad privacy policy
 
-**Last changed:** 28 December 2026 · **Draft, not published yet**
+**Last changed:** 29 December 2026 · **Draft, not published yet**
 
 Ironroad is a game that turns your training into experience points (XP). I run it as a hobby, for myself and
 friends I invite. I decide how your information is used and I am responsible for it. The law calls that the
@@ -86,10 +86,11 @@ could give me a rough idea of how long and how well you slept.
   workouts, to find your highest. Sleep recovery reads your sleep since the day you first connected that device.
 
 **Switching off** stops Ironroad reading that from Health and sending anything new from it. What has already
-counted stays on my server until you ask me to delete it. That can include something you have since deleted in
-Apple Health or Hevy, or removed in the app.
+counted stays on my server until you [delete it](#your-rights) or ask me to. That can include something you have
+since deleted in Apple Health or Hevy. It can also include a workout you deleted in an older version of the app, which
+only hid it. Settings says how many of those there are, and deletes them when you say so.
 
-**From you:** the weight you type in, the workouts you log in Ironroad, the sessions you plan and the choices you make
+**From you:** the name you go by, the weight you type in, the workouts you log in Ironroad, the sessions you plan and the choices you make
 in the game. A workout you log is kept as you sent it: its name, times, exercises and sets, with the weights,
 repetitions, times and distances you typed. Routines you make or change in Ironroad are kept too, with a deleted
 one kept so that it can be brought back. So are exercises you make up, with the name you give each and the
@@ -102,6 +103,17 @@ at night, and when you opened a result, so that it does not look new on your oth
 also show when you opened the app, and whether your notifications were on. For each day I keep a count of how
 much work you gave the server, so that I know what it costs to run: how many requests, how long they took and how
 much was sent. It does not say what you did.
+
+## What other players see
+
+Everybody who has an Ironroad account sees everybody else who has one, in a list ranked by total level. They see three
+things about you: the name you go by, your total level and your fifteen skill levels. They see nothing else: no
+workout, weight, place, time, email address or anything from Apple Health.
+
+You choose the name, and can change it in Settings, Your name. It does not have to be your real one. Until you choose,
+you show as "New player". The app may suggest the name I typed when I let you in. Nobody else sees that unless you save it.
+You leave the list when your account is deleted. Each player's iPhone or iPad remembers the order of the names from
+the last time they looked, to tell them who has passed them.
 
 ## My legal reason
 
@@ -139,19 +151,22 @@ Any company that holds your information for me must protect it at least as well 
 UK law allows information to go to the United States if it stays protected. Fly.io has signed up to the UK-US
 data bridge, a scheme the UK government has approved. Apple says it uses contract terms approved for this. Ask me if you want a copy of those terms.
 
-Nobody else gets your information, unless the law makes me hand it over.
+Other players see [the three things above](#what-other-players-see). Nobody else gets your information, unless the law makes me hand it over.
 
 ## How long I keep it
 
-- **On my server:** until you ask me to delete it, or Ironroad closes. I do not delete a record just because
+- **On my server:** until you delete it in Settings or ask me to, or Ironroad closes. I do not delete a record just because
   you stop playing.
-- **After you ask:** I delete it within one month. Fly.io's daily copies go within 15 days of that, its logs
+- **After you delete one kind of information** in Settings: at once. **After you delete your account** in Settings,
+  Connection: at once, and within a day for anything that arrives late. **After you ask me instead:** I delete it
+  within one month. Fly.io's daily copies go within 15 days of that, its logs
   within about 30 and its traffic samples within 60. Any copy I made by hand goes within 30 days too.
 - **On your iPhone, iPad and Watch:** until you delete the app. Your Watch also keeps an outing it has not been able to
   send yet, until it is sent, or you turn off Apple Health in Every workout counts or "Watch can make changes". What an iPhone or iPad keeps
   includes how long you slept on each night that counted, and when it ended, even after you switch Sleep recovery
-  off. A backup of the device may still hold some of what the app keeps, such as recent workouts, your weight and past
-  notifications. The app's connection details, the levels shown on your Watch face, and the key for "Heart rate on your
+  off. The app keeps your weight, sleep, heart rate, routes and past workouts out of the device's backups. A backup does
+  hold a finished workout that has not been sent yet, without your heart rate, weight or route, so that a new iPhone can
+  send it. The app's connection details, the levels shown on your Watch face, and the key for "Heart rate on your
   iPad" if you leave that on, can stay in the Keychain, where your devices store passwords.
 
 ## Your rights
@@ -164,6 +179,27 @@ You can ask me, free of charge, to:
 - stop using it, or use less of it.
 
 Write to me at the address at the top. I will answer within one month.
+
+You can also delete one workout yourself, in the Log on your iPhone or iPad, wherever it came from. Or you can delete one
+kind of information, in Settings: your weigh-ins, all of them or one that was wrong; the workouts that came from Apple
+Health; your mindful minutes; your Energy readings; or everything that came from Hevy, once you have switched it off.
+Ironroad first tells you what would go, and what your XP and levels would become. It deletes nothing until you say yes,
+and it cannot be undone.
+
+What stays, so that you know:
+
+- Your XP is worked out again without what you deleted. A workout deleted by itself also takes back what it won: its
+  Kinetics, its loot and a pet. If some of that loot is no longer in your bag, its price is taken from your purse, and I
+  keep a note of what was charged. When you delete one kind of information, loot you had already opened stays. Either
+  way a note stays that the workout once cost Energy.
+- I keep the id number and end time of each thing you delete, and whether it was a lift, a run or something else, so
+  that your devices or Hevy cannot have it counted again. The list of your workouts keeps the id number, the end time
+  and the word "Workout", with no name and nothing you did.
+- Workouts and runs you recorded in Ironroad are not one of those kinds. Delete each in the Log, or write to me. A routine
+  you delete in the app is kept so that it can be brought back: write to me to have it gone. If an older version of the app sent a workout in the last 30 days, my server may not know yet whether
+  Ironroad recorded it. It then stays, Ironroad tells you so, and you can delete it a month later.
+- After you delete Energy readings, your iPhone goes on sending new ones, because each workout's XP depends on one.
+- Apple Health and Hevy keep their own copies. Only you can delete those.
 
 ## If you are unhappy about something
 
@@ -193,18 +229,26 @@ phone than does.
 
 **Not built yet, but promised above.** Settle these before anyone joins:
 
-1. **Correcting or deleting one kind of information** (weight, Health workouts, mindful XP, Energy or Hevy) has
-   no command yet. Only the whole record can be deleted. Build one, or write down how it will be done by hand.
+1. **Correcting or deleting one kind of information, or one workout,** is built (`pl-data-deletion`,
+   `pl-delete-one-workout`) and waits for a release of the server and the app. Until then only the whole record can be deleted. A message from Hevy that could not be read
+   is a file on the server that this does not reach; look for the player's by hand.
 2. **Copying or deleting a whole record** is a command the owner runs (`docs/operations/account-data.md`). Both
    have been on the server since v38 and were tried on a copy of the real data, the erase as a dry run only.
-3. **The welcome for new players** starts with all four Health switches off (D32). Its screen is not built yet, so
-   check that it does.
+3. **The welcome for new players** starts with all four Health switches off (D32). It is built, and a test holds it
+   to that (`FirstRunHealthChoice.swift`).
 
 **Not built yet.** Change the policy when each of these is ready:
 
 1. **A player's own account.** There is one account and one set of keys today, so nobody else can join yet. Sign
    in with Apple adds Apple's identifier for the player, the dates they signed in and out, and when they last used
    Ironroad.
-2. **A player's own Hevy key,** kept on the server so that it can fetch their workouts.
-3. **Friends seeing each other's** total level and skill grid.
-4. **A Delete my account button, and a link to this page in the app.**
+2. **A player's own Hevy key,** kept on the server so that it can fetch their workouts. It is built, and nobody can
+   give one until a secret is set on the server. Before that, add under "From Hevy": *You give Ironroad the key to your
+   Hevy account yourself. My server keeps it sealed, uses it only to read your account, and deletes it as soon as you
+   take it back in Settings, close your account or have it erased. What was already read stays until you ask me to
+   delete it. A backup may hold the sealed key for up to 30 days more, so you can also remove the key in Hevy.*
+3. **A link to this page in the app.** The app has a page of its own that says the same in short lines
+   (`PrivacyCopy.swift`), in Settings and before Sign in with Apple. Whoever changes one changes the other. The link
+   is built, at the foot of that page, and shows once this page's address is in `project.yml`
+   (`IronroadPrivacyPolicy`). The Delete my account button is built, and shows for a player who signs in with Apple.
+   The owner never sees it.

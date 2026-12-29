@@ -78,7 +78,7 @@ struct PhoneFirstRunReviewScreen: View {
         return progress
     }
 
-    private static let connection = FirstRunHevyConnection(title: "Full Body", day: "Yesterday")
+    private static let connection = FirstRunHevyConnection(title: "Full Body", whenDone: "Yesterday")
 
     @MainActor
     private final class Model {
@@ -90,7 +90,7 @@ struct PhoneFirstRunReviewScreen: View {
         var services: FirstRunServices {
             FirstRunServices(
                 facts: { [self] in
-                    FirstRunFacts(isConnected: isConnected, offersSignIn: true, needsWeight: true, offersHevy: true,
+                    FirstRunFacts(isConnected: isConnected, offersSignIn: true, needsName: true, needsWeight: true, offersHevy: true,
                                   liftsCount: hasHevy, alertsUndecided: true, hasSession: hasHevy)
                 },
                 waitingWords: { ["amber", "otter"] },
@@ -100,7 +100,8 @@ struct PhoneFirstRunReviewScreen: View {
                     isConnected = true
                     return .letIn
                 },
-                privacyPolicy: URL(string: "https://ironroad.invalid/privacy"),
+                suggestedName: { "Sam" },
+                saveName: { _ in nil },
                 saveWeight: { _ in nil },
                 connectHevy: { [self] _ in
                     hasHevy = true

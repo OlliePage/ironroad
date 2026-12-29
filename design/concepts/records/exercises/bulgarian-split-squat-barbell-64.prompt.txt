@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Bulgarian Split Squat (Barbell), Hevy template 0F24286A
+status: in the app (AD-056)
+prompt: The bar and upper body of the barbell squat, on the legs and bench of the dumbbell split squat drawn at the same size.

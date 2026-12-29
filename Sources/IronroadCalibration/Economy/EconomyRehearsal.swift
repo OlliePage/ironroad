@@ -287,7 +287,7 @@ public enum EconomyRehearsal {
     static let prices: [OutfitGrade: Int64] = [.early: 8, .mid: 16, .late: 32]
 
     /// What forges is the XP a workout added, regained levels included.
-    private struct Purse {
+    struct Purse {
         private var units: Int64 = 0
 
         mutating func forge(from before: [Skill: SkillTotals], to after: [Skill: SkillTotals]) throws -> Int {
@@ -304,22 +304,22 @@ public enum EconomyRehearsal {
         }
     }
 
-    private struct Bonus {
+    struct Bonus {
         var weekend = false
         var comeback = false
         var drink: WorkoutDrinkPayload?
         var freshLegs = false
     }
 
-    private static let shake: ItemID = "creatine_shake", potion: ItemID = "bonus_xp_potion"
+    static let shake: ItemID = "creatine_shake", potion: ItemID = "bonus_xp_potion"
     /// One `ItemRecipeBook` way to a shake.
-    private static let recipe: [ItemID] = ["creatine_salts", "whey_shake"]
+    static let recipe: [ItemID] = ["creatine_salts", "whey_shake"]
 
-    private static func drink(_ item: ItemID) -> WorkoutDrinkPayload? {
+    static func drink(_ item: ItemID) -> WorkoutDrinkPayload? {
         ItemDrinking.multiplier(for: item).map { WorkoutDrinkPayload(itemID: item, multiplier: $0) }
     }
 
-    private static func entry(_ id: String, at date: Date, _ exercises: [LiftingXP.Exercise], worn: [WornOutfitPiece], _ bonus: Bonus,
+    static func entry(_ id: String, at date: Date, _ exercises: [LiftingXP.Exercise], worn: [WornOutfitPiece], _ bonus: Bonus,
                               version: ScoringVersion) -> WorkoutEntry {
         WorkoutEntry(
             id: id, occurredAt: date, scoringVersion: version.id, exercises: exercises,
@@ -330,7 +330,7 @@ public enum EconomyRehearsal {
             drinkMultiplier: bonus.drink?.multiplier ?? 1)
     }
 
-    private static let sessionLength: TimeInterval = 3_600
+    static let sessionLength: TimeInterval = 3_600
 
     private static func note(_ workout: Int, _ first: inout Int?) { first = first ?? workout }
 

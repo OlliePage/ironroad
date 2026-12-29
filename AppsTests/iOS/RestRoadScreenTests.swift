@@ -140,7 +140,8 @@ struct RestRoadScreenTests {
         return (left, read)
     }
 
-    @Test("The road opens by itself, and the longest words on it are whole in any window", arguments: [402, 507, 744, 834, 1_194])
+    @Test("The road opens by itself, and the longest words on it are whole in any window",
+          .notBeforeARelease("reads the longest words in five sizes of window"), arguments: [402, 507, 744, 834, 1_194])
     func words(width: Int) async throws {
         let shell = try await TrainShellTests.shell(width: CGFloat(width), page: .train,
                                                     workout: try #require(TrainBoards.scene(for: .restNoPicture)).workout, still: TrainFixture.instant)
@@ -155,7 +156,8 @@ struct RestRoadScreenTests {
     }
 
     /// 137.5 kg takes six plates a side, more than one line of the corner holds.
-    @Test("A long row of plates is whole beside its weight")
+    @Test("A long row of plates is whole beside its weight",
+          .notBeforeARelease("a rare size: more plates than most bars hold"))
     func longRow() async throws {
         var workout = try #require(TrainBoards.scene(for: .restFirstSet)).workout
         workout.setWeight(137.5, try #require(workout.current))
@@ -176,8 +178,31 @@ struct RestRoadScreenTests {
         try Self.photograph(shell, "PadRestNarrow")
     }
 
-    private static func photograph(_ shell: TrainShellTests.Shell, _ name: String) throws {
+    /// The boards of a run at this size. `simctl` cannot make a window narrow, so these are their photographs too.
+    @Test("A run in an iPad's narrow window has its clock, its zones and both buttons whole",
+          .notBeforeARelease("a rare size: an iPad's narrow window"), arguments: ["PadRunNarrow", "PadRunNarrowHeart"])
+    func narrowRun(board name: String) async throws {
+        let board = try #require(TrainFixture.Board(rawValue: name)), now = Date(timeIntervalSince1970: board.runInstant)
+        let source = RunProof(board, at: now), last = try #require(source.reading(at: now))
+        let page = PadTrainRun(isPaused: false, read: { source.reading(at: $0) ?? last }, actions: RunActions())
+        let host = try WorkoutViewHost(page.environment(\.workoutInstant, now).preferredColorScheme(.dark))
+        defer { host.close() }
+        host.window.frame = CGRect(x: 0, y: 0, width: 507, height: 834)
+        host.window.rootViewController?.additionalSafeAreaInsets = UIEdgeInsets(top: -38, left: 0, bottom: -14, right: 0)
+        try await Task.sleep(for: .milliseconds(700))
+        try Self.photograph(host.window, name)
+        var left = ["23:28", "pause", "finish"] + (name.hasSuffix("Heart") ? ["159", "12:03"] : [])
+        for scale in PageReading.scales where !left.isEmpty {
+            let read = try PageReading(host.window, scale: scale).text.lowercased()
+            left.removeAll { read.contains($0) }
+        }
+        #expect(left.isEmpty)
+    }
+
+    private static func photograph(_ shell: TrainShellTests.Shell, _ name: String) throws { try photograph(shell.host.window, name) }
+
+    private static func photograph(_ window: UIWindow, _ name: String) throws {
         guard let folder = ProcessInfo.processInfo.environment["TRAIN_PHOTOS"] else { return }
-        try windowPicture(shell.host.window).pngData()?.write(to: URL(fileURLWithPath: "\(folder)/\(name).png"))
+        try windowPicture(window).pngData()?.write(to: URL(fileURLWithPath: "\(folder)/\(name).png"))
     }
 }

@@ -25,6 +25,31 @@ struct UnsentWorkoutRows: View {
     }
 }
 
+/// At the head of Settings while a finished workout waits, because from there
+/// somebody goes to delete the app, and no app can stop that.
+struct NotSentYetNotice: View {
+    let isPad: Bool
+    @Environment(LiveWorkoutStore.self) private var store: LiveWorkoutStore?
+    @Environment(LiveRun.self) private var run: LiveRun?
+
+    /// One the server will never take is not among them.
+    static func count(_ store: LiveWorkoutStore?, _ run: LiveRun?) -> Int {
+        (store?.unsent.count { $0.setAsideReason == nil } ?? 0) + (run?.unsent.count { $0.setAsideReason == nil } ?? 0)
+    }
+
+    var body: some View {
+        let count = Self.count(store, run)
+        if count > 0 {
+            let words = SettingsPreferenceLabel(title: WorkoutLogCopy.notSentYet(count), detail: WorkoutLogCopy.keepIronroad(count),
+                                                icon: "arrow.up.circle")
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14).padding(.vertical, 15)
+                .containerIdentifier("settings.not-sent-yet")
+            if isPad { words.padSettingsStone().padding(.bottom, 14) } else { words.settingsSurface() }
+        }
+    }
+}
+
 /// One finished workout that has not been paid: that it waits, what is asked
 /// about it, or why the server will not take it.
 struct UnsentWorkoutRow: View {
@@ -32,38 +57,10 @@ struct UnsentWorkoutRow: View {
     let store: LiveWorkoutStore
     /// Asks once more, in the row itself, because no other copy of it exists.
     @State private var isRemoving = false
-    @Environment(\.logLook) private var look
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: look.isPad ? .center : .top, spacing: 10) {
-                PhoneLogIcon.journal.frame(width: look.isPad ? 40 : 42, height: look.isPad ? 40 : 42)
-                VStack(alignment: .leading, spacing: 3) {
-                    IronroadStyle.wordsText(unsent.title, size: look.isPad ? 21 : 20)
-                        .font(IronroadStyle.gameFont(size: look.isPad ? 21 : 20))
-                        .foregroundStyle(IronroadStyle.figure)
-                        .shadow(color: .black, radius: 0, x: 1, y: 1)
-                        .accessibilityIdentifier("train.unsent.title")
-                    Text(PhoneLogFormat.workoutDate(unsent.endedAt))
-                        .font(IronroadStyle.font(.label))
-                        .tracking(0.3)
-                        .foregroundStyle(IronroadStyle.header)
-                    IronroadStyle.numberText(size, size: look.isPad ? 16 : 15).foregroundStyle(IronroadStyle.muted)
-                    if let words {
-                        IronroadStyle.wordsText(words, size: 17)
-                            .font(IronroadStyle.gameFont(size: 17))
-                            .foregroundStyle(TrainPalette.rest)
-                            .padding(.top, 5)
-                            .accessibilityIdentifier("train.unsent.words")
-                    }
-                }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                LogBadgeMark(badge: .ironroad)
-                // Where the others' arrow is, so that the badges stand in one line.
-                PhoneLinkChevron().padding(.top, look.isPad ? 0 : 15).padding(.leading, look.isPad ? 3 : 0).hidden()
-            }
+        UnpaidWorkoutCard(name: "train.unsent", id: unsent.id, title: unsent.title, startedAt: unsent.startedAt, endedAt: unsent.endedAt,
+                          setCount: unsent.setCount, words: words) {
             if unsent.question != nil {
                 HStack(spacing: 10) {
                     Button(WorkoutLogCopy.keepBoth) { answer(saveBoth: true) }
@@ -77,26 +74,93 @@ struct UnsentWorkoutRow: View {
                 RemoveUnsentButtons(name: "train.unsent", isRemoving: $isRemoving) { store.removeUnsent(unsent.id) }
             }
         }
-        .padding(look.isPad && !look.isCompact ? 14 : 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .phoneLogSurface(colour: IronroadStyle.phoneRail,
-                         border: look.isPad ? IronroadStyle.phoneBevelDark : IronroadStyle.phoneBronze.opacity(0.82),
-                         seed: PhoneLogSeed.value(for: LoggedWorkouts.workoutID(for: unsent.id), base: 3_100))
-        .containerIdentifier("train.unsent.\(unsent.id)")
     }
 
-    private var size: String {
-        [WorkoutLogCopy.sets(unsent.setCount), PhoneLogFormat.workoutDuration(startedAt: unsent.startedAt, endedAt: unsent.endedAt)]
-            .compactMap { $0 }.joined(separator: " · ")
-    }
-
-    private var words: String? {
+    private var words: String {
         if isRemoving { return WorkoutLogCopy.cannotBeBroughtBack(1) }
         if unsent.question != nil { return WorkoutLogCopy.alreadyInLog }
         return unsent.setAsideReason.map(FinishPresentation.reason) ?? WorkoutLogCopy.waitingToBeSent
     }
 
     private func answer(saveBoth: Bool) { Task { _ = await store.answer(unsent.id, saveBoth: saveBoth) } }
+}
+
+/// The lifts the server has and cannot pay, over the Log's own rows, with the
+/// way to what is missing.
+struct WaitingWorkoutRows: View {
+    let waiting: [WaitingWorkoutPayload]
+    var insets = EdgeInsets()
+    @Environment(\.openBodyWeight) private var openBodyWeight
+
+    var body: some View {
+        ForEach(waiting) { workout in
+            UnpaidWorkoutCard(name: "train.waiting", id: workout.id, title: workout.title, startedAt: workout.startedAt, endedAt: workout.endedAt,
+                              setCount: workout.setCount, words: WorkoutLogCopy.waitingForWeight) {
+                Button(WorkoutLogCopy.giveYourWeight) { openBodyWeight() }
+                    .buttonStyle(TrainStartButtonStyle(height: 44, text: 20))
+                    .accessibilityIdentifier("train.waiting.give-weight")
+            }
+            .listRowInsets(insets)
+        }
+    }
+}
+
+/// A finished workout in the Log that has no XP yet, why, and what can be done about it.
+private struct UnpaidWorkoutCard<Buttons: View>: View {
+    /// What its identifiers begin with.
+    let name: String
+    let id: String
+    let title: String
+    let startedAt: Date
+    let endedAt: Date
+    let setCount: Int
+    let words: String
+    @ViewBuilder let buttons: Buttons
+    @Environment(\.logLook) private var look
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: look.isPad ? .center : .top, spacing: 10) {
+                PhoneLogIcon.journal.frame(width: look.isPad ? 40 : 42, height: look.isPad ? 40 : 42)
+                VStack(alignment: .leading, spacing: 3) {
+                    IronroadStyle.wordsText(title, size: look.isPad ? 21 : 20)
+                        .font(IronroadStyle.gameFont(size: look.isPad ? 21 : 20))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .shadow(color: .black, radius: 0, x: 1, y: 1)
+                        .accessibilityIdentifier("\(name).title")
+                    Text(PhoneLogFormat.workoutDate(endedAt))
+                        .font(IronroadStyle.font(.label))
+                        .tracking(0.3)
+                        .foregroundStyle(IronroadStyle.header)
+                    IronroadStyle.numberText(setsAndTime, size: look.isPad ? 16 : 15).foregroundStyle(IronroadStyle.muted)
+                    IronroadStyle.wordsText(words, size: 17)
+                        .font(IronroadStyle.gameFont(size: 17))
+                        .foregroundStyle(TrainPalette.rest)
+                        .padding(.top, 5)
+                        .accessibilityIdentifier("\(name).words")
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                LogBadgeMark(badge: .ironroad)
+                // Where the others' arrow is, so that the badges stand in one line.
+                PhoneLinkChevron().padding(.top, look.isPad ? 0 : 15).padding(.leading, look.isPad ? 3 : 0).hidden()
+            }
+            buttons
+        }
+        .padding(look.isPad && !look.isCompact ? 14 : 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .phoneLogSurface(colour: IronroadStyle.phoneRail,
+                         border: look.isPad ? IronroadStyle.phoneBevelDark : IronroadStyle.phoneBronze.opacity(0.82),
+                         // As its row will have once it is paid.
+                         seed: PhoneLogSeed.value(for: LoggedWorkouts.isLoggedHere(workoutID: id) ? id : LoggedWorkouts.workoutID(for: id), base: 3_100))
+        .containerIdentifier("\(name).\(id)")
+    }
+
+    private var setsAndTime: String {
+        [WorkoutLogCopy.sets(setCount), PhoneLogFormat.workoutDuration(startedAt: startedAt, endedAt: endedAt)]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
 }
 
 /// Remove, and then the question, in a row of the Log that the server will never take.

@@ -46,10 +46,10 @@ rejected, and the map of all of it onto the tech tree, is
 The tree itself is `docs/roadmap/tech-tree.json`, published at the URL in its
 `meta.pagesUrl`.
 
-Today it serves one person. Friends are decided (decision 26): a second user
-will see a friend's grid and be ranked on total level, which needs accounts,
-per-user Hevy keys, a privacy policy, a deletion path and a TestFlight build;
-rows, stores and routes are already scoped by a user id.
+Today it serves one person. Friends are decided: everybody with an account sees
+everybody else's total level and skill levels, and is ranked on the total
+([the decision](docs/product/2026-12-28-friends-everybody.md)). Letting a second
+person in still needs per-user Hevy keys and a published privacy policy.
 
 `ironroad-app-spec.md` is the authority on mechanics, formulas and constants.
 The Claude Design bundle is the authority on appearance. Where they disagree,
@@ -136,7 +136,7 @@ marks a player's own key, or `irw1_`, which marks a Watch's.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `IRONROAD_HEVY` | `true` | Whether there is a Hevy to read. With `false` the next two are not needed or used: the exercises come from Ironroad's own list (`ExerciseLibrary`), workouts from those logged in Ironroad and from Apple Health, and the Hevy webhook lets nobody in |
+| `IRONROAD_HEVY` | `true` | Whether the owner has a Hevy to read. With `false` the next two are not needed or used: the exercises come from Ironroad's own list (`ExerciseLibrary`), workouts from those logged in Ironroad and from Apple Health, and the Hevy webhook lets nobody in. Players' own keys do not depend on it |
 | `HEVY_API_KEY` | *required* | Hevy Pro API key, from `hevy.com/settings?developer` |
 | `HEVY_WEBHOOK_SECRET` | *required* | Exact authorization header value configured alongside the webhook URL in Hevy |
 | `BODY_MASS_KG` | *required* | Positive configured fallback when no dated reading precedes a workout. The shared dated provider resolves both bodyweight loads and relative strength. |
@@ -145,6 +145,7 @@ marks a player's own key, or `irw1_`, which marks a Watch's.
 | `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable, reading that registration back, the device's time zone, and seen receipts |
 | `CONTENT_PUBLISH_API_KEY` | *unset* | Optional. Accepted only by `POST /content` (`tools/content/content.py publish`). Unset means publishing answers `503 content_publishing_unavailable`; the diary list still serves whatever was last published, or the built-in list. |
 | `OPERATOR_API_KEY` | *unset* | Optional. Opens `GET /operator/summary`, `GET /health/report` and `GET /reconciliation`, and nothing else. At least 32 random characters, different from every other key. Unset means the summary answers `503 operator_unavailable`; the other two still open to `READ_API_KEY` until the shared keys are turned off. Setting it: section 4 of the [production runbook](docs/operations/production-runbook.md). |
+| `HEVY_KEY_ENCRYPTION_KEY_BASE64` | *unset* | Optional. What each player's own Hevy key is sealed with in the database: exactly 32 random bytes, in base64. Unset means the server takes nobody's key and `/hevy/connection` answers `503 hevy_keys_unavailable`; the owner's Hevy is read with `HEVY_API_KEY` either way. The practice server ignores it. Setting or changing it: section 10 of the [production runbook](docs/operations/production-runbook.md). |
 | `IRONROAD_SIGN_IN` | `off` | Whose own keys work, beside the shared ones: `off` nobody's, `owner` only the owner's, `friends` everyone's who has been let in, `closed` everyone's who already has one while nobody can sign in. Nothing hands out a key yet. Anything but `off` needs `IRONROAD_PUBLIC_URL`, and `friends` is refused while the shared keys are on. See section 4 of the [sign-in design](docs/superpowers/specs/2026-12-22-sign-in-design.md). |
 | `IRONROAD_SHARED_KEYS` | `true` | `false` turns off `READ_API_KEY`, `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY`: they are no longer required and open nothing. Refused while `IRONROAD_SIGN_IN` is `off`, because nobody could get in. `READ_API_KEY` is then only used to make the owner's account in a database that has none, and must still be strong and different from every other credential if it is set. |
 | `WATCH_KEYS_ENABLED` | `true` | Whether a Watch may have a narrow key of its own, so that it can open loot, use a lamp, change gear, answer a question and send an outing without the iPhone. `true`, `1`, `false` or `0`; anything else refuses to boot. `false` stops every Watch key at once without ending any: no new ones are made, and the ones there are get "try later". See section 10 of the [production runbook](docs/operations/production-runbook.md) and [the design](docs/superpowers/specs/2026-12-26-watch-key-design.md). |
@@ -164,7 +165,8 @@ marks a player's own key, or `irw1_`, which marks a Watch's.
 | `PUSH_ENABLED` | `false` | Enables delivery-intent creation and the APNs worker; leave false through migration verification |
 | `DECAY_DIGEST_ENABLED` | `false` | Enables durable 48-hour level-drop forecasts after nightly decay, at most one per account per rolling seven days. Push also requires `PUSH_ENABLED` and the decay-warning preference. On for the live server since 27 December 2026 (`fly.toml`); see [the release record](docs/operations/2026-12-27-decay-warnings-on.md). |
 | `DIARIES_ENABLED` | `false` (the QA server defaults it `true`) | Switches on the OSRS-style achievement diaries: `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and `POST /diaries/{diary}/{tier}/claim`. The store is always built; while this is off, every route answers 503 `diaries_unavailable`. On in production (`fly.toml`). |
-| `LIFTING_VISITORS_ENABLED` | `false` | Lets the Quarryman and the Ironbelly arrive after a scored Hevy workout and be judged from its sets, paying a lamp and sometimes a cosmetic into the bag; arrival pushes also require `PUSH_ENABLED` and the Bonus events preference. Stays off by Ollie's decision of 2026-09-23 ("keep random events off if it cant be shown") until `it-random-events-ui` ships and the phone can show these visitors: one visit may be live at a time, so a hidden one would also block the Roadwarden. A visitor failure is logged and skipped and never costs the workout its XP. Needs migration `v49-visitor-arrival-push`. See [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md). |
+| `LIFTING_VISITORS_ENABLED` | `false` | Lets the Drystone Waller and the Gatepost arrive after a scored gym workout and be judged from its sets, paying a lamp and sometimes a cosmetic into the bag; arrival pushes also require `PUSH_ENABLED` and the Bonus events preference. Put the app that shows them (`it-random-events-ui`) on the phone before this goes on: one visit may be live at a time, so a hidden one would also block the Roadwarden. A visitor failure is logged and skipped and never costs the workout its XP. Needs migration `v49-visitor-arrival-push`. See [the plan](docs/superpowers/plans/2026-09-23-it-random-events-server.md). |
+| `HEALTH_VISITORS_ENABLED` | `false` | Lets the Floating Llama, the Stoker and the Withy arrive after a mindful sitting, a class or an outing, and be answered with one long enough sitting of their own skill. Each also needs the player's iPhone to have said it can judge them. The Roadwarden keeps his own `ROADWARDEN_ENABLED`. Put the app that shows them (`it-visitors-three-pictures`) on the phone before this goes on |
 | `PUSH_BATCH_SIZE` | `20` | Maximum delivery claims per worker pass; accepted range 1–100 |
 | `PUSH_POLL_INTERVAL_SECONDS` | `2` | Idle polling interval; accepted range 0.25–60 seconds |
 | `PUSH_LEASE_TTL_SECONDS` | `30` | Recoverable delivery lease; accepted range 5–300 seconds |
@@ -335,56 +337,36 @@ no kill or grant route. On the phone, `--ironroad-demo-fight` opens a local
 fight that records nothing. See `docs/product/2026-09-03-fights-monsters-and-loot.md`
 and `docs/art/visual-standard.md`; the approved fight image is `design/style/fight.png`.
 
-### Coins and the shop
+### Kinetics and the shop
 
-**Coins are retired (Ollie, 24 Sep 2026 — "just remove coins from the game
-now ... we use kinetics here").** A win's drop table still rolls a coin
-range and the fight's replay fingerprint still includes it — deliberately
-unchanged, so an already-installed client's replay never breaks, see
-`Sources/IronroadCore/DropRoll.swift` — but nothing past that roll ever
-credits it to the bag, records it in `fight_drop`, or shows it to the
-player. `POST /shop/sell` and `POST /shop/buy` both answer `409 shop_closed`
-(reason `coins_retired`) to every request; `GET /shop` stays read-only, and
-the `coins` balance it reports is now always `0`. A `v54-coins-retired`
-migration deleted every existing coin balance from `bag_item` outright, and
-from any still-open `pile_item` row, forward-only and without conversion —
-no coins-to-Kinetics rate is documented anywhere [ASSUMPTION]. A pile that
-was already recovered before the migration ran keeps its coin history, the
-same as `shop_transaction` and `fight_drop`; emptying an open pile's coins
-does mean `PileRot` sheds a real item sooner than it would have while coins
-were still there to go first.
+Kinetics is the only currency. Coins were retired on 24 September 2026: a win's
+drop table still rolls a coin range, because an installed app's replay depends on
+it (`Sources/IronroadCore/DropRoll.swift`), but nothing credits, records or shows it.
 
-**Superseded by decision 22**, still open as `wd-move-point-economy`:
-repricing the shop in Kinetics — fractional, fixed-point pricing by rarity,
-junk selling for fractional points, buying at four times selling, the death
-pile priced the same way. The routes and the daily rotation survive; only
-the currency and the prices change. Until that lands the shop stays closed
-outright rather than half-priced in a currency it cannot yet charge.
+Money is a whole number of thousandths of a Kinetic (`Int64`), never a `Double`.
+The balance is what the player has forged plus `kinetics_ledger`, which has one row
+for each sale and purchase. Prices are the `sell_thousandths` column of the content
+file: junk sells for 0.25 or 0.5, gear for 2, 4 or 8, and the shop charges four times
+that. An item with no price is neither bought nor sold.
 
-What follows is the coin economy's history, kept for whoever picks
-`wd-move-point-economy` up: it describes what was built and shipped before
-coins retired, not `/shop`'s current behaviour.
+- `GET /shop` (read key) gives the balance, the day's stock, `sellable` (what this
+  player may sell now, how many, and the price of one) and `isOpen`. Stock is a pure
+  function of the player and the UTC day: every priced food and draught, and three
+  pieces of gear.
+- `POST /shop/sell` and `POST /shop/buy` (app-write key) take `{transactionID, itemID,
+  quantity, thousandths}`; `thousandths` is the whole price the player saw. If the
+  price has changed the answer is `409 shop_price_changed` and nothing moves. The
+  same id with the same body gets its first answer again, with `"duplicate": true`,
+  after midnight and after the shop has shut as well.
+- One stays of anything worn, and one Ironbound Barbell always does. Visitor and
+  diary rewards, lamps and fragments never sell (`ShopStock.sale`).
 
-The merchant's three verbs, over `bag_item` and its own append-only audit
-table: `GET /shop` read today's stock and the caller's coins; `POST
-/shop/sell` and `POST /shop/buy` moved a bag item and a coin stack in one
-SQLite transaction each. Stock was a pure function of the user and the day
-(`ShopStock.stock(userSeed:day:rules:)` in `IronroadCore`): every non-ledger-side
-`food` and `potion` was always stocked, plus `ShopRules.rotatingGearCount`
-(default 3) distinct weapons and armour drawn without replacement for that
-user and day. Selling paid `sellPrice × quantity`; buying cost `sellPrice ×
-ShopRules.buyPriceMultiplier × quantity` (default multiplier 4). A catalogue
-item could be sold unless it was coins, worn, or ledger-side (the Ironbound
-Barbell, lamps, fragments and the ledger potions were never sellable). Both
-routes took `{transactionID, itemID, quantity}`; `transactionID` matched
-`ShopConstants.transactionIDPattern` (the derived-award id shape with a
-`shop-` prefix), and a replay of the same id with the same body answered `200`
-with `"duplicate": true` rather than a second transaction. Reforging is
-**deferred** to `wd-reforge`: gear carries no modifiers to reroll yet. See
-`docs/superpowers/plans/2026-09-06-coins-and-shop.md`,
-`docs/superpowers/plans/2026-09-24-it-coins-removed.md` and
-`docs/product/2026-09-02-world-map-and-journey-progression.md`, *Coins and
-the shop*.
+The shop is shut unless `IRONROAD_SHOP_OPEN` is on (production runbook, "The shop").
+While it is open the bag says `shopOpen`, and tapping the Kinetics pouch in the
+Inventory opens the merchant's stall. While fights are closed the phone leaves food
+and draughts off it. A debug build started with `--ironroad-demo-stall` shows the
+stall with a pretend merchant and no server. See
+`docs/superpowers/plans/2026-12-22-next-features/prices.md` and `stall.md` beside it.
 
 ### Lamps
 

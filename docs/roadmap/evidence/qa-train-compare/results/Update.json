@@ -1,0 +1,34 @@
+{
+ "top": {
+  "verdict": "match",
+  "note": "As on TrainRoutines, with no \"Your routines\" and no Run button."
+ },
+ "says": {
+  "verdict": "match",
+  "note": "The three counts in one cream line, and a count of nought is left out."
+ },
+ "new": {
+  "verdict": "match",
+  "note": "\"New\" in gold under the facts."
+ },
+ "newer": {
+  "verdict": "match",
+  "note": "The round arrow and \"Newer in Hevy\" in gold, under \"Planned for today\". The row grows."
+ },
+ "in-place": {
+  "verdict": "match",
+  "note": "Each comes into its Hevy folder and is counted there. The tick is kept by the routine and does not move. KeptRoutineLibraryTests has the folders."
+ },
+ "nothing": {
+  "verdict": "match",
+  "note": "\"Nothing new in Hevy\". Without an answer: \"Hevy did not answer. Your routines are as they were.\""
+ },
+ "asked": {
+  "verdict": "match",
+  "note": "The arrow, or pulling the list down. By itself only the very first time, for a player whose routines were never read. Nothing is sent to Hevy."
+ },
+ "deleted": {
+  "verdict": "match",
+  "note": "KeptRoutineLibraryTests has both."
+ }
+}

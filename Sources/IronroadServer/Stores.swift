@@ -5,6 +5,8 @@ public enum EquipmentSlotUpdateResult: Sendable, Equatable {
     case updated(EquipmentStatePayload)
     case itemNotOwned
     case slotMismatch
+    /// It has worn to 0 and has to be repaired first (`GearWear`).
+    case broken
 }
 
 /// `discard` is world state, not a soft delete: the row survives with
@@ -580,8 +582,11 @@ public enum JourneySpendResult: Sendable, Equatable {
     case insufficientMovePoints
     case unknownRegion
     /// `toLeg` was not strictly ahead of the current position, or past the
-    /// region's authored leg count.
+    /// region's authored leg count. Or the walk goes into a fork without saying
+    /// which way, or down one that is closed.
     case invalidLeg
+    /// A fight is open, and the road is closed until it is won, lost or fled.
+    case fightOpen
 }
 
 /// The map's read model and its one genuinely new persisted state: an
@@ -590,6 +595,11 @@ public enum JourneySpendResult: Sendable, Equatable {
 /// from the spend log, campfire rests and knock-outs — so deleting this
 /// store's rows loses no skill level and no earned XP.
 public protocol JourneyStore: Sendable {
+    /// Makes the region that the player's last boss has earned them, if it is
+    /// not there yet. The win does not wait for it, so whatever asks about the
+    /// road calls this first.
+    func openNextRegion(for user: UserID) async throws
+
     func state(for user: UserID) async throws -> JourneyStatePayload
 
     /// The region the player is in, as the world contract writes one down
@@ -597,15 +607,23 @@ public protocol JourneyStore: Sendable {
     func regionDocument(for user: UserID) async throws -> String
 
     /// `fromLeg` is the leg the client priced the walk from, or nil from one
-    /// that does not say.
+    /// that does not say. `shortcuts` are the ids of the short cuts it takes,
+    /// and `ways` those of the way at each fork it is the first walk into. That
+    /// closes the other for good.
     func spend(
         regionID: String,
         fromLeg: Int?,
         toLeg: Int,
+        by shortcuts: [String],
+        through ways: [String],
         ordinal: Int64,
         at date: Date,
         for user: UserID
     ) async throws -> JourneySpendResult
+
+    /// The kinds of country the player has walked a leg of, on every road of
+    /// theirs: `WorldBiome` ids.
+    func walkedBiomes(for user: UserID) async throws -> Set<String>
 }
 
 /// The outcome of one `POST /awards/derived` attempt, keyed on the client's

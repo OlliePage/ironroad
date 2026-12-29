@@ -8,30 +8,25 @@ struct JourneyPilePlate: View {
     let open: () -> Void
 
     var body: some View {
-        VStack {
-            Button(action: open) {
-                HStack(spacing: 10) {
-                    if let first = pile.items.first {
-                        ItemArtwork(itemID: first.itemID, fit: .slot).frame(width: 32, height: 32)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        IronroadStyle.wordsText(JourneyPileCopy.title, size: 16)
-                            .foregroundStyle(IronroadStyle.levelUp)
-                        IronroadStyle.wordsText("\(place) · \(JourneyPileCopy.distance(pile))", size: 14)
-                            .foregroundStyle(IronroadStyle.cream)
-                    }
-                    .lineLimit(1)
+        Button(action: open) {
+            HStack(spacing: 10) {
+                if let first = pile.items.first {
+                    ItemArtwork(itemID: first.itemID, fit: .slot).frame(width: 32, height: 32)
                 }
-                .padding(.horizontal, 12)
-                .frame(minHeight: 48)
-                .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 6, seed: 7_970)
+                VStack(alignment: .leading, spacing: 2) {
+                    IronroadStyle.wordsText(JourneyPileCopy.title, size: 16)
+                        .foregroundStyle(IronroadStyle.levelUp)
+                    IronroadStyle.wordsText("\(place) · \(JourneyPileCopy.distance(pile))", size: 14)
+                        .foregroundStyle(IronroadStyle.cream)
+                }
+                .lineLimit(1)
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("phone.journey.pile")
-            Spacer()
+            .padding(.horizontal, 12)
+            .frame(minHeight: 48)
+            .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 6, seed: 7_970)
         }
-        .padding(.top, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("phone.journey.pile")
     }
 }
 
@@ -65,6 +60,7 @@ struct JourneyPileCard: View {
             }
             words(JourneyPileCopy.nextLoss(pile, now: Date()), IronroadStyle.muted)
             if let warning { words(warning, IronroadStyle.muted) }
+            words(JourneyPileCopy.fallAgain, IronroadStyle.decayText)
             if let failure { words(failure, IronroadStyle.decayText) }
             HStack(spacing: 8) {
                 button(pile.isInReach ? JourneyPileCopy.leave : JourneyPileCopy.close, id: "leave", prominent: false, action: leave)

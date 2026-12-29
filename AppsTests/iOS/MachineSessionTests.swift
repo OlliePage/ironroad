@@ -34,7 +34,7 @@ struct MachineSessionTests {
         /// The app, opened. The machine goes on without it.
         func open(heart: [ScriptedRun.Heart] = []) -> LiveRun {
             let link = ScriptedMachineLink(), script = ScriptedRun(heart: heart)
-            let session = MachineSession(link: link, known: KnownMachines(defaults: defaults), followsTime: false, now: { self.now })
+            let session = MachineSession(link: link, known: KnownMachines(in: BodyFigures(folder: folder)), followsTime: false, now: { self.now })
             (self.link, self.session, self.script) = (link, session, script)
             return LiveRun(.init(
                 client: {

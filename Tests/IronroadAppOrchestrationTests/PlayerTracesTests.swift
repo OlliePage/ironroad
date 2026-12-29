@@ -36,7 +36,7 @@ struct PlayerTracesTests {
     private static func files(_ scope: String) -> [String] {
         ["RecoveryEnergy/energy-\(PlayerTraces.token(scope)).json", "RecoveryEnergy/energy-\(PlayerTraces.token(scope)).invalid-1.json",
          "ReadSnapshots/skills-\(digest(scope)).json", "Train/\(digest(scope))/home.json", "RunsToRace/\(digest(scope))-run.json",
-         "Regions/\(PlayerTraces.token(scope))/0123456789abcdef-1.1.0.json"]
+         "Regions/\(PlayerTraces.token(scope))/0123456789abcdef-1.1.0.json", "BodyFigures/\(BodyFigures.heart(of: scope)).json"]
     }
 
     @Test("The short name is the one that files on players' phones already have")
@@ -52,20 +52,86 @@ struct PlayerTracesTests {
             device.defaults.set("fox", forKey: "ironroad.activePet." + scope)
             device.defaults.set(true, forKey: "ironroad.train.medal-ghosts.\(Self.digest(scope)).run")
         }
-        device.defaults.set([Self.leaver: true, Self.other: false], forKey: "ironroad.sleepRecoveryChoices.v1")
         device.defaults.set("coin", forKey: "ironroad.sound.phone.v1")
 
         #expect(device.traces.clear(Self.leaver))
 
         #expect(Self.files(Self.leaver).filter(device.has).isEmpty)
         #expect(!device.has("Train/\(Self.digest(Self.leaver))"))
-        #expect(Self.files(Self.other).allSatisfy(device.has) && device.has("Train/Ironroad trial record.txt"))
+        #expect(Self.files(Self.other).allSatisfy(device.has))
+        #expect(device.has("Train/Ironroad trial record.txt"), "a player who makes way or signs out may still send it, and it names nobody")
         let kept = device.defaults.dictionaryRepresentation().keys
         #expect(!kept.contains { $0.contains(Self.leaver) || $0.contains(Self.digest(Self.leaver)) })
         #expect(device.defaults.string(forKey: "ironroad.activePet." + Self.other) == "fox")
-        #expect(device.defaults.dictionary(forKey: "ironroad.sleepRecoveryChoices.v1") as? [String: Bool] == [Self.other: false])
         #expect(device.defaults.string(forKey: "ironroad.sound.phone.v1") == "coin")
         #expect(device.traces.clear(Self.leaver), "there is nothing left, which is no fault")
+    }
+
+    /// The app then says "nothing of it is left here". These hold the times of workouts and, from a machine,
+    /// distances. They never say whose, so another player's go with them. All it costs them is to choose the machine again.
+    @Test("With a deleted account the trial records and what the machines sent and counted go too, whoever's workouts are in them")
+    func unnamed() throws {
+        let device = Device()
+        let records = ["Train/Ironroad trial record.txt", "Train/Ironroad trial record from the Watch.txt",
+                       "Train/Trial record for the iPhone/1.txt", "Train/Machines/machine-1798394400-1.jsonl", "BodyFigures/machines.json"]
+        for path in records + Self.files(Self.leaver) + Self.files(Self.other) { try device.write(path) }
+
+        #expect(device.traces.clear(Self.leaver))
+        #expect(device.traces.clear(Self.leaver, keepingUnsent: true))
+        #expect(records.allSatisfy(device.has))
+
+        #expect(device.traces.clear(Self.leaver, withUnnamed: true))
+        #expect(!records.contains(where: device.has))
+        #expect(Self.files(Self.other).allSatisfy(device.has))
+        #expect(device.traces.clear(Self.leaver, withUnnamed: true), "there is nothing left, which is no fault")
+    }
+
+    private static let bests = "ironroad.personal-best.sheen-history.v1"
+
+    /// The settings that hold a part for each player under one name, written as the apps write them.
+    private static func shareSettings(on device: Device) throws {
+        var bests = PersonalBestSheenHistory()
+        for (scope, night) in [(leaver, 1.0), (other, 2.0)] {
+            MorningEnergyMemory.record(.restored, at: Date(timeIntervalSince1970: night), account: scope, in: device.defaults)
+            SleepRecoverySettingPolicy.update(in: device.defaults) { $0.recordTap(true, scope: scope) }
+            _ = bests.claim(workoutID: "bench", hasNewBest: true, accountScope: scope)
+        }
+        device.defaults.set(try JSONEncoder().encode(bests), forKey: Self.bests)
+        device.defaults.set(try JSONEncoder().encode([leaver: Data("theirs".utf8), other: Data("another's".utf8)]), forKey: PlayerTraces.waitingRubs)
+    }
+
+    private static func rubs(on device: Device) throws -> [String: Data] {
+        let saved = try #require(device.defaults.data(forKey: PlayerTraces.waitingRubs))
+        return try JSONDecoder().decode([String: Data].self, from: saved)
+    }
+
+    @Test("A setting with a part for every player loses theirs and keeps the others', a waiting lamp rub included")
+    func sharedSettings() throws {
+        let device = Device()
+        try Self.shareSettings(on: device)
+        #expect(device.traces.clear(Self.leaver))
+
+        #expect(MorningEnergyMemory.shown(account: Self.leaver, in: device.defaults) == .init())
+        #expect(MorningEnergyMemory.shown(account: Self.other, in: device.defaults).night == Date(timeIntervalSince1970: 2))
+        #expect(SleepRecoverySettingPolicy(defaults: device.defaults).choices == [Self.other: true])
+        #expect(try Self.rubs(on: device) == [Self.other: Data("another's".utf8)])
+        let saved = try #require(device.defaults.data(forKey: Self.bests))
+        var bests = try JSONDecoder().decode(PersonalBestSheenHistory.self, from: saved)
+        #expect(bests.accountCount == 1 && bests.retainedWorkoutCount == 1)
+        let isNews = bests.claim(workoutID: "bench", hasNewBest: true, accountScope: Self.other)
+        #expect(!isNews)
+
+        #expect(device.traces.clear(Self.leaver))
+        #expect(device.defaults.data(forKey: Self.bests) == saved, "with nothing of theirs in it, it is left as it was")
+    }
+
+    @Test("A device that cannot ask keeps a lamp rub with no answer yet, and no other setting of theirs")
+    func keepsRub() throws {
+        let device = Device()
+        try Self.shareSettings(on: device)
+        #expect(device.traces.clear(Self.leaver, keepingUnsent: true))
+        #expect(try Self.rubs(on: device).keys.sorted() == [Self.leaver, Self.other])
+        #expect(SleepRecoverySettingPolicy(defaults: device.defaults).choices == [Self.other: true])
     }
 
     @Test("A copy of the server's answer that the Watch named after a page as well goes by what it says inside")
@@ -90,6 +156,7 @@ struct PlayerTracesTests {
 
     @Test("Something still to be sent is found, whichever file it is in", arguments: [
         ("Train/DIGEST/draft.json", "{}"), ("Train/DIGEST/unsent-1.json", "{}"), ("Train/DIGEST/run-1.json", "{}"),
+        ("Train/ToSend/DIGEST/copy-run-1.json", "{}"),
         ("Train/DIGEST/routine-1.json", "{}"), ("CardioAwards/cardio-TOKEN.json", #"{"activityOutboxBySubmissionID":{"health-1":{}}}"#),
         ("PrayerAwards/prayer-TOKEN.json", #"{"outbox":[{}]}"#), ("LampRecovery/DIGEST.json", #"{"request":{"id":"1"}}"#),
     ])
@@ -129,12 +196,15 @@ struct PlayerTracesTests {
     func keepsWorkouts() throws {
         let device = Device()
         for path in Self.files(Self.leaver) { try device.write(path) }
-        #expect(device.traces.clear(Self.leaver, keepingUnsentWorkouts: true))
+        #expect(device.traces.clear(Self.leaver, keepingUnsent: true))
         #expect(Self.files(Self.leaver).filter(device.has).isEmpty, "with nothing unsent it all goes")
 
-        for path in Self.files(Self.leaver) + ["Train/\(Self.digest(Self.leaver))/unsent-1.json"] { try device.write(path) }
-        #expect(device.traces.clear(Self.leaver, keepingUnsentWorkouts: true))
-        #expect(device.has("Train/\(Self.digest(Self.leaver))/unsent-1.json"))
+        let workout = ["Train/\(Self.digest(Self.leaver))/unsent-1.json", "Train/ToSend/\(Self.digest(Self.leaver))/copy-unsent-1.json"]
+        for path in Self.files(Self.leaver) + workout { try device.write(path) }
+        #expect(device.traces.clear(Self.leaver, keepingUnsent: true))
+        #expect(workout.allSatisfy(device.has))
         #expect(!device.has("RecoveryEnergy/energy-\(PlayerTraces.token(Self.leaver)).json"))
+        #expect(device.traces.clear(Self.leaver))
+        #expect(!workout.contains(where: device.has) && !device.traces.holdsUnsent(Self.leaver))
     }
 }

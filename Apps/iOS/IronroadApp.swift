@@ -151,6 +151,9 @@ struct IronroadApp: App {
         #endif
         let energyStore = RecoveryEnergyStore(settings: settings, permitsRefresh: { !isUISmokeTest })
         _energyStore = StateObject(wrappedValue: energyStore)
+        #if DEBUG
+        if isUISmokeTest { energyStore.review(MorningEnergyMoment.requested) }
+        #endif
         // Created at launch, like the Energy store, so a HealthKit background
         // delivery that wakes the app finds a store already listening.
         let cardioStore = CardioAwardStore(settings: settings, permitsRefresh: { !isUISmokeTest })
@@ -322,6 +325,8 @@ struct IronroadApp: App {
                     PhoneForgeProof()
                 } else if ProcessInfo.processInfo.arguments.contains(MedalClimbReview.argument) {
                     MedalClimbReview()
+                } else if ProcessInfo.processInfo.arguments.contains(TravellerSheetReview.argument) {
+                    TravellerSheetReview()
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-mindful-detail-proof") {
                     PhoneMindfulDetailProofScreen(settings: settings)
                 } else if ProcessInfo.processInfo.arguments.contains(
@@ -332,6 +337,9 @@ struct IronroadApp: App {
                         .preferredColorScheme(.dark)
                 } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-item-log") {
                     PhoneItemLogDemoScreen()
+                } else if ProcessInfo.processInfo.arguments.contains("--ironroad-demo-stall") {
+                    PhoneShopDemoScreen()
+                        .preferredColorScheme(.dark)
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-demo-drop-log"
                 ) {
@@ -378,6 +386,8 @@ struct IronroadApp: App {
                     )
                     .environmentObject(settings)
                     .preferredColorScheme(.dark)
+                } else if ProcessInfo.processInfo.arguments.contains(LevelsLostReviewScreen.argument) {
+                    LevelsLostReviewScreen().preferredColorScheme(.dark)
                 } else if ProcessInfo.processInfo.arguments.contains(
                     "--ironroad-diary-celebration-review"
                 ) {
@@ -454,6 +464,7 @@ struct IronroadApp: App {
             .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
             .modifier(RunUpkeep(run: liveRun, settings: settings))
             .modifier(NearbyHeartUpkeep(heart: nearbyHeart, settings: settings))
+            .modifier(WorldRunCover())
             .preferredColorScheme(.dark)
             #if DEBUG
             .task(id: settings.configurationVersion) {

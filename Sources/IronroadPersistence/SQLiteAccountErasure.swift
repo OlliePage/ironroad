@@ -145,9 +145,10 @@ public struct SQLiteAccountErasure: Sendable {
             (SELECT installation_id, platform FROM device_push_registration WHERE user_id = :user)
         """
 
-    /// The exercise list does not say who typed a custom exercise's name, so
-    /// this is every one that another account does not need: this account's
-    /// own, and any that no stored workout uses. Hevy's list fills it again.
+    /// The exercise list does not say who typed the name of a custom exercise
+    /// from the owner's Hevy, so this is every one that another account does not
+    /// need: this account's own, and any that no stored workout uses and no other
+    /// player's Hevy brought. Hevy's list fills it again.
     private func unsharedExercises(besides user: UserID, in db: Database) throws -> Set<String> {
         try String.fetchSet(db, sql: "SELECT id FROM exercise_template WHERE is_custom IS NOT 0")
             .subtracting(AccountTableManifest.customExercises(usedBy: .others, user, in: db))
@@ -156,95 +157,33 @@ public struct SQLiteAccountErasure: Sendable {
     private func deleteRows(of user: UserID, keepingAccount: Bool = false, in db: Database) throws -> Contents {
         let contents = try count(user, in: db)
         guard contents.rows > 0 else { return contents }
-        let schema = try readSchema(of: db)
         // What every other account must still have at the end: all it has now,
         // less the deliveries that have to go with this account's phones.
-        let others = try rowsOfOthers(besides: user, from: AccountTableManifest.tablesWithUser(in: db), in: db)
-            .merging(contents.deliveriesOfOthers, uniquingKeysWith: -).filter { $0.value > 0 }
-        let danglingBefore = try danglingRows(in: db)
-
-        // Workout receipts refuse every deletion, by trigger. All triggers step
-        // aside and come back in the order they were made, which decides the
-        // order they fire in. Nobody else sees the database without them: until
-        // the commit, no one can write to it or read what this has done.
-        let triggers = try Row.fetchAll(db, sql: "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY rowid")
-        for trigger in triggers { try db.execute(sql: "DROP TRIGGER \((trigger["name"] as String).quotedDatabaseIdentifier)") }
-        for table in Self.deliveryTables {
-            try db.execute(sql: "DELETE FROM \(table.quotedDatabaseIdentifier) WHERE \(Self.toThisAccountsPhones)",
-                           arguments: ["user": user.rawValue])
-        }
+        let guards = try DeletionGuards(besides: user, leaving: contents.deliveriesOfOthers, in: db)
         let kept: Set<String> = keepingAccount ? [Self.account] : []
-        for table in try AccountTableManifest.deletionOrder(in: db) where !kept.contains(table) {
-            try db.execute(sql: "DELETE FROM \(table.quotedDatabaseIdentifier) WHERE user_id = ?", arguments: [user.rawValue])
+
+        try withTriggersAside(in: db) {
+            for table in Self.deliveryTables {
+                try db.execute(sql: "DELETE FROM \(table.quotedDatabaseIdentifier) WHERE \(Self.toThisAccountsPhones)",
+                               arguments: ["user": user.rawValue])
+            }
+            for table in try AccountTableManifest.deletionOrder(in: db) where !kept.contains(table) {
+                try db.execute(sql: "DELETE FROM \(table.quotedDatabaseIdentifier) WHERE user_id = ?", arguments: [user.rawValue])
+            }
+            for id in try unsharedExercises(besides: user, in: db) {
+                try db.execute(sql: "DELETE FROM exercise_template WHERE id = ?", arguments: [id])
+            }
         }
-        for id in try unsharedExercises(besides: user, in: db) {
-            try db.execute(sql: "DELETE FROM exercise_template WHERE id = ?", arguments: [id])
-        }
-        for trigger in triggers { try db.execute(sql: trigger["sql"]) }
 
         try beforeChecks(db)
 
-        let changed = try schema.symmetricDifference(readSchema(of: db)).map(\.name)
-        guard changed.isEmpty else {
-            throw ErasureError.rolledBack("the schema did not come back as it was: \(list(changed))")
-        }
         let left = try AccountTableManifest.rowCounts(for: user, in: db)
             .filter { $0.value > 0 && !kept.contains($0.key) }.map(\.key)
         guard left.isEmpty else {
-            throw ErasureError.rolledBack("these tables still hold rows of \(user): \(list(left))")
+            throw ErasureError.rolledBack("these tables still hold rows of \(user): \(nameList(left))")
         }
-        let othersAfter = try rowsOfOthers(besides: user, from: AccountTableManifest.tablesWithUser(in: db), in: db)
-        let disturbed = Set(others.keys).union(othersAfter.keys).filter { others[$0] != othersAfter[$0] }
-        guard disturbed.isEmpty else {
-            throw ErasureError.rolledBack("it changed how many rows another account has: \(list(disturbed))")
-        }
-        let dangling = try danglingRows(in: db).subtracting(danglingBefore).map(\.table)
-        guard dangling.isEmpty else {
-            throw ErasureError.rolledBack("rows left in these tables break a foreign key: \(list(dangling))")
-        }
+        if let disturbance = try guards.disturbance(in: db) { throw ErasureError.rolledBack(disturbance) }
         return contents
-    }
-
-    private func list(_ names: some Sequence<String>) -> String { Set(names).sorted().joined(separator: ", ") }
-
-    private struct SchemaObject: Hashable {
-        let type: String
-        let name: String
-        let table: String
-        /// Nil for the indexes SQLite makes itself.
-        let sql: String?
-    }
-
-    private func readSchema(of db: Database) throws -> Set<SchemaObject> {
-        try Set(Row.fetchAll(db, sql: "SELECT type, name, tbl_name, sql FROM sqlite_master").map {
-            SchemaObject(type: $0["type"], name: $0["name"], table: $0["tbl_name"], sql: $0["sql"])
-        })
-    }
-
-    /// How many rows every other account has in each of these tables, keyed by
-    /// a "table of account" name that can go straight into a message.
-    private func rowsOfOthers(besides user: UserID, from tables: [String], where condition: String = "user_id <> :user",
-                              in db: Database) throws -> [String: Int] {
-        var counts: [String: Int] = [:]
-        for table in tables {
-            let rows = try Row.fetchAll(db, sql: """
-                SELECT user_id, COUNT(*) AS held FROM \(table.quotedDatabaseIdentifier) WHERE \(condition) GROUP BY user_id
-                """, arguments: ["user": user.rawValue])
-            for row in rows { counts["\(table) of \(row["user_id"] as String)"] = row["held"] }
-        }
-        return counts
-    }
-
-    private struct DanglingRow: Hashable {
-        let table: String
-        let rowID: Int64?
-        let key: Int
-    }
-
-    private func danglingRows(in db: Database) throws -> Set<DanglingRow> {
-        try Set(Row.fetchAll(db, sql: "PRAGMA foreign_key_check").map {
-            DanglingRow(table: $0["table"], rowID: $0["rowid"], key: $0["fkid"])
-        })
     }
 
     // MARK: The file
@@ -289,6 +228,10 @@ public struct SQLiteAccountErasure: Sendable {
         """
         The player's Hevy key, if the server has it. With it the server fetches its exercise list again, the names they typed \
         included. Replace HEVY_API_KEY as described above.
+        """,
+        """
+        A Hevy key the player gave in the app themselves. account-close deletes it, and within a minute the server has \
+        finished with that Hevy account. Close the account before erasing it.
         """,
         "The Hevy webhook, which sends new workouts. Remove it at hevy.com/settings?developer.",
         """
@@ -360,8 +303,8 @@ public struct SQLiteAccountErasure: Sendable {
             """) + """
 
 
-            The server's copy of Hevy's exercise list does not say who named a custom exercise, so every one that no other \
-            account uses goes too:
+            The server's copy of Hevy's exercise list does not always say who named a custom exercise, so every one that no \
+            other account uses goes too:
               custom exercises removed: \(contents.customExercisesRemoved)
               custom exercises of this account kept, because another account uses them: \(contents.customExercisesKept)
             """

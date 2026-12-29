@@ -444,6 +444,7 @@ struct ContentCheckerTests {
                 soldInShop: item.soldInShop, assetName: item.assetName,
                 damageSkills: DamageSkills.byWeapon[item.id]?.map(\.rawValue).joined(separator: "|"),
                 logGroup: ItemLogCatalogue.slot(withID: item.id.rawValue)?.group.rawValue,
+                logWhenFound: ItemLogCatalogue.slot(withID: item.id.rawValue)?.hiddenUntilFound ?? false,
                 examine: ItemExamine.text(for: item.id), rarity: ItemCatalog.rarity(of: item.id)?.rawValue)
         }
         let moves = ItemCatalog.all.flatMap { item in

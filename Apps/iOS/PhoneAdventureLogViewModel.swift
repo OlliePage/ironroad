@@ -5,9 +5,9 @@ import IronroadCore
 @MainActor
 final class PhoneAdventureLogViewModel: ObservableObject {
     @Published private(set) var workouts: [WorkoutSummaryPayload] = []
+    /// Lifts the server cannot pay until the player has said what they weigh.
+    @Published private(set) var waiting: [WaitingWorkoutPayload] = []
     @Published private(set) var isLoading = false
-    @Published private(set) var removingIDs: Set<String> = []
-    @Published var removalErrorMessage: String?
     @Published private(set) var errorMessage: String?
     @Published private(set) var cacheErrorMessage: String?
     @Published private(set) var lastSuccessfulUpdate: Date?
@@ -18,7 +18,6 @@ final class PhoneAdventureLogViewModel: ObservableObject {
     private let cache: ReadSnapshotCache<WorkoutListPayload>
     private let now: @Sendable () -> Date
     private let request: @Sendable (URL, String) async throws -> WorkoutListPayload
-    private let removeRequest: @Sendable (URL, String, String, String) async throws -> Void
     private let dropsRequest: @Sendable (URL, String) async throws -> SessionDropsPayload
     private let openDropRequest: @Sendable (URL, String, String, String) async throws -> OpenDropsResponse
     private let permitsRefresh: @MainActor () -> Bool
@@ -33,9 +32,6 @@ final class PhoneAdventureLogViewModel: ObservableObject {
          request: @escaping @Sendable (URL, String) async throws -> WorkoutListPayload = {
              try await SkillsAPIClient(baseURL: $0, readKey: $1).workouts()
          },
-         removeRequest: @escaping @Sendable (URL, String, String, String) async throws -> Void = {
-             try await SkillsAPIClient(baseURL: $0, readKey: $1, appWriteKey: $2).removeWorkout(id: $3)
-         },
          dropsRequest: @escaping @Sendable (URL, String) async throws -> SessionDropsPayload = {
              try await SkillsAPIClient(baseURL: $0, readKey: $1).drops()
          },
@@ -47,7 +43,6 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         self.cache = cache
         self.now = now
         self.request = request
-        self.removeRequest = removeRequest
         self.dropsRequest = dropsRequest
         self.openDropRequest = openDropRequest
         self.permitsRefresh = permitsRefresh
@@ -59,8 +54,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
 
     @discardableResult
     func refresh() async -> Bool {
-        guard !Task.isCancelled, !isRefreshSuspended, permitsRefresh(), removingIDs.isEmpty,
-              openingDropIDs.isEmpty else { return false }
+        guard !Task.isCancelled, !isRefreshSuspended, permitsRefresh(), openingDropIDs.isEmpty else { return false }
         configurationDidChange()
         guard let configuration = settings.configuration else {
             errorMessage = SkillsAPIError.notConfigured.errorDescription
@@ -108,31 +102,12 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         return succeeded && accepts(generation, identity: identity)
     }
 
-    @discardableResult
-    func removeWorkout(id: String) async -> Bool {
-        guard !removingIDs.contains(id), let configuration = settings.configuration,
-              !settings.appWriteKey.isEmpty else {
-            removalErrorMessage = "Connect in Settings before removing a workout."
-            return false
-        }
-        let identity = ReadRequestIdentity.current(settings)
+    /// The server has deleted it. A read still under way may have seen it.
+    func workoutWasDeleted(id: String) {
         cancelRefresh()
-        removingIDs.insert(id)
-        removalErrorMessage = nil
-        defer { if identity == .current(settings) { removingIDs.remove(id) } }
-        do {
-            try await removeRequest(configuration.url, configuration.key, settings.appWriteKey, id)
-            guard identity == .current(settings) else { return false }
-            cancelRefresh()
-            workouts.removeAll { $0.id == id }
-            do { try cache.save(WorkoutListPayload(workouts: workouts), at: now(), scope: identity.scope) }
-            catch { cacheErrorMessage = ReadSnapshotCacheError.cannotSave.localizedDescription }
-            return true
-        } catch {
-            guard identity == .current(settings) else { return false }
-            removalErrorMessage = "Couldn't remove this workout. Please try again."
-            return false
-        }
+        workouts.removeAll { $0.id == id }
+        do { try cache.save(WorkoutListPayload(workouts: workouts, waiting: waiting), at: now(), scope: ReadRequestIdentity.current(settings).scope) }
+        catch { cacheErrorMessage = ReadSnapshotCacheError.cannotSave.localizedDescription }
     }
 
     /// The chest for one drop: sealed until the player taps it, or already
@@ -153,10 +128,10 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         )
     }
 
-    /// Asks the server to open one row's drop, which credits the bag. Shaped
-    /// like `removeWorkout`: one request per workout at a time, and any
-    /// listing already in flight is retired, because it was read before this
-    /// open and would put the casket back on the row.
+    /// Asks the server to open one row's drop, which credits the bag: one
+    /// request per workout at a time, and any listing already in flight is
+    /// retired, because it was read before this open and would put the casket
+    /// back on the row.
     private func requestDrop(workoutID: String) async throws -> OpenDropsResponse {
         guard !openingDropIDs.contains(workoutID), drops.isUnopened(workoutID) else {
             throw CancellationError()
@@ -210,8 +185,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         openingDropIDs = []
         guard changedScope else { return }
         workouts = []
-        removingIDs = []
-        removalErrorMessage = nil
+        waiting = []
         drops = .none
         openingDropIDs = []
         lastSuccessfulUpdate = nil
@@ -238,6 +212,7 @@ final class PhoneAdventureLogViewModel: ObservableObject {
         workouts = payload.workouts.sorted {
             $0.endedAt == $1.endedAt ? $0.id > $1.id : $0.endedAt > $1.endedAt
         }
+        waiting = payload.waiting ?? []
     }
 }
 

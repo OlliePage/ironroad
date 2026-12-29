@@ -36,7 +36,7 @@ func settleActivity(
         SELECT NOT EXISTS (SELECT 1 FROM activity_settlement WHERE user_id = ? AND activity_id = ?)
         """, arguments: [user.rawValue, activityID]) == true else { return nil }
     guard let activityRow = try Row.fetchOne(db, sql: """
-        SELECT occurred_at, activity_type FROM activity WHERE user_id = ? AND activity_id = ?
+        SELECT occurred_at, activity_type, scoring_version FROM activity WHERE user_id = ? AND activity_id = ?
         """, arguments: [user.rawValue, activityID]) else {
         throw SQLiteActivityAwardError.unknownStoredActivity(activityID)
     }
@@ -96,7 +96,7 @@ func settleActivity(
         guard let skill = Skill(rawValue: row["skill"] as String) else { throw SQLiteActivityAwardError.unknownStoredActivity(activityID) }
         baseXPBySkill[skill] = row["base_xp"]
     }
-    let lootBaseXP = baseXPBySkill.values.reduce(0, +)
+    let lootBaseXP = baseXPBySkill.total
     try db.execute(sql: """
         INSERT INTO activity_settlement (user_id, activity_id, cause, seed_key, loot_base_xp, settled_at)
         VALUES (?, ?, ?, ?, ?, ?)
@@ -114,6 +114,15 @@ func settleActivity(
                                         clueScrollRules: rules.clueScrollRules, mixingEnabled: rules.mixingEnabled,
                                         dropRoll: roller.next, gearRoll: gearRoll)
     let beforeTotals = try totalsWithoutActivity(activityID, in: db, for: user)
+    // What was on as it was first recorded, as `readActivityEntries` pays it.
+    if let skillGear = ScoringVersion.supported(id: activityRow["scoring_version"])?.skillGear,
+       let arrivedAt = try Double.fetchOne(db, sql: "SELECT MIN(recorded_at) FROM activity_record WHERE user_id = ? AND activity_id = ?",
+                                           arguments: [user.rawValue, activityID]),
+       let worn = try readWornGear(at: Date(timeIntervalSince1970: arrivedAt), in: db, for: user) {
+        try wearGear(skillGear.used(worn: worn.wornBySlot, levelsBySkill: peakLevels(beforeTotals),
+                                    inSessionEarning: baseXPBySkill, activity: activityType),
+                     by: .workout, id: activityID, at: now, in: db, for: user)
+    }
     // A Hevy-held activity opens no outcome of its own (owner decision 6):
     // it is shown inside its workout's entry (stage 5).
     let opensOutcome = hevyWorkoutID == nil
@@ -130,6 +139,7 @@ func settleActivity(
         awardID: activityID, title: ActivityDisplayCopy.title(for: activityType),
         occurredAt: occurredAt, receivedAt: now, beforeTotals: beforeTotals,
         baseXPBySkill: baseXPBySkill, draws: draws, roadwarden: roadwarden,
+        healthSession: healthSourceWorkoutID.map { ("derived-" + $0, Set(baseXPBySkill.filter { $0.value > 0 }.keys)) },
         opensOutcome: opensOutcome, eventID: eventIDGenerator()
     )
     try writeEquipmentPilotRolls(workoutID: activityID, baseWorkoutXP: lootBaseXP, acquiredAt: occurredAt,
@@ -270,6 +280,7 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
 
     private let database: IronroadDatabase
     private let randomEventsEnabled: Bool
+    private let healthVisitorsEnabled: Bool
     private let randomEventRules: RandomEventRules
     private let content: any WorkoutOutcomeContentProviding
     private let deliveryCreationEnabled: Bool
@@ -283,6 +294,7 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
         database: IronroadDatabase,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        healthVisitorsEnabled: Bool = false,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
@@ -292,6 +304,7 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
     ) {
         self.database = database
         self.randomEventsEnabled = randomEventsEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.content = content
         self.deliveryCreationEnabled = deliveryCreationEnabled
@@ -329,7 +342,7 @@ public struct SQLiteActivitySettlementStore: ActivitySettlementStore {
                         id, now: now,
                         rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-                            mixingEnabled: mixingEnabled),
+                            mixingEnabled: mixingEnabled, healthVisitorsEnabled: healthVisitorsEnabled),
                         finalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
                         bodyMassResolver: bodyMassResolver, in: db, for: user
                     )

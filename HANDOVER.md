@@ -14,6 +14,11 @@ in `fly.toml`. Rules a later change must keep:
 - **A Watch follows its iPhone's connection while there is one, and its own sign-in when there is none**
   (`WatchConnectionOwnershipModel`, `WatchSignIn`). It never gets the iPhone's full key: its sign-in gives a Watch key
   of its own, which stands beside the one the iPhone asks for. "Watch can make changes" off ends both.
+- **A Watch that is signed in by itself takes nothing from an iPhone that somebody else plays on**, its connection
+  included (`sh-watch-own-settings`, 29 December). A message is whoever's connection is in it. A workout in hand on the
+  iPhone has no connection in it, so it carries a mark (`BesideState.player`). Add nothing to the pair's link that goes
+  round `isForThisPlayer`. Sound alone is the pair's: the Watch has no switch for it. The test world counts as
+  somebody else, so a Watch signed in here does not follow its iPhone there until it signs out.
 - The Health switches, Sound and notification permission are still each device's own, because Apple asks on each one.
 
 **THE WELCOME OPENS ON A NEW INSTALL, 2026-12-28 (`sh-first-run-on`).** Ollie: whatever is merged is switched on. A new
@@ -22,6 +27,8 @@ iPhone or iPad opens on the welcome and signs in with Apple in it. Rules a later
   whether it works, and a saved connection that cannot be read is left for a later launch to judge.
 - **Nobody is left at a door that does not open.** While `IRONROAD_SIGN_IN` is `owner`, a stranger gets the two words, and
   anybody the server turns away goes to Settings, Connection, with the reason and the setup code field open.
+- **That field comes alone** (`SettingsForm.showsSetupCode`, `sh-connection-setup`, 29 December): no choice of server, no
+  address and no keys. Those are Developer settings' own.
 - **"I have a setup code"** stands under Apple's button and under "Ollie let me in", and goes to the same place. It was
   not on the approved drawings: it was added that night, in the style of "I don't have Hevy Pro".
 - **`testANewInstallOpensOnTheWelcome` opens the app with no launch argument**, on a simulator as new. Every other screen
@@ -98,7 +105,8 @@ The rules of a source that is off, which a later change must keep:
 **A WORKOUT KEPT ON THE DEVICE, 2026-12-27 (`sh-train-set-table`).**
 `LiveWorkoutStore.change` is the one way a workout is changed: it works out the XP, writes the draft, then moves
 what is on screen, so a closed app loses nothing. The files are in Application Support, `Ironroad/Train`, a folder
-for each player (`LiveWorkoutFiles`), and are left out of backups. A draft of a newer app or of a sort this app
+for each player (`LiveWorkoutFiles`), and are left out of backups, but for a copy of each finished workout nobody has
+sent (`ToSend`, a run's until its track is sent too): a new iPhone filled from a backup sends it, and the server knows it by its ID. A draft of a newer app or of a sort this app
 does not know is never overwritten, a damaged one is put aside, and one that will not open yet is never taken for none.
 START opens `LiveWorkoutScreen`, one tree for iPhone and iPad; what it says is worked out by
 `LiveWorkoutPresentation`, which has no screen. `SetHitMotion` is the XP on its way, as a function of the seconds
@@ -112,13 +120,15 @@ those it passes on the way. An exercise opened by hand keeps its place in front 
 
 **A LIFT LOGGED IN IRONROAD, 2026-12-27 (`in-train-log`).** The server can take a lifting
 workout made in the app. `IRONROAD_TRAIN_PARTS` in `fly.toml` says which parts of Train are on. It has
-named `lift` since the first look. Lifting, and the Watch beside a
-lift, are for the owner alone until `sh-train-friends`; the other parts are for any
-player once they are on (`TrainService.parts(for:)`). Rules a later change must keep:
+named `lift` since the first look. Every part that is on is for everybody who has been
+let in (`sh-train-friends`, `TrainService.parts(for:)`). Rules a later change must keep:
 - **The bytes are kept as they were sent** (`logged_workout`), and the ID is the app's own,
   so sending a workout again is the same workout. A changed one under the same ID is refused.
 - **One way in.** A lift from here goes through the claim, the scorer and the commit that
   Hevy's use (`WebhookIngestService.submitLogged`). Never add a second route to XP.
+- **Each player's lifts are scored on a queue of their own** (`OthersLifts`), by their own weight, bests
+  and totals. The owner's queue is for the owner and their Hevy, and `BODY_MASS_KG` is the owner's weight alone.
+  Whoever has not said what they weigh keeps their lift, and is paid within five minutes of saying so.
 - **One workout pays once.** Two lifts that share half the shorter one's time are the same
   one (`LoggedWorkouts.sameWorkout`). Hevy's copy of ours is marked and pays nothing, and
   it is a copy only when ours holds at least half as many sets (`isCopy`). Ours,
@@ -145,6 +155,14 @@ Health. Rules a later change must keep
 - Live since [Server v42 and build 3611](docs/operations/2026-12-27-watch-by-itself-release.md),
   27 December. Nobody has tried it on a real Watch yet: [the evening with the iPhone switched
   off](docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) does that.
+
+**THREE HEALTH VISITORS ARE BUILT AND PAINTED, 2026-12-29 (`it-random-events-health`).** The Floating Llama,
+the Stoker and the Withy (id `willow`) have their paintings and wait behind `HEALTH_VISITORS_ENABLED` for the app that shows them. `RandomEventVisitorNames` holds
+every visitor's name, one line each. The phone judges by `RandomEventHealthProof` and the server judges again from its own
+record (`provesMinutes`); both take an outing's skill from `RandomEventOuting.mainSkill`, so they cannot disagree. The
+phone answers for each visitor by the setting it judges them from, and only for those `GET /events` names in
+`healthVisitors`, so an older server is never asked. The Roadwarden keeps his own switch, table and answer. How to switch
+them on: runbook, section 7. The Watch's Challenges page shows whoever is here, from `RandomEventGlance`.
 
 **ONE PLAYER, TWO DEVICES, 2026-12-27 (`pl-two-devices`).** Ollie: an iPad "should work in
 complementary as well as substitution". No device is the main one, and nobody is asked
@@ -177,9 +195,11 @@ what to check first. Each plan is linked from its roadmap card.
 Ollie: "That's Insane that it takes 2hrs to release a hobby project with 1 user.
 That needs reducing to no more than 20 minutes". The path is "A release in 20
 minutes" in `docs/operations/production-runbook.md`: two commands side by side.
-- The full set of screen tests never stands in front of a release. Every app unit
-  test and four screen tests do (`scripts/app_check.py`); the rest is
-  `make app-check-full`, at most once a day in the background (28 December 2026).
+- The full set of tests never stands in front of a release. The app's unit tests that protect a
+  player's history or would stop a broken app do, with three screen tests (`scripts/app_check.py`);
+  the rest is `make app-check-full`, at most once a day in the background (28 December 2026). A new test
+  that draws a page to read its words or its sizes says so in its first line (`ReleaseCheck.leavesOut`,
+  or `.notBeforeARelease` on a `@Test`), and a release leaves it out.
 - The server's rehearsal compiles nothing. The release image migrates the copy of
   the live data itself, and Fly builds that image while the copy is fetched.
 - `make update-after-server` builds and tests the app at the same time, and sends
@@ -462,7 +482,8 @@ a quarter of today's XP with a smaller level bonus, four real outfits (Leather,
 Ironbound, Plate, Blackiron) multiply it by up to 7, and each workout rolls once
 for a piece. Ollie chose both that it ships switched on and that existing players
 start with nothing on. Runs, rides and rows pay leg, back and core skills at the
-same quarter rate, and a lost fight never takes an outfit piece. Deploy the server
+same quarter rate. A lost fight takes outfit pieces like anything else since
+29 December 2026 (`fi-death`); fights are still closed. Deploy the server
 and release the app build on the same day. To stop it, set
 `IRONROAD_GEAR_ENGINE=false`; do not put an older server back once it has scored a
 workout, because that server refuses version 9. `ironroad-server rescore --to 9`
@@ -1509,7 +1530,9 @@ Runtime implementation merged in PR #70 and the backend is live as Fly v9: durab
 substantial equipment-led growth, genuinely random workout loot (including
 gear → more XP → better future loot), skill equip requirements and no forced
 upgrades/pet guarantees. Regular fights and bosses also drop loot later;
-direct combat XP remains excluded and their XP-gear eligibility is still open.
+direct combat XP remains excluded. Their XP gear is the lifting outfits, once for
+each creature a walk meets (built 28 December 2026 behind the closed fights; the
+odds wait for Ollie: `docs/superpowers/specs/2026-12-28-fight-gear-design.md`).
 A new personal best should earn an XP bump; the supported Hevy API exposes no
 documented record marker, so the planned fallback needs a separate historical
 records baseline. Exact new numbers have not been selected.
@@ -1609,46 +1632,40 @@ which asks `CallerIdentifying` once who is calling and hands the route a
 `Caller`. Add a new route with `players.get`, `.post`, `.put` or `.delete` and
 the scope of its key; it cannot check a key itself or pick an account.
 `ServerCallers` answers. A key that begins `irk1_` belongs to one player's
-sign-in (`SQLiteSignInStore`), but none works while `IRONROAD_SIGN_IN` is `off`,
-its default, and nothing hands one out yet. Every other key is a shared one
+sign-in (`SQLiteSignInStore`). `IRONROAD_SIGN_IN` says whose sign-ins work:
+nobody's, the owner's, or everybody's who has been let in. Every other key is a shared one
 (`SharedKeyCallers`), which belongs to the deployment rather than a person, so it
 always says `owner`. A route that replays a player's whole history passes
 `cost: .replay`, which has a lower limit.
-`SingleOwnerUserResolver` now speaks only for Hevy deliveries, the health
-heartbeat, and who comes first in background work (`EveryPlayer`). Section 6 of `docs/superpowers/specs/2026-12-22-sign-in-design.md` lists
-everything else that still assumes one player. Migration `v9-user-scoping`
+`SingleOwnerUserResolver` now speaks only for the server's own Hevy, the health
+heartbeat, and who comes first in background work (`EveryPlayer`). Everybody
+else's Hevy is read by `HevyPlayersService`, and the lifts they log are scored by
+`OthersLifts`. Section 6 of `docs/superpowers/specs/2026-12-22-sign-in-design.md` lists
+every place that assumed one player, and what became of it. Migration `v9-user-scoping`
 added `user_id` to every user-owned table.
 
 Two mechanical checks keep the seam honest, and both now pass:
 
 ```sh
-# Forty-three hits, thirteen of them not described here yet: the v9 backfill (Database.swift), a doc comment naming
-# SingleOwnerUserResolver's body (ironroad-qa-server/Entrypoint.swift), the
-# two in-memory fakes' default seed key (InMemoryWorkoutOutcomeStore,
-# InMemoryNotificationPreferenceStore in WorkoutOutcomes.swift) - test
-# doubles, not a route or a store, so seeding them for the one account that
-# exists is not the seam leaking - three in account-erase
-# (ServerCommandLine.swift once, SQLiteAccountErasure.swift twice), which
-# refuse to erase the server's own account without its flag, two where the
-# server makes the owner's account as it starts (SQLiteAccountStore.swift), two
-# in account-list (AccountList.swift), five for IRONROAD_SIGN_IN=owner
-# (ServerCallers.swift, SignInRoutes.swift three times, SQLiteSignInStore.swift),
-# two where the owner's account cannot be closed or is named
-# (SQLiteAccountCommands.swift), a test default (SkillDecayService.swift), and
-# four routes
-# that are nobody's as a player and act on the owner by design: the health
-# report, reconciliation and the operator's summary (WebhookRouter.swift), and
-# the test server's replay (QAProjectionRoutes.swift). Five more keep what is the
-# owner's from everyone else: BODY_MASS_KG (ServerConfiguration.swift,
-# QAServerConfiguration.swift and XPForecastService.swift), the Hevy routines
-# (XPForecastService.swift) and made-up exercises (SQLiteLiftRecordsStore.swift).
-# The last two keep lifting in Train to the owner until friends may log, and the
-# asking for workouts of years ago until the privacy policy says it (TrainService.swift).
+# Each hit is one of these, and a new one has to be too:
+# - who owns the server: making the owner's account as it starts, naming it in
+#   account-list, refusing to close, erase or delete it, IRONROAD_SIGN_IN=owner,
+#   and the commands, which act on the owner without --user;
+# - the owner's Hevy, whose key is a setting and not a row: HevyConnections,
+#   the workout sources, the routines, the exercise cache, the made-up exercises
+#   (SQLiteLiftRecordsStore, PlayerExerciseTemplates) and its history;
+# - BODY_MASS_KG, which is the owner's weight and nobody else's;
+# - nobody's as a player: the health report, reconciliation and the operator's
+#   summary (WebhookRouter), and the test server's replay (QAProjectionRoutes);
+# - two in TrainService: a server with no queue for the others refuses their
+#   lifts, and only the owner is asked for the runs of years ago until the
+#   privacy policy says so;
+# - the v9 backfill, comments, and the defaults of tests and in-memory stores.
 grep -rn "\.owner\b" Sources/ --include="*.swift" \
     | grep -v CurrentUser.swift | grep -v UserID.swift
 
-# Exactly four files: the exercise template cache and SQLiteContentStore.swift,
-# shared by design, and SQLiteStoreSet.swift and
+# Exactly four files: SQLiteContentStore.swift, shared by design, and
+# SQLiteMedals.swift, SQLiteStoreSet.swift and
 # SQLiteProgressionNotificationOutbox.swift, which hold no queries at all.
 grep -L "user_id" Sources/IronroadPersistence/SQLite*.swift
 ```
@@ -1756,23 +1773,32 @@ Step 20 makes the health report the worst of every open account
 (`MonitoringEvaluator.worst`) and gives `rescore`, `reattribute`,
 `activity-correction` and `energy-reprice` a `--user`. Step 21, a different person
 on the same iPhone, clears what the last one left (`PlayerTraces`), and step 15 moves
-Ollie over.
+Ollie over. Steps 22 to 25 let a player delete their own account in Settings › Connection
+(`AccountDeletion` on the server, `PhoneSignIn.deleteAccount` in the app); the owner is
+never offered it. **A new table with a player's rows is erased by that button too**, by
+its line in `AccountTableManifest`. Step 17, retiring the shared keys, is prepared and
+waits for the day Ollie picks: `IRONROAD_SHARED_KEYS` in `fly.toml` and
+[the runbook](docs/operations/production-runbook.md#retiring-the-three-shared-keys).
 
-Friends see the grid and are ranked on total level. Authentication, per-user
+**Everybody with an account sees everybody else** by name, total level and the
+fifteen levels, and nothing else ([decision](docs/product/2026-12-28-friends-everybody.md),
+`sh-friends`, `sh-leaderboard`). There is no switch, code or invitation:
+`SQLiteFriendStore.everybody(in:)` is the whole rule, and the name is the
+player's own (`player_name`, v103), never the owner's label. Anything more in
+`GET /friends` fails `TwoPlayersEveryRouteTests`. Authentication, per-user
 Hevy keys, webhook routing by secret, push tokens per user, deletion and a
 privacy policy are the nodes `pl-auth`, `pl-hevy-per-user`, `sh-friends`,
 `sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`. `CallerIdentifying` stays the only place that decides who a request is from.
 
 **An operator can export or erase one account** (`pl-data-deletion`).
 `ironroad-server account-export` and `account-erase` are run by hand on the
-server machine. Nothing in the app or over HTTP reaches them, and neither has
-been run on production. **Every migration that adds a table must add one line
+server machine. Nothing in the app or over HTTP reaches them (the app's own
+button is steps 22 to 25 above), and neither has been run on production. **Every migration that adds a table must add one line
 to `AccountTableManifest.tables`, and one that adds a column to a shared or
 special table must name it on that table's line**: `AccountTableManifestTests`
 fails until it does, and both commands refuse to run. An erase happens at once
 and copies made by hand go within 30 days (D7), someone who comes back starts
-again (D8), and Ollie runs both commands until sign-in brings a button to the
-app; AI assistants never see friends' records (D9): see the [decisions made for
+again (D8), and Ollie runs both commands; AI assistants never see friends' records (D9): see the [decisions made for
 Ollie](docs/product/2026-12-22-decisions-made-for-ollie.md). What disconnecting
 Hevy does without an erase is still Ollie's to decide. After restoring a
 backup, every erase made since has to be repeated. See [the
@@ -2082,7 +2108,8 @@ until a later plan.
 
 **Three standing rules.** A fight reads no session, day or Energy (`FightInput`
 carries no `Date` and no balance; `FightPropertyTests.restDayPlayer` holds it).
-No ledger-side item drops from a fight, and fighting never writes XP. No state
+No ledger-side item drops from a fight, and fighting never writes XP; a win may
+leave a lifting outfit piece, which raises later workouts. No state
 pokes: replay is the only dev route, and there is no kill, grant or drop-table
 override.
 
@@ -2094,6 +2121,20 @@ against the species' pursuit rating with a free enemy turn on failure and a
 Stamina cost (decision 10a); damage reads the weapon's named lifting skills
 and hit points read lifting and body mass (decisions 18 and 19). Unbuilt:
 `fi-flee`, `fi-hit-points`.
+
+**An open fight is kept play by play (`fi-open-fight-kept`, 2026-12-29).** The
+phone sends the whole list of plays after each one (`PUT /fights/:id/turns`).
+The server (`SQLiteFightStore.keepPlays`, v118) keeps what goes on from what it
+holds, once and in order, and answers with its own list; where the two part its
+own stands, and the phone gives its up. Tickets carry the plays, so any device
+or a fresh install goes on where the fight was. Plays made with no signal wait
+on the phone and go with the next. The end is refused `412 turns_missing` until
+every play is kept, so the server must be released before the app. What is eaten
+or drunk leaves the bag with its play. A fight open seven days after it was
+opened is lost in full as of that moment (`loseFightLeftOpen`, asked by every
+route that reads the road, the bag or a fight), and `GET /journey` carries it as
+`lostFight` until the next walk, so its ending is shown. One opened before v118
+has no such day.
 
 **Open encounters (decision 10, `fi-open-encounter`, 2026-09-23).** A fight
 is a server-side encounter that stays open until a win, a death or a Flee,
@@ -2111,8 +2152,8 @@ read, so a phone that names nothing is taken to play up to v5. The phone checks
 the open fight on every den tap and shows
 the open encounter's card (RESUME, LATER) whichever den was tapped; a fresh
 card reads the seedless `GET /fights/preview/:speciesID`, so WALK ON writes
-nothing and FIGHT issues the seed. Resuming restarts at turn 1 with the same
-seed and board. Rows left open before the rule were closed by v45 as
+nothing and FIGHT issues the seed. Resuming goes on at the last play made
+(see the next paragraph). Rows left open before the rule were closed by v45 as
 abandoned (`abandoned_reason = 'pre_encounter_rule'`), and an encounter
 under retired rules closes as `rules_retired` at the next open; neither is a
 death or a compendium count, and a late submission answers
@@ -2166,7 +2207,7 @@ built: a beaten look for the boss's marker. The Lowlands campfire stays two legs
 affordance: the QA server runs the real routes, so beating the Anvil there
 closes it, and `ironroad-qa reset` stands it up again. Proved by
 `SQLiteBeatenBossTests`, `LostAnswerRetryTests`, `JourneyWalkTests`,
-`ParchmentMapProjectionTests` and `FightPayloadsTests`.
+`JourneyChartTests` and `FightPayloadsTests`.
 
 **Fight rules v3: damage from the weapon's lifting skills (decision 18,
 `fi-damage-skills`, 2026-09-23).** Each attack scales by the mean of the
@@ -2637,7 +2678,44 @@ seed, generator version and SHA-256. The phone keeps the newest under
 (`VistaDoor`). A document that would be drawn differently from how it was made is
 refused, so a change to the road sampler needs a new generator version.
 Still needed before the switch goes on: a new region has no painted chart, so its
-stops stand on bare paper.
+road and stops are drawn on bare paper (`wd-region-charts`).
+
+**The route map (`wd-route-map`, 2026-12-29).** The chart lies folded at the edge
+of the 3D road (`JourneyChartFolded`) and opens from nowhere else; the Map tab
+goes to the world. `RouteChart` (IronroadCore) decides what is shown and
+`JourneyChart` fills it from `GET /journey`; `RouteChartPage` lays the road, the
+names and the locks; the phone draws them. A place says what it is and how far.
+A shut short cut says what it asks and what the player has. Where a short cut is
+open, both ways are offered with their prices, and `JourneyWalkPlanner.decide`
+takes the chosen one (`taking:`). Two optional fields of `GET /journey` are read
+from what is already stored, with no migration: `stopRecords`, the knock-outs and
+wins at each den and the boss (a flight is neither), and `goneRoundLegs`, the
+stops short cuts passed by.
+
+**Forks (`wd-route-forks`, 2026-12-29).** The regions a beaten boss opens divide
+at up to two places (`docs/world/world-contract.md`, 3.2). `region.forks` on
+`GET /journey` has both ways of an undecided fork; `region.stops` has the first
+of them until one is taken, and then the one that was. `POST /journey/spend`
+takes `ways`, the first stop of the way at each open fork it goes into, and
+answers `invalidLeg` for one left out, closed or not reached. The ids are kept on
+the walk's own row (v120), and `SQLiteJourneyRegions.road` works the road out
+from the walks, so everything that reads a road finds only the way taken. The
+harder way's numbers are `HarderWay`: three times the encounters, and three times
+what a win leaves (`SQLiteFightStore.roadFinds`). Changing either also changes
+what a walk already on record met there, since encounters are rolled again and not
+stored. `GET /journey/region` still has the whole document, both ways with it: it
+is what the 3D road is laid from. There a fork is only ever decided on the chart.
+
+**The next region is made aside (`wd-region-made-aside`, 2026-12-29).** A win is
+saved by itself and answered at once. The region it earned is made by the next
+request that asks about the road (`openNextRegion` in `WebhookRouter`), and the app
+sends one while the ending is still up. It is made outside any database write, with a
+turn for other requests after each seed, and stored in a second short write that
+checks again (`SQLiteJourneyRegions.openNext`). One is made at a time for each player,
+and others who ask wait for that one. If the server stops in between, the next look
+at the road makes it, or the next start, which goes through the players beside the
+server's own work. It is made from the ninety days before the win, however late that
+is, so it comes out the same.
 
 **Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg

@@ -1,8 +1,10 @@
 """Upload safety contracts: no Apple calls, credentials or native builds."""
 import base64
 import contextlib
+from datetime import date
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -99,6 +101,27 @@ class APITests(unittest.TestCase):
                 up.exact_build([row], included, '42', '0.1.0', '3555')
         row, included = build(); row['attributes']['buildAudienceType'] = 'APP_STORE_ELIGIBLE'
         with self.assertRaises(up.UploadError): up.exact_build([row], included, '42', '0.1.0', '3555')
+        self.assertEqual(up.exact_build([row], included, '42', '0.1.0', '3555', for_friends=True)['id'], 'b1')
+        row, included = build()
+        with self.assertRaisesRegex(up.UploadError, 'friends'):
+            up.exact_build([row], included, '42', '0.1.0', '3555', for_friends=True)
+
+    def test_a_public_link_stops_a_build_for_friends(self):
+        friends = {'id': 'g2', 'attributes': {'name': 'Friends', 'isInternalGroup': False, 'publicLinkEnabled': False}}
+        up.refuse_public_links([friends])
+        friends['attributes']['publicLinkEnabled'] = True
+        with self.assertRaisesRegex(up.UploadError, 'public link'): up.refuse_public_links([friends])
+
+    def test_it_says_what_friends_have_to_play_on_and_until_when(self):
+        def one(number, audience=up.FOR_FRIENDS, expired=False):
+            return {'attributes': {'version': number, 'buildAudienceType': audience, 'expired': expired,
+                                   'expirationDate': '2027-03-29T09:00:00-07:00'}}
+        today = date(2026, 12, 29)
+        for rows in ([], [one('3650', 'INTERNAL_ONLY')], [one('3640', expired=True)]):
+            self.assertIn('no build can be given', up.friends_build(rows, today))
+        rows = [one('999'), one('3650'), one('3651', 'INTERNAL_ONLY')]
+        self.assertEqual(up.friends_build(rows, today), 'Friends: build 3650 is the newest they can have. It stops on 29 March 2027.')
+        self.assertIn('in 21 days: make them a new one.', up.friends_build(rows, date(2027, 3, 8)))
 
     def test_only_existing_internal_automatic_private_groups_allowed(self):
         group = {'id': 'g1', 'attributes': {'name': 'Internal Testing', 'isInternalGroup': True, 'hasAccessToAllBuilds': True, 'publicLinkEnabled': False}}
@@ -213,6 +236,23 @@ class UploadTests(unittest.TestCase):
         self.assertTrue(any('unittest' in args for args in calls))
         self.assertEqual(swift[swift.index('--cache-path') + 1], cache)
 
+    def test_release_gate_leaves_out_the_scans_for_looks_and_never_starts_xctest(self):
+        calls = []
+        self.gate(lambda args, **kwargs: calls.append(args))
+        swift = next(args for args in calls if str(args[0]).endswith('scripts/test.sh'))
+        self.assertEqual(swift[1], '--release')
+        self.assertIn('--disable-xctest', swift)
+
+    def test_no_package_test_uses_xctest(self):
+        # A release would never run it, and nothing would say so. Write it with Swift Testing.
+        uses = re.compile(r'(?m)^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:\w+\s+)?import\s+(?:\w+\s+)?XCTest\b')
+        for line in ('import XCTest', '@preconcurrency import XCTest', '  import class XCTest.XCTestCase', '@_spi(A) public import XCTest'):
+            self.assertRegex(line, uses)
+        self.assertNotRegex('// import XCTest\nimport XCTestDynamicOverlay', uses)
+        tests = app_check.ROOT / 'Tests'
+        found = [path.relative_to(tests) for path in sorted(tests.rglob('*.swift')) if uses.search(path.read_text())]
+        self.assertEqual([str(path) for path in found if path.parts[0] not in ('iOSUITests', 'watchOSUITests')], [])
+
     def test_release_gate_uses_the_shared_download_cache_and_pinned_versions(self):
         # A private empty cache per run made SwiftPM clone every package from GitHub again.
         calls = []
@@ -320,15 +360,16 @@ class PipelineTests(unittest.TestCase):
         self.auth = up.Auth('KEY1234567','issuer',self.root/'key.p8')
         self.tf = SimpleNamespace(MAIN_ID='uk.co.ollie.ironroad', RUNS=self.root, PACKAGE_CACHE=self.root/'cache',
                                   prepare=self.prepare, audit=self.audit,
-                                  export_options=lambda:{'destination':'export','testFlightInternalTestingOnly':True,'manageAppVersionAndBuildNumber':False})
+                                  export_options=lambda for_friends=False:{'destination':'export','testFlightInternalTestingOnly':not for_friends,'manageAppVersionAndBuildNumber':False})
         self.addCleanup(patch.stopall)
         patch.object(up, 'clean_source').start()
         patch.object(up, 'release_tests', side_effect=lambda *args, **kwargs:self.calls.append('tests')).start()
         self.digests = []
         patch.object(up, 'tree_digest', side_effect=lambda *args, **kwargs: self.digests.append(args) or ORIGINAL_DIGEST(*args, **kwargs)).start()
 
-    def prepare(self, run, number, *, execute, gate, resume):
+    def prepare(self, run, number, *, execute, gate, resume, for_friends=False):
         import threading
+        self.prepared_for_friends = for_friends
         (run/'source').mkdir(exist_ok=True)
         gate(run/'source', 'a'*40, threading.Event())
         self.calls.append('archive')
@@ -369,6 +410,37 @@ class PipelineTests(unittest.TestCase):
         self.calls.clear()
         up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
         self.assertEqual(self.calls,[])
+
+    def test_a_build_for_friends_stays_one_and_is_given_to_nobody(self):
+        audiences = []
+        def execute(args, **kwargs):
+            if args[0] == 'xcodebuild':
+                import plistlib
+                audiences.append(plistlib.loads((self.run/'UploadOptions.plist').read_bytes())['testFlightInternalTestingOnly'])
+            return ''
+        asked = []
+        self.api.rows = lambda path: asked.append(path) or [self.group]
+        result = up.upload_run(self.run,self.tf,self.api,self.auth,execute=execute,for_friends=True)
+        self.assertEqual((result['phase'], result['forFriends'], self.prepared_for_friends, audiences), ('available', True, True, [False]))
+        # It only reads Apple's list of testing groups, and sends the build once.
+        self.assertEqual(asked, ['/apps/42/betaGroups?limit=200'])
+        # Resumed without the word, it is still a build for friends.
+        self.group['attributes']['publicLinkEnabled'] = False
+        self.assertIs(up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=execute)['forFriends'], True)
+        self.assertEqual(len(audiences), 1)
+
+    def test_an_ordinary_run_never_turns_into_one_for_friends(self):
+        up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        self.assertNotIn('forFriends', json.loads((self.run/'upload-state.json').read_text()))
+        with self.assertRaisesRegex(up.UploadError, 'not for friends'):
+            up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute,for_friends=True)
+
+    def test_a_public_link_stops_it_before_anything_is_built(self):
+        link = {'id': 'g2', 'attributes': {'name': 'Friends', 'isInternalGroup': False, 'publicLinkEnabled': True}}
+        self.api.rows = lambda path: [self.group, link]
+        with self.assertRaisesRegex(up.UploadError, 'public link'):
+            up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute,for_friends=True)
+        self.assertEqual(self.calls, [])
 
     def test_a_fresh_release_verifies_the_archive_once(self):
         # Prepare audits the archive and the exported app once each and hashes the archive once;
@@ -640,9 +712,89 @@ class ReleaseLockTests(unittest.TestCase):
                  patch.object(up.subprocess, 'run', side_effect=run), \
                  patch.dict(os.environ), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(up._main(fake, report=report), 0)
+                said = (report['run'] / 'upload.log').read_text()
         finally:
             os.umask(previous_umask)
         self.assertEqual(scans, [])
+        self.assertIn('WARNING: nobody can tell when the last full run', said.splitlines()[0])
+        self.assertIn('did not wait for', said.splitlines()[-1])
+
+
+class FullRunWordsTests(unittest.TestCase):
+    """What a release says of the tests that it does not wait for. It stops for none of it."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.git('init', '-q')
+        self.commits = [self.commit(name) for name in 'abc']
+
+    def git(self, *arguments):
+        return subprocess.run(['git', '-C', str(self.root), '-c', 'user.name=T', '-c', 'user.email=t@example.invalid', *arguments],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self, name):
+        (self.root / name).write_text(name)
+        self.git('add', name); self.git('commit', '-q', '-m', name)
+        return self.git('rev-parse', 'HEAD')
+
+    def leave_word(self, commit, failed=(), changed=False):
+        up.full_check.remember(self.root, dict(commit=commit, changed=changed), list(failed))
+
+    def test_a_mac_without_a_full_run_is_told_so(self):
+        said = up.full_check.reminder(self.root, self.commits)
+        self.assertIn('WARNING: no full run', said)
+        self.assertIn('make app-check-full', said)
+
+    def test_the_releases_that_the_last_full_run_did_not_have_are_counted(self):
+        for commit, since in zip(self.commits, (2, 1, 0)):
+            self.leave_word(commit)
+            said = up.full_check.reminder(self.root, self.commits)
+            self.assertIn(f'on commit {commit[:9]}, and passed. Releases since then: {since}.', said)
+            self.assertEqual(said.startswith('WARNING'), since > 0)
+
+    def test_an_older_release_from_a_lost_branch_is_not_counted_again(self):
+        self.leave_word(self.commits[2])
+        self.assertIn('since then: 0.', up.full_check.reminder(self.root, ['f' * 40, self.commits[1], self.commits[2]]))
+
+    def test_what_failed_and_what_was_not_committed_is_said(self):
+        self.leave_word(self.commits[2], failed=['iPad', 'scans of the code'], changed=True)
+        said = up.full_check.reminder(self.root, self.commits)
+        self.assertIn('and changes that were not committed, and FAILED: iPad, scans of the code.', said)
+        self.assertTrue(said.startswith('WARNING'))
+
+    def test_word_that_cannot_be_read_stops_nothing(self):
+        (up.state_directory(self.root) / up.full_check.RECORD).write_text('not json')
+        self.assertIn('WARNING: nobody can tell', up.full_check.reminder(self.root, self.commits))
+        self.leave_word('e' * 40)
+        self.assertIn('WARNING: nobody can tell', up.full_check.reminder(self.root, self.commits))
+        self.assertIn('WARNING: nobody can tell', up.full_check.reminder(self.root / 'nowhere', self.commits))
+
+    def test_the_end_of_a_release_counts_what_it_left_out(self):
+        (self.root / 'AppsTests').mkdir(); (self.root / 'Tests').mkdir()
+        (self.root / 'AppsTests/A.swift').write_text('try ReleaseCheck.leavesOut("a")\n@Test("t", .notBeforeARelease("b"))\n'
+                                                     'static func leavesOut(_ why: String)\n')
+        (self.root / 'Tests/B.swift').write_text('       .notBeforeARelease("c"))\n')
+        self.git('add', '-A'); self.git('commit', '-q', '-m', 'tests')
+        said = up.full_check.left_out(self.root, self.git('rev-parse', 'HEAD'))
+        self.assertIn('2 tests of the apps, 1 scans of the code', said)
+        self.assertTrue(said.endswith('make app-check-full'))
+        for revision in (None, 'e' * 40):
+            self.assertIn('the tests that only the full run has', up.full_check.left_out(self.root, revision))
+
+    def test_the_tests_of_this_app_are_found_by_that_count(self):
+        words = re.compile(up.full_check.REASONED)
+        for folder in ('AppsTests', 'Tests'):
+            self.assertTrue(any(words.search(path.read_text()) for path in (app_check.ROOT / folder).rglob('*.swift')))
+
+    def test_only_releases_that_reached_testflight_count(self):
+        from types import SimpleNamespace
+        runs = self.root / 'runs'
+        for name, text in (('1', '{"phase": "available", "revision": "one"}'), ('2', '{"phase": "needs-attention", "revision": "two"}'),
+                           ('3', 'half'), ('4', '{"phase": "available", "revision": "four"}')):
+            (runs / name).mkdir(parents=True)
+            (runs / name / 'upload-state.json').write_text(text)
+        self.assertEqual(up.shipped_commits(SimpleNamespace(RUNS=runs)), ['one', 'four'])
 
 
 class ReadyNoticeTests(unittest.TestCase):

@@ -21,6 +21,16 @@ struct WorldRegionDocumentTests {
         for index in 1...6 {
             #expect(try isTheSame(WorldRegionOpening.region(index: index, for: .owner, levels: [:])), "region \(index)")
         }
+        // Without forks one road in four has a short cut.
+        var shortcuts = 0, params = WorldRegionOpening.params(regionIndex: 1)
+        params.forksMax = 0
+        for seed in UInt64(1)...40 where shortcuts == 0 {
+            guard let made = try? WorldGenerator.generate(
+                seed: seed, levels: WorldRegistry.skillIDs.map { _ in 40 }, params: params) else { continue }
+            shortcuts += made.legs.count(where: { $0.kind == "shortcut" })
+            #expect(try isTheSame(made), "seed \(seed)")
+        }
+        #expect(shortcuts > 0, "a short cut and its gate come back with the rest")
         var forks = 0
         for seed in UInt64(1)...12 {
             // A seed can be refused, which is the generator's business.

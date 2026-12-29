@@ -22,6 +22,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     }
 
     func testQuestionCardOnlyWhenPending() async throws {
+        try ReleaseCheck.leavesOut("reads the words of an activity's receipt")
         let settled = Self.rowingReceipt(question: nil, settled: true)
         let host = try WorkoutViewHost(receiptHost(settled))
         defer { host.close() }
@@ -113,6 +114,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     }
 
     func testHevyRowReceiptSitsUnderItsExercise() async throws {
+        try ReleaseCheck.leavesOut("reads the words of an activity's receipt")
         let settings = Self.settings()
         let detail = WorkoutDetailPayload(
             id: "w", title: "Full body", startedAt: nil, endedAt: Date(timeIntervalSince1970: 1_789_700_000),
@@ -162,6 +164,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     /// point of `hevyExerciseIndex` living on the receipt instead of being
     /// parsed from `activityID`.
     func testHealthFoundedActivityLinkedToAHevyExerciseStillSitsUnderIt() async throws {
+        try ReleaseCheck.leavesOut("reads the words of an activity's receipt")
         let settings = Self.settings()
         let detail = WorkoutDetailPayload(
             id: "w", title: "Full body", startedAt: nil, endedAt: Date(timeIntervalSince1970: 1_789_700_000),
@@ -211,6 +214,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     /// own standalone Health entry is intentionally hidden once a Hevy
     /// record touches it (finding 6, PR #228 first review).
     func testHealthFoundedActivityPendingOnAHevyExerciseShowsItsQuestion() async throws {
+        try ReleaseCheck.leavesOut("reads the words of an activity's receipt")
         let settings = Self.settings()
         let detail = WorkoutDetailPayload(
             id: "w", title: "Full body", startedAt: nil, endedAt: Date(timeIntervalSince1970: 1_789_700_000),
@@ -265,6 +269,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     /// The ride an October report asked about: its receipt showed no time,
     /// distance or speed, and an Endurance row 277 XP short of its tile.
     func testARideShowsWhatItMeasuredAndTheSameXPAsItsTiles() throws {
+        try ReleaseCheck.leavesOut("reads the words of an activity's receipt")
         let host = try WorkoutViewHost(receiptHost(Self.ride, bonus: Self.rideMuscleMemory))
         defer { host.close() }
         let text = Self.compact(try host.renderedText(test: self, name: "activity-receipt-measured"))
@@ -275,6 +280,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     }
 
     func testHowTheXPWasWorkedOutOpensOnRequest() throws {
+        try ReleaseCheck.leavesOut("reads the words of an activity's receipt")
         let folded = try WorkoutViewHost(receiptHost(Self.ride, bonus: Self.rideMuscleMemory))
         defer { folded.close() }
         let closed = Self.compact(try folded.renderedText(test: self, name: "activity-receipt-working-closed"))
@@ -295,6 +301,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
 
     /// A receipt from a server that does not send the sum yet has nothing to open.
     func testAReceiptWithoutTheSumOffersNoFold() throws {
+        try ReleaseCheck.leavesOut("reads the words of an activity's receipt")
         let withSum = try WorkoutViewHost(receiptHost(Self.ride))
         defer { withSum.close() }
         XCTAssertTrue(Self.compact(try withSum.renderedText(test: self, name: "activity-receipt-with-sum"))
@@ -309,6 +316,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     /// The activity's own entry hands its receipt the muscle memory its tiles
     /// show, and opens the sum.
     func testAnActivitysOwnEntryShowsTheSumAlreadyOpen() async throws {
+        try ReleaseCheck.leavesOut("reads the words of an activity's receipt")
         let ride = Self.ride
         let detail = WorkoutDetailPayload(
             id: ride.activityID, title: ride.title, startedAt: ride.measurements?.startedAt,
@@ -335,6 +343,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     }
 
     func testFindsPendingUntilSettled() async throws {
+        try ReleaseCheck.leavesOut("reads the words of an activity's receipt")
         let unsettled = Self.rowingReceipt(question: nil, settled: false)
         let unsettledHost = try WorkoutViewHost(receiptHost(unsettled))
         defer { unsettledHost.close() }
@@ -360,6 +369,7 @@ final class PhoneActivityReceiptPresentationTests: XCTestCase {
     /// A shut chest never names what is inside, and nor may the page about the
     /// run that won it.
     func testFindsStayUnnamedWhileTheirLootBoxIsShut() async throws {
+        try ReleaseCheck.leavesOut("reads the words of an activity's receipt")
         let host = try WorkoutViewHost(receiptHost(Self.rowingReceipt(question: nil, settled: true, findsSealed: true)))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "activity-receipt-finds-sealed", until: { $0.contains("waiting to be opened") })

@@ -185,8 +185,7 @@ final class WatchResultStore: ObservableObject {
                                             prioritizing priority: Set<String>) -> [ProgressionInboxItem] {
         Array(values.withoutDeletedWorkouts().sorted {
             if priority.contains($0.id) != priority.contains($1.id) { return priority.contains($0.id) }
-            if $0.finalizedAt != $1.finalizedAt { return $0.finalizedAt > $1.finalizedAt }
-            return $0.id > $1.id
+            return $1.finishedBefore($0)
         }.prefix(maximumSavedResults))
     }
 
@@ -224,6 +223,8 @@ final class WatchWorkoutHub: ObservableObject {
     let character: WatchScopedRead<WatchCharacterPayload>
     let journey: WatchScopedRead<JourneyStatePayload>
     let quests: WatchScopedRead<QuestsPayload>
+    /// Read when Challenges opens, not with every pass: a visit lasts days.
+    let visits: WatchScopedRead<RandomEventsPayload>
     /// What the player can change from this Watch, with its own key.
     let actions: WatchActions
     private(set) lazy var boxes = WatchResultBoxStore(requests: boxRequests(account: account))
@@ -257,6 +258,7 @@ final class WatchWorkoutHub: ObservableObject {
          character: WatchScopedRead<WatchCharacterPayload>? = nil,
          journey: WatchScopedRead<JourneyStatePayload>? = nil,
          quests: WatchScopedRead<QuestsPayload>? = nil,
+         visits: WatchScopedRead<RandomEventsPayload>? = nil,
          actions: WatchActions? = nil,
          outings: WatchOutingStore? = nil,
          drops: @escaping @Sendable (URL, String) async throws -> SessionDropsPayload = {
@@ -301,6 +303,10 @@ final class WatchWorkoutHub: ObservableObject {
             cache: .init(kind: "watch-quests", validate: WatchResourceValidation.quests),
             validate: WatchResourceValidation.quests,
             request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).watchQuests() })
+        self.visits = visits ?? WatchScopedRead(settings: settings,
+            cache: .init(kind: "watch-visits", validate: WatchResourceValidation.visits),
+            validate: WatchResourceValidation.visits,
+            request: { try await SkillsAPIClient(baseURL: $0, readKey: $1).randomEvents() })
         readDrops = drops
         self.sleep = sleep
         self.outings = outings ?? WatchOutingStore(reader: HealthKitOutingReader(), sender: self.actions,
@@ -471,6 +477,7 @@ final class WatchWorkoutHub: ObservableObject {
         character.configurationDidChange(version: version)
         journey.configurationDidChange(version: version)
         quests.configurationDidChange(version: version)
+        visits.configurationDidChange(version: version)
         boxes.accountMayHaveChanged()
         questions.accountMayHaveChanged()
         equipmentRequested = false
@@ -485,6 +492,7 @@ final class WatchWorkoutHub: ObservableObject {
         skills.cancelRefresh(); history.cancelRefresh(); source.cancelRefresh(); results.cancelRefresh()
         equipment.cancelRefresh(); bag.cancelRefresh()
         character.cancelRefresh(); journey.cancelRefresh(); quests.cancelRefresh()
+        visits.cancelRefresh()
         needsFollowUp = false
         isRefreshing = false
     }

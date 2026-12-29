@@ -156,7 +156,7 @@ struct SQLiteBeatenBossTests {
     }
 
     private func submit(_ fight: PlayedFight, at minute: Double, for user: UserID = .owner) async throws -> FightSubmission {
-        try await fights.submit(
+        try await fights.finish(
             fightID: fight.fightID, plays: fight.plays, fingerprint: fight.fingerprint, at: Self.minute(minute), for: user)
     }
 

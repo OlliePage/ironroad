@@ -219,7 +219,7 @@ func linkRecord(_ record: ActivityRecord, rulesVersion: Int, toActivity activity
     }
     let currentPayer = try readActivityRecord(recordID: currentPayerRecordID, in: db, for: user)
     let newPayer = ActivityMatching.payingRecord(currentPayer, record, rules: version.activity!)
-    let earlier = (newPayer.activity == .yoga || newPayer.activity == .pilates)
+    let earlier = newPayer.activity.isFlexibility
         ? try flexibilityMinutesEarlier(than: occurredAt, excludingActivityID: activityID, in: db, for: user)
         : 0
     let score = try ActivityScoring.score(newPayer.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
@@ -262,7 +262,7 @@ private func foundActivity(
         throw ActivityScoring.Error.versionHasNoActivityRules(versionID: rulesVersion)
     }
     let activityID = ActivityAwards.activityID(foundingRecordID: record.recordID)
-    let earlier = (record.activity == .yoga || record.activity == .pilates)
+    let earlier = record.activity.isFlexibility
         ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingActivityID: activityID, in: db, for: user)
         : 0
     let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
@@ -318,6 +318,8 @@ struct DeletedActivityKnockOn {
 let earlierDeletionCauseKeyPrefix = "earlier-deleted:"
 /// Marks a revision made because another device had read more of the outing.
 let fullerReadingCauseKeyPrefix = "fuller-reading:"
+/// Marks a revision made because the player deleted what another app recorded.
+let dataDeletionCauseKeyPrefix = "data-deleted:"
 
 /// What a deleted activity leaves to others. A record that was matched with it
 /// and still stands is matched again. A later class that day gets the price it
@@ -442,6 +444,116 @@ private func raiseLaterFlexibility(at now: Date, in db: Database, for user: User
     return raised
 }
 
+/// What taking one app's recordings out of a player's activities leaves
+/// (`takeOutRecords`).
+struct RecordsTakenOut {
+    /// Activities that began as one of those recordings, and go with it.
+    var founded: Set<String> = []
+    /// Activities another recording began, and which stay.
+    var kept: Set<String> = []
+    /// The earliest of `kept` with a new price.
+    var repricedFrom: Date?
+    /// Recordings that stay, waiting to stand on their own once `founded` have
+    /// gone. Their session has had its one reward roll.
+    var waiting: [String] = []
+}
+
+/// `pl-data-deletion`: takes these recordings out of whatever they belong to.
+/// An activity that another app recorded as well stays, at the price of what is
+/// left of it. The caller deletes `founded` and then settles around them.
+func takeOutRecords(_ leaving: Set<String>, at now: Date, in db: Database, for user: UserID) throws -> RecordsTakenOut {
+    var result = RecordsTakenOut()
+    let rows = try Row.fetchAll(db, sql: """
+        SELECT record.record_id, record.activity_id, record.source, record.link_state, \(activityIsDeletedSQL("record")) AS is_hidden
+        FROM activity_record record WHERE record.user_id = ? ORDER BY record.record_id
+        """, arguments: [user.rawValue])
+    for (activityID, records) in Dictionary(grouping: rows, by: { $0["activity_id"] as String }).sorted(by: { $0.key < $1.key }) {
+        let going = records.filter { leaving.contains($0["record_id"]) }, staying = records.filter { !leaving.contains($0["record_id"]) }
+        guard !going.isEmpty else { continue }
+        // One whose founding recording went in an earlier deletion stands on
+        // others. With the last of those that pay it, nothing is left to price.
+        let isFounded = going.contains { ActivityAwards.activityID(foundingRecordID: $0["record_id"]) == activityID }
+            || going.contains { ($0["link_state"] as String) != ActivityLinkState.pending.rawValue }
+                && staying.allSatisfy { ($0["link_state"] as String) == ActivityLinkState.pending.rawValue }
+        // An activity already removed from the Log must not come back as one of
+        // its other recordings.
+        let isHidden: Bool = records[0]["is_hidden"]
+        if isFounded, !isHidden || staying.isEmpty {
+            result.founded.insert(activityID)
+            // The founding recording goes with its activity. One that waits on
+            // it with a question goes now, or it would be matched again.
+            for record in going where ActivityAwards.activityID(foundingRecordID: record["record_id"]) != activityID {
+                try deleteRecord(record["record_id"], in: db, for: user)
+            }
+            // A Hevy row that was joined is matched again as it is. A recording
+            // from Health only is while it waits.
+            for record in staying where (record["source"] as String) == ActivitySource.health.rawValue
+                && (record["link_state"] as String) != ActivityLinkState.pending.rawValue {
+                let id: String = record["record_id"]
+                try move(recordID: id, toWaitOn: activityID, in: db, for: user)
+                result.waiting.append(id)
+            }
+            continue
+        }
+        for record in going { try deleteRecord(record["record_id"], in: db, for: user) }
+        guard !isHidden, going.contains(where: { ($0["link_state"] as String) != ActivityLinkState.pending.rawValue }) else { continue }
+        result.kept.insert(activityID)
+        let occurredAt = try repriceOnWhatIsLeft(activityID, at: now, in: db, for: user)
+        result.repricedFrom = min(result.repricedFrom ?? occurredAt, occurredAt)
+    }
+    return result
+}
+
+/// Settles each of `RecordsTakenOut.waiting` that now stands on its own. One
+/// that joined another recording, or asks about it, has nothing to settle.
+func settleRecordsLeftStanding(_ recordIDs: [String], at now: Date, in db: Database, for user: UserID) throws {
+    for recordID in recordIDs {
+        let activityID = ActivityAwards.activityID(foundingRecordID: recordID)
+        guard try Bool.fetchOne(db, sql: """
+            SELECT EXISTS (SELECT 1 FROM activity WHERE user_id = ? AND activity_id = ?)
+                AND NOT EXISTS (SELECT 1 FROM activity_settlement WHERE user_id = ? AND activity_id = ?)
+            """, arguments: [user.rawValue, activityID, user.rawValue, activityID]) == true else { continue }
+        try settleWithoutRewards(activityID, at: now, in: db, for: user)
+    }
+}
+
+private func deleteRecord(_ recordID: String, in db: Database, for user: UserID) throws {
+    try db.execute(sql: "DELETE FROM activity_record WHERE user_id = ? AND record_id = ?", arguments: [user.rawValue, recordID])
+}
+
+/// Prices an activity on the recordings it still has. Every earlier revision
+/// that another recording made, or that was paid by it, goes with it.
+private func repriceOnWhatIsLeft(_ activityID: String, at now: Date, in db: Database, for user: UserID) throws -> Date {
+    guard let row = try Row.fetchOne(db, sql: "SELECT rules_version, revision, occurred_at FROM activity WHERE user_id = ? AND activity_id = ?",
+                                     arguments: [user.rawValue, activityID]) else {
+        throw SQLiteActivityAwardError.unknownStoredActivity(activityID)
+    }
+    let rulesVersion: Int = row["rules_version"], revision = (row["revision"] as Int) + 1
+    let occurredAt = Date(timeIntervalSince1970: row["occurred_at"])
+    guard let version = ScoringVersion.supported(id: rulesVersion), let rules = version.activity else {
+        throw ActivityScoring.Error.versionHasNoActivityRules(versionID: rulesVersion)
+    }
+    let left = try String.fetchAll(db, sql: """
+        SELECT record_id FROM activity_record WHERE user_id = ? AND activity_id = ? AND link_state != 'pending'
+        ORDER BY recorded_at, record_id
+        """, arguments: [user.rawValue, activityID]).map { try readActivityRecord(recordID: $0, in: db, for: user) }
+    guard let first = left.first else { throw SQLiteActivityAwardError.unknownStoredActivity(activityID) }
+    let payer = left.dropFirst().reduce(first) { ActivityMatching.payingRecord($0, $1, rules: rules) }
+    let earlier = payer.activity.isFlexibility
+        ? try flexibilityMinutesEarlier(than: occurredAt, excludingActivityID: activityID, in: db, for: user) : 0
+    let score = try ActivityScoring.score(payer.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
+    try reviseActivity(activityID, revision: revision, paidBy: payer.recordID, score: score, cause: .correction,
+                       causeKey: "\(dataDeletionCauseKeyPrefix)\(activityID):\(revision)", at: now, in: db, for: user)
+    try db.execute(sql: """
+        DELETE FROM activity_revision
+        WHERE user_id = ? AND activity_id = ? AND revision < ?
+          AND (cause IN ('linked', 'confirmedSame') OR NOT EXISTS (
+              SELECT 1 FROM activity_record record
+              WHERE record.user_id = activity_revision.user_id AND record.record_id = activity_revision.scored_record_id))
+        """, arguments: [user.rawValue, activityID, revision])
+    return occurredAt
+}
+
 extension ActivityRecord {
     /// The same recording with these figures in place of its own.
     func measuring(activeSeconds: Double?, distanceMetres: Double?, averageWatts: Double?,
@@ -499,7 +611,7 @@ func raiseToFullerReading(_ storedID: String, with newcomer: ActivityRecord, at 
             ActivityMatching.payingRecord(best, try readActivityRecord(recordID: other, in: db, for: user), rules: rules)
         }
     let occurredAt = Date(timeIntervalSince1970: row["occurred_at"])
-    let earlier = (payer.activity == .yoga || payer.activity == .pilates)
+    let earlier = payer.activity.isFlexibility
         ? try flexibilityMinutesEarlier(than: occurredAt, excludingActivityID: activityID, in: db, for: user) : 0
     let score = try ActivityScoring.score(payer.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
     // Rounding alone is no rise.
@@ -619,6 +731,7 @@ private func repeatedAnswer(_ answer: ActivityAnswer, recordID: String, in db: D
 public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
     private let database: IronroadDatabase
     private let randomEventsEnabled: Bool
+    private let healthVisitorsEnabled: Bool
     private let randomEventRules: RandomEventRules
     private let content: any WorkoutOutcomeContentProviding
     private let deliveryCreationEnabled: Bool
@@ -631,6 +744,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
         database: IronroadDatabase,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        healthVisitorsEnabled: Bool = false,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
@@ -639,6 +753,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
     ) {
         self.database = database
         self.randomEventsEnabled = randomEventsEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.content = content
         self.deliveryCreationEnabled = deliveryCreationEnabled
@@ -656,7 +771,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
                 recordID: recordID, answer: request.answer, answeredAt: answeredAt,
                 settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                     randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-                    mixingEnabled: mixingEnabled),
+                    mixingEnabled: mixingEnabled, healthVisitorsEnabled: healthVisitorsEnabled),
                 settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
                 bodyMassResolver: bodyMassResolver,
                 in: db, for: user

@@ -20,6 +20,39 @@ struct KineticsMoneyTests {
         }
     }
 
+    @Test("A worn piece sells for the part of its price that is left, and a broken one not at all", arguments: [
+        ("plate_greaves", [8_000, 6_000, 4_000, 2_000]), ("iron_maul", [4_000, 3_000, 2_000, 1_000]), ("leather_hood", [2_000, 1_500, 1_000, 500])
+    ] as [(ItemID, [Int64])])
+    func worn(item: ItemID, prices: [Int64]) throws {
+        let quarter = GearWear.lifetime(try #require(GearWear.use(of: item))) / 4
+        for (step, price) in prices.enumerated() {
+            #expect(try ShopStock.sale(of: item, from: .init(held: 1, uses: step * quarter)).get().thousandths == price)
+        }
+        let repair = try #require(GearWear.repairThousandths(item, after: 4 * quarter))
+        #expect(ShopStock.sale(of: item, from: .init(held: 1, uses: 4 * quarter)) == .failure(.broken(repairThousandths: repair)))
+    }
+
+    @Test("The shop is never a cheaper repair than the campfire, for any piece at any wear")
+    func neverACheapRepair() throws {
+        let gear = Self.priced.filter { GearWear.use(of: $0.id) != nil }
+        #expect(gear.count > 40 && Set(gear.map(\.id)).isSuperset(of: OutfitLadder.live.itemIDs.filter { KineticsPrices.sell($0) != nil }))
+        for item in gear {
+            let whole = try #require(KineticsPrices.sell(item.id)), lifetime = GearWear.lifetime(try #require(GearWear.use(of: item.id)))
+            for uses in 0...lifetime {
+                let repair = GearWear.repairThousandths(item.id, after: uses) ?? 0, buy = try #require(KineticsPrices.buy(item.id, after: uses))
+                // Sold as it is and bought back. Two are held, because the last Barbell never sells.
+                if uses < lifetime {
+                    let paid = try ShopStock.sale(of: item.id, from: .init(held: 2, uses: uses)).get().thousandths
+                    #expect(buy - paid >= repair, "\(item.id) after \(uses)")
+                }
+                // Another bought beside the worn one, which makes both whole, and one of them sold.
+                #expect(buy - whole >= repair, "\(item.id) after \(uses)")
+            }
+        }
+        // At four times its price alone, a worn Plate piece would have been one: 32, less the 2 it sold for.
+        #expect(KineticsPrices.buy("plate_greaves", after: 19) == 46_000 && GearWear.repairThousandths("plate_greaves", after: 19) == 38_000)
+    }
+
     @Test("Coins, XP items and one-off diary rewards have no price")
     func unpriced() {
         for item in ItemCatalog.all where item.kind == .coin || item.ledgerSide && item.kind != .weapon {
@@ -48,6 +81,14 @@ struct KineticsMoneyTests {
         #expect(KineticsPrices.total(32_000, quantity: .max) == nil)
     }
 
+    @Test("Amounts read as decimals, exact to the quarter, and one Kinetic is singular", arguments: [
+        (0, "0 Kinetics"), (250, "0.25 Kinetics"), (500, "0.5 Kinetics"), (1_000, "1 Kinetic"), (-1_000, "1 Kinetic"),
+        (12_750, "12.75 Kinetics"), (16_000, "16 Kinetics"), (1_234_750, "1,234.75 Kinetics"), (-32_005, "32.005 Kinetics")
+    ] as [(Int64, String)])
+    func amounts(thousandths: Int64, words: String) {
+        #expect(KineticsFormat.named(thousandths) == words)
+    }
+
     // MARK: The wallet
 
     /// Ten coins forged, with 2,000 XP towards the eleventh.
@@ -69,11 +110,15 @@ struct KineticsMoneyTests {
         #expect(receipt.forged == 3 && receipt.balanceAfter == 3 && receipt.remainderAfter == 0)
     }
 
-    @Test("A correction below what was spent shows an empty wallet, and the next workout still forges")
+    @Test("A correction below what was spent shows what the purse is short by, and the next workout still forges")
     func correctedBelowSpent() throws {
         #expect(Kinetics.balanceThousandths(bankedUnits: 4_000_000, ledgerThousandths: -8_000) == -7_000)
         let wallet = Kinetics.wallet(bankedUnits: 4_000_000, ledgerThousandths: -8_000)
-        #expect(wallet == KineticsWallet(balance: 0, remainderUnits: 0))
+        #expect(wallet == KineticsWallet(balance: 0, remainderUnits: 0, shortThousandths: 7_000))
+        // Nothing can be spent, and an older app reads an empty purse.
+        #expect(wallet.balanceThousandths == 0 && wallet.standing == -7)
+        #expect(try JSONDecoder().decode(OldWallet.self, from: JSONEncoder().encode(wallet)) == OldWallet(balance: 0, remainderUnits: 0))
+        #expect(KineticsWallet(balance: 0, remainderUnits: 0, shortThousandths: 250).standing == -1)
         let receipt = try Kinetics.forge(xp: 8_000, bankedUnits: 4_000_000, ledgerThousandths: -8_000)
         // Never below what was forged: installed apps refuse such a receipt.
         try receipt.validate()
@@ -116,6 +161,16 @@ struct KineticsMoneyTests {
         #expect(resolution.dropped.contains(ItemStack(itemID: "bread", quantity: 4)))
     }
 
+    @Test("Nothing is dearer than a cape given at level 99, though nobody can buy one")
+    func capesAreDearest() {
+        for cape in SkillCapes.itemIDs {
+            #expect(KineticsPrices.sell(cape) == nil)
+            let resolution = DeathResolver.resolve(
+                bag: [ItemStack(itemID: "fellrunners_spear", quantity: 3), ItemStack(itemID: cape, quantity: 1)], protectItem: false)
+            #expect(resolution.kept.contains(ItemStack(itemID: cape, quantity: 1)), "\(cape)")
+        }
+    }
+
     @Test("An unpriced item is worth at least as much as any priced one of its kind that used to sell for no more")
     func borrowedValues() {
         for item in ItemCatalog.all where KineticsPrices.sell(item.id) == nil {
@@ -132,7 +187,8 @@ struct KineticsMoneyTests {
     @Test("No file that counts money names a floating-point type")
     func noFractions() throws {
         for path in ["Sources/IronroadCore/KineticsPrices.swift", "Sources/IronroadCore/ShopPayloads.swift",
-                     "Sources/IronroadPersistence/KineticsLedger.swift", "Sources/IronroadPersistence/SQLiteShopStore.swift"] {
+                     "Sources/IronroadPersistence/KineticsLedger.swift", "Sources/IronroadPersistence/SQLiteShopStore.swift",
+                     "Apps/Shared/Orchestration/ShopTrade.swift", "Apps/Shared/Orchestration/ShopPresentation.swift"] {
             let code = String(decoding: SwiftLiteralMask.mask(try SwiftLiteralMask.source(path)), as: UTF8.self)
             #expect(!code.isEmpty && code.range(of: #"\b(Double|Float|CGFloat|Decimal)\b"#, options: .regularExpression) == nil, "\(path)")
         }

@@ -196,7 +196,7 @@ struct WorkoutOutcomeTests {
         let boosted = WorkoutOutcomeSkillAward(
             skill: base.skill, xpAwarded: base.xpAwarded, totalXPBefore: base.totalXPBefore,
             totalXPAfter: base.totalXPAfter, levelBefore: base.levelBefore, levelAfter: base.levelAfter,
-            muscleMemoryBonusXP: 234.5
+            muscleMemoryBonusXP: 234.5, bestLevelBefore: 12
         )
         let outcome = try fixture(skillAwards: [boosted, fixture().skillAwards[1]]).validated()
 
@@ -204,18 +204,21 @@ struct WorkoutOutcomeTests {
         let data = try APIJSONCoding.encode(outcome)
         let decoded = try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: data)
         #expect(decoded.skillAwards.first { $0.skill == .chest }?.muscleMemoryBonusXP == 234.5)
+        #expect(decoded.skillAwards.first { $0.skill == .chest }?.bestLevelBefore == 12)
 
         // A payload written before this field existed has no such key at
         // all; it must still decode, as zero (no tag), not fail.
         var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         var awards = try #require(json["skillAwards"] as? [[String: Any]])
         awards[0].removeValue(forKey: "muscleMemoryBonusXP")
+        awards[0].removeValue(forKey: "bestLevelBefore")
         json["skillAwards"] = awards
         let stripped = try APIJSONCoding.decode(
             WorkoutOutcomePayload.self,
             from: JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
         )
         #expect(stripped.skillAwards.first { $0.skill == .chest }?.muscleMemoryBonusXP == 0)
+        #expect(stripped.skillAwards.first { $0.skill == .chest }?.bestLevelBefore == nil)
 
         // A bonus that claims more than the skill's own awarded XP is
         // rejected: the tag can never be dishonest about how much of the
@@ -263,6 +266,19 @@ struct WorkoutOutcomeTests {
         let encoder = APIJSONCoding.makeEncoder()
         encoder.userInfo[WorkoutOutcomePayload.omitExtrasFromEncoding] = true
         #expect(try encoder.encode(full) == APIJSONCoding.encode(activityReceipt(bonusWeekend: nil, comeback: nil, petWins: [])))
+    }
+
+    @Test("The bests a receipt is judged by survive the wire, and leave it for an app that refuses them")
+    func bestsCanBeOmitted() throws {
+        let full = try activityReceipt(bests: [.skill(.quads): 44, .fitness: 12])
+        let wire = try APIJSONCoding.encode(full)
+        #expect(try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: wire) == full)
+        let sent = try #require(JSONSerialization.jsonObject(with: wire) as? [String: Any])
+        #expect((sent["progression"] as? [String: Any])?["bests"] as? [String: Int] == ["quads": 44, "fitness": 12])
+        let encoder = APIJSONCoding.makeEncoder()
+        encoder.userInfo[WorkoutOutcomePayload.omitBestsFromEncoding] = true
+        #expect(try encoder.encode(full) == APIJSONCoding.encode(activityReceipt()))
+        #expect(full.restoringProgressionBeforeAward().progression?.bests == full.progression?.bests)
     }
 
     @Test("A receipt settled after its own XP landed reads back with the levels it raised")
@@ -332,7 +348,8 @@ private func activityReceipt(
     after: [Skill: Double] = [.quads: 58_014, .glutes: 100_775, .endurance: 21_614],
     bonusWeekend: BonusWeekend? = BonusWeekend(startsAt: Date(timeIntervalSince1970: 0)),
     comeback: Comeback? = Comeback(gapStartedAt: Date(timeIntervalSince1970: -700_000)),
-    petWins: [Skill] = [.quads]
+    petWins: [Skill] = [.quads],
+    bests: [LevelUpSubject: Int] = [:]
 ) throws -> WorkoutOutcomePayload {
     let finalizedAt = Date(timeIntervalSince1970: 9_000)
     let totalXP = awarded.values.reduce(0, +)
@@ -365,7 +382,7 @@ private func activityReceipt(
         reward: .sealed(dropID: sourceWorkoutID),
         presentation: .summaryFixture,
         seenAt: finalizedAt.addingTimeInterval(60),
-        progression: .init(asOf: finalizedAt, skills: rows),
+        progression: .init(asOf: finalizedAt, skills: rows, bests: bests),
         kinetics: Kinetics.forge(xp: totalXP, bankedUnits: 3_990_000),
         bonusWeekend: bonusWeekend,
         comeback: comeback,

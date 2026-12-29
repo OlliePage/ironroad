@@ -61,6 +61,18 @@ public enum Projection {
             set { fold.decaySpeeds = newValue }
         }
 
+        /// From when a level lost is noted. Nil notes none.
+        public var levelFallsSince: Date? {
+            get { fold.levelFallsSince }
+            set { fold.levelFallsSince = newValue }
+        }
+
+        /// Whether every change to a skill's XP is kept, for `ProjectionState.bestsHeld`.
+        public var keepsXPChanges: Bool {
+            get { fold.xpChanges != nil }
+            set { fold.xpChanges = newValue ? fold.xpChanges ?? [] : nil }
+        }
+
         /// Folds one source row. Entries must be supplied in non-decreasing
         /// `(occurredAt, energyFloorRank, id, typeOrder)` order; batch callers should use
         /// `Projection.replay`, which establishes that order itself. If this
@@ -162,9 +174,25 @@ public enum Projection {
         evaluateDecayThrough: Date,
         decayPauses: [SkillDecay.PauseInterval] = [],
         decaySpeeds: [SkillDecay.SpeedChange] = [],
-        captureWorkoutID: String? = nil
+        captureWorkoutID: String? = nil,
+        levelFallsSince: Date? = nil
     ) throws -> ProjectionState {
         guard evaluateDecayThrough.timeIntervalSince1970.isFinite else { throw Error.invalidEntry }
+        return try folded(stream: stream, versions: versions, decayPauses: decayPauses, decaySpeeds: decaySpeeds,
+                          captureWorkoutID: captureWorkoutID, levelFallsSince: levelFallsSince)
+            .snapshot(evaluateDecayThrough: evaluateDecayThrough)
+    }
+
+    /// `replay` before its last step, for a caller that also asks what more training would do.
+    public static func folded(
+        stream: [ProjectionEntry],
+        versions: [Int: ScoringVersion],
+        decayPauses: [SkillDecay.PauseInterval] = [],
+        decaySpeeds: [SkillDecay.SpeedChange] = [],
+        captureWorkoutID: String? = nil,
+        levelFallsSince: Date? = nil,
+        keepsXPChanges: Bool = false
+    ) throws -> Accumulator {
         let sorted = stream.sorted { lhs, rhs in
             lhs.precedes(rhs)
         }
@@ -172,12 +200,14 @@ public enum Projection {
         var accumulator = Accumulator(versions: versions, captureWorkoutID: captureWorkoutID)
         accumulator.decayPauses = decayPauses
         accumulator.decaySpeeds = decaySpeeds
+        accumulator.levelFallsSince = levelFallsSince
+        accumulator.keepsXPChanges = keepsXPChanges
 
         for entry in sorted {
             try accumulator.append(entry)
         }
 
-        return try accumulator.snapshot(evaluateDecayThrough: evaluateDecayThrough)
+        return accumulator
     }
 }
 
@@ -321,7 +351,7 @@ public struct FrozenWorkoutRecord: Sendable, Equatable {
         self.setXP = setXP
         self.xpBySkill = setXP.reduce(into: [:]) { $0[$1.skill, default: 0] += $1.xp }
         self.rawMuscleMemoryBonus = [:]
-        self.baseXPBeforeP = self.xpBySkill.values.reduce(0, +)
+        self.baseXPBeforeP = self.xpBySkill.total
         self.unmodifiedBaseXP = nil
     }
 
@@ -480,6 +510,15 @@ public struct ProjectedDecayEvent: Sendable, Equatable {
     }
 }
 
+/// One level a skill lost to atrophy, noted only for a caller that asks.
+public struct ProjectedLevelFall: Sendable, Equatable {
+    public let skill: Skill
+    public let evaluatedDay: Int
+    /// The level lost.
+    public let level: Int
+    public let lastFedAt: Date
+}
+
 public struct ProjectedSetState: Sendable, Equatable {
     public let workoutID: String
     public let coordinate: WorkoutSetCoordinate
@@ -527,6 +566,10 @@ public struct ProjectionState: Sendable, Equatable {
     public let muscleMemoryEvents: [ProjectedMuscleMemoryEvent]
     public let setXP: [ProjectedSetXP]
     public let decayEvents: [ProjectedDecayEvent]
+    /// Levels lost after `levelFallsSince`, oldest first. Empty unless that was given.
+    public let levelFalls: [ProjectedLevelFall]
+    /// Up to and including now. Nil unless the changes were kept.
+    public let bestsHeld: HeadlineNumbers.BestsHeld?
     public let rollingBests: [String: LiftingXP.RollingBest]
     public let movePointAwards: [ProjectedMovePointAward]
     public let baseAwards: [ProjectedBaseAward]
@@ -552,8 +595,12 @@ public struct ProjectionState: Sendable, Equatable {
         setStates: [ProjectedSetState] = [],
         workoutCalculation: WorkoutCalculationTrace? = nil,
         decayStartsAt: [Skill: Date] = [:],
-        dropDates: [Skill: [Date]] = [:]
+        dropDates: [Skill: [Date]] = [:],
+        levelFalls: [ProjectedLevelFall] = [],
+        bestsHeld: HeadlineNumbers.BestsHeld? = nil
     ) {
+        self.levelFalls = levelFalls
+        self.bestsHeld = bestsHeld
         self.xpEvents = xpEvents
         self.muscleMemoryEvents = muscleMemoryEvents
         self.setXP = setXP
@@ -606,6 +653,9 @@ private struct Fold {
     var muscleMemoryEvents: [ProjectedMuscleMemoryEvent] = []
     var setXPRows: [ProjectedSetXP] = []
     var decayEventRows: [ProjectedDecayEvent] = []
+    var levelFallsSince: Date?
+    var levelFalls: [ProjectedLevelFall] = []
+    var xpChanges: [HeadlineNumbers.XPChange]?
     var movePointAwards: [ProjectedMovePointAward] = []
     var baseAwards: [ProjectedBaseAward] = []
     var setStates: [ProjectedSetState] = []
@@ -700,7 +750,7 @@ private struct Fold {
                 }
             }
             base = result.journeyBaseXP
-            unmodified = result.unmodified.xpBySkill.values.reduce(0, +)
+            unmodified = result.unmodified.xpBySkill.total
             if version.gearLed != nil { geared = result.gearedXP }
         }
         for value in [base, unmodified, geared].compactMap({ $0 }) {
@@ -741,7 +791,7 @@ private struct Fold {
                    rawBonus: (graded.rawMuscleMemoryBonus[skill] ?? 0) * factor, energy: energy,
                    workoutID: award.id, occurredAt: award.occurredAt, scoringVersion: version.id)
         }
-        let base = award.xpBySkill.values.reduce(0, +)
+        let base = award.xpBySkill.total
         baseAwards.append(ProjectedBaseAward(workoutID: award.id, baseXPBeforeP: base, unmodifiedBaseXP: base,
                                              gradedLevels: graded.levels))
         if award.energyMultiplier != nil {
@@ -754,6 +804,7 @@ private struct Fold {
         for skill in grant.xpBySkill.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
             advanceDecay(skill, upTo: grant.occurredAt)
             grantedXP[skill, default: 0] += grant.xpBySkill[skill]!
+            xpChanges?.append(.init(at: grant.occurredAt, skill: skill, xp: grant.xpBySkill[skill]!))
         }
     }
 
@@ -765,6 +816,7 @@ private struct Fold {
     ) {
         if let progressionBeforeEnergy {
             earnedXP[skill, default: 0] += progressionBeforeEnergy * energy
+            xpChanges?.append(.init(at: occurredAt, skill: skill, xp: progressionBeforeEnergy * energy))
             xpEvents.append(ProjectedXPEvent(workoutID: workoutID, skill: skill, xp: progressionBeforeEnergy,
                                              kind: .earned, occurredAt: occurredAt))
             lastFedAt[skill] = occurredAt
@@ -772,6 +824,7 @@ private struct Fold {
         }
         if rawBonus > 0 {
             muscleMemoryXP[skill, default: 0] += rawBonus * energy
+            xpChanges?.append(.init(at: occurredAt, skill: skill, xp: rawBonus * energy))
             muscleMemoryEvents.append(ProjectedMuscleMemoryEvent(workoutID: workoutID, skill: skill,
                                                                   xpBonus: rawBonus, occurredAt: occurredAt))
         }
@@ -861,7 +914,15 @@ private struct Fold {
             decayEventRows.append(
                 ProjectedDecayEvent(skill: skill, evaluatedDay: day, xpRemoved: amount, occurredAt: checkpoint)
             )
+            if let levelFallsSince, amount > 0, checkpoint > levelFallsSince {
+                let held = peakXP + (muscleMemoryXP[skill] ?? 0) - decayedSoFar
+                // One for each level, so that a day read twice names the first the same.
+                for level in stride(from: SkillTotals.level(forTotal: held), to: SkillTotals.level(forTotal: held - amount), by: -1) {
+                    levelFalls.append(ProjectedLevelFall(skill: skill, evaluatedDay: day, level: level, lastFedAt: fedAt))
+                }
+            }
             decayedSoFar += amount
+            if amount > 0 { xpChanges?.append(.init(at: checkpoint, skill: skill, xp: -amount)) }
             lastEvaluatedDecayDay[skill] = day
             fadedThrough[skill] = checkpoint
         }
@@ -921,7 +982,10 @@ private struct Fold {
                       let rules = rulesInForce(for: row.key, at: date), let held = totals[row.key] else { return }
                 dates[row.key] = SkillDecay.drops(currentTotal: held.total,
                     peakXP: held.earned + held.granted, lastFedAt: row.value, now: date, rules: rules, pausedIntervals: decayPauses)
-            }
+            },
+            levelFalls: levelFalls.sorted { $0.evaluatedDay < $1.evaluatedDay },
+            // A skill's fading is only reached when it is next trained, so these are not in order yet.
+            bestsHeld: xpChanges.map { changes in HeadlineNumbers.bestsHeld(changes.sorted { $0.at < $1.at }) }
         )
     }
 }

@@ -6,23 +6,36 @@ import Foundation
 public enum LevelUpNotificationContent {
     public static let contentVersion = 1
 
-    public static func make(eventID: String, subject: LevelUpSubject, finalLevel: Int) throws -> LevelUpNotificationPreview {
+    /// `isRegained` is for a level held before and lost, and `best` is what the
+    /// best had been, where it is known.
+    public static func make(eventID: String, subject: LevelUpSubject, finalLevel: Int,
+                            isRegained: Bool = false, best: Int? = nil) throws -> LevelUpNotificationPreview {
         guard WorkoutOutcomeIdentifiers.isValidEventID(eventID),
               (LevelCurve.minimumLevel...LevelCurve.maximumLevel).contains(finalLevel) else {
             throw WorkoutOutcomeContentError.invalidFacts
         }
         return LevelUpNotificationPreview(eventID: eventID,
             notificationID: identifier(eventID: eventID, subject: subject), subject: subject, finalLevel: finalLevel,
-            title: "Congratulations!", body: "Your \(subject.displayName) level is now \(finalLevel).")
+            title: isRegained ? "Back to level \(finalLevel)" : "Congratulations!",
+            body: words(subject, finalLevel, isRegained: isRegained, best), isRegained: isRegained)
     }
 
     public static func make(eventID: String, skill: Skill, finalLevel: Int) throws -> LevelUpNotificationPreview {
         try make(eventID: eventID, subject: .skill(skill), finalLevel: finalLevel)
     }
 
+    private static func words(_ subject: LevelUpSubject, _ level: Int, isRegained: Bool, _ best: Int?) -> String {
+        let name = "Your \(subject.displayName) level"
+        guard isRegained else { return "\(name) is now \(level)." }
+        guard let best else { return "\(name) is \(level) again." }
+        return best > level ? "\(name) was \(best) at its best." : "\(name) is at its best again."
+    }
+
     /// One notice per raised skill in Stats order, then one for Fitness when
     /// the recorded progression raised it. Fitness needs the complete current
-    /// Stats snapshot, so a schema-1 receipt never produces it.
+    /// Stats snapshot, so a schema-1 receipt never produces it. A level that was
+    /// held before says so. A receipt from before Power's best was kept keeps
+    /// what it said: back where every skill that rose only climbed back.
     public static func notices(for outcome: WorkoutOutcomePayload) throws -> [LevelUpNotificationPreview] {
         try outcome.validated()
         let increases = outcome.progression?.levelIncreases ?? outcome.skillAwards.compactMap { award in
@@ -32,12 +45,24 @@ public enum LevelUpNotificationContent {
         }
         var notices = try Skill.allCases.compactMap { skill -> LevelUpNotificationPreview? in
             guard let increase = increases.first(where: { $0.skill == skill }) else { return nil }
-            return try make(eventID: outcome.id, subject: .skill(skill), finalLevel: increase.levelAfter)
+            let best = outcome.bestBefore(skill)
+            return try make(eventID: outcome.id, subject: .skill(skill), finalLevel: increase.levelAfter,
+                            isRegained: best.map { increase.levelAfter <= $0 } == true, best: best)
         }
         if let fitness = outcome.progression?.fitnessLevelIncrease {
-            notices.append(try make(eventID: outcome.id, subject: .fitness, finalLevel: fitness.after))
+            let best = outcome.progression?.bests[.fitness]
+            let isRegained = best.map { fitness.after <= $0 } ?? (!notices.isEmpty && notices.allSatisfy(\.isRegained))
+            notices.append(try make(eventID: outcome.id, subject: .fitness, finalLevel: fitness.after, isRegained: isRegained, best: best))
         }
         return notices
+    }
+
+    /// What stands over a result's levels in the list of notices: congratulations only where one of them
+    /// was never held before and none was lost, and otherwise the result's own title.
+    public static func heading(for outcome: WorkoutOutcomePayload) -> String {
+        guard outcome.progression?.levelFalls.isEmpty != false, let told = try? notices(for: outcome),
+              let new = told.first(where: { !$0.isRegained }) else { return outcome.presentation.title }
+        return new.title
     }
 
     static func identifier(eventID: String, subject: LevelUpSubject) -> String {

@@ -66,16 +66,12 @@ public struct SQLiteLampStore: LampStore {
             ) ?? 0
             guard held >= request.quantity else { return .refused(.insufficientHeld) }
 
-            // The level `GET /skills` shows: with the decay forecast on, decay
-            // evaluated up to this instant from the source history; otherwise
-            // the ledger with the nightly decay rows written so far. Read
-            // inside this write, so nothing lands between the price and the pay.
-            let total = liveDecay
-                ? try readDecayedTotals(at: [date], in: db, for: user, bodyMassResolver: bodyMassResolver)[0][request.skill]?.total
-                : try readTotals(in: db, for: user).first { $0.skill == request.skill }?.total
+            // Read inside this write, so nothing lands between the price and the pay.
+            let (totals, best) = try readShownStanding(of: request.skill, at: date, liveDecay: liveDecay, in: db, for: user,
+                                                       bodyMassResolver: bodyMassResolver)
             let outcome: LampSpend.Outcome
             switch LampSpend.spend(grade: grade, quantity: request.quantity,
-                                   atTotalXP: total ?? 0, rules: rules) {
+                                   atTotalXP: totals?.total ?? 0, rules: rules) {
             case .success(let value): outcome = value
             case .failure(.invalidQuantity): return .refused(.invalidQuantity)
             case .failure(.skillAtMaximumLevel): return .refused(.skillAtMaximumLevel)
@@ -102,14 +98,37 @@ public struct SQLiteLampStore: LampStore {
                     occurredAt: date, muscleMemoryRules: .default, to: db, for: user
                 )
             }
+            try giveSkillCapes(levelsBySkill: [request.skill: outcome.levelAfter], at: date, in: db, for: user)
             return .recorded(LampSpendResponse(
                 requestID: request.requestID, itemID: request.itemID, skill: request.skill,
                 quantity: request.quantity, xpByLamp: outcome.lamps.map(\.xp),
                 levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter,
-                bag: try bagReadBag(db, for: user), duplicate: false
+                bag: try bagReadBag(db, for: user), duplicate: false, bestLevelBefore: best
             ))
         }
     }
+}
+
+/// The XP behind the level `GET /skills` shows: with the decay forecast on,
+/// decay evaluated up to `date` from the source history; otherwise the ledger
+/// with the nightly decay rows written so far.
+func readShownTotals(of skill: Skill, at date: Date, liveDecay: Bool, in db: Database, for user: UserID,
+                     bodyMassResolver: ProjectionBodyMassResolver) throws -> SkillTotals? {
+    liveDecay
+        ? try readDecayedTotals(at: [date], in: db, for: user, bodyMassResolver: bodyMassResolver)[0][skill]
+        : try readTotals(in: db, for: user).first { $0.skill == skill }
+}
+
+/// `readShownTotals`, and the highest level the skill has stood at, which the result names.
+private func readShownStanding(of skill: Skill, at date: Date, liveDecay: Bool, in db: Database, for user: UserID,
+                               bodyMassResolver: ProjectionBodyMassResolver) throws -> (totals: SkillTotals?, best: Int?) {
+    if liveDecay {
+        let shown = try readDecayedStanding(at: [date], in: db, for: user, bodyMassResolver: bodyMassResolver, keepsBests: true)[0]
+        let totals = shown.totals[skill]
+        return (totals, totals.flatMap { shown.bestsHeld?.level(of: $0) })
+    }
+    guard let totals = try readTotals(in: db, for: user).first(where: { $0.skill == skill }) else { return (nil, nil) }
+    return (totals, try totals.hasFaded ? readBestsHeld(of: [skill], for: user, from: db).level(of: totals) : totals.level)
 }
 
 public enum SQLiteLampStoreError: Error, Equatable {

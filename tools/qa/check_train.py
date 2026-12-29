@@ -241,12 +241,24 @@ class Lifts:
 
 # MARK: phone
 
-def control_status(world: PracticeWorld, lifts: Lifts, key: str, offered: str | None, path: str, asked: dict) -> int:
-    """What a screen test may do to the server from inside the Simulator."""
+def installs(simulator: str, before: Path | None, now: Path) -> dict:
+    """For an update in the middle of a test: the app of the release before on an iPhone that never had one, and this build
+    over it, which leaves all that the app kept, as TestFlight does."""
+    def simctl(*arguments: str) -> None:
+        subprocess.run(['xcrun', 'simctl', arguments[0], simulator, *arguments[1:]], check=True)
+
+    def first() -> None:
+        simctl('uninstall', APP)
+        simctl('install', str(before))
+    return {'/app/before': first, '/app/update': lambda: simctl('install', str(now))} if before else {}
+
+
+def control_status(world: PracticeWorld, lifts: Lifts, key: str, offered: str | None, path: str, asked: dict, more: dict = {}) -> int:
+    """What a screen test may do to the server, and to the app, from inside the Simulator."""
     if not hmac.compare_digest((offered or '').encode(), key.encode()):
         return 401
     action = {'/server/stop': world.stop, '/server/start': world.start,
-              '/hevy/copy': lifts.send_hevys_copy, '/check': lambda: lifts.check(**asked)}.get(path)
+              '/hevy/copy': lifts.send_hevys_copy, '/check': lambda: lifts.check(**asked), **more}.get(path)
     if action is None:
         return 404
     action()
@@ -256,7 +268,7 @@ def control_status(world: PracticeWorld, lifts: Lifts, key: str, offered: str | 
 class Control:
     """The second listener, which stays up while the practice server is stopped."""
 
-    def __init__(self, world: PracticeWorld, lifts: Lifts, certificate: Path, private_key: Path):
+    def __init__(self, world: PracticeWorld, lifts: Lifts, certificate: Path, private_key: Path, more: dict = {}):
         self.key = 'qa-control-' + uuid.uuid4().hex
         key = self.key
 
@@ -266,7 +278,7 @@ class Control:
             def do_POST(self) -> None:
                 try:
                     asked = json.loads(self.rfile.read(int(self.headers.get('Content-Length') or 0)) or '{}')
-                    status = control_status(world, lifts, key, self.headers.get('Authorization'), self.path, asked)
+                    status = control_status(world, lifts, key, self.headers.get('Authorization'), self.path, asked, more)
                 except SystemExit as failure:   # A server that would not start, or a check that fails: say so here, and to the test.
                     print(f'Refused {self.path}:', str(failure).removeprefix('Practice run stopped: '), flush=True)
                     status = 500
@@ -339,6 +351,7 @@ def phone(world: PracticeWorld, options: argparse.Namespace) -> None:
     log.parent.mkdir(parents=True, exist_ok=True)
     derived_data = options.derived_data.resolve(strict=True)
     prepare_simulator(options.simulator, derived_data, options.certificate)
+    more = installs(options.simulator, options.before, derived_data / 'Build/Products/Debug-iphonesimulator/Ironroad.app')
     library = json.loads(options.routines.read_text()) if options.routines else practice_library()[0]
     routine = chosen_routine(library, options.routine) if options.routine else library['routines'][0]
     if options.player == 'trained':
@@ -347,7 +360,7 @@ def phone(world: PracticeWorld, options: argparse.Namespace) -> None:
         world.pay_as_live(energy=15)
     else:
         world.seed_player(options.player)
-    with Control(world, Lifts(world, routine), options.certificate, options.key) as control, walking(options):
+    with Control(world, Lifts(world, routine), options.certificate, options.key, more) as control, walking(options):
         run_test(settings_for(options.player, world, control, routine), options, log, bundle, derived_data)
 
 
@@ -417,6 +430,7 @@ def main() -> None:
             command.add_argument('--output-prefix', required=True, type=Path, help='for the log and the result bundle')
             command.add_argument('--routines', type=Path, help='a file of other routines, such as qa/practice/short-rests.json')
             command.add_argument('--panel', action='store_true', help="switch on the Lock Screen's panel, which the practice server leaves off")
+            command.add_argument('--before', type=Path, help='the Ironroad.app of the release before, for a test that updates it')
             command.add_argument('--walking', action='store_true', help='have the Simulator walk while the test runs')
             command.add_argument('--player', choices=PLAYERS, default='trained', help='who plays; eight weeks of training unless told')
     options = parser.parse_args()

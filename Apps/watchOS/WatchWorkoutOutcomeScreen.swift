@@ -91,8 +91,9 @@ enum WatchOutcomeFeedback {
     static func haptic(for outcome: WorkoutOutcomePayload) -> WatchOutcomeHaptic {
         // A won pet is as large as level 99, whatever else the workout raised.
         if !outcome.petWins.isEmpty { return WatchOutcomeHaptic(.large) }
-        let levels = outcome.progression?.levelIncreases.map(\.levelAfter)
-            ?? outcome.skillAwards.filter { $0.levelAfter > $0.levelBefore }.map(\.levelAfter)
+        // A level climbed back to is felt as any workout is.
+        let levels = outcome.progression?.levelIncreases.filter { $0.levelAfter > outcome.bestBefore($0.skill) ?? $0.levelBefore }.map(\.levelAfter)
+            ?? outcome.skillAwards.filter { $0.levelAfter > $0.levelBefore && !$0.isRegained }.map(\.levelAfter)
         guard let highest = levels.max() else { return outcome.earnedXP ? .success : .none }
         return CelebrationSize.forLevel(highest) == .large ? WatchOutcomeHaptic(.large) : .levelUp
     }
@@ -263,6 +264,11 @@ struct WatchWorkoutOutcomeScreen: View {
             guard !Task.isCancelled else { return }
             await coordinator.didRenderCanonical(accepted)
         }
+        // What broke is off the body, so the character and the bag are read again.
+        .task(id: presentation) {
+            guard presentation.canonical?.item.workoutOutcome?.brokenGear.isEmpty == false else { return }
+            await hub?.reread([.equipment, .bag])
+        }
         // The player may open the box on the iPhone with this page still open, so each raise of the wrist asks again.
         .task(id: scenePhase) {
             guard scenePhase == .active, sealedBox != nil else { return }
@@ -293,6 +299,7 @@ struct WatchWorkoutOutcomeScreen: View {
                 ForEach(WatchLevelUpGain.gains(in: .outcome(outcome)), id: \.subject) { gain in
                     WatchLevelUpDialog(gain: gain)
                 }
+                BrokenGearPanel(items: outcome.brokenGear, picture: 40, size: 16)
                 finalSummary(outcome)
                 if let opened = result.opened, let casket = result.reveal?.casket {
                     WatchResultBoxPlate(casket: casket, opened: opened)

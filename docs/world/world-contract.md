@@ -357,9 +357,13 @@ are scanned by W-COPY-01 like every other emitted string.
 | core | balance | Balance | beam |
 | forearms | grip | Grip | chain |
 | endurance | cross | Cross | moor |
-| conditioning | sprint | Sprint | timed gate |
+| conditioning | sprint | Dash | timed gate |
 | flexibility | squeeze | Squeeze | grate |
 | prayer | walk_on_water | Walk on water | consecrated ford |
+
+> **Amended 2026-12-29 (`wd-shortcuts`).** Since decision 1 a gate may name the
+> skill as well as the verb, so it reads "Haul · Back 60". The same decision's
+> vocabulary list keeps "sprint" off every screen, so that gate says "Dash".
 
 ### 2.10 Node states and glyphs
 
@@ -415,7 +419,16 @@ forked regions it gains a `legs` array and derives depth from it; its
 and the spend log and implements §7 step 5; `MapPoint` decodes from integers
 (§13.2). Until that lands, the generator profile `forks_max = 0,
 shortcuts_max = 0` emits regions the current app accepts, and the linear golden
-region passes the current validator's rules (W-APP-01).
+region passes the current validator's rules (W-APP-01). *From 2026-12-29
+(`wd-shortcuts`) the app also takes shortcuts: a region a beaten boss opens
+tries for one at up to eight places on each road, and up to twelve roads, and
+leaves `largest_single_spend` one leg under the reveal, since a shortcut has to
+fit inside it (§4.5 step 20). Without that, no road at 2 or 4 Move Points a leg
+could hold one, and one road in ten at 7 or 10. It shows every node up to the
+furthest one step 5 of §7 reaches. Later the same day (`wd-route-forks`) it took
+forks too, two at the most, and counts legs by depth: both branches of a fork are
+as long as each other, so once one is taken the road is a line again. The journey
+has both branches of an undecided fork beside the line, and the main one in it.*
 
 ### 3.2 Branches
 
@@ -437,6 +450,25 @@ Constraints (W-GRAPH-03):
   shortcut's gate;
 - both branches of a fork **contain** at least one non-waypoint node in their
   interior, so the choice is between things and not between lengths.
+
+*Amended 2026-12-29 (`wd-route-forks`), for the regions a beaten boss opens. The
+generator and its documents are as they were.*
+
+- *One branch is the **harder**: the one with more dens, and the inserted one when
+  they have as many. On each of its legs, the one into the rejoin with them, wild
+  encounters are three times as likely, and whatever is beaten there leaves three
+  times over what it would elsewhere. Where that makes no difference, in country
+  where nothing of the region's tier lives and with no more dens, neither is
+  harder; such a road is opened only if no seed gives a better.*
+- *The odds are on the chart before the choice, a line for each branch: the chance
+  that something steps out along it, and how many times over it pays. The chart
+  also says that the other closes for good.*
+- *A walk names the branch it takes at every fork it is the first into, in one
+  request with the walk, and is refused if it leaves one out, names one that is
+  closed, or names one it does not reach. The spend log keeps it (`ways`). A walk
+  through a fork that names none is on the main branch.*
+- *No shortcut touches the inside of a fork in an opened region, and a former self
+  never stands there: neither is for somebody who took the other branch to miss.*
 
 ### 3.3 Nodes
 
@@ -855,7 +887,7 @@ roll per encounter window on the stream `("encounter:" + leg id, spend
 ordinal)` under the region seed, as `WildEncounter.roll` does. The contract
 fixes only the rate a roll uses: the `encounter ‰` of the leg's band's biome
 (Appendix A), recorded per generator version so a region keeps the rates it
-was generated under. The encounter window, in Move Points, is the app's and is
+was generated under, and three times it on the harder branch of a fork (§3.2). The encounter window, in Move Points, is the app's and is
 listed as open calibration in the fights document.
 
 ---
@@ -1125,7 +1157,11 @@ Layout (`ironroad_world.layout.chart(region) → positions, content_size`):
 3. **Jitter**: `x += draw("chart_jitter", −40, 40, node_ordinal)` so the route
    reads as drawn, not plotted; the seed makes it stable.
 4. **Shortcuts** are drawn as chords between their endpoints, locked or
-   unlocked per §2.10, with the gate glyph and copy at the lower end.
+   unlocked per §2.10, with the gate glyph and copy at the lower end. *Amended
+   2026-12-29 (`wd-shortcuts`): the chord bows to the left, and the gate stands
+   half way along it. A straight one would lie on the road, and at the lower end
+   the names of the landmarks are in the way. A locked one is faint; its gate
+   says what it wants and what the player has ("Haul · Back 60", "you have 54").*
 5. **Reveal.** The player's node is the node the position fold of §8.3 last
    placed them at. The chart shows (a) every node ever reached, plus every node
    ever revealed that is still reachable from the player's node without crossing
@@ -1226,6 +1262,11 @@ The world is a projection over the ledger and the spend log (invariant 14):
 - **Node states** (§2.10) derive from spends and the app's own records of
   interactions.
 - **Unlocks** derive from the ledger's peak-level projection (§2.2).
+- **A walk's row names the stops its shortcuts went round** (`wd-shortcuts`), so
+  the log alone still says what it came to. A walk rolls once for each stop it
+  comes to, under the id of the road leg that ends there. A shortcut rolls at the
+  rate of the band it crosses, which like a road leg's is the band of the stop it
+  leaves. Country it goes round is neither rolled for nor counted as walked.
 - **Foreclosure** derives from the spend log (§3.2).
 - **A region ends when its boss falls** (`wd-region-lifecycle`, 29 December
   2026). The win is a checkpoint like a campfire, and also closes the region: the

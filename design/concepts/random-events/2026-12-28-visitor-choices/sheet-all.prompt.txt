@@ -1,0 +1,6 @@
+origin: generated
+tool: laid out in code by sheet.py from the pictures beside it, the house font and plain colours
+date: 2026-12-29
+subject: it-random-events-ui, every visitor with a picture that passed
+status: all five are exported into the app
+prompt: none; each picture has its own prompt file beside it

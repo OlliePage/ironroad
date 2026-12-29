@@ -80,6 +80,8 @@ struct TrainPage: View {
 
     private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }
     private var records: Bool { store.home?.parts[.run] == true && place.run.source != nil }
+    /// Switched on for each player by the server, whether they may run or not.
+    private var stretches: Bool { store.home?.parts[.stretch] == true && place.run.source != nil }
 
     /// The routines from Hevy again, and then what each would pay.
     private func refresh() async {
@@ -107,20 +109,20 @@ struct TrainPage: View {
     private func page(_ home: TrainHomePayload, in size: CGSize) -> some View {
         let model = model
         if isPad, size.width >= Self.twoColumns {
-            PadTrainPage(place: place, home: home, model: model, begun: begun, snapshots: skills.snapshots, listWidth: min(392, (size.width * 0.46).rounded(.down)),
-                         showsExercise: records && place.list == .exercises && store.workout == nil, open: { place.open($0, store) }, look: { row in
-                             place.open(row, store)
-                             place.showOver(.hevysVersion)
-                         }) {
+            PadTrainPage(store: store, place: place, home: home, model: model, begun: begun, snapshots: skills.snapshots, listWidth: min(392, (size.width * 0.46).rounded(.down)),
+                         showsExercise: records && place.list == .exercises && store.workout == nil, open: { place.open($0, store) }) {
                 chooser(home, model, isTight: true)
             }
+        } else if place.lookedAtID != nil {
+            // The window was made narrow with it open.
+            HevyVersionBesideList(store: store, place: place).padding(.bottom, isPad ? 0 : place.footInset(store))
         } else {
             chooser(home, model, isTight: false).padding(.bottom, isPad ? 0 : place.footInset(store))
         }
     }
 
     private func chooser(_ home: TrainHomePayload, _ model: ChooserModel?, isTight: Bool) -> some View {
-        TrainChooser(store: store, place: place, forecast: forecast, model: model, isTight: isTight, hasHeader: isPad, records: records,
+        TrainChooser(store: store, place: place, forecast: forecast, model: model, isTight: isTight, hasHeader: isPad, records: records, stretches: stretches,
                      // Beside the page's own title where that has the room.
                      make: store.canMakeRoutines && !shellLayout.titleHoldsSwitch ? { place.makeRoutine(store) } : nil,
                      startEmpty: startEmpty(home), refresh: { Task { await refresh() } }, press: press)
@@ -131,12 +133,12 @@ struct TrainPage: View {
     private func opened(_ size: CGSize) -> some View {
         let layout = TrainPageLayout.make(size: size, widestList: 340)
         if let past = place.pastPage {
-            PastWorkoutPage(store: store, page: past, button: place.button(store, forecast).title, margin: 0,
-                            press: { place.pressPast($0, store, forecast) }, close: { place.closeRoutine(store) })
+            PastWorkoutPage(store: store, page: past, button: place.button(store), margin: 0,
+                            press: { place.pressPast($0, store) }, close: { place.closeRoutine(store) })
                 .frame(maxWidth: 620)
                 .frame(maxWidth: .infinity)
         } else if let page = store.routines.page {
-            let shelf = RoutineShelf(store.home, page.document), button = place.button(store, forecast)
+            let shelf = RoutineShelf(store.home, page.document), button = place.button(store)
             if layout.columns == 2 {
                 PadTrainRoutine(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: shelf, exercises: store.exerciseList.exercises, layout: layout,
                                 button: button, close: { place.closeRoutine(store) })
@@ -160,6 +162,7 @@ struct TrainPage: View {
 
     /// START, or back to the workout that is already going.
     private func press(_ model: ChooserModel) {
+        place.leaveLook(store)
         if let kind = model.startsExercise, store.workout == nil {
             place.run.setUp(kind)
             if case .pastSession(let id)? = model.ticked.first, let session = forecast?.pastSessions?.sessions.first(where: { $0.id == id }) {

@@ -33,12 +33,27 @@ public struct SQLiteWorkoutSourceStore: WorkoutSourceStore {
     public func leaveOut(workoutID: String, endedAt: Date, at date: Date, for user: UserID) async throws {
         try validate(occurredAt: endedAt)
         try await database.writer.write { db in
-            try db.execute(sql: """
-                INSERT INTO hevy_workout_left_out (user_id, workout_id, ended_at, left_out_at) VALUES (?, ?, ?, ?)
-                ON CONFLICT(user_id, workout_id) DO NOTHING
-                """, arguments: [user.rawValue, workoutID, endedAt.timeIntervalSince1970, date.timeIntervalSince1970])
+            try leaveOutHevys(workoutID, endedAt: endedAt.timeIntervalSince1970, at: date, in: db, for: user)
         }
     }
+
+    public func keepsHevys(for user: UserID) async throws -> Bool {
+        try await database.writer.read { db in
+            try Bool.fetchOne(db, sql: """
+                SELECT EXISTS (SELECT 1 FROM workout_exercise WHERE user_id = :user AND workout_id NOT LIKE '\(LoggedWorkouts.idPrefix)%')
+                    OR EXISTS (SELECT 1 FROM lift_history_workout WHERE user_id = :user)
+                    OR EXISTS (SELECT 1 FROM train_library_routine WHERE user_id = :user)
+                """, arguments: ["user": user.rawValue]) ?? false
+        }
+    }
+}
+
+/// Whether this server can still read a player's Hevy, and so bring back what
+/// they delete. A friend who took their key back has no switch to turn off.
+func canReadHevy(in db: Database, for user: UserID) throws -> Bool {
+    guard try hevySwitch(in: db, for: user).isOn else { return false }
+    return try user == .owner || Bool.fetchOne(
+        db, sql: "SELECT EXISTS (SELECT 1 FROM hevy_connection WHERE user_id = ?)", arguments: [user.rawValue]) == true
 }
 
 func hevySwitch(in db: Database, for user: UserID) throws -> HevySwitch {

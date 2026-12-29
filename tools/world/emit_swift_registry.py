@@ -85,6 +85,9 @@ for x in c.STAGE_SOCKETS:
     w(f"        WorldStageSocket(stage: {s(x.stage)}, socket: {s(x.socket)}, xMM: {x.x_mm}, yMM: {x.y_mm}, zMM: {x.z_mm}, yawDeg: {x.yaw_deg}),")
 w("    ]")
 w("")
+w("    /// §2.9: how a gate of each skill is crossed.")
+w("    public static let gateVerbs: [String: String] = " + table_of((k, s(v.display)) for v in c.GATE_VERBS for k in v.skills))
+w("")
 w("    /// §2.8.")
 w("    public static let bosses: [WorldBoss] = [")
 for b in c.BOSSES:
