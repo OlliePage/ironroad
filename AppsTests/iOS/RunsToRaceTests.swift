@@ -87,7 +87,7 @@ struct RunsToRaceTests {
         #expect(runs.alike.map(\.id) == ["run-1"] && runs.offers.first?.item?.id == "run-1")
     }
 
-    @Test("The pace that was set is there next time")
+    @Test("The pace that was set is there next time, for whoever set it")
     func thePace() {
         // Looking at the page sets none, so the pace it opens at still follows your runs.
         _ = open()
@@ -95,6 +95,7 @@ struct RunsToRaceTests {
         let runs = open()
         runs.pace = 325
         #expect(open().pace == 325 && open().ghost?.name == "5:25 /km")
+        #expect(open(as: "somebody else").pace != 325)
     }
 
     @Test("Medals run along once they are switched on, for this player and this kind alone")
