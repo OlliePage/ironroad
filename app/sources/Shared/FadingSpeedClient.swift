@@ -10,7 +10,7 @@ enum FadingSpeedClientError: Error, LocalizedError, Equatable {
         case .readNotConfigured: "Connect Ironroad in Settings to read your atrophy speed."
         case .writeNotConfigured: ConnectionCopy.needsFullAccess(to: "change how fast skills atrophy")
         case .invalidConfiguration: "Check the saved server connection in Settings."
-        case .unauthorised: "The server rejected this connection. Check the saved keys in Settings."
+        case .unauthorised: ConnectionCopy.notSignedIn
         case .unavailable: "Atrophy speed is unavailable. Try again later."
         case .malformedResponse: "The server's reply could not confirm your atrophy speed."
         case .transport: "Couldn't reach the server. Try again."

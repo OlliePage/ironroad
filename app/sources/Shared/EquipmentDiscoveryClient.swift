@@ -98,7 +98,7 @@ enum EquipmentDiscoveryClientError: Error, LocalizedError, Equatable {
         case .notConfigured: ConnectionCopy.notConnected
         case .writeNotConfigured: ConnectionCopy.needsFullAccess(to: "equip or keep this find")
         case .invalidRequest: "The server refused this item action. Refresh and try again."
-        case .unauthorized: "The server rejected this connection. Check Settings."
+        case .unauthorized: ConnectionCopy.notSignedIn
         case .notFound: "This saved find is no longer available."
         case .itemNotOwned: "This item is no longer in your inventory. The find remains in your history."
         case .requirementNotMet: "You do not yet meet this item's wear requirement. It remains in your inventory."

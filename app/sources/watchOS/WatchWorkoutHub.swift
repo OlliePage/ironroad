@@ -25,7 +25,7 @@ enum WatchReadFailure: Equatable {
     var message: String {
         switch self {
         case .connectionRequired: "Set up Ironroad on iPhone. Its settings sync here automatically."
-        case .unauthorized: "Ironroad rejected the saved connection. Check its settings on iPhone, then retry."
+        case .unauthorized: ConnectionCopy.notSignedInOnWatch
         case .unavailable: "Ironroad could not be reached. Check this Watch's network and retry."
         case .notFound: "This information is not available on the connected server."
         case .invalidResponse: "Ironroad returned a result that could not be read. Retry to update it."
