@@ -374,7 +374,7 @@ private struct PadSkillTile: View {
                     FadingDayStrip(day: day, size: 16).padding(1)
                 } else {
                     SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
-                                     height: snapshot.isDecaying ? 4 : 3, showsTrack: snapshot.isDecaying)
+                                     height: snapshot.isDecaying ? 4 : 3, track: SkillProgressBar.tileTrack)
                         .padding(.horizontal, snapshot.isDecaying ? 6 : 2).padding(.bottom, snapshot.isDecaying ? 4 : 1)
                 }
             }

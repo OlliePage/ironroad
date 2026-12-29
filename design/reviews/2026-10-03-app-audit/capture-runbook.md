@@ -1,73 +1,126 @@
 # Capture runbook, app audit of 3 October 2026
 
-How the 29 "before" captures were taken, so each punchcard can retake its own screens the same way and save them under `after/<card>/`. Start from a clean checkout of this repository. Every build and scratch output goes on the 2 TB SSD, never the internal disk. Below, `<scratch>` is the run folder printed in step 2 and `<udid>` is the simulator created in step 4.
+How to take the 29 pictures again, in one go, from one build. Rewritten on 28 December 2026. The first run,
+on 3 October, tapped through a connected app by screen coordinates; the screens have moved since, and that way
+is in this file's history before that date.
 
-1. Verify the SSD. `diskutil info /Volumes/2TB_SSD_Storage` must show UUID `74D12A56-7E2E-3D69-8DC7-16D8FA0AA851`. If it does not, stop.
+Every picture now starts from its own launch arguments, which show made-up data. No server is needed, no key is
+typed, and nothing waits for anything else. The list below is `tools/qa/capture_audit.py`, which also takes the
+pictures; `tools/qa/test_capture_audit.py` fails if the two differ or if the app stops reading an argument.
 
-2. Build the two rig tools. Get a scratch run folder with `python3 -m foundry teardown new-run --repo ironroad --branch <branch> <topic>`, run from `/Users/olliepage/Developer/fleet-foundry`; it prints the folder to use as `<scratch>`. Then, from the repository root:
-   `TMPDIR=<scratch>/tmp swift build --scratch-path <scratch>/swift --product ironroad-qa-server`
-   `TMPDIR=<scratch>/tmp swift build --scratch-path <scratch>/swift --product ironroad-qa`
+Nothing here has been run yet: it was written on a Mac that may not compile. Expect to mend a row or two.
 
-3. Create the local certificate: `./scripts/make-qa-certificate.sh`. It writes `qa/certs/localhost.crt`.
+## The run
 
-4. Create a dedicated simulator and trust the certificate in it.
-   `xcrun simctl create "Ironroad QA audit" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5` prints the `<udid>`.
-   `xcrun simctl boot <udid>`, then `xcrun simctl keychain <udid> add-root-cert qa/certs/localhost.crt`.
-   Warning: `ironroad-qa reset` acts on the `booted` simulator. On 3 October it wiped the Energy documents of a different booted simulator. Shut down every other simulator (`xcrun simctl shutdown all`, then boot only `<udid>`) before running `reset`. Pass `<udid>` explicitly to every other `simctl` command; never use `booted`.
+The arguments exist only in a Debug build, and a TestFlight build installs only on a device. So the pictures come
+from a Debug build of **the commit that TestFlight's build was made from**, which the release receipt names.
 
-5. Reset the rig: `BODY_MASS_KG=82 <scratch>/swift/debug/ironroad-qa reset`. It writes `qa/data/qa.env`.
+1. Check out that commit, in a worktree of its own. It must contain `tools/qa/capture_audit.py`.
+2. Make an iPhone 17 Pro simulator on iOS 27 named `qa-audit-closeout iPhone`, and boot it. Its identifier is
+   `<udid>` below. Never use `booted`.
+3. Build, and run the three journeys that keep pictures. Compile on the Mac's own disk:
 
-6. Start the server: `ROADWARDEN_ENABLED=true PUSH_ENABLED=false <scratch>/swift/debug/ironroad-qa-server`. Check it with `curl --cacert qa/certs/localhost.crt https://localhost:8443/health`, which must return 200. (On master before this card it exited 74 at boot with `activityScoringVersionAheadOfFlag`; the fix is node `qa-rig-activity-flag`.)
+   ```sh
+   xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
+     -destination 'platform=iOS Simulator,id=<udid>' \
+     -derivedDataPath ~/Library/Caches/ironroad-qa-audit-closeout/DerivedData \
+     -clonedSourcePackagesDirPath ~/Library/Caches/ironroad-qa-audit-closeout/SourcePackages \
+     -packageCachePath ~/Library/Caches/ironroad-qa-audit-closeout/PackageCache \
+     -resultBundlePath <scratch>/audit.xcresult \
+     -only-testing:IronroadUITests/IronroadJourneyTests/testFirstSignInAndSetUp \
+     -only-testing:IronroadUITests/IronroadJourneyTests/testTheMapAFightAndSettings \
+     -only-testing:IronroadUITests/IronroadJourneyTests/testTheDiariesAndAVisitor test
+   python3 tools/qa/capture_audit.py gather <scratch>/audit.xcresult
+   ```
 
-7. Load the sample history: `<scratch>/swift/debug/ironroad-qa send full-body-a --repeat 60 --every 2d`. Total level goes from 15 to about 683. Then `<scratch>/swift/debug/ironroad-qa clock advance 1d`.
+   The first two are the journeys that every release runs, so the release's own result bundle holds their
+   pictures as well. Name it to `gather` instead, and only the third has to be run.
+4. The app is on the simulator now. If it is not:
+   `xcrun simctl install <udid> ~/Library/Caches/ironroad-qa-audit-closeout/DerivedData/Build/Products/Debug-iphonesimulator/Ironroad.app`
+5. Take everything that a launch alone reaches:
+   `python3 tools/qa/capture_audit.py take --simulator <udid>`
+6. For each of the 5 rows that need a touch, open it, make the touch, and take it:
 
-8. Build and install the app.
-   `xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug -destination 'platform=iOS Simulator,id=<udid>' -derivedDataPath <scratch>/DerivedData -clonedSourcePackagesDirPath <scratch>/SourcePackages -packageCachePath <scratch>/PackageCache build`
-   Never share `clonedSourcePackagesDirPath` with a concurrent build; it deadlocks.
-   `xcrun simctl install <udid> <scratch>/DerivedData/Build/Products/Debug-iphonesimulator/Ironroad.app`
-   `xcrun simctl launch <udid> uk.co.ollie.ironroad`
+   ```sh
+   python3 tools/qa/capture_audit.py open 07 --simulator <udid>
+   python3 tools/qa/capture_audit.py shoot 07 --simulator <udid>
+   ```
 
-9. Before connecting, capture `00-first-launch-gate`, then Home (`01-home-fresh-install`) and Settings (`02-settings-top`, `03-settings-lower`).
+   A picture goes by its whole name, or by its number where only one has it.
+7. The pictures are in `after/final/`, as JPEGs of the same size as those in `before/`. Look at every one beside
+   its old one, and check that it shows what its findings say. One taken too early is taken again by its name.
+8. In `docs/product/2026-10-03-app-audit-register.json`, point each finding's `after` at its new picture. Close F18
+   with the build's number, once `15-skills` shows a whole bar on every tile. Then no finding is open, and
+   `AppAuditRegisterTests` can be told to refuse one that is.
+9. Shut the simulator down, and clear the build with `python3 tools/roadmap/claim.py qa-audit-closeout --teardown`.
 
-10. Connect the app. In Settings, open Connection (`04-settings-connection`), choose Dev, replace the address with `https://localhost:8443`, and capture `05-settings-connection-keyboard` while the keyboard is up. Open Access details (`06-settings-access-details`) and enter `READ_API_KEY` and `APP_WRITE_API_KEY` from `qa/data/qa.env`.
-    - If iOS shows "Use Strong Password?" (finding F11), capture it as `07-settings-strong-password-sheet`, dismiss it with the cross, and type again.
-    - Tap Save connection, then capture the notifications panel (`08-notifications-after-connect`) and the three diary celebration pages (`09-diary-visit-1of3`, `10-diary-visit-2of3`, `11-diary-visit-3of3`). Capture the screen left after the diary closes as `12-after-diary`.
+Never keep a frame that shows `READ_API_KEY`, `APP_WRITE_API_KEY` or a setup code. None of these launches has one:
+the key fields are empty, and what is typed into the setup code field is "not a setup".
 
-11. Capture each screen with `xcrun simctl io <udid> screenshot <file>.png`. simctl cannot write to the SSD directly, so write to a folder it can reach and copy the file across to `<scratch>/captures/`.
-    - Screen points are 402 by 874 on iPhone 17 Pro.
-    - Bottom rail at y of about 800: Map x 48, Home x 152, Log x 248, Settings x 343.
-    - Top rail at y of about 100: Skills x 48, Challenges x 124, Inventory x 200, Equipment x 276, Wiki x 352.
-    - Scroll with a slow drag, not a fast swipe (finding F49): a fast swipe is dropped.
+## The pictures
 
-    Credentials never appear in a capture. Screens 04 to 06 show the Connection page: capture them before the keys are typed. Screen 07 (the Strong Password sheet) is taken after the keys are typed, so the key fields must be empty or hidden behind the sheet; if a key is visible in it, clear the field and retake. Never keep a frame that shows `READ_API_KEY`, `APP_WRITE_API_KEY` or a setup code.
+The names are those of the first run. A second picture of the same number is there because its findings no longer
+fit on one screen. An argument of two words, such as `--ironroad-train-state LogRow`, is two arguments.
 
-12. Capture the main screens in this order, with these names (they match `before/`):
+| Picture | Findings | Reached by | Exactly | The touch |
+|---|---|---|---|---|
+| `00-first-launch-gate` | F01 F02 | launch | `--ironroad-first-run` |  |
+| `01-home-fresh-install` | F01 F02 F04 F05 | launch | `--ironroad-ui-smoke --ironroad-home-first` |  |
+| `02-settings-top` | none | launch | `--ironroad-ui-smoke --ironroad-open=settings` |  |
+| `03-settings-lower` | none | journey | `testTheMapAFightAndSettings` |  |
+| `04-settings-connection` | F08 F09 | launch | `--ironroad-ui-smoke --ironroad-open=settings/connection` |  |
+| `05-settings-connection-keyboard` | F10 | journey | `testFirstSignInAndSetUp` |  |
+| `06-settings-access-details` | F09 | launch | `--ironroad-ui-smoke --ironroad-open=settings/connection/developer --ironroad-train-foot` |  |
+| `07-settings-strong-password-sheet` | F11 | launch, then a touch | `--ironroad-ui-smoke --ironroad-open=settings/connection/developer --ironroad-train-foot` | Tap the empty "Access key" field. The keyboard comes and no password offer does. |
+| `08-notifications-after-connect` | F12 | launch | `--ironroad-ui-smoke --ironroad-open=banner/waiting` |  |
+| `08-notifications-panel` | F13 F14 | launch | `--ironroad-ui-smoke --ironroad-open=bell` |  |
+| `09-diary-visit-1of3` | F37 F38 | launch | `IRONROAD_DIARY_CELEBRATION_REVIEW_KIND=session --ironroad-ui-smoke --ironroad-diary-celebration-review` |  |
+| `10-diary-visit-2of3` | F37 F38 | launch | `IRONROAD_DIARY_CELEBRATION_REVIEW_KIND=session IRONROAD_DIARY_CELEBRATION_REVIEW_STEPS=next@2 --ironroad-ui-smoke --ironroad-diary-celebration-review` |  |
+| `11-diary-visit-3of3` | F37 F38 | launch | `IRONROAD_DIARY_CELEBRATION_REVIEW_KIND=session IRONROAD_DIARY_CELEBRATION_REVIEW_STEPS=next@2,next@3 --ironroad-ui-smoke --ironroad-diary-celebration-review` |  |
+| `12-after-diary` | none | journey | `testTheDiariesAndAVisitor` |  |
+| `13-home` | F03 F06 F07 F16 | launch | `--ironroad-ui-smoke --ironroad-train-state LogRow --ironroad-open=home` |  |
+| `14-home-scrolled` | F15 F17 | launch, then a touch | `--ironroad-ui-smoke --ironroad-train-state LogRow --ironroad-open=home` | Drag Home up slowly until the latest workout stands whole. |
+| `15-skills` | F18 F19 | launch | `--ironroad-ui-smoke --ironroad-inventory-review --ironroad-lamp-ritual-review --ironroad-open=skills` |  |
+| `16-skill-chest` | F20 F21 F22 | launch | `--ironroad-ui-smoke --ironroad-train-state LogRow --ironroad-open=skills/chest` |  |
+| `17-skill-xp-ledger` | F23 F24 F25 | launch | `--ironroad-ui-smoke --ironroad-train-state LogRow --ironroad-open=skills/chest/history` |  |
+| `18-challenges` | none | launch | `--ironroad-ui-smoke --ironroad-diaries-review-shell` |  |
+| `19-challenges-scrolled` | F47 | launch | `IRONROAD_DIARY_REVIEW_PUSH_ID=barbell IRONROAD_DIARY_REVIEW_SCROLL_ID=barbell.medium.standard-bench-100pc --ironroad-ui-smoke --ironroad-diaries-review-shell` |  |
+| `19-challenges-task` | F48 | launch | `--ironroad-ui-smoke --ironroad-diaries-review-shell --ironroad-open=challenges/barbell/task/barbell.medium.standard-bench-100pc` |  |
+| `20-inventory` | F26 F27 F28 | launch | `IRONROAD_REVIEW_BALANCE=12400 --ironroad-ui-smoke --ironroad-inventory-review --ironroad-mixing-review --ironroad-kit-review --ironroad-demo-inventory` |  |
+| `21-inventory-barbell-menu` | F29 | launch, then a touch | `--ironroad-ui-smoke --ironroad-inventory-review --ironroad-mixing-review --ironroad-kit-review --ironroad-demo-inventory` | Tap the Barbell in the bag. Its menu opens. |
+| `22-inventory-casket-menu` | F30 F33 | launch, then a touch | `--ironroad-ui-smoke --ironroad-inventory-review --ironroad-review-art-slots --ironroad-review-casket-opens --ironroad-demo-inventory` | Tap the casket in the bag. It comes up sealed inside the panel, and opens on the next tap. |
+| `22-inventory-casket-open` | F31 | launch | `--ironroad-ui-smoke --ironroad-sealed-reward-review` |  |
+| `23-equipment` | F34 F35 | launch | `--ironroad-ui-smoke --ironroad-inventory-review --ironroad-mixing-review --ironroad-kit-review --ironroad-demo-equipment` |  |
+| `23-equipment-barbell` | F36 | launch | `--ironroad-ui-smoke --ironroad-inventory-review --ironroad-mixing-review --ironroad-kit-review --ironroad-review-equipped --ironroad-demo-equipment` |  |
+| `24-wiki` | none | launch | `--ironroad-ui-smoke --ironroad-open=wiki` |  |
+| `25-log` | F39 F40 F41 F42 | launch | `--ironroad-ui-smoke --ironroad-train-state LogRow` |  |
+| `25-log-workout` | F39 F40 F41 F42 | launch | `--ironroad-ui-smoke --ironroad-train-state LogDetail` |  |
+| `26-log-lifts` | none | launch | `--ironroad-ui-smoke --ironroad-diaries-review-lifts` |  |
+| `27-log-collections` | F43 F44 F45 | launch | `--ironroad-ui-smoke --ironroad-demo-item-log` |  |
+| `28-item-collection` | F46 | launch, then a touch | `--ironroad-ui-smoke --ironroad-demo-item-log` | Tap the Barbell among the items. Its own page opens. |
 
-    | File | Tap sequence |
-    |---|---|
-    | `13-home` | Bottom rail Home (152, 800) |
-    | `14-home-scrolled` | On Home, slow drag upwards one screen |
-    | `15-skills` | Top rail Skills (48, 100) |
-    | `16-skill-chest` | On Skills, tap the Chest tile |
-    | `17-skill-xp-ledger` | On the Chest skill page, tap the XP LEDGER row (200, 561). If a card renames the row, tap the same row |
-    | `18-challenges` | Top rail Challenges (124, 100) |
-    | `19-challenges-scrolled` | On Challenges, slow drag upwards one screen |
-    | `20-inventory` | Top rail Inventory (200, 100) |
-    | `21-inventory-barbell-menu` | Tap the first barbell slot (156, 240) to open its menu |
-    | `22-inventory-casket-menu` | Dismiss the menu, tap the casket slot (156, 487), then Open. The casket stands sealed on the panel; tap it for the reveal, and wait for the items to settle |
-    | `23-equipment` | Top rail Equipment (276, 100) |
-    | `24-wiki` | Top rail Wiki (352, 100) |
-    | `25-log` | Bottom rail Log (248, 800) |
-    | `26-log-lifts` | Bottom rail Log (248, 800), then LIFTS (200, 237) |
-    | `27-log-collections` | In the Log, tap COLLECTIONS (317, 237) |
-    | `28-item-collection` | On Collections, tap a collected item. Its details open inside the panel; Back returns to the page. Scroll to the end for Pets |
+What some of them show now:
 
-    Nine of the 29 captures exist only as full-resolution PNGs on the SSD, in `Development/Scratch/ironroad/design-audit/captures/`, and have no JPEG in `before/`: `02-settings-top`, `03-settings-lower`, `06-settings-access-details`, `09-diary-visit-1of3`, `11-diary-visit-3of3`, `12-after-diary`, `18-challenges`, `24-wiki` and `26-log-lifts`. The register cites none of them as a capture today. A card that needs one as its "before" reads the PNG from that folder.
+- `03`, `05` and `12` are photographs inside journeys that check something else. They cannot fail a journey.
+- `07`: iOS no longer offers a password, because no key field calls itself one. The picture is the field with its
+  keyboard and nothing over it.
+- `08`: results that were waiting give one banner; `08-notifications-panel` is the bell, opened by the player.
+- `19`: the strength standards are tasks of the Barbell diary now, so the diary is opened at the first of them.
+- `22`: a tap on the casket brings it up at once; it has no menu.
+- `26`, `27` and `28` show the page's own contents without the Log's tabs above them. `25-log` shows the tabs.
 
-    Two screens the register cites have no capture at all:
-    - F49 (the Settings panel closed by an upward swipe, never reproduced). Open Settings, then a long page such as What's new. Swipe up from the lower half of the panel five times, slowly and then fast. If the panel closes, record it with `xcrun simctl io <udid> recordVideo <scratch>/captures/49-settings-swipe.mp4`; if it does not, say so in the card's report. The finding stays `unproven` until it is reproduced.
-    - Watch Home (PC4's proof list). Boot the paired watch only for this shot, as in step 11 of `docs/operations/qa-rig.md`, then `xcrun simctl io <watch-udid> screenshot <scratch>/captures/watch-home.png`, and shut the watch down afterwards. Keep it unscaled; the 1748-pixel scaling in step 13 is for the phone only. Pair one first with `xcrun simctl pair` if the audit simulator has none.
+## Without a picture
 
-13. Store after-captures as 2× JPEG: `sips -s format jpeg -s formatOptions 85 -Z 1748 <file>.png --out <file>.jpg`, under `design/reviews/2026-10-03-app-audit/after/<card>/` with the same names. The full-resolution PNGs of the original run stay in the SSD scratch under `Development/Scratch/ironroad/design-audit/captures/`.
+- **F49** (an upward swipe closed Settings) needs none. It is settled as not a fault: a tap on the lit tab closes its
+  page, by design, and `testTheMapAFightAndSettings` drags Settings up and down and then closes it that way.
+- **F32** and **F50** are Ollie's decisions, and nothing on a screen proves them.
+- **Watch Home** (F03) keeps `after/PC1/watch-home-island.png`. No launch argument puts figures on Watch Home, so a newer
+  picture needs a Watch simulator that is signed in to the test server: step 11 of `docs/operations/qa-rig.md`.
 
-14. Stop the server (Ctrl-C in its terminal, or end its process by pid), and shut down the audit simulator with `xcrun simctl shutdown <udid>`. Remove the scratch run with the foundry teardown once the card merges: `python3 -m foundry teardown branch --repo ironroad --branch <branch> --apply`, run from `/Users/olliepage/Developer/fleet-foundry`.
+## The old pictures
+
+`before/` has the 20 that the register names. The other nine (`02-settings-top`, `03-settings-lower`,
+`06-settings-access-details`, `09-diary-visit-1of3`, `11-diary-visit-3of3`, `12-after-diary`, `18-challenges`, `24-wiki`
+and `26-log-lifts`) exist only as PNGs on the 2 TB drive, in `Development/Scratch/ironroad/design-audit/captures/`. No
+finding names one of them. To show those pairs, add them to `before/` with
+`sips -s format jpeg -s formatOptions 85 -Z 1748 <file>.png --out <file>.jpg`.

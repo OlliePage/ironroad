@@ -94,6 +94,7 @@ final class IronroadJourneyTests: XCTestCase {
         check(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard came up")
         check(still.map { element($0).frame } == frames, "The keyboard moved the panel or a tab")
         check(element("phone.settings.setup-code").frame.maxY <= app.keyboards.firstMatch.frame.minY, "The keyboard hides the code")
+        photograph("05-settings-connection-keyboard")
         // A code that is none leaves the page open and says so.
         type("not a setup code\n", into: "phone.settings.setup-code")
         bring("phone.settings.setup-code.message", on: Self.connection)
@@ -749,6 +750,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("event.continue")
         if !diaryCameFirst { closeTheDiary() }
         see("event.board")
+        photograph("12-after-diary")
         tap("phone.navigation.skills")
         see("phone.skills.screen")
         tap("phone.navigation.quests")
@@ -816,6 +818,7 @@ final class IronroadJourneyTests: XCTestCase {
             tap("phone.panel.back")
             gone(page)
         }
+        photograph("03-settings-lower")
         // A tab tapped again closes its page, and the world is under it.
         tap("phone.navigation.settings")
         gone("phone.shell.overlay")
