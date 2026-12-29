@@ -98,7 +98,7 @@ struct JourneyCampTests {
         let repairs = JourneyCampRepairs()
         // Even when the bag has nothing below 100 by then.
         await repairs.pay(for: try piece(left: 0, price: 3_000, held: 3_000), repair: { _, _ in reason }, isWhole: { _ in true })
-        #expect(repairs.said == .init(line: reason, isRefusal: true))
+        #expect(repairs.said == JourneyCampRepairs.Said(line: reason, isRefusal: true))
         #expect(repairs.repairing == nil)
     }
 
@@ -115,7 +115,7 @@ struct JourneyCampTests {
             return nil
         }, isWhole: { $0 == broken.id })
         #expect(sent == [3_000])
-        #expect(repairs.said == .init(line: "Leather Hood reads 100. It is off until you put it on.", isRefusal: false))
+        #expect(repairs.said == JourneyCampRepairs.Said(line: "Leather Hood reads 100. It is off until you put it on.", isRefusal: false))
         #expect(repairs.canPay(for: broken))
     }
 
