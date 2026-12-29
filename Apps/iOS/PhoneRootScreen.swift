@@ -592,7 +592,8 @@ struct PhoneRootScreen: View {
         .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,
                                client: { [settings] in
                                    settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) }
-                               }, refresh: workoutLifecycle.refresh, finishClosed: finishClosed))
+                               }, refresh: workoutLifecycle.refresh, finishClosed: finishClosed,
+                               openTrain: { if showsTrain { openTrain() } }))
         .task { widgetPublisher.synchronize() }
         .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in
