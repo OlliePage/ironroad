@@ -39,6 +39,9 @@ Four more, asked without pictures:
     plan; the welcome is switched on with Sign in with Apple.
 14. **Achievement points, beside the lamps?** "Yes, add points": each task is worth points towards a score. What the points are for is
     brought to Ollie before it is built.
+15. **Should START lower the weight when a routine plans far more reps than last time?** "Offer the same weight as last time." So a
+    weight last lifted for 8 is offered for a planned 20 as it is, and planning's XP is worked out from that same weight. This is how
+    `LastTime.offeredWeights` works already; it is not a fault to mend.
 
 Also asked for by Ollie, at 23:04: "Can we make a copy of Heavy's library of exercises so that when we're doing our own and me run them
 natively, we have a copy of what exercises we want to add if we want to build our own routines, for example. We'll need to have a library
