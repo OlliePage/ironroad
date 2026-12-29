@@ -1617,7 +1617,7 @@
       "id": "it-equipment-ladder",
       "area": "items",
       "title": "The equipment ladder",
-      "status": "designed",
+      "status": "active",
       "size": "L",
       "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear). The four lifting outfits, Leather, Ironbound, Plate and Blackiron, are built in it-lifting-outfits with 13 new items, and their pieces ask for any lifting level instead of Endurance or Flexibility. Next to wear only lists items that name a skill, so it still needs teaching about them. Every outfit piece can be found at any level (23 Dec): finds weaker than the player's own grade come from every lower grade evenly.",
       "depends": [
@@ -1634,7 +1634,8 @@
         "docs/analysis/2026-12-23-economy-rehearsal.md",
         "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
       ],
-      "updated": "2026-12-23"
+      "updated": "2026-12-29",
+      "session": "claude/it-equipment-ladder — adding the pieces that need no new fight rules, to the shop, the wilds, the bosses and workouts"
     },
     {
       "id": "wd-shell",
