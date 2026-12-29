@@ -14,11 +14,14 @@ again before it changes anything. The test server is for
 [made-up people](dev-server.md#playing-as-somebody-made-up), and has to be deployed
 once more before it can do this.
 
-**None of this is in use yet.** Signing in is switched off on the live server, so
-nobody can ask to be let in. It is switched on in two stages, first for you alone
-and later for friends, as the
+**Only you can play so far.** The live server lets you sign in and nobody else
+(`IRONROAD_SIGN_IN` is `owner`). Anybody else who tries waits on the list. Friends
+come later, as the
 [sign-in design](../superpowers/specs/2026-12-22-sign-in-design.md) (section 12)
 sets out.
+
+An iPhone, an iPad and a Watch each sign in by themselves and stay signed in
+together. A second iPhone takes over from the first, and so on for each kind.
 
 ## Somebody new wants to play
 
@@ -30,7 +33,9 @@ sets out.
 3. Run the script and choose `let-in`. It shows who plays and who is waiting,
    and asks for the words.
 4. It asks whether this person already plays. For somebody new say no, and give
-   them a name for your list, such as Sam. They never see it.
+   them a name for your list, such as Sam. The app suggests it to them, once, as
+   the name others see. Nobody else sees it unless they keep it.
+   From then on they and everybody else who plays see each other's levels.
 5. They tap Sign in with Apple again and they are in, with a record of their own.
 
 A request is forgotten after 14 days, and they can ask again. Twenty people can
@@ -56,12 +61,13 @@ sign in again, and link them to the old one.
 
 | What happened | Choose | What it does |
 |---|---|---|
-| A lost phone or Watch | `sign-out` | It stops working at once. They sign in again on their new one. |
+| A lost phone, iPad or Watch | `sign-out` | All their devices stop working at once. They sign in again on the ones they still have. |
 | Somebody should not play any more | `close` | They are signed out and cannot sign in again. Their record is kept. |
-| Somebody wants their data gone | `close`, then [erase it](account-data.md#erase) | Nothing is left but backups, for up to 30 days. |
+| Somebody wants their data gone | Nothing: they tap Delete my account in Settings, Connection. If they cannot sign in, `close`, then [erase it](account-data.md#erase) | Nothing is left but backups, for up to 30 days. |
 
 Your own account cannot be closed. Signing yourself out does not switch off the
-three shared keys that your phone uses today; those go when you have moved over.
+three shared keys that your phone uses today; those go when you have moved over
+([how](production-runbook.md#retiring-the-three-shared-keys)).
 
 ## Putting a player's record right
 

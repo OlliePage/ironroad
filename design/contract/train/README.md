@@ -77,6 +77,10 @@ the page asks, what is typed still shows in the figures, and Save does not wait.
 The three of slice 20 were made from the boards' own files on 28 December 2026 and are not on the canvas yet either: `WatchChange` and
 `WatchRemoved` from `WatchSet`, and `SetRemoved` from `SetsFirst` with the strip of `OwnUndo`.
 
+The six of a won pet (slice `pets`: `PetUp`, `PetDone`, `PadPetDone`, `PetBanner`, `PetResult` and `WatchPet`) were drawn on 28 December 2026
+from the app's own art and sizes and are not on the canvas yet. `PetBanner`, `PetResult` and `WatchPet` are the ordinary banner and result, outside
+TRAIN. `--ironroad-train-state` opens them too, on the real screens.
+
 The two of slice 23 (`MedalWatch`, `MedalWatchWon`) are on the canvas and move, so their pictures are one moment of them, drawn from the
 board's file with the app's own art: 4.30 km into the run, where gold is on the road, and the medal's page as its light has gone.
 The three of slice 21 (`PadDoneListed`, `PadDoneListedTall`, `PadDoneListedNarrow`) were made that day from `PadSetsAllDone`, `PadTrainPortrait`
@@ -93,7 +97,7 @@ the words and the places by them, and the drawing of the map by `RunMap`.
 
 The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-050 and AD-052 in the decision log), and the
 twenty of a run drawn that day for slice 6, the six of slice 4 (a lift's page, the finish with several records, the iPad's record
-in reach), three of the medals (`MedalPage`, `PadMedalGold`, `PadMedalDone`), the nine of a player's own exercise for slice 10, the Watch's two lists of exercises for slice 8 (`WatchSwap`, `WatchAdd`) and the four of a run and a row inside a routine (`SetsRoad`, `SetsRiver` and the iPad's two) and the three of a row that nothing measures (`RowClock`, `RowDoneAsk` and `PadRowClock`) and the three of a ride (`RidePick`, `RideClock` and `RideDoneAsk`) and the six of joining a machine (`MachineList`, `MachineNone`, `MachineJoined`, `MachineWho`, `PadMachineList` and `PadMachineWho`) and the three of the switch in Settings for slice 12 (`SettingsHeartOff`, `SettingsHeartOn` and `SettingsHeartRefused`), are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.
+in reach), three of the medals (`MedalPage`, `PadMedalGold`, `PadMedalDone`), the nine of a player's own exercise for slice 10, the Watch's two lists of exercises for slice 8 (`WatchSwap`, `WatchAdd`) and the four of a run and a row inside a routine (`SetsRoad`, `SetsRiver` and the iPad's two) and the three of a row that nothing measures (`RowClock`, `RowDoneAsk` and `PadRowClock`) and the three of a ride (`RidePick`, `RideClock` and `RideDoneAsk`) and the six of joining a machine (`MachineList`, `MachineNone`, `MachineJoined`, `MachineWho`, `PadMachineList` and `PadMachineWho`) and the three of the switch in Settings for slice 12 (`SettingsHeartOff`, `SettingsHeartOn` and `SettingsHeartRefused`) and the eight of a guided stretch for slice 24 (`StretchList`, `StretchReady`, `StretchSides`, `StretchHold`, `StretchPaused`, `StretchDone`, `PadStretchReady` and `PadStretch`), are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.
 
 ## The playable boards, and the Kinetics
 
@@ -113,3 +117,6 @@ of `RunSavedRun` and its like, and `chest-after` of `PadRunDone`. The order is m
 
 `RunPickKind`, `RowPick` and `RowPickKind` were taken out on 28 December 2026: the kind is chosen from the ten Exercises, and each has a page
 of its own. Those pages are drawn in `design/concepts/2026-12-28-one-routine-screen/` (13, 15, 17 and 19), which Ollie approved that day.
+
+Slice 24 is the guided list that `Stretch` was drawn for. Its three lines marked `later` (`guided-title`, `guided-next` and `tile-bar-clear`) are
+asked of `StretchHold`, which has Flexibility's own icon and a way to pause. `Stretch` itself stays the board of a single hold (slice 3).

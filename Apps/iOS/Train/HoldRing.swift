@@ -304,7 +304,7 @@ struct HoldFace: View {
 
 /// The level the hold works towards, counted down as it is held. The level
 /// itself does not move before Save.
-private struct HoldLevelCard: View {
+struct HoldLevelCard: View {
     let level: LiveWorkoutPresentation.HoldLevel
     let sizes: HoldSizes
 
@@ -343,7 +343,7 @@ private struct HoldLevelCard: View {
 }
 
 /// What the player does after it, so that nobody has to look for it from the floor.
-private struct HoldNext: View {
+struct HoldNext: View {
     let next: (title: String, detail: String?)?
     let sizes: HoldSizes
 

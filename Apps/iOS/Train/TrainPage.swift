@@ -80,6 +80,8 @@ struct TrainPage: View {
 
     private var waitsForSignal: Bool { isInFront && store.homeProblem == .noSignal }
     private var records: Bool { store.home?.parts[.run] == true && place.run.source != nil }
+    /// Switched on for each player by the server, whether they may run or not.
+    private var stretches: Bool { store.home?.parts[.stretch] == true && place.run.source != nil }
 
     /// The routines from Hevy again, and then what each would pay.
     private func refresh() async {
@@ -120,7 +122,7 @@ struct TrainPage: View {
     }
 
     private func chooser(_ home: TrainHomePayload, _ model: ChooserModel?, isTight: Bool) -> some View {
-        TrainChooser(store: store, place: place, forecast: forecast, model: model, isTight: isTight, hasHeader: isPad, records: records,
+        TrainChooser(store: store, place: place, forecast: forecast, model: model, isTight: isTight, hasHeader: isPad, records: records, stretches: stretches,
                      // Beside the page's own title where that has the room.
                      make: store.canMakeRoutines && !shellLayout.titleHoldsSwitch ? { place.makeRoutine(store) } : nil,
                      startEmpty: startEmpty(home), refresh: { Task { await refresh() } }, press: press)

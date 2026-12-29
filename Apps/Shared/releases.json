@@ -30,7 +30,22 @@
         "If nothing measured how far you went, Save now waits until you put it in. A gym bike needs none.",
         "When you type how far you went, the whole distance now shows, with its unit beside it.",
         "The end of a workout says how much less you did than last time, and which sets you left out.",
-        "In Train, the XP on screen now falls when your workout pays less, and weaker sets say by how much."
+        "In Train, the XP on screen now falls when your workout pays less, and weaker sets say by how much.",
+        "A planned day you miss now stays marked, and the leaderboard says when you drop a place.",
+        "Win a skill's pet and your workout's result now says so, on iPhone, iPad and Watch.",
+        "Find gear that raises your Prayer and Endurance XP: when you sit, and when you run, row or swim.",
+        "No level promises you a pet any more, and one can still turn up long after level 99.",
+        "In the morning, the moon refills the ring around your boot and shows what your sleep restored.",
+        "Stretch is in Train's Exercises: eight guided holds, about 7 minutes, and they pay Flexibility.",
+        "Reaching level 99 now feels far bigger on your iPhone and Watch than any level before it.",
+        "On your Watch, the better the lamp you rub, the stronger the tap you feel.",
+        "Equip something the moment you find it, and the page now tells you it is on.",
+        "Your Watch now gives a tap when it first shows you something you have found.",
+        "Sign in with Apple in Settings, Connection: no codes, and your iPhone and iPad both stay signed in.",
+        "Your Apple Watch can sign in with Apple by itself, so it no longer needs your iPhone to be set up.",
+        "Tap Total level under your skills to see everybody who plays, ranked, and who has passed you.",
+        "When somebody else signs in on your iPhone or iPad, they start fresh and get the welcome.",
+        "Last night's planned workout, finished after midnight, no longer ticks off today's plan."
       ]
     },
     {
@@ -366,6 +381,7 @@
     },
     {
       "date": "2026-10-05",
+      "label": "Server v29",
       "notes": [
         "Tap Achievements again to return straight to your diary list.",
         "Training history retries a dropped connection and no longer shows errors when you leave.",
@@ -375,8 +391,7 @@
         "Ironroad now opens on Home, with one Connect button wherever you aren't connected yet.",
         "Paste your setup code once at the top of Settings → Connection and you're connected.",
         "Screens no longer promise features that aren't open yet, and use plainer words."
-      ],
-      "label": "Server v29"
+      ]
     },
     {
       "date": "2026-10-04",

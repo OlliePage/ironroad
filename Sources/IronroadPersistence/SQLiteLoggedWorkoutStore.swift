@@ -16,6 +16,9 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
         -> LoggedWorkoutRecording {
         try await database.writer.write { db in
             if let known = try Self.recording(of: submission.id, body: body, in: db, for: user) { return known }
+            if !submission.keepBoth, let there = try Self.liftInLog(
+                sharing: DateInterval(start: submission.startedAt, end: submission.endedAt),
+                except: LoggedWorkouts.workoutID(for: submission.id), in: db, for: user) { return .alreadyInLog(there) }
             try db.execute(sql: """
                 INSERT INTO logged_workout (workout_id, user_id, routine_id, body, started_at, ended_at, received_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -50,29 +53,32 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
     }
 
     public func liftInLog(sharing interval: DateInterval, except workoutID: String, for user: UserID) async throws -> LiftInLog? {
-        try await database.writer.read { db in
-            // Scored lifts, which are those `SQLiteXPForecastStore.pastSessions`
-            // calls workouts, then those still to be scored, which no player can
-            // have deleted yet.
-            let rows = try Row.fetchAll(db, sql: """
-                SELECT workout_id, title, NULL AS body, COALESCE(started_at, ended_at - \(LoggedWorkouts.assumedLength)) AS began_at, ended_at
-                FROM workout_log w
-                WHERE w.user_id = :user AND w.workout_id <> :except AND w.deleted_at IS NULL
-                  AND w.workout_id NOT LIKE 'activity-%' AND w.workout_id NOT LIKE 'derived-%'
-                  AND EXISTS (SELECT 1 FROM workout_exercise e WHERE e.user_id = w.user_id AND e.workout_id = w.workout_id)
-                  AND began_at <= :end AND ended_at >= :start
-                UNION ALL
-                SELECT workout_id, NULL, body, started_at, ended_at FROM logged_workout l
-                WHERE l.user_id = :user AND l.workout_id <> :except AND started_at <= :end AND ended_at >= :start
-                  AND NOT EXISTS (SELECT 1 FROM workout_log w WHERE w.workout_id = l.workout_id)
-                ORDER BY began_at, workout_id
-                """, arguments: ["user": user.rawValue, "except": workoutID, "start": interval.start.timeIntervalSince1970,
-                                 "end": interval.end.timeIntervalSince1970])
-            guard let row = rows.first(where: { LoggedWorkouts.sameWorkout(interval, Self.interval(of: $0)) }) else { return nil }
-            let title = try (row["body"] as Data?).map { try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: $0).title }
-            return LiftInLog(workoutID: row["workout_id"], title: title ?? row["title"] ?? "", startedAt: Self.interval(of: row).start,
-                             endedAt: Date(timeIntervalSince1970: row["ended_at"]))
-        }
+        try await database.writer.read { db in try Self.liftInLog(sharing: interval, except: workoutID, in: db, for: user) }
+    }
+
+    private static func liftInLog(sharing interval: DateInterval, except workoutID: String, in db: Database, for user: UserID) throws
+        -> LiftInLog? {
+        // Scored lifts, which are those `SQLiteXPForecastStore.pastSessions`
+        // calls workouts, then those still to be scored, which no player can
+        // have deleted yet.
+        let rows = try Row.fetchAll(db, sql: """
+            SELECT workout_id, title, NULL AS body, COALESCE(started_at, ended_at - \(LoggedWorkouts.assumedLength)) AS began_at, ended_at
+            FROM workout_log w
+            WHERE w.user_id = :user AND w.workout_id <> :except AND w.deleted_at IS NULL
+              AND w.workout_id NOT LIKE 'activity-%' AND w.workout_id NOT LIKE 'derived-%'
+              AND EXISTS (SELECT 1 FROM workout_exercise e WHERE e.user_id = w.user_id AND e.workout_id = w.workout_id)
+              AND began_at <= :end AND ended_at >= :start
+            UNION ALL
+            SELECT workout_id, NULL, body, started_at, ended_at FROM logged_workout l
+            WHERE l.user_id = :user AND l.workout_id <> :except AND started_at <= :end AND ended_at >= :start
+              AND NOT EXISTS (SELECT 1 FROM workout_log w WHERE w.workout_id = l.workout_id)
+            ORDER BY began_at, workout_id
+            """, arguments: ["user": user.rawValue, "except": workoutID, "start": interval.start.timeIntervalSince1970,
+                             "end": interval.end.timeIntervalSince1970])
+        guard let row = rows.first(where: { LoggedWorkouts.sameWorkout(interval, Self.interval(of: $0)) }) else { return nil }
+        let title = try (row["body"] as Data?).map { try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: $0).title }
+        return LiftInLog(workoutID: row["workout_id"], title: title ?? row["title"] ?? "", startedAt: Self.interval(of: row).start,
+                         endedAt: Date(timeIntervalSince1970: row["ended_at"]))
     }
 
     public func markRepeat(workoutID: String, sharing interval: DateInterval, sets: Int, at date: Date, for user: UserID) async throws -> Bool {

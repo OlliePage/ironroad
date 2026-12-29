@@ -93,7 +93,7 @@ func writeFoundingActivity(_ request: ActivityAwardRequest, cause: ActivityRevis
         throw ActivityScoring.Error.versionHasNoActivityRules(versionID: request.rulesVersion)
     }
     let activityID = request.activityID
-    let earlier = (record.activity == .yoga || record.activity == .pilates)
+    let earlier = record.activity.isFlexibility
         ? try flexibilityMinutesEarlier(than: record.occurredAt, excludingActivityID: activityID, in: db, for: user)
         : 0
     let score = try ActivityScoring.score(record.evidence(flexibilityMinutesEarlierToday: earlier), version: version)
@@ -174,11 +174,17 @@ func insertActivityRevision(activityID: String, revision: Int, cause: ActivityRe
                          score.method.rawValue, "{\(sorted)}", recordedAt.timeIntervalSince1970, relatedActivityID])
 }
 
-func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAwardEntry] {
+/// `wornGear` says what the player had on when each was first recorded. A later
+/// recording of the same outing moves nothing.
+func readActivityEntries(wornGear: inout WornGearHistory, in db: Database, for user: UserID) throws -> [DerivedAwardEntry] {
     let rows = try Row.fetchAll(db, sql: """
-        SELECT activity_id, occurred_at, scoring_version, energy_workout_id FROM activity
-        WHERE user_id = ? AND NOT \(activityIsDeletedSQL("activity"))
-        """, arguments: [user.rawValue])
+        SELECT activity.activity_id, activity.activity_type, activity.occurred_at, activity.scoring_version,
+               activity.energy_workout_id, arrival.arrived_at
+        FROM activity LEFT JOIN (
+            SELECT activity_id, MIN(recorded_at) AS arrived_at FROM activity_record WHERE user_id = ? GROUP BY activity_id
+        ) arrival ON arrival.activity_id = activity.activity_id
+        WHERE activity.user_id = ? AND NOT \(activityIsDeletedSQL("activity"))
+        """, arguments: [user.rawValue, user.rawValue])
     return try rows.map { row in
         let id: String = row["activity_id"]
         let skills = try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill WHERE user_id = ? AND activity_id = ?",
@@ -199,10 +205,13 @@ func readActivityEntries(in db: Database, for user: UserID) throws -> [DerivedAw
         } else {
             energyMultiplier = 1
         }
+        let arrivedAt: Double? = row["arrived_at"]
         return DerivedAwardEntry(id: id, occurredAt: Date(timeIntervalSince1970: row["occurred_at"]),
                                  scoringVersion: row["scoring_version"], xpBySkill: xp, source: "activity",
                                  energyMultiplier: energyMultiplier,
                                  trainingMultiplier: try readBonusWeekendFactor(workoutID: id, in: db, for: user),
-                                 comebackMultiplier: try readComeback(sourceID: id, in: db, for: user)?.multiplier ?? 1)
+                                 comebackMultiplier: try readComeback(sourceID: id, in: db, for: user)?.multiplier ?? 1,
+                                 worn: try arrivedAt.map { try wornGear.worn(at: Date(timeIntervalSince1970: $0)) } ?? [:],
+                                 activity: ActivityType(rawValue: row["activity_type"]))
     }
 }

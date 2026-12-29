@@ -15,7 +15,7 @@ struct WatchTrainFinishScreen: View {
 
     var body: some View {
         if let outcome = train.result?.workoutOutcome {
-            WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: WorkoutFinishSummary.order(finish.workout, finish.figures)),
+            WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: WorkoutFinishSummary.order(finish.workout, finish.figures), pets: outcome.petWins),
                              gain: WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? .now, figures: finish.figures)
                                  .gainOnLastTime(total: outcome.totalXP),
                              shortfalls: train.shortfalls,
@@ -164,6 +164,7 @@ struct WatchSavedScreen: View {
                     VStack(spacing: scale(8)) {
                         ForEach(frame.rows, id: \.skill) { row in line(row, scale).id(row.skill) }
                         if frame.isFinished {
+                            ForEach(outcome.petWins, id: \.self) { pet in petLine(pet, scale) }
                             WatchShortfallLines(groups: shortfalls, name: scale(17), line: scale(16)).frame(width: scale(180))
                         }
                     }
@@ -174,6 +175,9 @@ struct WatchSavedScreen: View {
                 .onChange(of: frame.pouring) { _, skill in
                     if let skill { withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(skill) } }
                 }
+                .onChange(of: frame.isFinished) { _, isFinished in
+                    if isFinished, let pet = outcome.petWins.last { withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(Self.petID(pet)) } }
+                }
             }
             // Between the total and Done, so that neither has a row beneath it.
             .placed(scale, 0, gain == nil ? 60 : 78, 208, gain == nil ? 132 : 114, alignment: .top)
@@ -182,8 +186,23 @@ struct WatchSavedScreen: View {
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .placed(scale, 20, 28, 176, 28, alignment: .leading)
             if let gain { onLastTime(gain, scale) }
-            if let notice = frame.banner { banner(notice, scale) }
+            if let notice = frame.banner {
+                banner(notice.subject.skill, "\(notice.subject.skill?.displayName ?? HomeHeadline.primaryTitle) \(notice.finalLevel)", scale)
+            } else if let pet = frame.pet {
+                banner(pet, PetWinPresentation.title(pet), scale)
+            }
         }
+    }
+
+    private static func petID(_ pet: Skill) -> String { "pet." + pet.rawValue }
+
+    /// It stays under the skills once its banner has gone, as on a result.
+    private func petLine(_ pet: Skill, _ scale: WatchBoardScale) -> some View {
+        Text(PetWinPresentation.title(pet))
+            .font(IronroadStyle.gameFont(size: scale(17))).foregroundStyle(WatchTrainColour.figure)
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .accessibilityIdentifier("watch.train.pet")
+            .id(Self.petID(pet))
     }
 
     private func onLastTime(_ gain: Int, _ scale: WatchBoardScale) -> some View {
@@ -223,11 +242,11 @@ struct WatchSavedScreen: View {
         .frame(width: scale(180), height: scale(36))
     }
 
-    private func banner(_ notice: LevelUpNotificationPreview, _ scale: WatchBoardScale) -> some View {
+    private func banner(_ skill: Skill?, _ words: String, _ scale: WatchBoardScale) -> some View {
         let shape = RoundedRectangle(cornerRadius: scale(14))
         return HStack(spacing: scale(8)) {
-            if let skill = notice.subject.skill { WatchTrainFrame(scale: scale, side: 40, inside: 34) { SkillIcon(skill: skill) } }
-            Text("\(notice.subject.skill?.displayName ?? HomeHeadline.primaryTitle) \(notice.finalLevel)")
+            if let skill { WatchTrainFrame(scale: scale, side: 40, inside: 34) { SkillIcon(skill: skill) } }
+            Text(words)
                 .font(IronroadStyle.gameFont(size: scale(24))).foregroundStyle(WatchTrainColour.done)
                 .lineLimit(1).minimumScaleFactor(0.6)
         }

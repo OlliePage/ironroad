@@ -275,6 +275,35 @@ struct DiaryJudgeLiftTests {
         #expect(open.progress?.text == "best 3,500 of 5,000 kg in one sitting")
     }
 
+    /// The player weighs 80 kg here.
+    @Test("An open goal names the best set and what it lacks, and says nothing where nothing was done")
+    func howFarShort() {
+        let press = { (day: Double, kg: Double, reps: Double) in self.set("w\(day)", day: day, kg: kg, reps: reps) }
+        let pull = { (day: Double, reps: Double) in
+            self.set("w\(day)", day: day, title: "Pull Up", type: "reps_only", primary: "lats", reps: reps)
+        }
+        let hold = set("a", day: 1, title: "Handstand Hold", type: "duration", primary: "full_body", seconds: 29.6)
+        func shortfall(_ requirement: DiaryRequirement, _ sets: [DiarySetEvidence]) -> String? {
+            standing(requirement, sets).progress?.shortfall
+        }
+        // The best, not the last.
+        #expect(shortfall(.repetitionsInSet(TestMovements.pullUpStrict, repetitions: 15), [pull(1, 14), pull(2, 8)])
+            == "Your best is Pull Up, 14 repetitions. It is 1 rep short.")
+        #expect(shortfall(.loadForRepetitions(TestMovements.bench, bodyMassRatio: 1.25, repetitions: 5), [press(1, 82.5, 5), press(2, 110, 2), press(3, 60, 5)])
+            == "Your best is Bench Press (Barbell), 82.5 kg × 5. It is 17.5 kg short.")
+        #expect(shortfall(.estimatedMax(TestMovements.bench, bodyMassRatio: 1.75), [press(1, 96, 5)])
+            == "Your best is Bench Press (Barbell), 96 kg × 5. Its estimated max is 28 kg short.")
+        #expect(shortfall(.estimatedTotal([TestMovements.bench, TestMovements.squat], bodyMassRatio: 4.5), [press(1, 96, 5)])
+            == "Your best lifts together are 3.1 × your body weight short.")
+        #expect(shortfall(.holdSeconds(TestMovements.handstandHold, seconds: 30), [hold])
+            == "Your best is Handstand Hold, 29 seconds. It is 1 second short.")
+        #expect(shortfall(.volumeInSitting(TestMovements.barbellAny, kilograms: 5_000), [press(1, 100, 35)])
+            == "Your best is 3,500 kg in one sitting. It is 1,500 kg short.")
+        #expect(shortfall(.repetitionsInSet(TestMovements.pullUpStrict, repetitions: 15), []) == nil)
+        // The sheet's note already says what a running total has to go.
+        #expect(shortfall(.lifetimeVolume(TestMovements.barbellAny, kilograms: 5_000), [press(1, 100, 35)]) == nil)
+    }
+
     @Test("What an open lift goal has reached is never rounded up to the goal")
     func openLiftGoalsStopShort() {
         let lift = { (kg: Double, reps: Double) in self.set("a", day: 1, kg: kg, reps: reps) }

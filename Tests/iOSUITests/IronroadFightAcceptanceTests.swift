@@ -2,21 +2,16 @@ import XCTest
 
 /// The fight-hand plan's Task 10 Step 7, made repeatable: play a real fight at
 /// the moor den against a live server, from the phone, and check what the
-/// server recorded. Skipped unless the runner is told where the server is:
+/// server recorded. `tools/qa/check_train.py journeys IronroadFightAcceptanceTests`
+/// runs it, with a practice server for each player and what the ledger should
+/// produce in IRONROAD_ACCEPTANCE_*; without those it is skipped.
 ///
-///   TEST_RUNNER_IRONROAD_ACCEPTANCE_URL=https://localhost:8443
-///   TEST_RUNNER_IRONROAD_ACCEPTANCE_READ_KEY=…      (qa/data/qa.env READ_API_KEY)
-///   TEST_RUNNER_IRONROAD_ACCEPTANCE_WRITE_KEY=…     (qa/data/qa.env APP_WRITE_API_KEY)
-///   TEST_RUNNER_IRONROAD_ACCEPTANCE_EXPECT=win|knockout   (what this ledger should produce)
-///
-/// The QA rig is the intended server (docs/operations/qa-rig.md, "Proving a
-/// fight"): a fresh rig's level-1 ledger is knocked out; sixty replays of a
+/// A fresh, level-1 ledger is knocked out; sixty replays of a
 /// real session make it win; and only one with Endurance 50 can flee. The test
 /// plays the simplest honest strategy, attack when it can and catch its breath
 /// when it cannot, so the outcome is the ledger's, not the test's. Every submit
 /// goes through the server's own replay, which rejects a fingerprint that does
-/// not match, so an ending on screen is the fingerprint proof; the bag and pile
-/// are read back over HTTP by the shell script that runs this test.
+/// not match, so an ending on screen is the fingerprint proof.
 @MainActor
 final class IronroadFightAcceptanceTests: XCTestCase {
     private var app: XCUIApplication!

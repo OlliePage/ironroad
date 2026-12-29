@@ -153,7 +153,7 @@ Ollie wrote these on [the page of questions](https://claude.ai/artifact/PU6LN9o7
 | Save workouts to Apple Health, and keep a run's distance every ten seconds on Ironroad's server | "A": yes to both. No location or heart rate goes to the server. This widens decision 16 | 6 |
 | What gives way to TRAIN on the Watch | "I never said there should be a constraint on just 9, so just add one more hexagon to the list, right? Put TRAIN in the centre." Nothing gives way: ten cells | 8 |
 | Which gym | "David Lloyd's in Bristol, and you can do some research online to see what machines they use" | [What was found](../../research/2026-12-27-david-lloyd-bristol-machines.md); 14, 15 |
-| Should a stretch pay a skill of its own | "A": yes, Flexibility, as its own later slice with the guided list. The Stretch tile stays off TRAIN until then | `sh-train-stretches`, after 1.0 |
+| Should a stretch pay a skill of its own | "A": yes, Flexibility, as its own later slice with the guided list. The Stretch tile stays off TRAIN until then | `sh-train-stretches`: [plan](2026-12-28-train-stretches.md) |
 | An Admin key for the M5 Mac mini | "yes", and made the same day | Done. That Mac now signs a store build; its first upload is still to come. It is no longer part of slice 0 |
 
 **The tenth hexagon.** TRAIN takes the centre and HOME the lower left, as drawn. EQUIPMENT moves down one place to the new cell, below HOME and

@@ -21,13 +21,6 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
 
     var isNotConfigured: Bool { self == .notConfigured }
 
-    /// The Watch and its complications are connected from the iPhone.
-    #if os(iOS)
-    private static let notConnected = ConnectionCopy.notConnected(on: DeviceWords.kind)
-    #else
-    private static let notConnected = ConnectionCopy.notConnected(on: "iPhone")
-    #endif
-
     /// View models keep only the message text, so screens compare it to
     /// recognise the one case that deserves the connect prompt.
     static func isNotConfiguredMessage(_ message: String?) -> Bool {
@@ -37,7 +30,7 @@ enum SkillsAPIError: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            Self.notConnected
+            ConnectionCopy.notConnected
         case .writeNotConfigured:
             ConnectionCopy.needsFullAccess(to: "use Energy and equipment actions")
         case .unauthorised:
@@ -155,6 +148,9 @@ struct SkillsAPIClient: Sendable {
         self.appWriteKey = appWriteKey
         self.transport = transport ?? { try await session.serverData(for: $0) }
     }
+
+    /// Tells one sign-in from the next. It may be kept, for it is not the key and does not give it away.
+    var signInMark: String { String(SHA256.hexDigest(Array((appWriteKey ?? "").utf8)).prefix(16)) }
 
     func skills() async throws -> SkillsPayload {
         var request = readRequest(path: ["skills"])
@@ -747,6 +743,7 @@ struct SkillsAPIClient: Sendable {
         case 410: throw SkillsAPIError.fightRetired
         case 412: throw SkillsAPIError.stale
         case 422: throw SkillsAPIError.replayMismatch
+        case 503 where code == "diaries_unavailable": throw SkillsAPIError.diariesDisabled
         default: throw SkillsAPIError.server(status: http.statusCode)
         }
         do {

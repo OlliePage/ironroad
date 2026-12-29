@@ -77,6 +77,29 @@ struct WorkoutPourPlanTests {
         #expect(isClose(plan.duration, 6.7, within: 0.001))
     }
 
+    /// They take none of the pour's own time, and a screen that does not ask for them has none.
+    @Test func wonPetsAreNamedOneByOneAfterAllElse() throws {
+        let plain = WorkoutPourPlan(try result(), order: [.chest, .triceps])
+        let plan = WorkoutPourPlan(try result(), order: [.chest, .triceps], pets: [.chest, .back])
+        #expect(isClose(plan.duration, plain.duration + 2 * WorkoutPourPlan.petTime, within: 1e-9) && plan.bannerTime == plain.bannerTime)
+        for tenth in 0..<67 {
+            let frame = plan.frame(at: Double(tenth) / 10)
+            #expect(frame == plain.frame(at: Double(tenth) / 10) && frame.pet == nil)
+        }
+        let first = plan.frame(at: plain.duration + 1)
+        #expect(first.pet == .chest && isClose(first.petElapsed, 1) && first.banner == nil && first.pouring == nil && !first.isFinished)
+        #expect(first.rows == plain.frame(at: plain.duration).rows)
+        #expect(plan.frame(at: plain.duration + WorkoutPourPlan.petTime + 0.1).pet == .back)
+        #expect(plan.frame(at: plan.duration).pet == nil && plan.frame(at: plan.duration).isFinished)
+    }
+
+    /// A workout of one run has no rows of its own.
+    @Test func aPetIsNamedWhereNothingPours() throws {
+        let plan = WorkoutPourPlan(try result([]), order: [], pets: [.endurance])
+        #expect(plan.frame(at: 1).pet == .endurance && plan.frame(at: 1).rows.isEmpty && plan.frame(at: 3).isFinished)
+        #expect(WorkoutPourPlan(try result([]), order: []).duration == 0)
+    }
+
     /// Whatever the moment, what is left and what has been gained are the whole.
     @Test func theFiguresAlwaysAddUp() throws {
         let plan = WorkoutPourPlan(try result(), order: [])

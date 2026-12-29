@@ -111,6 +111,7 @@ public enum RunCopy {
         case .cycling: "ride"
         case .swimming: "swim"
         case .rowing: "row"
+        case .stretching: "stretch"
         default: "run"
         }
     }
@@ -152,7 +153,8 @@ public enum RunCopy {
             bothTimes(.cycling, active: "33:48", all: "35:48"), bothTimes(.swimming, active: "33:48", all: "35:48"), swimPace, PaceUnit.kilometresPerHour.unit,
             rpm, next(level: 62, metres: 700, .cycling), distance(13_900, .cycling), distance(3_483, .rowing), averageWatts, wattsHead,
             runGold, walkGold, outdoors, indoors, evenPace, ghost, eachKilometre, each500, towardsFaster, zone(4), minutes(1_408), checkDistance, keepIt, later, nextKinetic, forge, forgeTitle, skip, kinetics(1), kinetics(9), towards("1,500"), distance(4_180)]
-        return RunAim.kinds.map(\.name) + RunAim.Choice.allCases.map(title) + own + RunPanelCopy.all + RaceWords.all + ExercisePageCopy.all
+        let theirs: [String] = RunPanelCopy.all + RaceWords.all + ExercisePageCopy.all + StretchCopy.all
+        return RunAim.kinds.map(\.name) + RunAim.Choice.allCases.map(title) + own + theirs
     }
 
     public static func registerDisplayStrings() { DisplayCopyRegistry.register(context: "trainRun") { all } }

@@ -67,6 +67,8 @@ struct IronroadWatchApp: App {
             #if DEBUG
             if WatchNotificationRetryProof.isRequested {
                 WatchNotificationRetryProof()
+            } else if WatchPetProof.isRequested {
+                WatchPetProof(coordinator: notifications)
             } else if EquipmentArtProof.isRequested {
                 EquipmentArtProof()
             } else if EquipmentDiscoveryProof.isRequested {
@@ -194,6 +196,11 @@ struct IronroadWatchApp: App {
                     // A workout has the whole face, to the edge that its rest runs round.
                     .toolbar(destination == .tab(.train) ? .hidden : .visible, for: .navigationBar)
                 }
+            }
+            .modifier(WatchSignInUpkeep(settings: settings))
+            .overlay {
+                WatchMorningEnergyOverlay(settings: settings, mayShow: outcomePath.isEmpty && scenePhase == .active
+                    && notifications.presentedOutcome == nil && !train.isBusy)
             }
             .sheet(item: $notifications.presentedOutcome) { presentation in
                 NavigationStack {

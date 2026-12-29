@@ -70,6 +70,17 @@ click-through screen; the decisions below come from Ollie's comments on it.
   it. Totals read "so far › by Sunday" (for example Levels 7 › 11). A
   missed day becomes a plain past day; the forecast for the rest of the
   week, and the Power level-up date, move with it.
+- **A missed day says so (29 December 2026,
+  [No soft landings](2026-12-28-no-soft-landings.md)).** This replaces "a
+  plain past day" above. The day is marked missed in amber, with a cross and
+  the name of what was planned, in the week, the month and the planner, and
+  stays so. A session settles only a plan of its own day, by the rule for
+  today's plan below, except that a workout which names its plan settles it
+  though midnight came before the workout's end. Doing the session a day late
+  leaves the day missed. A done day that missed another session shows both. A
+  week that has ended says how much of its plan was done: "3 of 5 sessions".
+  The notice the next morning says what was missed, a Sunday's too, and a day
+  with its own session says it in that session's notice.
 - **Today's plan (22 December 2026).** A plan belongs to its day, not to the
   18:00 the app files it under, so today's plan stays ahead until the local
   day ends. A gym workout finished that day settles all of the day's plans,
@@ -89,7 +100,8 @@ click-through screen; the decisions below come from Ollie's comments on it.
   run from now to the end of the week asked for, so for a later week they also
   hold the sessions before it. The XP and Kinetics shown for a week are its own
   sessions', and its Power starts where that week starts. A week that has ended
-  stays as it ended: it has no plan to compare with a rest, and the pencil on it
+  stays as it ended: it has no plan to compare with a rest, but says how much of
+  its plan was done (29 December 2026), and the pencil on it
   plans this week. Sessions that could not be estimated show "Not estimated",
   for a week as for a day, never "≈ 0".
 - **Any day can be planned.** Tapping today or any future day, empty or

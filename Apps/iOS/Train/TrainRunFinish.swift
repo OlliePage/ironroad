@@ -209,7 +209,7 @@ struct TrainRunFinish: View {
 
     private func picture(_ sizes: RunFinishSizes) -> some View {
         let dark = Color(hex: 0x141109)
-        return RunFinishPicture(reading: reading) { RunRoad(metres: reading.body.distance ?? 0, kit: .kit(for: reading.body.activity), figure: .arrives) }
+        return RunFinishPicture(reading: reading) { ground }
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { pictureFrame = $0 }
             .overlay(alignment: .top) {
                 LinearGradient(colors: [dark.opacity(0.85), dark.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)
@@ -219,6 +219,16 @@ struct TrainRunFinish: View {
                     LinearGradient(colors: [dark.opacity(0), dark], startPoint: .top, endPoint: .bottom).frame(height: 50)
                 }
             }
+    }
+
+    /// A stretch has no road to have come along.
+    @ViewBuilder
+    private var ground: some View {
+        if reading.body.stretches != nil {
+            StretchFigure()
+        } else {
+            RunRoad(metres: reading.body.distance ?? 0, kit: .kit(for: reading.body.activity), figure: .arrives)
+        }
     }
 
     private func name(_ sizes: RunFinishSizes) -> some View {
@@ -398,6 +408,13 @@ struct TrainRunFinish: View {
                         .offset(y: 4 - 130 * (1 - down))
                         .opacity(down)
                         .allowsHitTesting(false)
+                } else if let frame, let pet = frame.pet {
+                    let down = PourMotion.bannerDown(frame.petElapsed, of: WorkoutPourPlan.petTime)
+                    PourBanner(pet: pet, isPad: isPad)
+                        .padding(.horizontal, 12)
+                        .offset(y: 4 - 130 * (1 - down))
+                        .opacity(down)
+                        .allowsHitTesting(false)
                 }
             }
             .coordinateSpace(.named(Self.space))
@@ -408,15 +425,21 @@ struct TrainRunFinish: View {
             }, including: isTyping || pour.map { !$0.isOver } == true ? .all : .subviews)
             .onChange(of: frame?.isFinished, initial: true) { _, isFinished in if isFinished == true { poured() } }
             .onChange(of: frame?.banner, initial: true) { _, banner in
-                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(.medium) }
+                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(.forLevel(banner.finalLevel)) }
             }
+            .onChange(of: frame?.pet, initial: true) { _, pet in if pet != nil { celebratePets() } }
         }
     }
 
     private func poured() {
         guard moment == nil, let pour else { return }
         pour.finishNow()
+        celebratePets()
         if !forges { seen(pour.outcome) }
+    }
+
+    private func celebratePets() {
+        if pour?.celebratesPets() == true { feedback.celebrate(.large) }
     }
 
     private func total(_ frame: WorkoutPourPlan.Frame?, _ sizes: RunFinishSizes) -> some View {
@@ -475,6 +498,12 @@ struct TrainRunFinish: View {
         Group {
             if let frame {
                 VStack(spacing: 10) {
+                    // It comes with the end of the pour: until then the last skills have its place.
+                    if frame.isFinished, let pets = pour?.outcome.petWins, !pets.isEmpty {
+                        PetWinCard(pets: pets, look: isPad ? .padFinish : .run).modifier(FinishCardGround())
+                            // An iPad's chest that stands alone is taller than its line.
+                            .padding(.bottom, isPad && card == nil && hasChest ? 8 : 0)
+                    }
                     HStack(alignment: .bottom, spacing: 14) {
                         if let card { RunKineticCard(card: card, sizes: sizes) }
                         // It comes after the forge. Until then the card has the whole width.
@@ -514,12 +543,15 @@ struct TrainRunFinish: View {
             .disabled(!page.canSave)
             .accessibilityIdentifier("train.finish.save")
             HStack(spacing: 12) {
-                Button(WorkoutLogCopy.keepGoing) {
-                    typing = nil
-                    actions.keepGoing()
+                // After the last of the stretches there is nothing to go on with.
+                if reading.body.stretches?.isOver != true {
+                    Button(WorkoutLogCopy.keepGoing) {
+                        typing = nil
+                        actions.keepGoing()
+                    }
+                    .buttonStyle(TrainQuietButtonStyle(height: sizes.keep, text: sizes.keepText))
+                    .accessibilityIdentifier("train.finish.keep-going")
                 }
-                .buttonStyle(TrainQuietButtonStyle(height: sizes.keep, text: sizes.keepText))
-                .accessibilityIdentifier("train.finish.keep-going")
                 Button(WorkoutLogCopy.discard) {
                     typing = nil
                     isDiscarding = true

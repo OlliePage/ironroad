@@ -84,6 +84,9 @@ struct XPForecastPlanScreen: View {
 
         if tile.state == .done, let actual = tile.actual {
             XPForecastStateView(title: actual.titles.joined(separator: " · "), message: XPForecastPlanText.done)
+            if !tile.missed.isEmpty { XPForecastMissedCard(titles: tile.missed) }
+        } else if tile.state == .missed {
+            XPForecastMissedCard(titles: tile.missed)
         } else if tile.sessions.isEmpty {
             XPForecastEmptyDay(canPlan: tile.canPlan) { plan.pick(for: tile.day.start) }
         } else {
@@ -268,7 +271,10 @@ struct XPForecastDayFigure: View {
     let tile: XPForecastWeekModel.Tile
 
     var body: some View {
-        if tile.sessions.isEmpty && tile.actual == nil {
+        if tile.state == .missed {
+            Text(XPForecastMissed.word.uppercased())
+                .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.lagging)
+        } else if tile.sessions.isEmpty && tile.actual == nil {
             Text(tile.canPlan ? "NOTHING PLANNED" : "REST DAY")
                 .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
         } else if tile.state == .done {
@@ -276,6 +282,19 @@ struct XPForecastDayFigure: View {
         } else if tile.actual != nil || tile.sessions.contains(where: { $0.coverage.estimatedExerciseCount > 0 }) {
             XPForecastEstimateBadge(xp: tile.xp)
         }
+    }
+}
+
+/// A day gone by and what it missed, on the planning pages of iPhone and iPad.
+struct XPForecastMissedCard: View {
+    let titles: [String]
+
+    var body: some View {
+        XPForecastMissedRows(titles: titles)
+            .padding(14)
+            .frame(maxWidth: .infinity)
+            .background(XPForecastMissed.fill, in: RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(XPForecastMissed.edge, lineWidth: 2) }
     }
 }
 

@@ -18,7 +18,10 @@ final class WorkoutPourModel {
     private(set) var isOver: Bool
     /// The chest it came with. One opened here stays open on the page.
     let chest: SealedRewardOpening?
+    /// Played here, and not only shown as it ended.
+    private let pours: Bool
     @ObservationIgnored private var celebrated: [LevelUpNotificationPreview] = []
+    @ObservationIgnored private var hasCelebratedPets = false
     @ObservationIgnored private let now: () -> Date
 
     /// How long a pour waits to be told of a run inside the workout.
@@ -28,8 +31,10 @@ final class WorkoutPourModel {
         self.outcome = outcome
         self.summary = summary
         self.now = now
-        plan = WorkoutPourPlan(outcome, order: summary?.skills ?? [])
-        isOver = !pours || outcome.skillAwards.isEmpty
+        self.pours = pours
+        plan = WorkoutPourPlan(outcome, order: summary?.skills ?? [], pets: outcome.petWins)
+        // A workout of one row has no skills of its own, and may still have won a pet.
+        isOver = !pours || outcome.skillAwards.isEmpty && outcome.petWins.isEmpty
         chest = SealedRewardReveal(reward: outcome.reward).map { SealedRewardOpening($0) }
     }
 
@@ -46,7 +51,7 @@ final class WorkoutPourModel {
     func load(_ read: () async throws -> WorkoutDetailPayload) async {
         guard detail == nil, let read = try? await read() else { return }
         detail = read
-        plan = WorkoutPourPlan(outcome, order: summary?.skills ?? [], extraXP: extraLines.reduce(0) { $0 + $1.xp })
+        plan = WorkoutPourPlan(outcome, order: summary?.skills ?? [], extraXP: extraLines.reduce(0) { $0 + $1.xp }, pets: outcome.petWins)
     }
 
     /// Reads the workout and pours. One with a run in it waits a moment for what the run was paid.
@@ -69,6 +74,14 @@ final class WorkoutPourModel {
     func celebrates(_ notice: LevelUpNotificationPreview) -> Bool {
         guard !isOver, !celebrated.contains(notice) else { return false }
         celebrated.append(notice)
+        return true
+    }
+
+    /// True once where it pours, however many pets it won: at the first of them,
+    /// or at the end for a player who tapped to it.
+    func celebratesPets() -> Bool {
+        guard pours, !hasCelebratedPets, !outcome.petWins.isEmpty else { return false }
+        hasCelebratedPets = true
         return true
     }
 
@@ -127,6 +140,7 @@ struct WorkoutPourScreen<List: View>: View {
     /// As the Log has it, which another page may have opened since.
     private var reveal: SealedRewardReveal? { model.chest?.reveal.asListed(in: services.drops) }
     private var hasChest: Bool { services.openSealedReward != nil && reveal?.isShut == true }
+    private var pets: [Skill] { model.outcome.petWins }
 
     var body: some View {
         FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList, list: listWithRecords) {
@@ -152,26 +166,30 @@ struct WorkoutPourScreen<List: View>: View {
         }
     }
 
-    /// An iPad with the exercises at its left has the records under them, where
-    /// they and the chest are on the page at once.
+    /// An iPad with the exercises at its left has a won pet and the records under
+    /// them, where they and the chest are on the page at once.
     private func listWithRecords(isUpright: Bool) -> some View {
         VStack(spacing: 0) {
             list(isUpright)
-            if !model.records.isEmpty {
-                // A long one scrolls in half the column, so that the exercises keep theirs.
-                ScrollView {
-                    FinishRecordList(groups: model.records, sizes: .pad)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
-                        .onGeometryChange(for: CGFloat.self, of: \.size.height) { recordsHeight = $0 }
+            if !model.records.isEmpty || !pets.isEmpty {
+                VStack(spacing: 12) {
+                    if !pets.isEmpty { PetWinCard(pets: pets, look: .padFinish).modifier(FinishCardGround()) }
+                    if !model.records.isEmpty {
+                        // A long one scrolls in part of the column, so that the exercises keep theirs.
+                        ScrollView {
+                            FinishRecordList(groups: model.records, sizes: .pad)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 12)
+                                .onGeometryChange(for: CGFloat.self, of: \.size.height) { recordsHeight = $0 }
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .frame(height: min(recordsHeight, max(160, pageHeight * 0.45)))
+                        .modifier(FinishCardGround())
+                    }
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(height: min(recordsHeight, max(160, pageHeight * 0.45)))
-                    .background(TrainPalette.row, in: .rect(cornerRadius: 8))
-                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.edge) }
-                    // Level with the foot of the button.
-                    .padding(.bottom, isTall ? sizes.foot : 24)
-                    .modifier(FadesIn(isShown: model.isOver, isStill: moment != nil))
+                // Level with the foot of the button.
+                .padding(.bottom, isTall ? sizes.foot : 24)
+                .modifier(FadesIn(isShown: model.isOver, isStill: moment != nil))
             }
         }
     }
@@ -182,18 +200,32 @@ struct WorkoutPourScreen<List: View>: View {
         TimelineView(.animation(paused: model.isOver || moment != nil)) { timeline in
             let elapsed = moment ?? model.elapsed(at: timeline.date), frame = model.plan.frame(at: elapsed)
             page(frame, elapsed)
-                .onChange(of: frame.isFinished, initial: true) { _, isFinished in if isFinished { model.finishNow() } }
-                .onChange(of: frame.banner, initial: true) { _, banner in
-                    if let banner, model.celebrates(banner) { feedback.celebrate(.medium) }
+                .onChange(of: frame.isFinished, initial: true) { _, isFinished in
+                    guard isFinished else { return }
+                    model.finishNow()
+                    celebratePets()
                 }
+                .onChange(of: frame.banner, initial: true) { _, banner in
+                    if let banner, model.celebrates(banner) { feedback.celebrate(.forLevel(banner.finalLevel)) }
+                }
+                .onChange(of: frame.pet, initial: true) { _, pet in if pet != nil { celebratePets() } }
         }
+    }
+
+    private func celebratePets() {
+        if model.celebratesPets() { feedback.celebrate(.large) }
+    }
+
+    /// Until a run's own XP is known there is no total to give, and a workout
+    /// with no row of its own has nothing to count down.
+    private func total(_ frame: WorkoutPourPlan.Frame) -> String? {
+        frame.total >= 0.5 || !frame.isFinished && !frame.rows.isEmpty ? XPFormat.whole(frame.total) : nil
     }
 
     private func page(_ frame: WorkoutPourPlan.Frame, _ elapsed: TimeInterval) -> some View {
         let isSmall = frame.rows.count > FinishSizes.mostTallRows, head = isSmall ? sizes.smallHead : sizes.head
         return VStack(spacing: 0) {
-            // Until a run's own XP is known there is no total to give.
-            FinishHeading(words: words, figure: frame.total >= 0.5 || !frame.isFinished ? XPFormat.whole(frame.total) : nil,
+            FinishHeading(words: words, figure: total(frame),
                           caption: frame.isFinished ? model.caption : WorkoutLogCopy.xp,
                           captionColour: frame.isFinished && (model.gain ?? 0) < 0 ? TrainPalette.rest : IronroadStyle.figure, sizes: sizes)
                 .frame(minHeight: head, alignment: .top)
@@ -221,6 +253,12 @@ struct WorkoutPourScreen<List: View>: View {
                     .padding(.horizontal, isPad ? 0 : -4)
                     .offset(y: (isPad ? 6 : -4) - 200 * (1 - down))
                     .allowsHitTesting(false)
+            } else if let pet = frame.pet {
+                let down = PourMotion.bannerDown(frame.petElapsed, of: WorkoutPourPlan.petTime)
+                PourBanner(pet: pet, isPad: isPad)
+                    .padding(.horizontal, isPad ? 0 : -4)
+                    .offset(y: (isPad ? 6 : -4) - 200 * (1 - down))
+                    .allowsHitTesting(false)
             }
         }
         .frame(maxWidth: isPad ? 600 : .infinity)
@@ -234,6 +272,9 @@ struct WorkoutPourScreen<List: View>: View {
         let isBeside = isPad && !isTall
         let chest: CGFloat = isTall ? 276 : isPad ? 180 : 150
         let prizes: FinishPrizes.Sizes = isTall ? .tall : isPad ? .pad : .phone, records = hasColumn ? [] : model.records
+        let pets = hasColumn ? [] : self.pets
+        // At the chest's left on an iPhone, unless the records have that place.
+        let isPetByChest = !isPad && records.isEmpty
         return VStack(spacing: 0) {
             VStack(spacing: 0) {
                 ForEach(frame.rows, id: \.skill) { row in
@@ -255,6 +296,11 @@ struct WorkoutPourScreen<List: View>: View {
                 FinishPrizes(tiles: model.tiles, sizes: prizes)
                     .padding(.trailing, isBeside && hasChest ? 162 : 0)
                     .padding(.top, isTall ? 32 : isSmall ? 12 : isPad ? 6 : 22)
+                if !pets.isEmpty, !isPetByChest {
+                    PetWinCard(pets: pets, look: isPad ? .padFinish : .finish).modifier(FinishCardGround())
+                        .padding(.trailing, isBeside && hasChest ? 176 : 0)
+                        .padding(.top, isTall ? 30 : 14)
+                }
                 if !records.isEmpty {
                     // The chest stands at its side, so that both are on the page at once.
                     HStack(alignment: .top, spacing: 0) {
@@ -264,6 +310,13 @@ struct WorkoutPourScreen<List: View>: View {
                     .padding(.trailing, isBeside && hasChest ? 176 : 0)
                     .padding(.top, isTall ? 30 : isPad ? 10 : 14)
                     .padding(.bottom, 8)
+                } else if !pets.isEmpty, isPetByChest {
+                    Spacer(minLength: 8)
+                    HStack(alignment: .bottom, spacing: 0) {
+                        PetWinCard(pets: pets, look: .finish).modifier(FinishCardGround())
+                            .padding(.bottom, 4)
+                        if hasChest { chestPicture(chest).padding(.top, -chest * 0.27) }
+                    }
                 } else if hasChest, !isBeside {
                     Spacer(minLength: 8)
                     chestPicture(chest)
@@ -332,6 +385,15 @@ struct WorkoutPourScreen<List: View>: View {
         isChestOpen = true
         chest.open(settings: services.settings, itemLog: services.itemLog, feedback: feedback,
                    isOnScreen: { isOnScreen && isChestOpen && scenePhase == .active }, request: request)
+    }
+}
+
+/// The ground of a card on the finish: the records', and a won pet's.
+struct FinishCardGround: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(TrainPalette.row, in: .rect(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.edge) }
     }
 }
 

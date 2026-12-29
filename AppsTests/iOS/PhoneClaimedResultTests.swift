@@ -12,10 +12,10 @@ private let workout = "ironroad-11111111-1111-4111-8111-111111111111"
 struct PhoneClaimedResultTests {
     enum Route: CaseIterable, Sendable { case refresh, push, answer }
 
-    private func result(_ index: Int = 1, of workoutID: String = workout, forged: Bool = false, seen: Bool = false) throws -> WorkoutOutcomePayload {
+    private func result(_ index: Int = 1, of workoutID: String = workout, forged: Bool = false, seen: Bool = false, pets: [Skill] = []) throws -> WorkoutOutcomePayload {
         let finalized = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 - 60).rounded())
         return try phoneOutcomeFixture(id: phoneEventID(index), finalizedAt: finalized, seenAt: seen ? finalized.addingTimeInterval(30) : nil,
-                                       kinetics: forged ? Kinetics.forge(xp: 497.562, bankedUnits: 0) : nil, workoutID: workoutID)
+                                       kinetics: forged ? Kinetics.forge(xp: 497.562, bankedUnits: 0) : nil, workoutID: workoutID, petWins: pets)
     }
 
     /// The server as it is before the workout is sent.
@@ -147,6 +147,59 @@ struct PhoneClaimedResultTests {
         #expect(inbox.banner == nil && inbox.presentedDetail == nil && inbox.unseenCount == 0)
         // Still in the bell to open again, and not counted there.
         #expect(inbox.notifications.map(\.id) == [result.id] && inbox.unreadNotificationCount == 0)
+    }
+
+    // MARK: The feel of a won pet
+
+    @Test func aWonPetIsFeltOnceForItsWorkout() async throws {
+        let won = try result(pets: [.chest]), plain = try result(2, of: "workout-2")
+        let api = try server(won, plain)
+        let inbox = PhoneOutcomeInbox(clientProvider: { api })
+        await inbox.refresh(evaluateLaunchRule: true)
+        await api.setUnseen(try phoneOutcomeList([won, plain], unseenCount: 2))
+        await inbox.refresh()
+        #expect([inbox.celebratesPets(of: won.id), inbox.celebratesPets(of: won.id)] == [true, false])
+        #expect(!inbox.celebratesPets(of: plain.id))
+        // Read again, it owes nothing more.
+        await inbox.refresh()
+        #expect(!inbox.celebratesPets(of: won.id))
+    }
+
+    /// The forge of Kinetics names no pet, so the result after it still does. A pour names it.
+    @Test(arguments: [false, true])
+    func onlyAPourSettlesThePet(poured: Bool) async throws {
+        let result = try result(forged: true, pets: [.chest])
+        let api = try server(result)
+        let inbox = await finish(api)
+        await api.setUnseen(try phoneOutcomeList([result], unseenCount: 1))
+        await inbox.refresh()
+        #expect(inbox.pendingForgeIDs == [result.id])
+        if poured {
+            inbox.finishPour(result.id, identity: inbox.presentationIdentity)
+        } else {
+            inbox.finishForge(result.id, identity: inbox.presentationIdentity)
+        }
+        #expect(inbox.pendingForgeIDs.isEmpty)
+        #expect(inbox.celebratesPets(of: result.id) == !poured)
+    }
+
+    @Test func aPetSeenOnAnotherDeviceIsNotFeltHere() async throws {
+        let result = try result(seen: true, pets: [.chest])
+        let inbox = await finish(try server(result))
+        #expect(await inbox.fetchClaimedResult(eventID: result.id))
+        #expect(!inbox.celebratesPets(of: result.id))
+    }
+
+    @Test func anotherAccountIsOwedNoPet() async throws {
+        let result = try result(pets: [.chest])
+        let api = try server(result)
+        var identity = PhoneOutcomeConnectionIdentity.isolated
+        let inbox = PhoneOutcomeInbox(clientProvider: { api }, identityProvider: { identity })
+        inbox.claimResult(workoutID: workout)
+        #expect(await inbox.fetchClaimedResult(eventID: result.id))
+        identity = .init(readScope: "somebody-else", configurationVersion: 1)
+        inbox.connectionDidChange(identity)
+        #expect(!inbox.celebratesPets(of: result.id))
     }
 
     @Test func anotherAccountEndsTheClaim() async throws {

@@ -21,6 +21,10 @@ struct PadSettingsDetail: View {
                                           touched: { form.chosen = page }, refresh: screen.refreshWorkoutProgress)
                 }
             }
+        case .name:
+            if let store = screen.friends {
+                pane { FriendNameForm(store: store).frame(maxWidth: 460).frame(maxWidth: .infinity).padding(.top, 10) }
+            }
         case .sleep:
             if let store = screen.energyStore { pane { PadSettingsSleep(store: store) } }
         case .everyWorkoutCounts:

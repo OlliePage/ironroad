@@ -150,6 +150,9 @@ struct IronroadApp: App {
         #endif
         let energyStore = RecoveryEnergyStore(settings: settings, permitsRefresh: { !isUISmokeTest })
         _energyStore = StateObject(wrappedValue: energyStore)
+        #if DEBUG
+        if isUISmokeTest { energyStore.review(MorningEnergyMoment.requested) }
+        #endif
         // Created at launch, like the Energy store, so a HealthKit background
         // delivery that wakes the app finds a store already listening.
         let cardioStore = CardioAwardStore(settings: settings, permitsRefresh: { !isUISmokeTest })

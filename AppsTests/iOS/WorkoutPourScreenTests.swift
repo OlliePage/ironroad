@@ -45,6 +45,35 @@ struct WorkoutPourScreenTests {
         #expect(!pouring.celebrates(pouring.plan.levelUps[1]))
     }
 
+    @Test("A won pet has its banner after the last level, and is felt once")
+    func aWonPet() throws {
+        let result = TrainLogBoards.pushAResult(hasChest: true, pets: [.chest])
+        let model = WorkoutPourModel(outcome: result, summary: summary(), pours: true)
+        let times = Array(stride(from: 0.0, to: 60, by: 0.1))
+        let last = times.last { model.plan.frame(at: $0).banner != nil }
+        let pet = times.first { model.plan.frame(at: $0).pet == .chest }
+        #expect(try #require(last) < #require(pet))
+        #expect([model.celebratesPets(), model.celebratesPets()] == [true, false])
+        // A tap to the end passes the banner over, and the page still gives its feel.
+        let tapped = WorkoutPourModel(outcome: result, summary: summary(), pours: true)
+        tapped.finishNow()
+        #expect(tapped.celebratesPets())
+        // One that was opened elsewhere has been felt.
+        #expect(!WorkoutPourModel(outcome: result, summary: summary(), pours: false).celebratesPets())
+        #expect(!WorkoutPourModel(outcome: TrainLogBoards.pushAResult(hasChest: true), summary: summary(), pours: true).celebratesPets())
+    }
+
+    /// A workout of nothing but a row is paid under an id of the row's own.
+    @Test("A workout with no XP of its own still names the pet it won")
+    func onlyAPet() {
+        func model(_ pets: [Skill]) -> WorkoutPourModel {
+            WorkoutPourModel(outcome: TrainLogBoards.result("Evening row", hasChest: false, [], carried: nil, pets: pets), summary: nil, pours: true)
+        }
+        #expect(model([]).isOver)
+        let won = model([.endurance])
+        #expect(!won.isOver && won.plan.frame(at: 1).pet == .endurance)
+    }
+
     @Test("Without the workout's own page only its best is missing")
     func aFailedDetailCostsOnlyItsTile() async {
         let model = WorkoutPourModel(outcome: TrainLogBoards.pushAResult(hasChest: true), summary: summary(), pours: true)

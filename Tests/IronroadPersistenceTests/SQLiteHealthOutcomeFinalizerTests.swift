@@ -43,6 +43,34 @@ struct SQLiteHealthOutcomeFinalizerTests {
             "game_event", "event_receipt", "recovery_energy_workout_debit", "recovery_energy_xp_outcome"]) == [1, 1, 0, 0])
     }
 
+    /// A win three days old waits in the app with its headline and sends nothing (D39).
+    @Test("A result three days old that cost a level says so in the app, as one that won a level does, and neither sends a notice")
+    func lateLossIsToldAsALateWin() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { try HealthSessionTestSupport.registerDevices($0, at: occurredAt) }
+        var finalizer = SQLiteWorkoutOutcomeFinalizer()
+        finalizer.deliveryCreationEnabled = true
+        let (late, sending) = (occurredAt.addingTimeInterval(3 * 86_400), finalizer)
+        let won = try await finish(database, receivedAt: late, finalizer: sending)
+        #expect(won.presentation.category == .levelUp && won.isTooLateToAnnounce)
+
+        let (id, at, award) = (HealthSessionTestSupport.eventID(4), occurredAt, "activity-health-walk")
+        let lost = try await database.writer.write { db in
+            let before = try readTotals(in: db, for: .owner).map {
+                $0.skill == .chest ? SkillTotals(skill: .chest, earned: Double(LevelCurve.xp(forLevel: 2)), granted: 0) : $0
+            }
+            try HealthSessionTestSupport.insertLegacyAward(db, awardID: award, source: HealthSessionTestSupport.endurance,
+                skill: .endurance, xp: 20, occurredAt: at)
+            return try openAndFinishHealthOutcome(awardID: award, title: "Walk", occurredAt: at, receivedAt: late,
+                beforeTotals: before, eventID: id, finalizer: sending, in: db, for: .owner)
+        }
+        #expect(lost.presentation.title == "Level lost" && lost.isTooLateToAnnounce)
+        #expect(lost.presentation.body.contains("Chest fell from level 2 to 1."))
+        let waiting = try await SQLiteGameEventStore(database: database).unseen(limit: 10, for: .owner).items
+        #expect(Set(waiting.map(\.id)) == [won.id, lost.id])
+        #expect(try await HealthSessionTestSupport.counts(database, tables: ["push_delivery", "level_up_push_delivery"]) == [0, 0])
+    }
+
     @Test("A Health result exposes accepted pet wins without another draw or duplicate reward")
     func healthPetWinEvidence() async throws {
         let database = try IronroadDatabase.inMemory()

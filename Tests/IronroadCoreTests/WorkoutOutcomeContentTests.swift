@@ -5,7 +5,7 @@ import Testing
 
 @Suite("Workout outcome content")
 struct WorkoutOutcomeContentTests {
-    @Test("Version two celebrates actual collateral rises and never a falling awarded skill")
+    @Test("A result names the level lost, alone or beside one gained, and never celebrates it")
     func currentSnapshotDrivesVersionTwoCopy() throws {
         let award = WorkoutOutcomeSkillAward(skill: .chest, xpAwarded: 600, totalXPBefore: 900, totalXPAfter: 400,
             levelBefore: LevelCurve.level(forXP: 900), levelAfter: LevelCurve.level(forXP: 400))
@@ -20,13 +20,15 @@ struct WorkoutOutcomeContentTests {
                 facts: .init(workoutTitle: "Workout", totalXP: 600, skillAwards: [award], reward: nil, progression: progression),
                 preferences: .defaults, content: EnglishWorkoutOutcomeContentV2())
             #expect(result.presentation.contentVersion == 2)
+            let fell = " Chest fell from level \(award.levelBefore) to \(award.levelAfter)."
             if collateralRise {
                 #expect(result.presentation.category == .levelUp)
-                #expect(result.presentation.body == "Back is now level 2. 600 XP earned from Workout.")
+                #expect(result.presentation.body == "Back is now level 2. 600 XP earned from Workout." + fell)
                 #expect(result.presentation.actionIdentifier == .viewLevels)
             } else {
                 #expect(result.presentation.category == .workoutSummary)
-                #expect(result.presentation.body == "600 XP earned from Workout. Current stats updated.")
+                #expect(result.presentation.body == "600 XP earned from Workout. Current stats updated." + fell)
+                #expect(result.presentation.title == "\(award.levelBefore - award.levelAfter) levels lost" && result.isPushEligible)
             }
         }
     }
@@ -71,6 +73,21 @@ struct WorkoutOutcomeContentTests {
                 actionTitle: "View"
             ).validated()
         }
+    }
+
+    @Test("Several levels lost are counted, the two that fell furthest named, and nothing earned is no reason to be quiet")
+    func fallsAreCounted() throws {
+        let after: [Skill: Int] = [.chest: 9, .back: 7, .triceps: 9]
+        let progression = WorkoutOutcomeProgressionSnapshot(asOf: Date(timeIntervalSince1970: 100), skills: Skill.allCases.map {
+            let level = after[$0] ?? 10
+            return .init(skill: $0, totalXPBefore: Double(LevelCurve.xp(forLevel: 10)), totalXPAfter: Double(LevelCurve.xp(forLevel: level)),
+                         levelBefore: 10, levelAfter: level)
+        })
+        let result = try WorkoutOutcomePresenter.make(
+            facts: .init(workoutTitle: "Workout", totalXP: 0, skillAwards: [], reward: nil, progression: progression),
+            preferences: .defaults, content: EnglishWorkoutOutcomeContentV3())
+        #expect(result.presentation.title == "5 levels lost" && result.presentation.category == .workoutSummary && result.isPushEligible)
+        #expect(result.presentation.body.hasSuffix(" Back fell from level 10 to 7. Chest fell from level 10 to 9. 1 more fell."))
     }
 
     @Test("Preference decoding requires exactly the six version-one keys")

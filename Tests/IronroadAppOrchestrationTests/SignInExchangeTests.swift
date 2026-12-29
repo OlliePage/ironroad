@@ -31,7 +31,7 @@ struct SignInExchangeTests {
     }
 
     private func exchange(_ server: Server, address: String = SignInExchangeTests.address) -> SignInExchange {
-        SignInExchange(address: address) { try await server.post($0, $1, $2) }
+        SignInExchange(address: address, device: .iPad) { try await server.post($0, $1, $2) }
     }
 
     private func signIn(_ answer: (Int, String)) async throws -> SignInAnswer {
@@ -64,8 +64,24 @@ struct SignInExchangeTests {
         #expect(sent.allSatisfy { $0.key == nil })
         #expect(sent[0].body.isEmpty)
         let body = try JSONSerialization.jsonObject(with: Data(sent[1].body.utf8)) as? [String: Any]
-        #expect(body?.keys.sorted() == ["identityToken", "schemaVersion", "ticket"])
+        #expect(body?.keys.sorted() == ["device", "identityToken", "schemaVersion", "ticket"])
+        #expect(body?["device"] as? String == "ipad")
         #expect(body?["ticket"] as? String == "t1cket")
+    }
+
+    @Test("A Watch takes its own narrow key, and never a full one")
+    func watch() async throws {
+        func answer(_ key: String) async throws -> SignInAnswer {
+            let server = Server([(200, Self.challenge), (200, """
+                {"schemaVersion":1,"status":"signedIn","accountTag":"\(Self.tag)","readKey":"irk1_read",
+                 "notificationWriteKey":"irk1_notice","watchKey":"\(key)"}
+                """)])
+            let exchange = SignInExchange(address: "https://ironroad-dev.fly.dev", device: .watch) { try await server.post($0, $1, $2) }
+            return try await exchange.signIn(exchange.challenge(), identityToken: "note")
+        }
+        #expect(try await answer("irw1_key") == .signedIn(SignInKeys(accountTag: Self.tag, readKey: "irk1_read", appWriteKey: "irw1_key",
+                                                                     notificationWriteKey: "irk1_notice")))
+        await #expect(throws: SignInProblem.unexpected) { _ = try await answer("irk1_full") }
     }
 
     @Test("A player who is not let in yet gets their two words")
@@ -111,6 +127,41 @@ struct SignInExchangeTests {
         let other = Server([(204, "")])
         #expect(await exchange(other, address: "https://ironroad.fly.dev").signOut(owed) == false)
         #expect(await other.sent.isEmpty)
+    }
+
+    @Test("An account is deleted with the player's own key, a fresh note and Apple's code", arguments: [
+        (202, #"{"schemaVersion":1,"status":"deleting","appleHasForgotten":true}"#, true),
+        (202, #"{"schemaVersion":1,"status":"deleting","appleHasForgotten":false}"#, false),
+        // The first answer was lost: the account is gone, and its key with it.
+        (401, "", false),
+    ])
+    func deleteAccount(status: Int, body: String, appleHasForgotten: Bool) async throws {
+        let server = Server([(200, Self.challenge), (status, body)])
+        let exchange = exchange(server)
+        let hasForgotten = try await exchange.deleteAccount(exchange.challenge(), identityToken: "note", authorizationCode: "c0de",
+                                                            appWriteKey: "irk1_app")
+        #expect(hasForgotten == appleHasForgotten)
+        #expect(await server.sent.last == Sent(path: "/account/delete",
+            body: #"{"authorizationCode":"c0de","identityToken":"note","schemaVersion":1,"ticket":"t1cket"}"#, key: "irk1_app"))
+    }
+
+    @Test("A refusal to delete says why, and is never taken for a deletion", arguments: [
+        (403, "sign_in_refused", SignInProblem.notTheirAccount), (403, "owner_stays", .ownerStays),
+        (409, "ticket_expired", .tookTooLong), (503, "service_unavailable", .unexpected),
+    ])
+    func deletionRefused(status: Int, code: String, problem: SignInProblem) async {
+        let exchange = exchange(Server([(200, Self.challenge), (status, #"{"error":{"code":"\#(code)","message":"No."}}"#)]))
+        await #expect(throws: problem) {
+            try await exchange.deleteAccount(exchange.challenge(), identityToken: "note", authorizationCode: nil, appWriteKey: "irk1_app")
+        }
+    }
+
+    @Test("Deleting is offered only on a clear yes", arguments: [
+        (200, #"{"schemaVersion":1,"canBeDeleted":true}"#, true), (200, #"{"schemaVersion":1,"canBeDeleted":false}"#, false),
+        (401, #"{"schemaVersion":1,"canBeDeleted":true}"#, false), (404, "", false), (200, "{}", false),
+    ])
+    func canBeDeleted(status: Int, body: String, isOffered: Bool) {
+        #expect(SignInExchange.canBeDeleted((status, Data(body.utf8))) == isOffered)
     }
 
     @Test("Everything it can say passes the display copy policy")

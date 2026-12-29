@@ -40,6 +40,8 @@ protocol RunSource: AnyObject, Observable {
     var unclaimed: Double? { get }
     func say(isOurs: Bool)
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async
+    /// The guided list, from its first.
+    func startStretches() async
     func answer(_ answer: ActivityAnswer)
     /// Reads the run before this one.
     func readBefore() async
@@ -61,6 +63,7 @@ extension RunSource {
     var race: RaceActions { RaceActions() }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
     var machine: MachineSession? { nil }
+    func startStretches() async {}
     var unclaimed: Double? { nil }
     func say(isOurs: Bool) {}
     func readBefore() async {}
@@ -91,6 +94,8 @@ final class RunDesk {
         // One machine takes one app, so it is not kept for anything else.
         didSet { if aim.kind.machine != oldValue.kind.machine { source?.machine?.letGo() } }
     }
+    /// Stretch is what is chosen, and not `aim`.
+    private(set) var isStretching = false
     private(set) var isSettingUp = false
     /// The page's question or panel is open from the first (contract).
     @ObservationIgnored var isChoosing = false
@@ -135,8 +140,23 @@ final class RunDesk {
     /// or at what is planned for today.
     func choose(_ kind: WorkoutRecordingKind, target: WorkoutTarget? = nil) {
         openLast()
+        isStretching = false
         aim.kind = kind
         if let target { aim.target = target }
+    }
+
+    /// Stretch, over everything.
+    func setUpStretches() {
+        guard source != nil else { return }
+        chooseStretches()
+        isSettingUp = true
+    }
+
+    /// The same beside the list.
+    func chooseStretches() {
+        openLast()
+        isStretching = true
+        source?.machine?.letGo()
     }
 
     /// The exercise that was done last, until another is chosen.
@@ -196,9 +216,13 @@ final class RunDesk {
     func start() {
         guard let source, !isStarting else { return }
         isStarting = true
-        aim.keep(in: defaults)
+        if !isStretching { aim.keep(in: defaults) }
         Task {
-            await source.start(aim, against: hasGhosts ? runs?.ghost : nil, medals: hasGhosts ? runs?.medalGhosts ?? [] : [])
+            if isStretching {
+                await source.startStretches()
+            } else {
+                await source.start(aim, against: hasGhosts ? runs?.ghost : nil, medals: hasGhosts ? runs?.medalGhosts ?? [] : [])
+            }
             isStarting = false
             // Where it could not start, the page stays and says why.
             if source.stage != nil { isSettingUp = false }
@@ -240,6 +264,8 @@ struct TrainRunHost: ViewModifier {
                     Group {
                         if let stage = source.stage {
                             page(source, stage)
+                        } else if desk.isStretching {
+                            StretchPage(refusals: source.refusals(for: .stretching), isPad: isPad, start: desk.start, back: desk.close)
                         } else {
                             ExercisePage(desk: desk, source: source, isPad: isPad)
                         }
@@ -281,7 +307,9 @@ struct TrainRunHost: ViewModifier {
             switch stage {
             case .finish(let saved): finish(source, read(.now), saved)
             case .going, .paused:
-                if last.body.race != nil {
+                if last.body.stretches != nil {
+                    StretchScreen(read: read, isPad: isPad, actions: source.actions)
+                } else if last.body.race != nil {
                     TrainRunRacePages(read: read, isPad: isPad, runs: desk.runs(for: last.body.kind),
                                       showsRoad: Binding(get: { desk.showsRoad }, set: { desk.showsRoad = $0 }), actions: source.actions, race: source.race)
                         // The map is of a distance. With none there is no way to it.
@@ -304,14 +332,14 @@ struct TrainRunHost: ViewModifier {
         actions.leave = {
             let shown = result?.outcome
             // Left before its forge was struck: it is not shown another time.
-            if let shown { inbox.finishForge(shown.id, identity: inbox.presentationIdentity) }
+            if let shown { inbox.finishPour(shown.id, identity: inbox.presentationIdentity) }
             leave()
             if let shown { finishClosed(shown) }
         }
         return TrainRunFinish(reading: reading, saved: saved, result: result, win: source.win, owesClimb: source.owesClimb,
                               climbStarted: source.climbStarted, isPad: isPad, services: services, actions: actions,
                               answer: source.answer, seen: { outcome in
-            inbox.finishForge(outcome.id, identity: inbox.presentationIdentity)
+            inbox.finishPour(outcome.id, identity: inbox.presentationIdentity)
         }, asksToDiscard: desk.isChoosing)
         .environment(desk)
         .task(id: result?.outcome.id) {

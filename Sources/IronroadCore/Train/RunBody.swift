@@ -34,6 +34,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public private(set) var healthAnswer: WorkoutRecorderSave?
     /// Why the server will never take it. It is kept, and not sent again.
     public var setAsideReason: String?
+    /// Nil until the server has turned away what comes after the run itself.
+    public var turnedAway: TurnedAway?
     /// The ghost, the gap and the milestones (`RunBody+Race`). Nil in a run kept by an older build.
     public var race: RaceState?
     /// Read at START and again at Finish. Nil while neither got through.
@@ -50,6 +52,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var machine: SavedMachine?
     /// What came on the machine long after the last press (`MachineTurn`), until the player says whose it was.
     public var unclaimed: Unclaimed?
+    /// The guided list of a stretch, and how far it has got. Nil for all else.
+    public var stretches: StretchSession?
     /// Race time at the last reading.
     private var reachedSeconds = 0.0
     /// The same by the reading's own time, on the Watch, which has it a few seconds late.
@@ -109,8 +113,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var hasDistance: Bool { (typedMetres ?? 0) > 0 || isMeasured }
 
     /// Whether Save waits until the player has said how far it was. A gym bike's is
-    /// asked for and not needed, because it earns nothing (Ollie, 28 December 2026).
-    public var needsDistance: Bool { !hasDistance && !isPaidByPower }
+    /// asked for and not needed, because it earns nothing (Ollie, 28 December 2026). A stretch goes nowhere.
+    public var needsDistance: Bool { !hasDistance && !isPaidByPower && stretches == nil }
 
     /// When it ended, if Finish has been pressed, or now.
     public func end(at now: Date) -> Date { finishPressedAt ?? now }
