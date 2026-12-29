@@ -2105,6 +2105,50 @@ raw Health payloads to log/monitor output. A provisional-count warning can
 remain for seven days after recovery; a fresh evidence reading can clear
 snapshot staleness on the next monitor poll.
 
+### Copy workouts to the dev server
+
+Off unless both settings below are on the live server. **Switching it on is
+Ollie's decision and nobody else's**, because it widens who can read his
+training: a copy of each of his Hevy workouts, with its title, notes and
+weights, is kept on a second server, where whoever holds that server's keys can
+read it. It also puts the key to the dev server's `/dev` routes on production.
+Nothing on the dev server can reach production.
+
+On the live server, `DEV_SERVER_URL` is `https://ironroad-dev.fly.dev` and
+`DEV_SERVER_KEY` is the dev server's own `HEVY_WEBHOOK_SECRET`, whole, with any
+`Bearer ` prefix. It is never production's.
+
+1. **PRODUCTION MUTATION:** in Terminal, run the command below. It waits without
+   saying so. Type `DEV_SERVER_URL=https://ironroad-dev.fly.dev` and press
+   Return, type `DEV_SERVER_KEY=`, paste the key straight after the `=`, press
+   Return, then Ctrl-D.
+
+   ```sh
+   fly secrets import --stage -a ironroad
+   ```
+
+2. The next release picks them up. Step 5 of "Turn the email on" says how to
+   have them sooner, and what else that puts live.
+3. `fly logs -a ironroad` then says one of these as the server starts:
+   - `Each of the owner's workouts from Hevy is copied to the dev server once it
+     is scored`: it is on.
+   - `DEV_SERVER_URL must be a complete https address and DEV_SERVER_KEY must be
+     set with it`: one is missing or the paste went wrong. The server runs
+     normally and copies nothing.
+4. After the next workout the log says `Forwarded a workout to the dev server`.
+   `Could not forward a workout to the dev server` gives a reason beside it:
+   `status 401` means the key is wrong. The workout itself is safe either way,
+   and a copy is never tried twice.
+
+To turn it off, a **PRODUCTION MUTATION** that also waits for the next release:
+
+```sh
+fly secrets unset DEV_SERVER_URL DEV_SERVER_KEY --stage -a ironroad
+```
+
+What was already copied stays on the dev server until its data is cleared. If
+the dev server's `HEVY_WEBHOOK_SECRET` changes, change `DEV_SERVER_KEY` with it.
+
 ## 10. Credential rotation
 
 All three auth values must remain distinct. The Watch receives the read and
