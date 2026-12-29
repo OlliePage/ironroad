@@ -381,8 +381,8 @@ def spruce(seed: int, tall: float, reach: float, rows: int, lowest: float, full:
     return pieces + boughs + [top]
 
 
-# Both spruces are a first version, to be made again (AD-062): their boughs end
-# in points where the approved picture's end in soft, blunt twigs.
+# Both spruces are the first version, no longer in the app (AD-062): their boughs end
+# in points where the approved picture's end in soft, blunt twigs. `cards.SPRUCES` has the second.
 def spruce_full() -> list[Piece]:
     return spruce(9, 3.2, 0.92, 10, 0.50, 0.88, 11)
 

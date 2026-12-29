@@ -301,8 +301,7 @@ def spruce(name: str, seed: int, tall: float, reach: float, rows: int, lowest: f
     return Model(name, points, np.array(normals), np.array(uv), skin, np.zeros(len(points), bool), np.round(mask * 255).astype(np.uint8))
 
 
-#: The second version (AD-062 marks the first to be made again). It takes the
-#: first one's place once somebody has seen it and agreed.
+#: The second version, and the one in the app (AD-062).
 SPRUCES = {
     "spruce_full_2": (("tree_moor_01", "tree_moor_03"), lambda: spruce("spruce_full_2", 9, 3.2, 0.95, 11, 0.42, 0.86, 13)),
     # Thinner, and leaning from the moor's wind.

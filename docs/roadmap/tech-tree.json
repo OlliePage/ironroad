@@ -4893,15 +4893,17 @@
       "id": "qa-character-suite-links",
       "area": "quality",
       "title": "The character tests run from a Mac's temporary folder",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Three character tests failed on a Mac because its temporary folder stands behind a link, which the tool rightly refuses. The test now uses the folder's real place.",
-      "session": "claude/qa-character-suite-links — resolving the test's own folder",
       "depends": [
         "qa-character-suites"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "tools/character/tests/test_traveller_material_candidate.py"
+      ],
+      "updated": "2026-12-29",
+      "branch": "HEAD"
     },
     {
       "id": "qa-wave-two-handover",
