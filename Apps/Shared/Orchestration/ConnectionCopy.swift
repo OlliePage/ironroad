@@ -29,7 +29,7 @@ public enum ConnectionCopy {
     public static let signOutHint = "Your progress stays safe. Sign in again to carry on."
     public static let deleteAccount = "Delete my account"
     public static let deleteTitle = "Delete your Ironroad account?"
-    public static let deleteHint = "Everything Ironroad keeps about you is deleted for good: your levels, items, workouts and weight. It can't be brought back. What is in Apple Health or Hevy stays there. Apple will ask you to sign in once more."
+    public static let deleteHint = "Everything Ironroad keeps about you is deleted for good: your levels and items, all you have lifted and run, and your weight. It can't be brought back. What is in Apple Health or Hevy stays there. Apple will ask you to sign in once more."
     public static let deleteAction = "Delete for good"
     public static let deleted = "Your account is deleted, and nothing of it is left here. The server clears the rest within a day, and its safety copies within 30 days. If you also played on another iPhone or iPad, delete Ironroad there too."
     /// Apple's own list, for when the server could not take Ironroad off it.
