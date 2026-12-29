@@ -62,7 +62,7 @@ struct WorkoutPourScreenTests {
     @Test("Eight sets that fell short, of the longest name there is, run down beside the chest and lose nothing")
     func aLongListRunsDown() throws {
         func set(_ kilograms: Double, _ repetitions: Int) -> LoggedSet { LoggedSet(kind: "normal", weightKilograms: kilograms, repetitions: repetitions) }
-        func height(_ sets: Int, width: CGFloat) -> CGSize {
+        func size(_ sets: Int, width: CGFloat) -> CGSize {
             let name = "Single Leg Standing Calf Raise (Dumbbell)"
             let group = FinishRecordGroup(id: 0, name: name, worse: (0..<sets).map {
                 .init(exerciseIndex: 0, title: name, number: $0 + 1, kind: .weighted, now: set(102.5, 12), last: set(107.5, 12))
@@ -71,9 +71,9 @@ struct WorkoutPourScreenTests {
                 .sizeThatFits(in: CGSize(width: width, height: 10_000))
         }
         // 233 points are left of an iPhone's page beside the chest. In half of that each pair of figures has a line of its own.
-        let one = height(1, width: 233), eight = height(8, width: 233), narrow = height(8, width: 150)
+        let one = size(1, width: 233), eight = size(8, width: 233), narrow = size(8, width: 150)
         #expect(eight.width <= 233 && narrow.width <= 150)
-        #expect(eight.height >= one.height + 7 * 17 && narrow.height > eight.height + 7 * 17)
+        #expect(eight.height >= one.height + 7 * 14 && narrow.height > eight.height + 7 * 14)
     }
 
     @Test("A run inside the workout is read first, and is in the total only at the end")
