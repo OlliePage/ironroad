@@ -96,7 +96,7 @@ revealed`.
 ## Make the props
 
 `ironroad_props` makes the Lowlands' cairn, milestone, campfire, gate, stile, wall, bothy, lantern post, spruces and
-boulders, with the pebbles. Grass and flowers are solid blades; shrubs, spruce boughs and flames are painted on
+boulders, with the pebbles. Grass and flowers are solid blades, and a flame is three closed shells; shrubs and spruce boughs are painted on
 see-through cards (`cards.py`). Shape, skin and file all come from the script: the same input gives the same model,
 nothing is downloaded, and Blender is not needed. It uses `usdcat` and `sips`, which are on every Mac.
 

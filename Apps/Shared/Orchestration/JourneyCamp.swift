@@ -27,9 +27,9 @@ public struct JourneyCamp: Sendable, Equatable {
         public let left: Int
         public let thousandths: Int64
         /// What the player holds and is short of. Nil when they can pay.
-        public let shortfall: String?
+        public let priceShortfall: String?
 
-        public var canAfford: Bool { shortfall == nil }
+        public var canAfford: Bool { priceShortfall == nil }
         public var title: String { GearWearCopy.named(name, left: left) }
         public var isBroken: Bool { left == 0 }
     }
@@ -71,7 +71,7 @@ public struct JourneyCamp: Sendable, Equatable {
             let price = piece.repairThousandths
             return ItemCatalog.item(piece.itemID).map {
                 Piece(id: $0.id, name: $0.name, left: piece.left, thousandths: price,
-                      shortfall: price > held ? GearWearCopy.paying(price, from: held) : nil)
+                      priceShortfall: price > held ? GearWearCopy.paying(price, from: held) : nil)
             }
         }.sorted { ($0.left, $0.name) < ($1.left, $1.name) }
         kineticsThousandths = gear.isEmpty ? nil : worn?.kineticsThousandths

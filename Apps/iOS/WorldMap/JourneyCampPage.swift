@@ -104,7 +104,7 @@ struct JourneyCampPage: View {
                 VStack(alignment: .leading, spacing: 6) {
                     words(piece.title, GearWear.isLow(piece.left) ? IronroadStyle.lagging : IronroadStyle.cream, size: 16)
                     if piece.isBroken { words(GearWearCopy.broken, IronroadStyle.muted, size: 14) }
-                    if let short = piece.shortfall { words(short, IronroadStyle.decayText, size: 14) }
+                    if let short = piece.priceShortfall { words(short, IronroadStyle.decayText, size: 14) }
                     button(for: piece)
                 }
             }

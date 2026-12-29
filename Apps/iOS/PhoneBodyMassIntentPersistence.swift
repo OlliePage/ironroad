@@ -65,7 +65,7 @@ final class PhoneBodyMassIntentPersistence: PhoneBodyMassIntentPersisting {
         }
         do {
             let data = try JSONEncoder().encode(Document(schemaVersion: 1, scope: scope, body: reading.body))
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try OutOfBackups.makeFolder(directory)
             try data.write(to: fileURL(scope: scope), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         } catch { throw PhoneBodyMassPersistenceError.cannotSave }
     }

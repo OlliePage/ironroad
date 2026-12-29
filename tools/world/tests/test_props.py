@@ -79,6 +79,33 @@ def test_a_shrub_is_two_cards_seen_from_every_side():
     assert "opacityThreshold" in usd.text(plant, "a.jpg", "b.jpg") and "opacity" not in usd.text(plant, "a.jpg")
 
 
+def test_a_flame_is_three_closed_layers_and_its_heart_never_touches_the_edge():
+    layers = cards.flame()
+    for depth, faces in enumerate(layers):
+        # Closed: every edge has a face on both its sides.
+        name = lambda p: tuple(np.round(p, 6) + 0.0)
+        edges = [(name(f[i]), name(f[(i + 1) % 3])) for f in faces for i in range(3)]
+        assert len(set(edges)) == len(edges) and set(edges) == {(b, a) for a, b in edges}
+        # Only the heart is seen from outside; of the others, the far wall.
+        volume = np.einsum("ij,ij->i", faces[:, 0], np.cross(faces[:, 1], faces[:, 2])).sum()
+        assert (volume > 0) == (depth == 2)
+
+    def reach(faces, way, high):
+        """How far a layer goes that way from its middle, at a height."""
+        a, b = faces, np.roll(faces, -1, axis=1)
+        cut = (a[..., 1] - high) * (b[..., 1] - high) < 0
+        t = (high - a[cut][:, 1]) / (b[cut][:, 1] - a[cut][:, 1])
+        return ((a[cut] + (b[cut] - a[cut]) * t[:, None]) @ way).max() if cut.any() else None
+    red, orange, heart = layers
+    for turned in np.linspace(0, 2 * np.pi, 24, endpoint=False):
+        way = np.array([np.cos(turned), 0, np.sin(turned)])
+        for high in np.arange(0.255, 0.57, 0.01):
+            assert reach(heart, way, high) + 0.05 < reach(red, way, high)
+        for high in np.arange(0.125, 0.68, 0.01):
+            assert reach(orange, way, high) + 0.01 < reach(red, way, high)
+    assert heart[..., 1].min() > 0.2 and heart[..., 1].max() + 0.2 < red[..., 1].max()
+
+
 def test_an_outline_holds_all_that_is_painted():
     y, x = np.mgrid[0:64, 0:64] + 0.5
     there = np.hypot(x - 32, y - 40) < 18
