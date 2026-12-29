@@ -3043,7 +3043,7 @@
       "id": "fi-blockout-trial",
       "area": "fights",
       "title": "One creature blockout, end to end",
-      "status": "open",
+      "status": "active",
       "size": "S",
       "summary": "The go/no-go spike: one creature through the whole generated-mesh route — image, mesh, decimate, pose to the fight camera, drawn over — scored blind against the rubric before the other seventeen blockouts are commissioned. Decides whether the subscription is bought.",
       "depends": [
@@ -3051,7 +3051,8 @@
         "ch-style-anchor"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-29",
+      "session": "claude/fi-blockout-wolf — one creature by our own means: the fell wolf, modelled, posed, inked and scored beside today's picture"
     },
     {
       "id": "fi-fight-art-direction",
