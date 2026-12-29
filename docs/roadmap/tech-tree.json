@@ -4067,6 +4067,7 @@
       "depends": [
         "pl-deploy-energy-push",
         "pl-monitoring",
+        "it-wear-switch",
         "in-retry",
         "in-reconcile",
         "pl-alerting",
@@ -10046,6 +10047,20 @@
         "teardown 2026-10-14: freed 1.9 GB; worktree removed"
       ],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "it-wear-switch",
+      "area": "items",
+      "title": "Stop wear and repairs with one setting",
+      "status": "active",
+      "size": "S",
+      "summary": "IRONROAD_GEAR_WEAR stops gear wearing out and stops repairs being paid, on the same server. Nothing worn or paid changes, and a broken piece stays off. The app says that repairs are stopped and shows no button. On again, wear goes on from where it stood.",
+      "session": "claude/pl-wear-switch — The setting, the server's answer, the app's words and the tests",
+      "depends": [
+        "it-degradation"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "tf-log-item-images",

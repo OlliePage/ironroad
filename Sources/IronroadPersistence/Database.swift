@@ -10,10 +10,14 @@ import GRDB
 public struct IronroadDatabase: Sendable {
     public let writer: any DatabaseWriter
 
-    public init(path: String) throws {
+    /// `gearWears` is `IRONROAD_GEAR_WEAR`, for as long as this server runs.
+    /// Everything that wears or repairs gear works inside a transaction, so
+    /// its connection holds the answer (`gearWears(in:)`) and no store has to
+    /// be told.
+    public init(path: String, gearWears: Bool = true) throws {
         let pool = try DatabasePool(
             path: path,
-            configuration: Self.configuration(enableWAL: true)
+            configuration: Self.configuration(enableWAL: true, gearWears: gearWears)
         )
         try Self.migrator.migrate(pool)
         self.writer = pool
@@ -67,9 +71,10 @@ public struct IronroadDatabase: Sendable {
         return queue
     }
 
-    private static func configuration(enableWAL: Bool) -> Configuration {
+    private static func configuration(enableWAL: Bool, gearWears: Bool = true) -> Configuration {
         var configuration = Configuration()
         configuration.prepareDatabase { db in
+            db.add(function: gearWearsFunction(gearWears))
             try db.execute(sql: "PRAGMA foreign_keys = ON")
             // Zeros go over whatever is deleted, so that a deleted name is not
             // left in the file. Ubuntu's SQLite does this unasked, and Apple's
