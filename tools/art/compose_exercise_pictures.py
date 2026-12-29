@@ -4,6 +4,7 @@
 
 Each is an approved man with approved equipment, or the top of one with the legs of another. Where two men were drawn
 to different sizes, the full drawing of one is brought to 64 pixels again at the other's size, as every picture was.
+Plain equipment that no approved picture has, such as a band, a rope or a pad, is drawn here in the same colours.
 """
 import math
 import sys
