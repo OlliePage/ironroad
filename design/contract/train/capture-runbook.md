@@ -1,7 +1,8 @@
-# Capture runbook: the 42 photographs still wanted
+# Capture runbook: the photographs still wanted
 
 Written 29 December 2026 for `claude/qa-train-agreed-2`. Each is one screen of `contract.json`, with a line that no photograph has answered yet.
-Two blocks, one build and one run each. If that branch is already joined, one build of the join serves both blocks.
+Blocks 1 and 2 are the 42, one build and one run each. If that branch is already joined, one build of the join serves both blocks.
+Block 3 is the 27 screens of the one-screen boards and the pets, once `claude/qa-train-one-screen-boards` is joined too.
 
 Every screen but two opens by one launch argument, `--ironroad-train-state <State>`, with nothing else: no server, no account, no taps.
 `tools/design/train_contract.py capture` does it, a clean install before each. **It empties the app, so use simulators whose Ironroad nobody keeps.**
@@ -85,7 +86,39 @@ It writes `PadRunNarrow.png` and `PadRunNarrowHeart.png`, and other pictures tha
 | `WatchRunKinetics` | The light round the edge |
 | `PadRunNarrow`, `PadRunNarrowHeart` | The iPhone's column, nothing cut |
 
+## Block 3: only from a build with `claude/qa-train-one-screen-boards` in it, 27 photographs
+
+Reading the code has answered 173 of their 190 lines (`docs/roadmap/evidence/qa-train-compare/results/`). A screen still counts as compared only with
+its photograph, so all 27 are taken; the table has the 17 lines to look at.
+
+```
+shoot $PHONE iphone 24   PlanRoutines TrainRoutines TrainLongest PlanAdded RoutineInTrain Update Newer HevyVersion Folders TrainNoSignal TrainNoRoutine
+shoot $PHONE iphone 25   Exercises PlanExercises ExerciseRun RunTimed ExerciseSwim PlanBike
+shoot $PHONE iphone pets PetUp PetDone PetBanner PetResult
+shoot $PAD   ipad   24   PadTrainRoutines PadUpdate PadTrainRecord
+shoot $PAD   ipad   25   PadExercises
+shoot $PAD   ipad   pets PadPetDone
+shoot $WATCH watch  pets WatchPet
+```
+
+| Screens | What the picture has to show |
+|---|---|
+| `TrainRoutines` | Laid over `PlanRoutines`: only the first line, the reason, the button and the lit tab differ. The dumbbell on the TRAIN tab |
+| `TrainLongest` | The ticked row whole above START, with the list part way down |
+| `Newer` | The long name whole on two lines |
+| `Exercises` | Five pictures, no two the same |
+| `ExerciseRun` | All six rows above START |
+| `RunTimed` | All but the clock where it is on `Run` |
+| `ExerciseSwim`, `PlanBike` | The swimmer, and the gym bike with its rider: large, and sharp at every pixel |
+| `TrainNoRoutine` | The card 348 wide and 236 high |
+| `PadTrainRecord` | Three tiles of one width, 104 high and 12 apart, with the rosette at 62 |
+| `PetUp` | The parchment, and the small pet's squares whole |
+| `PetDone`, `PadPetDone` | Nothing moved against `RushDone` and `PadRushDone`; the pet's card clear of the prizes, the chest and the button |
+
+The friends' screens open with `--ironroad-open=skills/friends`, and with `/player`, `/name`, `/passed`, `/alone` or `/failed` after it, from a build with
+`claude/sh-friends` in it. Reading has answered all ten lines of their drawing.
+
 ## After
 
-- Look at the folder once: 30 files and `COMMIT.txt` after block 1, 12 more after block 2. A black or half-risen screen is taken again with `--only <State> --wait 12`.
+- Look at the folder once: 30 files and `COMMIT.txt` after block 1, 12 more after block 2 and 27 after block 3. A black or half-risen screen is taken again with `--only <State> --wait 12`.
 - Whoever judges them records with `train_contract.py record`, as `README.md` here says. `KinForge`, `KinForged` and `KinShort` need no new photograph: they are in `photos-d91b908ca`.
