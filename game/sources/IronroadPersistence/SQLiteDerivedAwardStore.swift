@@ -175,6 +175,10 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 guard sameBody || sameSitting else { return .conflict }
                 return .duplicate(try totals(for: submitted.skill, in: db, for: user), xp: existing["xp"])
             }
+            // After the repeats, so what was paid before this rule stays paid.
+            guard try !isFromBeforeJoiningDay(submitted.occurredAt, in: db, for: user) else {
+                return .duplicate(try totals(for: submitted.skill, in: db, for: user), xp: 0)
+            }
             // From here on `request` holds what is paid, not what was asked.
             guard let request = try countedOnce(submitted, in: db, for: user) else {
                 return .duplicate(try totals(for: submitted.skill, in: db, for: user), xp: 0)

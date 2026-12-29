@@ -332,6 +332,30 @@ struct PlayersOwnHevyTests {
         }
     }
 
+    @Test("A lift in Hevy from before the day they joined pays nothing, and still counts towards their records")
+    func fromBeforeJoining() async throws {
+        try await inWorld { world in
+            try await world.database.writer.write { db in
+                try db.execute(sql: "UPDATE account SET joined_at = ? WHERE user_id = 'sam'", arguments: [Self.six.addingTimeInterval(Self.day).timeIntervalSince1970])
+            }
+            _ = try await world.hub.connect(Self.samsKey, for: Self.sam)
+            _ = try await world.hub.connect(Self.kitsKey, for: Self.kit)
+            func counted() async throws -> [String] {
+                try await world.database.writer.read { db in
+                    try String.fetchAll(db, sql: "SELECT workout_id FROM lift_history_workout WHERE user_id = 'sam' ORDER BY workout_id")
+                }
+            }
+            try await world.reading { _ in
+                let came = try await soon {
+                    let paid = try await world.paid(Self.kit), counts = try await counted()
+                    return paid == ["kits"] && counts == ["sams", "sams-older"]
+                }
+                #expect(came)
+            }
+            #expect(try await world.paid(Self.sam).isEmpty)
+        }
+    }
+
     /// The queue outlives the key: without one it goes on with what is logged here.
     @Test("A player with a key who also logs lifts in Ironroad has one queue for both, and is paid once for each")
     func oneQueueForBoth() async throws {

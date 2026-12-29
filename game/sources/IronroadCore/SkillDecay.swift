@@ -167,10 +167,19 @@ public enum SkillDecay {
     public struct PauseInterval: Sendable, Equatable {
         public let start: Date
         public let end: Date?
+        /// The time before the player joined. Nobody chose it, so it uses none
+        /// of the year's allowance.
+        public let isBeforeJoining: Bool
 
-        public init(start: Date, end: Date?) {
+        public init(start: Date, end: Date?, isBeforeJoining: Bool = false) {
             self.start = start
             self.end = end
+            self.isBeforeJoining = isBeforeJoining
+        }
+
+        /// No skill fades before its player joined, whatever they had done by then.
+        public static func beforeJoining(at joined: Date) -> PauseInterval {
+            PauseInterval(start: Date(timeIntervalSince1970: 0), end: joined, isBeforeJoining: true)
         }
     }
 
@@ -247,6 +256,14 @@ public enum SkillDecay {
     public static func effectiveIntervals(
         _ raw: [PauseInterval], rules: PauseRules, now: Date
     ) -> [PauseInterval] {
+        if let before = raw.first(where: \.isBeforeJoining), let joined = before.end {
+            let end = min(joined, now)
+            // Nobody can pause before they join. The clip keeps the two apart all the same.
+            let chosen = raw.filter { !$0.isBeforeJoining && ($0.end ?? .distantFuture) > joined }
+                .map { PauseInterval(start: max($0.start, joined), end: $0.end) }
+            let first = end > before.start ? [PauseInterval(start: before.start, end: end)] : []
+            return first + effectiveIntervals(chosen, rules: rules, now: now)
+        }
         let closed: [(start: Date, end: Date)] = raw.compactMap { interval in
             guard interval.start.timeIntervalSince1970.isFinite else { return nil }
             let end = min(interval.end ?? now, now)

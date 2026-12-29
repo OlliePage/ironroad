@@ -51,7 +51,7 @@ public struct SQLiteDecayDigestStore: DecayDigestStore {
                 """, arguments: [user.rawValue, outcome.workoutID])).union([outcome.workoutID])
             guard let endedAt = entries.filter({ own.contains($0.id) }).map(\.occurredAt).max() else { return nil }
             let earlier = entries.filter { $0.occurredAt <= endedAt && !own.contains($0.id) }
-            let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: endedAt)
+            let pauses = SkillDecay.effectiveIntervals(try skillPauseIntervals(in: db, for: user), rules: .default, now: endedAt)
             let isPaused = pauses.contains { $0.start <= endedAt && ($0.end.map { $0 > endedAt } ?? true) }
             let speeds = try decaySpeeds(in: db, for: user)
             func standing(_ stream: [ProjectionEntry]) throws -> ProjectionState {
@@ -164,15 +164,11 @@ func readDecayedStanding(at dates: [Date], in db: Database, for user: UserID,
                          bodyMassResolver: ProjectionBodyMassResolver, levelFallsSince: Date? = nil, keepsBests: Bool = false) throws
     -> [(totals: [Skill: SkillTotals], decayStartsAt: [Skill: Date], dropDates: [Skill: [Date]], levelFalls: [LevelFall],
          bestsHeld: HeadlineNumbers.BestsHeld?)] {
-    let rawPauses = try rawPauseIntervals(in: db, for: user)
+    let rawPauses = try skillPauseIntervals(in: db, for: user)
     // Open intervals continue into the forecast only while annual allowance remains.
     let pauses = dates.map { SkillDecay.effectiveIntervals(rawPauses, rules: .default, now: $0) }
     let speeds = try decaySpeeds(in: db, for: user)
-    let recorded = try Bool.fetchOne(db, sql: """
-        SELECT EXISTS (SELECT 1 FROM workout_scoring_input WHERE user_id = ?)
-            OR EXISTS (SELECT 1 FROM derived_award WHERE user_id = ?)
-        """, arguments: [user.rawValue, user.rawValue]) ?? false
-    if recorded {
+    if try hasRecordedInputs(in: db, for: user) {
         let (entries, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
         return try zip(dates, pauses).map { date, pauses in
             let isShown = date == dates.first

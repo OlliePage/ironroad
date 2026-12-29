@@ -28,11 +28,7 @@ public struct SQLiteSkillDecayStore: SkillDecayStore {
         try validate(occurredAt: now)
 
         return try await database.writer.write { db in
-            let hasRecordedInputs = try Bool.fetchOne(db, sql: """
-                SELECT EXISTS (SELECT 1 FROM workout_scoring_input WHERE user_id = ?)
-                    OR EXISTS (SELECT 1 FROM derived_award WHERE user_id = ?)
-                """, arguments: [user.rawValue, user.rawValue]) ?? false
-            if hasRecordedInputs {
+            if try hasRecordedInputs(in: db, for: user) {
                 return try evaluateProjectedDecay(at: now, in: db, for: user, bodyMassResolver: bodyMassResolver)
             }
             // Atrophy's manual pause: one effective-interval list, computed
@@ -40,7 +36,7 @@ public struct SQLiteSkillDecayStore: SkillDecayStore {
             // `docs/superpowers/specs/2026-09-15-decay-pause-design.md`
             // decides. The recorded-inputs branch above reaches the same
             // list through `Projection.replay(decayPauses:)`.
-            let rawPauses = try rawPauseIntervals(in: db, for: user)
+            let rawPauses = try skillPauseIntervals(in: db, for: user)
             let speeds = try decaySpeeds(in: db, for: user)
             let effectivePauses = SkillDecay.effectiveIntervals(rawPauses, rules: .default, now: now)
             var appendedRowCount = 0
@@ -84,6 +80,17 @@ public struct SQLiteSkillDecayStore: SkillDecayStore {
             }
         }
     }
+}
+
+/// Whether this player's history can be worked out again from what is kept. A
+/// workout from Apple Health can: somebody who has nothing else is as replayable
+/// as anybody, and the older sum never puts back what an earlier night took.
+func hasRecordedInputs(in db: Database, for user: UserID) throws -> Bool {
+    try Bool.fetchOne(db, sql: """
+        SELECT EXISTS (SELECT 1 FROM workout_scoring_input WHERE user_id = :user)
+            OR EXISTS (SELECT 1 FROM derived_award WHERE user_id = :user)
+            OR EXISTS (SELECT 1 FROM activity WHERE user_id = :user)
+        """, arguments: ["user": user.rawValue]) ?? false
 }
 
 /// One skill's day-by-day catch-up, run inside `evaluate`'s single write
@@ -240,6 +247,13 @@ func legacyDecayPlan(
     }
 
     return rows
+}
+
+/// What every sum of a skill's fading waits through: the player's own pauses,
+/// and all the time before they joined. Anything else a pause holds still, such
+/// as a dropped pile, reads `rawPauseIntervals`.
+func skillPauseIntervals(in db: Database, for user: UserID) throws -> [SkillDecay.PauseInterval] {
+    try (joinedAt(in: db, for: user).map { [.beforeJoining(at: $0)] } ?? []) + rawPauseIntervals(in: db, for: user)
 }
 
 /// This user's raw pause intervals from `decay_pause`, unsorted and

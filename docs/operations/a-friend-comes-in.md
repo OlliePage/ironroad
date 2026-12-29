@@ -148,7 +148,8 @@ testers do not.
    Otherwise: the Watch app on the iPhone, Ironroad, Install. It follows the iPhone's
    sign-in. They sign in on it as well only to play without the iPhone near.
 
-They start at level 1 with nothing. They never meet a server address, a key or
+They start at level 1 with nothing: training counts from the day they join, and no skill
+fades in their first week. They never meet a server address, a key or
 Developer settings.
 
 ## When they say no, or change their mind

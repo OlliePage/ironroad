@@ -20,8 +20,7 @@ become your XP, levels, loot and plans. Ironroad sees the description and notes 
 them. It only reads your Hevy account and never changes it.
 
 It also copies your workouts from before you joined, to count your records, but keeps only when each one ended
-and the exercises, sets, weights and repetitions. If you did the latest in the two weeks before you joined, that
-one earns XP and is kept like a new one.
+and the exercises, sets, weights and repetitions. They earn no XP: training counts from the day you join.
 
 You can switch Hevy off in Settings. Ironroad then keeps the day and time of each switch, and of each workout you
 finished while it was off only its id number and when it ended, so that it stays out.

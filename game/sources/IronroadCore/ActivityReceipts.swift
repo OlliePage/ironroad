@@ -12,7 +12,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case recordedInIronroad, recordedInIronroadAndHealth
     case ironroad, hevy, appleHealth
     case revisedLinked, revisedConfirmedSame, revisedSeparated, revisedCorrection, revisedAfterDeletion
-    case revisedFullerReading, revisedAfterDataDeletion, deletedByPlayer
+    case revisedFullerReading, revisedAfterDataDeletion, deletedByPlayer, beforeJoining
     case questionPrompt, questionDetail, questionDetailIronroad, questionDetailTwoApps, answerSame, answerSeparate
     case findsPending, findsSealed, noFinds
     case time, totalTime, distance, averageSpeed, averagePace, averagePower
@@ -40,6 +40,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .revisedFullerReading: "Updated when a fuller Apple Health reading arrived"
         case .revisedAfterDataDeletion: "Updated when you deleted the other app's recording"
         case .deletedByPlayer: "You deleted this from your Ironroad record"
+        case .beforeJoining: "From before you joined Ironroad"
         case .questionPrompt: "Same activity?"
         case .questionDetail: "Hevy and Apple Health both recorded something like this. It counts once until you choose."
         case .questionDetailIronroad: "Ironroad and Apple Health both recorded something like this. It counts once until you choose."

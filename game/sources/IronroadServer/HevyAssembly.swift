@@ -104,8 +104,14 @@ struct HevyAssembly: Sendable {
                 return isRepeat
             },
             leavesOut: { workoutID, endedAt in
-                guard let sources = stores.workoutSources, try await !sources.hevy(for: player).wasOn(at: endedAt) else { return false }
-                try await sources.leaveOut(workoutID: workoutID, endedAt: endedAt, at: now(), for: player)
+                guard let sources = stores.workoutSources else { return false }
+                let hevy = try await sources.hevy(for: player)
+                guard !hevy.wasOn(at: endedAt) else { return false }
+                // One from before they joined is not noted: it still counts
+                // towards their records, and a note would keep it out of those.
+                if !hevy.isBeforeJoining(endedAt) {
+                    try await sources.leaveOut(workoutID: workoutID, endedAt: endedAt, at: now(), for: player)
+                }
                 // Nor here.
                 await handOff?.drop(workoutID)
                 return true
