@@ -28,7 +28,11 @@
         "Your medals now run with you on the Watch too, and one you win there gets a screen of its own.",
         "Racing your medals, each coin shows at its true place on the map, on iPhone and iPad.",
         "On a ride the road now goes by at a bicycle's speed, and your rpm stays on screen in a pause.",
-        "If nothing measured how far you went, Save now waits until you put it in. A gym bike needs none."
+        "If nothing measured how far you went, Save now waits until you put it in. A gym bike needs none.",
+        "Reaching level 99 now feels far bigger on your iPhone and Watch than any level before it.",
+        "On your Watch, the better the lamp you rub, the stronger the tap you feel.",
+        "Equip something the moment you find it, and the page now tells you it is on.",
+        "Your Watch now gives a tap when it first shows you something you have found."
       ]
     },
     {
@@ -364,6 +368,7 @@
     },
     {
       "date": "2026-10-05",
+      "label": "Server v29",
       "notes": [
         "Tap Achievements again to return straight to your diary list.",
         "Training history retries a dropped connection and no longer shows errors when you leave.",
@@ -373,8 +378,7 @@
         "Ironroad now opens on Home, with one Connect button wherever you aren't connected yet.",
         "Paste your setup code once at the top of Settings → Connection and you're connected.",
         "Screens no longer promise features that aren't open yet, and use plainer words."
-      ],
-      "label": "Server v29"
+      ]
     },
     {
       "date": "2026-10-04",

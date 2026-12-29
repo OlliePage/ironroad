@@ -89,10 +89,10 @@ struct WatchOutcomeSkillAwardRow: View {
 
 enum WatchOutcomeFeedback {
     static func haptic(for outcome: WorkoutOutcomePayload) -> WatchOutcomeHaptic {
-        let hasIncrease = outcome.progression.map { !$0.levelIncreases.isEmpty }
-            ?? outcome.skillAwards.contains { $0.levelAfter > $0.levelBefore }
-        if hasIncrease { return .levelUp }
-        return outcome.earnedXP ? .success : .none
+        let levels = outcome.progression?.levelIncreases.map(\.levelAfter)
+            ?? outcome.skillAwards.filter { $0.levelAfter > $0.levelBefore }.map(\.levelAfter)
+        guard let highest = levels.max() else { return outcome.earnedXP ? .success : .none }
+        return CelebrationSize.forLevel(highest) == .large ? WatchOutcomeHaptic(.large) : .levelUp
     }
 
     static func haptic(for item: ProgressionInboxItem) -> WatchOutcomeHaptic {
@@ -100,6 +100,12 @@ enum WatchOutcomeFeedback {
         case .outcome(let outcome): haptic(for: outcome)
         case .correction, .decayDigest: .none
         }
+    }
+
+    /// A rubbed lamp. One that Check result finds had landed already is not a new reward.
+    static func haptic(for rub: LampSpendResponse, isCheck: Bool) -> WatchOutcomeHaptic {
+        guard !(isCheck && rub.duplicate), let size = CelebrationSize.forRub(rub) else { return .none }
+        return WatchOutcomeHaptic(size)
     }
 }
 
