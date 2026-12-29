@@ -381,20 +381,7 @@ struct PhoneRootScreen: View {
                                             flee: { fight.flee() }
                                         )
                                     } else if #available(iOS 27.0, *), VistaReview.isRequested {
-                                        VistaView(
-                                            region: .lowlands,
-                                            music: worldMusic.mix,
-                                            stop: journey.displayedLeg,
-                                            purse: journey.state.map { VistaPurse($0, sentFor: journey.sentFor) },
-                                            isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
-                                            onTapRoad: { touched in
-                                                guard journey.phase == .idle, fight.phase == .idle,
-                                                      let node = WorldMapRegion.lowlands.node(atLegIndex: touched ?? journey.displayedLeg + 1)
-                                                else { return }
-                                                Task { await journey.tap(node) }
-                                            },
-                                            onOpen: { journey.hasArrived = $0 }
-                                        )
+                                        vista
                                     } else {
                                         WorldMapView(
                                             region: .lowlands,
@@ -1924,6 +1911,23 @@ struct PhoneRootScreen: View {
     /// The walk's own overlays: the confirmation, a refusal or failure, and
     /// an arrival's notice. Nothing while idle or walking, or while stopped on
     /// an encounter, which the fight's overlay shows.
+    @available(iOS 27.0, *)
+    private var vista: some View {
+        VistaView(
+            region: .lowlands, music: worldMusic.mix, stop: journey.displayedLeg,
+            purse: journey.state.map { VistaPurse($0, sentFor: journey.sentFor) },
+            dress: VistaReview.dress(levels: liveSkillLevels, worn: liveWornItems.compactMapValues { $0 }),
+            isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
+            onTapRoad: { touched in
+                guard journey.phase == .idle, fight.phase == .idle,
+                      let node = WorldMapRegion.lowlands.node(atLegIndex: touched ?? journey.displayedLeg + 1)
+                else { return }
+                Task { await journey.tap(node) }
+            },
+            onOpen: { journey.hasArrived = $0 }
+        )
+    }
+
     @ViewBuilder
     private var journeyOverlay: some View {
         switch journey.phase {

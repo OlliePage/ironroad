@@ -39,6 +39,8 @@ final class VistaStage {
     @ObservationIgnored private let glow = Entity()
     @ObservationIgnored private let traveller = Entity()
     @ObservationIgnored private let cloud = Entity()
+    @ObservationIgnored private var figure: TravellerFigure?
+    @ObservationIgnored private var dress: TravellerDress?
 
     @ObservationIgnored private let loader = VistaMeshLoader()
     @ObservationIgnored private var materials: VistaMaterials?
@@ -105,7 +107,6 @@ final class VistaStage {
         do {
             let world = try await Task.detached(priority: .userInitiated) { try VistaWorld(region: region) }.value
             travel = VistaTravel(standingAtMM: world.route.alongMM(stop: stop))
-            dress()
             self.world = world
         } catch {
             fault = "\(error)"
@@ -120,6 +121,26 @@ final class VistaStage {
         // Nobody saw a walk begin while something else was on the screen.
         let isUnseen = !isActive && travel.hurry()
         if isCut || isUnseen { cut() }
+    }
+
+    /// The body the player's levels have made, and what they have on. Until it
+    /// is ready the traveller is as they were.
+    func show(dress: TravellerDress) async {
+        do {
+            let figure: TravellerFigure
+            if let known = self.figure {
+                figure = known
+            } else {
+                let made = TravellerFigure(try await TravellerFigure.wardrobe())
+                figure = self.figure ?? made
+                self.figure = figure
+            }
+            try await figure.wear(dress)
+            self.dress = dress
+            if figure.entity.parent == nil { traveller.addChild(figure.entity) }
+        } catch {
+            fault = "\(error)"
+        }
     }
 
     /// What the road's marks say, or nil until the server has been heard from.
@@ -180,7 +201,9 @@ final class VistaStage {
             mark(moment, in: world)
             work(moment, in: world)
         }
-        let dark = covers(here, moment) ? moment.veil : 1
+        // Not before there is somebody to see on it.
+        let isReady = covers(here, moment) && (fault != nil || figure?.entity.parent != nil)
+        let dark = isReady ? moment.veil : 1
         if dark != veil { veil = dark }
         if isWalking != (travel.walk != nil) { isWalking.toggle() }
     }
@@ -199,9 +222,7 @@ final class VistaStage {
             return false
         }
         traveller.transform = Transform(matrix: VistaMeshLoader.place(standing.position, standing.facing))
-        // Two steps to each cycle of the walk (§2.10).
-        let step = abs(sin(moment.steppedMetres / 1.28 * 2 * .pi))
-        traveller.position.y += Float(0.03 * step * min(1, moment.metresPerSecond / VistaWalk.pace))
+        pose(moment)
 
         var follow = follow ?? VistaFollow(at: wanted)
         follow.advance(to: wanted, seconds: seconds)
@@ -427,22 +448,25 @@ final class VistaStage {
         for entity in growth {
             loader.redress(entity, asset: entity.name, materials: new, sways: !entity.name.hasPrefix("pebble"))
         }
-        for part in traveller.children { loader.redress(part, asset: "traveller", materials: new) }
     }
 
     // MARK: The traveller
 
-    /// Two plain blocks, the size of a person with a pack: the pack shows which
-    /// way they face. `ch-realitykit` puts the character here.
-    private func dress() {
-        guard traveller.children.isEmpty else { return }
-        for (width, height, back, up, colour) in [
-            (0.24, 1_800, 0.0, 0.0, WorldTint(176, 128, 92)), (0.17, 520, -0.28, 0.95, WorldTint(96, 66, 40)),
-        ] as [(Float, Int, Float, Float, WorldTint)] {
-            let mesh = loader.block(halfWidth: width, heightMM: height, colour: colour)
-            let part = ModelEntity(mesh: mesh, materials: materials.map { [$0.block] } ?? [])
-            part.position = SIMD3(0, up, back)
-            traveller.addChild(part)
+    /// The feet go by the road covered, so they never slide, and between
+    /// standing and walking by how fast the traveller goes.
+    private func pose(_ moment: VistaWalk.Moment) {
+        guard let figure, let dress else { return }
+        let rig = figure.wardrobe.rig
+        do {
+            let still = try rig.pose("idle_stand", frame: lived * 30, loops: true, build: dress.build)
+            let part = min(1, moment.metresPerSecond / VistaWalk.pace)
+            guard part > 0 else { return figure.hold(still) }
+            let cycles = moment.steppedMetres / rig.stride(dress.build)
+            let walking = try rig.pose(
+                "walk", frame: cycles * Double(rig.frames(in: "walk")), loops: true, build: dress.build)
+            figure.hold(still.towards(walking, part))
+        } catch {
+            fault = "\(error)"
         }
     }
 }
