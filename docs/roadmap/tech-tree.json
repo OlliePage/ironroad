@@ -7191,6 +7191,20 @@
       "releaseExemption": "Local owner workspace migration; storage policy remains binding, but this is not a distributed game release capability."
     },
     {
+      "id": "pl-join-train",
+      "area": "platform",
+      "title": "Batch 3, branch A: what Train and the workout's end gained, joined",
+      "status": "active",
+      "size": "M",
+      "summary": "One of the three joined branches of batch 3: the hard finish, a ghost that can win, a level lost on its own page, recovery after a crash, gear that wears out, points for achievements and the exercise pictures, joined on the night's branch for one build and one sweep of tests.",
+      "session": "claude/pl-join-train — joining the Train side of batch 3, for one build and one sweep",
+      "depends": [
+        "pl-night-1"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "pl-legacy-deployment-retirement",
       "area": "platform",
       "title": "Retire the obsolete deployment",
