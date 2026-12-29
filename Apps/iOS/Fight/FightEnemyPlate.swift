@@ -3,6 +3,7 @@ import SwiftUI
 
 struct FightEnemyPlate: View {
     let session: FightSession
+    let board: FightBoard
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -17,8 +18,8 @@ struct FightEnemyPlate: View {
                 Spacer()
             }
             HStack(spacing: 8) {
-                FightBar(bar: session.enemyHitPoints, tint: IronroadStyle.decay)
-                Text("\(session.enemyHitPoints.current) / \(session.enemyHitPoints.maximum)")
+                FightBar(bar: hitPoints, tint: IronroadStyle.decay)
+                Text("\(hitPoints.current) / \(hitPoints.maximum)")
                     .font(IronroadStyle.gameFont(size: 13))
                     .foregroundStyle(IronroadStyle.cream)
                     .monospacedDigit()
@@ -43,6 +44,10 @@ struct FightEnemyPlate: View {
         .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBevelDark, cornerRadius: 4, seed: 7_100)
         .accessibilityIdentifier("phone.fight.enemy")
     }
+
+    private var hitPoints: FightSession.Bar {
+        FightSession.Bar(current: board.enemyHitPoints, maximum: session.enemyHitPoints.maximum)
+    }
 }
 
 /// A thin bar in a dark trough, the same at both plates.
@@ -59,6 +64,7 @@ struct FightBar: View {
                     .frame(width: proxy.size.width * fraction)
             }
             .overlay(Rectangle().stroke(IronroadStyle.phoneBevelDark, lineWidth: 1))
+            .animation(.easeOut(duration: 0.18), value: bar.current)
         }
         .frame(height: 10)
     }
@@ -70,7 +76,7 @@ struct FightBar: View {
 }
 
 #Preview("Enemy plate") {
-    FightEnemyPlate(session: .preview())
+    FightEnemyPlate(session: .preview(), board: FightBoard(.preview()))
         .padding()
         .background(IronroadStyle.background)
 }

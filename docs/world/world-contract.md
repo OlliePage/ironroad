@@ -357,9 +357,13 @@ are scanned by W-COPY-01 like every other emitted string.
 | core | balance | Balance | beam |
 | forearms | grip | Grip | chain |
 | endurance | cross | Cross | moor |
-| conditioning | sprint | Sprint | timed gate |
+| conditioning | sprint | Dash | timed gate |
 | flexibility | squeeze | Squeeze | grate |
 | prayer | walk_on_water | Walk on water | consecrated ford |
+
+> **Amended 2026-12-29 (`wd-shortcuts`).** Since decision 1 a gate may name the
+> skill as well as the verb, so it reads "Haul · Back 60". The same decision's
+> vocabulary list keeps "sprint" off every screen, so that gate says "Dash".
 
 ### 2.10 Node states and glyphs
 
@@ -415,7 +419,13 @@ forked regions it gains a `legs` array and derives depth from it; its
 and the spend log and implements §7 step 5; `MapPoint` decodes from integers
 (§13.2). Until that lands, the generator profile `forks_max = 0,
 shortcuts_max = 0` emits regions the current app accepts, and the linear golden
-region passes the current validator's rules (W-APP-01).
+region passes the current validator's rules (W-APP-01). *From 2026-12-29
+(`wd-shortcuts`) the app also takes shortcuts: a region a beaten boss opens
+tries for one at up to eight places on each road, and up to twelve roads, and
+leaves `largest_single_spend` one leg under the reveal, since a shortcut has to
+fit inside it (§4.5 step 20). Without that, no road at 2 or 4 Move Points a leg
+could hold one, and one road in ten at 7 or 10. The app walks a road without
+forks, so it shows every node up to the furthest one step 5 of §7 reaches.*
 
 ### 3.2 Branches
 
@@ -1125,7 +1135,11 @@ Layout (`ironroad_world.layout.chart(region) → positions, content_size`):
 3. **Jitter**: `x += draw("chart_jitter", −40, 40, node_ordinal)` so the route
    reads as drawn, not plotted; the seed makes it stable.
 4. **Shortcuts** are drawn as chords between their endpoints, locked or
-   unlocked per §2.10, with the gate glyph and copy at the lower end.
+   unlocked per §2.10, with the gate glyph and copy at the lower end. *Amended
+   2026-12-29 (`wd-shortcuts`): the chord bows to the left, and the gate stands
+   half way along it. A straight one would lie on the road, and at the lower end
+   the names of the landmarks are in the way. A locked one is faint; its gate
+   says what it wants and what the player has ("Haul · Back 60", "you have 54").*
 5. **Reveal.** The player's node is the node the position fold of §8.3 last
    placed them at. The chart shows (a) every node ever reached, plus every node
    ever revealed that is still reachable from the player's node without crossing
@@ -1226,7 +1240,17 @@ The world is a projection over the ledger and the spend log (invariant 14):
 - **Node states** (§2.10) derive from spends and the app's own records of
   interactions.
 - **Unlocks** derive from the ledger's peak-level projection (§2.2).
+- **A walk's row names the stops its shortcuts went round** (`wd-shortcuts`), so
+  the log alone still says what it came to. A walk rolls once for each stop it
+  comes to, under the id of the road leg that ends there. A shortcut rolls at the
+  rate of the band it crosses, which like a road leg's is the band of the stop it
+  leaves. Country it goes round is neither rolled for nor counted as walked.
 - **Foreclosure** derives from the spend log (§3.2).
+- **A region ends when its boss falls** (`wd-region-lifecycle`, 29 December
+  2026). The win is a checkpoint like a campfire, and also closes the region: the
+  fold starts again at the next region's entrance, nothing behind is walked again,
+  and a pile left on the old road is lost. What is behind is kept as a record and
+  never regenerated.
 - A late workout reconciles Move Points and therefore position; nothing in the
   world needs to be "undone", because nothing in the world was stored.
 

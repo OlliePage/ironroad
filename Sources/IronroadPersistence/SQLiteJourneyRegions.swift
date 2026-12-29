@@ -31,13 +31,22 @@ func migrateJourneyRegions(in db: Database) throws {
     try db.execute(sql: "ALTER TABLE fight ADD COLUMN region_id TEXT")
 }
 
+/// `wd-shortcuts`: the stops a walk went round, as a JSON list of legs, so that
+/// its row alone says what it came to. NULL on one that kept to the road, as
+/// every walk from before this did. Additive column, no CHECK; see
+/// `MigrationPortabilityTests`.
+func migrateJourneyShortcuts(in db: Database) throws {
+    try db.execute(sql: "ALTER TABLE journey_spend ADD COLUMN skipped_legs TEXT")
+}
+
 /// The road a player is on now.
 struct JourneyRoad: Sendable {
     let regionID: String
     /// This road's own stops, boss and price.
     let constants: Journey.Constants
-    /// Nil in the Lowlands, which every phone can draw already.
-    let region: JourneyRegionPayload?
+    /// Nil in the Lowlands, whose stops every phone knows.
+    var region: JourneyRegionPayload?
+    let document: JourneyRegionDocumentKey
 
     var boss: SpeciesID? { constants.regionBoss(for: regionID) }
 }
@@ -52,20 +61,123 @@ struct SQLiteJourneyRegions: Sendable {
     let constants: Journey.Constants
 
     func current(_ db: Database, for user: UserID) throws -> JourneyRoad {
-        guard enabled, let document = try String.fetchOne(
+        try latest(db, for: user).map(road) ?? lowlands
+    }
+
+    /// Every road the player has been let onto, in order.
+    func roads(_ db: Database, for user: UserID) throws -> [JourneyRoad] {
+        guard enabled else { return [lowlands] }
+        return try [lowlands] + Row.fetchAll(
+            db, sql: "SELECT * FROM journey_region WHERE user_id = ? ORDER BY region_index", arguments: [user.rawValue]
+        ).map(road)
+    }
+
+    /// The document of the region the player is in, as it was stored.
+    func document(_ db: Database, for user: UserID) throws -> String {
+        guard let row = try latest(db, for: user) else { return text(WorldRegion.lowlands.document) }
+        return row["document_json"]
+    }
+
+    private func latest(_ db: Database, for user: UserID) throws -> Row? {
+        guard enabled else { return nil }
+        return try Row.fetchOne(
+            db, sql: "SELECT * FROM journey_region WHERE user_id = ? ORDER BY region_index DESC LIMIT 1",
+            arguments: [user.rawValue]
+        )
+    }
+
+    private var lowlands: JourneyRoad {
+        JourneyRoad(regionID: SQLiteJourneyStore.firstRegionID, constants: constants, region: nil, document: Self.lowlandsKey)
+    }
+
+    private static let lowlandsKey = WorldRegion.lowlands.documentKey
+
+    private func road(_ row: Row) throws -> JourneyRoad {
+        let opened = try OpenedRegion(document: WorldJSON.parse(row["document_json"]))
+        return JourneyRoad(
+            regionID: opened.id, constants: opened.constants(from: constants), region: opened.payload,
+            document: JourneyRegionDocumentKey(
+                seed: row["seed"], generatorVersion: row["generator_version"], sha256: row["document_sha256"])
+        )
+    }
+
+    /// `current`, with the gates on its short cuts as this player finds them.
+    func walkable(_ db: Database, for user: UserID) throws -> JourneyRoad {
+        var road = try current(db, for: user)
+        guard road.region?.shortcuts != nil else { return road }
+        let totals = try readTotals(in: db, for: user)
+        road.region = road.region?.opened(by: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.peakLevel) }))
+        return road
+    }
+
+    /// Every region the player has finished, oldest first: each ended with the
+    /// win that opened the one after it. Nil while no region ever ends.
+    func archive(_ db: Database, for user: UserID) throws -> [JourneyArchivedRegionPayload]? {
+        guard enabled else { return nil }
+        let wins = try Row.fetchAll(
             db,
             sql: """
-                SELECT document_json FROM journey_region
-                WHERE user_id = ? ORDER BY region_index DESC LIMIT 1
+                SELECT fight.species_id, fight.submitted_at
+                FROM journey_region opened JOIN fight ON fight.id = opened.fight_id
+                WHERE opened.user_id = ? ORDER BY opened.region_index
                 """,
             arguments: [user.rawValue]
-        ) else {
-            return JourneyRoad(regionID: SQLiteJourneyStore.firstRegionID, constants: constants, region: nil)
-        }
-        let opened = try OpenedRegion(document: WorldJSON.parse(document))
-        return JourneyRoad(
-            regionID: opened.id, constants: opened.constants(from: constants), region: opened.payload
         )
+        guard !wins.isEmpty else { return [] }
+        let lost = try lostInFights(db, for: user)
+        // The road the player is on now has no win yet, and falls away here.
+        return zip(try roads(db, for: user), wins).map { road, win in
+            JourneyArchivedRegionPayload(
+                index: road.region?.index ?? 0, regionID: road.regionID, name: road.region?.name,
+                bossSpeciesID: win["species_id"], endedAt: Date(timeIntervalSince1970: win["submitted_at"]),
+                legs: max(0, (road.constants.regionLegCount(for: road.regionID) ?? 0) - 1),
+                lost: lost[road.regionID] ?? []
+            )
+        }
+    }
+
+    /// What each region has kept of the player's: everything dropped there but
+    /// what was picked up, which is what had not rotted by then (`PileRot`).
+    private func lostInFights(_ db: Database, for user: UserID) throws -> [String: [ItemStack]] {
+        let rows = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT pile.fight_id, pile.item_id, pile.quantity, pile.dropped_at, pile.recovered_at,
+                    COALESCE(fight.region_id, ?) AS region_id
+                FROM pile_item pile JOIN fight ON fight.id = pile.fight_id
+                WHERE pile.user_id = ? ORDER BY pile.dropped_at, pile.id
+                """,
+            arguments: [SQLiteJourneyStore.firstRegionID, user.rawValue]
+        )
+        let pauses = try rawPauseIntervals(in: db, for: user)
+        var lost: [String: [ItemStack]] = [:]
+        let piles = Dictionary(grouping: rows) { row -> Int64 in row["fight_id"] }
+        for (_, pile) in piles.sorted(by: { $0.key < $1.key }) {
+            let regionID: String = pile[0]["region_id"], droppedAt: Double = pile[0]["dropped_at"]
+            let recoveredAt: Double? = pile[0]["recovered_at"]
+            let dropped = pile.map { ItemStack(itemID: ItemID(rawValue: $0["item_id"]), quantity: $0["quantity"]) }
+            var saved: [ItemID: Int] = [:]
+            if let recoveredAt {
+                let pickedUp = Date(timeIntervalSince1970: recoveredAt)
+                let left = PileRot.remaining(
+                    dropped: dropped, droppedAt: Date(timeIntervalSince1970: droppedAt), now: pickedUp,
+                    pauses: SkillDecay.effectiveIntervals(pauses, rules: .default, now: pickedUp))
+                for stack in left { saved[stack.itemID, default: 0] += stack.quantity }
+            }
+            var region = lost[regionID] ?? []
+            for stack in dropped {
+                let kept = min(stack.quantity, saved[stack.itemID] ?? 0)
+                saved[stack.itemID, default: 0] -= kept
+                guard stack.quantity > kept else { continue }
+                if let known = region.firstIndex(where: { $0.itemID == stack.itemID }) {
+                    region[known] = ItemStack(itemID: stack.itemID, quantity: region[known].quantity + stack.quantity - kept)
+                } else {
+                    region.append(ItemStack(itemID: stack.itemID, quantity: stack.quantity - kept))
+                }
+            }
+            lost[regionID] = region
+        }
+        return lost
     }
 
     enum Opening {

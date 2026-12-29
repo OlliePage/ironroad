@@ -29,11 +29,12 @@ struct OutfitCopyTests {
         #expect(ladder.wornPieces([:], levelsBySkill: [.back: 99]).liftingXPMultiplier == 1)
     }
 
-    @Test("A piece's facts are its boost, defence, level and slot")
+    @Test("A piece's facts are its boost, defence, level, how long it lasts and its slot")
     func facts() throws {
         let greaves = try #require(ItemCatalog.item("plate_greaves"))
         #expect(EquipmentBoostSummary.facts(greaves, liftingXPMultiplier: OutfitLadder.live.multiplier(for: greaves.id)) == [
-            "+35% XP from every lift", "+\(greaves.defence) defence", "Requires any lifting skill at level 60 to equip", "Legs slot"
+            "+35% XP from every lift", "+\(greaves.defence) defence", "Requires any lifting skill at level 60 to equip",
+            "Breaks after 20 sessions that it adds XP to", "Legs slot"
         ])
         // Everybody is level 1, so saying so helps nobody.
         let hood = try #require(ItemCatalog.item("leather_hood"))
@@ -46,6 +47,7 @@ struct OutfitCopyTests {
         let facts = EquipmentBoostSummary.facts(axe, liftingXPMultiplier: OutfitLadder.live.multiplier(for: axe.id))
         #expect(facts.contains("Chop: 9 power"))
         #expect(facts.contains("Cleave: 11 power"))
+        #expect(facts.contains("Breaks after 40 fights"))
         #expect(facts.last == "Weapon slot")
         #expect(!facts.contains { $0.contains("XP") })
         let maul = try #require(ItemCatalog.all.first { $0.requirement?.skill != nil && ($0.requirement?.level ?? 1) > 1 })
@@ -63,6 +65,8 @@ struct OutfitCopyTests {
         }
         // Lifting without one pays far less than it did; the guide must say so.
         #expect(text.contains("without an outfit"))
+        // Fights are closed, and a lost one does take outfits: no promise about either.
+        #expect(!text.localizedCaseInsensitiveContains("fight"))
     }
 
     @Test("The iPad's table of outfits says what the guide's own lines say")

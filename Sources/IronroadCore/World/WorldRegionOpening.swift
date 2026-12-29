@@ -9,40 +9,49 @@ public enum WorldRegionOpening {
     /// How long a leg is, whatever it costs: a length the generator's checks
     /// were proven on.
     static let legMetres = 120
-    /// Seeds tried, each with the generator's own reseeds behind it.
-    static let attempts = 4
+    /// Seeds tried, each with the generator's own reseeds behind it. One road
+    /// in four has a short cut on it, so nineteen players in twenty get one.
+    static let attempts = 12
 
     public static func legPrice(regionIndex: Int) -> Int {
         legPrices[min(max(regionIndex, 0), legPrices.count - 1)]
     }
 
-    /// No forks and no short cuts until the phone can draw them (§3.1).
+    /// No forks until the phone can draw them (§3.1). `shortcutsMax` is how
+    /// many places are tried: a road rarely has room for more than one. A leg
+    /// under the reveal is kept back for it, or no short cut would pass §4.5
+    /// step 20.
     public static func params(regionIndex: Int) -> WorldGenParams {
         let price = legPrice(regionIndex: regionIndex)
         var params = WorldGenParams.default
         params.regionIndex = regionIndex
         params.forksMax = 0
-        params.shortcutsMax = 0
+        params.shortcutsMax = 8
         params.legCostMin = price
         params.legCostMax = price
         params.metresPerMP = legMetres / price
-        params.largestSingleSpend = min(params.largestSingleSpend, params.revealLegs * price)
+        params.largestSingleSpend = min(params.largestSingleSpend, (params.revealLegs - 1) * price)
         return params
     }
 
+    /// The first road with a short cut on it, or the first road there is.
     /// Throws only when every seed was refused.
     public static func region(index: Int, for user: UserID, levels: [Skill: Int]) throws -> WorldRegion {
         let levels = WorldRegistry.skillIDs.map { id in Skill(rawValue: id).flatMap { levels[$0] } ?? 1 }
+        var plain: WorldRegion?
         var refusal: Error?
         for attempt in 0..<attempts {
             let seed = FNV1a64.hash("region:\(user.rawValue):\(index):\(attempt)".utf8)
             do {
-                return try WorldGenerator.generate(seed: seed, levels: levels, params: params(regionIndex: index))
+                let region = try WorldGenerator.generate(seed: seed, levels: levels, params: params(regionIndex: index))
+                if region.legs.contains(where: { $0.kind == "shortcut" }) { return region }
+                plain = plain ?? region
             } catch {
                 refusal = error
             }
         }
-        throw refusal!
+        guard let plain else { throw refusal! }
+        return plain
     }
 }
 
@@ -53,7 +62,8 @@ public struct OpenedRegion: Sendable, Equatable {
     public let payload: JourneyRegionPayload
     let wilds: Journey.Wilds
 
-    /// The road has no forks, so a stop's depth is its leg.
+    /// The road has no forks, so a stop's depth is its leg. Every gate is shut
+    /// until a player's own levels are held up to it (`opened(by:)`).
     public init(document: WorldJSON) throws {
         guard let id = document["id"]?.stringValue, let name = document["name"]?.stringValue,
               let index = document["params"]?["region_index"]?.intValue,
@@ -80,14 +90,28 @@ public struct OpenedRegion: Sendable, Equatable {
         guard stops.map(\.depth) == Array(0..<stops.count) else {
             throw WorldSpecError.malformed("an opened region has a fork")
         }
+        let depths = Dictionary(uniqueKeysWithValues: stops.map { ($0.stop.id, $0.depth) })
+        let shortcuts = try legs.filter { $0["kind"]?.stringValue == "shortcut" }.map { leg in
+            guard let legID = leg["id"]?.stringValue, let cost = leg["cost_mp"]?.intValue,
+                  let from = leg["from"]?.stringValue.flatMap({ depths[$0] }),
+                  let to = leg["to"]?.stringValue.flatMap({ depths[$0] }),
+                  let skill = leg["gate"]?["skill"]?.stringValue.flatMap(Skill.init(rawValue:)),
+                  let level = leg["gate"]?["level"]?.intValue
+            else { throw WorldSpecError.malformed("a short cut of an opened region lacks a field") }
+            return JourneyRegionPayload.Shortcut(
+                id: legID, fromLeg: from, toLeg: to, cost: cost, skill: skill, level: level, bestLevel: 1
+            )
+        }.sorted { $0.fromLeg < $1.fromLeg }
 
         self.id = id
         movePointsPerLeg = price
         payload = JourneyRegionPayload(
-            index: index, name: name, width: width, height: height, stops: stops.map(\.stop)
+            index: index, name: name, width: width, height: height, stops: stops.map(\.stop),
+            shortcuts: shortcuts.isEmpty ? nil : shortcuts
         )
 
-        // A leg crosses the band of the stop it leaves (§4.3, step 13).
+        // A leg crosses the band of the stop it leaves (§4.3, step 13). A walk
+        // that comes to a stop by a short cut rolls under the road leg's id.
         let country = try bands.map { band -> (until: Int, Journey.Wilds.Country) in
             guard let until = band["to_depth"]?.intValue, let biome = band["biome"]?.stringValue,
                   let rate = WorldRegistry.biomeRates.first(where: { $0.biome == biome })?.encounterPerMille
@@ -100,7 +124,9 @@ public struct OpenedRegion: Sendable, Equatable {
         var wilds = Journey.Wilds(
             seed: seed, biome: first.biome, tier: params.tier, encounterPerMille: first.encounterPerMille, legIDs: [:])
         for leg in 1..<max(1, stops.count) {
-            wilds.legIDs[leg] = legs.first { $0["to"]?.stringValue == stops[leg].stop.id }?["id"]?.stringValue
+            wilds.legIDs[leg] = legs.first {
+                $0["kind"]?.stringValue == "road" && $0["to"]?.stringValue == stops[leg].stop.id
+            }?["id"]?.stringValue
             wilds.legCountry[leg] = country.first { leg - 1 < $0.until }?.1
         }
         self.wilds = wilds
@@ -119,6 +145,7 @@ public struct OpenedRegion: Sendable, Equatable {
         road.regionLegCounts = [id: payload.stops.count]
         road.regionNodeKinds = [id: kinds]
         road.regionGatherTables = [id: gathers]
+        road.regionLegsGoneRound = [id: Set((payload.shortcuts ?? []).flatMap(\.skippedLegs))]
         road.regionBosses = [:]
         if let boss = payload.stops.last?.speciesID { road.regionBosses = [id: SpeciesID(rawValue: boss)] }
         road.regionWilds = [id: wilds]

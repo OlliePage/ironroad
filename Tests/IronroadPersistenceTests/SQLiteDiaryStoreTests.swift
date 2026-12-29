@@ -1251,10 +1251,10 @@ struct SQLiteDiaryStoreTests {
         let other = try #require(try await store.diaries(at: now.addingTimeInterval(540), for: UserID("friend")).score)
         #expect(other.points == 0 && other.rank == 0 && !other.hasFallen)
 
-        try await database.writer.read { db in
-            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bag_item") == 0)
-            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_award") == 3)
+        let paid = try await database.writer.read { db in
+            try [Int.fetchOne(db, sql: "SELECT COUNT(*) FROM bag_item"), Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_award")]
         }
+        #expect(paid == [0, 3])
     }
 
     @Test("What was ticked before there were points counts from the first reading, and its rank is shown once")

@@ -164,6 +164,32 @@ struct OutcomeRouteTests {
         }
     }
 
+    /// The same again for gear that broke: an app that does not say it knows
+    /// the key is sent the result without it.
+    @Test("What a workout broke is opt-in on list, detail and acknowledgement")
+    func brokenGearWireCompatibility() async throws {
+        for knows in [false, true] {
+            let store = InMemoryWorkoutOutcomeStore(outcomes: [Self.outcome(brokenGear: ["strongmans_harness"])])
+            try await makeApplication(outcomes: store).test(.router) { client in
+                var headers: HTTPFields = [.authorization: Self.readKey]
+                if knows { headers[.init("X-Ironroad-Broken-Gear")!] = "1" }
+                for uri in ["/outcomes?state=unseen", "/outcomes/\(Self.eventID)"] {
+                    try await client.execute(uri: uri, method: .get, headers: headers) { response in
+                        #expect(response.status == .ok)
+                        #expect(String(decoding: Data(buffer: response.body), as: UTF8.self).contains("strongmans_harness") == knows)
+                    }
+                }
+                headers[.authorization] = Self.notificationKey
+                headers[.contentType] = "application/json"
+                try await client.execute(uri: "/outcomes/\(Self.eventID)/seen", method: .post,
+                    headers: headers, body: ByteBuffer(string: #"{"schemaVersion":1}"#)) { response in
+                    #expect(response.status == .ok)
+                    #expect(String(decoding: Data(buffer: response.body), as: UTF8.self).contains("strongmans_harness") == knows)
+                }
+            }
+        }
+    }
+
     @Test("List and direct outcome routes use the read key and canonical JSON codec")
     func readRoutesAndGoldenBytes() async throws {
         let outcome = Self.outcome()
@@ -357,7 +383,7 @@ struct OutcomeRouteTests {
 
     private static func outcome(seenAt: Date? = nil, kinetics: KineticsForgeReceipt? = nil,
                                 bonusWeekend: BonusWeekend? = nil, comeback: Comeback? = nil,
-                                petWins: [Skill] = []) -> WorkoutOutcomePayload {
+                                petWins: [Skill] = [], brokenGear: [ItemID] = []) -> WorkoutOutcomePayload {
         WorkoutOutcomePayload(
             id: eventID,
             source: .hevy,
@@ -395,7 +421,7 @@ struct OutcomeRouteTests {
                 actionTitle: "View levels",
                 route: .workoutOutcome
             ),
-            seenAt: seenAt, kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins
+            seenAt: seenAt, kinetics: kinetics, bonusWeekend: bonusWeekend, comeback: comeback, petWins: petWins, brokenGear: brokenGear
         )
     }
 }

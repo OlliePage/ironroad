@@ -46,6 +46,8 @@ final class LiveRunSource: RunSource {
     var win: MedalWin? { run.win }
     var owesClimb: Bool { run.owesClimb }
     func climbStarted() { run.climbStarted() }
+    var owesRace: Bool { run.owesRace }
+    func raceSeen() { run.raceSeen() }
 
     var problem: String? {
         switch run.problem {
@@ -74,7 +76,7 @@ final class LiveRunSource: RunSource {
         RunActions(pause: run.pause, resume: run.resume, finish: { [run] in Task { await run.finish() } }, keepGoing: run.keepGoing,
                    type: { [run] in run.type(metres: $0) }, typeWatts: { [run] in run.type(watts: $0) }, typeSeconds: { [run] in run.type(seconds: $0) },
                    save: { [run] in Task { await run.save() } },
-                   discard: { [run] in Task { await run.discard() } }, leave: run.leaveFinish)
+                   discard: { [run] in Task { await run.discard() } }, leave: run.leaveFinish, skipHold: run.skipHold, holdLonger: run.holdLonger)
     }
 
     var race: RaceActions { RaceActions(step: run.stepGhost, choose: { [run] in run.race($0) }, medals: { [run] in run.race(medals: $0) }) }
@@ -95,11 +97,15 @@ final class LiveRunSource: RunSource {
         _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals, planID: planID)
     }
 
+    func startStretches() async {
+        _ = await run.start(.stretching, target: .none, stretches: StretchSession())
+    }
+
     var routeFile: URL? { run.routeFile }
 
     /// What the finish sets this run beside. With no answer, or no earlier one, it has nothing.
     func readBefore() async {
-        guard let body = run.body ?? run.ending, before?.runID != body.runID,
+        guard let body = run.body ?? run.ending, body.stretches == nil, before?.runID != body.runID,
               let page = try? await client()?.activityHistory(kind: body.activity, limit: 20),
               let item = ExercisePageCopy.own(body.kind, in: page.items).first(where: { $0.startedAt < body.clock.startedAt }) else { return }
         before = (body.runID, item)

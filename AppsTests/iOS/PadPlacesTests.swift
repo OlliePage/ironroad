@@ -325,6 +325,9 @@ struct PadPlacesTests {
         place.mixingFrom = nil
         place.showsOverflow = true
         #expect(place.isUnderWay)
+        place.showsOverflow = false
+        place.showsStall = true
+        #expect(place.isUnderWay)
         place.clear()
         #expect(!place.isUnderWay)
     }

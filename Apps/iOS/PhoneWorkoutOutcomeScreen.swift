@@ -378,6 +378,8 @@ struct PhoneWorkoutOutcomeScreen: View {
                         .transition(.opacity)
                     petCard(outcome)
                         .transition(.opacity)
+                    BrokenGearPanel(items: outcome.brokenGear, picture: 76, size: 24)
+                        .transition(.opacity)
                     savedPanel(outcome)
                 }
 
@@ -709,6 +711,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     private func finalFacts(_ outcome: WorkoutOutcomePayload) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(outcome.bonuses) { PhoneBonusWeekendReceiptLine(bonus: $0) }
+            PhoneWhetstonePayments(workoutID: outcome.workoutID ?? outcome.sourceWorkoutID)
             if outcome.progression != nil || outcome.kinetics != nil {
                 PhoneFoldSection(title: "WORKOUT DETAILS", isExpanded: $detailsExpanded, seed: 9_310,
                                  toggleIdentifier: "phone.outcome.details") {

@@ -5,6 +5,8 @@ public enum EquipmentSlotUpdateResult: Sendable, Equatable {
     case updated(EquipmentStatePayload)
     case itemNotOwned
     case slotMismatch
+    /// It has worn to 0 and has to be repaired first (`GearWear`).
+    case broken
 }
 
 /// `discard` is world state, not a soft delete: the row survives with
@@ -582,6 +584,8 @@ public enum JourneySpendResult: Sendable, Equatable {
     /// `toLeg` was not strictly ahead of the current position, or past the
     /// region's authored leg count.
     case invalidLeg
+    /// A fight is open, and the road is closed until it is won, lost or fled.
+    case fightOpen
 }
 
 /// The map's read model and its one genuinely new persisted state: an
@@ -592,16 +596,25 @@ public enum JourneySpendResult: Sendable, Equatable {
 public protocol JourneyStore: Sendable {
     func state(for user: UserID) async throws -> JourneyStatePayload
 
+    /// The region the player is in, as the world contract writes one down
+    /// (Appendix B): the text whose hash is `state`'s `regionDocument.sha256`.
+    func regionDocument(for user: UserID) async throws -> String
+
     /// `fromLeg` is the leg the client priced the walk from, or nil from one
-    /// that does not say.
+    /// that does not say. `shortcuts` are the ids of the short cuts it takes.
     func spend(
         regionID: String,
         fromLeg: Int?,
         toLeg: Int,
+        by shortcuts: [String],
         ordinal: Int64,
         at date: Date,
         for user: UserID
     ) async throws -> JourneySpendResult
+
+    /// The kinds of country the player has walked a leg of, on every road of
+    /// theirs: `WorldBiome` ids.
+    func walkedBiomes(for user: UserID) async throws -> Set<String>
 }
 
 /// The outcome of one `POST /awards/derived` attempt, keyed on the client's

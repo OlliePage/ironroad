@@ -136,14 +136,27 @@ struct WatchDoneButton: View {
 /// The workout paid: its bars fill one skill at a time, and a level is told
 /// here for the first time.
 struct WatchSavedScreen: View {
+    private static let brokenID = "broken"
     let outcome: WorkoutOutcomePayload
     let plan: WorkoutPourPlan
     let since: Date
     let time: (Date) -> Date
+    /// What there is to say of a run beside its XP, a line each: "5th of 10 at 6 km."
+    var notes: [String] = []
     let done: () -> Void
+
+    private var told: CGFloat { CGFloat(notes.count) * 16 }
 
     var body: some View {
         WatchTrainPage { scale in
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(notes, id: \.self) { note in
+                    WatchTrainLine(words: note, sizes: [15, 14, 13], scale: scale).frame(height: scale(16))
+                }
+            }
+            .foregroundStyle(WatchTrainColour.cream)
+            .placed(scale, 20, 56, 180, told, alignment: .topLeading)
+            .accessibilityIdentifier("watch.run.notes")
             TimelineView(.animation(minimumInterval: 1 / 20)) { moment in
                 pour(plan.frame(at: time(moment.date).timeIntervalSince(since)), scale)
             }
@@ -160,6 +173,9 @@ struct WatchSavedScreen: View {
                         ForEach(frame.rows, id: \.skill) { row in line(row, scale).id(row.skill) }
                         if frame.isFinished {
                             ForEach(outcome.petWins, id: \.self) { pet in petLine(pet, scale) }
+                            BrokenGearPanel(items: outcome.brokenGear, picture: scale(40), size: scale(17))
+                                .frame(width: scale(180))
+                                .id(Self.brokenID)
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -169,12 +185,18 @@ struct WatchSavedScreen: View {
                 .onChange(of: frame.pouring) { _, skill in
                     if let skill { withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(skill) } }
                 }
-                .onChange(of: frame.isFinished) { _, isFinished in
-                    if isFinished, let pet = outcome.petWins.last { withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(Self.petID(pet)) } }
+                // What broke is told on the page, and not left below its edge.
+                .onChange(of: frame.isFinished, initial: true) { _, isFinished in
+                    guard isFinished else { return }
+                    if !outcome.brokenGear.isEmpty {
+                        withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(Self.brokenID, anchor: .bottom) }
+                    } else if let pet = outcome.petWins.last {
+                        withAnimation(.easeOut(duration: 0.3)) { reader.scrollTo(Self.petID(pet)) }
+                    }
                 }
             }
             // Between the total and Done, so that neither has a row beneath it.
-            .placed(scale, 0, 60, 208, 132, alignment: .top)
+            .placed(scale, 0, 60 + told, 208, 132 - told, alignment: .top)
             IronroadStyle.numberText("+\(XPFormat.whole(outcome.totalXP)) XP", size: scale(30))
                 .foregroundStyle(WatchTrainColour.figure).outlined(scale(1.5))
                 .lineLimit(1).minimumScaleFactor(0.6)

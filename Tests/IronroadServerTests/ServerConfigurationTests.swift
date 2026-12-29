@@ -60,13 +60,19 @@ struct ServerConfigurationTests {
         #expect(configuration.mixingEnabled)
     }
 
+    @Test("The live server finds and takes Whetstones")
+    func productionRunsWhetstones() throws {
+        let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).whetstonesEnabled)
+    }
+
     /// Ollie, 27 December 2026: "Let's try and deliver a slice at a time". An
     /// unknown name here would stop the live server starting.
-    @Test("The live server has Train's lifts, runs, Lock Screen, Watch, Watch runs and machines on, and nothing unbuilt")
+    @Test("The live server has Train's lifts, runs, Lock Screen, Watch, Watch runs, machines and stretches on, and nothing unbuilt")
     func productionRunsTrainsFinishedParts() throws {
         let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).trainParts
-            == [.lift, .run, .lockScreen, .watch, .watchRun, .machines])
+            == [.lift, .run, .lockScreen, .watch, .watchRun, .machines, .stretch])
     }
 
     /// New workouts are scored under version 9, which outfits bring. Version 8
@@ -94,6 +100,14 @@ struct ServerConfigurationTests {
         }
         #expect(throws: ServerConfiguration.ConfigurationError.self) {
             try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_COMEBACK_BONUS": "yes"]))
+        }
+    }
+
+    @Test func whetstonesRequireExplicitActivation() throws {
+        #expect(try !ServerConfiguration.fromEnvironment(environment()).whetstonesEnabled)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_WHETSTONE": "true"])).whetstonesEnabled)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_WHETSTONE": "yes"]))
         }
     }
 

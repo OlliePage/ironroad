@@ -38,7 +38,7 @@ binding merely by appearing in this table:
 | `docs/product/2026-09-02-energy-and-sleep-recovery.md` | The Energy resource, sleep restoration, and the pre-workout multiplier applied to completed-workout XP. Approved and implemented. |
 | `docs/product/2026-09-02-world-map-and-journey-progression.md` | The world map, Move Points, bosses, death, combat statistics and skill-gated shortcuts. **Proposed, not binding.** |
 | `docs/product/2026-09-03-journey-view-and-living-world.md` | The journey view and the consulted route map, character growth driven by training, the equipment wardrobe and moulded armour, the world generated from the skill vector, boss weaknesses, and the compendium. Amends the world map document's Interface section and its product invariant 6. **Proposed, not binding — and it extends a document that is itself not binding, so it sits two proposals deep.** |
-| `docs/product/2026-09-03-fights-monsters-and-loot.md` | Played, turn-based fights in the Pokémon shape, free to start and reading only levels, gear and prayer; lesser monsters at dens and as wild encounters; loot from fights that never touches the ledger; per-skill equip requirements; fleeing, food, potions and prayers; death keeping three items. Amends the world map document's combat statistics, bosses and death sections and its invariants 8, 9 and 13, and the living world document's moves table. Widens this spec's drop table and bag. **Proposed, not binding — three proposals deep.** |
+| `docs/product/2026-09-03-fights-monsters-and-loot.md` | Played, turn-based fights in the Pokémon shape, free to start and reading only levels, gear and prayer; lesser monsters at dens and as wild encounters; loot from fights that never pays XP by itself (lifting outfit pieces since 28 December 2026); per-skill equip requirements; fleeing, food, potions and prayers; death keeping three items. Amends the world map document's combat statistics, bosses and death sections and its invariants 8, 9 and 13, and the living world document's moves table. Widens this spec's drop table and bag. **Proposed, not binding — three proposals deep.** |
 
 Sections below that those documents amend carry a note saying so. Nothing here
 has been silently overwritten.
@@ -643,7 +643,8 @@ currently agree. (The session term and its crossover were withdrawn on
 
 ### The Whetstone is the late-game carrot
 
-Still proposed; `it-charged-items` remains blocked.
+Built on 28 December 2026 (`it-charged-items`); the rulings that settled the open points are in
+`docs/superpowers/plans/2026-12-22-next-features/whetstone.md`.
 
 Equipment is not garnish. An earlier draft of this section said it was, and
 bounded XP boosts to "small, single-skill and few". That was too weak, for a
@@ -711,8 +712,8 @@ explanation.
   the rarity curve already makes it scarce exactly when the grind starts to
   bite.
 
-What remains open is only where the Whetstone sits in the session drop table,
-which is the drop table's decision rather than this one's.
+Where it sits in the drop table is settled too: one roll of its own beside a session's
+other loot, at that session's earned XP ÷ 13,034,431, and never guaranteed.
 
 ### Permanent boosts stay small
 

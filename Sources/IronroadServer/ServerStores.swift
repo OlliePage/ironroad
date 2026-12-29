@@ -134,6 +134,8 @@ public struct ServerStores: Sendable {
     /// `POST /bag/lamps/spend`. Same reason again: optional so a router
     /// built without it serves the route as 503.
     public let lamps: (any LampStore)?
+    /// `POST /bag/whetstones/use` and `GET /bag/whetstones`. Nil serves both as 503.
+    public let whetstones: (any WhetstoneStore)?
     /// Lifting workouts made in Ironroad (`in-train-log`). Without it the
     /// server takes none, and asks Hevy for every workout as it always did.
     public let loggedWorkouts: (any LoggedWorkoutStore)?
@@ -147,6 +149,8 @@ public struct ServerStores: Sendable {
     public let trainExercises: (any TrainExerciseStore)?
     /// `GET` and `PUT /workout-sources`. Nil serves both as 503, and Hevy is on.
     public let workoutSources: (any WorkoutSourceStore)?
+    /// Everybody who plays (`/friends`). Nil serves both its routes as 503.
+    public let friends: (any FriendStore)?
     public let signIns: (any SignInStore)?
     /// `POST /account/delete`, and finishing what one began. Without it nobody
     /// can delete their account from the app.
@@ -208,6 +212,7 @@ public struct ServerStores: Sendable {
         diaries: (any DiaryStore)? = nil,
         content: (any ContentStore)? = nil,
         lamps: (any LampStore)? = nil,
+        whetstones: (any WhetstoneStore)? = nil,
         mixing: (any ItemMixStore)? = nil,
         drinking: (any ItemDrinkStore)? = nil,
         signIns: (any SignInStore)? = nil,
@@ -219,7 +224,8 @@ public struct ServerStores: Sendable {
         ownRoutines: (any OwnRoutineStore)? = nil,
         ownExercises: (any OwnExerciseStore)? = nil,
         trainExercises: (any TrainExerciseStore)? = nil,
-        workoutSources: (any WorkoutSourceStore)? = nil
+        workoutSources: (any WorkoutSourceStore)? = nil,
+        friends: (any FriendStore)? = nil
     ) {
         self.projection = projection
         self.bodyMass = bodyMass
@@ -229,6 +235,7 @@ public struct ServerStores: Sendable {
         self.diaries = diaries
         self.content = content
         self.lamps = lamps
+        self.whetstones = whetstones
         self.signIns = signIns
         self.accountDeletion = accountDeletion
         self.watchKeys = watchKeys
@@ -239,6 +246,7 @@ public struct ServerStores: Sendable {
         self.ownExercises = ownExercises
         self.trainExercises = trainExercises
         self.workoutSources = workoutSources
+        self.friends = friends
         self.collectionLog = collectionLog
         self.liftRecords = liftRecords
         self.liftHistoryImport = liftHistoryImport

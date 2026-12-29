@@ -190,6 +190,10 @@ struct TwoPlayersEveryRouteTests {
         }
         _ = try await SQLiteOwnExerciseStore(database: database).save(Step.exercise(of: friend), at: start, for: friend)
         _ = try await SQLiteOwnRoutineStore(database: database).save(Step.routine(of: friend), baseRevision: 0, at: start, for: friend)
+        let grants = SQLiteOperatorItemGrantStore(database: database)
+        for user in AccountDataFixture.users {
+            _ = try grants.grant(item: Whetstone.itemID, quantity: 2, operationID: "two-players", at: start, for: user)
+        }
         try database.writer.close()
     }
 
@@ -301,8 +305,10 @@ struct TwoPlayersEveryRouteTests {
             diariesEnabled: true, diaryPushEnabled: true, mixingEnabled: true, refreshExerciseTemplates: { AccountDataFixture.templates })
         let settings = ServerSettings(
             webhookSecret: "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8", webhookPath: "/webhooks/hevy", readAPIKey: nil,
-            appWriteAPIKey: nil, signIn: .friends, bodyMassKilograms: 80, failedIngestRetryInterval: .seconds(300),
-            energyXPDeadlinePolicy: .default, archiveDirectory: URL(fileURLWithPath: path + "-archive"), activityScoringEnabled: true)
+            appWriteAPIKey: nil, signIn: .friends, publicURL: "https://ironroad.example", bodyMassKilograms: 80,
+            failedIngestRetryInterval: .seconds(300), energyXPDeadlinePolicy: .default,
+            archiveDirectory: URL(fileURLWithPath: path + "-archive"), activityScoringEnabled: true)
+        try await set.whetstones.configure(enabled: true, at: start)
         let forecast = XPForecastService(
             store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true),
             templates: set.exerciseTemplates,
@@ -312,7 +318,8 @@ struct TwoPlayersEveryRouteTests {
         let composition = try await ServerComposition.build(
             stores: set.stores, settings: settings, fetchWorkout: { _ in throw CancellationError() },
             currentUser: SingleOwnerUserResolver(), now: { clock.now }, diariesEnabled: true, diaryPushEnabled: true,
-            xpForecast: forecast, xpForecastEnabled: true, trainParts: Set(TrainPart.allCases), mixingEnabled: true, logger: logger)
+            xpForecast: forecast, xpForecastEnabled: true, trainParts: Set(TrainPart.allCases), mixingEnabled: true,
+            fetchAppleKeys: { _ in throw CancellationError() }, logger: logger)
         let notPlayers = ["GET /health", "POST /webhooks/hevy", "POST /content", "GET /health/report", "GET /reconciliation",
                           "GET /operator/summary", "POST /auth/apple/challenge", "POST /auth/apple/sign-in"]
         let routes = composition.router.routes
@@ -557,6 +564,8 @@ private struct Step: Sendable {
         Step("PUT /devices/{installationID}/timezone", parts: install, body: { _, _ in
             try json(["schemaVersion": 1, "platform": "ios", "timeZone": "Europe/Paris"])
         }),
+        // What the others see them as.
+        Step("PUT /friends/name", body: { mine, _ in try json(["name": "Called \(mine.user)"]) }),
         Step("DELETE /watch/key"), Step("POST /watch/key")
     ]
 
@@ -597,7 +606,11 @@ private struct Step: Sendable {
                 storeInstanceID: "phone-of-\(mine.user)", ledgerRevision: 2, workoutCursor: cursor["last"],
                 computedAt: AccountDataFixture.day(0), evidenceStatus: .complete))
         }),
-        Step("POST /fights", or: [409, 410], body: { _, _ in try wire(FightOpenRequest(speciesID: "reeve")) }),
+        // Nobody here has just walked up to a reeve, so nobody may fight one.
+        Step("POST /fights", or: [404, 409, 410], body: { _, _ in try wire(FightOpenRequest(speciesID: "reeve")) }),
+        Step("PUT /fights/{fightID}/turns", or: [400, 409, 410], parts: {
+            [try $0.first("SELECT CAST(MAX(id) AS TEXT) FROM fight WHERE user_id = :user")]
+        }, body: { _, _ in try wire(FightTurnsPayload(plays: [.endTurn])) }),
         // No fight is won by saying so. What matters is whose it looks for.
         Step("POST /fights/{fightID}/plays", or: [400, 409, 410, 422], parts: {
             [try $0.first("SELECT CAST(MAX(id) AS TEXT) FROM fight WHERE user_id = :user")]
@@ -609,8 +622,14 @@ private struct Step: Sendable {
             try wire(ItemDrinkRequest(requestID: mine.uuid(23), itemID: "creatine_shake"))
         }),
         Step("PUT /bag/worn/{slot}", parts: { _ in ["ammunition"] }, body: { _, _ in try wire(WornSlotUpdateRequest(itemID: nil)) }),
+        Step("POST /bag/repairs", or: [409], body: { mine, _ in
+            try wire(GearRepairRequest(transactionID: GearRepairRequest.transactionIDPrefix + mine.uuid(35), itemID: "strongmans_harness", thousandths: 1_000))
+        }),
         Step("POST /bag/lamps/spend", or: [409], body: { mine, _ in
             try wire(LampSpendRequest(requestID: "lamp-\(mine.uuid(25))", itemID: "lamp_lesser", skill: .chest, quantity: 1))
+        }),
+        Step("POST /bag/whetstones/use", or: [409], body: { mine, _ in
+            try wire(WhetstoneUseRequest(requestID: "whetstone-\(mine.uuid(34))", skill: .chest))
         }),
         Step("POST /pile/recover"),
         Step("POST /drops/{workoutID}/open", or: [409], parts: latest),
@@ -713,11 +732,12 @@ private struct Step: Sendable {
     // MARK: Reads
 
     private static let reads: [Step] = [
-        "/activities/history?kind=running", "/bag", "/body-mass", "/collection-log", "/decay/pause", "/decay/speed", "/diaries", "/drops",
-        "/energy/reading", "/energy/workout-cost-revisions", "/energy/workout-debits", "/energy/xp-challenges", "/equipment",
+        "/account", "/activities/history?kind=running", "/bag", "/bag/whetstones", "/body-mass", "/collection-log", "/decay/pause",
+        "/decay/speed", "/diaries", "/drops", "/energy/reading", "/energy/workout-cost-revisions", "/energy/workout-debits", "/energy/xp-challenges", "/equipment",
         "/equipment-discoveries", "/events", "/fights/open", "/fights/records", "/forecast/holding?timeZone=Europe/London", "/forecast/plans",
         "/forecast/exercise?activity=running&indoor=false&metres=5000", "/forecast/past-sessions?timeZone=Europe/London",
         "/forecast/routines?timeZone=Europe/London", "/forecast?from=2027-02-01T00:00:00Z&to=2027-02-28T00:00:00Z&timeZone=Europe/London",
+        "/journey/region",
         "/friends", "/item-log", "/journey", "/notification-preferences", "/outcomes?state=unseen&limit=50", "/pets", "/pile", "/quests",
         "/shop", "/skills", "/strength-standards", "/sync", "/train?timeZone=Europe/London", "/watch/character", "/workout-sources", "/workouts"
     ].map { uri in
@@ -749,6 +769,10 @@ private struct Step: Sendable {
         Step("GET /train/routines/{routineID}/hevy", or: [404], lifting: true, parts: ownRoutine)
     ]
 
-    /// Last, because it ends the keys.
-    private static let leaving = [Step("POST /auth/sign-out", body: { _, _ in try json(["schemaVersion": 1, "reason": "player"]) })]
+    /// Last, because signing out ends the keys. Deleting needs Apple's word, which
+    /// nobody has here: `AccountDeletionRouteTests` has the rest.
+    private static let leaving = [
+        Step("POST /account/delete", or: [403], body: { _, _ in try json(["schemaVersion": 1, "ticket": "none", "identityToken": "none"]) }),
+        Step("POST /auth/sign-out", body: { _, _ in try json(["schemaVersion": 1, "reason": "player"]) })
+    ]
 }

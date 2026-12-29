@@ -98,7 +98,7 @@ struct SQLiteJourneyRegionsTests {
 
         let back = World(tiered.database, tiers: false)
         let expected = try await plain.journey.state(for: .owner)
-        #expect(expected.regionID == "lowlands" && expected.bossDefeated == true)
+        #expect(expected.regionID == "lowlands" && expected.bossDefeated == true && expected.archive == nil)
         #expect(try await back.journey.state(for: .owner) == expected)
         #expect(try await back.journey.openEarnedRegions(at: Self.minute(9)).opened == 0)
     }
@@ -133,6 +133,119 @@ struct SQLiteJourneyRegionsTests {
         #expect(try await world.journey.state(for: .owner).position == camp)
     }
 
+    /// `wd-region-lifecycle`: the boss's win closes its road for good.
+    @Test("What was left on a road is lost when its boss falls, and could be picked up until then")
+    func aPileIsLostWithItsRoad() async throws {
+        let world = World(try await fundedDatabase(), tiers: true)
+        try await SQLiteFightStoreTests.farmPurse(
+            world.fights, above: CombatRules.default.keptItemsOnDeath,
+            openedAt: Self.minute(0), submittedAt: Self.minute(0), for: .owner)
+        _ = try await walk(world, to: 11, in: "lowlands", ordinal: 1, at: 1)
+        try await fight(world, to: .knockedOut, at: 2)
+        let fallen = try await world.journey.state(for: .owner)
+        #expect(fallen.position == 9 && fallen.furthestLeg == 11, "back at the campfire, with the boss still on the chart")
+        #expect(fallen.archive == [])
+
+        _ = try await walk(world, to: 11, in: "lowlands", ordinal: 2, at: 4)
+        let pile = try await world.fights.pile(at: Self.minute(5), for: .owner)
+        #expect(pile.piles?.map(\.isReached) == [true])
+        let left = pile.remaining
+        try await fight(world, to: .won, at: 5)
+        #expect(try await world.fights.pile(at: Self.minute(7), for: .owner) == .empty)
+        #expect(try await world.fights.recoverPile(at: Self.minute(7), for: .owner) == .empty)
+        let after = try await world.journey.state(for: .owner)
+        #expect(after.furthestLeg == 0)
+        // The finished road says what it kept.
+        #expect(after.archive?.map(\.legs) == [11])
+        #expect(Set(after.archive?.first?.lost ?? []) == Set(left) && !left.isEmpty)
+    }
+
+    @Test("A pile picked up late has lost to the road only what had rotted, and one picked up in time nothing",
+          arguments: [(0.0, 0), (4.0, 1)])
+    func aFinishedRoadCountsWhatRotted(days: Double, rotted: Int) async throws {
+        let world = World(try await fundedDatabase(), tiers: true)
+        try await SQLiteFightStoreTests.farmPurse(
+            world.fights, above: CombatRules.default.keptItemsOnDeath + 3,
+            openedAt: Self.minute(0), submittedAt: Self.minute(0), for: .owner)
+        _ = try await walk(world, to: 11, in: "lowlands", ordinal: 1, at: 1)
+        try await fight(world, to: .knockedOut, at: 2)
+        _ = try await walk(world, to: 11, in: "lowlands", ordinal: 2, at: 4)
+        let later = 5 + days * 24 * 60
+        #expect(try await world.fights.recoverPile(at: Self.minute(later), for: .owner) != .empty)
+        try await fight(world, to: .won, at: later + 1)
+
+        let lost = try #require(try await world.journey.state(for: .owner).archive?.first).lost
+        #expect(lost.reduce(0) { $0 + $1.quantity } == rotted)
+    }
+
+    @Test("Each player is given the region they are in, as it was stored, under the name the journey gives it")
+    func theRegionToDraw() async throws {
+        let friend = try UserID("friend")
+        let world = World(try await fundedDatabase(for: [.owner, friend]), tiers: true)
+        try await fight(world, to: .won, at: 1)
+
+        for (user, index) in [(UserID.owner, 1), (friend, 0)] {
+            let state = try await world.journey.state(for: user)
+            let document = try WorldJSON.parse(try await world.journey.regionDocument(for: user))
+            let region = try WorldRegion(document: document)
+            #expect(region.id == state.regionID && region.params.regionIndex == index)
+            #expect(state.regionDocument == region.documentKey && document.canonicalSHA256 == region.canonicalSHA256)
+        }
+        let switchedOff = try await World(world.database, tiers: false).journey.regionDocument(for: .owner)
+        #expect(try WorldRegion(document: WorldJSON.parse(switchedOff)) == .lowlands)
+    }
+
+    /// `fi-compendium` lists what lives in country the player has been through.
+    @Test("Country is walked once a leg through it is, on the player's own roads, and stays walked")
+    func countryWalked() async throws {
+        let friend = try UserID("friend")
+        let world = World(try await fundedDatabase(for: [.owner, friend]), tiers: true)
+        #expect(try await world.journey.walkedBiomes(for: .owner).isEmpty)
+        _ = try await walk(world, to: 11, in: "lowlands", ordinal: 1, at: 0)
+        #expect(try await world.journey.walkedBiomes(for: .owner) == ["lowland_moor"])
+
+        try await fight(world, to: .won, at: 1)
+        #expect(try await world.journey.walkedBiomes(for: .owner) == ["lowland_moor"], "nothing of the next road yet")
+        let state = try await world.journey.state(for: .owner)
+        let region = try WorldRegion(document: WorldJSON.parse(try await world.journey.regionDocument(for: .owner)))
+        _ = try await walk(world, to: 1, in: state.regionID, ordinal: 2, at: 5)
+        #expect(try await world.journey.walkedBiomes(for: .owner) == ["lowland_moor", region.biome(atDepth: 0).id])
+        #expect(try await world.journey.walkedBiomes(for: friend).isEmpty)
+    }
+
+    /// The road is laid out in three kinds of country: up to where the short cut
+    /// leaves it, what that goes round, and the rest.
+    @Test("Country a short cut goes round is not walked, and by the road it is")
+    func countryGoneRound() async throws {
+        for goesRound in [false, true] {
+            let world = World(try await fundedDatabase(), tiers: true)
+            try await fight(world, to: .won, at: 1)
+            let gate = try await shortcutOnTheChest(world, level: 1)
+            let (before, missed, after) = ("pine_scarp", "high_fell", "still_grove")
+            let bands = [(before, gate.fromLeg + 1), (missed, gate.toLeg), (after, 99)].map { biome, end in
+                WorldJSON.object(["biome": .string(biome), "to_depth": .int(end)])
+            }
+            guard case .object(var fields) = try WorldJSON.parse(try await world.journey.regionDocument(for: .owner)) else {
+                Issue.record("no document"); return
+            }
+            fields["biome_bands"] = .array(bands)
+            let text = String(decoding: WorldJSON.object(fields).canonicalBytes, as: UTF8.self)
+            try await world.database.writer.write { db in
+                try db.execute(sql: "UPDATE journey_region SET document_json = ?", arguments: [text])
+            }
+
+            let regionID = try await world.journey.state(for: .owner).regionID
+            _ = try await world.journey.spend(
+                regionID: regionID, toLeg: gate.toLeg, by: goesRound ? [gate.id] : [], ordinal: 1, at: Self.minute(5),
+                for: .owner)
+            var walked: Set<String> = goesRound ? [before] : [before, missed]
+            #expect(try await world.journey.walkedBiomes(for: .owner) == walked)
+            _ = try await walk(world, to: gate.toLeg + 1, in: regionID, ordinal: 2, at: 6)
+            walked.insert(after)
+            #expect(try await world.journey.walkedBiomes(for: .owner) == walked)
+        }
+    }
+
     /// Boss choice repeats from the tenth region on (D19). The second region's
     /// boss is swapped for the first's to meet one sooner.
     @Test("A boss met again at the end of another region has to be beaten there too, and opens the one after")
@@ -147,7 +260,48 @@ struct SQLiteJourneyRegionsTests {
         try await fight(world, to: .won, at: 5)
         let third = try await world.journey.state(for: .owner)
         #expect(third.region?.index == 2 && third.movePointsPerLeg == 4)
+        // Both roads behind are on record, with what ended each.
+        #expect(third.archive?.map(\.index) == [0, 1])
+        #expect(third.archive?.map(\.bossSpeciesID) == ["anvil", "anvil"])
+        #expect(third.archive?.map(\.endedAt) == [Self.minute(2), Self.minute(6)])
+        #expect(third.archive?.first?.regionID == "lowlands" && third.archive?.first?.name == nil)
+        #expect(third.archive?.last?.name?.isEmpty == false)
         #expect(try await rows(world).map(\.index) == [1, 2])
+    }
+
+    @Test("A short cut is refused while its gate is shut; once the best level is there it costs less, and it stays open when the skill fades")
+    func shortCut() async throws {
+        let world = World(try await fundedDatabase(), tiers: true)
+        try await fight(world, to: .won, at: 1)
+        let best = try await world.database.writer.read { db in
+            try readTotals(in: db, for: .owner).first { $0.skill == .chest }?.peakLevel
+        }
+        let level = try #require(best)
+
+        let shut = try await shortcutOnTheChest(world, level: level + 1)
+        #expect(!shut.isOpen)
+        let regionID = try await world.journey.state(for: .owner).regionID
+        func take(_ shortcut: JourneyRegionPayload.Shortcut) async throws -> JourneySpendResult {
+            try await world.journey.spend(
+                regionID: regionID, toLeg: shortcut.toLeg, by: [shortcut.id], ordinal: 1, at: Self.minute(9), for: .owner)
+        }
+        #expect(try await take(shut) == .invalidLeg)
+
+        let open = try await shortcutOnTheChest(world, level: level)
+        try await world.database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
+                VALUES ('owner', 'chest', '2026-09-01', 40000, 1)
+                """)
+        }
+        #expect(try await world.journey.state(for: .owner).region?.shortcuts?.first?.isOpen == true)
+        guard case .spent(let arrived) = try await take(open) else { Issue.record("the gate is open"); return }
+        #expect(arrived.position == open.toLeg)
+        #expect(arrived.balance == 50 - open.fromLeg * 2 - open.cost)
+        #expect(arrived.arrivals.map(\.leg) == Array(1..<open.fromLeg + 1) + [open.toLeg])
+        // Its row alone says so too, for a phone that lost the answer.
+        let walked = try await world.database.writer.read { db in try journeyLastWalk(db, for: .owner)?.steps.map(\.to) }
+        #expect(walked == arrived.arrivals.map(\.leg))
     }
 
     /// `fi-former-self` meets one in every region. Beaten in the Lowlands, it
@@ -172,8 +326,12 @@ struct SQLiteJourneyRegionsTests {
         try await fight(world, to: .won, at: may + 3)
 
         let state = try await world.journey.state(for: .owner)
-        let stops = try #require(state.region).stops
-        let leg = try #require(stops.lastIndex { !["den", "boss"].contains($0.kind) })
+        let region = try #require(state.region)
+        // Where nobody can go round it.
+        let goneRound = (region.shortcuts ?? []).flatMap(\.skippedLegs)
+        let leg = try #require(region.stops.indices.last {
+            !["den", "boss"].contains(region.stops[$0].kind) && !goneRound.contains($0)
+        })
         let arrived = try await walk(world, to: leg, in: state.regionID, ordinal: 2, at: may + 5)
         #expect(arrived.arrivals.last?.wildSpeciesID == "former_self")
         #expect(try await world.journey.state(for: .owner).recentEncounters?.last?.speciesID == "former_self")
@@ -220,6 +378,21 @@ struct SQLiteJourneyRegionsTests {
         }
     }
 
+    /// The opened region's first short cut, once its gate asks for the chest,
+    /// the one skill trained here.
+    private func shortcutOnTheChest(_ world: World, level: Int) async throws -> JourneyRegionPayload.Shortcut {
+        let found = try #require(try await world.journey.state(for: .owner).region?.shortcuts?.first)
+        let old = #""gate":{"level":\#(found.level),"skill":"\#(found.skill.rawValue)"}"#
+        let new = #""gate":{"level":\#(level),"skill":"chest"}"#
+        try await world.database.writer.write { db in
+            try db.execute(
+                sql: "UPDATE journey_region SET document_json = replace(document_json, ?, ?)", arguments: [old, new])
+        }
+        let changed = try #require(try await world.journey.state(for: .owner).region?.shortcuts?.first)
+        #expect(changed.skill == .chest && changed.level == level)
+        return changed
+    }
+
     private func opened(
         _ world: World, _ species: SpeciesID, level: Int = 99, at minute: Double, for user: UserID = .owner
     ) async throws -> FightTicket {
@@ -233,7 +406,7 @@ struct SQLiteJourneyRegionsTests {
     private func submit(
         _ world: World, _ fight: SQLiteBeatenBossTests.PlayedFight, at minute: Double, for user: UserID = .owner
     ) async throws -> FightSubmission {
-        try await world.fights.submit(
+        try await world.fights.finish(
             fightID: fight.fightID, plays: fight.plays, fingerprint: fight.fingerprint, at: Self.minute(minute), for: user)
     }
 

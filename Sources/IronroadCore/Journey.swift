@@ -53,11 +53,19 @@ public enum Journey {
         /// pins the two together. A region with a `.boss` leg must have an
         /// entry, checked by `validate()`.
         public var regionBosses: [String: SpeciesID]
+        /// The creature at each den, keyed by region then leg: the server's own
+        /// mirror of the den nodes' `speciesID`, pinned by
+        /// `WorldMapRegionTests.journeyMirrorsTheDens`. Every `.den` leg must
+        /// have an entry, checked by `validate()`: without one its creature
+        /// could never be fought.
+        public var regionDens: [String: [Int: SpeciesID]]
         /// What can step onto each region's road, keyed by region. A region
         /// absent here has a quiet road.
         /// `WorldMapRegionTests.journeyMirrorsTheRoad` pins the leg ids to the
         /// authored nodes.
         public var regionWilds: [String: Wilds]
+        /// The stops a short cut goes round, keyed by region (`wd-shortcuts`).
+        public var regionLegsGoneRound: [String: Set<Int>] = [:]
 
         public init(
             xpPerMovePoint: Double = 1_000,
@@ -74,6 +82,7 @@ public enum Journey {
                 "lowlands": [4: "orchard", 10: "spring"]
             ],
             regionBosses: [String: SpeciesID] = ["lowlands": "anvil"],
+            regionDens: [String: [Int: SpeciesID]] = ["lowlands": [8: "moor_bandit"]],
             regionWilds: [String: Wilds] = ["lowlands": .lowlands]
         ) {
             self.xpPerMovePoint = xpPerMovePoint
@@ -82,6 +91,7 @@ public enum Journey {
             self.regionNodeKinds = regionNodeKinds
             self.regionGatherTables = regionGatherTables
             self.regionBosses = regionBosses
+            self.regionDens = regionDens
             self.regionWilds = regionWilds
         }
 
@@ -103,19 +113,35 @@ public enum Journey {
             regionGatherTables[regionID]?[leg]
         }
 
-        /// The leg a former self waits on in one region: the last whose road
-        /// ends at neither a den nor a boss, so it is the last thing met before
-        /// the region's own boss. Nil for a region this mirror does not carry.
-        public func formerSelfLeg(for regionID: String) -> Int? {
-            regionNodeKinds[regionID]?
-                .filter { $0.key > Journey.entranceLeg && $0.value != .den && $0.value != .boss }
-                .keys.max()
+        /// The leg a former self stands on for a traveller setting off from
+        /// `leg` in one region. It can stand on any whose road ends at neither
+        /// a den nor a boss and that no short cut goes round, and waits on the
+        /// last of them, so that it is the last thing met before the region's
+        /// own boss. One that has been
+        /// walked past, or that won, stands on the very next instead
+        /// (`isOwed`). Nil when there is none ahead.
+        public func formerSelfLeg(for regionID: String, after leg: Int = Journey.entranceLeg, isOwed: Bool = false) -> Int? {
+            let goneRound = regionLegsGoneRound[regionID] ?? []
+            let kinds = regionNodeKinds[regionID] ?? [:]
+            let legs = kinds.filter { $0.key > Journey.entranceLeg && $0.value != .den && $0.value != .boss }
+                .keys.filter { !goneRound.contains($0) }
+            return isOwed ? legs.filter { $0 > leg }.min() : legs.max().flatMap { $0 > leg ? $0 : nil }
         }
 
         /// The boss at the end of one region's road, or nil for a region this
         /// mirror does not carry.
         public func regionBoss(for regionID: String) -> SpeciesID? {
             regionBosses[regionID]
+        }
+
+        /// What waits at the end of one leg's road: a den's creature or the
+        /// region's boss, beaten or not.
+        public func resident(regionID: String, leg: Int) -> SpeciesID? {
+            switch nodeKind(regionID: regionID, leg: leg) {
+            case .den: regionDens[regionID]?[leg]
+            case .boss: regionBoss(for: regionID)
+            default: nil
+            }
         }
 
         public enum ValidationError: Error, Sendable, Equatable {
@@ -135,6 +161,8 @@ public enum Journey {
             /// `GatherTables.all` — a gather node whose roll can never
             /// succeed.
             case unknownGatherTable(regionID: String, leg: Int, tableID: String)
+            /// A `.den` leg names no creature, or one the registry does not know.
+            case missingDen(regionID: String, leg: Int)
             /// A region with a `.boss` leg names no entry in `regionBosses` —
             /// a boss whose defeat could never be told.
             case missingBoss(regionID: String)
@@ -161,6 +189,11 @@ public enum Journey {
                 for leg in 0..<legCount {
                     guard let kind = nodeKind(regionID: regionID, leg: leg) else {
                         throw .missingNodeKind(regionID: regionID, leg: leg)
+                    }
+                    if kind == .den {
+                        guard let creature = resident(regionID: regionID, leg: leg),
+                              SpeciesRegistry.species(creature) != nil
+                        else { throw .missingDen(regionID: regionID, leg: leg) }
                     }
                     guard kind == .gather else { continue }
                     guard let tableID = gatherTableID(regionID: regionID, leg: leg) else {
@@ -240,6 +273,11 @@ public enum Journey {
         public func country(onLeg leg: Int) -> Country {
             legCountry[leg] ?? Country(biome: biome, encounterPerMille: encounterPerMille)
         }
+
+        /// The country between a stop and the one walked to next. A road leg
+        /// crosses the band of the stop it leaves, and so does a short cut: what
+        /// it goes round is not walked through.
+        public func country(from stop: Int) -> Country { country(onLeg: stop + 1) }
 
         /// Lowland moor at tier 1 (D13). The seed is the FNV-1a 64 of
         /// "lowlands", written out because nothing may ever recompute it.
@@ -398,6 +436,12 @@ public enum Journey {
         )
     }
 
+    /// The furthest stop ever reached in `regionID`. A knock-out takes the
+    /// traveller back, and never what they have seen.
+    public static func furthestLeg(in regionID: String, spends: [Spend]) -> Int {
+        spends.filter { $0.regionID == regionID }.map(\.toLeg).max() ?? entranceLeg
+    }
+
     /// Every leg a spend from `position` to `toLeg` walks through, in order:
     /// `position+1 … toLeg` (Decision 2 of
     /// `docs/superpowers/plans/2026-09-06-node-behaviours.md` — arrival is
@@ -418,13 +462,16 @@ public enum Journey {
     /// end of it. Every other leg does, the one to a campfire too, because the
     /// roll is the road's and not the stop's. A leg walked again after a
     /// knock-out is walked under a new ordinal, so it rolls afresh.
+    ///
+    /// `stop` is where the leg was walked from, when that was by a short cut: it
+    /// rolls once, for what lives in the country it crosses.
     public static func wildEncounter(
-        regionID: String, leg: Int, ordinal: Int64, constants: Constants = .default
+        regionID: String, leg: Int, from stop: Int? = nil, ordinal: Int64, constants: Constants = .default
     ) -> SpeciesID? {
         guard let wilds = constants.regionWilds[regionID], let legID = wilds.legIDs[leg],
               let kind = constants.nodeKind(regionID: regionID, leg: leg), kind != .den, kind != .boss
         else { return nil }
-        let country = wilds.country(onLeg: leg)
+        let country = wilds.country(from: stop ?? leg - 1)
         return WildEncounter.roll(
             regionSeed: wilds.seed, legID: legID, spendOrdinal: ordinal,
             biome: country.biome, regionTier: wilds.tier, ratePerMille: country.encounterPerMille

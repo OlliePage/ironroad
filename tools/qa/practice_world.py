@@ -5,6 +5,7 @@ database of its own, and removes all of it afterwards. The server never contacts
 Hevy: the made-up routines and exercises in `qa/practice/` stand in for it.
 Standard library only.
 """
+import contextlib
 from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
 import importlib.util
@@ -14,6 +15,7 @@ import os
 from pathlib import Path
 import shutil
 import socket
+import sqlite3
 import ssl
 import subprocess
 import tempfile
@@ -292,6 +294,15 @@ class PracticeWorld:
                 occurredAt=iso(now - timedelta(days=7.5)), formulaVersion=5), key='write')
         else:
             require(player == 'beginner', f'there is no player called {player}.')
+        if player != 'fading':
+            self.stand_at_the_moor_den()
+
+    def stand_at_the_moor_den(self) -> None:
+        """The server opens a fight only with what the latest walk met, and the fight journeys give the
+        app a journey of its own, so the walk to the den is written down here. It costs one Move Point."""
+        with contextlib.closing(sqlite3.connect(self._root / 'data/qa.sqlite', timeout=10)) as database, database:
+            database.execute('''INSERT INTO journey_spend (user_id, ordinal, region_id, from_leg, to_leg, cost, spent_at)
+                                VALUES ('owner', 1, 'lowlands', 0, 8, 1, ?)''', (self.now().timestamp(),))
 
     def read_the_news(self) -> None:
         """What a player who trained for eight weeks has long since seen. Left unread, the app

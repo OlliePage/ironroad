@@ -832,11 +832,8 @@ transaction_id)` is what makes a retried `POST /shop/sell` or `POST
 /shop/buy` idempotent, and deleting every row here loses only the sale/purchase
 history, never a skill level or earned XP — the coins it moved already live in
 `bag_item`, exactly as a fight drop's coins did before coins were retired
-(24 Sep 2026, `it-coins-removed`): `/shop/sell` and `/shop/buy` now refuse
-every request outright, and `SQLiteFightStore.submit` no longer credits a
-win's coins to `bag_item`. This row-safety accounting for `v18`'s history
-stays correct either way; it is only the shop's live behaviour, described
-above, that has since changed.
+(24 Sep 2026, `it-coins-removed`). Nothing writes to it any more: a trade is now
+a row of `kinetics_ledger` (`v107`), under the same rule about its id.
 `v19` adds the append-only
 `workout_revision` log and the
 `reconciliation_cursor` table `WorkoutReconciliationService` uses; neither
@@ -1683,11 +1680,27 @@ and deploy the same image. Workouts already paid keep what they earned.
   the comeback bonus. If you go back to it before any workout is stamped version 9
   ("Gear engine", above), set `IRONROAD_COMEBACK_BONUS` to `"false"` first.
 
+### Whetstones: stop them with their switch
+
+Set `IRONROAD_WHETSTONE` to `"false"` in `fly.toml` and deploy the same image
+(`it-charged-items`). No session finds one and none can be used. One already at work
+goes on paying until it is finished, and what was paid stays: it is granted XP, which
+no rescore touches. Stones in the bag stay there.
+
+- What is at work: `SELECT user_id, skill, level, charge, remaining FROM whetstone_use WHERE finished_at IS NULL`.
+- What each session rolled, with its odds: `whetstone_roll`.
+- Never run a server from before migration `v110` once a stone has been found or used.
+  It does not know the item or the award.
+
 ### The shop: shut unless its switch says otherwise
 
 `IRONROAD_SHOP_OPEN` is not in `fly.toml`, which means shut: every trade is refused
-with `shop_closed`. It stays out until the world opens and the shop's gear has pictures.
+with `shop_closed`, and no phone shows a way to the stall. It stays out until the world
+opens and the shop's gear has pictures.
 
+- Before opening it, add the shop's gear to `NextWearable.obtainable`: a test stops
+  `fly.toml` turning the shop on without it. The gear still without a picture is in
+  `Tests/Allowlists/catalogue-art-gaps.txt`, and shows as a plain box.
 - To shut an open shop, set it to `"false"` and deploy the same image. Nobody loses a
   Kinetic: what was bought and sold stands, and a phone that asks again about a trade
   already made still gets its answer.
@@ -1698,7 +1711,7 @@ with `shop_closed`. It stays out until the world opens and the shop's gear has p
 ### Train: take the tab away with its switch
 
 `IRONROAD_TRAIN_PARTS` in `fly.toml` names the parts of Train that are on, with commas
-between: `lift`, `run`, `watch`, `lockScreen`, `watchRun`, `machines`. A name the server
+between: `lift`, `run`, `watch`, `lockScreen`, `watchRun`, `machines`, `stretch`. A name the server
 does not know stops it starting. It has been `"lift"` since the first look
 (`sh-train-first-look`, 27 December 2026). Whatever it says, only the owner has any of it.
 
@@ -2206,6 +2219,46 @@ General rules:
    variables.
 5. Revoke the old provider credential only after the new path is proven.
 
+### Retiring the three shared keys
+
+`READ_API_KEY`, `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY` open the
+owner's record to whoever holds them. Signing in with Apple replaces them. **They
+stay on until Ollie names the day**, because a device still connected by key stops
+working the moment they go. Nobody new gets in by this step.
+
+Before the day:
+
+1. On each iPhone, iPad and Watch of Ollie's, open Settings, Connection. It has to
+   say "Signed in with Apple". On one that does not, sign in there now.
+2. **READ-ONLY:** run [`account-list`](account-data.md#before-either-command). For
+   `owner` it says when a shared key was last used. That should be before the last
+   device signed in. A later use that nobody can explain is a reason to go sooner,
+   not to wait.
+3. Put the live `READ_API_KEY` in the password manager. Restoring an old snapshot
+   can need it (section 7).
+
+On the day:
+
+1. **PRODUCTION MUTATION:** set `IRONROAD_SHARED_KEYS` to `"false"` in `fly.toml`
+   and release as usual. The way back is `"true"` on the same image, as long as the
+   three secrets are still there.
+2. Open Ironroad on every device. If one is shut out, sign in with Apple there.
+3. **PRODUCTION MUTATION:** choose `sign-out` for `owner` in
+   `python3 scripts/player_accounts.py`, and sign in again on each device. That ends
+   anything that had registered with a shared key, and proves the way in without one.
+4. After a week with no trouble, unset the three Fly secrets. Take Prod out of
+   `Secrets/worlds.json`, so that the next app build has no live key inside it.
+5. In a later app release, let typed keys and setup codes connect to the test server
+   only.
+
+These stop working against the live server. Point them at the test server or retire
+them: `tools/connection/setup_code.py`, `scripts/verify-notifications.sh`,
+`tools/qa/skill_ledger_probe.py` and `tools/art/logged_exercises.py`
+(`scripts/list_exercises_without_art.py` asks the live server much the same without a
+key). `scripts/snapshot_rehearsal.py` makes keys of its own for its copy and goes on
+working. The checks in section 5 that send a key need one from a signed-in device,
+or the test server.
+
 ### `READ_API_KEY` or `APP_WRITE_API_KEY`
 
 The server currently supports one value for each, so rotation has a brief
@@ -2222,6 +2275,22 @@ client cutover window:
 
 Dual-key overlap is not implemented. If zero-downtime rotation becomes a
 requirement, add bounded previous/current key support before the next rotation.
+
+### `APPLE_SIGN_IN_KEY_ID` and `APPLE_SIGN_IN_PRIVATE_KEY_BASE64`
+
+Used for one thing: when a player deletes their account in the app, the server asks
+Apple to forget them as well. **Optional.** Without them everything else is deleted
+all the same, and the phone tells the player how to take Ironroad off their Apple
+Account by hand. Set both or neither: the server refuses to start with one, or
+without `APNS_TEAM_ID`.
+
+1. In the Apple Developer portal, under Keys, make a key with **Sign in with Apple**
+   switched on for `uk.co.ollie.ironroad`. It is not the notifications key. Apple
+   lets it be downloaded once.
+2. Stage both values over stdin as the general rules above say, the key as base64
+   (`base64 < AuthKey_*.p8 | tr -d '\n'`), and deploy.
+3. Prove it on the test server with a made-up player and an Apple Account that can be
+   spared: after the deletion, Ironroad is gone from Settings, Sign in with Apple.
 
 ### `HEVY_API_KEY`
 
@@ -2267,7 +2336,8 @@ Only one value is accepted, and Hevy and Fly must match exactly, including any
 ### Reads return `401`
 
 1. Confirm the app URL and that the request sends the read key, not the webhook
-   or write key.
+   or write key. If `IRONROAD_SHARED_KEYS` is `"false"`, no shared key opens
+   anything: sign in with Apple on that device.
 2. Compare the Fly digest with the password-manager version through a staged
    re-import; never reveal either value.
 3. Check whether a rotation deployed before the physical client was updated.

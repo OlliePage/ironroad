@@ -8,6 +8,8 @@ public enum SQLiteEquipmentStoreError: Error, Equatable {
     case invalidStoredItem(String)
     case invalidStoredSlot(String)
     case invalidStoredDate
+    /// A sale counted more unworn copies than there are.
+    case sparesMissing
 }
 
 public struct SQLiteEquipmentStore: EquipmentStore {
@@ -84,6 +86,7 @@ public struct SQLiteEquipmentStore: EquipmentStore {
                 arguments: [itemID.rawValue, user.rawValue, copyID, copyID]
             )
             guard let targetWorkoutID else { return .itemNotOwned }
+            if try isGearBroken(ItemID(rawValue: itemID.rawValue), in: db, for: user) { return .broken }
 
             if slot == .weapon {
                 try db.execute(sql: """
@@ -175,6 +178,35 @@ public struct SQLiteEquipmentStore: EquipmentStore {
             ))
         }
     }
+}
+
+/// Marks the oldest unworn copies discarded, as `discard` does one at a time.
+/// Each keeps its find record, so the item log still counts it. What is worn
+/// does not change, so there is no worn gear to record.
+func discardOldestSpares(
+    of itemID: EquipmentItemID, count: Int, at date: Date, in db: Database, for user: UserID
+) throws {
+    try db.execute(
+        sql: """
+            UPDATE equipment_drop SET discarded_at = ?
+            WHERE user_id = ? AND item_id = ? AND source_workout_id IN (
+                SELECT drop_row.source_workout_id
+                FROM equipment_drop drop_row
+                LEFT JOIN recovery_energy_xp_outcome outcome
+                  ON outcome.workout_id = drop_row.source_workout_id
+                WHERE drop_row.user_id = ? AND drop_row.item_id = ?
+                  AND drop_row.discarded_at IS NULL AND drop_row.equipped_at IS NULL
+                  AND COALESCE(outcome.status, 'terminal') <> 'pending'
+                ORDER BY drop_row.acquired_at, drop_row.source_workout_id
+                LIMIT ?
+            )
+            """,
+        arguments: [
+            date.timeIntervalSince1970, user.rawValue, itemID.rawValue, user.rawValue, itemID.rawValue, count
+        ]
+    )
+    // Throwing puts the whole trade back.
+    guard db.changesCount == count else { throw SQLiteEquipmentStoreError.sparesMissing }
 }
 
 func readEquipmentState(

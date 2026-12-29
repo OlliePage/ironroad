@@ -583,6 +583,7 @@ public struct ServerComposition {
             drinking: stores.drinking,
             outfits: outfits,
             lamps: stores.lamps,
+            whetstones: stores.whetstones,
             journey: stores.journey,
             reconciliation: stores.reconciliation,
             shop: stores.shop,
@@ -601,6 +602,7 @@ public struct ServerComposition {
             train: train,
             activityTracks: stores.activityTracks,
             workoutSources: stores.workoutSources,
+            friends: stores.friends,
             now: now,
             logger: logger
         )

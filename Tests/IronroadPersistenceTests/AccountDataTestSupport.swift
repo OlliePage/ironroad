@@ -183,12 +183,14 @@ enum AccountDataFixture {
         }
 
         // A fight won, for something to lose, and one lost.
-        let held = try await set.fights.bag(for: user).stacks.reduce(0) { $0 + $1.quantity }
-        try await SQLiteFightStoreTests.farmPurse(set.fights, above: held, openedAt: day(0), submittedAt: day(0), for: user)
-        if case .opened(let lost) = try await set.fights.open(
+        // It does not matter here who was met on the road.
+        let fights = SQLiteFightStore(database: database, equipment: set.equipment)
+        let held = try await fights.bag(for: user).stacks.reduce(0) { $0 + $1.quantity }
+        try await SQLiteFightStoreTests.farmPurse(fights, above: held, openedAt: day(0), submittedAt: day(0), for: user)
+        if case .opened(let lost) = try await fights.open(
             speciesID: "reeve", levelsBySkill: SQLiteFightStoreTests.uniform(1), seed: 8, at: day(0), for: user) {
             let play = try SQLiteFightStoreTests.play(lost)
-            _ = try await set.fights.submit(fightID: lost.fightID, plays: play.plays, fingerprint: try play.log.fingerprint(),
+            _ = try await fights.finish(fightID: lost.fightID, plays: play.plays, fingerprint: try play.log.fingerprint(),
                                             at: day(0), for: user)
         }
 

@@ -283,6 +283,24 @@ struct JourneyNodesTests {
         #expect(Journey.Constants.default.regionBoss(for: "nowhere") == nil)
     }
 
+    @Test("A den's creature and the boss live on their own legs, and nothing lives on the rest")
+    func namesWhoLivesOnALeg() {
+        let constants = Journey.Constants.default
+        #expect(constants.resident(regionID: "lowlands", leg: 8) == "moor_bandit")
+        #expect(constants.resident(regionID: "lowlands", leg: 11) == "anvil")
+        #expect(constants.resident(regionID: "lowlands", leg: 7) == nil)
+        #expect(constants.resident(regionID: "nowhere", leg: 8) == nil)
+    }
+
+    @Test("A den that names no creature, or an unknown one, is rejected: nobody could ever fight there",
+          arguments: [[:], [8: "nobody"]] as [[Int: SpeciesID]])
+    func missingDenIsRejected(dens: [Int: SpeciesID]) {
+        let constants = Journey.Constants(regionDens: ["lowlands": dens])
+        #expect(throws: Journey.Constants.ValidationError.missingDen(regionID: "lowlands", leg: 8)) {
+            try constants.validate()
+        }
+    }
+
     @Test("A boss leg in a region that names no boss is rejected")
     func missingBossIsRejected() {
         let constants = Journey.Constants(regionBosses: [:])

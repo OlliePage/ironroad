@@ -15,7 +15,7 @@ public struct FormerSelf: Codable, Sendable, Equatable {
     /// The sum of the armour worn that day.
     public let armourDefence: Int
     /// The total level then, and the player's when the two met. Neither is read
-    /// by the fight: they are what a win is remembered by.
+    /// by the fight: they are the score it is remembered by.
     public let totalLevel: Int
     public let totalLevelNow: Int
 
@@ -27,6 +27,12 @@ public struct FormerSelf: Codable, Sendable, Equatable {
         self.armourDefence = armourDefence
         self.totalLevel = totalLevel
         self.totalLevelNow = totalLevelNow
+    }
+
+    /// How wild the winner's party is, from 0 to 1, as `RaceResult.joy` is for a
+    /// race. All of it from three levels a skill between them, either way.
+    public var joy: Double {
+        min(1, 0.25 + 0.75 * Double(abs(totalLevel - totalLevelNow)) / Double(3 * Skill.allCases.count))
     }
 
     /// How far back it stands.
@@ -53,25 +59,35 @@ public struct FormerSelf: Codable, Sendable, Equatable {
     static let kind = "Traveller"
     static let tell = "It draws breath the way you do."
 
-    /// The opponent this makes. It has the hit points, accuracy, defence and
-    /// armour of that day, and its weapon's two attacks, each from the figure
-    /// it had. No type is worth more or less against it.
+    /// The opponent this makes, at the full strength of that day: its hit
+    /// points, accuracy, defence and armour, and all its Stamina could do. No
+    /// type is worth more or less against it.
     ///
-    /// A player attacks as often as Stamina allows and an enemy once, so each
-    /// of its blows is as heavy as the attacks its Stamina returned in a turn
-    /// would have been together. That makes the cheaper attack the heavy one:
-    /// it is told a turn ahead and lands on every third, as a boss's does.
+    /// A player attacks as often as Stamina allows and an enemy once a turn, so
+    /// each of its blows is every attack its Stamina pays for in that turn,
+    /// made as one. It opens with the whole pool, as a player can, and strikes
+    /// with what comes back every turn after. Two exact equals are then an even
+    /// fight, and whoever has the more levels wins most of them.
     public func species(rules: CombatRules) -> Species {
         let attacks = FightHand.attackMoves(weapon: weapon, rules: rules)
-        let powers = attacks.map { $0.power * max(1, character.staminaRegen / max(1, $0.staminaCost)) }
-        let heaviest = powers.firstIndex(of: powers.max() ?? 0)
-        let moves = attacks.indices.map { index -> EnemyMove in
-            let figures = character.maxHitByAttack ?? []
-            return EnemyMove(
-                name: attacks[index].name, power: powers[index], tell: index == heaviest ? Self.tell : nil,
-                maxHit: figures.indices.contains(index) ? figures[index] : character.maxHit
-            )
+        let figures = attacks.indices.map { index -> Int in
+            guard let own = character.maxHitByAttack, own.indices.contains(index) else { return character.maxHit }
+            return own[index]
         }
+        // What an attack is worth for the Stamina it takes. The first of equals.
+        let worth = attacks.indices.map { index -> Int in
+            let scaled = attacks[index].power * (100 + figures[index] * rules.maxHitScalePercent)
+            return scaled / max(1, attacks[index].staminaCost)
+        }
+        let best = worth.firstIndex(of: worth.max() ?? 0) ?? 0
+        let attack = attacks[best]
+        func blow(stamina: Int, tell: String?) -> EnemyMove {
+            EnemyMove(name: attack.name, power: attack.power * stamina / max(1, attack.staminaCost),
+                      tell: tell, maxHit: figures[best])
+        }
+        let moves = [
+            blow(stamina: character.stamina, tell: Self.tell), blow(stamina: character.staminaRegen, tell: nil)
+        ]
         let lean: Lean
         if character.maxHit >= character.accuracy && character.maxHit >= character.defence {
             lean = .maxHit
@@ -82,7 +98,7 @@ public struct FormerSelf: Codable, Sendable, Equatable {
             id: Self.speciesID, name: Self.name, kind: Self.kind, tier: tier, biomes: [],
             lean: lean, weakness: nil, resistances: [],
             maxHit: character.maxHit, accuracy: character.accuracy, defence: character.defence,
-            hitPoints: character.hitPoints, moves: moves, pattern: .heaviestEvery(rounds: 3),
+            hitPoints: character.hitPoints, moves: moves, pattern: .heaviestFirst,
             escapeThreshold: character.escape, art: "boss_former_self",
             drops: DropTable(coinsMinimum: 0, coinsMaximum: 0, entries: []), isBoss: true,
             armourDefence: armourDefence
@@ -100,16 +116,23 @@ public struct FormerSelf: Codable, Sendable, Equatable {
     }
 }
 
-/// One former self beaten: what the bestiary keeps of it. The margin is the
-/// whole reward.
+/// One meeting with a former self, however it ended: the bestiary keeps the
+/// losses and the ones walked past beside the wins.
 public struct FormerSelfRecordPayload: Codable, Sendable, Equatable {
+    public enum Ending: String, Codable, Sendable, CaseIterable {
+        case won, lost, fled, walkedPast
+    }
+
+    public let ending: Ending
     public let totalLevel: Int
     public let totalLevelNow: Int
-    public let beatenAt: Date
+    /// When the fight ended, or when the one walked past was met.
+    public let date: Date
 
-    public init(totalLevel: Int, totalLevelNow: Int, beatenAt: Date) {
+    public init(ending: Ending, totalLevel: Int, totalLevelNow: Int, date: Date) {
+        self.ending = ending
         self.totalLevel = totalLevel
         self.totalLevelNow = totalLevelNow
-        self.beatenAt = beatenAt
+        self.date = date
     }
 }

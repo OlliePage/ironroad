@@ -93,12 +93,14 @@ public struct BesideState: Codable, Equatable, Sendable {
     /// are to be compared and not shown: all they do is go up.
     public let records: Int
     public let overtakes: Int
+    /// How often the ghost has gone past the player, in the same way. Nil from an older app.
+    public let overtaken: Int?
     public let race: Race?
     public let ended: Bool
 
     public init(workoutID: String, revision: Int = 0, kind: Kind, isIndoor: Bool = true, startedAt: Date, pausedAt: Date? = nil,
                 countsFrom: Date? = nil, rest: Rest? = nil, next: String? = nil, metres: Double? = nil, records: Int = 0,
-                overtakes: Int = 0, race: Race? = nil, ended: Bool = false) {
+                overtakes: Int = 0, overtaken: Int? = nil, race: Race? = nil, ended: Bool = false) {
         v = Self.version
         self.workoutID = workoutID
         self.revision = revision
@@ -112,6 +114,7 @@ public struct BesideState: Codable, Equatable, Sendable {
         self.metres = metres?.toTheHundredth
         self.records = records
         self.overtakes = overtakes
+        self.overtaken = overtaken
         self.race = race
         self.ended = ended
     }
@@ -130,6 +133,7 @@ public struct BesideState: Codable, Equatable, Sendable {
         metres = state.metres
         records = state.records
         overtakes = state.overtakes
+        overtaken = state.overtaken
         race = state.race
         self.ended = ended
     }
@@ -187,7 +191,8 @@ extension BesideState {
         default: .run
         }
         self.init(workoutID: run.runID.uuidString.lowercased(), kind: kind, isIndoor: run.isIndoor, startedAt: run.clock.startedAt,
-                  pausedAt: run.clock.pausedAt, countsFrom: run.clock.countsFrom, metres: run.metres, overtakes: overtakes, race: race)
+                  pausedAt: run.clock.pausedAt, countsFrom: run.clock.countsFrom, metres: run.metres, overtakes: overtakes,
+                  overtaken: run.race?.wasPassedAt.map { Int($0) + 1 }, race: race)
     }
 }
 
@@ -216,7 +221,7 @@ public struct BesidePulse: Codable, Equatable, Sendable {
 
 /// What the Watch makes of the messages, in whatever order they come.
 public struct BesideReader: Sendable {
-    public enum Tap: Equatable, Sendable { case record, overtake }
+    public enum Tap: Equatable, Sendable { case record, overtake, overtaken }
 
     /// The newest. Nil until the first has come.
     public private(set) var state: BesideState?
@@ -238,6 +243,7 @@ public struct BesideReader: Sendable {
         guard next.workoutID == before.workoutID, next.revision > before.revision else { return [] }
         state = next
         return (next.records > before.records ? [.record] : []) + (next.overtakes > before.overtakes ? [.overtake] : [])
+            + (next.overtaken ?? 0 > before.overtaken ?? 0 ? [.overtaken] : [])
     }
 }
 

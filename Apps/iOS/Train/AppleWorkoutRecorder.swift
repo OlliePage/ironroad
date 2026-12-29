@@ -21,13 +21,14 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     /// Goes up with every start and every end, so that a session Apple gives back late is not taken for the next run's.
     @ObservationIgnored private var turn = 0
 
-    /// As Health has them: what it calls the workout, and what it keeps its distance as.
-    nonisolated private static func types(_ activity: ActivityType) -> (workout: HKWorkoutActivityType, distance: HKQuantityType) {
+    /// As Health has them: what it calls the workout, and what it keeps its distance as. A stretch goes nowhere.
+    nonisolated private static func types(_ activity: ActivityType) -> (workout: HKWorkoutActivityType, distance: HKQuantityType?) {
         switch activity {
         case .walking: (.walking, HKQuantityType(.distanceWalkingRunning))
         case .cycling: (.cycling, HKQuantityType(.distanceCycling))
         case .swimming: (.swimming, HKQuantityType(.distanceSwimming))
         case .rowing: (.rowing, HKQuantityType(.distanceRowing))
+        case .stretching: (.flexibility, nil)
         default: (.running, HKQuantityType(.distanceWalkingRunning))
         }
     }
@@ -43,7 +44,11 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     /// A ride's distance is asked for when a ride is first started, and not before. A swim's and a row's are too, and the watts of a ride indoors.
     func ask(for kind: WorkoutRecordingKind) async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
-        var writes: Set<HKSampleType> = [.workoutType(), HKSeriesType.workoutRoute(), Self.types(kind.activity).distance, HKQuantityType(.activeEnergyBurned)]
+        var writes: Set<HKSampleType> = [.workoutType(), HKQuantityType(.activeEnergyBurned)]
+        if let distance = Self.types(kind.activity).distance {
+            writes.insert(HKSeriesType.workoutRoute())
+            writes.insert(distance)
+        }
         if kind.activity == .cycling, kind.isIndoor { writes.insert(HKQuantityType(.cyclingPower)) }
         await store.ask(toShare: writes, read: [SessionHeartRateSource.type])
     }
@@ -89,9 +94,9 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
     private func take(_ session: HKWorkoutSession, _ builder: HKLiveWorkoutBuilder, _ activity: ActivityType? = nil) {
         let source = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: session.workoutConfiguration)
         // Ours goes in at the end. With both, Health would add them together.
-        let kinds = [ActivityType.running, .walking, .cycling, .swimming, .rowing]
+        let kinds = [ActivityType.running, .walking, .cycling, .swimming, .rowing, .stretching]
         let mine = activity ?? kinds.first { Self.types($0).workout == session.workoutConfiguration.activityType } ?? .running
-        source.disableCollection(for: Self.types(mine).distance)
+        if let distance = Self.types(mine).distance { source.disableCollection(for: distance) }
         if mine == .cycling { source.disableCollection(for: HKQuantityType(.cyclingPower)) }
         builder.dataSource = source
         builder.delegate = heart
@@ -200,8 +205,8 @@ final class AppleWorkoutRecorder: NSObject, WorkoutRecorder {
 
     /// One for each ten seconds that went anywhere. Together they are the whole distance.
     private static func samples(_ figures: RecordedFigures, _ end: Date) -> [HKSample]? {
-        guard let metres = figures.metres, metres > 0 else { return nil }
-        let start = figures.clock.startedAt, step = Double(ActivityTrackSubmission.stepSeconds), type = types(figures.kind.activity).distance
+        guard let metres = figures.metres, metres > 0, let type = types(figures.kind.activity).distance else { return nil }
+        let start = figures.clock.startedAt, step = Double(ActivityTrackSubmission.stepSeconds)
         func sample(_ metres: Double, _ from: Date, _ to: Date, _ metadata: [String: Any]? = nil) -> HKSample {
             HKQuantitySample(type: type, quantity: HKQuantity(unit: .meter(), doubleValue: metres), start: from, end: to, metadata: metadata)
         }

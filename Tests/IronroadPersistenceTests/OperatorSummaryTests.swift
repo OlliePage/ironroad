@@ -91,6 +91,7 @@ struct OperatorSummaryTests {
             mixing: wired("mixing", set.mixing), mixingEnabled: true,
             drinking: wired("drinking", set.drinking),
             lamps: wired("lamps", set.lamps),
+            whetstones: wired("whetstones", set.whetstones),
             journey: wired("journey", set.journey),
             shop: wired("shop", set.shop),
             randomEvents: wired("randomEvents", set.randomEvents),
@@ -106,6 +107,7 @@ struct OperatorSummaryTests {
                 ownExercises: wired("ownExercises", set.ownExercises), now: { instant })),
             activityTracks: wired("activityTracks", set.activityTracks),
             workoutSources: wired("workoutSources", set.workoutSources),
+            friends: wired("friends", set.friends),
             now: { instant })
         return (router, writeStores)
     }

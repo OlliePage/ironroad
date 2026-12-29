@@ -146,8 +146,6 @@ struct MapLand {
     let paintedLake: (middle: PagePoint, wide: Double, tall: Double)?
 
     var country = MapCountry()
-    /// Room for what will be written on the page. Nothing stands in it.
-    var kept: [PageBox] = []
 
     /// Every point of the roads, and of the way.
     let drawn: [PagePoint]
@@ -231,9 +229,9 @@ struct MapLand {
 
     func isInWater(_ point: PagePoint, gap: Double = 0) -> Bool { country.water.contains { $0.holds(point, gap: gap) } }
 
-    /// Whether it would cover a level's mountain, its name or its flag, or anything written.
+    /// Whether it would cover a level's mountain, its name or its flag.
     func isOnPeak(_ box: PageBox, gap: Double = 0) -> Bool {
-        kept.contains { !box.isApart(from: $0, by: gap) } || country.peaks.contains { peak in
+        country.peaks.contains { peak in
             let top = peak.summit
             let flag = PageBox(left: top.x - 12, top: top.y - StandingPeak.flag, right: top.x + 36, bottom: top.y)
             return [peak.name, peak.box, flag].contains { !box.isApart(from: $0, by: gap) }
