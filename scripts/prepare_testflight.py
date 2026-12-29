@@ -214,8 +214,8 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
             raise UpdateError('HealthKit capability missing: ' + identifier)
         if identifier == MAIN_ID and ent.get('com.apple.developer.healthkit.background-delivery') is not True:
             raise UpdateError('Phone HealthKit background delivery missing.')
-        if identifier == MAIN_ID and ent.get('com.apple.developer.applesignin') != ['Default']:
-            raise UpdateError('Phone Sign in with Apple capability missing.')
+        if identifier in (MAIN_ID, MAIN_ID + '.watch') and ent.get('com.apple.developer.applesignin') != ['Default']:
+            raise UpdateError('Sign in with Apple capability missing: ' + identifier)
         if identifier in (MAIN_ID, MAIN_ID + '.skillswidget') and APP_GROUP not in ent.get('com.apple.security.application-groups', []):
             raise UpdateError('Widget app group missing: ' + identifier)
         if identifier in (MAIN_ID + '.watch', MAIN_ID + '.watch.complications'):
