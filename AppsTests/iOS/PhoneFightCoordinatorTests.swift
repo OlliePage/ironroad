@@ -31,6 +31,27 @@ struct PhoneFightCoordinatorTests {
                 "a preview and a walk on write nothing")
     }
 
+    @Test("A former self's card hides nothing, says whose it is, and does not ask for the bestiary")
+    func formerSelfCard() async throws {
+        let stub = FightServerStub()
+        let former = FormerSelf(
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil, armourDefence: 0,
+            totalLevel: 512, totalLevelNow: 553
+        )
+        let preview = FightPreviewPayload(
+            species: former.species(rules: .default),
+            character: CombatStatistics.project(levelsBySkill: [:], weapon: nil), weapon: nil,
+            rulesVersion: CombatRules.default.schemaVersion, formerSelf: former
+        )
+        await stub.reply("GET", "/fights/preview/former_self", status: 200, body: try APIJSONCoding.encode(preview))
+        let fight = coordinator(stub)
+
+        await fight.beginEncounter(speciesID: "former_self", leg: 10)
+        #expect(fight.phase == .encounter(.preview(preview), .killedRepeatedly))
+        #expect(FightEncounter.preview(preview).formerSelf == former)
+        #expect(await stub.requests("GET", "/fights/records").isEmpty)
+    }
+
     @Test("Fight on a fresh card issues the seed and starts from the issued ticket")
     func fightIssuesTheSeed() async throws {
         let stub = FightServerStub()

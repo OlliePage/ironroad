@@ -1,9 +1,9 @@
 import IronroadCore
 import SwiftUI
 
-/// The third section of Log > Collections: a place for every creature, and the
-/// lands walked so far. A creature not yet met is a dark shape that does not
-/// open.
+/// The third section of Log > Collections: a place for every creature, then
+/// the former selves beaten and the lands walked so far. A creature not yet met
+/// is a dark shape that does not open.
 struct PhoneBestiarySection: View {
     let store: PhoneBestiaryStore
     let open: (BestiaryPresentation.Card) -> Void
@@ -26,7 +26,7 @@ struct PhoneBestiarySection: View {
                     }
                 }
                 .containerIdentifier("phone.bestiary.grid")
-                PhoneLandsWalked(lands: book.lands)
+                PhoneBestiaryNotes(book: book)
             }
             if let note = LogCollectionsPresentation.note(for: .bestiary, reading: store.reading) {
                 PhoneCollectionNote(note: note, retry: store.refresh)
@@ -76,17 +76,25 @@ private struct PhoneCreatureCard: View {
     }
 }
 
-/// Each kind of land the player has walked, and what it follows. Nothing at
-/// all before the first, so that nothing says there are others.
-struct PhoneLandsWalked: View {
-    let lands: [BiomeNotePayload]
+/// What stands under the creatures: a line for each former self beaten, then
+/// each kind of land walked and what it follows. Neither is there before its
+/// first, so that nothing says there are any to find.
+struct PhoneBestiaryNotes: View {
+    let book: BestiaryPresentation
 
     var body: some View {
-        if !lands.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(BestiaryPresentation.landsTitle)
-                    .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.figure)
-                ForEach(lands) { land in
+        if !book.formerSelves.isEmpty {
+            part(BestiaryPresentation.formerSelvesTitle) {
+                ForEach(Array(book.formerSelves.enumerated()), id: \.offset) { _, line in
+                    IronroadStyle.wordsText(line, size: 15).foregroundStyle(IronroadStyle.cream)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .containerIdentifier("phone.bestiary.former-selves")
+        }
+        if !book.lands.isEmpty {
+            part(BestiaryPresentation.landsTitle) {
+                ForEach(book.lands) { land in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(land.name).font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.cream)
                         IronroadStyle.wordsText(land.line, size: 15).foregroundStyle(IronroadStyle.muted)
@@ -94,10 +102,17 @@ struct PhoneLandsWalked: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 4)
             .containerIdentifier("phone.bestiary.lands")
         }
+    }
+
+    private func part(_ title: String, @ViewBuilder lines: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.figure)
+            lines()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 4)
     }
 }
 

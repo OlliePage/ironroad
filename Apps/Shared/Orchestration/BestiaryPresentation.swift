@@ -11,6 +11,8 @@ public struct BestiaryPresentation: Sendable, Equatable {
     public struct InvalidPayload: Error, Equatable {}
 
     public static let title = "Bestiary"
+    /// Over the lines for the former selves beaten.
+    public static let formerSelvesTitle = "Your former selves"
     private static let unknown = "?"
 
     public struct Slot: Sendable, Equatable, Identifiable {
@@ -218,6 +220,10 @@ public struct BestiaryPresentation: Sendable, Equatable {
     public static let movesTitle = "Moves"
     /// `FightGearOdds` is rolled once for each creature a walk meets.
     static let gearNote = "Armour falls only from the first one you beat on each journey."
+    /// One line for each former self beaten, the latest first. Empty until the
+    /// first, and the book then says nothing of them: they are not a slot to
+    /// fill, and meeting one is not announced.
+    public let formerSelves: [String]
 
     public var metCount: Int { slots.filter { $0.card != nil }.count }
     public var metText: String { "\(metCount) / \(slots.count) MET" }
@@ -259,6 +265,9 @@ public struct BestiaryPresentation: Sendable, Equatable {
             .sorted { Self.place(of: $0) < Self.place(of: $1) }
             .map { Slot($0, winsNeeded: payload.killedRepeatedlyThreshold) }
         lands = payload.biomes ?? []
+        formerSelves = (payload.formerSelves ?? []).sorted { $0.beatenAt > $1.beatenAt }.map {
+            FightCopy.formerSelfMargin(totalLevel: $0.totalLevel, totalLevelNow: $0.totalLevelNow)
+        }
     }
 
     /// Where a creature stands in the book: a hash of its id, so it keeps one
@@ -291,7 +300,7 @@ public struct BestiaryPresentation: Sendable, Equatable {
                 return [book(counts), book(counts, outfits: nil)]
             }
             let words = books.flatMap { [$0.metText] + $0.slots.flatMap(\.visibleText) }
-            return [title, landsTitle, movesTitle] + Set(words).sorted()
+            return [title, landsTitle, movesTitle, formerSelvesTitle] + Set(words).sorted()
         }
         // A table of its own: these name skills, which the fight's words, and
         // so the bestiary's, may not (the world contract, 9.4 as amended).

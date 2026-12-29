@@ -2251,7 +2251,10 @@ public enum WebhookRouter {
             do {
                 let records = try await fights.records(for: caller.user)
                 let walked = try await journey?.walkedRegionIDs(for: caller.user) ?? []
-                return try apiJSONResponse(.ok, Compendium.build(records: records, walkedRegionIDs: walked, outfits: outfits))
+                let formerSelves = try await fights.formerSelves(for: caller.user)
+                return try apiJSONResponse(.ok, Compendium.build(
+                    records: records, walkedRegionIDs: walked, outfits: outfits, formerSelves: formerSelves
+                ))
             } catch {
                 logger.error("Could not read fight records", metadata: ["error": .string(String(describing: error))])
                 return apiError(.serviceUnavailable, code: "service_unavailable",

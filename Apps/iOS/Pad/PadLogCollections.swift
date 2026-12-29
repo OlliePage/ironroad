@@ -166,7 +166,7 @@ struct PadLogCollections: View {
                 }
             }
             .containerIdentifier("phone.bestiary.grid")
-            PhoneLandsWalked(lands: book.lands).padding(.horizontal, 4)
+            PhoneBestiaryNotes(book: book).padding(.horizontal, 4)
         }
         if let note = LogCollectionsPresentation.note(for: .bestiary, reading: store.reading) {
             PhoneCollectionNote(note: note, retry: store.refresh)

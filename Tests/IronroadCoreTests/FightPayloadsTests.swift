@@ -285,13 +285,14 @@ struct FightPayloadsTests {
     @Test("The current decoder reads an old server's compendium, and one without the retired keys")
     func currentPhoneDecodesEitherServer() throws {
         let anvil = SpeciesRegistry.species("anvil")!
+        let weakness = try #require(anvil.weakness)
         let oldServer = PreCeilingCompendium(
             records: [PreCeilingCompendium.Record(
                 speciesID: "anvil", art: anvil.art, isBoss: true, revealState: .killed,
                 fought: 1, killed: 1, killedYou: 0,
                 card: PreCeilingCompendium.Card(
                     name: anvil.name, kind: anvil.kind, tier: anvil.tier, lean: anvil.lean,
-                    weakness: anvil.weakness, resistances: anvil.resistances, maxHit: anvil.maxHit,
+                    weakness: weakness, resistances: anvil.resistances, maxHit: anvil.maxHit,
                     accuracy: anvil.accuracy, defence: anvil.defence, hitPoints: anvil.hitPoints,
                     escapeThreshold: anvil.escapeThreshold,
                     moves: anvil.moves.map { PreCeilingCompendium.Move(name: $0.name, power: $0.power, tell: nil) },
@@ -308,7 +309,7 @@ struct FightPayloadsTests {
 
         let withoutRetiredKeys = SpeciesCardPayload(
             name: anvil.name, kind: anvil.kind, tier: anvil.tier, lean: anvil.lean,
-            weakness: anvil.weakness, resistances: anvil.resistances, accuracy: anvil.accuracy,
+            weakness: weakness, resistances: anvil.resistances, accuracy: anvil.accuracy,
             defence: anvil.defence, hitPoints: anvil.hitPoints, escapeThreshold: anvil.escapeThreshold,
             ceiling: MaxHit.ceiling(of: anvil),
             moves: anvil.moves.map { BestiaryMovePayload(name: $0.name, tell: nil, ceiling: nil) },

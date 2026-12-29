@@ -34,6 +34,7 @@ it, where it stands, since the walk that met it.
 - Fighting the same den again leaves nothing more. Another walk is another chance,
   and walks are paid for in Move Points, which are training.
 - A boss is beaten once in each region, so it is one chance a region.
+- Your former self leaves nothing, as its own page says.
 - The server rolls, after the win is checked. The phone knows a fight's seed, so a
   roll made from that could be read beforehand. A lost answer asked for again is
   the same answer.

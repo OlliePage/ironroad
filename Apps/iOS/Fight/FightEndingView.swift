@@ -78,7 +78,7 @@ struct FightEndingView: View {
 
     private var banner: String {
         switch session.outcome {
-        case .won?: "SPOILS"
+        case .won?: session.formerSelf == nil ? "SPOILS" : "OUTGROWN"
         case .knockedOut?: "YOU WERE KNOCKED OUT"
         case .fled?: "YOU GET AWAY"
         case nil: ""
@@ -94,10 +94,18 @@ struct FightEndingView: View {
     private var rows: some View {
         switch session.outcome {
         case .won(let drops)?:
-            // `drops` is the phone's own raw log. It still names a coins stack
-            // (`DropRoll` is unchanged, on purpose) and knows nothing of the
-            // armour the server rolled for: see `FightSpoilsProjection`.
-            stacks(FightSpoilsProjection.visible(drops, credited: result), empty: "Nothing fell.")
+            if let former = session.formerSelf {
+                Text(FightCopy.formerSelfMargin(totalLevel: former.totalLevel, totalLevelNow: former.totalLevelNow))
+                    .font(IronroadStyle.gameFont(size: 15))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("phone.fight.ending.margin")
+            } else {
+                // `drops` is the phone's own raw log. It still names a coins
+                // stack (`DropRoll` is unchanged, on purpose) and knows nothing
+                // of the armour the server rolled for: see `FightSpoilsProjection`.
+                stacks(FightSpoilsProjection.visible(drops, credited: result), empty: "Nothing fell.")
+            }
         case .knockedOut?:
             if let result {
                 Text("KEPT").font(IronroadStyle.gameFont(size: 11)).foregroundStyle(IronroadStyle.header)

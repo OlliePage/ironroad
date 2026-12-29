@@ -13,6 +13,7 @@ closed.
 
 Made up for the pictures: which creatures have been met, the counts, the Max Hits and what was dropped. The frame round
 each page (tabs, resources, the map) is left out. The figure stands in for every creature until they are drawn, and the
-box for a thing with no picture of its own: today that is most of what creatures drop.
+box for a thing with no picture of its own: today that is most of what creatures drop. Not drawn: the short list of former
+selves beaten, which stands above the lands in the same words and sizes.
 
 `python3 design/concepts/bestiary/build.py <an empty folder>` draws them again.
