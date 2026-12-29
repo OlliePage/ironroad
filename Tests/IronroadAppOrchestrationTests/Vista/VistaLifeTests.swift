@@ -64,7 +64,8 @@ struct VistaLifeTests {
         var ends: [Float] = []
         for frames in [30, 120] {
             var fades = VistaFades()
-            #expect(fades.advance(to: ["tree": 1, "rock": 0.3], seconds: 0) == ["tree": 1, "rock": 0.3])
+            let first = fades.advance(to: ["tree": 1, "rock": 0.3], seconds: 0)
+            #expect(first == ["tree": 1, "rock": 0.3])
             for _ in 0..<frames / 5 { _ = fades.advance(to: ["tree": 0.3, "rock": 0.3, "new": 1], seconds: 1 / Float(frames)) }
             #expect(fades.shown["rock"] == 0.3)
             let tree = fades.shown["tree"] ?? 0
@@ -72,9 +73,11 @@ struct VistaLifeTests {
             ends.append(tree)
             for _ in 0..<frames { _ = fades.advance(to: ["tree": 0.3, "new": 1], seconds: 1 / Float(frames)) }
             #expect(fades.shown == ["tree": 0.3, "new": 1])
-            #expect(fades.advance(to: ["tree": 0.3, "new": 1], seconds: 1) == [:])
+            let settled = fades.advance(to: ["tree": 0.3, "new": 1], seconds: 1)
+            #expect(settled.isEmpty)
             fades.startAfresh()
-            #expect(fades.advance(to: ["tree": 1], seconds: 0.01) == ["tree": 1])
+            let afresh = fades.advance(to: ["tree": 1], seconds: 0.01)
+            #expect(afresh == ["tree": 1])
         }
         #expect(abs(ends[0] - ends[1]) < 0.001)
     }

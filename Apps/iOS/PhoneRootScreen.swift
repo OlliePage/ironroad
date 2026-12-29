@@ -1916,13 +1916,19 @@ struct PhoneRootScreen: View {
         VistaView(
             region: .lowlands, music: worldMusic.mix, stop: journey.displayedLeg,
             purse: journey.state.map { VistaPurse($0, sentFor: journey.sentFor) },
+            stops: VistaStops(bossDefeated: journey.state?.bossDefeated == true, pile: journey.pile?.leg),
             dress: VistaReview.dress(levels: liveSkillLevels, worn: liveWornItems.compactMapValues { $0 }),
             isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
             onTapRoad: { touched in
-                guard journey.phase == .idle, fight.phase == .idle,
-                      let node = WorldMapRegion.lowlands.node(atLegIndex: touched ?? journey.displayedLeg + 1)
-                else { return }
-                Task { await journey.tap(node) }
+                guard journey.phase == .idle, fight.phase == .idle else { return }
+                let (region, here) = (WorldMapRegion.lowlands, journey.displayedLeg)
+                // Whatever lives where they stand may be fought again, unless a mark was meant.
+                if touched == nil,
+                   let speciesID = region.node(atLegIndex: here)?.speciesToFight(bossDefeated: journey.state?.bossDefeated) {
+                    Task { await fight.beginEncounter(speciesID: speciesID, leg: here) }
+                } else if let node = region.node(atLegIndex: touched ?? here + 1) {
+                    Task { await journey.tap(node) }
+                }
             },
             onOpen: { journey.hasArrived = $0 }
         )

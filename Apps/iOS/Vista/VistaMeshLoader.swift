@@ -48,7 +48,7 @@ final class VistaMeshLoader {
         let entity = Entity()
         entity.name = thing.id
         let place = Self.place(thing.position, thing.facing)
-        if let model = await model(thing.asset) {
+        if let model = await model(register.asset(for: thing)) {
             entity.components.set(ModelComponent(
                 mesh: model.mesh, materials: model.materials.map { materials.model(from: $0, sways: thing.kind.sways) }))
             entity.transform = Transform(matrix: place * Self.scaled(by: Float(thing.heightMM) / 1000) * model.toUnit)

@@ -19,9 +19,8 @@ enum VistaSight {
     /// The traveller from the feet to above the head and across the shoulders,
     /// `right` being level and to the picture's right.
     static func body(at foot: SIMD3<Float>, right: SIMD3<Float>) -> [SIMD3<Float>] {
-        [(0, 0.2), (0, 1), (0, 1.75), (0.35, 1.3), (-0.35, 1.3)].map { across, up in
-            foot + right * across + SIMD3(0, up, 0)
-        }
+        let points: [(across: Float, up: Float)] = [(0, 0.2), (0, 1), (0, 1.75), (0.35, 1.3), (-0.35, 1.3)]
+        return points.map { foot + right * $0.across + SIMD3<Float>(0, $0.up, 0) }
     }
 
     /// 1 for a thing in nobody's way, less for one that is to be seen through.

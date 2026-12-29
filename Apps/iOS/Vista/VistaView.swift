@@ -13,6 +13,8 @@ struct VistaView: View {
     let stop: Int
     /// What the server says there is to spend; nil until it has said.
     let purse: VistaPurse?
+    /// What has been done at the stops.
+    let stops: VistaStops
     /// What the player's levels and kit have made of the traveller.
     let dress: TravellerDress
     /// Off the screen or behind a page, nothing moves.
@@ -26,13 +28,14 @@ struct VistaView: View {
     @State private var stage: VistaStage
 
     init(
-        region: WorldRegion, music: WorldMusicMix, stop: Int, purse: VistaPurse?, dress: TravellerDress, isActive: Bool,
-        onTapRoad: @escaping (Int?) -> Void, onOpen: @escaping (@escaping @MainActor (Int) -> Bool) -> Void
+        region: WorldRegion, music: WorldMusicMix, stop: Int, purse: VistaPurse?, stops: VistaStops, dress: TravellerDress,
+        isActive: Bool, onTapRoad: @escaping (Int?) -> Void, onOpen: @escaping (@escaping @MainActor (Int) -> Bool) -> Void
     ) {
         self.region = region
         self.music = music
         self.stop = stop
         self.purse = purse
+        self.stops = stops
         self.dress = dress
         self.isActive = isActive
         self.onTapRoad = onTapRoad
@@ -81,6 +84,7 @@ struct VistaView: View {
         .onGeometryChange(for: CGSize.self, of: \.size) { stage.show(size: $0) }
         .onChange(of: isActive, initial: true) { stage.isActive = $1 }
         .onChange(of: purse, initial: true) { stage.show(purse: $1) }
+        .onChange(of: stops, initial: true) { stage.show(stops: $1) }
         .onChange(of: stop) { stage.show(stop: $1) }
         .onAppear { onOpen { [stage] in stage.hasArrived(at: $0) } }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in

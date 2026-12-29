@@ -66,6 +66,8 @@ final class VistaStage {
     private struct Standing {
         let entity: Entity
         let thing: WorldThing
+        /// The model it is drawn with.
+        let asset: String
     }
 
     @ObservationIgnored private var lands: [WorldGroundTile.ID: Land] = [:]
@@ -81,6 +83,7 @@ final class VistaStage {
     @ObservationIgnored private var rain: VistaRain?
 
     @ObservationIgnored private var purse: VistaPurse?
+    @ObservationIgnored private var stops = VistaStops()
     /// One of each mark, to be copied onto the road.
     @ObservationIgnored private var dies: [VistaMark: Entity] = [:]
     @ObservationIgnored private var steps: [VistaStep] = []
@@ -131,7 +134,7 @@ final class VistaStage {
             if let known = self.figure {
                 figure = known
             } else {
-                let made = TravellerFigure(try await TravellerFigure.wardrobe())
+                let made = try await TravellerFigure(TravellerFigure.wardrobe())
                 figure = self.figure ?? made
                 self.figure = figure
             }
@@ -145,6 +148,9 @@ final class VistaStage {
 
     /// What the road's marks say, or nil until the server has been heard from.
     func show(purse: VistaPurse?) { self.purse = purse }
+
+    /// What the player has done at the stops.
+    func show(stops: VistaStops) { self.stops = stops }
 
     /// Whether the walk to a stop is over. A road that cannot be drawn keeps nobody waiting.
     func hasArrived(at stop: Int) -> Bool {
@@ -317,16 +323,19 @@ final class VistaStage {
             walk.cutSeconds.map { travel.elapsed < $0 } == true ? walk.resumesAtMM : nil
         }
         let wantsFarEnd = farEnd != nil && ahead?.alongMM != farEnd
-        let isStale = here.map { abs($0.alongMM - moment.alongMM) >= Self.refreshMM || $0.time != time || $0.look != look } ?? true
+        let isStale = here.map {
+            abs($0.alongMM - moment.alongMM) >= Self.refreshMM || $0.time != time || $0.look != look
+                || $0.stops != done(alongMM: moment.alongMM, in: world)
+        } ?? true
         guard wantsFarEnd || isStale else { return }
         isWorking = true
         let along = wantsFarEnd ? farEnd ?? moment.alongMM : moment.alongMM
-        let (drawn, viewport) = (Set(lands.keys), viewport)
+        let (drawn, viewport, stops) = (Set(lands.keys), viewport, done(alongMM: along, in: world))
         Task {
             defer { isWorking = false }
             do {
                 let picture = try await world.picture(
-                    alongMM: along, time: time, viewport: viewport, stops: [], without: drawn)
+                    alongMM: along, time: time, viewport: viewport, stops: stops, without: drawn)
                 // The far end is in the same air until the picture is there.
                 if !wantsFarEnd || materials == nil { try await light(picture.look) }
                 try await draw(picture)
@@ -346,6 +355,13 @@ final class VistaStage {
         }
     }
 
+    /// What has been done, seen from a place on the road.
+    private func done(alongMM: Int, in world: VistaWorld) -> VistaStops {
+        var stops = stops
+        stops.reached = world.route.reached(alongMM: alongMM)
+        return stops
+    }
+
     private func draw(_ picture: VistaWorld.Picture) async throws {
         guard let materials else { return }
         for ground in picture.ground where lands[ground.tile.id] == nil {
@@ -362,12 +378,14 @@ final class VistaStage {
             lands[ground.tile.id] = Land(entity: entity, water: water, ground: land, growth: ground.tile.scatter)
         }
         for thing in picture.scene.things {
-            if let standing = things[thing.id] {
-                things[thing.id] = Standing(entity: standing.entity, thing: thing)
+            let asset = loader.register.asset(for: thing)
+            if let standing = things[thing.id], standing.asset == asset {
+                things[thing.id] = Standing(entity: standing.entity, thing: thing, asset: asset)
             } else {
                 let entity = await loader.entity(for: thing, materials: materials)
+                things[thing.id]?.entity.removeFromParent()
                 root.addChild(entity)
-                things[thing.id] = Standing(entity: entity, thing: thing)
+                things[thing.id] = Standing(entity: entity, thing: thing, asset: asset)
             }
         }
     }
@@ -383,7 +401,7 @@ final class VistaStage {
     }
 
     private var assets: Set<String> {
-        Set(things.values.map(\.thing.asset)).union(growth.map(\.name)).union(VistaMark.allCases.map(\.asset))
+        Set(things.values.map(\.asset)).union(growth.map(\.name)).union(VistaMark.allCases.map(\.asset))
     }
 
     @ObservationIgnored private var grownTiles: Set<WorldGroundTile.ID> = []
@@ -443,7 +461,7 @@ final class VistaStage {
             land.water?.model?.materials = [new.water]
         }
         for standing in things.values {
-            loader.redress(standing.entity, asset: standing.thing.asset, materials: new, sways: standing.thing.kind.sways)
+            loader.redress(standing.entity, asset: standing.asset, materials: new, sways: standing.thing.kind.sways)
         }
         for entity in growth {
             loader.redress(entity, asset: entity.name, materials: new, sways: !entity.name.hasPrefix("pebble"))
