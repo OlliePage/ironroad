@@ -107,7 +107,9 @@ python -m ironroad_props sheet --models <that folder> --out sheet.png
 
 `build` writes one `.usdz` for each model and `props.json`, with the numbers a row of `WorldMeshes.json` needs. `sheet`
 draws each model beside the approved picture, at the camera, size and light the phone uses. A model goes into the app
-only when somebody other than its maker has seen it there and agreed.
+only when somebody other than its maker has seen it there and agreed, and it has a row in `docs/art/decision-log.md`:
+`python -m ironroad_props install --models <that folder> --approved AD-062 cairn milestone`. Then run
+`scripts/regenerate-project.sh`.
 
 ## The Swift port and the parity sweeps
 
