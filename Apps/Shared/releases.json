@@ -2,7 +2,7 @@
   "version": 1,
   "releases": [
     {
-      "date": "2026-12-30",
+      "date": "2026-12-29",
       "label": "Server v60",
       "notes": [
         "Plan several stretches for one day and each now shows what it will really pay.",
@@ -10,13 +10,7 @@
         "Planning a day now looks just as Train does, and every day of the week keeps its date.",
         "Set a time for a run and you race the best and the medals of the distance that fits that time.",
         "On a run or a ride, the milestone at a new level now has a clean edge, not a square of old grass.",
-        "A new medal no longer covers a level's name on your map, and commas in Settings look like commas."
-      ]
-    },
-    {
-      "date": "2026-12-29",
-      "label": "Server v60",
-      "notes": [
+        "A new medal no longer covers a level's name on your map, and commas in Settings look like commas.",
         "New players just tap Sign in with Apple: the account is made for you, with nothing to send.",
         "Setup codes have retired. If a device says it cannot connect, sign in with Apple in Settings.",
         "Deleting a workout now says what you lose, loot and pet too. Then it is gone for good.",
