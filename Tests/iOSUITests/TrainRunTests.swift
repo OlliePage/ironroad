@@ -31,9 +31,10 @@ final class TrainRunTests: XCTestCase {
     private func element(_ identifier: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: identifier).firstMatch }
 
     private func tap(_ identifier: String, line: UInt = #line) {
-        let button = app.buttons[identifier]
-        XCTAssertTrue(button.waitForExistence(timeout: 20), identifier, line: line)
-        button.tap()
+        let buttons = app.buttons.matching(identifier: identifier)
+        XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 20), identifier, line: line)
+        // A page that was left stays behind the one in front, and the list is on both Home and TRAIN.
+        (buttons.count > 1 ? buttons.allElementsBoundByIndex.first(where: \.isHittable) ?? buttons.firstMatch : buttons.firstMatch).tap()
     }
 
     private func see(_ identifier: String, line: UInt = #line) {
@@ -58,7 +59,9 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(app.buttons["train.run.forge"].waitForExistence(timeout: 40), "The XP did not end on the forge")
         XCTAssertEqual(element("train.finish.caption").label, "XP")
         photograph("06 Poured")
-        // A press while the XP is still landing ends the pour. The next opens the forge.
+        // The button is there before it is drawn. A press on the page while the XP is still landing ends the pour, and the next opens the forge.
+        element("train.finish.caption").tap()
+        sleep(1)
         app.buttons["train.run.forge"].tap()
         sleep(3)
         if app.buttons["train.run.forge"].exists, !app.buttons["phone.forge.skip"].exists { photograph("07a Pressed once"); app.buttons["train.run.forge"].tap(); sleep(3) }
@@ -261,8 +264,8 @@ final class TrainRunTests: XCTestCase {
         collect()
     }
 
-    /// A swim has no distance until it is typed, and does not need one.
-    func testASwimIsSavedWithNoDistance() throws {
+    /// A swim has no distance until it is typed in metres, and Save waits for it.
+    func testASwimHasItsMetresTyped() throws {
         openRun("swimming.indoor")
         tap("train.target.none")
         photograph("40 A swim")
@@ -271,9 +274,17 @@ final class TrainRunTests: XCTestCase {
         sleep(3)
         photograph("41 Its clock")
         tap("train.run.finish")
-        XCTAssertTrue(app.textFields["train.run.typed"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["train.finish.save"].isEnabled, "It cannot be saved without a distance")
-        photograph("42 A swim's finish")
+        let field = app.textFields["train.run.typed"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["train.finish.save"].isEnabled, "It can be saved without a distance")
+        XCTAssertFalse(element("train.finish.total").exists, "It shows XP without a distance")
+        photograph("42 A swim with no distance")
+        field.tap()
+        field.typeText("400\n")
+        if app.keyboards.firstMatch.exists { element("train.run.name").tap() }
+        XCTAssertEqual(field.value as? String, "400")
+        XCTAssertTrue(app.buttons["train.finish.save"].isEnabled, "It cannot be saved with one")
+        photograph("43 A swim's finish")
         collect()
     }
 
@@ -401,7 +412,7 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 20), "TRAIN does not have the lift")
         see("chooser.reason")
         photograph("plan-7 TRAIN has the lift")
-        XCTAssertTrue(app.buttons["chooser.press"].isEnabled)
+        XCTAssertTrue(app.buttons["chooser.press"].firstMatch.isEnabled)
     }
 
     /// On a machine that is not there (`ScriptedMachineLink`), rowed by itself at 4 m/s. Its link goes a minute after

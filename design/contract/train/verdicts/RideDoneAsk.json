@@ -1,0 +1,41 @@
+{
+ "board": "c9073754fc71dd4d491fa4f624c93b17322254f53016dd2d60767f379fdd820a",
+ "source": null,
+ "photo": "785bcb07679d30a99fd693fd6548a9e28bc04df179d156612ab703098b76c9f8",
+ "commit": "eea754530",
+ "builtBy": "the builders of the treadmill and the bicycle",
+ "checkedBy": "independent checker of the rides, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "asks-both": {
+   "verdict": "match",
+   "note": "Code: two fields side by side, the distance opened at the one that was set and the watts at a faint dash, over \"How far did you go?\" and \"Average watts, if shown\" (test \"A bike that told nothing is asked for its distance, and may be told its average watts\").",
+   "asked": "Two dark fields of one size side by side, '20.0' km over 'How far did you go?' and '201' W over 'Average watts, if shown'. The distance begins at the one that was set, and the watts show a faint dash until they are typed."
+  },
+  "paid-by-watts": {
+   "verdict": "match",
+   "note": "Code: watts are scored as they are typed; a distance changes only the speed and the gap (LiveRunTests: \"A bike that says nothing is paid by the watts that are typed, and by its time without them\").",
+   "asked": "The watts change the XP and the skills at once. The distance changes only the speed and the gap on last time, never the XP."
+  },
+  "neither-needed": {
+   "verdict": "match",
+   "note": "Code: with neither it is paid by its time, and SAVE WORKOUT works (the same test; RunFinish.canSave).",
+   "asked": "Without watts the ride is paid by its time, and without a distance there is no speed and no gap. SAVE WORKOUT works either way."
+  },
+  "no-second-asking": {
+   "verdict": "match",
+   "note": "Code: only an indoor ride whose machine told no watts is asked (LiveRunTests: \"A gym's bike is paid by its watts, and how far it went goes in its track alone\"; the test of asks-both, for outdoors).",
+   "asked": "A bike that told its watts itself is not asked about them, and a ride outdoors never is."
+  },
+  "road-top": {
+   "verdict": "match",
+   "note": "Picture: you on the red bicycle in the middle of the road, clear of \"Gym bike\" at its foot.",
+   "asked": "The picture is the road with you sitting on the red bicycle in the middle, clear of the title 'Gym bike' at its foot."
+  },
+  "skills": {
+   "verdict": "match",
+   "note": "Picture: Endurance, Quads and Glutes, and the three buttons where a run's finish has them.",
+   "asked": "Three rows: Endurance, Quads, Glutes. The buttons stay where they are on a run's finish."
+  }
+ }
+}

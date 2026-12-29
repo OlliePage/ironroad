@@ -99,7 +99,10 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
 
     /// The bar of the figures cuts the river off, and whoever is behind needs room at the left.
     @Test func onTheWristABoatStandsRightOfTheMiddleAndClearOfTheBar() {
-        func frame(_ kit: JourneyKit, width: Double, height: Double) -> JourneyFrame { JourneyFrame(RaceInstant(you: 0), kit: kit, width: width, height: height) }
+        // At rest, for each pull moves a boat on and back.
+        var instant = RaceInstant(you: 0)
+        instant.isStanding = true
+        func frame(_ kit: JourneyKit, width: Double, height: Double) -> JourneyFrame { JourneyFrame(instant, kit: kit, width: width, height: height) }
         #expect(frame(.rowing, width: 208, height: 143).yourMiddle == 122 && frame(.cycling, width: 208, height: 143).yourMiddle == 122)
         #expect(frame(.running, width: 208, height: 143).yourMiddle == 104)
         #expect(frame(.rowing, width: 208, height: 143).yourTop == frame(.rowing, width: 402, height: 318).yourTop + 16)
@@ -118,8 +121,12 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(near(turns.count(at: Date(timeIntervalSince1970: 60)), 90, 1e-6) && turns.perMinute(at: Date(timeIntervalSince1970: 61)) == 90)
         // Three seconds without a word, and they stop. A pause stops them at once.
         #expect(near(turns.count(at: Date(timeIntervalSince1970: 300)), 93, 1e-6) && turns.perMinute(at: Date(timeIntervalSince1970: 300)) == nil)
-        turns.take(0, at: Date(timeIntervalSince1970: 60))
+        for second in 60..<70 { turns.pause(at: Date(timeIntervalSince1970: Double(second))) }
         #expect(near(turns.count(at: Date(timeIntervalSince1970: 300)), 90, 1e-6))
+        // What was last heard stays to be read until the pedals go round again.
+        #expect(turns.held == 90 && turns.perMinute(at: Date(timeIntervalSince1970: 70)) == 0)
+        turns.take(84, at: Date(timeIntervalSince1970: 71))
+        #expect(turns.held == nil && turns.perMinute(at: Date(timeIntervalSince1970: 71)) == 84)
 
         func ride(_ metres: Double, turns: Double? = nil, standing: Bool = false) -> JourneyFrame {
             var instant = RaceInstant(you: metres)
@@ -129,9 +136,24 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         }
         #expect(ride(60).you == .stride(0) && ride(63).you == .stride(4) && ride(60, turns: 0.5).you == .stride(4))
         #expect(ride(60, turns: 0.5).ground == ride(60).ground && ride(61).ground != ride(60).ground)
+        // Boards `Ride` and `Run`, at 35.4 km/h and at 5:38: about twice as fast.
+        #expect(near(ride(35.4 / 3.6).ground / frame(1_000 / 338).ground, 2, 0.1))
         // At rest nobody gets off, no feet kick up dust, and 54 m is as near as 13.5 on foot.
         #expect(ride(63, standing: true).you == .stride(4) && ride(63).dust.isEmpty)
         #expect(near(ride(60).ghosts.first?.middle, 201 + GhostScale.offset(gap: 13.5, width: 402)))
+    }
+
+    /// Boards `Ride`, `RideGhost`, `RideBehind` and `RideLevel`; and `PadRide`, whose road holds more.
+    @Test func aBicycleOffTheRoadIsAMarkerAtItsSide() {
+        func ride(_ gap: Double, width: Double = 402, height: Double = 318) -> JourneyFrame {
+            var instant = RaceInstant(you: 11_000)
+            instant.ghosts = [.init(metres: 11_000 - gap, isMain: true)]
+            return JourneyFrame(instant, kit: .cycling, width: width, height: height)
+        }
+        for gap in [54.0, -40, 100] { #expect(ride(gap).ghosts.count == 1 && ride(gap).edges.isEmpty) }
+        #expect(ride(-124).ghosts.isEmpty && ride(-124).edges.first?.side == .ahead)
+        #expect(ride(184).ghosts.isEmpty && ride(184).edges.first?.side == .behind)
+        #expect(ride(184, width: 1_194, height: 417).ghosts.count == 1 && ride(200, width: 1_194, height: 417).edges.count == 1)
     }
 
     @Test func dustIsOnlyKickedUpByFeet() {

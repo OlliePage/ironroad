@@ -232,13 +232,13 @@ private struct MedalClimbScene: View {
     private func scene(_ context: inout GraphicsContext) {
         let all = place.all
         context.fill(Path(all), with: .color(Self.dark))
-        row(context, "TrainRunFar", of: 1_072, from: -653, top: -8, height: 360)
+        row(context, "TrainRunFar", of: 1_072, from: -653, top: -8, height: 360, isTurned: true)
         if all.minY < -8 {
             // More sky over a taller picture: the same clouds, turned over so that they join.
             var over = context
             over.translateBy(x: 0, y: -8)
             over.scaleBy(x: 1, y: -1)
-            row(over, "TrainRunFar", of: 1_072, from: -653, top: 0, height: 360)
+            row(over, "TrainRunFar", of: 1_072, from: -653, top: 0, height: 360, isTurned: true)
         }
         if frame.rays > 0 { rays(context) }
         shadows(context)
@@ -266,12 +266,15 @@ private struct MedalClimbScene: View {
         }
     }
 
-    /// One picture beside another, as far as the scene goes on either side.
-    private func row(_ context: GraphicsContext, _ name: String, of width: CGFloat, from start: CGFloat, top: CGFloat, height: CGFloat) {
+    /// One picture beside another, as far as the scene goes on either side. Turned, the hills have their sun at the right, behind the highest step.
+    private func row(_ context: GraphicsContext, _ name: String, of width: CGFloat, from start: CGFloat, top: CGFloat, height: CGFloat, isTurned: Bool = false) {
         var left = start
         while left > place.all.minX { left -= width }
         while left < place.all.maxX {
-            context.draw(art[name], in: CGRect(x: left, y: top, width: width, height: height))
+            var beside = context
+            beside.translateBy(x: isTurned ? left + width : left, y: 0)
+            beside.scaleBy(x: isTurned ? -1 : 1, y: 1)
+            beside.draw(art[name], in: CGRect(x: 0, y: top, width: width, height: height))
             left += width
         }
     }

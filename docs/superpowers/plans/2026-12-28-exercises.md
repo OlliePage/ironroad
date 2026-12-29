@@ -58,7 +58,7 @@ kinds. The page an indoor run has today, a clock with nothing to measure, serves
 
 1. **A pause.** Ten minutes run, five paused: the clock says 10:00 of 15 min and the sound comes five running minutes later, not at once. (tasks 1, 3)
 2. **The app is closed or crashes near the end of the time.** The sound still comes, and once only. (task 3)
-3. **A swim whose distance nobody knows.** It can be saved, by its time. Today Save is dimmed without a distance, so it would be lost. (task 7)
+3. **A swim whose distance nobody knows.** Its finish asks, in metres, and Save is grey until there is an answer. It is kept meanwhile, also with the app closed. (task 7)
 4. **A fast descent on a bike.** The run's filter drops anything above 12 m/s as a GPS jump, so the ride would come out short. (task 6)
 5. **A treadmill run beside an outdoor one.** Neither one's usual pace or last target appears on the other's page. (tasks 2, 8)
 
@@ -259,15 +259,17 @@ bike, `/500 m` rowing, `/100 m` swimming. Splits by kilometre are shown on foot 
   asked at START, for that kind's types only. The sentences Apple shows, in `project.yml`, name rides, swims and rows too. If Apple refuses a live session of that kind, the workout is written from Ironroad's own clock, which the recorder does today.
 - **What is sent.** The outing has its kind: `.cycling`, `.indoorCycling` (never a distance), `.swimming`, `.rowing`. A gym bike's distance goes in the track and to Health, and is nil in
   `HealthActivitySubmission`. The track is always sent, with 0 m and no points where no distance is known: it is what says "Treadmill" to the server.
-- **Without a distance.** `RunFinish.canSave` is true for every kind. It then pays by its time, as such a workout from Health does today, and the total shown is that. `RunPreview.pay` accepts
-  `.durationEstimate` once FINISH is pressed, and never before, so the figure on the way does not fall.
+- **Without a distance.** Mended on 28 December 2026: this plan had every kind saved without one, and paid by its time. Ollie, asked what Save should do when nothing measured the distance, chose:
+  "Ask for a distance first: Save stays grey until you turn the crown to put in how far you went". So the finish asks how far on every device, with no XP until there is an answer.
+  The rule is `RunBody.needsDistance`, and `RunFinish.asksHowFar` is true wherever Save waits for it. Less than 10 m measured reads 0.00 and is no distance.
+  A gym bike alone is asked and does not wait: its distance earns nothing, and Ollie chose "Save either way" for it.
 - **The road** is offered only where `kind.hasRoad`.
 
 - [ ] **Step 1: Write the failing tests.**
 
 ```swift
-@Test func aSwimWithNoDistanceIsSaved()   // 20 min, nothing typed → canSave, asksHowFar, total == the scorer's durationEstimate for 1,200 s
-@Test func aGymBikesDistanceEarnsNothing()   // 20 min with and without 8,000 m typed → the same total
+@Test func aSwimIsAskedForItsMetres()   // 28 min, nothing typed → asksHowFar, not canSave, no total; 1,200 m typed → canSave and a total
+@Test func aGymBikesDistanceEarnsNothing()   // 20 min with 5,000 and with 8,000 m typed → the same total
 @Test func aTypedSwimIsPaidByIt()         // 1,200 m in 28 min → total == the scorer's performanceDistance
 // LiveRunTests, run in the release's check:
 @Test func whatIsSentOfAGymBike()         // submission.distanceMetres nil, outing .indoorCycling with none, track isIndoor with 8,000 m and no points
@@ -341,7 +343,7 @@ extension LiveWorkoutStore { func start(only listing: TrainExerciseListing) asyn
 
 Ollie sees these with the plan.
 
-- **A workout with no distance can be saved.** Today a run cannot. It pays by its time, which is less than with a distance.
+- ~~A workout with no distance can be saved.~~ Ollie decided otherwise on 28 December 2026: Save waits until the player has said how far, but for a gym bike (task 7).
 - On the Watch one button goes through the three choices, because three do not fit beside the drum. The Watch records runs and walks only, as now.
 - "Your best" and the medals choose by distance alone, so with a time set they are as they are with no distance.
 - A swim from Hevy counts as a pool swim, and Hevy's rowing as the machine.

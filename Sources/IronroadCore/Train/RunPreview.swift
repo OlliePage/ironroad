@@ -32,9 +32,9 @@ public enum RunPreview {
     /// (`RunBody.keep`). From Finish on it is the true one.
     public static func read(_ body: RunBody, at now: Date) -> Answer {
         let isFinished = body.finishPressedAt != nil
-        // One with no distance is paid by its time, once that is all there is to
-        // know. A ride indoors needs none, once anything has said its watts.
-        guard isFinished || body.distance != nil || body.isPaidByPower && body.averageWatts != nil else { return .noDistance }
+        // On the way a ride indoors needs no distance, once anything has said its
+        // watts. From Finish on it needs neither, and nothing else is worth anything without.
+        guard isFinished ? !body.needsDistance : body.distance != nil || body.isPaidByPower && body.averageWatts != nil else { return .noDistance }
         let metres = body.distance ?? 0
         guard let player = body.figures, let version = ScoringVersion.supported(id: player.scoringVersion) else { return .waiting }
         let seconds = body.clock.activeSeconds(at: body.end(at: now))

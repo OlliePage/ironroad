@@ -267,7 +267,7 @@ struct TrainRunFinish: View {
         .allowsHitTesting(saved == .no)
         .onChange(of: typing) { _, now in typed = now == nil ? nil : "" }
         // It begins at the distance that was set.
-        .onAppear { if page.asksHowFar, reading.body.typedMetres == nil, let planned = reading.body.plannedMetres { actions.type(planned) } }
+        .onAppear { if page.asksHowFar, !hasCleared, reading.body.typedMetres == nil, let planned = reading.body.plannedMetres { actions.type(planned) } }
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { figuresFoot = $0 }
     }
 
@@ -302,26 +302,37 @@ struct TrainRunFinish: View {
 
     private func box(_ field: Field, _ sizes: RunFinishSizes, isWide: Bool = false) -> some View {
         let kept = written(field), isOpen = typing == field, shape = RoundedRectangle(cornerRadius: 8)
+        let words = isOpen ? typed ?? kept : kept, prompt = kept.isEmpty ? field == .watts ? RunCopy.noPace : "0" : kept
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            TextField("", text: Binding(get: { isOpen ? typed ?? kept : kept }, set: { if typing == field { change($0, field) } }),
-                      prompt: Text(kept.isEmpty ? field == .watts ? RunCopy.noPace : "0" : kept).foregroundStyle(IronroadStyle.figure.opacity(0.45)))
+            // The row is measured by these words, which are not seen. Their width is fixed after the least width, not before it: a frame
+            // that has only a least gives way down to it, and "5.00" beside "km" was then "...", or under it.
+            IronroadStyle.numberText(words.isEmpty ? prompt : words, size: sizes.typed)
                 .font(IronroadStyle.gameFont(size: sizes.typed))
-                .foregroundStyle(IronroadStyle.figure)
-                .tint(IronroadStyle.figure)
-                .multilineTextAlignment(.trailing)
-                .keyboardType(isPad ? .numbersAndPunctuation : field == .watts ? .numberPad : .decimalPad)
-                .autocorrectionDisabled()
+                .frame(minWidth: 40, alignment: .trailing)
                 .fixedSize()
-                .frame(minWidth: 40)
-                .focused($typing, equals: field)
-                .onSubmit { typing = nil }
-                .accessibilityIdentifier(field == .watts ? "train.run.typed-watts" : "train.run.typed")
+                .hidden()
+                .overlay {
+                    TextField("", text: Binding(get: { isOpen ? typed ?? kept : kept }, set: { if typing == field { change($0, field) } }),
+                              prompt: Text(prompt).foregroundStyle(IronroadStyle.figure.opacity(0.45)))
+                        .font(IronroadStyle.gameFont(size: sizes.typed))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .tint(IronroadStyle.figure)
+                        .multilineTextAlignment(.trailing)
+                        .keyboardType(isPad ? .numbersAndPunctuation : field == .watts ? .numberPad : .decimalPad)
+                        .autocorrectionDisabled()
+                        .fixedSize(horizontal: false, vertical: true)
+                        .focused($typing, equals: field)
+                        .onSubmit { typing = nil }
+                        .accessibilityIdentifier(field == .watts ? "train.run.typed-watts" : "train.run.typed")
+                        // Room for the cursor, and for a figure as it is typed.
+                        .padding(.leading, -10)
+                }
             Text(field == .watts ? RunCopy.wattsHead : page.unit).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.muted)
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: isWide ? .infinity : nil)
         .frame(height: 54)
-        .background { shape.fill(TrainPalette.well).overlay { shape.strokeBorder(isOpen ? IronroadStyle.figure : TrainPalette.wellEdge) } }
+        .background { shape.fill(TrainPalette.well).overlay { shape.strokeBorder(isOpen ? IronroadStyle.figure : Color(hex: 0x6D5A38)) } }
         .contentShape(Rectangle())
         .onTapGesture { typing = field }
     }
@@ -341,7 +352,7 @@ struct TrainRunFinish: View {
                 hasCleared = false
                 actions.type(metres)
             } else if words.allSatisfy({ "0., ".contains($0) }) {
-                // It can be saved without one.
+                // Save waits until there is one again, but for a gym bike's.
                 hasCleared = true
                 actions.type(0)
             }

@@ -128,6 +128,8 @@ public struct JourneyKit: Sendable, Equatable {
     public let usualSpeed: Double
     /// How many metres stand on the road where one does on foot. A ride goes three times as fast, and its gaps grow with it.
     public let metresToOne: Double
+    /// Art pixels of the road to a metre. Past a bicycle it goes twice as fast as past a runner, as the boards have it, and not the three times it would.
+    public let roadPixels: Double
 
     private static func onFoot(usualSpeed: Double) -> JourneyKit {
         JourneyKit(figure: .runner, ground: .road, pace: .perKilometre, drawings: 12, metresPerCycle: 2.2, splitMetres: 1_000,
@@ -145,10 +147,10 @@ public struct JourneyKit: Sendable, Equatable {
 
     /// 25 km/h. The bicycle is the same indoors and out: a ride on a gym bike is drawn on the road as well.
     public static let cycling = JourneyKit(figure: .bicycle, ground: .road, pace: .kilometresPerHour, drawings: 8, metresPerCycle: 6,
-                                           splitMetres: 5_000, headStartMetres: 40, usualSpeed: 25 / 3.6, metresToOne: 4)
+                                           splitMetres: 5_000, headStartMetres: 40, usualSpeed: 25 / 3.6, metresToOne: 4, roadPixels: 18)
 
     public init(figure: Figure, ground: Ground, pace: PaceUnit, drawings: Int, metresPerCycle: Double, splitMetres: Double,
-                headStartMetres: Double, usualSpeed: Double, metresToOne: Double = 1) {
+                headStartMetres: Double, usualSpeed: Double, metresToOne: Double = 1, roadPixels: Double = JourneyFrame.pixelsPerMetre) {
         self.figure = figure
         self.ground = ground
         self.pace = pace
@@ -158,6 +160,7 @@ public struct JourneyKit: Sendable, Equatable {
         self.headStartMetres = headStartMetres
         self.usualSpeed = usualSpeed
         self.metresToOne = metresToOne
+        self.roadPixels = roadPixels
     }
 
     public static func kit(for activity: ActivityType) -> JourneyKit {

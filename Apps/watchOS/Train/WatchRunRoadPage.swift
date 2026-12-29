@@ -292,7 +292,7 @@ struct WatchRunScene: View {
         guard let held = body.clock.pausedFor(at: now) else { return true }
         guard held > 0.5, !run.isSliding(at: now), let race = body.race else { return true }
         let instant = race.instant(atRaceSeconds: body.clock.raceSeconds(at: now))
-        return instant.ghosts.contains { !$0.isStanding && GhostScale.isOnScreen(gap: instant.you - $0.metres) }
+        return instant.ghosts.contains { !$0.isStanding && GhostScale.isOnScreen(gap: (instant.you - $0.metres) / race.kit.metresToOne) }
     }
 
     private func instant(_ race: RaceState, _ body: RunBody, _ reading: RunReading?, _ now: Date) -> RaceInstant {

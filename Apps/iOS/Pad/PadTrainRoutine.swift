@@ -73,7 +73,7 @@ struct PadTrainRoutine: View {
             .scrollIndicators(.hidden)
             if !page.document.exercises.isEmpty {
                 summary
-                Button(button.words, action: button.press)
+                Button(button.title, action: button.press)
                     .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
                     .accessibilityIdentifier("train.start")
             }

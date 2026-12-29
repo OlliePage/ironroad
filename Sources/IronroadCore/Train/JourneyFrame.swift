@@ -44,7 +44,7 @@ public struct JourneyFrame: Sendable, Equatable {
         public let opacity: Double
     }
 
-    /// Art pixels a metre, the length of the ground's picture and of the hills'.
+    /// Art pixels a metre on foot, the length of the ground's picture and of the hills'.
     public static let pixelsPerMetre = 29.0, groundLength = 268.0, hillsLength = 536.0, hillsSlower = 25.0
     public static let bursts = (drawings: 34, seconds: 0.069)
 
@@ -79,7 +79,7 @@ public struct JourneyFrame: Sendable, Equatable {
     public init(_ instant: RaceInstant, kit: JourneyKit, yourCycles: Double? = nil, width: Double, height: Double) {
         size = (width, height)
         scale = Self.scale(width: width, height: height)
-        let gone = max(0, instant.you) * Self.pixelsPerMetre
+        let gone = max(0, instant.you) * kit.roadPixels
         ground = gone.truncatingRemainder(dividingBy: Self.groundLength)
         hills = (gone / Self.hillsSlower).truncatingRemainder(dividingBy: Self.hillsLength)
         dusk = instant.dusk
@@ -101,9 +101,14 @@ public struct JourneyFrame: Sendable, Equatable {
         yourMiddle = width / 2 + here.x
         yourTop = kit.figure.top.you + here.y
 
+        // A bicycle is long. On a page it is off the road as soon as the road, less the boards' ten points, does not hold all of it.
+        let fits = kit.figure == .bicycle && width >= Self.widestWrist ? width / 2 - kit.figure.size.width * pixel / 2 - 10 : .infinity
+        func isOnRoad(_ gap: Double) -> Bool {
+            GhostScale.isOnScreen(gap: gap / squeeze) && abs(GhostScale.offset(gap: gap / squeeze, width: width)) <= fits
+        }
         let ghosts = instant.ghosts.map { (ghost: $0, gap: instant.gap(to: $0)) }
             .sorted { $0.ghost.isMain == $1.ghost.isMain ? abs($0.gap) > abs($1.gap) : $1.ghost.isMain }
-        self.ghosts = ghosts.filter { GhostScale.isOnScreen(gap: $0.gap / squeeze) }.map { ghost, gap in
+        self.ghosts = ghosts.filter { isOnRoad($0.gap) }.map { ghost, gap in
             // A runner is one drawing on, so that side by side only a pale edge of the ghost shows and you are still not one runner.
             // A boat is a third of a stroke on, for its drawings are too few for that.
             let on = isAfloat ? 1.0 / 3 : 1 / Double(kit.drawings)
@@ -113,7 +118,7 @@ public struct JourneyFrame: Sendable, Equatable {
                           top: kit.figure.top.ghost + Self.further(ghost, kit, onWrist: width < Self.widestWrist) + there.y)
         }
         var rows: [Side: Int] = [:]
-        let away: [Edge] = ghosts.reversed().filter { !GhostScale.isOnScreen(gap: $0.gap / squeeze) }.map { ghost, gap in
+        let away: [Edge] = ghosts.reversed().filter { !isOnRoad($0.gap) }.map { ghost, gap in
             let side = gap > 0 ? Side.behind : .ahead, row = rows[side] ?? 0
             if !ghost.isMain { rows[side] = row + 1 }
             return Edge(ghost: ghost, side: side, gap: gap, row: ghost.isMain ? 0 : row)

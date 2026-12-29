@@ -1,0 +1,61 @@
+{
+ "board": "63f0d209138ee019364bff305c1937af653bdecf7e856017345825b48ed0a625",
+ "source": "f1114462fc50b0523140e222f4dd766db81ab09d9b0d98663525f5d27b3b41cf",
+ "photo": "1a79ede9586d96e6141256ec6a1adcab5b52501c9135766a92ff537728832fb4",
+ "commit": "eea754530",
+ "builtBy": "the builders of the treadmill and the bicycle",
+ "checkedBy": "independent checker of the rides, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "ride-figures": {
+   "verdict": "match",
+   "note": "Code: 13.9 km cut to one place, then 27:45 Time, 35.4 km/h and 93 Rpm (test \"A ride is told in tenths of a kilometre and km/h, with a split every five\").",
+   "asked": "The distance reads \"13.9 km\" with one figure after the point. Below it are 27:45 \"Time\", 35.4 \"km/h\" and 93 \"Rpm\". Speed is not shown as minutes per kilometre."
+  },
+  "level-ahead": {
+   "verdict": "differs",
+   "note": "Picture: \"62 in 0.8 km\", one tenth too far, because the tenths were always rounded up. Mended after this photograph (f05abeac5): to the nearest tenth. The winged shoe in its brown ring is as drawn, and no calf is on the strip.",
+   "asked": "The green words above the strip read \"62 in 0.7 km\", in kilometres to one place, and the level ahead on the strip is the drawn winged shoe of Endurance in a brown ring. Riding pays Endurance, Quads and Glutes, so a calf is never there."
+  },
+  "caption": {
+   "verdict": "match",
+   "note": "Code: the ghost's name and speed, \"Last time, 30.0 km/h\", with quicker above the dots (RaceWords.caption; GhostRaceTests: ridesToRace).",
+   "asked": "The line under the chart reads \"Last time, 30.0 km/h\", and being faster than that puts the line above the dots."
+  },
+  "pedalling": {
+   "verdict": "match",
+   "note": "Code: eight drawings to a turn, rider and pedals in one drawing, by the bike's own cadence: at the board's 93 a minute a turn is 0.65 s, where the line has about 0.72 (JourneyFrameTests: thePedalsGoByTheMachinesCadenceAndTheRoadByTheMetres). Not filmed.",
+   "asked": "Photograph at 0, 180, 360, 540 and 720 ms. The pedals make one full turn in about 0.72 seconds, with knees, feet and pedals moving together and the feet never leaving the pedals."
+  },
+  "wheels-and-road": {
+   "verdict": "match",
+   "note": "Code: the road goes by with the metres, 29 of the art's pixels to one, so quicker than on Run; the wheels turn with the drawing, and the ghost is an eighth of a turn on (JourneyFrameTests: thePedalsGoByTheMachinesCadenceAndTheRoadByTheMetres, aGhostBesideYouIsOutOfStep). Not filmed.",
+   "asked": "In the same pictures the wheels turn and the road runs back to the left, faster than it does on Run. The ghost pedals a little out of time with you."
+  },
+  "bicycle-not-machine": {
+   "verdict": "match",
+   "note": "Picture: the red bicycle on Run's painted road, with the mountains, the wall and the grass. No exercise bike, stand or screen.",
+   "asked": "You ride a red-framed bicycle along the same painted road as Run, with mountains, wall and grass behind. No exercise bike, stand or screen is drawn anywhere."
+  },
+  "rider": {
+   "verdict": "match",
+   "note": "Picture: on the saddle in full colour in the middle of the scene, both hands on the bars, both feet on the pedals, both wheels on the road.",
+   "asked": "The rider sits on the saddle with both hands on the bars and both feet on the pedals, drawn in full-colour pixel art in the middle of the scene, with both wheels on the road."
+  },
+  "legs-match": {
+   "verdict": "match",
+   "note": "Picture: both legs are one skin colour.",
+   "asked": "Both legs are the same skin colour. The far leg is not grey, blue or a different brown."
+  },
+  "ghost-rider": {
+   "verdict": "match",
+   "note": "Picture: the same bicycle and rider in see-through grey-blue at the left, \"Last time +54 m\" over its head and the gap in green.",
+   "asked": "The ghost is the same bicycle and rider in see-through grey-blue behind you, to the left, with \"Last time +54 m\" over its head and the gap in green."
+  },
+  "rest-as-run": {
+   "verdict": "differs",
+   "note": "Picture: everything is in its place, but the heart beside the beats is about a quarter smaller than drawn (mended after this photograph, 93c61c5d0). The switch has the road and 12 and no map, which an indoor ride has not. The strip is marked every five kilometres, as its splits are, where the board has closer marks.",
+   "asked": "Everything else matches Run: scene, xp-line, strip, distance, heart, figures, chart and controls, in the same places and sizes."
+  }
+ }
+}
