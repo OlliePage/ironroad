@@ -5,7 +5,7 @@
     python3 scripts/app_check.py --full   # every screen test as well (an hour or more)
 
 A release waits only for the first: every iPhone and Watch unit test, and the
-few screen tests in SCREENS. Ollie set the limit on 23 December 2026: a release
+few screen tests in SCREENS and FIRST_LAUNCH. Ollie set the limit on 23 December 2026: a release
 takes 20 minutes at most. The other screen tests drive the app by hand one after
 another, so they run after a change or a release, never in front of one. A
 failure there is fixed in the next build.
@@ -63,10 +63,12 @@ JOURNEYS = 'IronroadUITests/IronroadJourneyTests/'
 PAD_SCREENS = ('IronroadUITests/IronroadPadTests', 'IronroadUITests/IronroadTrainTests')
 # The app opens for a new player, connects, moves between its screens and starts a fight.
 SCREENS = (
-    JOURNEYS + 'testANewInstallOpensOnTheWelcome',
     JOURNEYS + 'testFirstSignInAndSetUp',
     JOURNEYS + 'testTheMapAFightAndSettings',
 )
+# Goes before everything else, on a phone with nothing on it. The unit tests open the app hundreds of times and
+# save made-up sign-ins where a real one would be, so after them no launch is a first one.
+FIRST_LAUNCH = JOURNEYS + 'testANewInstallOpensOnTheWelcome'
 
 
 class AppCheckError(Exception):
@@ -186,11 +188,15 @@ def commands(phone, watch, output, *, pad=None, full=False, package_cache=None, 
     return result
 
 
+def first_launch(phone, output, *, package_cache=None, build=None):
+    return test_command('Ironroad', 'iOS', phone, output, [FIRST_LAUNCH], package_cache, build, 'IronroadNew')
+
+
 def fresh_output(root):
     """A folder of this run's own: xcodebuild refuses to write over a result. Compiled
     output is shared by the runs of one checkout, so the second is much quicker."""
     root.mkdir(parents=True, exist_ok=True)
-    for name in ('Ironroad', 'IronroadPad', 'IronroadWatch', 'IronroadWatchUIAcceptance'):
+    for name in ('Ironroad', 'IronroadNew', 'IronroadPad', 'IronroadWatch', 'IronroadWatchUIAcceptance'):
         result = root / f'{name}.xcresult'
         if result.exists():
             number = 1
@@ -229,18 +235,23 @@ def main(argv=None):
         app_check_follows.keep_record(output, follows)
         left_out = (follows or {}).get('leftOut', {})
         failed = []
-        for name, command in commands(phone, watch, output, pad=pad, full=options.full,
-                                      package_cache=options.package_cache, build=Path(build) if build else None):
-            command = app_check_follows.without(command, left_out.get(name, ()))
+
+        def run(name, command, told={}):
             started = time.monotonic()
-            with running({'iPhone': phone, 'iPad': pad}.get(name, watch)):
-                told = as_new(phone) if name == 'iPhone' else {}
-                code = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL, env={**os.environ, **told}).returncode
+            code = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL, env={**os.environ, **told}).returncode
             minutes = (time.monotonic() - started) / 60
             print(f'App check, {name}: {"passed" if code == 0 else "FAILED"} in {minutes:.1f} minutes.', flush=True)
             if code:
-                # The next device is still tested, so that one try names every fault.
+                # What comes next is still tested, so that one try names every fault.
                 failed.append(name)
+
+        places = {'package_cache': options.package_cache, 'build': Path(build) if build else None}
+        for name, command in commands(phone, watch, output, pad=pad, full=options.full, **places):
+            with running({'iPhone': phone, 'iPad': pad}.get(name, watch)):
+                if name == 'iPhone' and (told := as_new(phone)):
+                    run('a new iPhone', first_launch(phone, output, **places), told)
+                    as_new(phone)
+                run(name, app_check_follows.without(command, left_out.get(name, ())))
         if failed:
             raise AppCheckError(f'{", ".join(failed)} tests failed. Results: {output}')
         return 0
