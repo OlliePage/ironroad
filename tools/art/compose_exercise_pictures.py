@@ -5,14 +5,16 @@
 Each is an approved man with approved equipment, or the top of one with the legs of another. Where two men were drawn
 to different sizes, the full drawing of one is brought to 64 pixels again at the other's size, as every picture was.
 """
+import math
 import sys
-from collections import deque
+from functools import cache
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[2]
 ART, DESIGN = ROOT / "Apps/Shared/ExercisePictures.xcassets", ROOT / "design"
+RECORDS = "concepts/records/exercises/"
 
 
 def art(name):
@@ -23,31 +25,47 @@ def empty():
     return Image.new("RGBA", (64, 64))
 
 
-def drawn_again(path, side):
-    """A full drawing brought down to another size than 64, by the steps of clean_exercise_picture.py. That file stays
-    as it is, because the records of the approved pictures name its checksum."""
+@cache
+def full_drawing(path):
+    """A full drawing without its ground, by the steps of clean_exercise_picture.py. That file stays as it is, because
+    the records of the approved pictures name its checksum."""
     full = Image.open(DESIGN / path).convert("RGBA")
-    (width, height), pixels = full.size, full.load()
-    seen = set()
-    for start in ((x, y) for y in range(height) for x in range(width)):
-        if start in seen or max(pixels[start][:3]) >= 22:
-            continue
-        ground, waiting = [], deque([start])
-        seen.add(start)
-        while waiting:
-            x, y = waiting.popleft()
-            ground.append((x, y))
-            for near in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                if 0 <= near[0] < width and 0 <= near[1] < height and near not in seen and max(pixels[near][:3]) < 22:
-                    seen.add(near)
-                    waiting.append(near)
-        if len(ground) >= 400:
-            for place in ground:
-                pixels[place] = (0, 0, 0, 0)
-    full = full.crop(full.getbbox())
+    width, height = full.size
+    red, green, blue, _ = full.split()
+    dark = bytearray(ImageChops.lighter(ImageChops.lighter(red, green), blue).point(lambda value: 1 if value < 22 else 0).tobytes())
+    solid = bytearray(b"\xff") * len(dark)
+    start = dark.find(1)
+    while start >= 0:  # each dark field in turn; a large one is the ground
+        dark[start] = 0
+        field = [start]
+        for place in field:
+            column = place % width
+            for near, inside in ((place + 1, column + 1 < width), (place - 1, column > 0),
+                                 (place + width, place + width < len(dark)), (place - width, place >= width)):
+                if inside and dark[near]:
+                    dark[near] = 0
+                    field.append(near)
+        if len(field) >= 400:
+            for place in field:
+                solid[place] = 0
+        start = dark.find(1, start)
+    clear = Image.new("RGBA", full.size)
+    clear.paste(full, (0, 0), Image.frombytes("L", full.size, bytes(solid)))
+    return clear.crop(clear.getbbox())
+
+
+@cache
+def drawn_again(path, side, lean=0):
+    """A full drawing brought down to another size than 64, and turned before that where the man leans. Clockwise."""
+    full = full_drawing(path)
+    scale = side / max(full.size)
+    if lean:
+        full = full.rotate(-lean, Image.NEAREST, expand=True)
+        full = full.crop(full.getbbox())
     longest = max(full.size)
     square = Image.new("RGBA", (longest, longest))
     square.paste(full, ((longest - full.width) // 2, (longest - full.height) // 2))
+    side = round(scale * longest)
     small = square.resize((side, side), Image.BOX)
     small.putalpha(small.split()[3].point(lambda alpha: 255 if alpha > 110 else 0))
     return small
@@ -67,6 +85,13 @@ def part(picture, box, keep=lambda pixel: True):
             if source[x, y][3] and keep(source[x, y]):
                 target[x, y] = source[x, y]
     return out
+
+
+def on_canvas(small, box, keep=lambda pixel: True):
+    """A part of a picture of another size, on an empty one of 64."""
+    whole = empty()
+    whole.paste(small, (0, 0))
+    return part(whole, box, keep)
 
 
 def without(picture, *boxes, only=lambda pixel: True):
@@ -124,6 +149,8 @@ def painted(picture, colours):
 
 OUTLINE, HANDLE, SHADE = (48, 24, 10), (132, 134, 136), (62, 64, 66)
 SKIN, SHADED_SKIN, RED, DEEP_RED = (239, 169, 90), (190, 122, 60), (238, 60, 46), (200, 40, 34)
+SHORTS, DARK_SHORTS, GREEN, DEEP_GREEN = (62, 61, 65), (42, 41, 45), (96, 214, 58), (52, 140, 36)
+IRON, DARK_IRON = (96, 97, 101), (42, 43, 47)
 
 
 def squat_smith():
@@ -180,6 +207,8 @@ def at_rest(picture, box):
             red, green, _, alpha = out.getpixel((x, y))
             if alpha and red > 110 and green < red * 0.55:
                 out.putpixel((x, y), (*(SKIN if red > 190 else SHADED_SKIN), 255))
+            elif alpha and green < red * 0.3:
+                out.putpixel((x, y), (*OUTLINE, 255))
     return out
 
 
@@ -275,9 +304,9 @@ def clean_deep():
     return centred(stack(moved(racked(), 0, 4), legs))
 
 
-def hang_clean():
-    """Caught high. The legs of the clean and press, whole rows of them moved sideways so that the knees give a little."""
-    man = drawn_again("concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/clean-and-press.png", 74)
+def knees_soft():
+    """The legs of the clean and press, whole rows of them moved sideways so that the knees give a little."""
+    man = drawn_again("concepts/records/exercises/held-candidates-2026-10-15/archive/pr218/clean-and-press.png", 74).copy()
     for left, right in ((29, 37), (37, 46)):  # shorter shorts, for the thighs to show
         for y in range(47, 51):
             shorts = [x for x in range(left, right) if man.getpixel((x, y))[3]]
@@ -303,7 +332,12 @@ def hang_clean():
             if row < 64:
                 legs.putpixel((x + aside - 7, row), pixel)
         row += 1
-    return centred(stack(legs, moved(racked(), 0, -5)))
+    return legs
+
+
+def hang_clean():
+    """Caught high."""
+    return centred(stack(knees_soft(), moved(racked(), 0, -5)))
 
 
 def snatch():
@@ -371,6 +405,565 @@ def single_calf_dumbbell():
     return centred(stack(man, moved(dumbbell(), 1, 27), hand))
 
 
+def crunch():
+    top = part(art("ObliqueCrunch"), (0, 0, 35, 48), is_skin)
+    top = without(top, (30, 36, 35, 48))
+    small = drawn_again(RECORDS + "sit-up.png", 54)
+    legs = stack(on_canvas(small, (20, 25, 54, 48), is_metal), on_canvas(small, (31, 21, 54, 48)))
+    return centred(stack(moved(legs, 8, 4), top))
+
+
+def calf_raise(held):
+    source = art("StandingCalfRaiseSmith")
+    legs = stack(part(source, (26, 25, 42, 56)), part(source, (22, 55, 43, 63)))
+    small = at_rest(on_canvas(drawn_again(RECORDS + "shrug-dumbbell.png", 54), (0, 0, 54, 34)), (18, 5, 34, 15))
+    top = stack(part(small, (0, 0, 54, 22)), part(small, (0, 22, 22, 32), is_skin), part(small, (32, 22, 40, 32), is_skin))
+    weights = stack(part(small, (12, 24, 21, 35), is_metal), part(small, (32, 24, 41, 35), is_metal)) if held else empty()
+    return centred(stack(legs, moved(weights, 5, 3), moved(top, 5, 3)))
+
+
+def jumping_jack():
+    source = art("StandingYRaise")
+    man = stack(part(source, (8, 0, 57, 5), is_skin), part(source, (10, 5, 56, 30), is_skin), part(source, (20, 26, 45, 64)))
+    out = part(man, (0, 0, 64, 31))
+    for y in range(31, 64):
+        aside = round(9 * (y - 31) / 25) if y < 56 else 9
+        for x in range(20, 45):
+            pixel = man.getpixel((x, y))
+            if pixel[3]:
+                out.putpixel((x + (-aside if x < 33 else aside), y), pixel)
+        if y < 41:
+            for x in range(33 - aside, 33 + aside):
+                out.putpixel((x, y), (46, 45, 49, 255))
+    return centred(out)
+
+
+def high_knees():
+    return centred(without(art("StepUp"), (32, 48, 64, 64)))
+
+
+def shrug_cable():
+    man = without(part(art("ShrugSmithMachine"), (24, 5, 43, 61)), (24, 35, 25, 38), (41, 52, 43, 61), only=is_metal)
+    stand = part(art("SingleArmCurl"), (42, 0, 60, 64))
+    chain = line((21, 37), (43, 52), HANDLE, SHADE)
+    return centred(stack(stand, bar((8, 35), y=35), moved(man, -12, -1), chain))
+
+
+def front_raise_cable():
+    man = without(art("PlateFrontRaise"), (40, 0, 64, 25))
+    stand = part(art("SingleArmCurl"), (42, 0, 60, 64)).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    chain = {(21 + round(step * 39 / 37), 52 - step): HANDLE if step % 2 else SHADE for step in range(38)}
+    return centred(stack(stand, painted(empty(), chain), moved(man, 21), painted(empty(), {(x, y): HANDLE if x == 60 else SHADE for x in (60, 61) for y in range(11, 18)})))
+
+
+def get_up():
+    top = part(kettlebell_snatch(), (0, 0, 64, 38), lambda pixel: True)
+    legs = part(art("OverheadDumbbellLunge"), (0, 40, 64, 64))
+    return centred(stack(moved(legs, -8, -2), without(top, (0, 35, 21, 38), (31, 36, 64, 38))))
+
+
+def line(start, end, light, dark):
+    """A cable, a rope or a band, one pixel wide."""
+    (x0, y0), (x1, y1) = start, end
+    steps = max(abs(x1 - x0), abs(y1 - y0))
+    return painted(empty(), {(round(x0 + (x1 - x0) * step / steps), round(y0 + (y1 - y0) * step / steps)):
+                             light if step % 2 else dark for step in range(steps + 1)})
+
+
+def filled(picture, box, colour, only=is_metal):
+    """What stood behind something that is taken away."""
+    out = picture.copy()
+    for y in range(box[1], box[3]):
+        for x in range(box[0], box[2]):
+            if only(out.getpixel((x, y))):
+                out.putpixel((x, y), (*colour, 255))
+    return out
+
+
+def jump_rope():
+    path = "reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.phase-v1.candidate.png"
+    man = on_canvas(drawn_again(path, 56), (0, 0, 56, 56))
+    man = without(man, (0, 20, 23, 40), (35, 20, 56, 40), only=is_metal)
+    man = filled(man, (23, 29, 35, 30), SHORTS)
+    man = filled(man, (23, 30, 35, 31), DARK_SHORTS)
+    man = filled(man, (20, 21, 36, 27), DARK_SHORTS, only=lambda pixel: pixel[3] and pixel[1] < pixel[0] * 0.65 and pixel[0] < 170)
+    man = at_rest(at_rest(man, (18, 5, 36, 12)), (22, 30, 36, 38))
+    man = working(man, 38, ((23, 25), (23, 26), (23, 26), (23, 26), (23, 26), (24, 26), (24, 25)))
+    man = working(man, 38, ((30, 32), (30, 33), (30, 33), (30, 33), (30, 33), (31, 33), (31, 32)))
+    rope = {}
+    for step in range(181):
+        angle = math.radians(step)
+        rope[(round(28.5 - 18 * math.cos(angle)), round(30 + 28 * math.sin(angle)))] = HANDLE
+    grips = {(x, 30): SHADE for x in [*range(11, 19), *range(39, 47)]}
+    return centred(stack(painted(empty(), rope), painted(empty(), grips), man))
+
+
+def wall_ball():
+    small = on_canvas(drawn_again(RECORDS + "jump-squat.png", 54), (0, 0, 54, 54))
+    ball = on_canvas(drawn_again(RECORDS + "held-candidates-2026-10-15/archive/pr219/ball-slams.png", 48), (24, 34, 38, 48), is_metal)
+    ball = moved(ball, -ball.getbbox()[0], -ball.getbbox()[1])
+    return centred(stack(moved(small, 0, 9), moved(ball, 34, 0)))
+
+
+def thruster_kettlebell():
+    man = without(art("OverheadPressDumbbell"), (0, 0, 64, 10), only=is_metal)
+    man = working(man, 44, ((26, 29), (26, 29), (26, 29), (26, 28)))
+    man = working(man, 45, ((35, 38), (35, 38), (35, 38), (36, 38)))
+    near = painted(moved(bell(), 14, 6), {**{(x, 3): HANDLE for x in range(18, 24)}, (17, 4): HANDLE, (17, 5): SHADE, (21, 4): SHADE, (21, 5): SHADE})
+    far = bell().transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    far = moved(far, 43 - far.getbbox()[0], 7)
+    far = painted(far, {**{(x, 4): HANDLE for x in range(42, 48)}, (48, 5): HANDLE, (48, 6): SHADE, (44, 5): SHADE, (44, 6): SHADE})
+    return centred(stack(near, far, man))
+
+
+def empty_fists():
+    """The man of the hammer curl with nothing in his hands. The dumbbells hid his chest: it is that of the arm circles."""
+    man = without(art("HammerCurlDumbbell"), (38, 12, 50, 28), only=is_metal)
+    chest = art("ArmCircles")
+    for y in range(13, 28):
+        for x in range(27, 35):
+            red, _, _, alpha = man.getpixel((x, y))
+            if not 19 <= y < 23 or not alpha or red < 130:
+                man.putpixel((x, y), chest.getpixel((x + 1, y + 1)))
+    fist = part(man, (40, 19, 45, 24), is_skin)
+    edge = {(x, y): (112, 62, 28) for x in range(28, 34) for y in (18, 23)}
+    return stack(painted(man, {**edge, (33, 19): (112, 62, 28), (33, 22): (112, 62, 28)}), moved(fist, -11))
+
+
+def battle_ropes():
+    top = part(empty_fists(), (0, 0, 64, 28))
+    ropes = {}
+    for (x0, y0), (x1, y1), high in (((44, 21), (77, 46), 3), ((34, 21), (77, 60), 4)):
+        for x in range(x0, x1):
+            along = (x - x0) / (x1 - x0)
+            y = round(y0 + (y1 - y0) * along - high * math.sin(along * 4 * math.pi) * min(1, 4 * along))
+            ropes[(x - 14, y)], ropes[(x - 14, y + 1)] = HANDLE, SHADE
+    return stack(moved(knees_soft(), -14), moved(top, -14, 1), painted(empty(), ropes))
+
+
+def russian_twist():
+    top = part(art("DeclineRussianTwist"), (0, 0, 29, 38), is_skin)
+    fists = part(top, (13, 30, 20, 38))
+    top = stack(top, moved(fists, -3), moved(fists, -6))
+    top = filled(top, (8, 33, 18, 36), SKIN, only=lambda pixel: pixel[3] and pixel[0] < 130)
+    legs = without(part(art("RussianTwistWeighted"), (31, 32, 64, 54)), (31, 32, 34, 37))
+    legs = stack(part(art("RussianTwistWeighted"), (22, 38, 40, 54), is_metal), legs)
+    return centred(stack(moved(legs, 2, -9), top))
+
+
+def front_raise_barbell():
+    man = without(art("PlateFrontRaise"), (40, 0, 64, 25))
+    lift = drawn_again(RECORDS + "romanian-deadlift-barbell.png", 46)
+    plate = stack(on_canvas(lift, (25, 24, 46, 42), is_metal), on_canvas(lift, (27, 42, 46, 46), is_metal))
+    left, top, right, bottom = plate.getbbox()
+    return centred(stack(man, moved(plate, 37 - left, 14 - (top + bottom) // 2)))
+
+
+def front_raise_band():
+    man = without(art("PlateFrontRaise"), (40, 0, 64, 25))
+    return centred(stack(man, line((38, 17), (28, 59), GREEN, DEEP_GREEN), line((39, 17), (29, 59), DEEP_GREEN, GREEN)))
+
+
+def lateral_raise_band():
+    man = without(art("ArmCircles"), (0, 8, 12, 24), (52, 8, 64, 24), only=is_metal)
+    return centred(stack(line((4, 18), (24, 60), GREEN, DEEP_GREEN), line((59, 18), (39, 60), GREEN, DEEP_GREEN), man))
+
+
+def hammer_curl_band():
+    man = empty_fists()
+    return centred(stack(man, line((31, 23), (27, 60), GREEN, DEEP_GREEN), line((42, 23), (36, 59), GREEN, DEEP_GREEN)))
+
+
+def deadlift_band():
+    man = without(art("DeadliftBarbell"), (0, 36, 21, 57), (46, 36, 64, 58), (26, 44, 32, 48), (36, 44, 47, 48), only=is_metal)
+    return centred(stack(man, line((41, 48), (30, 60), GREEN, DEEP_GREEN), line((41, 48), (44, 60), GREEN, DEEP_GREEN)))
+
+
+def pulldown_band():
+    picture = art("KneelingPulldown")
+    out = picture.copy()
+    for y in range(5, 28):
+        for x in range(32, 46):
+            if is_metal(picture.getpixel((x, y))) and max(picture.getpixel((x, y))[:3]) > 70:
+                out.putpixel((x, y), (*(GREEN if y % 2 else DEEP_GREEN), 255))
+    return out
+
+
+def block(left, top, right, bottom, light=IRON, dark=DARK_IRON):
+    """A beam or a pad: lit down its left, dark round its right and its foot."""
+    return {(x, y): dark if x == right - 1 or y == bottom - 1 else light if x == left or y == top else (66, 67, 71)
+            for y in range(top, bottom) for x in range(left, right)}
+
+
+def muscle_up():
+    man = without(art("ChestDip"), (0, 29, 13, 64), (0, 58, 17, 64), (50, 28, 64, 64), (0, 20, 12, 29), (53, 20, 64, 29))
+    ends = art("PullUp")
+    return centred(stack(moved(part(ends, (3, 9, 9, 19), is_metal), 1, 12), moved(part(ends, (55, 9, 61, 19), is_metal), -1, 12),
+                         bar((9, 54), y=25), man))
+
+
+def seated_apart():
+    """The man of the seated cable fly on his seat, without the cables and their stands."""
+    source = art("SeatedChestFlys")
+    man = stack(part(source, (17, 9, 51, 62), is_skin), part(source, (23, 26, 48, 52), is_metal), part(source, (10, 47, 54, 51), is_metal),
+                part(source, (16, 52, 52, 62)), part(source, (26, 9, 37, 20)))
+    man = filled(without(man, (43, 20, 48, 30)), (28, 20, 34, 25), SKIN, only=lambda pixel: 0 < pixel[0] < 130)
+    return at_rest(man, (27, 18, 42, 27))
+
+
+def hip_abduction_machine():
+    man = working(seated_apart(), 37, ((23, 27), (22, 27), (22, 26), (22, 25)))
+    man = working(man, 37, ((41, 45), (41, 46), (42, 46), (43, 46)))
+    frame = {**block(16, 36, 20, 45), **block(49, 36, 53, 45), **block(17, 45, 19, 48), **block(50, 45, 52, 48)}
+    return centred(stack(man, painted(empty(), frame)))
+
+
+def hip_adduction_machine():
+    man = working(seated_apart(), 38, ((25, 28), (24, 28), (24, 28), (25, 28)))
+    man = working(man, 38, ((40, 43), (40, 44), (40, 44), (40, 43)))
+    frame = {**block(27, 40, 31, 48), **block(36, 40, 40, 48)}
+    return centred(stack(man, painted(empty(), frame)))
+
+
+def calf_machine(man):
+    """A tall frame with the pads that the shoulders push up."""
+    column = part(art("LegExtensionMachine"), (30, 5, 36, 30), is_metal)
+    column = stack(column, moved(column, 0, 25), moved(part(column, (30, 5, 36, 15)), 0, 45))
+    left = moved(column.transpose(Image.Transpose.FLIP_LEFT_RIGHT), -10)
+    frame = stack(left, moved(column, 13), painted(empty(), {**block(19, 1, 48, 5), **block(16, 59, 26, 62), **block(41, 59, 51, 62)}))
+    pads = {**block(24, 9, 29, 12), **block(37, 9, 42, 12)}
+    return centred(stack(frame, man, painted(empty(), pads)))
+
+
+def calf_raise_machine():
+    return calf_machine(moved(calf_raise(False), 1))
+
+
+def weight_tower():
+    return part(art("RopeStraightArmPulldown"), (44, 0, 58, 62), is_metal)
+
+
+def preacher_machine():
+    man = without(art("PreacherCurlBarbell"), (0, 9, 14, 28), (47, 10, 64, 29))
+    lever = {**block(45, 18, 47, 34), **block(44, 32, 49, 37)}
+    man = stack(man, painted(empty(), lever))
+    return centred(stack(moved(weight_tower(), 6), bar((36, 52), y=35), moved(man, -12)))
+
+
+def squat_suspension():
+    """Both feet down: the leg held out is taken away. The straps go up to a hook."""
+    man = without(art("AssistedPistolSquats"), (29, 36, 64, 50), (30, 50, 64, 64))
+    man = without(without(man, (47, 0, 64, 64)), (40, 0, 48, 64), only=is_metal)
+    edge = {(29, y): OUTLINE for y in range(38, 41)}
+    straps = stack(line((46, 12), (61, 0), HANDLE, SHADE), line((46, 23), (61, 1), HANDLE, SHADE))
+    return centred(stack(straps, painted(man, edge)))
+
+
+def landmine_press():
+    source = art("SingleArmLandminePress")
+    man = without(art("CableTwistDownToUp"), (0, 0, 33, 64))
+    man = without(man, (30, 0, 37, 12), only=is_metal)
+    man = at_rest(man, (42, 18, 58, 34))
+    man = working(man, 39, ((44, 47), (43, 47), (43, 47), (42, 46), (42, 45)))
+    man = working(man, 40, ((55, 59), (56, 60), (56, 60), (57, 60)))
+    base = moved(part(source, (0, 44, 12, 55), is_metal), 0, 8)
+    plate = moved(part(source, (20, 8, 33, 23), is_metal), 1, -7)
+    return centred(stack(base, line((5, 52), (23, 13), (150, 150, 152), IRON), plate, man))
+
+
+def stair_machine():
+    man = moved(without(art("StepUp"), (32, 48, 64, 64)), -9)
+    rail = art("Treadmill")
+    rail = stack(part(rail, (42, 14, 64, 29), is_metal), part(rail, (47, 28, 64, 63), is_metal))
+    steps = {**block(1, 60, 48, 63), **block(13, 54, 48, 60), **block(25, 48, 48, 54)}
+    return stack(rail, painted(empty(), steps), man)
+
+
+def bands(picture, *pairs):
+    return stack(picture, *(line(start, end, GREEN, DEEP_GREEN) for start, end in pairs))
+
+
+def row_band():
+    man = without(art("BentOverRowDumbbell"), (33, 19, 44, 33), only=is_metal)
+    man = without(man, (26, 19, 32, 26), (28, 26, 32, 29), only=is_metal)
+    return centred(bands(man, ((33, 26), (24, 58)), ((33, 26), (36, 61))))
+
+
+def squat_band():
+    man = without(art("FrontSquat"), (0, 0, 21, 34), (48, 0, 64, 34))
+    man = filled(man, (27, 19, 40, 23), SHADED_SKIN, only=lambda pixel: pixel[3] and pixel[0] - pixel[2] < 40 and pixel[0] > 60)
+    man = without(man, (43, 18, 64, 32), only=is_metal)
+    return centred(bands(man, ((22, 22), (23, 55)), ((46, 25), (45, 54))))
+
+
+def hip_abduction_cable():
+    """The leg away from the stand is held out to the side, row by row further from the hip down, the cable at its ankle."""
+    source = art("SingleArmCurl")
+    man = without(part(source, (0, 0, 33, 64)), (28, 10, 33, 18), only=is_metal)
+    man = moved(at_rest(man, (26, 16, 32, 24)), 10)
+    whole = stack(part(man, (0, 0, 64, 32)), part(man, (31, 32, 64, 64)))
+    row = 32
+    for y in range(32, 64):
+        if y in (43, 48, 53):  # held out, it is a little off the floor
+            continue
+        aside = round(13 * (row - 32) / 24)
+        for x in range(0, 31):
+            pixel = man.getpixel((x, y))
+            if pixel[3]:
+                whole.putpixel((max(0, x - aside), row), pixel)
+        if row < 41:
+            for x in range(31 - aside, 31):
+                whole.putpixel((x, row), (*SHORTS, 255))
+        row += 1
+    whole = working(whole, 33, ((25, 27), (24, 27), (24, 27), (23, 27), (23, 26), (23, 25)))
+    stand = part(source, (42, 0, 60, 64))
+    return centred(stack(stand, line((44, 53), (15, 55), HANDLE, SHADE), whole))
+
+
+def ski_erg():
+    source = art("RopeStraightArmPulldown")
+    man, tower = without(part(source, (0, 0, 31, 64)), (27, 24, 31, 37), only=is_metal), without(part(source, (36, 0, 64, 64)), (36, 0, 45, 40))
+    wheel = part(art("GymBike"), (38, 39, 58, 57), is_metal)
+    cords = stack(line((28, 40), (43, 12), HANDLE, SHADE), line((25, 40), (43, 9), HANDLE, SHADE))
+    return centred(stack(tower, cords, moved(wheel, 4, -39), man))
+
+
+def split_squat_barbell():
+    man = on_canvas(drawn_again(RECORDS + "bulgarian-split-squat-dumbbell.png", 54), (0, 0, 54, 54))
+    legs = stack(part(man, (0, 28, 17, 37)), part(man, (0, 37, 14, 54)), part(man, (24, 28, 29, 36)),
+                 part(man, (25, 40, 34, 54)), part(man, (28, 26, 54, 54)))
+    legs = without(legs, (13, 36, 25, 45))
+    thigh = {}
+    for y in range(35, 42):  # the arm and the dumbbells hid the back thigh and the shorts
+        left, right = 18 + round((y - 35) * 1.0), 28 + round((y - 35) * 0.6)
+        thigh.update({(x, y): OUTLINE if x in (left, right) else SHADED_SKIN if x == left + 1 else SKIN for x in range(left, right + 1)})
+    shorts = {(x, y): DARK_SHORTS if y == 36 or x > 22 else SHORTS for y in range(28, 37) for x in range(16, 25)}
+    top = on_canvas(drawn_again(RECORDS + "squat-barbell.png", 54), (0, 0, 54, 28)).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    for corner in ((16, 35), (16, 36), (17, 36), (24, 36), (16, 28)):
+        shorts.pop(corner)
+    lower = moved(stack(painted(empty(), thigh), painted(empty(), shorts), legs), 8)
+    return centred(stack(lower, moved(top, -10, 1)))
+
+
+def kettlebell_high_pull():
+    man = without(art("DeadliftHighPull"), (0, 10, 24, 30), (38, 10, 64, 30), only=is_metal)
+    man = filled(man, (25, 17, 37, 20), SKIN, only=lambda pixel: pixel[0] < 150)
+    weight = painted(moved(bell(), 17, 24), {**{(x, 21): HANDLE for x in range(18, 25)}, (17, 22): HANDLE, (17, 23): SHADE, (25, 22): SHADE, (25, 23): SHADE})
+    return centred(stack(weight, moved(weight, 22), man))
+
+
+def post(left, top, right, bottom):
+    """An upright on a foot, for a band to be tied to."""
+    return painted(empty(), {**block(left, top, right, bottom), **block(left - 3, bottom - 3, right + 3, bottom)})
+
+
+def chest_press_band():
+    man = at_rest(without(art("PlateFrontRaise"), (40, 0, 64, 25)), (12, 9, 31, 18))
+    man = working(man, 11, ((22, 28), (21, 29), (21, 28)))
+    man = moved(man, 20)
+    return centred(stack(post(3, 6, 6, 62), line((5, 12), (58, 13), GREEN, DEEP_GREEN), man, line((5, 16), (33, 18), GREEN, DEEP_GREEN)))
+
+
+def chest_fly_band():
+    man = without(art("CableFlyCrossovers"), (0, 0, 16, 64), (47, 0, 64, 64))
+    man = without(man, (16, 0, 32, 24), (41, 0, 48, 29), only=is_metal)
+    return centred(stack(post(5, 8, 8, 62), post(58, 8, 61, 62), line((60, 18), (44, 25), GREEN, DEEP_GREEN), man,
+                         line((6, 18), (29, 20), GREEN, DEEP_GREEN)))
+
+
+def hip_adduction_cable():
+    """The leg next to the stand is pulled in from the side."""
+    source = art("SingleArmCurl")
+    man = without(part(source, (0, 0, 33, 64)), (28, 10, 33, 18), only=is_metal)
+    man = at_rest(man, (26, 16, 32, 24))
+    whole = stack(part(man, (0, 0, 64, 32)), part(man, (0, 32, 21, 64)))
+    row = 32
+    for y in range(32, 64):
+        if y in (43, 48, 53):
+            continue
+        aside = round(13 * (row - 32) / 24)
+        for x in range(21, 40):
+            pixel = man.getpixel((x, y))
+            if pixel[3]:
+                whole.putpixel((x + aside, row), pixel)
+        if row < 41:
+            for x in range(21, 21 + aside):
+                whole.putpixel((x, row), (*SHORTS, 255))
+        row += 1
+    whole = working(whole, 41, ((29, 31), (29, 32), (30, 33), (31, 33), (31, 34)))
+    stand = part(source, (42, 0, 60, 64))
+    return centred(stack(moved(stand, 4), line((40, 55), (49, 53), HANDLE, SHADE), moved(whole, -6)))
+
+
+def single_calf_legs():
+    legs = without(art("SingleLegStandingCalfRaise"), (0, 0, 64, 24), (45, 0, 64, 64), (23, 24, 26, 34))
+    return without(legs, (24, 24, 29, 34), only=is_skin)
+
+
+def single_calf_barbell():
+    top = part(calf_barbell(), (0, 0, 64, 27))
+    return centred(stack(single_calf_legs(), moved(top, -1, 0)))
+
+
+def squat_row():
+    man = without(art("AssistedPistolSquats"), (29, 36, 64, 50), (30, 50, 64, 64))
+    man = without(without(man, (47, 0, 64, 64)), (40, 0, 48, 64), only=is_metal)
+    man = painted(man, {(29, y): OUTLINE for y in range(38, 41)})
+    stand = part(art("SingleArmCurl"), (42, 0, 60, 64))
+    return centred(stack(moved(stand, 4), line((46, 19), (50, 19), HANDLE, SHADE), painted(empty(), {(45, y): SHADE if y % 2 else HANDLE for y in range(10, 28)}), man))
+
+
+def bench_smith():
+    """One rail stands before the bench and one behind it."""
+    frame = smith()
+    far = moved(part(frame, (46, 0, 57, 64)), 5)
+    near = moved(part(frame, (9, 0, 18, 64)), 14)
+    beam = moved(part(frame, (18, 0, 46, 5)), 11)
+    return stack(beam, far, art("BenchPressBarbell"), without(near, (31, 0, 32, 54)))
+
+
+def shrugging():
+    """The man of the shrug in the Smith machine with no bar before his shorts."""
+    man = without(part(art("ShrugSmithMachine"), (24, 5, 43, 61)), (24, 35, 25, 38), (41, 52, 43, 61), only=is_metal)
+    return filled(man, (27, 34, 39, 40), SHORTS, only=lambda pixel: is_metal(pixel) and (pixel[0] > 80 or pixel[0] < 40))
+
+
+def trap_bar():
+    """At the top of the lift, inside the frame of the bar: its near side before the thighs, its far side behind them."""
+    man = shrugging()
+    man = at_rest(man, (24, 10, 43, 24))
+    man = working(man, 41, ((27, 30), (27, 31), (27, 31), (27, 31), (27, 31), (27, 30)))
+    man = working(man, 41, ((35, 38), (34, 38), (34, 38), (34, 38), (35, 38), (35, 37)))
+    lift = art("CleanPull")
+    ends = stack(part(lift, (3, 26, 20, 43), is_metal), moved(part(lift, (46, 26, 62, 43), is_metal), 1))
+    far = {**{(x, 32): SHADE for x in range(23, 44)}, (22, 33): SHADE, (44, 33): SHADE}
+    near = {**{(x, 39): HANDLE for x in range(23, 44)}, **{(x, 40): SHADE for x in range(23, 44)},
+            (22, 38): HANDLE, (21, 37): HANDLE, (20, 36): HANDLE, (44, 38): HANDLE, (45, 37): HANDLE, (46, 36): HANDLE,
+            (22, 39): SHADE, (21, 38): SHADE, (44, 39): SHADE, (45, 38): SHADE, (21, 34): SHADE, (45, 34): SHADE}
+    return centred(stack(moved(ends, 0, 1), painted(empty(), far), man, painted(empty(), near)))
+
+
+def glove(left, top):
+    dark, light = (52, 53, 58), (92, 93, 99)
+    rows = ((1, 6), (0, 7), (0, 7), (0, 7), (0, 7), (1, 6))
+    return {(left + x, top + y): light if y in (1, 2) and x in (3, 4, 5) else (24, 24, 27) if x == end - 1 or y == 5 else dark
+            for y, (start, end) in enumerate(rows) for x in range(start, end)}
+
+
+def boxing():
+    """One straight punch, the other fist up at the chin."""
+    man = without(art("PlateFrontRaise"), (38, 0, 64, 25))
+    return centred(painted(man, {**glove(25, 5), **glove(37, 11)}))
+
+
+def leaning(lean):
+    """The man of the plate front raise, leaning, with nothing in his hands."""
+    man = on_canvas(drawn_again(RECORDS + "plate-front-raise.png", 60, lean), (0, 0, 64, 64))
+    return without(man, (36, 0, 64, 34), only=is_metal)
+
+
+def leaning_back():
+    """The further leg is set down to the ground, longer in the thigh, which the shorts cover."""
+    man = without(leaning(-25), (43, 0, 64, 18))
+    thigh, shin = (35, 36, 50, 44), (34, 44, 56, 59)
+    rest = without(without(man, thigh, only=is_skin), shin)
+    leg = part(man, thigh, is_skin)
+    return stack(moved(part(man, shin), 0, 4), *(moved(leg, 0, step) for step in range(4, -1, -1)), rest)
+
+
+def straps(*ends):
+    """Two straps up to a hook out of the picture."""
+    return without(stack(*(line(start, end, HANDLE, SHADE) for start, end in ends)), (0, 40, 64, 64))
+
+
+def curl_suspension():
+    man = at_rest(leaning_back(), (14, 11, 32, 24))
+    man = working(man, 16, ((26, 28), (24, 29), (23, 28), (23, 26)))
+    return centred(stack(straps(((40, 9), (60, 0)), ((40, 11), (62, 1))), man))
+
+
+def front_raise_suspension():
+    return centred(stack(straps(((40, 9), (60, 0)), ((40, 11), (62, 1))), leaning_back()))
+
+
+def leaning_in():
+    return without(leaning(30), (49, 0, 64, 34), (47, 26, 64, 34))
+
+
+def fly_suspension():
+    man = at_rest(leaning_in(), (22, 7, 40, 18))
+    man = working(man, 12, ((32, 34), (32, 36), (33, 37), (34, 37)))
+    return centred(stack(straps(((45, 18), (47, 0)), ((48, 18), (51, 0))), man))
+
+
+
+
+
+def sled_push():
+    man = at_rest(leaning_in(), (22, 7, 40, 18))
+    man = working(man, 32, ((14, 17), (13, 18), (12, 18), (11, 17), (10, 16)))
+    man = working(man, 37, ((19, 23), (18, 23), (17, 22), (17, 21), (17, 20)))
+    posts = painted(empty(), {**block(46, 12, 49, 57), **block(43, 56, 64, 59)})
+    plate = moved(part(art("OverheadPressBarbell"), (6, 0, 19, 14), is_metal), 45, 42)
+    return centred(stack(posts, plate, painted(empty(), block(56, 38, 58, 43)), man))
+
+
+def sled_pull():
+    """Walking away from it, leaning well forward, with the strap in the hand behind."""
+    man = on_canvas(drawn_again(RECORDS + "step-up.png", 54, 20), (0, 0, 64, 64))
+    man = without(man, (18, 36, 64, 64))
+    shoe = on_canvas(drawn_again(RECORDS + "walking.png", 54), (34, 46, 44, 54))
+    man = moved(stack(man, moved(shoe, -1, -10)), 15, 12)
+    plate = moved(part(art("OverheadPressBarbell"), (6, 0, 19, 14), is_metal), -4, 38)
+    load = painted(empty(), {**block(0, 52, 20, 55), **block(7, 34, 9, 40)})
+    return centred(stack(load, plate, line((19, 52), (34, 31), HANDLE, HANDLE), line((20, 52), (35, 31), SHADE, SHADE), man))
+
+
+def single_calf_machine():
+    top = part(calf_raise(False), (0, 0, 64, 30))
+    top = without(top, (0, 24, 26, 30), (37, 24, 64, 30), only=lambda pixel: not is_skin(pixel))
+    return calf_machine(stack(moved(single_calf_legs(), 2, 0), moved(top, 1)))
+
+
+def elliptical():
+    man = on_canvas(drawn_again(RECORDS + "walking.png", 54), (0, 0, 54, 54))
+    man = without(man, (0, 52, 15, 54), (20, 52, 32, 54), (43, 50, 54, 54), only=is_metal)
+    wheel = part(art("GymBike"), (38, 39, 58, 57), is_metal)
+    pedals = {**block(8, 53, 50, 55), **block(3, 60, 62, 62), **block(6, 55, 8, 60)}
+    pole = {**block(50, 12, 53, 46), **block(45, 9, 54, 13)}
+    lever = stack(line((39, 19), (50, 46), HANDLE, HANDLE), line((40, 19), (51, 46), SHADE, SHADE))
+    return centred(stack(painted(empty(), pole), moved(wheel, 5, 3), painted(empty(), pedals), lever, man))
+
+
+def spider_barbell():
+    man = on_canvas(drawn_again(RECORDS + "spider-curl-dumbbell.png", 52), (0, 0, 52, 52))
+    man = without(man, (32, 22, 54, 30), only=is_metal)
+    arms = {**{(x, y): OUTLINE if y == 28 else SHADED_SKIN if y == 27 else SKIN for x in range(33, 36) for y in (25, 26, 27, 28)},
+            **{(x, y): OUTLINE if y == 27 else SHADED_SKIN if y == 26 else SKIN for x in range(43, 46) for y in (24, 25, 26, 27)}}
+    for left, top in ((36, 24), (46, 23)):  # two fists
+        arms.update({(left + x, top + y): OUTLINE if x == 3 or y == 5 else SHADED_SKIN if x == 0 or y == 4 else SKIN
+                     for x in range(4) for y in range(6) if (x, y) not in ((3, 0), (3, 5))})
+    weights = art("OverheadPressBarbell")
+    near, far = part(weights, (6, 0, 19, 14), is_metal), part(weights, (45, 0, 58, 14), is_metal)
+    return centred(stack(moved(far, 6, 19), bar((28, 53), y=25), painted(man, arms), moved(near, 13, 21)))
+
+
+def lateral_raise_machine():
+    man = without(art("SeatedLateralRaiseDumbbell"), (0, 10, 13, 26), (54, 10, 64, 26))
+    man = without(man, (0, 10, 16, 26), (50, 10, 64, 26), only=is_metal)
+    levers = {**block(8, 20, 26, 23), **block(39, 20, 57, 23), **block(10, 13, 12, 21), **block(53, 13, 55, 21)}
+    tower = without(part(art("LegExtensionMachine"), (19, 0, 36, 46), is_metal), (19, 32, 36, 46))
+    return centred(stack(moved(tower, 5, 0), moved(part(tower, (19, 18, 36, 32)), 5, 14), painted(empty(), levers), man))
+
+
+def shrug_machine():
+    man = shrugging()
+    lift = art("CleanPull")
+    ends = stack(part(lift, (3, 26, 20, 43), is_metal), moved(part(lift, (46, 26, 62, 43), is_metal), 1))
+    frame = {**block(17, 20, 20, 62), **block(47, 20, 50, 62), **block(12, 60, 55, 63), **block(17, 18, 50, 21)}
+    return centred(stack(painted(empty(), frame), bar((19, 25), (41, 48), y=36), moved(ends, 0, 2), man))
+
+
 PICTURES = {
     "lunge-barbell": lunge_barbell,
     "seated-overhead-press-barbell": seated_press_barbell,
@@ -393,6 +986,57 @@ PICTURES = {
     "suitcase-carry-dumbbell": suitcase,
     "deadlift-smith-machine": deadlift_smith,
     "bent-over-row-smith-machine": row_smith,
+    "crunch": crunch,
+    "standing-calf-raise": lambda: calf_raise(False),
+    "standing-calf-raise-dumbbell": lambda: calf_raise(True),
+    "russian-twist-bodyweight": russian_twist,
+    "jumping-jack": jumping_jack,
+    "high-knees": high_knees,
+    "jump-rope": jump_rope,
+    "battle-ropes": battle_ropes,
+    "wall-ball": wall_ball,
+    "kettlebell-turkish-get-up": get_up,
+    "hip-abduction-machine": hip_abduction_machine,
+    "hip-adduction-machine": hip_adduction_machine,
+    "standing-calf-raise-machine": calf_raise_machine,
+    "preacher-curl-machine": preacher_machine,
+    "bench-press-smith-machine": bench_smith,
+    "deadlift-trap-bar": trap_bar,
+    "lateral-raise-machine": lateral_raise_machine,
+    "bulgarian-split-squat-barbell": split_squat_barbell,
+    "muscle-up": muscle_up,
+    "stair-machine": stair_machine,
+    "elliptical-trainer": elliptical,
+    "sled-push": sled_push,
+    "sled-pull": sled_pull,
+    "ski-erg": ski_erg,
+    "boxing": boxing,
+    "shrug-cable": shrug_cable,
+    "front-raise-cable": front_raise_cable,
+    "front-raise-barbell": front_raise_barbell,
+    "hip-abduction-cable": hip_abduction_cable,
+    "hip-adduction-cable": hip_adduction_cable,
+    "front-raise-band": front_raise_band,
+    "lateral-raise-band": lateral_raise_band,
+    "hammer-curl-band": hammer_curl_band,
+    "deadlift-band": deadlift_band,
+    "lat-pulldown-band": pulldown_band,
+    "bent-over-row-band": row_band,
+    "squat-band": squat_band,
+    "chest-press-band": chest_press_band,
+    "chest-fly-band": chest_fly_band,
+    "thruster-kettlebell": thruster_kettlebell,
+    "kettlebell-high-pull": kettlebell_high_pull,
+    "landmine-squat-and-press": landmine_press,
+    "squat-row": squat_row,
+    "squat-suspension": squat_suspension,
+    "bicep-curl-suspension": curl_suspension,
+    "front-raise-suspension": front_raise_suspension,
+    "chest-fly-suspension": fly_suspension,
+    "spider-curl-barbell": spider_barbell,
+    "shrug-machine": shrug_machine,
+    "single-leg-standing-calf-raise-machine": single_calf_machine,
+    "single-leg-standing-calf-raise-barbell": single_calf_barbell,
 }
 
 if __name__ == "__main__":

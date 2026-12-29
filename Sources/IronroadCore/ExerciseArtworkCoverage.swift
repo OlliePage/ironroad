@@ -71,6 +71,9 @@ public enum ExerciseArtworkCoverage {
         // More lifts put together the same way (AD-056).
         "F8A0FCCA", "6E6EE645", "91AF29E0", "5F4E6DD3", "20870ED5", "EB813C91",
         "ADA8623C", "E53CCBE5", "5DA40761", "7593855D",
+        // Everyday exercises, put together the same way (AD-056).
+        "DCF3B31B", "06745E58", "6DA40660", "BB83BDDE", "991833C2", "150E076B",
+        "040BA2E3", "084A67CA", "A1F47ACC", "5F8903BF",
     ]
     /// Deliberate owner exclusions, not an allowlist for unreviewed candidates.
     /// Source: docs/art/2026-09-28-approved-lift-art.json (AD-036).
@@ -96,6 +99,10 @@ public enum ExerciseArtworkCoverage {
         "2CFED196": "FB09C938", // Overhead Squat: Snatch, both a full squat with the bar overhead
         "E764B907": "9E09CEC3", // Split Jerk: Clean and Jerk
         "0B9B92BA": "20870ED5", // Romanian Deadlift (Smith Machine): Deadlift (Smith Machine), drawn with the hips high
+        "C9CCB878": "150E076B", // High Knee Skips: High Knees
+        "F49E31D6": "C10A5AC9", // Mountain Climber: Spiderman, both a knee driven up from the top of a push up
+        "90E506D5": "542F3CD5", // Thruster (Barbell): Push Press, both end with the bar overhead
+        "BA3DE542": "652FEA39", // Jump Shrug: Clean Pull, both end on the toes with the shoulders high
         "8C9D2928": "7DA843A3", // Yoga: Downward Dog
         "1C34A172": "33EDD7DB", // Hiking: Walking
         // The same exercise with weight or help added, which the drawing leaves out, as Ollie accepted
@@ -104,6 +111,7 @@ public enum ExerciseArtworkCoverage {
         "E9E4089F": "6FCD7755", // Chest Dip (Assisted): Chest Dip
         "2C37EC5E": "1B2B1E7C", // Pull Up (Assisted): Pull Up
         "19372ABC": "392887AA", // Push Up (Weighted): Push Up
+        "D928C232": "DCF3B31B", // Crunch (Weighted): Crunch
     ]
 
     /// The exercise whose drawing this one shows: its own, the one it shares, or none.

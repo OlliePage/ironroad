@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Wall Ball, Hevy template A1F47ACC
+status: in the app (AD-056)
+prompt: The man of the jump squat, under the ball of the ball slams.
