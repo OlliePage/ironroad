@@ -158,6 +158,9 @@ public struct FirstRunFlow: Sendable, Equatable {
 public enum FirstRunLaunchPolicy {
     public static let completedKey = "ironroad.firstRun.completedVersion"
     public static let currentVersion = 1
+    /// Kept in place of a version once somebody else has signed in on a device
+    /// that was played on before: the welcome is new to them.
+    public static let owedToNewPlayer = -1
     public static let forceArgument = "--ironroad-first-run"
     private static let developmentPrefixes = ["--ironroad-", "--roadwarden-", "--pause-curtain"]
 
@@ -176,7 +179,7 @@ public enum FirstRunLaunchPolicy {
         if completedVersion >= currentVersion { return .skip }
         // Someone already playing when this version arrives never needed a
         // welcome; recording it keeps a later disconnect from springing one.
-        if isConnected { return .markCompletedAndSkip }
+        if isConnected { return completedVersion == owedToNewPlayer && isOpen ? .present : .markCompletedAndSkip }
         // Nothing is recorded: a later launch that can read it decides.
         if isUnreadable { return .skip }
         return isOpen ? .present : .skip

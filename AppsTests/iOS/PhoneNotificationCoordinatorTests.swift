@@ -1004,8 +1004,8 @@ struct PhoneNotificationCoordinatorTests {
         let coordinator = makeCoordinator(center: center, application: application)
         coordinator.configure(settings: settings)
         await coordinator.refreshAuthorizationAndRegistration()
-        func keys(_ name: String) -> SignInKeys {
-            SignInKeys(accountTag: String(repeating: "ab", count: 32), readKey: "irk1_\(name)-read",
+        func keys(_ name: String, tag: String = "ab") -> SignInKeys {
+            SignInKeys(accountTag: String(repeating: tag, count: 32), readKey: "irk1_\(name)-read",
                        appWriteKey: "irk1_\(name)-app", notificationWriteKey: "irk1_\(name)-notice")
         }
         // A new sign-in switches the old registration off at the server.
@@ -1028,6 +1028,12 @@ struct PhoneNotificationCoordinatorTests {
         NotificationCenter.default.post(name: .serverRefusedKey, object: "irk1_second-read")
         await expectSoon { center.removalCount == 2 }
         #expect(application.unregistrationCount == 1)
+
+        // Somebody else: the last player's notices go, and the device takes a new name once.
+        #expect(!settings.newPlayerNeedsInstallation)
+        #expect(settings.signIn(keys("third", tag: "cd"), appleUserID: "another-user", to: .dev))
+        #expect(center.removalCount == 3)
+        await expectSoon { !settings.newPlayerNeedsInstallation }
     }
 
     private func expectSoon(_ isTrue: () -> Bool) async {
