@@ -3840,7 +3840,7 @@
       "id": "pl-new-player-starts-fresh",
       "area": "platform",
       "title": "A new player starts at level 1",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Only training from the day somebody joins earns XP, from Apple Health or Hevy, and no skill fades until a week after they joined. Whoever joined before this keeps what they had. Ollie, 29 December 2026.",
       "depends": [
@@ -3848,7 +3848,8 @@
       ],
       "evidence": [
         "game/tests/IronroadPersistenceTests/NewPlayerStartsFreshTests.swift",
-        "teardown 2026-12-29: kept resources — Version 66 is rehearsed and released from this worktree"
+        "teardown 2026-12-29: kept resources — Version 66 is rehearsed and released from this worktree",
+        "teardown 2026-12-29: kept resources — The worktree is still this session's; its build output is gone"
       ],
       "updated": "2026-12-29"
     },
