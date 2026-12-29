@@ -352,8 +352,9 @@ struct SQLiteJourneyRegionsTests {
         guard case .object(let recorded) = try WorldJSON.parse(row.params) else { Issue.record("no params"); return }
         try params.apply(overrides: recorded)
         let levels = try #require(try WorldJSON.parse(row.levels).arrayValue).compactMap(\.intValue)
-        // The one workout there is trained the chest, the first of the fifteen.
-        #expect(levels.count == 15 && levels[0] > 1 && levels.dropFirst().allSatisfy { $0 == 1 })
+        // The one workout there is trained the chest, the first of the fifteen,
+        // so it is the busiest of the last ninety days.
+        #expect(levels.count == 15 && levels[0] == 99 && levels.dropFirst().allSatisfy { $0 == 1 })
 
         let again = try WorldGenerator.generate(
             version: row.version, seed: try #require(UInt64(row.seed, radix: 16)), levels: levels, params: params)
