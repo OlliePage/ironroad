@@ -69,5 +69,6 @@ total levels either way. The better gear and the food in the bag are the player'
   It is no fight fought, no death and no kill.
 - It reaches the phone as a wild encounter does, in `wildSpeciesID`, and takes the place of that leg's own roll.
 - There is no migration, no new route and no new switch.
-- `claude/nt-ghost-wins` makes the same moment for a race. When both are in, `FightEndingView` should take its sound and
-  its confetti; until then a former self's win plays the largest celebration the app has.
+- Whoever wins has the party a race against a ghost ends with (`GhostParty`): its fanfare, its crowd and its confetti,
+  for as long as the page is open. The further apart you stood, the bigger it is, and all of it from three levels a
+  skill (`FormerSelf.joy`). The sound follows the Sounds switch in Settings.

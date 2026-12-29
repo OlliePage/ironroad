@@ -4319,6 +4319,7 @@
         "qa-live-render-budget",
         "qa-content-complete",
         "fi-former-self",
+        "fi-former-self-party",
         "fi-former-self-art"
       ],
       "evidence": [],
@@ -6330,6 +6331,23 @@
         "docs/superpowers/specs/2026-12-28-former-self-design.md"
       ],
       "updated": "2026-12-28"
+    },
+    {
+      "id": "fi-former-self-party",
+      "area": "fights",
+      "title": "A former self's party",
+      "status": "active",
+      "size": "S",
+      "summary": "When you and who you were meet on the road, whoever wins gets the fanfare, the crowd and the confetti a ghost gets for a race, and the further apart you stood the bigger it is.",
+      "session": "claude/fi-former-self-party — sharing the race's sound and confetti with the fight's ending",
+      "depends": [
+        "fi-former-self",
+        "nt-ghost-wins"
+      ],
+      "evidence": [
+        "docs/superpowers/specs/2026-12-28-former-self-design.md"
+      ],
+      "updated": "2026-12-29"
     },
     {
       "id": "fi-worn-gear-record",
