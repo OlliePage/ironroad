@@ -17,7 +17,8 @@ struct WatchSettingsScreen: View {
                     Text(ServerWorld.world(matching: settings.serverURLString)?.name ?? "Unknown")
                         .foregroundStyle(WatchMasterStyle.gold)
                 }
-                Text(settings.configuration == nil ? "Set up on iPhone" : "Configured from iPhone")
+                Text(settings.configuration == nil ? "Not connected yet"
+                     : settings.watchConnectionSource == .local ? "Signed in on this Watch" : "Configured from iPhone")
                     .foregroundStyle(WatchMasterStyle.muted)
             }
             WatchMasterPanel {
