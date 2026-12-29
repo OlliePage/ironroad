@@ -132,7 +132,6 @@ struct XPForecastPlanScreen: View {
                 Spacer(minLength: 4)
                 XPForecastSessionEstimate(session: session, size: 15)
             }
-            XPForecastTopSkillBar(session: session)
             HStack(spacing: 14) {
                 XPForecastChangeExercise(store: store, plan: plan, planID: session.planID, tile: tile, size: 14)
                 Button { plan.dayPage = .session(planID: session.planID) } label: {
