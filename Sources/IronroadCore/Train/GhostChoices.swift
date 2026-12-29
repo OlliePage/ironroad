@@ -114,6 +114,9 @@ public enum GhostChoices {
         ranks(history, kind).offer(planned: plannedMetres)
     }
 
+    /// The medals that newer runs took, by the ID of the run that had them.
+    public static func lost(in history: [RunHistoryItem], kind: MedalKind) -> [String: MedalLost] { ranks(history, kind).lost }
+
     /// Where a run that has just ended stands among those before it, which need not have the new one yet. Nil for one with a medal.
     public static func standing(metres: Double, raceSeconds: Double, startedAt: Date, among history: [RunHistoryItem], kind: MedalKind) -> MedalStanding? {
         let new = "just ended"

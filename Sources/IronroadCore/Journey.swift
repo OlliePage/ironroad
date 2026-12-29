@@ -64,8 +64,12 @@ public enum Journey {
         /// `WorldMapRegionTests.journeyMirrorsTheRoad` pins the leg ids to the
         /// authored nodes.
         public var regionWilds: [String: Wilds]
-        /// The stops a short cut goes round, keyed by region (`wd-shortcuts`).
+        /// The stops not everybody comes to, keyed by region: those a short cut
+        /// goes round (`wd-shortcuts`), and those on one way of a fork.
         public var regionLegsGoneRound: [String: Set<Int>] = [:]
+        /// How many times over what is beaten on a leg pays, keyed by region:
+        /// the legs of a fork's harder way. Once, on any leg not here.
+        public var regionSpoils: [String: [Int: Int]] = [:]
 
         public init(
             xpPerMovePoint: Double = 1_000,
@@ -115,7 +119,7 @@ public enum Journey {
 
         /// The leg a former self stands on for a traveller setting off from
         /// `leg` in one region. It can stand on any whose road ends at neither
-        /// a den nor a boss and that no short cut goes round, and waits on the
+        /// a den nor a boss and that everybody comes to, and waits on the
         /// last of them, so that it is the last thing met before the region's
         /// own boss. One that has been
         /// walked past, or that won, stands on the very next instead
@@ -132,6 +136,11 @@ public enum Journey {
         /// mirror does not carry.
         public func regionBoss(for regionID: String) -> SpeciesID? {
             regionBosses[regionID]
+        }
+
+        /// How many times over what is beaten on one leg of one region pays.
+        public func spoils(regionID: String, leg: Int) -> Int {
+            regionSpoils[regionID]?[leg] ?? 1
         }
 
         /// What waits at the end of one leg's road: a den's creature or the

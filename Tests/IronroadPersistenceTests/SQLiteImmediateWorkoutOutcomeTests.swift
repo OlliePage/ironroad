@@ -522,6 +522,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         let result = try #require(try await outcome(database: database, id: "fitness"))
         #expect(result.progression != nil, "Fitness needs the complete schema-2 snapshot")
         #expect(result.progression?.fitnessLevelChange == WorkoutOutcomeFitnessLevelChange(before: 1, after: 7))
+        #expect(result.progression?.bests == [.skill(.chest): 1, .fitness: 1])
         #expect(try LevelUpNotificationContent.notices(for: result).map(\.subject) == [.skill(.chest), .fitness])
         let snapshot = try await scoreSnapshot(database: database)
         #expect(snapshot["workout_level_up_notice"]?.count == 2)
@@ -662,14 +663,15 @@ struct SQLiteImmediateWorkoutOutcomeTests {
             body: JSONEncoder().encode(snapshot), receivedAt: start, for: .owner)
     }
 
+    /// A level is held only from when it was reached until it fades, so the fading comes after the peak.
     private func seedDecayedChest(database: IronroadDatabase) async throws {
         try await SQLiteSkillXPStore(database: database).append(workoutID: "peak", xpBySkill: [.chest: 1_000],
             kind: .earned, occurredAt: start.addingTimeInterval(-100), for: .owner)
         try await database.writer.write { db in
             try db.execute(sql: """
                 INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
-                VALUES ('owner', 'chest', '1970-01-01', 500, 9000)
-                """)
+                VALUES ('owner', 'chest', '1970-01-01', 500, ?)
+                """, arguments: [start.addingTimeInterval(-50).timeIntervalSince1970])
         }
     }
 

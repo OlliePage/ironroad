@@ -464,6 +464,7 @@ struct IronroadApp: App {
             .modifier(PhoneSignInUpkeep(settings: settings, isOn: runsLiveRefreshes))
             .modifier(RunUpkeep(run: liveRun, settings: settings))
             .modifier(NearbyHeartUpkeep(heart: nearbyHeart, settings: settings))
+            .modifier(WorldRunCover())
             .preferredColorScheme(.dark)
             #if DEBUG
             .task(id: settings.configurationVersion) {

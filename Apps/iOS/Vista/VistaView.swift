@@ -9,14 +9,20 @@ struct VistaView: View {
     let region: WorldRegion
     /// For a region whose document has no music, as the first one's has none.
     let music: WorldMusicMix
+    /// The ways taken at its forks, each by its first stop.
+    let ways: Set<String>
     /// The stop the server has the traveller at.
     let stop: Int
     /// What the server says there is to spend; nil until it has said.
     let purse: VistaPurse?
     /// What has been done at the stops.
     let stops: VistaStops
-    /// What the player's levels and kit have made of the traveller.
-    let dress: TravellerDress
+    /// What the player's levels and kit have made of the traveller, here and in a fight.
+    let looks: TravellerLooks
+    /// Whole days since the player's last workout.
+    let idleDays: Int
+    /// The pet the player shows off, by its skill; nil with none.
+    let pet: Skill?
     /// Off the screen or behind a page, nothing moves.
     let isActive: Bool
     /// A tap on the road when the traveller is standing still, with the stop
@@ -28,38 +34,51 @@ struct VistaView: View {
     @State private var stage: VistaStage
 
     init(
-        region: WorldRegion, music: WorldMusicMix, stop: Int, purse: VistaPurse?, stops: VistaStops, dress: TravellerDress,
-        isActive: Bool, onTapRoad: @escaping (Int?) -> Void, onOpen: @escaping (@escaping @MainActor (Int) -> Bool) -> Void
+        region: WorldRegion, music: WorldMusicMix, ways: Set<String> = [], stop: Int, purse: VistaPurse?, stops: VistaStops,
+        looks: TravellerLooks, idleDays: Int, pet: Skill?, isActive: Bool, stage: VistaStage? = nil,
+        onTapRoad: @escaping (Int?) -> Void, onOpen: @escaping (@escaping @MainActor (Int) -> Bool) -> Void
     ) {
         self.region = region
         self.music = music
+        self.ways = ways
         self.stop = stop
         self.purse = purse
         self.stops = stops
-        self.dress = dress
+        self.looks = looks
+        self.idleDays = idleDays
+        self.pet = pet
         self.isActive = isActive
         self.onTapRoad = onTapRoad
         self.onOpen = onOpen
-        _stage = State(initialValue: VistaStage(stop: stop, clock: VistaReview.clock))
+        _stage = State(initialValue: stage ?? VistaStage(stop: stop, clock: VistaReview.clock))
     }
 
     @State private var frames: EventSubscription?
 
-    var body: some View {
-        RealityView { content in
-            content.camera = .virtual
-            content.renderingEffects.motionBlur = .disabled
-            content.renderingEffects.depthOfField = .disabled
-            content.renderingEffects.cameraGrain = .disabled
-            content.renderingEffects.antialiasing = .multisample4X
-            content.renderingEffects.dynamicRange = .standard
-            content.add(stage.root)
-            frames = content.subscribe(to: SceneEvents.Update.self) { [stage] event in
-                stage.tick(event.deltaTime)
+    @ViewBuilder
+    private var road: some View {
+        if stage.ease == .whole {
+            RealityView { content in
+                content.camera = .virtual
+                content.renderingEffects.motionBlur = .disabled
+                content.renderingEffects.depthOfField = .disabled
+                content.renderingEffects.cameraGrain = .disabled
+                content.renderingEffects.antialiasing = .multisample4X
+                content.renderingEffects.dynamicRange = .standard
+                content.add(stage.root)
+                frames = content.subscribe(to: SceneEvents.Update.self) { [stage] event in
+                    stage.tick(event.deltaTime)
+                }
+            } update: { content in
+                if let sky = stage.sky { content.environment = .skybox(sky) }
             }
-        } update: { content in
-            if let sky = stage.sky { content.environment = .skybox(sky) }
+        } else {
+            VistaCanvas(stage: stage, ease: stage.ease, isPaused: !isActive || stage.isResting)
         }
+    }
+
+    var body: some View {
+        road
         .overlay {
             if let price = stage.price {
                 VistaPriceTag(tag: price.tag).position(x: price.spot.x + 46, y: price.spot.y).allowsHitTesting(false)
@@ -83,15 +102,22 @@ struct VistaView: View {
         .onTapGesture { touch in if !stage.hurry() { onTapRoad(stage.stop(at: touch)) } }
         .onGeometryChange(for: CGSize.self, of: \.size) { stage.show(size: $0) }
         .onChange(of: isActive, initial: true) { stage.isActive = $1 }
+        .onChange(of: ways, initial: true) { stage.show(ways: $1) }
         .onChange(of: purse, initial: true) { stage.show(purse: $1) }
         .onChange(of: stops, initial: true) { stage.show(stops: $1) }
-        .onChange(of: stop) { stage.show(stop: $1) }
+        .onChange(of: idleDays, initial: true) { stage.show(idleDays: $1) }
+        .onChange(of: stop) {
+            stage.show(ways: ways)
+            stage.show(stop: $1)
+        }
         .onAppear { onOpen { [stage] in stage.hasArrived(at: $0) } }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             stage.letGo()
         }
-        .task(id: dress) { await stage.show(dress: dress) }
+        .task(id: looks) { await stage.show(looks: looks) }
+        .task(id: pet) { await stage.show(pet: pet) }
         .task { await stage.open(region) }
+        .task(id: isActive) { if isActive { await stage.keepCool() } }
         .accessibilityIdentifier("phone.vista")
     }
 }
@@ -141,14 +167,44 @@ enum VistaReview {
     }
 
     /// `--ironroad-journey-kit` puts iron and a spear on the traveller, whatever is worn.
-    static func dress(levels: [Skill: Int], worn: [String: String]) -> TravellerDress {
-        var worn = worn
+    static func looks(_ looks: TravellerLooks) -> TravellerLooks {
         #if DEBUG
             if CommandLine.arguments.contains("--ironroad-journey-kit") {
-                worn = ["body": "cuirass_iron", "weapon": "spear_ash"]
+                return TravellerLooks(channels: looks.channels, equipped: ["plate_cuirass", "ash_spear"])
             }
         #endif
-        return TravellerDress(channels: AvatarChannels(levels: levels), worn: worn)
+        return looks
+    }
+
+    /// `--ironroad-journey-heat=2` draws the road as on a hot device and `=3` as
+    /// on one that is too hot, by the numbers of Apple's own `ThermalState`.
+    static func ease() -> VistaEase {
+        #if DEBUG
+            if let heat = number("--ironroad-journey-heat=").flatMap({ WorldRunRecord.Heat(rawValue: $0) }) {
+                return .wanted(heat: heat, isLowPower: false)
+            }
+        #endif
+        let device = ProcessInfo.processInfo
+        // One that Apple has not named yet counts as hot.
+        return .wanted(
+            heat: WorldRunRecord.Heat(rawValue: device.thermalState.rawValue) ?? .serious, isLowPower: device.isLowPowerModeEnabled)
+    }
+
+    #if DEBUG
+        private static func number(_ name: String) -> Int? {
+            CommandLine.arguments.first { $0.hasPrefix(name) }.flatMap { Int($0.dropFirst(name.count)) }
+        }
+    #endif
+
+    /// `--ironroad-journey-pet=/path/to/fox.glb` has a pet follow that is not in
+    /// the app yet, to be judged on the road beside the traveller.
+    static var petFile: URL? {
+        #if DEBUG
+            let name = "--ironroad-journey-pet="
+            return CommandLine.arguments.first { $0.hasPrefix(name) }.map { URL(filePath: String($0.dropFirst(name.count))) }
+        #else
+            return nil
+        #endif
     }
 
     /// `--ironroad-journey-hour=21` and `--ironroad-journey-day=20450` hold the
@@ -156,9 +212,6 @@ enum VistaReview {
     static func clock() -> VistaHour {
         let now = VistaHour(Date())
         #if DEBUG
-            func number(_ name: String) -> Int? {
-                CommandLine.arguments.first { $0.hasPrefix(name) }.flatMap { Int($0.dropFirst(name.count)) }
-            }
             return VistaHour(
                 day: number("--ironroad-journey-day=") ?? now.day, hour: number("--ironroad-journey-hour=") ?? now.hour)
         #else

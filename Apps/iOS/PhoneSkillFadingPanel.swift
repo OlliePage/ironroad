@@ -9,7 +9,9 @@ struct PhoneSkillFadingPanel: View {
     let now: Date
 
     private var drops: [Date] { snapshot.fading?.drops ?? [] }
-    private var best: Int { max(snapshot.level, snapshot.peakLevel ?? snapshot.level) }
+    private var best: Int { max(snapshot.level, snapshot.best ?? snapshot.level) }
+    /// Where double XP ends. It can be past the best, and then "again" would not be true of it.
+    private var doubled: Int { max(snapshot.level, snapshot.peakLevel ?? best) }
     private var floor: Int { snapshot.level - drops.count }
     /// Eight weeks at most, and sooner when it is as low as it can fall by then.
     private var end: Date {
@@ -29,10 +31,10 @@ struct PhoneSkillFadingPanel: View {
             }
             .lineLimit(1)
             chart.frame(height: 190)
-            if snapshot.levelsLost > 0 {
+            if doubled > snapshot.level {
                 HStack(spacing: 12) {
                     Text("2x").font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
-                    Text("Double XP until \(snapshot.skill.displayName) is \(best) again")
+                    Text("Double XP until \(snapshot.skill.displayName) is \(doubled)\(doubled > best ? "" : " again")")
                         .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.cream)
                 }
             }

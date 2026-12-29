@@ -9,7 +9,7 @@ public struct BesideState: Codable, Equatable, Sendable {
     public static let version = 1
     public static let mostBytes = 1_024
     /// In letters, and in bytes for a name whose letters are long ones.
-    static let longestName = (letters: 80, bytes: 120), longestGhost = (letters: 60, bytes: 80)
+    static let longestName = (letters: 80, bytes: 90), longestGhost = (letters: 60, bytes: 80)
     static let mostLevels = 4
 
     public enum Kind: String, Codable, Sendable { case lift, run, walk, row, ride }
@@ -97,10 +97,13 @@ public struct BesideState: Codable, Equatable, Sendable {
     public let overtaken: Int?
     public let race: Race?
     public let ended: Bool
+    /// Whose workout it is (`mark(of:)`), for a Watch that is signed in by itself. Nil from
+    /// an older app, and from an iPhone that is signed out. An older Watch leaves it unread.
+    public let player: String?
 
     public init(workoutID: String, revision: Int = 0, kind: Kind, isIndoor: Bool = true, startedAt: Date, pausedAt: Date? = nil,
                 countsFrom: Date? = nil, rest: Rest? = nil, next: String? = nil, metres: Double? = nil, records: Int = 0,
-                overtakes: Int = 0, overtaken: Int? = nil, race: Race? = nil, ended: Bool = false) {
+                overtakes: Int = 0, overtaken: Int? = nil, race: Race? = nil, ended: Bool = false, player: String? = nil) {
         v = Self.version
         self.workoutID = workoutID
         self.revision = revision
@@ -117,9 +120,10 @@ public struct BesideState: Codable, Equatable, Sendable {
         self.overtaken = overtaken
         self.race = race
         self.ended = ended
+        self.player = player
     }
 
-    private init(_ state: BesideState, revision: Int, ended: Bool) {
+    private init(_ state: BesideState, revision: Int, ended: Bool, player: String?) {
         v = state.v
         workoutID = state.workoutID
         self.revision = revision
@@ -136,13 +140,21 @@ public struct BesideState: Codable, Equatable, Sendable {
         overtaken = state.overtaken
         race = state.race
         self.ended = ended
+        self.player = player
     }
 
     /// The same, as message number `revision`.
-    public func numbered(_ revision: Int) -> BesideState { .init(self, revision: revision, ended: ended) }
+    public func numbered(_ revision: Int) -> BesideState { .init(self, revision: revision, ended: ended, player: player) }
+
+    /// The same, with the mark of whoever's workout it is.
+    public func of(_ player: String?) -> BesideState { .init(self, revision: revision, ended: ended, player: player) }
 
     /// The same workout, saved or discarded: the Watch may go.
-    public var over: BesideState { .init(self, revision: revision, ended: true) }
+    public var over: BesideState { .init(self, revision: revision, ended: true, player: player) }
+
+    /// A player's mark, from the name their files are kept under, which both devices work out.
+    /// It is short, because a message must be, and tells one player from another and no more.
+    public static func mark(of scope: String) -> String { String(SHA256.hexDigest(Array(scope.utf8)).prefix(16)) }
 
     /// To a Watch that helps with a workout this iPhone does not have.
     public static func nothing(at now: Date) -> BesideState { .init(workoutID: "", kind: .lift, startedAt: now, ended: true) }

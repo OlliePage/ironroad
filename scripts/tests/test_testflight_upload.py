@@ -4,6 +4,7 @@ import contextlib
 from datetime import date
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -234,6 +235,23 @@ class UploadTests(unittest.TestCase):
         self.assertIn('--security-path', swift)
         self.assertTrue(any('unittest' in args for args in calls))
         self.assertEqual(swift[swift.index('--cache-path') + 1], cache)
+
+    def test_release_gate_leaves_out_the_scans_for_looks_and_never_starts_xctest(self):
+        calls = []
+        self.gate(lambda args, **kwargs: calls.append(args))
+        swift = next(args for args in calls if str(args[0]).endswith('scripts/test.sh'))
+        self.assertEqual(swift[1], '--release')
+        self.assertIn('--disable-xctest', swift)
+
+    def test_no_package_test_uses_xctest(self):
+        # A release would never run it, and nothing would say so. Write it with Swift Testing.
+        uses = re.compile(r'(?m)^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:\w+\s+)?import\s+(?:\w+\s+)?XCTest\b')
+        for line in ('import XCTest', '@preconcurrency import XCTest', '  import class XCTest.XCTestCase', '@_spi(A) public import XCTest'):
+            self.assertRegex(line, uses)
+        self.assertNotRegex('// import XCTest\nimport XCTestDynamicOverlay', uses)
+        tests = app_check.ROOT / 'Tests'
+        found = [path.relative_to(tests) for path in sorted(tests.rglob('*.swift')) if uses.search(path.read_text())]
+        self.assertEqual([str(path) for path in found if path.parts[0] not in ('iOSUITests', 'watchOSUITests')], [])
 
     def test_release_gate_uses_the_shared_download_cache_and_pinned_versions(self):
         # A private empty cache per run made SwiftPM clone every package from GitHub again.
@@ -694,9 +712,89 @@ class ReleaseLockTests(unittest.TestCase):
                  patch.object(up.subprocess, 'run', side_effect=run), \
                  patch.dict(os.environ), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(up._main(fake, report=report), 0)
+                said = (report['run'] / 'upload.log').read_text()
         finally:
             os.umask(previous_umask)
         self.assertEqual(scans, [])
+        self.assertIn('WARNING: nobody can tell when the last full run', said.splitlines()[0])
+        self.assertIn('did not wait for', said.splitlines()[-1])
+
+
+class FullRunWordsTests(unittest.TestCase):
+    """What a release says of the tests that it does not wait for. It stops for none of it."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.git('init', '-q')
+        self.commits = [self.commit(name) for name in 'abc']
+
+    def git(self, *arguments):
+        return subprocess.run(['git', '-C', str(self.root), '-c', 'user.name=T', '-c', 'user.email=t@example.invalid', *arguments],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self, name):
+        (self.root / name).write_text(name)
+        self.git('add', name); self.git('commit', '-q', '-m', name)
+        return self.git('rev-parse', 'HEAD')
+
+    def leave_word(self, commit, failed=(), changed=False):
+        up.full_check.remember(self.root, dict(commit=commit, changed=changed), list(failed))
+
+    def test_a_mac_without_a_full_run_is_told_so(self):
+        said = up.full_check.reminder(self.root, self.commits)
+        self.assertIn('WARNING: no full run', said)
+        self.assertIn('make app-check-full', said)
+
+    def test_the_releases_that_the_last_full_run_did_not_have_are_counted(self):
+        for commit, since in zip(self.commits, (2, 1, 0)):
+            self.leave_word(commit)
+            said = up.full_check.reminder(self.root, self.commits)
+            self.assertIn(f'on commit {commit[:9]}, and passed. Releases since then: {since}.', said)
+            self.assertEqual(said.startswith('WARNING'), since > 0)
+
+    def test_an_older_release_from_a_lost_branch_is_not_counted_again(self):
+        self.leave_word(self.commits[2])
+        self.assertIn('since then: 0.', up.full_check.reminder(self.root, ['f' * 40, self.commits[1], self.commits[2]]))
+
+    def test_what_failed_and_what_was_not_committed_is_said(self):
+        self.leave_word(self.commits[2], failed=['iPad', 'scans of the code'], changed=True)
+        said = up.full_check.reminder(self.root, self.commits)
+        self.assertIn('and changes that were not committed, and FAILED: iPad, scans of the code.', said)
+        self.assertTrue(said.startswith('WARNING'))
+
+    def test_word_that_cannot_be_read_stops_nothing(self):
+        (up.state_directory(self.root) / up.full_check.RECORD).write_text('not json')
+        self.assertIn('WARNING: nobody can tell', up.full_check.reminder(self.root, self.commits))
+        self.leave_word('e' * 40)
+        self.assertIn('WARNING: nobody can tell', up.full_check.reminder(self.root, self.commits))
+        self.assertIn('WARNING: nobody can tell', up.full_check.reminder(self.root / 'nowhere', self.commits))
+
+    def test_the_end_of_a_release_counts_what_it_left_out(self):
+        (self.root / 'AppsTests').mkdir(); (self.root / 'Tests').mkdir()
+        (self.root / 'AppsTests/A.swift').write_text('try ReleaseCheck.leavesOut("a")\n@Test("t", .notBeforeARelease("b"))\n'
+                                                     'static func leavesOut(_ why: String)\n')
+        (self.root / 'Tests/B.swift').write_text('       .notBeforeARelease("c"))\n')
+        self.git('add', '-A'); self.git('commit', '-q', '-m', 'tests')
+        said = up.full_check.left_out(self.root, self.git('rev-parse', 'HEAD'))
+        self.assertIn('2 tests of the apps, 1 scans of the code', said)
+        self.assertTrue(said.endswith('make app-check-full'))
+        for revision in (None, 'e' * 40):
+            self.assertIn('the tests that only the full run has', up.full_check.left_out(self.root, revision))
+
+    def test_the_tests_of_this_app_are_found_by_that_count(self):
+        words = re.compile(up.full_check.REASONED)
+        for folder in ('AppsTests', 'Tests'):
+            self.assertTrue(any(words.search(path.read_text()) for path in (app_check.ROOT / folder).rglob('*.swift')))
+
+    def test_only_releases_that_reached_testflight_count(self):
+        from types import SimpleNamespace
+        runs = self.root / 'runs'
+        for name, text in (('1', '{"phase": "available", "revision": "one"}'), ('2', '{"phase": "needs-attention", "revision": "two"}'),
+                           ('3', 'half'), ('4', '{"phase": "available", "revision": "four"}')):
+            (runs / name).mkdir(parents=True)
+            (runs / name / 'upload-state.json').write_text(text)
+        self.assertEqual(up.shipped_commits(SimpleNamespace(RUNS=runs)), ['one', 'four'])
 
 
 class ReadyNoticeTests(unittest.TestCase):

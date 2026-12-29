@@ -20,7 +20,8 @@ struct VistaMeshTests {
                         x * WorldGroundTile.sideMM + column * WorldGroundTile.cellMM, column * 100,
                         z * WorldGroundTile.sideMM + row * WorldGroundTile.cellMM),
                     normal: SIMD3(0, 1, 0), ground: WorldTint(0, 255, 0), earth: WorldTint(255, 0, 0),
-                    roadPerMille: column == 0 ? 1000 : 0, waterMM: wet && column < 3 && row < 3 ? 250 : nil)
+                    roadPerMille: column == 0 ? 1000 : 0, acrossMM: column * 500, shadePerMille: column == 7 ? 500 : 0,
+                    waterMM: wet && column < 3 && row < 3 ? 250 : nil)
             },
             scatter: [
                 .init(kind: .grass, look: 1, position: WorldPoint(1, 0, 1), facing: WorldFacing(xE6: 0, zE6: 1_000_000), heightMM: 200),
@@ -36,7 +37,7 @@ struct VistaMeshTests {
         return SIMD3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
     }
 
-    @Test("Land is measured from its own tile, faces up, and carries the road in its colour")
+    @Test("Land is measured from its own tile, faces up, and carries the road beside what grows")
     func ground() throws {
         let far = tile(x: 250, z: -31)
         let mesh = VistaMeshData.ground(far)
@@ -46,8 +47,10 @@ struct VistaMeshTests {
         #expect(bounds.low.x == 0 && bounds.low.z == 0 && abs(bounds.high.x - 8) < 0.001 && abs(bounds.high.z - 8) < 0.001)
         #expect(far.origin == SIMD3(2_000, 0, -248))
         func isNear(_ a: SIMD4<Float>, _ b: SIMD4<Float>) -> Bool { ((a - b) * (a - b)).sum() < 1e-6 }
-        #expect(isNear(mesh.vertices[0].colour, SIMD4(1, 0, 0, 1)))
-        #expect(isNear(mesh.vertices[5].colour, SIMD4(0, 1, 0, 0)))
+        #expect(isNear(mesh.vertices[0].colour, SIMD4(0, 1, 0, 1)) && isNear(mesh.vertices[0].road, SIMD4(1, 0, 0, 0)))
+        #expect(isNear(mesh.vertices[5].colour, SIMD4(0, 1, 0, 0)) && isNear(mesh.vertices[5].road, SIMD4(1, 0, 0, 2.5)))
+        // Shade takes from both colours, and from neither how much road shows nor how far it is.
+        #expect(isNear(mesh.vertices[7].colour, SIMD4(0, 0.5, 0, 0)) && isNear(mesh.vertices[7].road, SIMD4(0.5, 0, 0, 3.5)))
     }
 
     @Test("Water lies over every cell with a wet corner, level, and a dry tile has none")
@@ -145,14 +148,14 @@ struct VistaMeshRegisterTests {
 
 @Suite("Vista light")
 struct VistaLookTests {
-    private func look(key: Int = 1000, sky: Int = 500, shadow: Int = 650) -> VistaLook {
+    private func look(key: Int = 1000, sky: Int = 500, shadow: Int = 650, rig: String = "day", rain: Int = 0) -> VistaLook {
         VistaLook(
             light: WorldLighting(
-                rig: "day", toward: WorldPoint(-600_000, -707_000, 370_000), key: WorldTint(255, 244, 226), keyPerMille: key,
+                rig: rig, toward: WorldPoint(-600_000, -707_000, 370_000), key: WorldTint(255, 244, 226), keyPerMille: key,
                 sky: WorldTint(168, 186, 205), skyPerMille: sky, shadowPerMille: shadow),
             air: WorldAir(
                 weather: "clear", haze: WorldTint(150, 160, 170), hazeFromMM: 30_000, hazeToMM: 60_000, hazePerMille: 350,
-                rainPerMille: 250, windMMPerSecond: 2_000, windToward: WorldFacing(xE6: 1_000_000, zE6: 0)))
+                rainPerMille: rain, windMMPerSecond: 2_000, windToward: WorldFacing(xE6: 1_000_000, zE6: 0)))
     }
 
     @Test("Midday is the measure: half the sun is half the light, half the sky one step down")
@@ -166,9 +169,25 @@ struct VistaLookTests {
 
     @Test("The sky runs from the ground's light through the haze to overhead, and haze is in metres")
     func skyAndHaze() {
-        let look = look()
-        #expect(look.sky(at: 1) == look.zenith && look.sky(at: 0) == look.horizon && look.sky(at: -1) == look.bounce)
+        let look = look(rain: 250)
+        #expect(look.sky(toward: SIMD3(0, 1, 0)) == look.zenith && look.sky(toward: SIMD3(0, -1, 0)) == look.bounce)
         #expect(look.haze.reach == SIMD4(30, 60, 0.25, 0) && look.haze.wind == SIMD4(1, 0, 2, 0))
         #expect(look.haze.colour.w == 0.35)
+    }
+
+    @Test("The edge of the world is warm towards the sun and cool away from it")
+    func warmSide() {
+        let look = look()
+        let level = SIMD3<Float>(0.8512, 0, -0.5249)
+        let (near, far) = (look.sky(toward: level), look.sky(toward: -level))
+        #expect(far == look.horizon)
+        #expect(near.red - near.blue > far.red - far.blue)
+    }
+
+    @Test("Only a clear sun edges things: none by night, in rain or through cloud")
+    func edge() {
+        #expect(look().haze.sun == SIMD4(0.6, 0.707, -0.37, VistaLook.edgeLight))
+        #expect(look(rig: "night").haze.sun.w == 0 && look(shadow: 150).haze.sun.w == 0 && look(rain: 250).haze.sun.w == 0)
+        #expect(look(key: 500).haze.sun.w == VistaLook.edgeLight / 2)
     }
 }

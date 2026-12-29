@@ -29,7 +29,7 @@ update-after-server:
 update-for-friends:
 	@python3 scripts/prepare_testflight.py upload --for-friends
 
-# The app tests a release waits for, and every screen test as well (never before a release).
+# The app tests a release waits for; and every test that a release leaves out as well (never before one).
 app-check:
 	@python3 scripts/app_check.py
 
@@ -58,7 +58,7 @@ help:
 	@echo 'make update: test, upload and wait for internal TestFlight availability (also the default)'
 	@echo 'make update-after-server: the same beside a server release; uploads once that server is live'
 	@echo 'make update-for-friends: the same, as a build Ollie may also give to friends; invites nobody'
-	@echo 'make app-check / app-check-full: the app tests a release waits for / every screen test'
+	@echo 'make app-check / app-check-full: the app tests a release waits for / every test that it leaves out as well'
 	@echo 'make update-check: read-only TestFlight credentials and group preflight; does not prove signing'
 	@echo 'make update-local (or update-device): direct phone and Watch installation'
 	@echo 'make update-phone / update-watch: direct installation on one device'

@@ -154,6 +154,25 @@ Kinetics for one piece. The last column is all five pieces of an outfit.
 These are the prices on the day a piece first shows that number. Between two numbers the price goes on rising with each workout.
 Other gear costs what its own level says.
 
+### At the shop
+
+Decided by Claude on 29 December 2026, on the hard side. The shop is still shut. Ollie has not seen this and can overrule it.
+
+- **It does not take a broken piece.** The stall lists it in grey, and says so with the price of the repair.
+- **A worn piece sells for the part that is left:** three quarters of its price at 75, half at 50, a quarter at 25.
+- **What is bought is whole,** and its wear starts from nothing.
+- **It is never a cheap repair.** Wear belongs to the piece by name, so buying one makes every copy of it whole. A piece the player has
+  worn down therefore costs at least what a whole one sells for and the repair together. The stall says how much of the price that is.
+
+| Sold worn and bought back | Sells for at 25 | Usual price | Price now, the repair first due at 25 | The same, broken |
+|---|---:|---:|---:|---:|
+| Leather | 0.5 | 8 | 8 | 8 |
+| Ironbound | 1 | 16 | 16 | 20 |
+| Plate | 2 | 32 | 38 | 48 |
+
+At the usual price alone, Plate one workout from breaking would have come back whole for 30, and its repair costs 38. Blackiron has no
+price, so the shop neither takes nor sells it. To change this: `KineticsPrices.sell(_:after:)` and `buy(_:after:rules:)`, four lines.
+
 ### What it does to a player
 
 From the [study with wear](../analysis/2026-12-28-gear-wear-study.md), for somebody who trains hard six times a week:
@@ -197,7 +216,7 @@ As they stood in the proposal. None needs another decision.
 1. **Points:** work out the score from the ticks the server already has, and show it on the Achievements page.
 2. **Wear:** built on 29 December 2026, with repair, on the branch `claude/it-degradation`.
 3. **The December study with wear in it:** [done](../analysis/2026-12-28-gear-wear-study.md).
-4. **Later:** the campfire may repair as well, once the world opens.
+4. **The campfire repairs as well:** built on 29 December 2026, with the same prices. It is closed until the world opens.
 
 **Figures from:** the [December economy study](../analysis/2026-12-23-economy-rehearsal.md), the
 [gear study](../analysis/2026-12-22-gear-grade-options.md), the [gear rules](../superpowers/specs/2026-12-22-gear-engine-design.md),

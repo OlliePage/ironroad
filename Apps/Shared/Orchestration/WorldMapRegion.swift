@@ -76,6 +76,8 @@ public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
         case gatherWithoutTable(String)
         /// It leads nowhere, or round something the player would miss.
         case badShortcut(String)
+        /// Its ways do not both run from the stop it is at to one further on.
+        case badFork(fromLeg: Int)
     }
 
     public let id: String
@@ -85,19 +87,24 @@ public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
     /// Ways round some of them, open and locked, in road order. The Lowlands
     /// have none.
     public let shortcuts: [JourneyRegionPayload.Shortcut]
+    /// Where the road divides, in road order. While both ways of one are open,
+    /// `nodes` has the stops of its first. The Lowlands have none.
+    public let forks: [JourneyRegionPayload.Fork]
 
     public init(
         id: String,
         name: String,
         contentSize: MapSize,
         nodes: [WorldMapNode],
-        shortcuts: [JourneyRegionPayload.Shortcut] = []
+        shortcuts: [JourneyRegionPayload.Shortcut] = [],
+        forks: [JourneyRegionPayload.Fork] = []
     ) {
         self.id = id
         self.name = name
         self.contentSize = contentSize
         self.nodes = nodes
         self.shortcuts = shortcuts
+        self.forks = forks
     }
 
     /// The region the journey says the player is in, when beating a boss opened
@@ -108,16 +115,36 @@ public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
         self.init(
             id: journey.regionID, name: opened.name,
             contentSize: MapSize(width: Double(opened.width), height: Double(opened.height)),
-            nodes: opened.stops.enumerated().map { leg, stop in
-                WorldMapNode(
-                    id: stop.id, kind: WorldMapNode.Kind(rawValue: stop.kind) ?? .waypoint, legIndex: leg,
-                    position: MapPoint(x: Double(stop.x), y: Double(stop.y)),
-                    speciesID: stop.speciesID, gatherTableID: stop.gatherTableID, name: stop.name
-                )
-            },
-            shortcuts: opened.shortcuts ?? []
+            nodes: opened.stops.enumerated().map { WorldMapNode($1, atLeg: $0) },
+            shortcuts: opened.shortcuts ?? [], forks: opened.forks ?? []
         )
         guard (try? validate()) != nil else { return nil }
+    }
+
+    /// This road once a walk to `leg` has gone by `ways`, or nil when there is
+    /// no such walk (`JourneyRegionPayload.Fork`).
+    public func taking(_ ways: [String], to leg: Int) -> WorldMapRegion? {
+        guard let taken = forks.taken(by: ways, to: leg) else { return nil }
+        let chosen = taken.filter { !$0.isOpen }.flatMap { fork in
+            fork.ways[0].stops.enumerated().map { WorldMapNode($1, atLeg: fork.fromLeg + 1 + $0) }
+        }
+        return WorldMapRegion(
+            id: id, name: name, contentSize: contentSize,
+            nodes: nodes.map { node in chosen.first { $0.legIndex == node.legIndex } ?? node },
+            shortcuts: shortcuts, forks: taken)
+    }
+
+    /// A stop, on either way of a fork that is still open.
+    public func stop(_ id: String) -> WorldMapNode? {
+        nodes.first { $0.id == id } ?? forks.flatMap { fork in
+            fork.ways.flatMap { $0.stops.enumerated().map { WorldMapNode($1, atLeg: fork.fromLeg + 1 + $0) } }
+        }.first { $0.id == id }
+    }
+
+    /// The stop where the road next divides for somebody at `leg`, if they have
+    /// not chosen a way there yet.
+    public func nextFork(from leg: Int) -> Int? {
+        forks.first { $0.isOpen && $0.fromLeg >= leg }?.fromLeg
     }
 
     /// The span implied by the furthest authored leg.
@@ -213,6 +240,26 @@ public struct WorldMapRegion: Sendable, Equatable, Codable, Identifiable {
                 throw ValidationError.badShortcut(shortcut.id)
             }
         }
+
+        for fork in forks {
+            guard fork.fromLeg >= 0, fork.toLeg > fork.fromLeg + 1, fork.toLeg < boss.legIndex, !fork.ways.isEmpty,
+                  fork.ways.allSatisfy({ $0.stops.count == fork.toLeg - fork.fromLeg - 1 && $0.stops.first?.id == $0.id }),
+                  fork.ways.dropFirst().flatMap(\.stops).allSatisfy({ seenIDs.insert($0.id).inserted })
+            else {
+                throw ValidationError.badFork(fromLeg: fork.fromLeg)
+            }
+        }
+    }
+}
+
+extension WorldMapNode {
+    /// A stop of a region the server made.
+    init(_ stop: JourneyRegionPayload.Stop, atLeg leg: Int) {
+        self.init(
+            id: stop.id, kind: Kind(rawValue: stop.kind) ?? .waypoint, legIndex: leg,
+            position: MapPoint(x: Double(stop.x), y: Double(stop.y)),
+            speciesID: stop.speciesID, gatherTableID: stop.gatherTableID, name: stop.name
+        )
     }
 }
 

@@ -32,7 +32,7 @@ final class MachineRawLogFile {
 
     /// Named after the time and the workout, as its route's file is after the workout. One taken up again goes on in the file it had.
     func begin(besideRoute file: URL) {
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? OutOfBackups.makeFolder(folder)
         let workout = file.lastPathComponent.replacingOccurrences(of: "route-", with: "")
         let time = String(format: "%010ld", max(0, Int(Date().timeIntervalSince1970)))
         let url = files.first { $0.lastPathComponent.hasSuffix("-" + workout) } ?? folder.appendingPathComponent("\(Self.start)\(time)-\(workout)")

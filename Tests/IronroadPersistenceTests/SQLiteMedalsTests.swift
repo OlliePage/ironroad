@@ -136,7 +136,8 @@ struct SQLiteMedalsTests {
         let ids = (0..<200).map { String(format: "activity-health-8f2b41c0-7e9d-4a65-83ba-%012x", $0) }
         let clock = ContinuousClock()
         var log = Duration.seconds(9), history = Duration.seconds(9)
-        for _ in 0..<5 {
+        // A busy Mac gets more goes. Work that grows with every run is slow in all of them.
+        for go in 0..<40 where go < 5 || max(log, history) >= .seconds(2) {
             log = min(log, try await clock.measure { _ = try await world.store.medals(among: ids, for: .owner) })
             var count = 0
             history = min(history, try await clock.measure { count = try await world.history().items.count })

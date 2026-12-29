@@ -69,6 +69,13 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// walked on since. No phone was there when it was lost, so this is how one
     /// hears of it. Optional on the wire for the same reason.
     public let lostFight: JourneyLostFightPayload?
+    /// How the player's fights at this region's dens and its boss have ended,
+    /// in the order of the road: only stops where one has. Optional on the wire
+    /// for the same reason.
+    public let stopRecords: [JourneyStopRecordPayload]?
+    /// Stops short of `furthestLeg` that no walk has stood on, because a short
+    /// cut went round them. Optional on the wire for the same reason.
+    public let goneRoundLegs: [Int]?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
@@ -78,7 +85,8 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         bossDefeated: Bool? = nil, recentEncounters: [JourneyRecentEncounterPayload]? = nil,
         region: JourneyRegionPayload? = nil, furthestLeg: Int? = nil,
         archive: [JourneyArchivedRegionPayload]? = nil, regionDocument: JourneyRegionDocumentKey? = nil,
-        openFight: JourneyOpenFightPayload? = nil, lostFight: JourneyLostFightPayload? = nil
+        openFight: JourneyOpenFightPayload? = nil, lostFight: JourneyLostFightPayload? = nil,
+        stopRecords: [JourneyStopRecordPayload]? = nil, goneRoundLegs: [Int]? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -97,6 +105,23 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.regionDocument = regionDocument
         self.openFight = openFight
         self.lostFight = lostFight
+        self.stopRecords = stopRecords
+        self.goneRoundLegs = goneRoundLegs
+    }
+}
+
+/// The score between a player and whatever lives at one stop.
+public struct JourneyStopRecordPayload: Codable, Sendable, Equatable {
+    public let leg: Int
+    /// How many times the player was knocked out there, a fight lost by
+    /// leaving it open included.
+    public let lost: Int
+    public let won: Int
+
+    public init(leg: Int, lost: Int, won: Int) {
+        self.leg = leg
+        self.lost = lost
+        self.won = won
     }
 }
 
@@ -178,12 +203,18 @@ public struct JourneyRegionPayload: Codable, Sendable, Equatable {
     public let name: String
     public let width: Int
     public let height: Int
-    public let stops: [Stop]
+    /// Where the road divides and nobody has chosen yet, the stops of the first
+    /// way: only `forks` has the other's.
+    public internal(set) var stops: [Stop]
     /// Ways round some of them, in road order. Absent when the road has none.
-    public let shortcuts: [Shortcut]?
+    public internal(set) var shortcuts: [Shortcut]?
+    /// Where the road divides, in road order. Absent when it does not, and from
+    /// an older server.
+    public internal(set) var forks: [Fork]?
 
     public init(
-        index: Int, name: String, width: Int, height: Int, stops: [Stop], shortcuts: [Shortcut]? = nil
+        index: Int, name: String, width: Int, height: Int, stops: [Stop], shortcuts: [Shortcut]? = nil,
+        forks: [Fork]? = nil
     ) {
         self.index = index
         self.name = name
@@ -191,6 +222,7 @@ public struct JourneyRegionPayload: Codable, Sendable, Equatable {
         self.height = height
         self.stops = stops
         self.shortcuts = shortcuts
+        self.forks = forks
     }
 }
 
@@ -212,13 +244,20 @@ public struct JourneySpendRequest: Codable, Sendable, Equatable {
     /// and no others, so a player pays what the card said even if a gate has
     /// opened since. Absent when it keeps to the road.
     public let shortcuts: [String]?
+    /// The way it takes at each fork it goes into and nobody has decided yet,
+    /// by id. The server refuses a walk that leaves one out, and one down a way
+    /// that is closed. Absent when it comes to no such fork.
+    public let ways: [String]?
 
-    public init(regionID: String, fromLeg: Int? = nil, toLeg: Int, ordinal: Int64, shortcuts: [String]? = nil) {
+    public init(
+        regionID: String, fromLeg: Int? = nil, toLeg: Int, ordinal: Int64, shortcuts: [String]? = nil, ways: [String]? = nil
+    ) {
         self.regionID = regionID
         self.fromLeg = fromLeg
         self.toLeg = toLeg
         self.ordinal = ordinal
         self.shortcuts = shortcuts
+        self.ways = ways
     }
 }
 

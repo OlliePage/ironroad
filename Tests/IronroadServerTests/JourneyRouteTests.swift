@@ -19,7 +19,7 @@ struct JourneyRouteTests {
 
     private actor RecordingJourneyStore: JourneyStore {
         private(set) var stateCalls: [UserID] = []
-        private(set) var spendCalls: [(regionID: String, fromLeg: Int?, toLeg: Int, shortcuts: [String], ordinal: Int64, user: UserID)] = []
+        private(set) var spendCalls: [(regionID: String, fromLeg: Int?, toLeg: Int, shortcuts: [String], ways: [String], ordinal: Int64, user: UserID)] = []
         var stateResult = JourneyStatePayload(balance: 10, position: 2, regionID: "lowlands", spendable: 10)
         var spendResult: JourneySpendResult = .spent(
             JourneySpendResponsePayload(
@@ -28,21 +28,36 @@ struct JourneyRouteTests {
             )
         )
 
+        /// What was asked, in the order it was asked.
+        private(set) var asked: [String] = []
+        var openingFails = false
+
         func setStateResult(_ value: JourneyStatePayload) { stateResult = value }
+        func failOpenings() { openingFails = true }
+
+        func openNextRegion(for user: UserID) async throws {
+            asked.append("open")
+            if openingFails { throw CocoaError(.fileReadUnknown) }
+        }
         func setSpendResult(_ value: JourneySpendResult) { spendResult = value }
 
         func state(for user: UserID) async throws -> JourneyStatePayload {
+            asked.append("state")
             stateCalls.append(user)
             return stateResult
         }
 
-        func regionDocument(for user: UserID) async throws -> String { #"{"id":"region of \#(user.rawValue)"}"# }
+        func regionDocument(for user: UserID) async throws -> String {
+            asked.append("document")
+            return #"{"id":"region of \#(user.rawValue)"}"#
+        }
 
         func spend(
-            regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], ordinal: Int64, at date: Date,
-            for user: UserID
+            regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], through ways: [String], ordinal: Int64,
+            at date: Date, for user: UserID
         ) async throws -> JourneySpendResult {
-            spendCalls.append((regionID, fromLeg, toLeg, shortcuts, ordinal, user))
+            asked.append("spend")
+            spendCalls.append((regionID, fromLeg, toLeg, shortcuts, ways, ordinal, user))
             return spendResult
         }
 
@@ -96,6 +111,26 @@ struct JourneyRouteTests {
         }
         let calls = await store.stateCalls
         #expect(calls == [.owner])
+    }
+
+    @Test("A road that a win has earned is made before the road is read or walked, and one that cannot be made refuses nobody",
+          arguments: [false, true])
+    func opensTheRoadFirst(failing: Bool) async throws {
+        let store = RecordingJourneyStore()
+        if failing { await store.failOpenings() }
+        try await makeApplication(journey: store).test(.router) { client in
+            for path in ["/journey", "/journey/region"] {
+                try await client.execute(uri: path, method: .get, headers: [.authorization: Self.readKey]) {
+                    #expect($0.status == .ok)
+                }
+            }
+            try await client.execute(
+                uri: "/journey/spend", method: .post,
+                headers: [.authorization: Self.writeKey, .contentType: "application/json"],
+                body: ByteBuffer(string: #"{"regionID":"lowlands","toLeg":3,"ordinal":1}"#)
+            ) { #expect($0.status == .ok) }
+        }
+        #expect(await store.asked == ["open", "state", "open", "document", "open", "spend"])
     }
 
     @Test("GET /journey/region hands on the stored document as it is, to a reader only")
@@ -248,12 +283,12 @@ struct JourneyRouteTests {
         #expect(calls.first?.user == .owner)
     }
 
-    @Test("A spend may name the leg it was priced from and the short cuts it takes, and an older phone's body without them still works")
-    func spendMayNameItsFromLegAndShortcuts() async throws {
+    @Test("A spend may name the leg it was priced from, the short cuts it takes and its way at a fork, and an older phone's body without them still works")
+    func spendMayNameItsFromLegShortcutsAndWays() async throws {
         let store = RecordingJourneyStore()
         // The newer body is encoded as the phone encodes it.
         let phone = try APIJSONCoding.encode(
-            JourneySpendRequest(regionID: "lowlands", fromLeg: 2, toLeg: 5, ordinal: 1, shortcuts: ["cairn_ford_short"])
+            JourneySpendRequest(regionID: "lowlands", fromLeg: 2, toLeg: 5, ordinal: 1, shortcuts: ["cairn_ford_short"], ways: ["mill"])
         )
         let olderPhone = Data(#"{"regionID":"lowlands","toLeg":3,"ordinal":1}"#.utf8)
         try await makeApplication(journey: store).test(.router) { client in
@@ -270,6 +305,7 @@ struct JourneyRouteTests {
         let calls = await store.spendCalls
         #expect(calls.map { $0.fromLeg } == [2, nil])
         #expect(calls.map { $0.shortcuts } == [["cairn_ford_short"], []])
+        #expect(calls.map { $0.ways } == [["mill"], []])
     }
 
     @Test("Any other key, a missing one or a malformed body is refused before the store", arguments: [

@@ -13,6 +13,7 @@ struct VistaMaterials {
     let mark: CustomMaterial
     private let modelShader: CustomMaterial.SurfaceShader
     private let sway: CustomMaterial.GeometryModifier
+    private let leafShader: CustomMaterial.SurfaceShader
     private let haze: VistaLook.Haze
 
     enum Fault: Error { case noShaders }
@@ -22,6 +23,7 @@ struct VistaMaterials {
         func shader(_ name: String) -> CustomMaterial.SurfaceShader { .init(named: name, in: library) }
         self.haze = haze
         modelShader = shader("vista_model")
+        leafShader = shader("vista_leaf")
         land = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_land"), lightingModel: .lit), haze)
         let sway = CustomMaterial.GeometryModifier(named: "vista_sway", in: library)
         self.sway = sway
@@ -39,8 +41,16 @@ struct VistaMaterials {
     /// A model's own material, brought into the scene's air. One that cannot be
     /// is drawn as it came, clear of the haze, rather than not at all.
     func model(from source: any RealityKit.Material, sways: Bool) -> any RealityKit.Material {
-        guard let material = try? CustomMaterial(
-            from: source, surfaceShader: modelShader, geometryModifier: sways ? sway : nil) else { return source }
+        // A plant's file says that its skin has holes in it.
+        let threshold = (source as? PhysicallyBasedMaterial)?.opacityThreshold
+        guard var material = try? CustomMaterial(
+            from: source, surfaceShader: threshold == nil ? modelShader : leafShader, geometryModifier: sways ? sway : nil)
+        else { return source }
+        // Given none, it would read as nought.
+        if let threshold { material.opacityThreshold = threshold }
+        // A card or a blade of grass is seen from both sides, and drawn once for the two.
+        // A flame is shells of which only the far wall may be drawn (`cards.py`).
+        material.faceCulling = threshold != nil || sways ? .none : .back
         return Self.inAir(Self.glowing(material, as: source), haze, sways: sways)
     }
 
@@ -70,6 +80,8 @@ extension VistaMeshData {
         .init(semantic: .position, format: .float3, offset: MemoryLayout<Vertex>.offset(of: \.position)!),
         .init(semantic: .normal, format: .float3, offset: MemoryLayout<Vertex>.offset(of: \.normal)!),
         .init(semantic: .color, format: .float4, offset: MemoryLayout<Vertex>.offset(of: \.colour)!),
+        .init(semantic: .uv0, format: .float2, offset: MemoryLayout<Vertex>.offset(of: \.road)!),
+        .init(semantic: .uv1, format: .float2, offset: MemoryLayout<Vertex>.offset(of: \.road)! + 8),
     ]
 
     @MainActor

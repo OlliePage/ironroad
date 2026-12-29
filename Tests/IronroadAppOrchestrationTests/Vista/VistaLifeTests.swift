@@ -119,6 +119,7 @@ struct VistaLifeTests {
         #expect(together < 900)
         let things = [thing(.tree, x: 0, z: 0), thing(.light, x: 1, z: 0), thing(.fire, x: 2, z: 0), thing(.light, x: 3, z: 0)]
         #expect(VistaFirelight.lit(things).map(\.kind) == [.light, .fire])
+        #expect(VistaFirelight.lit(things, most: 1).map(\.kind) == [.light])
     }
 
     private func air(rain: Int, wind: Int) -> WorldAir {
@@ -138,6 +139,27 @@ struct VistaLifeTests {
         }
         let (light, heavy) = (try #require(VistaRain(air(rain: 350, wind: 0))), try #require(VistaRain(air(rain: 1_000, wind: 0))))
         #expect(light.dropsPerSecond < heavy.dropsPerSecond)
+        let fewer = try #require(VistaRain(air(rain: 1_000, wind: 0), share: 0.4))
+        #expect(abs(fewer.dropsPerSecond - heavy.dropsPerSecond * 0.4) < 0.01)
+        #expect(fewer.velocity == heavy.velocity)
+    }
+
+    // MARK: The days and the weather on the traveller
+
+    @Test("As wet as the rain is heavy, and never more than wet through")
+    func wetness() {
+        #expect([0, 100, 350, 640, 1_000, 9_000].map { air(rain: $0, wind: 0).wetness } == [0, 0, 0.25, 0.75, 1, 1])
+    }
+
+    @Test("Every day away adds the same dust, until the day that muscles begin to lose levels")
+    func dust() {
+        #expect(VistaDust.lies(after: -1) == 0)
+        #expect(VistaDust.lies(after: 0) == 0)
+        let days = (0...VistaDust.days).map(VistaDust.lies(after:))
+        for (one, next) in zip(days, days.dropFirst()) { #expect(abs(next - one - 1 / Float(VistaDust.days)) < 0.0001) }
+        #expect(days.last == 1)
+        #expect(VistaDust.lies(after: 400) == 1)
+        #expect(Double(VistaDust.days) == SkillDecay.Rules.default.lifting.graceDays)
     }
 
     // MARK: Models let go

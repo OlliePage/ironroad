@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import QuartzCore
 import RealityKit
 import simd
 
@@ -21,7 +22,14 @@ final class VistaMeshLoader {
         let toUnit: float4x4
     }
 
+    /// Told how many seconds each model took to be ready, by a measured run.
+    var onReady: ((_ asset: String, _ seconds: Double) -> Void)?
+
     private let bundle: Bundle
+    /// Only a measured run gives one: what has no model is then as heavy as its
+    /// model will be, and one shape for each, as models are.
+    private let load: VistaLoad?
+    private var standIns: [String: MeshResource] = [:]
     private var models: [String: Model] = [:]
     private var loading: [String: Task<Model?, Never>] = [:]
     private var blocks: [VistaBlockSize: MeshResource] = [:]
@@ -34,8 +42,9 @@ final class VistaMeshLoader {
         let colour: WorldTint
     }
 
-    init(bundle: Bundle = .main) {
+    init(bundle: Bundle = .main, load: VistaLoad? = nil) {
         self.bundle = bundle
+        self.load = load
         // The file is part of the app and a test reads it, so a fault in it is
         // found before it can be shipped; if one were, every thing is a block.
         let manifest = bundle.url(forResource: "WorldMeshes", withExtension: "json").flatMap { try? Data(contentsOf: $0) }
@@ -48,10 +57,16 @@ final class VistaMeshLoader {
         let entity = Entity()
         entity.name = thing.id
         let place = Self.place(thing.position, thing.facing)
-        if let model = await model(register.asset(for: thing)) {
+        let asset = register.asset(for: thing)
+        if let model = await model(asset) {
             entity.components.set(ModelComponent(
                 mesh: model.mesh, materials: model.materials.map { materials.model(from: $0, sways: thing.kind.sways) }))
             entity.transform = Transform(matrix: place * Self.scaled(by: Float(thing.heightMM) / 1000) * model.toUnit)
+        } else if let load {
+            let mesh = standIn(asset, load, colour: VistaBlock.colour(of: thing.kind))
+            let (width, height) = (VistaBlock.halfWidth(of: thing), Float(thing.heightMM) / 1000)
+            entity.components.set(ModelComponent(mesh: mesh, materials: [materials.plain(sways: thing.kind.sways)]))
+            entity.transform = Transform(matrix: place * float4x4(diagonal: SIMD4(width, height, width, 1)))
         } else {
             let mesh = block(
                 halfWidth: VistaBlock.halfWidth(of: thing), heightMM: thing.heightMM, colour: VistaBlock.colour(of: thing.kind))
@@ -95,6 +110,7 @@ final class VistaMeshLoader {
         guard let first = places.first else { return nil }
         let model = await model(asset)
         let mesh = model?.mesh
+            ?? load.map { standIn(asset, $0, colour: VistaBlock.colour(of: first.kind), halfWidth: VistaBlock.halfWidth(of: first) * 1000 / Float(first.heightMM)) }
             ?? block(halfWidth: VistaBlock.halfWidth(of: first) * 1000 / Float(first.heightMM), heightMM: 1_000,
                      colour: VistaBlock.colour(of: first.kind))
         // Measured from the first of them, so that no number is large.
@@ -137,7 +153,7 @@ final class VistaMeshLoader {
         }
         if faults[asset] != nil { return nil }
         // Two things that ask for one model at once wait for one load.
-        let task = loading[asset] ?? Task { await load(entry) }
+        let task = loading[asset] ?? Task { await read(entry) }
         loading[asset] = task
         let model = await task.value
         loading[asset] = nil
@@ -156,7 +172,9 @@ final class VistaMeshLoader {
         if sparingNothing || blocks.count > 200 { blocks = [:] }
     }
 
-    private func load(_ entry: VistaMeshRegister.Entry) async -> Model? {
+    private func read(_ entry: VistaMeshRegister.Entry) async -> Model? {
+        let begun = CACurrentMediaTime()
+        defer { onReady?(entry.asset, CACurrentMediaTime() - begun) }
         let name = String(entry.file.dropLast(".usdz".count))
         guard let url = bundle.url(forResource: name, withExtension: "usdz") else {
             faults[entry.asset] = "\(entry.file) is not in the app"
@@ -195,6 +213,18 @@ final class VistaMeshLoader {
         // A box of RealityKit's own if the graphics chip has no room for ours.
         let mesh = (try? data.resource()) ?? .generateBox(size: 0.01)
         blocks[size] = mesh
+        return mesh
+    }
+
+    /// One metre tall, and one to each side unless told otherwise.
+    private func standIn(_ asset: String, _ load: VistaLoad, colour: WorldTint, halfWidth: Float = 1) -> MeshResource {
+        if let mesh = standIns[asset] { return mesh }
+        let begun = CACurrentMediaTime()
+        let plain = VistaMeshData.block(halfWidth: halfWidth, height: 1, colour: colour)
+        let data = plain.cut(into: load.triangles(for: asset, plain: plain.triangles))
+        let mesh = (try? data.resource()) ?? .generateBox(size: 0.01)
+        standIns[asset] = mesh
+        onReady?(asset, CACurrentMediaTime() - begun)
         return mesh
     }
 

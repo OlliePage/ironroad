@@ -6,7 +6,8 @@ import Testing
 /// drew for the same case, and there is one such icon, `InterfacePixelArt.lift`,
 /// so the two screens cannot drift apart. A source scan, because the Core test
 /// target cannot render SwiftUI.
-@Suite("Generic lift icon")
+@Suite("Generic lift icon",
+       .notBeforeARelease("which small picture is drawn is a matter of looks"))
 struct LiftIconScanTests {
     private static let dumbbellRow = "kGGGGkGGGGkGGGGk"
 

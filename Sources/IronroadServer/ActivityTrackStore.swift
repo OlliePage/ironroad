@@ -27,6 +27,8 @@ public protocol ActivityTrackStore: MedalReading {
     /// `submission` has passed `validate()`. It is kept under the ID the run is
     /// recorded by, which is another one when Apple Health's own copy came first.
     func save(_ submission: ActivityTrackSubmission, body: Data, receivedAt: Date, for user: UserID) async throws -> ActivityTrackSaving
+    /// Who won runs that are kept already. One that is known to have been won stands, and one that is not there is passed over.
+    func keep(_ races: [RaceWinnersSubmission.Race], for user: UserID) async throws
     func track(recordID: String, for user: UserID) async throws -> ActivityTrackPayload?
     /// By entry in the Log, those that ended before the target set for them. One with no target is not there.
     func stoppedShort(among entryIDs: [String], for user: UserID) async throws -> [String: StoppedShort]

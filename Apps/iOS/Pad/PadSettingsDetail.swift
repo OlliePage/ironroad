@@ -242,6 +242,7 @@ private struct PadSettingsWorkouts: View {
             if let hevy = screen.hevySwitch {
                 HevyDataDeletion(hevy: hevy, settings: screen.settings, deleted: screen.refreshWorkoutProgress)
             }
+            HiddenWorkoutsDeletion(settings: screen.settings)
         }
         .padSettingsCard()
     }

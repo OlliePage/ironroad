@@ -10,7 +10,9 @@ the asset folders. It compiles nothing. Two lists sit beside it. `inventory-gaps
 says which card brings each thing that is missing; a gap leaves it when it is filled.
 `rights.json` says where every shipped picture, sound, font and set of words came from
 and by what right; a file that no entry covers is refused, so nothing new can ship
-without one. The table is docs/operations/content-inventory.md.
+without one. An entry may also say which terms were read ("terms"), what is still open
+before the game is sold ("sale"), and that its files must say inside them that an image
+model made them ("label"). The table is docs/operations/content-inventory.md.
 """
 
 from __future__ import annotations
@@ -29,6 +31,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools/art"))
+import picture_label  # noqa: E402
+
 CONTENT = "content/ironroad-content.sqlite"
 GAPS = "tools/content/inventory-gaps.json"
 RIGHTS = "tools/content/rights.json"
@@ -371,7 +376,7 @@ def file_problems(files: list[str], ledger: dict) -> tuple[list[str], list[tuple
             problems.append(f"{entry['what']}: {entry['right']!r} is not one of {', '.join(RIGHTS_WORDS)}.")
         if entry["right"] == "unclear" and not entry.get("ask"):
             problems.append(f"{entry['what']}: it says the right is not clear but not what would settle it.")
-        for path in entry["evidence"] + entry.get("hashes", []):
+        for path in entry["evidence"] + entry.get("hashes", []) + entry.get("label", []):
             if not (ROOT / path).exists():
                 problems.append(f"{entry['what']}: {path} is not there.")
     return problems, grouped
@@ -407,6 +412,14 @@ def table(things: list[Thing], gaps, files, ledger: dict, cards: dict[str, str])
     out += ["", "## Without a clear right", ""]
     unclear = [(e, c) for e, c in counted if e.get("ask")]
     out += [f"- **{e['what']}.** {e['ask']}" for e, _ in unclear] or ["Nothing."]
+    out += ["", "## Clear for a free game, open before it is sold", ""]
+    out += [f"- **{e['what']}.** {e['sale']}" for e, _ in counted if e.get("sale")] or ["Nothing."]
+    out += ["", "## Terms that were read", ""]
+    for entry, _ in counted:
+        if entry.get("terms"):
+            out += [f"**{entry['what']}**", ""] + [f"- {line}" for line in entry["terms"]] + [""]
+    if not out[-1]:
+        out.pop()
     out += ["", "## Things with a picture, a sound or words but no file", "",
             "The apps' small drawn marks are code (`Apps/Shared/PixelIcon.swift` and its neighbours). They use Apple's own symbols and",
             "system sounds by name, and no code by anybody else: every app target builds on `IronroadCore` alone.", ""]
@@ -423,7 +436,7 @@ def run(argv: list[str] | None = None) -> int:
     things, cards, ledger = everything(), roadmap_cards(), json.loads(text(RIGHTS))
     problems, gaps = gap_problems(things, json.loads(text(GAPS)), cards)
     more, files = file_problems(shipped(), ledger)
-    problems += more
+    problems += more + picture_label.problems()
     page = table(things, gaps, files, ledger, cards)
     if options.write:
         (ROOT / TABLE).write_text(page, encoding="utf-8")
@@ -434,6 +447,8 @@ def run(argv: list[str] | None = None) -> int:
     for entry in ledger["files"] + ledger["words"]:
         if entry.get("ask"):
             print(f"no clear right: {entry['what']}")
+        if entry.get("sale"):
+            print(f"clear for a free game, open before it is sold: {entry['what']}")
     for problem in problems:
         print(f"PROBLEM: {problem}", file=sys.stderr)
     print(f"{len(things)} things named, {sum(len(f) for _, f in files)} files shipped, {len(problems)} problem(s).")
@@ -443,5 +458,5 @@ def run(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     try:
         sys.exit(run())
-    except InventoryError as error:
+    except (InventoryError, picture_label.LabelError) as error:
         sys.exit(f"PROBLEM: {error}")

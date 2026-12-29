@@ -7,7 +7,8 @@ import Testing
 /// the phone, and worked out in words of its own on the Watch.
 /// `ItemCatalog.name(of:)` names every item. `EquipmentBoostSummary` and
 /// `EquipmentCatalog.activeEffects` word the boosts.
-@Suite("Catalogue fact scan")
+@Suite("Catalogue fact scan",
+       .notBeforeARelease("a word kept in two places breaks nothing"))
 struct CatalogueFactScanTests {
     /// A fallback for an unknown item, other than a word for that very place.
     private static let ownName = try! NSRegularExpression(

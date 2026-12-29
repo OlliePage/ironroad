@@ -113,6 +113,12 @@ struct PhoneFirstRunHost: ViewModifier {
         // The session has just been celebrated, so its page does not follow.
         if showing == .alerts { services.facts = { FirstRunFacts(isConnected: true) } }
         open = (showing, services)
+        // Signed in already, so signing in will not ask who they are: iOS closed
+        // the app while they fetched a key, or they signed in from Settings.
+        if case .joining = showing, settings.isSignedIn {
+            let askAgain = services.askAgain
+            Task { await askAgain() }
+        }
     }
 
     func body(content: Content) -> some View {

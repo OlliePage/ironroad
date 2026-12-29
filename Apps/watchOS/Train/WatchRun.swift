@@ -133,6 +133,7 @@ final class WatchRun {
     func runsToRace(_ activity: ActivityType) -> RunsToRace {
         if let kept = races[activity] { return kept }
         var asks = RunsToRace.Services(client: services.client, scope: { [live] in live.player }, defaults: services.defaults, now: services.now)
+        asks.stillToSend = { [live] in live.stillToSend }
         if let folder = services.racesFolder { asks.directory = folder }
         let made = RunsToRace(activity: activity, target: .none, services: asks)
         races[activity] = made
@@ -356,7 +357,7 @@ final class WatchRun {
         guard !isSaving, live.isFinishing, let reading = self.reading(at: now), RunFinish(reading).canSave else { return }
         isSaving = true
         forgetFinish()
-        // The server keeps how it went, and this Watch who won.
+        // It goes up with the run, and is kept here until the list of runs says it.
         runsToRace(reading.body.activity).keep(raceOf: reading.body, at: reading.now)
         await live.save()
         isSaving = false

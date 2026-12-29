@@ -113,6 +113,19 @@
       ]
     },
     {
+      "what": "The things beside the 3D road",
+      "paths": [
+        "Apps/iOS/Resources/WorldMeshes/*.usdz"
+      ],
+      "right": "ours",
+      "from": "modelled and painted by script, 29 December 2026 (AD-062)",
+      "evidence": [
+        "tools/world/ironroad_props/props.py",
+        "tools/world/ironroad_props/paint.py",
+        "tools/world/README.md"
+      ]
+    },
+    {
       "what": "Five visitors, and the ring, the sash and the scarf",
       "paths": [
         "Apps/iOS/RoadwardenAssets.xcassets/Visitor*",
@@ -120,15 +133,34 @@
         "Apps/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/*",
         "Apps/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/*"
       ],
-      "right": "unclear",
-      "from": "Apple Image Playground, from words we wrote and kept, 28 and 29 December 2026; the scarf is cut from the llama's painting",
+      "right": "made for us",
+      "from": "Apple Image Playground in its Any Style, which is Apple's own and not ChatGPT's, from words we wrote and kept, 28 and 29 December 2026; the scarf is cut from the llama's painting",
       "evidence": [
         "design/concepts/random-events/2026-12-28-visitor-choices/PROVENANCE.md"
       ],
       "hashes": [
         "design/concepts/random-events/2026-12-28-visitor-choices/exports.json"
       ],
-      "ask": "Nobody has read Apple's terms for Image Playground pictures inside an app. Read them before anybody else is let in."
+      "label": [
+        "design/concepts/random-events/2026-12-28-visitor-choices/drystone-waller.png",
+        "design/concepts/random-events/2026-12-28-visitor-choices/floating-llama.png",
+        "design/concepts/random-events/2026-12-28-visitor-choices/gatepost.png",
+        "design/concepts/random-events/2026-12-28-visitor-choices/stoker.png",
+        "design/concepts/random-events/2026-12-28-visitor-choices/withy.png",
+        "design/concepts/random-events/2026-12-28-visitor-choices/reward-ring.png",
+        "design/concepts/random-events/2026-12-28-visitor-choices/reward-sash.png",
+        "design/concepts/random-events/2026-12-28-visitor-choices/reward-scarf.png",
+        "design/concepts/random-events/2026-12-28-visitor-choices/sheet-all.png",
+        "design/concepts/random-events/2026-12-28-visitor-choices/checks/bag.png",
+        "design/concepts/random-events/2026-12-28-visitor-choices/checks/frames.png"
+      ],
+      "terms": [
+        "Read on 29 December 2026: Apple's software licence for macOS 27, document EA2005 of 11 July 2026, as it stands on this Mac.",
+        "Clause 6E, Artificial Intelligence: Apple claims no ownership of what comes out, and sets no limit there on selling it. Whoever uses a picture must judge for themselves what rights they have in it, and somebody else may be given one like it.",
+        "The same clause forbids taking off a label or watermark that marks a picture as made by AI (xi), and training another AI model with it (xii). So every one of these files says inside it that an image model made it, and `tools/art/picture_label.py` keeps it so.",
+        "These pictures were copied from the app's window and not saved from it as files. Whatever Apple writes into its own file was therefore never in ours, and the label in them is our own. From now on such a picture is taken out with Share."
+      ],
+      "sale": "Clause 2B(i) lets a private person use a macOS that came through the App Store or an automatic download only for personal, non-commercial use; clause 2A, for a macOS that came with the Mac, has no such words. Our reading: a free game among friends is not a sale. Whether these pictures may be in a game that is sold is Ollie's question, for somebody who knows the law."
     },
     {
       "what": "Six recoloured leather and plate pieces",

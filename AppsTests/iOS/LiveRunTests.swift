@@ -15,7 +15,7 @@ struct LiveRunTests {
     private final class Server: @unchecked Sendable {
         enum Answer { case ok, pending, another, conflict, invalid, noSignal, lost }
         private let lock = NSLock()
-        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = [], _plans: [String?] = []
+        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = [], _plans: [String?] = [], _winners: [String?] = []
 
         private func with<Value>(_ body: () -> Value) -> Value { lock.withLock(body) }
         var answer: Answer { get { with { _answer } } set { with { _answer = newValue } } }
@@ -32,6 +32,8 @@ struct LiveRunTests {
         var keys: [String] { with { _keys } }
         /// The plan each run said it was.
         var plans: [String?] { with { _plans } }
+        /// Who each track was said to have been won by.
+        var winners: [String?] { with { _winners } }
         func submissions() throws -> [HealthActivitySubmission] { try runs.map { try APIJSONCoding.decode(HealthActivitySubmission.self, from: $0) } }
 
         func respond(_ request: URLRequest) async throws -> (Data, URLResponse) {
@@ -67,7 +69,10 @@ struct LiveRunTests {
                 receipt.medal = medal
                 return try reply(200, APIJSONCoding.encode(receipt))
             case "/activities/track":
-                with { _tracks.append(body) }
+                with {
+                    _tracks.append(body)
+                    _winners.append(request.value(forHTTPHeaderField: ActivityTrackSubmission.raceHeader))
+                }
                 return reply(track)
             case "/diaries/outings":
                 with { _outings.append(body) }
@@ -229,6 +234,28 @@ struct LiveRunTests {
         // Worked out from the time of day, so the last decimals differ from one minute to the next.
         #expect(abs((again.body?.race?.gap(at: 70) ?? 0) + 9) < 0.001)
         await again.discard()
+    }
+
+    /// The server here is one from before it: it reads the track, and takes no notice of who won.
+    @Test("Who won goes beside the run's track, and a server that knows nothing of it saves the run all the same")
+    func whoWon() async throws {
+        let device = Device(), run = device.open(Self.steady(100))
+        let quicker = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 100, distanceMetres: 350, headStartMetres: 0)
+        #expect(await run.start(Self.outdoors, target: .none, against: quicker))
+        await device.pass(run, through: 100)
+        await run.finish()
+        #expect(run.stillToSend == [Self.start])
+        await run.save()
+        #expect(device.server.winners == ["ghost"])
+        let sent = try JSONSerialization.jsonObject(with: try #require(device.server.tracks.first)) as? [String: Any]
+        #expect(sent.map { Set($0.keys) } == ActivityTrackSubmission.keys)
+        #expect(run.saved == .accepted(activityID: ActivityAwards.activityID(foundingRecordID: "health-" + ScriptedRecorder.healthID)))
+        run.leaveFinish()
+        #expect(device.kept("run-").isEmpty && run.stillToSend == [])
+
+        let alone = Device()
+        await finished(alone).save()
+        #expect(alone.server.winners == ["nobody"])
     }
 
     @Test("Medals run from START, and one switched on while paused is where its own run was by then")
@@ -474,6 +501,8 @@ struct LiveRunTests {
         #expect(await run.start(kind, target: .none))
         let next = try #require(run.body?.runID)
         recorder.hangsAtStart = false
+        let limit = ContinuousClock.now + .seconds(10)
+        while run.health != .running, ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
         try await Task.sleep(for: .milliseconds(100))
         #expect(run.body?.runID == next && run.health == .running && recorder.asked == ["start", "discard", "start"])
         device.now += 60
@@ -745,11 +774,30 @@ struct LiveRunTests {
         for device in [old, new] { #expect(device.kept("run-").isEmpty && device.kept("copy").isEmpty) }
     }
 
-    @Test("Once the server has a run no backup has it, though its track still waits")
-    func copyGoesWhenPaid() async throws {
-        let device = Device(), run = await finished(device)
-        device.server.track = 503
+    @Test("Paid, with its track still to go: a new iPhone sends the track and is paid nothing twice")
+    func copyStaysForTheTrack() async throws {
+        let old = Device(), new = Device(), run = await finished(old)
+        old.server.track = 503
         await run.save()
+        #expect(old.server.runs.count == 1 && old.kept("run-").count == 1 && old.kept("copy").count == 1)
+        try FileManager.default.restoreBackup(of: old.folder, to: new.folder)
+        new.now = old.now + 86_400
+        let next = new.open()
+        await next.load()
+        await next.sendUnsent()
+        #expect(new.server.runs.isEmpty && new.server.tracks.count == 1 && new.server.outings.count == 1)
+        #expect(new.kept("run-").isEmpty && new.kept("copy").isEmpty)
+    }
+
+    @Test("Once its track is sent no backup has it, though its place in the diary still waits")
+    func copyGoesWithTheTrack() throws {
+        let device = Device()
+        var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: nil, startedAt: device.now, distanceSource: .gps)
+        body.save = .accepted(recordID: "health-1")
+        try device.files.writeUnsent(RunDraft(deviceID: "d", revision: 1, updatedAt: device.now, body: body), scope: "one")
+        #expect(device.kept("copy").count == 1)
+        body.save = .trackSent
+        try device.files.writeUnsent(RunDraft(deviceID: "d", revision: 2, updatedAt: device.now, body: body), scope: "one")
         #expect(device.kept("run-").count == 1 && device.kept("copy").isEmpty)
     }
 

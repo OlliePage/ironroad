@@ -7,6 +7,7 @@ import XCTest
 @MainActor
 final class PhoneBodyMassPresentationTests: XCTestCase {
     func testCurrentAverageAndRawLatestHaveDistinctDates() async throws {
+        try ReleaseCheck.leavesOut("reads the words about a weight")
         let fixture = MassModelFixture()
         defer { fixture.close() }
         await fixture.model.refresh()
@@ -22,6 +23,7 @@ final class PhoneBodyMassPresentationTests: XCTestCase {
     }
 
     func testConfiguredFallbackDoesNotInventAMeasurement() async throws {
+        try ReleaseCheck.leavesOut("reads the words about a weight")
         let fixture = MassModelFixture()
         defer { fixture.close() }
         await fixture.api.setReadState(.init(asOf: Date(timeIntervalSince1970: 2_000),
@@ -60,6 +62,7 @@ final class PhoneBodyMassPresentationTests: XCTestCase {
     }
 
     func testExactSevenDayBoundaryUsesLastRecordedWeight() async throws {
+        try ReleaseCheck.leavesOut("reads the words about a weight")
         for offset in [-0.001, 0.0] {
             let fixture = MassModelFixture()
             defer { fixture.close() }
@@ -125,6 +128,7 @@ final class PhoneBodyMassPresentationTests: XCTestCase {
 
     /// iOS 27 floats the keyboard's Done button over the page, just above the keyboard.
     func testTheWeightBeingTypedMovesUpClearOfTheKeyboardAndItsDoneButton() async throws {
+        try ReleaseCheck.leavesOut("measures a field above the keyboard")
         let fixture = MassModelFixture()
         defer { fixture.close() }
         await fixture.model.refresh()

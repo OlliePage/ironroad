@@ -171,8 +171,8 @@ public enum WorkoutScoring {
         return Result(
             unmodified: unmodified, baseBeforeP: base, progressionBeforeEnergy: progression,
             rawMuscleMemoryBonus: graded.rawMuscleMemoryBonus, neglect: graded.neglect,
-            gearedXP: geared.xpBySkill.values.reduce(0, +),
-            journeyBaseXP: (version.gearLed == nil ? base : unmodified).xpBySkill.values.reduce(0, +)
+            gearedXP: geared.xpBySkill.total,
+            journeyBaseXP: (version.gearLed == nil ? base : unmodified).xpBySkill.total
         )
     }
 

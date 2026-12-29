@@ -11,14 +11,19 @@ public struct JourneyWalkPlan: Sendable, Equatable {
     /// The short cuts that lie on the way. The walk takes the open ones; the
     /// card says what would open the others.
     public let shortcuts: [JourneyRegionPayload.Shortcut]
+    /// The way it takes at each fork that is still open, by id. Walking it
+    /// closes the other.
+    public let ways: [String]
 
     public init(
-        fromLeg: Int, destination: WorldMapNode, cost: Int?, shortcuts: [JourneyRegionPayload.Shortcut] = []
+        fromLeg: Int, destination: WorldMapNode, cost: Int?, shortcuts: [JourneyRegionPayload.Shortcut] = [],
+        ways: [String] = []
     ) {
         self.fromLeg = fromLeg
         self.destination = destination
         self.cost = cost
         self.shortcuts = shortcuts
+        self.ways = ways
     }
 
     public var toLeg: Int { destination.legIndex }
@@ -35,32 +40,41 @@ public enum JourneyTapDecision: Sendable, Equatable {
     /// The node under the avatar, or one behind it.
     case notAhead
     case notRevealed
+    /// The road divides before it, and the choice is made on the chart.
+    case divides
 }
 
 public enum JourneyWalkPlanner {
+    /// `chosen` names the open short cuts to take. Left out, it is all of them,
+    /// which is the cheapest way. `ways` names the way at each fork that is
+    /// still open: nobody is taken down one by not having said.
     public static func decide(
         tapped node: WorldMapNode,
         state: JourneyStatePayload,
         region: WorldMapRegion,
-        revealLegs: Int = WorldMapReveal.defaultRevealLegs
+        revealLegs: Int = WorldMapReveal.defaultRevealLegs,
+        taking chosen: Set<String>? = nil,
+        through ways: [String] = []
     ) -> JourneyTapDecision {
         // The boss just beaten opened another region, and this is still the
         // last one's road: its legs say nothing about the new one.
         guard region.id == state.regionID else { return .notRevealed }
         guard node.legIndex > state.position else { return .notAhead }
+        guard let region = region.taking(ways, to: node.legIndex) else { return ways.isEmpty ? .divides : .notRevealed }
         let revealed = WorldMapReveal.revealedNodes(
             in: region, atLegIndex: state.position, furthestLeg: state.furthestLeg, revealLegs: revealLegs
         )
         guard revealed.contains(where: { $0.id == node.id }) else { return .notRevealed }
-        let route = JourneyRoute(from: state.position, to: node.legIndex, on: region.shortcuts)
+        let shortcuts = region.shortcuts.filter { !$0.isOpen || chosen?.contains($0.id) ?? true }
+        let route = JourneyRoute(from: state.position, to: node.legIndex, on: shortcuts)
         let plan = JourneyWalkPlan(
             fromLeg: state.position, destination: node,
             cost: state.movePointsPerLeg.map { route.cost(movePointsPerLeg: $0) },
-            shortcuts: JourneyRoute.along(region.shortcuts, from: state.position, to: node.legIndex)
+            shortcuts: JourneyRoute.along(shortcuts, from: state.position, to: node.legIndex), ways: ways
         )
         guard isAffordable(route, state: state) else {
             let furthest = (state.position..<node.legIndex)
-                .map { JourneyRoute(from: state.position, to: $0, on: region.shortcuts) }
+                .map { JourneyRoute(from: state.position, to: $0, on: shortcuts) }
                 .last { isAffordable($0, state: state) }
             return .cannotAfford(plan, affordableLegs: furthest?.arrivals.count ?? 0)
         }
@@ -155,7 +169,7 @@ public enum JourneySpendOrdinal {
         let shortcuts = plan.route.shortcuts.map(\.id)
         return JourneySpendRequest(
             regionID: state.regionID, fromLeg: plan.fromLeg, toLeg: plan.toLeg, ordinal: ordinal,
-            shortcuts: shortcuts.isEmpty ? nil : shortcuts
+            shortcuts: shortcuts.isEmpty ? nil : shortcuts, ways: plan.ways.isEmpty ? nil : plan.ways
         )
     }
 
@@ -392,6 +406,15 @@ public enum JourneySpendOutcome {
     case unanswered(any Error)
 }
 
+private extension JourneyStatePayload {
+    /// `goneRoundLegs` once a walk has been paid for: what it stood on is
+    /// taken off, and what it was the first to go round is added.
+    func goneRound(after route: JourneyRoute) -> [Int]? {
+        guard let goneRoundLegs, let furthestLeg else { return nil }
+        return Set(goneRoundLegs + route.skippedLegs.filter { $0 > furthestLeg }).subtracting(route.arrivals).sorted()
+    }
+}
+
 /// The double-spend protection, kept out of the view layer so `swift test`
 /// holds it. The pending ordinal is written before the request leaves, kept
 /// through any failure that leaves the outcome unknown (transport, a server
@@ -415,6 +438,7 @@ public enum JourneySpender {
         guard let request = JourneySpendOrdinal.request(for: plan, state: state, pending: store.pendingSpend) else {
             return .olderServer
         }
+        let walked = region.taking(plan.ways, to: plan.toLeg) ?? region
         let pending = JourneyPendingSpend(ordinal: request.ordinal, toLeg: request.toLeg, fromLeg: plan.fromLeg)
         store.pendingSpend = pending
         let reply: JourneySpendReply
@@ -431,12 +455,13 @@ public enum JourneySpender {
                 spendable: response.spendable, respawnLeg: response.respawnLeg, nodeKind: response.nodeKind,
                 recentGathers: state.recentGathers, lastSpendOrdinal: request.ordinal,
                 movePointsPerLeg: state.movePointsPerLeg, bossDefeated: response.bossDefeated ?? state.bossDefeated,
-                region: state.region,
+                region: plan.ways.isEmpty ? state.region : state.region?.taking(plan.ways, to: plan.toLeg) ?? state.region,
                 furthestLeg: state.furthestLeg.map { max($0, response.position) }, archive: state.archive,
-                regionDocument: state.regionDocument
+                regionDocument: state.regionDocument, stopRecords: state.stopRecords,
+                goneRoundLegs: state.goneRound(after: plan.route)
             )
             return .walked(after, JourneyArrivalSteps.steps(
-                for: response.arrivals, region: region, bossDefeated: after.bossDefeated
+                for: response.arrivals, region: walked, bossDefeated: after.bossDefeated
             ))
         case .insufficientMovePoints:
             store.pendingSpend = nil
@@ -460,8 +485,8 @@ public enum JourneySpender {
             return .alreadySettled(
                 landed: landed, after,
                 JourneyArrivalSteps.passThrough(
-                    from: state.position, to: after.position, region: region, bossDefeated: after.bossDefeated,
-                    met: after.recentEncounters
+                    from: state.position, to: after.position, region: WorldMapRegion(opened: after) ?? region,
+                    bossDefeated: after.bossDefeated, met: after.recentEncounters
                 )
             )
         }
@@ -484,7 +509,7 @@ public enum JourneySpender {
     public static func wantsFreshRead(_ decision: JourneyTapDecision?) -> Bool {
         switch decision {
         case nil, .cannotAfford: true
-        case .walk, .notAhead, .notRevealed: false
+        case .walk, .notAhead, .notRevealed, .divides: false
         }
     }
 }
@@ -510,13 +535,15 @@ public enum JourneyWalkCopy {
     public static let alreadyClaimed = "Nothing left here: you took it on an earlier visit."
     public static let notLoaded = "Still finding your place on the road. Try again in a moment."
     public static let refused = "That walk can't be taken from here. Nothing was spent."
+    public static let divides = "The road divides. Choose your way on the chart."
+    public static let closesTheOther = "The way not taken closes for good."
     public static let roadNotRead = "The road could not be read from the server."
     public static let fightOpen = "A fight is still open. The road is closed until it ends."
 
     public static let staticCopy = [
         walk, notNow, carryOn, tryAgain, dismiss, cannotWalkYet, olderServer, landedEarlier, movedOn,
         unreachable, writeKey, failed, rested, clueScroll, merchant, alreadyClaimed, notLoaded, refused,
-        roadNotRead, fightOpen
+        roadNotRead, fightOpen, divides, closesTheOther
     ]
 
     public static func confirmTitle(destination: String) -> String {
@@ -529,6 +556,7 @@ public enum JourneyWalkCopy {
         let detail = [confirmDetail(plan)] + plan.route.shortcuts.map(\.verb)
         return [detail.joined(separator: " · ")]
             + plan.shortcuts.compactMap(\.shortfall).map { "Locked short cut: \($0)" }
+            + (plan.ways.isEmpty ? [] : [closesTheOther])
     }
 
     static func confirmDetail(_ plan: JourneyWalkPlan) -> String {

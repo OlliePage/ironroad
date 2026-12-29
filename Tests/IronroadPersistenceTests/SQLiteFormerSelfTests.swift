@@ -49,6 +49,11 @@ struct SQLiteFormerSelfTests {
         #expect(former.character == CombatStatistics.project(
             levelsBySkill: [.endurance: endurance], weapon: "iron_maul", bodyMassKilograms: 90))
         #expect(ticket.species == former.species(rules: .default))
+        // It is drawn as it was too: that day's hauberk and that day's body.
+        #expect(former.armour == ["body": "chain_hauberk"])
+        #expect(former.kit == ["chain_hauberk", "iron_maul"])
+        #expect(former.levels?["endurance"] == endurance)
+        #expect(former.body == AvatarChannels(levels: [.endurance: endurance]))
 
         // The card before it says the same, and a closed app resumes the same fight.
         let card = try await fights.preview(

@@ -38,6 +38,7 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
     /// naming" rule this test used to encode, so the banner now names the
     /// skill at risk instead of a bare count.
     func testDecayDigestBannerNamesSkillAndOpensDetail() async throws {
+        try ReleaseCheck.leavesOut("reads the words of one notice")
         let digest = try phoneDecayDigestFixture()
         let server = MixedInboxHTTPServer(items: [.decayDigest(digest)])
         let client = server.client()
@@ -114,6 +115,7 @@ final class PhoneCorrectionPresentationTests: XCTestCase {
     }
 
     func testCorrectionOnlyInboxRendersItsCanonicalRow() async throws {
+        try ReleaseCheck.leavesOut("reads the words and sizes of the list of notices")
         let correction = try phoneCorrectionFixture()
         let server = MixedInboxHTTPServer(items: [.correction(correction)])
         let client = server.client()
