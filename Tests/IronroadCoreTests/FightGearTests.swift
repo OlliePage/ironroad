@@ -55,7 +55,7 @@ struct FightGearTests {
         #expect(holds(bandit, 7) && holds(bandit, 8) && holds(anvil, 11))
         #expect(!holds(bandit, 7, walk: 2), "nothing steps out on the second walk")
         #expect(!holds(bandit, 6) && !holds(bandit, 11) && !holds(anvil, 8) && !holds(bandit, 12))
-        #expect(!holds(wolf, 8), "no wolf lives on this moor")
+        #expect(!holds(wolf, 8), "the den is the bandit's")
         #expect(!holds(warden, 11), "another region's boss")
         #expect(!holds(anvil, 11, in: "nowhere"))
     }

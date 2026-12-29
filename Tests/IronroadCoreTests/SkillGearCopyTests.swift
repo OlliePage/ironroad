@@ -64,5 +64,6 @@ struct SkillGearCopyTests {
                      "Book of the Dead: +15% Prayer XP", "Night-Diver's Goggles: +10% Endurance XP from swimming"] {
             #expect(text.contains(line), "\(line)")
         }
+        #expect(!text.localizedCaseInsensitiveContains("fight"), "a lost one takes this gear too, and fights are closed")
     }
 }

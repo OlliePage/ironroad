@@ -154,7 +154,7 @@ private struct Player {
                                arguments: [UserID.owner.rawValue, stack.itemID.rawValue, stack.quantity, slot])
             }
         }
-        let store = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database))
+        let store = SQLiteFightStore(database: database, equipment: SQLiteEquipmentStore(database: database), outfits: .live)
         guard case .opened(let ticket) = try await store.open(
             speciesID: "reeve", levelsBySkill: SQLiteFightStoreTests.uniform(1), seed: 8, at: today, for: .owner
         ) else { throw FightNotLost() }
@@ -756,6 +756,7 @@ struct GearEngineTests {
         _ = try await stores.healthActivities.record(
             run, record: HealthActivities.validate(run, now: today), receivedAt: today, for: .owner)
         #expect(try await player.rows("SELECT scoring_version FROM activity").first?["scoring_version"] == saved.version)
+        #expect(stores.fights.outfits == (engine ? outfits : nil))
 
         // The app is told what the worn outfit adds, and told nothing when it adds nothing.
         try await player.wear(.early)

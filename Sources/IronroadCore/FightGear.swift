@@ -78,25 +78,17 @@ public struct GearChancePayload: Codable, Sendable, Equatable {
 
 extension Journey {
     /// Whether the road itself put `species` on this leg of the walk `ordinal`
-    /// names: the creature that stepped out there, one that lives at the den,
-    /// or the region's boss. A phone may ask to fight anything at all, and only
-    /// what the road holds can leave armour (`FightGearOdds`).
-    ///
-    /// Nobody tells the server which creature a den holds, so any that lives in
-    /// that country will do. A region with no `Wilds` has no such creatures.
+    /// names: the creature that stepped out there, the den's own, or the
+    /// region's boss. Only what the road holds can leave armour
+    /// (`FightGearOdds`).
     public static func roadHolds(
         _ species: Species, regionID: String, leg: Int, ordinal: Int64, constants: Constants = .default
     ) -> Bool {
         switch constants.nodeKind(regionID: regionID, leg: leg) {
-        case nil:
-            return false
-        case .boss:
-            return constants.regionBoss(for: regionID) == species.id
-        case .den:
-            guard let wilds = constants.regionWilds[regionID] else { return false }
-            return SpeciesRegistry.eligible(biome: wilds.biome, maximumTier: wilds.tier).contains(species)
+        case .den, .boss:
+            constants.resident(regionID: regionID, leg: leg) == species.id
         default:
-            return wildEncounter(regionID: regionID, leg: leg, ordinal: ordinal, constants: constants) == species.id
+            wildEncounter(regionID: regionID, leg: leg, ordinal: ordinal, constants: constants) == species.id
         }
     }
 }
