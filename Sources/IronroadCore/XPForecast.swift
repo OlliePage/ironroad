@@ -60,11 +60,14 @@ public enum XPForecast {
         /// What each Whetstone at work has still to add. It pays every session
         /// that trains its skill, until it runs out.
         public var whetstonesLeft: [Skill: Double]
+        /// Minutes of flexibility already done on the scorer's day of `asOf`
+        /// (`ActivityDay`), before it.
+        public var flexibilityMinutesEarlierToday: Double
 
         public init(accumulator: Projection.Accumulator, asOf: Date, kineticsWallet: KineticsWallet,
                     assumedPendingEnergy: Bool = false, comebackGapStartedAt: Date? = nil,
                     paidComebackGaps: [Comeback.PaidGap] = [], waitingDrink: WorkoutDrinkPayload? = nil,
-                    whetstonesLeft: [Skill: Double] = [:]) {
+                    whetstonesLeft: [Skill: Double] = [:], flexibilityMinutesEarlierToday: Double = 0) {
             self.accumulator = accumulator
             self.asOf = asOf
             self.kineticsWallet = kineticsWallet
@@ -73,6 +76,7 @@ public enum XPForecast {
             self.paidComebackGaps = paidComebackGaps
             self.waitingDrink = waitingDrink
             self.whetstonesLeft = whetstonesLeft
+            self.flexibilityMinutesEarlierToday = flexibilityMinutesEarlierToday
         }
     }
 
@@ -191,8 +195,9 @@ public enum XPForecast {
         case plannedOverride
         /// A bodyweight set with no added or assisting weight planned.
         case noAddedWeightPlanned
-        /// Flexibility work counts as the first of its day.
-        case flexibilityFirstOfDay
+        /// Flexibility done or planned earlier that day leaves less of the
+        /// day's pay for this session.
+        case flexibilityEarlierThatDay
         /// A recent session still waiting on Energy counts at today's tier.
         case pendingEnergyAtTodaysTier
         /// An Atrophy pause that is on stays on through the forecast.
@@ -220,7 +225,7 @@ public enum XPForecast {
             case .latestBodyMass: "Uses your latest body weight."
             case .plannedOverride: "Includes changes made for this plan."
             case .noAddedWeightPlanned: "Sets with no added or assisting weight count at body weight."
-            case .flexibilityFirstOfDay: "Counts flexibility as your first of the day."
+            case .flexibilityEarlierThatDay: "Pays less because of the flexibility earlier that day."
             case .pendingEnergyAtTodaysTier: "Recent sessions still settling count at today's Energy."
             case .pauseStaysOn: "Assumes your atrophy pause stays on."
             case .heartRateEffortRepeated: "Repeats the heart-rate effort of your earlier session."
@@ -236,7 +241,8 @@ public enum XPForecast {
     }
 
     /// Cardio or flexibility work inside a planned session, already priced
-    /// by `ActivityScoring.score` (base XP per skill, before P and Energy).
+    /// by `ActivityScoring.score` (base XP per skill, before P and Energy),
+    /// flexibility as if it were the first of its day.
     public struct PlannedActivity: Sendable, Equatable {
         /// Distinguishes several activities in one session.
         public let key: String
@@ -244,12 +250,32 @@ public enum XPForecast {
         public let baseXPBySkill: [Skill: Double]
         /// What it is, for the gear that counts in one kind only.
         public let activity: ActivityType?
+        /// What it was priced from. A forecast prices flexibility from it again,
+        /// after the rest of its day (`payingFlexibilityByDay`).
+        public let evidence: ActivityEvidence?
 
-        public init(key: String, title: String, baseXPBySkill: [Skill: Double], activity: ActivityType? = nil) {
+        public init(key: String, title: String, baseXPBySkill: [Skill: Double], activity: ActivityType? = nil,
+                    evidence: ActivityEvidence? = nil) {
             self.key = key
             self.title = title
             self.baseXPBySkill = baseXPBySkill
             self.activity = activity
+            self.evidence = evidence
+        }
+
+        /// How long it is, as the scorer counts a day's flexibility. 0 for
+        /// anything else.
+        var flexibilityMinutes: Double {
+            guard let evidence, evidence.activity.isFlexibility else { return 0 }
+            return (evidence.activeSeconds ?? evidence.elapsedSeconds ?? 0) / 60
+        }
+
+        /// The same flexibility once `minutes` of that day's are done.
+        func paid(afterFlexibility minutes: Double, version: ScoringVersion) throws -> PlannedActivity {
+            guard flexibilityMinutes > 0, var evidence else { return self }
+            evidence.flexibilityMinutesEarlierToday = minutes
+            let xp = try ActivityScoring.score(evidence, version: version).skillShares.filter { $0.value > 0 }
+            return PlannedActivity(key: key, title: title, baseXPBySkill: xp, activity: activity, evidence: evidence)
         }
     }
 
@@ -272,7 +298,7 @@ public enum XPForecast {
         public let exercises: [LiftingXP.Exercise]
         public let bodyMassKilograms: Double
         public let modifiersByExerciseID: [String: [Skill: Double]]
-        public let activities: [PlannedActivity]
+        public fileprivate(set) var activities: [PlannedActivity]
         /// What the player has on now, as if it were still on that day.
         public let worn: [WornSlot: ItemID]
         /// The terminal multiplier this plan assumes, applied as the fold
@@ -281,7 +307,7 @@ public enum XPForecast {
         public var trainingMultiplier: Double { bonusWeekend?.contains(startsAt) == true ? BonusWeekend.multiplier : 1 }
         public let energyMultiplier: Double
         public let coverage: Coverage
-        public let assumptions: [Assumption]
+        public fileprivate(set) var assumptions: [Assumption]
         /// Exercise titles by adapted id, for the breakdown.
         public let exerciseTitles: [String: String]
         /// Each adapted set's position in the source routine, in the same
@@ -384,6 +410,9 @@ public enum XPForecast {
         public var editableExerciseIDs: [String] {
             exercises.map(\.id) + unweightedExercises.map(\.id).filter { id in !exercises.contains { $0.id == id } }
         }
+
+        /// What its activities are priced at, before P and Energy.
+        var activityBaseXP: Double { activities.reduce(0) { $0 + $1.baseXPBySkill.total } }
 
         /// The same session on another day, for reschedules and repeats.
         public func moved(to date: Date, id newID: String? = nil) -> PlannedSession {
@@ -556,7 +585,7 @@ public enum XPForecast {
     /// training over the same period. Sessions after `horizon` earn nothing,
     /// so one plan serves the week, the month and the comparison screen; they
     /// only help to tell which session the comeback bonus and a waiting drink
-    /// are for.
+    /// are for, and what a day has left to pay for flexibility.
     public static func forecast(
         state: State,
         sessions: [PlannedSession],
@@ -576,7 +605,8 @@ public enum XPForecast {
             kineticsWallet: state.kineticsWallet
         )
 
-        let ordered = Self.ordered(sessions.filter { $0.plannedAt <= horizon })
+        let priced = try payingFlexibilityByDay(sessions, asOf: state.asOf, minutesEarlierToday: state.flexibilityMinutesEarlierToday)
+        let ordered = Self.ordered(priced.filter { $0.plannedAt <= horizon })
 
         var accumulator = state.accumulator
         var bankedUnits = state.kineticsWallet.balance * Kinetics.unitsPerCoin + state.kineticsWallet.remainderUnits
@@ -697,13 +727,13 @@ public enum XPForecast {
         let startPower = Standing(totals: try state.accumulator.totals(evaluateDecayThrough: state.asOf)).power
         if startPower >= target { return state.asOf }
         var accumulator = state.accumulator
-        let repeats = ordered((0..<maximumCycles).flatMap { index in
+        let repeats = ordered(try payingFlexibilityByDay((0..<maximumCycles).flatMap { index in
             cycle.compactMap { session -> PlannedSession? in
                 guard let date = calendar.date(byAdding: .day, value: index * cycleDays, to: session.plannedAt),
                       date >= state.asOf else { return nil }
                 return session.moved(to: date, id: "\(session.id)#\(index)")
             }
-        })
+        }, asOf: state.asOf, minutesEarlierToday: state.flexibilityMinutesEarlierToday))
         let comebackID = comebackSessionID(in: repeats, asOf: state.asOf, gapStartedAt: state.comebackGapStartedAt, paidGaps: state.paidComebackGaps)
         let drinkID = try drinkSessionID(in: repeats, asOf: state.asOf, drink: state.waitingDrink, comebackID: comebackID)
         var stones = state.whetstonesLeft
@@ -919,6 +949,30 @@ public enum XPForecast {
         sessions.sorted {
             (start($0, asOf: asOf), $0.turn ?? .last, $0.id) < (start($1, asOf: asOf), $1.turn ?? .last, $1.id)
         }
+    }
+
+    /// The sessions with their flexibility paid as its day pays it, by the
+    /// scorer's own rule: the first hour in full, half an hour more at half,
+    /// then nothing. What was already done today counts first, then what is
+    /// planned to begin before it on the same `ActivityDay`. As for a real
+    /// workout, two in one session do not count against each other. `sessions`
+    /// must hold every planned session, not just some of them.
+    static func payingFlexibilityByDay(_ sessions: [PlannedSession], asOf: Date, minutesEarlierToday: Double) throws -> [PlannedSession] {
+        var minutes = [ActivityDay.bounds(containing: asOf).start: minutesEarlierToday]
+        var paid: [String: PlannedSession] = [:]
+        for session in byStart(sessions.filter { $0.activities.contains { $0.flexibilityMinutes > 0 } }, asOf: asOf) {
+            let day = ActivityDay.bounds(containing: start(session, asOf: asOf)).start
+            let earlier = minutes[day] ?? 0
+            minutes[day] = earlier + session.activities.reduce(0) { $0 + $1.flexibilityMinutes }
+            guard earlier > 0, let version = ScoringVersion.supported(id: session.scoringVersion) else { continue }
+            var later = session
+            later.activities = try session.activities.map { try $0.paid(afterFlexibility: earlier, version: version) }
+            // Rounding alone is no loss.
+            guard later.activityBaseXP < session.activityBaseXP - 1e-6 else { continue }
+            later.assumptions.append(.flexibilityEarlierThatDay)
+            paid[session.id] = later
+        }
+        return sessions.map { paid[$0.id] ?? $0 }
     }
 
     /// The one planned session that uses a shake or potion already drunk: the

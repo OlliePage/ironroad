@@ -803,7 +803,6 @@ public struct XPForecastService: Sendable {
         let titles: [String: String]
         let kineticsForged: [String: Int64]
         let bodyMass: Double?
-        let flexibilityMinutesEarlierToday: Double
         let bonusWeekend: BonusWeekend?
         let energyMultiplier: Double
         let energyAssumption: XPForecast.Assumption
@@ -876,6 +875,7 @@ public struct XPForecastService: Sendable {
         state.paidComebackGaps = inputs.paidComebackGaps
         state.waitingDrink = inputs.waitingDrink
         state.whetstonesLeft = inputs.whetstonesLeft
+        state.flexibilityMinutesEarlierToday = inputs.flexibilityMinutesEarlierToday
         var assumptions: [String] = []
         if folded.state.assumedPendingEnergy { assumptions.append(XPForecast.Assumption.pendingEnergyAtTodaysTier.copy) }
         if inputs.rawDecayPauses.contains(where: { $0.end == nil }) { assumptions.append(XPForecast.Assumption.pauseStaysOn.copy) }
@@ -896,7 +896,6 @@ public struct XPForecastService: Sendable {
             state: state, standings: folded.standings, credits: folded.credits, titles: inputs.titlesByEntryID,
             kineticsForged: inputs.kineticsForgedByEntryID,
             bodyMass: inputs.bodyMassKilograms ?? (user == .owner ? configuredBodyMassKilograms : nil),
-            flexibilityMinutesEarlierToday: inputs.flexibilityMinutesEarlierToday,
             bonusWeekend: try await bonusWeekends?.live(at: asOf),
             energyMultiplier: multiplier, energyAssumption: energy == nil ? .energyUnknown : .energyAtTodaysTier,
             boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts }
