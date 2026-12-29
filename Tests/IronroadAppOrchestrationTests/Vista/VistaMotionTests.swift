@@ -164,7 +164,7 @@ struct VistaCameraTests {
         let lens = VistaLens(eye: SIMD3(0, 6, -10), aim: SIMD3(0, 0, 0), verticalFOVDegrees: 45)
         let middle = try #require(lens.spot(of: .zero, aspect: 0.6))
         #expect(abs(middle.across - 0.5) < 0.0001 && abs(middle.down - 0.5) < 0.0001)
-        #expect(abs(middle.depth - 136.0.squareRoot()) < 0.001)
+        #expect(abs(middle.depth - Float(136).squareRoot()) < 0.001)
         // The contract's +X is the traveller's left, and so is the picture's.
         #expect(try #require(lens.spot(of: SIMD3(1, 0, 0), aspect: 0.6)).across < 0.5)
         #expect(try #require(lens.spot(of: SIMD3(0, 1, 0), aspect: 0.6)).down < 0.5)
