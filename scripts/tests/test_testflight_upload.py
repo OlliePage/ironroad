@@ -294,18 +294,31 @@ class UploadTests(unittest.TestCase):
                 barrier.wait()
         self.gate(execute, cancel=threading.Event())
 
-    def test_a_failing_python_suite_stops_the_swift_tests(self):
+    def test_one_try_names_the_faults_of_every_kind_of_test(self):
+        # On 29 December 2026 a fault in the package tests stopped the app's, and the next try found theirs.
         import threading
-        cancel = threading.Event(); stopped = []
+        cancel = threading.Event(); failed = threading.Event(); after = []
         def execute(args, **kwargs):
             if 'unittest' in args:
+                failed.set()
                 raise up.UploadError('tooling test failed')
-            if str(args[0]).endswith('scripts/test.sh'):
-                stopped.append(cancel.wait(5))
-                raise update_apps.Cancelled('stopped')
-        with self.assertRaisesRegex(up.UploadError, 'tooling test failed'):
+            failed.wait(5)
+            after.append(cancel.is_set())
+            if self.is_app_check(args):
+                raise up.UploadError('the Watch failed')
+        with contextlib.redirect_stdout(io.StringIO()) as said, \
+                self.assertRaisesRegex(up.UploadError, 'script tests failed: tooling test failed.*app check failed: the Watch failed|'
+                                                       'app check failed: the Watch failed.*script tests failed: tooling test failed'):
             self.gate(execute, cancel=cancel)
-        self.assertEqual(stopped, [True])
+        self.assertEqual(after, [False, False])
+        self.assertIn('The others run on to their end', said.getvalue())
+
+    def test_a_failed_archive_still_stops_the_tests_and_is_the_fault_that_is_named(self):
+        import threading
+        def execute(args, **kwargs):
+            raise update_apps.Cancelled('stopped')
+        with self.assertRaises(update_apps.Cancelled):
+            self.gate(execute, cancel=threading.Event())
 
     def test_auth_credentials_reject_key_inside_repo_and_permissive_mode(self):
         path=self.run/'AuthKey.p8'; path.write_text('not a real key'); path.chmod(0o644)
@@ -541,6 +554,19 @@ class PipelineTests(unittest.TestCase):
     def test_leaving_the_app_check_out_is_written_down(self):
         result = up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute,skip_app_check='simulators broken')
         self.assertEqual(result['appCheckSkipped'], 'simulators broken')
+
+    def test_a_follow_up_is_on_the_receipt_whether_it_passed_or_not(self):
+        record = {'run': '/runs/one', 'commit': 'b'*40, 'inARow': 1, 'leftOut': {'Watch': ['IronroadWatchTests/One']}}
+        (self.run/'app-check').mkdir()
+        up.app_check_follows.keep_record(self.run/'app-check', record)
+        with patch.object(up, 'release_tests', side_effect=RuntimeError('a test failed')), self.assertRaises(RuntimeError):
+            up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        self.assertEqual(json.loads((self.run/'upload-state.json').read_text())['appCheckFollows'], record)
+        result = up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute,resume=True)
+        self.assertEqual(result['appCheckFollows'], record)
+
+    def test_a_whole_check_says_nothing_of_following(self):
+        self.assertNotIn('appCheckFollows', up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute))
 
     def test_an_app_check_that_did_run_after_all_is_not_called_skipped(self):
         # A resume runs it unless it is told again to leave it out.
