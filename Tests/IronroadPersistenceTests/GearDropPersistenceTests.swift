@@ -266,7 +266,11 @@ struct GearDropPersistenceTests {
             (try String.fetchAll(db, sql: "SELECT item_id FROM gear_drop_roll WHERE workout_id = 'derived-gear' ORDER BY item_id"),
              try String.fetchAll(db, sql: "SELECT item_id FROM session_drop WHERE workout_id = 'derived-gear' ORDER BY item_id"))
         }
-        let gearIDs = GearDropTable.builtIn.entries.map(\.itemID.rawValue)
+        // A run finds the Endurance gear beside every workout's weapons, but
+        // the goggles only come from a swim.
+        let endurance = SkillGearRules.live.pieces.filter { $0.skill == .endurance && $0.activity == nil }.map(\.itemID.rawValue)
+        #expect(endurance.count == 10)
+        let gearIDs = (GearDropTable.builtIn.entries.map(\.itemID.rawValue) + endurance).sorted()
         #expect(stored == gearIDs)
         #expect(won == gearIDs)
     }
@@ -292,26 +296,25 @@ struct GearDropPersistenceTests {
             try arrive(hevyRow(), database)
             try arrive(healthRow(), database)
         }
-        let (activityID, seedKey, lootBase, stored, won) = try database.writer.read { db in
+        let (table, seedKey, lootBase, stored, won) = try database.writer.read { db in
             let settlement = try #require(try Row.fetchOne(db, sql: "SELECT activity_id, seed_key, loot_base_xp FROM activity_settlement"))
             let id: String = settlement["activity_id"]
-            return (id, settlement["seed_key"] as String, settlement["loot_base_xp"] as Double,
+            return (try gearRolledFor(id, in: db), settlement["seed_key"] as String, settlement["loot_base_xp"] as Double,
                     try Row.fetchAll(db, sql: "SELECT item_id, roll, one_in FROM gear_drop_roll WHERE workout_id = ? ORDER BY item_id",
                                      arguments: [id]),
                     Set(try String.fetchAll(db, sql: "SELECT item_id FROM session_drop WHERE workout_id = ?", arguments: [id])))
         }
-        #expect(!activityID.isEmpty)
         let seed = ActivitySettlement.seed(user: .owner, recordIDs: seedKey.split(separator: "|").map(String.init))
         var weapons = 0
-        #expect(stored.map { $0["item_id"] as String } == GearDropTable.builtIn.entries.map(\.itemID.rawValue))
-        for (row, entry) in zip(stored, GearDropTable.builtIn.entries) {
+        #expect(stored.map { $0["item_id"] as String } == table.map(\.itemID.rawValue))
+        for (row, entry) in zip(stored, table) {
             var stream = SeededStream(seed: seed, name: "gear:\(entry.itemID.rawValue)")
             let expected = stream.nextUnit()
             #expect(row["roll"] as Double == expected, "\(entry.itemID.rawValue)")
             #expect(row["one_in"] as Double == entry.oneIn)
             let wins = expected < GearDropTable.chance(oneIn: entry.oneIn, baseWorkoutXP: lootBase)
             #expect(won.contains(entry.itemID.rawValue) == wins, "\(entry.itemID.rawValue)")
-            weapons += wins ? 1 : 0
+            weapons += wins && GearDropTable.builtIn.entries.contains(entry) ? 1 : 0
         }
         #expect((weapons > 0) == winning)
     }
@@ -361,19 +364,20 @@ struct GearDropPersistenceTests {
 
     @Test("In a settled activity each ingredient rolls on its own stream, so switching mixing on moves no other roll")
     func settledIngredientsUseTheirOwnStreams() throws {
-        func settle(mixingEnabled: Bool) throws -> (seedKey: String, session: [Double], gear: [String: Double]) {
+        func settle(mixingEnabled: Bool) throws -> (seedKey: String, session: [Double], gear: [String: Double], table: [GearDropEntry]) {
             let database = try IronroadDatabase.inMemory()
             try arrive(hevyRow(), database, mixingEnabled: mixingEnabled)
             return try database.writer.read { db in
                 (try #require(try String.fetchOne(db, sql: "SELECT seed_key FROM activity_settlement")),
                  try Double.fetchAll(db, sql: "SELECT roll FROM session_drop_roll ORDER BY entry_index"),
                  try Row.fetchAll(db, sql: "SELECT item_id, roll FROM gear_drop_roll")
-                    .reduce(into: [:]) { $0[$1["item_id"] as String] = $1["roll"] as Double })
+                    .reduce(into: [:]) { $0[$1["item_id"] as String] = $1["roll"] as Double },
+                 try gearRolledFor(#require(try String.fetchOne(db, sql: "SELECT activity_id FROM activity_settlement")), in: db))
             }
         }
         let (off, on) = (try settle(mixingEnabled: false), try settle(mixingEnabled: true))
         #expect(on.session == off.session && on.session.count == 9)
-        #expect(Set(off.gear.keys) == Set(GearDropTable.builtIn.entries.map(\.itemID.rawValue)))
+        #expect(Set(off.gear.keys) == Set(off.table.map(\.itemID.rawValue)))
         let ingredients = on.gear.filter { off.gear[$0.key] == nil }
         #expect(on.gear.filter { off.gear[$0.key] != nil } == off.gear)
         #expect(Set(ingredients.keys) == Set(ItemRecipeBook.builtIn.rawIngredientIDs.map(\.rawValue)))

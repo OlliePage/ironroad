@@ -128,18 +128,19 @@ struct CelebrationWiringTests {
 
     // MARK: Lamps
 
-    private func lampResponse(_ request: LampSpendRequest, duplicate: Bool) -> LampSpendResponse {
+    private func lampResponse(_ request: LampSpendRequest, duplicate: Bool, levels: (Int, Int)) -> LampSpendResponse {
         .init(requestID: request.requestID, itemID: request.itemID, skill: request.skill, quantity: request.quantity,
-              xpByLamp: Array(repeating: 12, count: request.quantity), levelBefore: 1, levelAfter: 1,
+              xpByLamp: Array(repeating: 12, count: request.quantity), levelBefore: levels.0, levelAfter: levels.1,
               bag: .init(stacks: [], worn: [], coins: 0), duplicate: duplicate)
     }
 
-    private func lampBook(grade: LampGrade, duplicate: Bool) throws -> (PhoneLampSpendBook, CelebrationFeedbackRecorder) {
+    private func lampBook(grade: LampGrade, duplicate: Bool,
+                          levels: (Int, Int) = (1, 1)) throws -> (PhoneLampSpendBook, CelebrationFeedbackRecorder) {
         let recorder = CelebrationFeedbackRecorder()
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("lamp-wiring-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let book = PhoneLampSpendBook(settings: try settings(), storage: .init(directory: directory),
-                                      send: { _, _, _, request in self.lampResponse(request, duplicate: duplicate) },
+                                      send: { _, _, _, request in self.lampResponse(request, duplicate: duplicate, levels: levels) },
                                       feedback: recorder)
         return (book, recorder)
     }
@@ -152,6 +153,13 @@ struct CelebrationWiringTests {
         await book.spend(grade: grade, skill: .chest, quantity: 1)
         #expect(book.resultMessage != nil)
         #expect(recorder.sizes == [size])
+    }
+
+    @Test("A small lamp that brings a skill to 99 is the largest reward there is")
+    func rubToNinetyNine() async throws {
+        let (book, recorder) = try lampBook(grade: .lesser, duplicate: false, levels: (98, 99))
+        await book.spend(grade: .lesser, skill: .chest, quantity: 1)
+        #expect(recorder.sizes == [.large])
     }
 
     @Test("A replayed rub, after a lost reply, is not celebrated again")

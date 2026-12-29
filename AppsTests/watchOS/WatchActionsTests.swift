@@ -193,6 +193,30 @@ struct WatchActionsTests {
         #expect(try sent(watch.wire)["itemID"] == "<null>")
     }
 
+    /// The server's half is `WatchGearJourneyTests`, which gives these to the whole server.
+    @Test("Gear is asked for in exactly the requests that the server's tests are given")
+    func gearAsTheServerIsGivenIt() async throws {
+        struct Sent: Decodable { let method: String, path: String, body: String? }
+        let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Tests/Fixtures/watch-gear/requests.json")
+        let requests = try JSONDecoder().decode([String: Sent].self, from: Data(contentsOf: file.standardized))
+        let actions: [(name: String, act: @MainActor (WatchActions) async -> Void)] = [
+            ("openBox", { _ = await $0.openBox("first") }),
+            ("wearHood", { _ = await $0.wear(itemID: "leather_hood", slot: .head) }),
+            ("wearHelm", { _ = await $0.wear(itemID: "blackiron_helm", slot: .head) }),
+            ("takeOff", { _ = await $0.wear(itemID: nil, slot: .head) })
+        ]
+        #expect(Set(actions.map { $0.name }) == Set(requests.keys))
+        for (name, act) in actions {
+            let watch = ActionFixture()
+            await act(watch.actions)
+            #expect(watch.wire.requests.count == 1, "\(name)")
+            let sent = try #require(watch.wire.requests.first)
+            let asked = try #require(requests[name])
+            #expect(sent.httpMethod == asked.method && sent.url?.path == "/api" + asked.path, "\(name)")
+            #expect(sent.httpBody.map { String(decoding: $0, as: UTF8.self) } == asked.body, "\(name)")
+        }
+    }
+
     @Test("With no key for this account nothing is sent, and the player is told why")
     func nothingToSendWith() async throws {
         let cases: [(String, WatchNotSent, () -> ActionFixture)] = [

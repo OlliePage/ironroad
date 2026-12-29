@@ -1,0 +1,71 @@
+{
+ "board": "1412a3b9dfa1319982455fdee3e30a1f7d7c7e863cfbd0c3097c53aa6b6722f7",
+ "source": "1b9ed53649696ad636613306db0828e746979cb047286e9e7688aefb801e3db9",
+ "photo": "46a47edb276d0946219700e01bfc8b4a3d8f5add8e046cbc05fe641a16dc5bbb",
+ "commit": "d91b908ca",
+ "builtBy": "the builder of slice 11a",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "one-panel": {
+   "verdict": "match",
+   "note": "Picture: one dark rounded panel within 160 high, nothing cut off, and no other Ironroad panel by it.",
+   "asked": "One dark rounded panel holds the whole workout, at most 160 points high (Apple's limit; the board draws it 168), with nothing cut off. There is never a second Ironroad panel or a stack of notices beside it."
+  },
+  "clock-biggest": {
+   "verdict": "match",
+   "note": "Picture: the time left is the biggest thing, bold and orange at the right. It reads 1:37, because it is the system's own running clock.",
+   "asked": "The time left, '1:36', is the biggest thing in the panel: about 42 points, bold, orange #FFB347, at the right."
+  },
+  "next-set": {
+   "verdict": "match",
+   "note": "\"Set 4 of 4\", and \"80 kg × 8\" in bold white under it.",
+   "asked": "The panel says which set comes next, 'Set 4 of 4', and shows '80 kg × 8' beneath in bold white, the biggest words after the clock."
+  },
+  "name-alone": {
+   "verdict": "match",
+   "note": "The name has its own line or two with the set beneath. It may shrink to three quarters and is never cut. TrainPanelViewTests has the longest.",
+   "asked": "The exercise's name, 'Bench Press', stands alone on its own line or lines, with 'Set 4 of 4' beneath, and is never cut short."
+  },
+  "picture": {
+   "verdict": "match",
+   "note": "Picture: the exercise's own drawing at the left, still, and not the app icon. It is 64 points, so that each drawn dot is three of the screen's.",
+   "asked": "The exercise's own drawn picture (about 58 points) is at the left of the panel. It is a still, and never the app icon."
+  },
+  "rest-bar": {
+   "verdict": "match",
+   "note": "Picture: a thin orange bar across the panel, about two thirds full. The system's own, so it shrinks with the clock.",
+   "asked": "A thin bar across the panel shows the rest left, about 64 per cent full at 1:36 of 2:30, in orange. It shrinks as the clock runs. It is the system's own bar, so a plain orange passes for the board's blend."
+  },
+  "three-buttons": {
+   "verdict": "match",
+   "note": "Picture: \"+15 s\", \"−1\", \"+1\" and \"Log set\" in one row, the last the widest and the only gold one.",
+   "asked": "Four buttons in one row read '+15 s', '−1', '+1', 'Log set'. 'Log set' is the widest and the only one in gold #FFE93F with dark text. Ollie, 28 December 2026: yes to −1 beside +1. The board's picture is older and shows '+1 rep' alone."
+  },
+  "log-set": {
+   "verdict": "match",
+   "note": "It logs the set that was drawn and begins its rest, with the app never opened. A second press does nothing until the next set has been on the panel for five seconds. TrainPanelActionTests has it.",
+   "asked": "With the iPhone locked, 'Log set' logs the set shown and starts the next rest without opening Ironroad. A quick second press does not log another."
+  },
+  "plus-buttons": {
+   "verdict": "match",
+   "note": "15 seconds more, one rep more or one fewer, never below 1, and none opens the app. TrainPanelActionTests has it.",
+   "asked": "'+15 s' adds 15 seconds to the clock shown; '+1' turns '80 kg × 8' into '80 kg × 9' and '−1' turns it into '80 kg × 7', never below 1. None of them opens the app."
+  },
+  "rest-over": {
+   "verdict": "match",
+   "note": "One voice says it (RestEndVoice): the panel, or the notice, or the Watch. The panel then reads 0:00 with \"Log set\" still there. RestEndAnnouncerTests has it.",
+   "asked": "When rest ends there is one alert, not two. The panel then reads 0:00 beside the next set with 'Log set' still there."
+  },
+  "no-levels": {
+   "verdict": "match",
+   "note": "What a set paid and a record are all it says. No level is in what is sent to it.",
+   "asked": "The panel never announces a level or a skill gain; those wait for Save."
+  },
+  "island": {
+   "verdict": "match",
+   "note": "Read in the code, since a locked iPhone does not show it: the picture at the left, the clock in orange at the right.",
+   "asked": "In the Dynamic Island the exercise's picture is on the left and the rest clock, in orange, on the right."
+  }
+ }
+}

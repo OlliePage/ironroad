@@ -325,7 +325,7 @@ final class BodyMassHealthSyncStore: ObservableObject {
                 case .readNotConfigured, .writeNotConfigured, .invalidConfiguration, .unauthorised:
                     setError("Health weigh-ins couldn't authenticate: \(error.errorDescription ?? "check Settings")")
                     return
-                case .unavailable, .transport, .malformedResponse, .payloadTooLarge:
+                case .neverGiven, .unavailable, .transport, .malformedResponse, .payloadTooLarge:
                     encounteredFailure = true
                     setError("Health weigh-ins are waiting to reach the server: \(error.errorDescription ?? "temporary server error")")
                 }

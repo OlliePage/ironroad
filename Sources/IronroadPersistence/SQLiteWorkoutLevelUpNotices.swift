@@ -6,7 +6,10 @@ import IronroadServer
 /// Called only from the terminal workout writer, after its canonical facts and
 /// receipt exist, within that same transaction. No later retry reprices copy.
 /// The `skill` column holds the notice subject: a skill, or `fitness`.
-func insertWorkoutLevelUpNotices(_ notices: [LevelUpNotificationPreview], finalizedAt: Date,
+/// `bests` is what each raised skill's best had been before the workout, kept
+/// beside the words, so that the receipt always tells a level climbed back to
+/// from a new one.
+func insertWorkoutLevelUpNotices(_ notices: [LevelUpNotificationPreview], bests: [Skill: Int], finalizedAt: Date,
                                 deliveryCreationEnabled: Bool,
                                 deliveryIDGenerator: @Sendable () -> String,
                                 apnsIDGenerator: @Sendable () -> UUID,
@@ -17,9 +20,13 @@ func insertWorkoutLevelUpNotices(_ notices: [LevelUpNotificationPreview], finali
         """, arguments: [user.rawValue]) : []
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
+    // What the same result lost is said in each: a device may be handed only one of them.
+    let progression = try notices.first.flatMap { try readStoredWorkoutOutcome(eventID: $0.eventID, for: user, from: db) }?.progression
+    let lost = WorkoutOutcomePresenter.levelsLost(progression?.levelFalls ?? [])
+    let mixedTitle = WorkoutOutcomePresenter.mixedTitle(progression)
     for notice in notices {
         let presentation = try WorkoutOutcomePresentationPayload(contentVersion: LevelUpNotificationContent.contentVersion,
-            category: .levelUp, categoryIdentifier: .levelUp, title: notice.title, body: notice.body,
+            category: .levelUp, categoryIdentifier: .levelUp, title: mixedTitle ?? notice.title, body: notice.body + lost,
             iconToken: notice.subject.iconToken, actionIdentifier: .viewLevels, actionTitle: "View levels",
             route: .workoutOutcome).validated()
         try db.execute(sql: """
@@ -27,7 +34,8 @@ func insertWorkoutLevelUpNotices(_ notices: [LevelUpNotificationPreview], finali
                 final_level, content_version, presentation_json) VALUES (?, ?, ?, ?, ?, ?, ?)
             """, arguments: [user.rawValue, notice.notificationID, notice.eventID, notice.subject.rawValue,
                               notice.finalLevel, presentation.contentVersion,
-                              String(decoding: try encoder.encode(presentation), as: UTF8.self)])
+                              String(decoding: try encoder.encode(StoredLevelUpNotice(
+                                  presentation: presentation, bestLevelBefore: notice.subject.skill.flatMap { bests[$0] })), as: UTF8.self)])
         for registration in registrations {
             let deliveryID = deliveryIDGenerator()
             guard (1...64).contains(deliveryID.utf8.count) else {
@@ -45,6 +53,38 @@ func insertWorkoutLevelUpNotices(_ notices: [LevelUpNotificationPreview], finali
                                   finalizedAt.timeIntervalSince1970,
                                   finalizedAt.addingTimeInterval(86_400).timeIntervalSince1970])
         }
+    }
+}
+
+/// The words as every reader decodes them, and one key more.
+private struct StoredLevelUpNotice: Codable {
+    let presentation: WorkoutOutcomePresentationPayload
+    let bestLevelBefore: Int?
+    private enum CodingKeys: String, CodingKey { case bestLevelBefore }
+
+    init(presentation: WorkoutOutcomePresentationPayload, bestLevelBefore: Int?) {
+        self.presentation = presentation
+        self.bestLevelBefore = bestLevelBefore
+    }
+
+    init(from decoder: Decoder) throws {
+        presentation = try WorkoutOutcomePresentationPayload(from: decoder)
+        bestLevelBefore = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(Int.self, forKey: .bestLevelBefore)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        try presentation.encode(to: encoder)
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(bestLevelBefore, forKey: .bestLevelBefore)
+    }
+}
+
+/// Empty for a receipt from before it was kept.
+func readLevelBestsBefore(eventID: String, for user: UserID, from db: Database) throws -> [Skill: Int] {
+    try Row.fetchAll(db, sql: "SELECT skill, presentation_json FROM workout_level_up_notice WHERE user_id = ? AND event_id = ?",
+                     arguments: [user.rawValue, eventID]).reduce(into: [:]) { bests, row in
+        guard let skill = Skill(rawValue: row["skill"] as String) else { return }
+        bests[skill] = (try? JSONDecoder().decode(StoredLevelUpNotice.self, from: Data((row["presentation_json"] as String).utf8)))?.bestLevelBefore
     }
 }
 

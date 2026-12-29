@@ -82,7 +82,8 @@ final class WatchBeside {
     // MARK: - To the Watch
 
     private func follow() {
-        let inHand = store.workout?.id ?? run?.body?.runID
+        // Nor of a stretch, for which it has no page yet (`WorkoutInHand`).
+        let inHand = store.workout?.id ?? run?.body.flatMap { $0.stretches == nil ? $0.runID : nil }
         if inHand != workoutID {
             (workoutID, isTold, hasHelped, wasPaused, began, beatsAtSet) = (inHand, false, false, false, nil, nil)
             // It has been saved or thrown away, and the Watch may go.

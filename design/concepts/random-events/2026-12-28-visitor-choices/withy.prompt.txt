@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-28
+subject: it-random-events-ui, the visitor now called the Willow
+status: chosen by the lead on 28 December 2026, under Ollie's "you can decide and ship", and exported into the app; copied from the app window at 1024 x 1024 and trimmed to 980 x 980
+prompt: Hand-painted 2D fantasy role-playing game illustration, full body portrait. A tall slender gentle spirit whose whole body is woven from living willow stems like fine basketwork, a calm kind smooth face of pale wood, long hanging willow leaves for hair, a wreath of willow twigs on the head. She bends easily far to one side in a graceful stretch, one arm curved over her head, the other hand resting on her knee, both feet on a grassy riverbank. Behind: a slow river with reeds, a stepping-stone crossing, old willow trees, blue-grey mountains at golden dusk. Big deliberate colour shapes, 3 to 4 shade bands, warm brown outlines, matte materials, warm low sunlight from the left, muted olive, ochre, slate and rust palette. Whole figure in frame. No text, no border.

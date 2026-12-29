@@ -28,18 +28,21 @@ struct WorkoutOutcomeProgressionClientTests {
         #expect(old["kinetics"] == nil)
     }
 
-    @Test("Pet wins, the bonus weekend and a comeback decode through detail, list and seen; requests opt in")
+    @Test("Pet wins, broken gear, the bonus weekend and a comeback decode through detail, list and seen; requests opt in")
     func outcomeExtrasCapability() async throws {
         let seed = try phoneProgressionOutcomeFixture()
         let weekend = BonusWeekend(startsAt: Date(timeIntervalSince1970: 172_800))
         let comeback = Comeback(gapStartedAt: Date(timeIntervalSince1970: -700_000))
         var json = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(seed)) as? [String: Any])
         json["petWins"] = ["chest", "triceps"]
+        json["brokenGear"] = ["strongmans_harness"]
         json["bonusWeekend"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(weekend))
         json["comeback"] = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(comeback))
         let read = ProgressionHTTPRecorder(data: try JSONSerialization.data(withJSONObject: json))
         let result = try await progressionClient(read).outcome(eventID: seed.id)
         #expect(result.petWins == [.chest, .triceps])
+        #expect(result.brokenGear == ["strongmans_harness"])
+        #expect(await read.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Broken-Gear") == "1")
         #expect(result.bonusWeekend == weekend)
         #expect(result.comeback == comeback)
         #expect(await read.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Outcome-Extras") == "1")
@@ -53,11 +56,13 @@ struct WorkoutOutcomeProgressionClientTests {
         ] as [String: Any]))
         #expect(try await progressionClient(list).unseenOutcomes().outcomes == [other, result])
         #expect(await list.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Outcome-Extras") == "1")
+        #expect(await list.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Broken-Gear") == "1")
 
         json["seenAt"] = "1970-01-01T00:20:00Z"
         let write = ProgressionHTTPRecorder(data: try JSONSerialization.data(withJSONObject: json))
         let seen = try await progressionClient(write).markSeen(eventID: seed.id)
-        #expect(seen.petWins == result.petWins)
+        #expect(seen.petWins == result.petWins && seen.brokenGear == result.brokenGear)
+        #expect(await write.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Broken-Gear") == "1")
         #expect(seen.bonusWeekend == weekend)
         #expect(seen.comeback == comeback)
         #expect(await write.requests.first?.value(forHTTPHeaderField: "X-Ironroad-Outcome-Extras") == "1")

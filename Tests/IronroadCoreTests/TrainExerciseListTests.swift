@@ -7,9 +7,9 @@ import Testing
 struct TrainExerciseListTests {
     private static let now = Date(timeIntervalSince1970: 1_798_394_640)
 
-    private static func listing(_ id: String, _ title: String? = nil, movement: String? = nil, _ kind: LiftEntryKind = .weighted,
+    private static func listing(_ id: String, _ title: String? = nil, movement: String? = nil, mark: String? = nil, _ kind: LiftEntryKind = .weighted,
                                 main: [Skill] = [.chest], doneDaysAgo: Double? = nil, madeDaysAgo: Double? = nil) -> TrainExerciseListing {
-        TrainExerciseListing(id: id, title: title ?? id, movement: movement, entryKind: kind, mainSkills: main,
+        TrainExerciseListing(id: id, title: title ?? id, movement: movement, mark: mark, entryKind: kind, mainSkills: main,
                              last: doneDaysAgo.map { .init(at: now.addingTimeInterval(-$0 * 86_400)) },
                              madeAt: madeDaysAgo.map { now.addingTimeInterval(-$0 * 86_400) })
     }
@@ -49,6 +49,40 @@ struct TrainExerciseListTests {
         #expect(TrainExerciseOrder.matching("developpe", in: all).map(\.id) == ["2"])
         #expect(TrainExerciseOrder.matching("", in: all).map(\.id) == ["3", "2", "1", "4"])
         #expect(TrainExerciseOrder.matching("", skill: .back, in: all).map(\.id) == ["4"])
+    }
+
+    @Test("A search finds by equipment and by main muscle too, and of those never done the ones with it in their name come first")
+    func searchByKit() {
+        let all = [
+            Self.listing("front", "Front Squat", mark: "BB", main: [.quads]), Self.listing("squat", "Squat (Barbell)", mark: "BB", main: [.quads]),
+            Self.listing("trap", "Deadlift (Trap bar)", mark: "TB", main: [.glutes, .hamstrings]), Self.listing("fly", "Chest Fly (Dumbbell)", mark: "DB"),
+            Self.listing("smith", "Bench Press (Smith Machine)", mark: "SM", doneDaysAgo: 2), Self.listing("cable", "Face Pull", mark: "CB", main: [.shoulders]),
+            Self.listing("push", "Push Up", mark: "BW", .bodyweight), Self.listing("run", "Running", mark: "BW", .distance, main: []),
+        ]
+        func found(_ search: String) -> [String] { TrainExerciseOrder.matching(search, in: all).map(\.id) }
+        #expect(found("barbell") == ["squat", "trap", "front"])
+        #expect(found("Barbell quads") == ["front", "squat"])
+        #expect(found("legs") == ["trap", "front", "squat"])
+        // The one done before comes first, as ever, then the one that is named so.
+        #expect(found("chest") == ["smith", "fly", "push"])
+        #expect(found("body weight") == ["push"] && found("bodyweight") == ["push"])
+        // Only the start of a word counts there, or "ab" would find every cable.
+        #expect(found("ab").isEmpty)
+    }
+
+    @Test("Muscle and equipment together leave what is both, and every kind of equipment has a button", arguments: [
+        ("BB", .weighted, [.quads], .barbell), ("EZ", .weighted, [.biceps], .barbell), ("SM", .weighted, [.chest], .machine),
+        ("WT", .weightedBodyweight, [.back], .bodyweight), ("WT", .weighted, [.quads], .other), ("SU", .bodyweight, [.back], .other),
+        ("BW", .timed, [.core], .bodyweight), ("BW", .distance, [], nil), ("BW", .timed, [.endurance], nil), (nil, .weighted, [.chest], nil),
+    ] as [(String?, LiftEntryKind, [Skill], ExerciseEquipment?)])
+    func equipment(mark: String?, kind: LiftEntryKind, main: [Skill], equipment: ExerciseEquipment?) {
+        let one = Self.listing("one", mark: mark, kind, main: main)
+        #expect(one.equipment == equipment)
+        for skill in Skill.allCases {
+            for kit in ExerciseEquipment.allCases {
+                #expect(TrainExerciseOrder.matching("", skill: skill, equipment: kit, in: [one]).count == (main.contains(skill) && kit == equipment ? 1 : 0))
+            }
+        }
     }
 
     @Test("One just made stands first, and below what has been done since")

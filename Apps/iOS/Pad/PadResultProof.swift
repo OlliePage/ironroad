@@ -9,6 +9,7 @@ import SwiftUI
 ///     --ironroad-open=result/3/loot/tap        the same, tapped after a second
 ///     --ironroad-open=result/0/everyday/tap    no raised level, everyday items
 ///     --ironroad-open=result/9/clue/bonus/next
+///     --ironroad-open=result/3/loot/pet        and a won pet, or two of them with `pets`
 ///     --ironroad-open=result/3/loot/saved      skills whose rust breaks off (`timed` plays it)
 ///     --ironroad-open=result/correction|fading|offline|gone
 ///     --ironroad-open=forge/9/6.95             nine skills, held at one moment
@@ -20,6 +21,7 @@ import SwiftUI
 /// iPhone's width and back.
 struct PadResultProof: View {
     nonisolated static let words: [String] = {
+        if TrainFixture.board == .petResult { return ["result", "nodrop"] }
         let prefix = "--ironroad-open="
         let words = ProcessInfo.processInfo.arguments.first { $0.hasPrefix(prefix) }
             .map { $0.dropFirst(prefix.count).split(separator: "/").map(String.init) } ?? []
@@ -48,7 +50,14 @@ struct PadResultProof: View {
     var body: some View {
         ZStack {
             PadGateBackdrop(isDimmed: true).ignoresSafeArea()
-            if Self.words.first == "chest" { chest } else { framed { moment } }
+            if Self.words.first == "chest" {
+                chest
+            } else if TrainFixture.board == .petResult {
+                // As the app shows it: over the whole screen.
+                moment
+            } else {
+                framed { moment }
+            }
         }
         .preferredColorScheme(.dark)
         .onAppear { if Self.words.first == "chest" { detail = fixture.drop } }
@@ -133,7 +142,8 @@ private final class PadResultFixture: ObservableObject {
         self.settings = settings
         itemLog = PhoneItemLogStore(settings: settings, fetchItemLog: { _, _ in throw URLError(.notConnectedToInternet) })
         let raised = words.lazy.compactMap { Int($0) }.first ?? 3
-        outcome = Self.outcome(id: 1, raised: raised, words: words, isForge: words.first == "forge")
+        outcome = TrainFixture.board == .petResult ? TrainLogBoards.pushAResult(hasChest: false, pets: [.chest], levels: 2)
+            : Self.outcome(id: 1, raised: raised, words: words, isForge: words.first == "forge")
         // `next` leaves a second result unseen, which is what offers Next. A
         // forge plays only for a result that reached this device unseen.
         var unseen = words.contains("next") ? [Self.outcome(id: 2, raised: 0, words: words, isForge: false)] : []
@@ -223,7 +233,8 @@ private final class PadResultFixture: ObservableObject {
             skillAwards: awards, reward: reward, presentation: presentation, seenAt: isForge || id == 2 ? nil : date,
             progression: .init(asOf: date, skills: skills),
             kinetics: Kinetics.forge(xp: words.contains("spark") ? 600 : total, bankedUnits: 10_053_879_000),
-            bonusWeekend: words.contains("bonus") ? BonusWeekend(startsAt: date.addingTimeInterval(-86_400)) : nil).validated()
+            bonusWeekend: words.contains("bonus") ? BonusWeekend(startsAt: date.addingTimeInterval(-86_400)) : nil,
+            petWins: words.contains("pets") ? [.chest, .conditioning] : words.contains("pet") ? [.chest] : []).validated()
     }
 
     /// As many as the result raised, the first of them back to its best.

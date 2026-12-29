@@ -14,6 +14,7 @@ final class PhoneBagStore: ObservableObject {
     /// Server URL, read key, write key, the item to wear (nil takes the slot's
     /// item off) and the slot.
     typealias WearItem = @Sendable (URL, _ readKey: String, _ writeKey: String, ItemID?, WornSlot) async throws -> BagPayload
+    typealias RepairItem = @Sendable (URL, _ readKey: String, _ writeKey: String, GearRepairRequest) async throws -> BagPayload
 
     @Published private var storedSnapshot: BagPayload?
     @Published private var storedItems: [ItemStack] = []
@@ -26,6 +27,12 @@ final class PhoneBagStore: ObservableObject {
     /// What the server says the worn outfit multiplies lifting XP by; nil when
     /// it does not count outfits, so no screen promises a boost nobody pays.
     var liftingXPMultiplier: Double? { snapshot?.liftingXPMultiplier }
+    /// The same for the worn Prayer and Endurance gear.
+    var skillGear: [SkillGearBoost]? { snapshot?.skillGear }
+    /// The held gear below 100, and the Kinetics there are to repair it.
+    var gear: GearPayload? { snapshot?.gear }
+    /// Whether the server's shop is open, which is what puts a way to it in the bag.
+    var shopOpen: Bool { snapshot?.shopOpen == true }
     /// Drinks the server says no workout has used yet, for this account only.
     var waitingDrinks: [ItemID] { snapshot?.waitingDrinks ?? [] }
     @Published private(set) var isLoading = false
@@ -54,6 +61,10 @@ final class PhoneBagStore: ObservableObject {
     private var pendingDrinks = BagDrinkPendingRequests()
     private let fetchBag: FetchBag
     private let wearItem: WearItem
+    private let repairItem: RepairItem
+    /// Repairs sent and not yet answered, by piece. Asking again goes out under
+    /// the same id, so a repair whose answer was lost is never paid for twice.
+    private var pendingRepairs: [ItemID: GearRepairRequest] = [:]
     private let feedback: CelebrationFeedbackPlaying
     private let isPreview: Bool
     private var previewItems: [ItemStack] = []
@@ -67,7 +78,7 @@ final class PhoneBagStore: ObservableObject {
     private var configurationObservation: AnyCancellable?
 
     init(settings: ConnectionSettings, cache: ReadSnapshotCache<BagPayload>? = nil, fetchBag: FetchBag? = nil,
-         wearItem: WearItem? = nil, mixItems: MixItems? = nil, drinkItem: DrinkItem? = nil,
+         wearItem: WearItem? = nil, repairItem: RepairItem? = nil, mixItems: MixItems? = nil, drinkItem: DrinkItem? = nil,
          mixStorage: ItemMixIntentStorage = .init(),
          feedback: CelebrationFeedbackPlaying = CelebrationFeedback.shared) {
         self.feedback = feedback
@@ -85,6 +96,9 @@ final class PhoneBagStore: ObservableObject {
         self.wearItem = wearItem ?? { url, readKey, writeKey, itemID, slot in
             try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: writeKey)
                 .wear(itemID: itemID?.rawValue, slot: slot)
+        }
+        self.repairItem = repairItem ?? { url, readKey, writeKey, request in
+            try await SkillsAPIClient(baseURL: url, readKey: readKey, appWriteKey: writeKey).repair(request)
         }
         loadScopeIfNeeded()
         configurationObservation = settings.$configurationVersion.dropFirst().sink { [weak self] _ in
@@ -113,6 +127,7 @@ final class PhoneBagStore: ObservableObject {
         cache = .init(kind: "bag-preview", validate: { _ = try BagInventoryProjection.rows($0) })
         fetchBag = { _, _ in BagPayload(stacks: [], worn: [], coins: 0) }
         wearItem = { _, _, _, _, _ in BagPayload(stacks: [], worn: [], coins: 0) }
+        repairItem = { _, _, _, _ in throw SkillsAPIError.notConfigured }
         self.previewItems = previewItems
         storedItems = previewItems
         loadedReady = true
@@ -360,12 +375,60 @@ final class PhoneBagStore: ObservableObject {
         }
     }
 
+    /// Repairs one held piece for the price shown, and returns the sentence to
+    /// show when it did not happen: the server's own for a refusal. Nil once it
+    /// is repaired, or when the answer was discarded as `drink` discards one.
+    func repair(_ itemID: ItemID, for thousandths: Int64) async -> String? {
+        guard !isPreview, active, !isUpdating, !Task.isCancelled else { return nil }
+        loadScopeIfNeeded()
+        guard let scope, scope != "unconfigured", let read = settings.configuration else {
+            return SkillsAPIError.notConfigured.errorDescription
+        }
+        guard let write = settings.writeConfiguration, write.url == read.url else {
+            return SkillsAPIError.writeNotConfigured.errorDescription
+        }
+        // As in `wear`: a read already in flight predates this repair.
+        generation &+= 1
+        let owner = generation
+        let requestStartedAt = Date()
+        let configurationVersion = settings.configurationVersion
+        isLoading = false
+        isUpdating = true
+        updatingConfigurationVersion = configurationVersion
+        defer { if generation == owner { endUpdating() } }
+        let request = pendingRepairs[itemID].flatMap { $0.thousandths == thousandths ? $0 : nil }
+            ?? GearRepairRequest(transactionID: GearRepairRequest.newTransactionID(), itemID: itemID.rawValue, thousandths: thousandths)
+        pendingRepairs[itemID] = request
+        let answer: Result<BagPayload, any Error>
+        do { answer = .success(try await repairItem(read.url, read.key, write.key, request)) } catch { answer = .failure(error) }
+        let refusal: WearRefusal? = if case .failure(let error) = answer { error as? WearRefusal } else { nil }
+        let bag = (try? answer.get()).flatMap { (try? BagInventoryProjection.rows($0)) == nil ? nil : $0 }
+        // Answered is answered, even when nobody is left on screen to be told.
+        if (bag != nil || refusal != nil), pendingRepairs[itemID] == request { pendingRepairs[itemID] = nil }
+        guard accepts(owner, scope: scope, configurationVersion: configurationVersion),
+              settings.configuration?.url == read.url, settings.configuration?.key == read.key,
+              settings.writeConfiguration?.url == write.url, settings.writeConfiguration?.key == write.key
+        else { return nil }
+        if let bag {
+            try? accept(bag, scope: scope, startedAt: requestStartedAt)
+            return nil
+        }
+        // The price or the piece is not what this bag says, or nobody knows
+        // whether it was repaired. Either way the bag is read again.
+        endUpdating()
+        await refresh()
+        if let refusal { return refusal.message }
+        return pendingRepairs[itemID] == nil ? nil : GearWearCopy.unconfirmed
+    }
+
     /// A read or write's bag, once its owner, scope and configuration have
     /// been accepted: shown, then saved for offline use.
     private func accept(_ payload: BagPayload, scope: String, startedAt: Date) throws {
         let rows = try BagInventoryProjection.rows(payload)
         let changesPay = BagInventoryProjection.changesPay(from: storedSnapshot, to: payload)
         pendingDrinks.settle(waiting: payload.waitingDrinks)
+        // A piece that reads 100 has had its repair.
+        pendingRepairs = pendingRepairs.filter { payload.gear?.condition(of: $0.key) != nil }
         storedSnapshot = payload
         storedItems = rows.map(\.stack)
         loadedReady = true
@@ -406,6 +469,7 @@ final class PhoneBagStore: ObservableObject {
         errorMessage = nil
         pendingMix = nil; mixErrorMessage = nil; mixStorageFailed = false
         pendingDrinks = .init()
+        pendingRepairs = [:]
         guard next != "unconfigured" else { return }
         do { pendingMix = try mixStorage.load(next) }
         catch { mixStorageFailed = true; mixErrorMessage = "Saved mixing recovery couldn't be read. Your ingredients have not been used again." }

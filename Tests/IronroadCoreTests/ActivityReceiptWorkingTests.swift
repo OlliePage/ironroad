@@ -137,6 +137,42 @@ struct ActivityReceiptWorkingTests {
         #expect(working.credits.compactMap(\.xp).reduce(0, +) == working.total)
     }
 
+    @Test func gearWornThatDayIsAStepOfItsOwn() throws {
+        var sample = ActivityAwardSample.fastRide
+        sample.version = .v9
+        sample.gear = [.endurance: 1.2055313936640002] // all five Fellrunner pieces
+        let working = try #require(try sample.receipt().working(bonus: sample.bonus))
+        #expect(printed(working.credits) == [
+            "Endurance: all of it, × 1.206 for your gear, × 1.405 for level 21 = 19611",
+            "Endurance: muscle memory = 277",
+            "Quads: 8.3% (955 XP), × 1.72 for level 42 = 1643",
+            "Glutes: 8.3% (955 XP), × 1.94 for level 48 = 1853"
+        ])
+        #expect(working.credits.compactMap(\.xp).reduce(0, +) == working.total)
+        #expect(working.notes == [
+            "Levels are the ones you held just before this activity.",
+            "Gear counts as you wore it when this activity arrived.",
+            "Energy does not change XP from Apple Health.",
+            "Figures here are rounded, so they can differ slightly from the rows above or from working it out by hand."
+        ])
+    }
+
+    /// An app from before the gear reads everything but the gear.
+    @Test func anAppThatDoesNotKnowTheGearHidesTheSum() throws {
+        var sample = ActivityAwardSample.fastRide
+        sample.version = .v9
+        sample.gear = [.endurance: 1.2]
+        let basis = try #require(try sample.basis())
+        #expect(basis.multipliesOut)
+        #expect(basis.skills.map { $0.gearMultiplier != nil } == [true, false, false])
+        var json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(basis)) as? [String: Any])
+        var skills = try #require(json["skills"] as? [[String: Any]])
+        skills[0].removeValue(forKey: "gearMultiplier")
+        json["skills"] = skills
+        let old = try JSONDecoder().decode(ActivityXPBasisPayload.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(!old.multipliesOut)
+    }
+
     @Test func aMuscleCatchingUpHasItsBonusNamed() throws {
         let sample = ActivityAwardSample.behind(version: .v9)
         let working = try #require(try sample.receipt().working(bonus: sample.bonus))

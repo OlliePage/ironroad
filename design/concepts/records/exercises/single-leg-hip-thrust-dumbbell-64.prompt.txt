@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Single Leg Hip Thrust (Dumbbell), Hevy template D1CD146F
+status: in the app (AD-056)
+prompt: The single leg hip thrust with a dumbbell of the standing dumbbell press held on the hips.

@@ -40,10 +40,10 @@ struct PadPlanRoutines: View {
                     // A day that is over takes nothing more.
                     .disabled(store.selectedTile?.canPlan == false)
             } else if place.train.isPageOpenInPlan, let live {
-                PlanRoutinePane(store: live, forecast: store, place: place.train)
+                PlanRoutinePane(store: live, forecast: store, plan: plan, place: place.train)
             } else if let page = plan.routinePage {
                 XPForecastRoutineScreen(store: store, page: page, day: day, back: { plan.routinePage = nil }) {
-                    plan.take(page, in: store)
+                    Task { await plan.add(page.pick, to: day, in: store) }
                 }
                 .id(page)
             }
@@ -87,7 +87,7 @@ struct PadPlanRoutines: View {
     }
 
     private var list: some View {
-        let isBeside = layout.isBeside, model = store.chooser(for: day, matching: plan.search), look = store.look(day: day, isTight: isTight)
+        let isBeside = layout.isBeside, model = store.chooser(for: day, matching: plan.search, home: live?.home), look = store.look(day: day, isTight: isTight)
         let head = isBeside ? AnyLayout(VStackLayout(alignment: .leading, spacing: 11)) : AnyLayout(HStackLayout(spacing: 18))
         return VStack(alignment: .leading, spacing: 11) {
             let takesExercises = model.takesExercises, showsExercises = takesExercises && plan.list == .exercises
@@ -218,14 +218,15 @@ struct PadPlanRoutines: View {
 private struct PlanRoutinePane: View {
     let store: LiveWorkoutStore
     let forecast: XPForecastPhoneStore
+    let plan: PlanPlace
     let place: TrainPlace
 
     var body: some View {
-        let close = { place.closeRoutine(store, forecast) }, button = place.button(store, forecast)
+        let close = { place.closeRoutine(store, forecast) }, button = place.button(store, forecast, plan)
         Group {
             if let past = place.pastPage {
-                PastWorkoutPage(store: store, page: past, button: button.title, margin: 0,
-                                press: { place.pressPast($0, store, forecast) }, close: close)
+                PastWorkoutPage(store: store, page: past, button: button, margin: 0,
+                                press: { place.pressPast($0, store, forecast, plan) }, close: close)
             } else if let page = store.routines.page {
                 RoutinePage(store: store.routines, own: store.exerciseList, place: place, page: page, shelf: RoutineShelf(store.home, page.document),
                             exercises: store.exerciseList.exercises, showsName: true, margin: 0, button: button, close: close)

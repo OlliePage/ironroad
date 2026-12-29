@@ -1,0 +1,51 @@
+{
+ "board": "5563c66e77e5f4db1297584d0ecf253e054987b2ba7763951dc150a4bbe799a1",
+ "source": "2d2988d0239a6539a81745794a4193d77a4012384ea5892f6329e5fd268c9bc8",
+ "photo": "493ac38dc98d431b7ff53812a05aae9d03989c71349eafa9f21911be14058c28",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 22",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "tinted": {
+   "verdict": "match",
+   "note": "Picture: the silver boat and rower, faint, further up the river, the coin over the head and no name. Code: gold 16 of the drawing's points up, silver 9, bronze 5.",
+   "asked": "Each medal is the same boat and rower, faint, in its own metal, with its coin over the rower's head and no name. The quickest lies furthest up the river: gold 16 art pixels above the ghost's boat, silver 9, bronze 5."
+  },
+  "ghost-wears-bronze": {
+   "verdict": "match",
+   "note": "Picture: one grey boat, and its name has the bronze coin, \"Last time\" and \"+7 m\" in green. No second coin.",
+   "asked": "Last time is also bronze, so it is one grey boat and not two, and its name wears the coin: the coin, \"Last time\" and \"+7 m\" in green. The coin is not shown over the rower a second time."
+  },
+  "badge-over-rower": {
+   "verdict": "match",
+   "note": "Picture: the name is over the rower and not the middle of the boat, and touches neither the switch nor a coin. It and the silver coin stand about 18 points left of the head at this part of the stroke.",
+   "asked": "The name stands over the middle of its rower's head, not over the middle of the boat, and touches neither the switch nor a coin."
+  },
+  "tab": {
+   "verdict": "match",
+   "note": "Picture: a small tab low at the right: \"−75 m\" in amber, the gold coin and an arrow.",
+   "asked": "Gold, more than 48 m away, is a small tab low at the right edge: \"−75 m\" in amber, its coin and an arrow."
+  },
+  "strip": {
+   "verdict": "match",
+   "note": "Picture: silver over the line, gold a step higher, both in front of you, and bronze under it. Test: neverMovedAlongTheStrip.",
+   "asked": "On the strip silver stands over the line and gold a step above it, both in front of you. Bronze stands under the line. Each is at its true distance and none is moved sideways."
+  },
+  "chart": {
+   "verdict": "match",
+   "note": "Picture: the gap to Last time, thin lines in gold and silver with their coins at the end, gold along the edge. No bronze line.",
+   "asked": "The chart is the gap to Last time, with a thin line in gold and one in silver, each with its coin at the end. Gold is beyond the scale and waits along the edge. Bronze has no line, for it is the dotted one."
+  },
+  "out-of-step": {
+   "verdict": "match",
+   "note": "Code: each boat has its own part of the stroke, and its coin goes with its rower (JourneyFrameTests: aGhostBesideYouIsOutOfStep). Not filmed.",
+   "asked": "Photograph at 0, 500 and 1,000 ms. The boats row out of step with each other, and each coin moves with its rower."
+  },
+  "one-list": {
+   "verdict": "match",
+   "note": "Test: \"At every ten metres the road, the tabs, the strip, the figures and the chart agree about who is in front\" (MedalGhostsTests).",
+   "asked": "The river, the strip, the numbers and the chart give the same metres at the same moment."
+  }
+ }
+}

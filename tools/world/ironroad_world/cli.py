@@ -76,10 +76,15 @@ def cmd_build(args: argparse.Namespace) -> int:
     seed_int = int(spec["seed"], 16)
     levels = spec["levels"]
     overrides = dict(spec.get("params", {}))
-    params = contract.GenParams(**overrides)
+    # The spec's contract is the one its generator stamps (§10).
+    version = next((g for g, c in contract.GENERATOR_CONTRACTS.items() if c == spec["contract"]), None)
+    if version is None:
+        print(f"build: spec {spec_path} has contract {spec['contract']!r}, which no generator here makes", file=sys.stderr)
+        return 1
+    params = contract.PARAMS_BY_GENERATOR[version](**overrides)
 
     try:
-        region = generate(seed_int, levels, params)
+        region = generate(seed_int, levels, params, version)
     except GenerationError as exc:
         print(f"build: generation failed for {spec_path}:\n{exc}", file=sys.stderr)
         return 1
@@ -110,6 +115,7 @@ def cmd_build(args: argparse.Namespace) -> int:
     conformance = _conformance(findings)
     man = manifest_mod.build_manifest(
         kind="region",
+        contract_version=doc["contract"],
         spec_path=spec_path,
         output_paths=[region_path],
         preview_paths=preview_paths,
@@ -176,6 +182,7 @@ def cmd_compose(args: argparse.Namespace) -> int:
             conformance = _conformance(findings)
             man = manifest_mod.build_manifest(
                 kind="vista",
+                contract_version=vista["contract"],
                 spec_path=region_path,
                 output_paths=outputs,
                 preview_paths=preview_paths,

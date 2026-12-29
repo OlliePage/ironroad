@@ -15,19 +15,22 @@ public struct TrainService: Sendable {
     let workouts: any LoggedWorkoutStore
     let ownRoutines: (any OwnRoutineStore)?
     let ownExercises: (any OwnExerciseStore)?
-    private let history: any WorkoutHistoryStore
-    private let templates: PlayerExerciseTemplates
+    let history: any WorkoutHistoryStore
+    let templates: PlayerExerciseTemplates
     private let library: (any TrainExerciseStore)?
     private let countsHistory: Bool
     private let records: (any LiftRecordsStore)?
     private let historyEnabled: Bool
     let on: Set<TrainPart>
+    /// Where the lifts of anybody but the server's own player are scored. Nil
+    /// on a server with nowhere to.
+    let others: OthersLifts?
     private let now: @Sendable () -> Date
 
     public init(forecasts: XPForecastService, workouts: any LoggedWorkoutStore, history: any WorkoutHistoryStore,
                 templates: PlayerExerciseTemplates, library: (any TrainExerciseStore)? = nil, countsHistory: Bool = false,
                 parts: Set<TrainPart>, ownRoutines: (any OwnRoutineStore)? = nil, ownExercises: (any OwnExerciseStore)? = nil,
-                records: (any LiftRecordsStore)? = nil, historyEnabled: Bool = false,
+                records: (any LiftRecordsStore)? = nil, historyEnabled: Bool = false, others: OthersLifts? = nil,
                 now: @escaping @Sendable () -> Date = Date.init) {
         self.forecasts = forecasts
         self.workouts = workouts
@@ -40,15 +43,20 @@ public struct TrainService: Sendable {
         self.records = records
         self.historyEnabled = historyEnabled
         on = parts
+        self.others = others
         self.now = now
     }
 
-    /// What is anybody's to use once it is on. A run is recorded by whoever ran
-    /// it and paid by their own figures. Lifting, and the Watch beside a lift,
-    /// are the owner's until friends can (`sh-train-friends`).
-    static let everybodys: Set<TrainPart> = [.run, .lockScreen, .watchRun, .machines]
+    /// What needs nowhere to score a lift. A server without that for anybody but
+    /// its own player refuses the others, and never scores one as the owner.
+    private static let withoutLifting: Set<TrainPart> = [.run, .lockScreen, .watchRun, .machines]
 
-    public func parts(for user: UserID) -> TrainParts { TrainParts(user == .owner ? on : on.intersection(Self.everybodys)) }
+    /// Whatever is on is for everybody who has been let in (Ollie, 28 December
+    /// 2026). What a player gets out of it is worked out from their own weight,
+    /// bests and totals.
+    public func parts(for user: UserID) -> TrainParts {
+        TrainParts(user == .owner || others != nil ? on : on.intersection(Self.withoutLifting))
+    }
 
     /// Whether a player's phone is asked for the runs, walks and rides of all the
     /// years before Ironroad. The owner's alone: the privacy policy tells everybody
@@ -78,7 +86,7 @@ public struct TrainService: Sendable {
 
     /// The one reader of a player's routines: Hevy's, their own, and, for a
     /// player with neither, the ready-made ones they have not deleted.
-    private func routines(for user: UserID) async throws -> (all: [Routine], fetchedAt: Date?, standing: [String: String]) {
+    func routines(for user: UserID) async throws -> (all: [Routine], fetchedAt: Date?, standing: [String: String]) {
         let library = try await forecasts.currentLibrary(for: user)
         let all = (library?.library.folders ?? []).flatMap { folder in
             folder.routines.map { routine -> Routine in
@@ -358,6 +366,7 @@ public struct TrainService: Sendable {
     private func figures(ids: [String], templates: [String: HevyExerciseTemplate], last: [String: TrainLastSets], rests: [String: Int],
                          startedAt: Date?, at instant: Date, energy: RecoveryEnergyXPTier?, for user: UserID) async throws
         -> TrainFiguresPayload {
+        let templates = try await self.templates.shown(templates, to: user)
         let (player, scoring) = try await forecasts.scoringFigures(for: ids, templates: templates, startedAt: startedAt, at: instant,
                                                                    energy: energy, for: user)
         let marks = try await records?.recordMarks(templateIDs: Set(ids), historyEnabled: historyEnabled, for: user) ?? [:]

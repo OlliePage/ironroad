@@ -45,11 +45,12 @@ struct GearLedScoringTests {
 
     /// Switching the engine on must not undo anything else, so it is built on
     /// the version before it, not on the one phones still score under.
-    @Test("Only what lifting skills are paid differs from version 8")
+    @Test("Only what lifting skills are paid, and the Prayer and Endurance gear, differ from version 8")
     func everythingElseIsVersionEight() {
         let today = ScoringVersion.v8, v9 = ScoringVersion.v9
         #expect(v9.neglect == today.neglect)
         #expect(v9.gearLed == .init(liftingShare: 0.25, levelMultiplierCoefficient: 4))
+        #expect(v9.skillGear == .v1 && today.skillGear == nil)
         #expect(v9.lifting == today.lifting)
         #expect(v9.levelMultiplierCoefficient == today.levelMultiplierCoefficient)
         #expect(v9.strengthExponent == today.strengthExponent)

@@ -114,7 +114,7 @@ final class RunSender {
                 let activityID = ActivityAwards.activityID(foundingRecordID: sent.submissionID)
                 services.willSend(run.body.runID, activityID)
                 do {
-                    let receipt = try await client.submitHealthActivity(body: bytes)
+                    let receipt = try await client.submitHealthActivity(body: bytes, planID: run.body.planID, isRecordedHere: true)
                     // Another copy of this run came first, and the result is under its name.
                     if receipt.activityID != activityID, receipt.linkState != .pending { services.willSend(run.body.runID, receipt.activityID) }
                     note(.submission, receipt.linkState == .pending ? .asked : receipt.duplicate ? .duplicate : .ok, of: run.body)
@@ -137,33 +137,33 @@ final class RunSender {
                     return true
                 }
             case .accepted(let recordID):
+                if run.body.stretches != nil {
+                    // It went nowhere, so there is no track to send.
+                    guard let next = write(run, .trackSent, scope) else { return true }
+                    run = next
+                    continue
+                }
                 guard let client = services.client() else { return false }
+                guard mayAsk(run, client) else { return true }
                 do {
                     try await client.saveActivityTrack(Self.track(run.body, recordID: recordID))
                     note(.track, .ok, of: run.body)
-                } catch is TrackRefused {
-                    note(.track, .dropped, of: run.body)
-                } catch SkillsAPIError.transport {
-                    note(.track, .noSignal, of: run.body)
-                    return false
                 } catch {
-                    note(.track, .serverError, of: run.body)
-                    return true
+                    if let goesOn = waits(run, after: error, at: .track, client, scope) { return goesOn }
                 }
                 guard let next = write(run, .trackSent, scope) else { return true }
                 run = next
             case .trackSent:
                 // Health's own copy brings it as well where the player lets
                 // Ironroad read workouts, so a refusal is not asked about again.
-                if let client = services.client(), let outing = Self.outing(run.body) {
+                if let outing = Self.outing(run.body) {
+                    guard let client = services.client() else { return false }
+                    guard mayAsk(run, client) else { return true }
                     do {
                         _ = try await client.diarySubmitOutings([outing])
                         note(.diary, .ok, of: run.body)
-                    } catch SkillsAPIError.transport {
-                        note(.diary, .noSignal, of: run.body)
-                        return false
                     } catch {
-                        note(.diary, .dropped, of: run.body)
+                        if let goesOn = waits(run, after: error, at: .diary, client, scope) { return goesOn }
                     }
                 }
                 guard let next = write(run, .done, scope) else { return true }
@@ -177,6 +177,35 @@ final class RunSender {
         }
     }
 
+    // MARK: - After the run is paid
+
+    private func mayAsk(_ run: RunDraft, _ client: SkillsAPIClient) -> Bool {
+        run.body.turnedAway?.mayAsk(with: client.signInMark, at: services.now()) != false
+    }
+
+    /// Whether the next run may go while this one waits for its track or its
+    /// place in the diary. Nil where the server will never take that, and then
+    /// the run goes on without it.
+    private func waits(_ run: RunDraft, after error: any Error, at step: TrialEvent.Step, _ client: SkillsAPIClient, _ scope: String) -> Bool? {
+        var turned = run.body.turnedAway ?? TurnedAway()
+        switch error {
+        case SkillsAPIError.transport:
+            note(step, .noSignal, of: run.body)
+            return false
+        case SkillsAPIError.unauthorised, SkillsAPIError.writeNotConfigured:
+            turned.keyWasRefused(client.signInMark, at: services.now())
+        case SkillsAPIError.server(let status) where status == 408 || status == 429 || status >= 500:
+            turned.serverWasAway(at: services.now())
+            if turned.isLetGo(ranAt: run.body.end(at: services.now()), now: services.now()) { fallthrough }
+        default:
+            note(step, .dropped, of: run.body)
+            return nil
+        }
+        note(step, .serverError, of: run.body)
+        try? services.files.writeUnsent(run.with { $0.turnedAway = turned }, scope: scope)
+        return true
+    }
+
     private func setAside(_ run: RunDraft, _ reason: String, _ scope: String) -> Bool {
         try? services.files.writeUnsent(run.with { $0.setAsideReason = reason }, scope: scope)
         services.changed()
@@ -185,7 +214,10 @@ final class RunSender {
 
     /// Nil when it is not on the disk, and then the next step may not begin.
     private func write(_ run: RunDraft, _ step: RunSaveStep, _ scope: String) -> RunDraft? {
-        let next = run.with { $0.save = step }
+        let next = run.with {
+            $0.save = step
+            $0.turnedAway = nil
+        }
         do { try services.files.writeUnsent(next, scope: scope) } catch { return nil }
         services.changed()
         return next
@@ -206,7 +238,7 @@ final class RunSender {
     }
 
     static func submission(_ body: RunBody, _ answer: WorkoutRecorderSave) -> HealthActivitySubmission {
-        let (id, start, end) = window(body, answer), active = min(body.clock.activeSeconds(at: end), end.timeIntervalSince(start))
+        let (id, start, end) = window(body, answer), active = min(body.paidSeconds(at: end), end.timeIntervalSince(start))
         let version = body.figures.flatMap { ScoringVersion.supported(id: $0.scoringVersion) } ?? .current
         // A ride indoors is sent with its watts and no distance, for it is paid by nothing else.
         let evidence = body.evidence(metres: body.distance, activeSeconds: active)
@@ -221,12 +253,14 @@ final class RunSender {
     static func track(_ body: RunBody, recordID: String) -> ActivityTrackSubmission {
         let metres = body.distance ?? 0
         let end = body.finishPressedAt ?? body.clock.startedAt
-        return ActivityTrackSubmission(
+        var track = ActivityTrackSubmission(
             recordID: recordID, runID: body.runID.uuidString.lowercased(), activity: body.activity, startedAt: body.clock.startedAt, endedAt: end,
             activeSeconds: min(body.clock.activeSeconds(at: end), end.timeIntervalSince(body.clock.startedAt)), distanceMetres: metres,
             isIndoor: body.isIndoor, distanceSource: body.distanceSource,
             // Where it had to be told, the part that was measured is not the whole of it.
             metres: body.typedMetres == nil && metres > 0 ? body.track : [])
+        track.target = body.target
+        return track
     }
 
     /// Nil when Health did not answer: its copy may still come, under another
@@ -234,7 +268,7 @@ final class RunSender {
     static func outing(_ body: RunBody) -> DiaryOutingPayload? {
         guard case .some(let answer) = body.healthAnswer, answer != .noAnswer,
               let kind = outingKind(body.kind) else { return nil }
-        let (id, start, end) = window(body, answer), active = min(body.clock.activeSeconds(at: end), end.timeIntervalSince(start))
+        let (id, start, end) = window(body, answer), active = min(body.paidSeconds(at: end), end.timeIntervalSince(start))
         guard active > 0 else { return nil }
         return DiaryOutingPayload(id: id, kind: kind, startedAt: start, endedAt: end, durationSeconds: active,
                                   distanceMetres: body.distance.flatMap { $0 > 0 ? $0 : nil }, ascentMetres: nil)
@@ -248,6 +282,7 @@ final class RunSender {
         case .cycling: kind.isIndoor ? .indoorCycling : .cycling
         case .swimming: .swimming
         case .rowing: .rowing
+        case .stretching: .stretching
         default: nil
         }
     }

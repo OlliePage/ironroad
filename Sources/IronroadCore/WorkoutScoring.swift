@@ -77,10 +77,14 @@ public struct WorkoutScoringInput: Codable, Equatable, Sendable {
 public struct GradedLevel: Codable, Sendable, Equatable {
     public let level: Int
     public let multiplier: Double
+    /// What worn gear multiplied the base by as well (`SkillGearRules`). Nil,
+    /// and left out of the JSON, when it added nothing.
+    public let gear: Double?
 
-    public init(level: Int, multiplier: Double) {
+    public init(level: Int, multiplier: Double, gear: Double? = nil) {
         self.level = level
         self.multiplier = multiplier
+        self.gear = gear
     }
 }
 
@@ -182,12 +186,27 @@ public enum WorkoutScoring {
     /// by to credit it: Energy, a bonus weekend, a comeback and a drink. Only
     /// the neglect bonus reads it. The gap is closed by credited XP, so without
     /// it a session split in two could pay less than the same work at once.
+    ///
+    /// `gear` is what worn gear multiplies each skill's base by
+    /// (`ScoringVersion.gearMultipliers`). It comes before the level bonus and
+    /// muscle memory, where a lifting outfit's does. Whoever reads the base for
+    /// loot or Move Points reads it without.
     public static func grade(
         baseXPBySkill: [Skill: Double], version: ScoringVersion, totalsBefore: [Skill: SkillTotals],
-        creditedMultiplier: Double = 1
+        creditedMultiplier: Double = 1, gear: [Skill: Double] = [:]
     ) throws -> GradedAward {
-        let base = Dictionary(uniqueKeysWithValues: baseXPBySkill.map { ($0, version.activityBaseXP($1, for: $0)) })
-        return try gradeBase(base, version: version, totalsBefore: totalsBefore, creditedMultiplier: creditedMultiplier)
+        guard gear.values.allSatisfy({ $0.isFinite && $0 > 0 }) else { throw Error.invalidModifier }
+        let base = Dictionary(uniqueKeysWithValues: baseXPBySkill.map { skill, xp in
+            (skill, version.activityBaseXP(xp, for: skill) * (gear[skill] ?? 1))
+        })
+        let graded = try gradeBase(base, version: version, totalsBefore: totalsBefore, creditedMultiplier: creditedMultiplier)
+        guard !gear.isEmpty else { return graded }
+        return GradedAward(
+            progressionBeforeEnergy: graded.progressionBeforeEnergy, rawMuscleMemoryBonus: graded.rawMuscleMemoryBonus,
+            levels: Dictionary(uniqueKeysWithValues: graded.levels.map { skill, level in
+                (skill, GradedLevel(level: level.level, multiplier: level.multiplier, gear: gear[skill].flatMap { $0 == 1 ? nil : $0 }))
+            }),
+            neglect: graded.neglect)
     }
 
     private static func gradeBase(

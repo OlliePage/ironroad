@@ -17,7 +17,7 @@ public enum TypeChart {
 
     public static func effectiveness(
         of attack: DamageType,
-        weakness: DamageType,
+        weakness: DamageType?,
         resistances: Set<DamageType>
     ) -> Effectiveness {
         if attack == weakness { return .superEffective }

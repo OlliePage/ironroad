@@ -33,7 +33,7 @@ struct ScoringVersionV6Tests {
 
     @Test func everyActivityOutsideFlexibilityHasARegistryEntry() {
         let rules = ActivityScoring.Rules.v6
-        for activity in ActivityType.allCases where activity != .pilates && activity != .yoga {
+        for activity in ActivityType.allCases where !activity.isFlexibility {
             #expect(rules.registry[activity] != nil, "\(activity) has no v6 entry")
         }
     }

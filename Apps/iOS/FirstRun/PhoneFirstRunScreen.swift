@@ -6,6 +6,9 @@ import SwiftUI
 struct FirstRunProgress {
     var lift = FirstRunLift()
     var hasSlept = false
+    /// What the player has typed, or nil until they do.
+    var name: String?
+    var hasMetName = false
     var weight = FirstRunWeight()
     var health = FirstRunHealthChoice(canWrite: true)
     var hevy: FirstRunHevyConnection?
@@ -16,19 +19,21 @@ struct FirstRunProgress {
 /// words in `FirstRunCopy`; this only draws them.
 struct PhoneFirstRunScreen: View {
     private let services: FirstRunServices
-    private let onFinish: () -> Void
+    /// Also given why the server would not let the player in, if it said.
+    private let onFinish: (FirstRunEnding, String?) -> Void
 
     @State private var flow: FirstRunFlow
     @State private var words: [String]
     @State private var progress: FirstRunProgress
+    @State private var refusal: String?
     /// Which side of the iPad's width the window was last on, as the shell remembers it.
     @State private var style: ShellLayout.Style?
 
-    init(startingAt step: FirstRunStep = .gate, isTourOnly: Bool = false, progress: FirstRunProgress = .init(),
-         services: FirstRunServices, onFinish: @escaping () -> Void) {
+    init(startingAt step: FirstRunStep = .gate, isTourOnly: Bool = false, isReturning: Bool = false, progress: FirstRunProgress = .init(),
+         services: FirstRunServices, onFinish: @escaping (FirstRunEnding, String?) -> Void) {
         self.services = services
         self.onFinish = onFinish
-        _flow = State(initialValue: FirstRunFlow(startingAt: step, isTourOnly: isTourOnly))
+        _flow = State(initialValue: FirstRunFlow(startingAt: step, isTourOnly: isTourOnly, isReturning: isReturning))
         _words = State(initialValue: services.waitingWords() ?? [])
         _progress = State(initialValue: progress)
     }
@@ -50,7 +55,7 @@ struct PhoneFirstRunScreen: View {
         .background { backdrop }
         .containerIdentifier("phone.firstRun.\(flow.step.rawValue)")
         .animation(.easeOut(duration: 0.2), value: flow.step)
-        .onChange(of: flow.isFinished) { _, finished in if finished { onFinish() } }
+        .onChange(of: flow.ending) { _, ending in if let ending { onFinish(ending, refusal) } }
     }
 
     private func next() { flow.next(services.facts()) }
@@ -74,9 +79,15 @@ struct PhoneFirstRunScreen: View {
         case .levelUp: FirstRunLiftPage(lift: $progress.lift, next: next)
         case .loot: FirstRunLootPage(next: next)
         case .rest: FirstRunRestPage(hasSlept: $progress.hasSlept, next: next)
-        case .signIn: FirstRunSignInPage(privacyPolicy: services.privacyPolicy, signIn: signIn)
-        case .waiting: FirstRunWaitingPage(words: words, signIn: signIn)
-        case .weight: FirstRunWeightPage(weight: $progress.weight, save: services.saveWeight, next: next)
+        case .signIn: FirstRunSignInPage(signIn: signIn, useCode: { flow.leaveForConnection() })
+        case .waiting: FirstRunWaitingPage(words: words, signIn: signIn, useCode: { flow.leaveForConnection() })
+        case .name:
+            FirstRunNamePage(typed: $progress.name, suggested: services.suggestedName(), save: services.saveName) {
+                progress.hasMetName = true
+                next()
+            }
+        case .weight:
+            FirstRunWeightPage(weight: $progress.weight, isFirst: !progress.hasMetName, save: services.saveWeight, next: next)
         case .hevy:
             FirstRunHevyPage(connection: progress.hevy, connect: connectHevy,
                 refused: { flow.refuseHevyKey() }, noPro: { flow.lacksHevyPro() }, next: next)
@@ -97,6 +108,10 @@ struct PhoneFirstRunScreen: View {
         case .waiting(let given):
             words = given
             flow.wait()
+            return nil
+        case .turnedAway(let message):
+            refusal = message
+            flow.leaveForConnection()
             return nil
         case .cancelled: return nil
         case .failed(let message): return message

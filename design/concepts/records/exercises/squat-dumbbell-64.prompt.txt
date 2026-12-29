@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-28
+subject: Squat (Dumbbell), Hevy template DCFF3E9F
+status: in the app (AD-056)
+prompt: The man of the hack squat with the bar taken away, a dumbbell in each hand from the split squat and the standing dumbbell press.

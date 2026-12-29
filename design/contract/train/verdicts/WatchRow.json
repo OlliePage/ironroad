@@ -1,0 +1,42 @@
+{
+ "board": "377c622caba3595e76c235dcbb1f2c466d7f894d97f473fe0526b517a9041686",
+ "source": "b741eda1d61e731eb37403a235b4dee487b4abd934f577f20e95fa993d60f976",
+ "photo": "33e017e8bde6209d294d289a70c4f69ab77db9079dad956315b8e2ef25d68455",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rows and rides on the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "Code: The bronze bar at 128, the distance, the level line, the heart, beats and pace, the strip and the dots stand at the drawn places; past about 48 m the badge waits at the edge with an arrow; overtake and fireworks come once; crown and swipe turn between two pages. The beats have no black shadow, which is drawn.",
+   "asked": "Everything else matches WatchRun by its ids: two halves, panel order, ghost-badge, ghost-out-of-sight, run-strip, overtake, level-fireworks, two-pages."
+  },
+  "boat-not-machine": {
+   "verdict": "match",
+   "note": "Code: JourneyKit.rowing gives a boat, a river, reeds and the same hills, and nothing else.",
+   "asked": "The scene is a wooden rowing boat on a river with reeds along the bank, under the same painted mountains. No rowing machine anywhere."
+  },
+  "ghost-boat": {
+   "verdict": "match",
+   "note": "Code: The ghost has a pale boat of its own at 0.55, 16 points higher than yours, and is about 32 points behind for 10 m where 35 is drawn (test onTheWristABoatStandsRightOfTheMiddleAndClearOfTheBar).",
+   "asked": "The ghost rows a boat of their own, grey and half see-through, a little further off than yours. The rower's back is towards the way they are going, so a ghost you are beating is in view."
+  },
+  "rowing-units": {
+   "verdict": "match",
+   "note": "Code: \"3,483\" and \"m\", \"2:02\" and \"/500\", \"57 in 500 m\" (test \"A row is told in metres and by its 500 m, with the Watch's own heart\").",
+   "asked": "Distance in whole metres with its comma, \"3,483\" and \"m\". Pace \"2:02 /500\". The next level reads \"57 in 500 m\"."
+  },
+  "really-rowing": {
+   "verdict": "agreed",
+   "note": "Code: a stroke is 8.5 m of water, in four drawings, so about 2.1 s at 2:02 and not 1.8. That is the 28 strokes a minute of the iPhone's own board. Accepted by Claude under those words.",
+   "ollieSaid": "28 December 2026, 23:16: \"you can decide and ship\"",
+   "asked": "Photograph at 0, 450, 900 and 1,350 ms. The arms, back and oar are in a different place in each: one full stroke in about 1.8 s, while the water moves past."
+  },
+  "one-level-on-strip": {
+   "verdict": "match",
+   "note": "Code: The next level alone, the back at 3,983 of 5,000 m, with a bronze edge, just ahead of the square. A level that was reached stays on the strip too.",
+   "asked": "The strip has one level badge, the back, with a bronze edge, just ahead of your yellow square."
+  }
+ }
+}

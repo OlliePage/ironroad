@@ -25,10 +25,15 @@ struct WatchGearButton: View {
         }
         if let note = gear.note(for: piece) { WatchGearNote(text: note).id(Self.noteID) }
         if offer?.changesKit == true {
-            Text(WatchGearCopy.whatCounts).ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted)
+            Text(WatchGearCopy.whatCounts(for: itemID)).ironroadText(.body, size: 13).foregroundStyle(WatchWorkoutStyle.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var itemID: ItemID? {
+        guard case .bag(let itemID) = piece else { return nil }
+        return itemID
     }
 
     private static let noteID = "watch.gear.note"

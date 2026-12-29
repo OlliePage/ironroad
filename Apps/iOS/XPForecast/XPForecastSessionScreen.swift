@@ -668,8 +668,9 @@ struct XPForecastMonthScreen: View {
             Text("\(cell.day.day)").font(IronroadStyle.gameFont(size: 13))
                 .foregroundStyle(cell.inMonth ? IronroadStyle.cream : IronroadStyle.subdued)
             if let top { SkillIcon(skill: top).frame(width: 20, height: 20) } else { Color.clear.frame(height: 20) }
-            Text(cell.tag).font(IronroadStyle.font(.label, size: 12))
-                .foregroundStyle(cell.isToday && top == nil ? IronroadStyle.figure : IronroadStyle.progress)
+            Text(cell.tag).font(IronroadStyle.font(.label, size: 12)).lineLimit(1).minimumScaleFactor(0.8)
+                .foregroundStyle(cell.state == .missed ? IronroadStyle.lagging
+                    : cell.isToday && top == nil ? IronroadStyle.figure : IronroadStyle.progress)
         }
         .frame(maxWidth: .infinity, minHeight: 50)
         .background(fill(cell, selected: isSelected), in: RoundedRectangle(cornerRadius: 5))
@@ -734,7 +735,17 @@ struct XPForecastMonthScreen: View {
             .padding(10)
             .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
         }
-        if cell.actual == nil && cell.sessions.isEmpty {
+        if !cell.missed.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                XPForecastMissedRows(titles: cell.missed)
+                if cell.actual == nil {
+                    Text(title).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
+                }
+            }
+            .padding(10)
+            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+        }
+        if cell.actual == nil && cell.sessions.isEmpty && cell.missed.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text("NOTHING PLANNED").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
                 Text("Rest day · \(title)").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
@@ -783,6 +794,7 @@ struct XPForecastMonthScreen: View {
 extension XPForecastMonthModel.Cell {
     var tag: String {
         if state == .done { return "done" }
+        if state == .missed { return "missed" }
         if levels > 0 { return "+\(levels)" }
         return isToday ? "today" : ""
     }
@@ -792,12 +804,14 @@ extension XPForecastMonthModel.Cell {
 
     var fill: Color {
         if state == .done { return Color(hex: 0x1E3A27) }
+        if state == .missed { return XPForecastMissed.fill }
         return sessions.isEmpty ? IronroadStyle.well : IronroadStyle.frame
     }
 
     var edge: Color {
         if raisesPower { return Color(hex: 0xC8A060) }
         if state == .done { return Color(hex: 0x2F7A4D) }
+        if state == .missed { return XPForecastMissed.edge }
         if !sessions.isEmpty { return Color(hex: 0x55524A) }
         if isToday { return IronroadStyle.figure }
         return isFree ? Color(hex: 0x4A3D2A) : IronroadStyle.darkLabel
@@ -813,6 +827,7 @@ struct XPForecastMonthLegend: View {
     var body: some View {
         HStack(spacing: isPad ? 20 : 12) {
             swatch(Color(hex: 0x1E3A27), Color(hex: 0x2F7A4D), "Done")
+            swatch(XPForecastMissed.fill, XPForecastMissed.edge, XPForecastMissed.word)
             if isPad {
                 swatch(PadHomeStone.brown, PadHomeStone.brownEdge, "Planned")
             } else {

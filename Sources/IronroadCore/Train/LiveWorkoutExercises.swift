@@ -53,9 +53,14 @@ extension LiveWorkout {
         // The rest was planned for this place, whatever is done in it.
         var new = join(listing, sets: isFinished ? Self.usualSets(of: listing) : planned, supersetID: old.supersetID, makeID: makeID).with(supersetID: old.supersetID, restSeconds: old.restSeconds)
         if old.loggedCount == 0 {
+            new.planned = old.planned
             blocks[index] = new
         } else {
             new.doneBefore = old.round
+            if !isFinished, let planned = old.planned {
+                blocks[index].planned = min(planned, old.workingSetsDone)
+                new.planned = max(0, planned - old.workingSetsDone)
+            }
             blocks[index].rows.removeAll { $0.loggedAt == nil }
             blocks.insert(new, at: index + 1)
         }
@@ -82,7 +87,10 @@ extension LiveWorkout {
     /// Takes out an exercise with nothing logged in it.
     public mutating func remove(block id: UUID) throws {
         guard let index = blocks.firstIndex(where: { $0.id == id }), blocks[index].loggedCount == 0 else { throw LiveWorkoutError.cannotChange }
-        blocks.remove(at: index)
+        let gone = blocks.remove(at: index)
+        if let planned = gone.planned, planned > 0 {
+            takenOut = (takenOut ?? []) + [LeftOutLift(templateID: gone.templateID, title: gone.title, done: 0, planned: planned)]
+        }
         if distanceClock?.row.block == id { distanceClock = nil }
         if hold?.row.block == id { hold = nil }
         if reopened?.block == id { reopened = nil }
@@ -160,6 +168,7 @@ private extension LiveWorkout.Block {
         var block = Self(id: id, templateID: templateID, title: title, notes: notes, supersetID: supersetID,
                          restSeconds: restSeconds ?? self.restSeconds, rows: rows)
         block.doneBefore = doneBefore
+        block.planned = planned
         // One that still waits for its rest goes on waiting, unless this is it.
         if restSeconds == nil { block.awaitsRest = awaitsRest }
         return block

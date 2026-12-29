@@ -1,0 +1,30 @@
+{
+ "last-time": {
+  "verdict": "match",
+  "note": "In muted letters under the facts."
+ },
+ "band": {
+  "verdict": "match",
+  "note": "56 high with a gold edge, the round arrow, the words and LOOK, 76 by 40."
+ },
+ "yours": {
+  "verdict": "match",
+  "note": "The player's own exercises, untouched."
+ },
+ "look": {
+  "verdict": "match",
+  "note": "LOOK opens Hevy's version, and START starts the player's own."
+ },
+ "foot": {
+  "verdict": "match",
+  "note": "Both on every routine, wherever it came from."
+ },
+ "delete": {
+  "verdict": "match",
+  "note": "It goes at once with Undo for six seconds. It stays in Hevy and does not come back. KeptRoutineLibraryTests and SQLiteRoutineLibraryTests have it."
+ },
+ "weights": {
+  "verdict": "match",
+  "note": "A weight alone is taken without a word. KeptRoutineLibraryTests has it."
+ }
+}

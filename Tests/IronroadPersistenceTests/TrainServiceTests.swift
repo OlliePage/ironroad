@@ -484,6 +484,21 @@ struct TrainServiceTests {
         #expect(try await World(outfits: .live).figures().player.scoringVersion == 9)
     }
 
+    @Test("What worn Endurance gear adds to a run is in the figures, where gear counts", arguments: [true, false])
+    func skillGear(engine: Bool) async throws {
+        let world = try await World(outfits: engine ? .live : nil)
+        #expect(try await world.figures().player.skillGear == nil)
+        try await world.database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at) VALUES
+                    ('owner', 'rope_sandals', 1, 'feet', 0), ('owner', 'fellrunners_vest', 1, 'body', 0)
+                """)
+        }
+        // The vest asks for Endurance 20, and the player is at 1.
+        let worn = try await world.figures().player.skillGear
+        #expect(worn == (engine ? [SkillGearBoost(skill: .prayer, activity: nil, multiplier: 1.01)] : nil))
+    }
+
     @Test("A waiting drink and a comeback are in the figures")
     func bonuses() async throws {
         let world = try await World()
@@ -717,7 +732,7 @@ struct TrainServiceTests {
         #expect(home.problem == "library_unavailable" && home.routines.isEmpty && home.suggested == nil && home.parts[.lift])
     }
 
-    @Test("The owner has every part that is on. Another player has all but lifting and the Watch beside a lift")
+    @Test("With nowhere to score anybody else's lift, another player has all but lifting and the Watch beside a lift")
     func theOwnerHasEveryPart() async throws {
         let friend = try UserID("friend"), routines = [Self.routine("push", [Self.bench(80)])]
         let world = try await World(routines, parts: Set(TrainPart.allCases))

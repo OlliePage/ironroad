@@ -20,11 +20,15 @@ public struct EnemyMove: Codable, Sendable, Equatable {
     /// One line of flavour shown the round before this move lands, or nil for
     /// a move with no tell. Never a number.
     public let tell: String?
+    /// The figure this move scales by, where it is not the creature's own:
+    /// only a former self's, which reads its weapon's.
+    public let maxHit: Int?
 
-    public init(name: String, power: Int, tell: String? = nil) {
+    public init(name: String, power: Int, tell: String? = nil, maxHit: Int? = nil) {
         self.name = name
         self.power = power
         self.tell = tell
+        self.maxHit = maxHit
     }
 }
 
@@ -35,6 +39,9 @@ public enum EnemyPattern: Codable, Sendable, Equatable {
     /// The heaviest move on every `rounds`-th round, a uniform draw among the
     /// rest otherwise.
     case heaviestEvery(rounds: Int)
+    /// The heaviest move as the fight opens, and a uniform draw among the rest
+    /// from then on. Only a former self's.
+    case heaviestFirst
 }
 
 public struct DropEntry: Codable, Sendable, Equatable {
@@ -72,7 +79,8 @@ public struct Species: Codable, Sendable, Equatable, Identifiable {
     public let tier: Int
     public let biomes: [String]
     public let lean: Lean
-    public let weakness: DamageType
+    /// Nil only for a former self: every creature in the registry has one.
+    public let weakness: DamageType?
     public let resistances: [DamageType]
     public let maxHit: Int
     public let accuracy: Int
@@ -84,13 +92,16 @@ public struct Species: Codable, Sendable, Equatable, Identifiable {
     public let art: String
     public let drops: DropTable
     public let isBoss: Bool
+    /// Worn armour, which softens a hit without making one likelier to miss, as
+    /// a player's does. Only a former self wears any.
+    public let armourDefence: Int?
 
     public init(
         id: SpeciesID, name: String, kind: String, tier: Int, biomes: [String],
-        lean: Lean, weakness: DamageType, resistances: [DamageType],
+        lean: Lean, weakness: DamageType?, resistances: [DamageType],
         maxHit: Int, accuracy: Int, defence: Int, hitPoints: Int,
         moves: [EnemyMove], pattern: EnemyPattern, escapeThreshold: Int,
-        art: String, drops: DropTable, isBoss: Bool
+        art: String, drops: DropTable, isBoss: Bool, armourDefence: Int? = nil
     ) {
         self.id = id
         self.name = name
@@ -110,9 +121,10 @@ public struct Species: Codable, Sendable, Equatable, Identifiable {
         self.art = art
         self.drops = drops
         self.isBoss = isBoss
+        self.armourDefence = armourDefence
     }
 
-    /// The first move with the greatest power: the one `heaviestEvery`
+    /// The first move with the greatest power: the one a pattern
     /// schedules and the fight screen labels a heavy attack.
     public var heaviestMoveIndex: Int {
         var best = 0

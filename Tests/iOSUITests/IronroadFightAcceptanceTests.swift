@@ -2,21 +2,16 @@ import XCTest
 
 /// The fight-hand plan's Task 10 Step 7, made repeatable: play a real fight at
 /// the moor den against a live server, from the phone, and check what the
-/// server recorded. Skipped unless the runner is told where the server is:
+/// server recorded. `tools/qa/check_train.py journeys IronroadFightAcceptanceTests`
+/// runs it, with a practice server for each player and what the ledger should
+/// produce in IRONROAD_ACCEPTANCE_*; without those it is skipped.
 ///
-///   TEST_RUNNER_IRONROAD_ACCEPTANCE_URL=https://localhost:8443
-///   TEST_RUNNER_IRONROAD_ACCEPTANCE_READ_KEY=…      (qa/data/qa.env READ_API_KEY)
-///   TEST_RUNNER_IRONROAD_ACCEPTANCE_WRITE_KEY=…     (qa/data/qa.env APP_WRITE_API_KEY)
-///   TEST_RUNNER_IRONROAD_ACCEPTANCE_EXPECT=win|knockout   (what this ledger should produce)
-///
-/// The QA rig is the intended server (docs/operations/qa-rig.md, "Proving a
-/// fight"): a fresh rig's level-1 ledger is knocked out; sixty replays of a
+/// A fresh, level-1 ledger is knocked out; sixty replays of a
 /// real session make it win; and only one with Endurance 50 can flee. The test
 /// plays the simplest honest strategy, attack when it can and catch its breath
 /// when it cannot, so the outcome is the ledger's, not the test's. Every submit
 /// goes through the server's own replay, which rejects a fingerprint that does
-/// not match, so an ending on screen is the fingerprint proof; the bag and pile
-/// are read back over HTTP by the shell script that runs this test.
+/// not match, so an ending on screen is the fingerprint proof.
 @MainActor
 final class IronroadFightAcceptanceTests: XCTestCase {
     private var app: XCUIApplication!
@@ -84,13 +79,13 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         let ending = element("phone.fight.ending"), turn = element("phone.fight.turn")
         for _ in 0..<8 where !ending.exists {
             let before = turn.label
-            (flee.isEnabled ? flee : element("phone.fight.end-turn")).tap()
+            press(flee.isEnabled ? flee : element("phone.fight.end-turn"))
             let answered = XCTNSPredicateExpectation(
                 predicate: NSPredicate { _, _ in ending.exists || turn.label != before }, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [answered], timeout: 30), .completed, "the press did nothing in \(before)")
         }
         let outcome = waitForTheEnding()
-        XCTAssertEqual(outcome, "YOU GET AWAY")
+        XCTAssertEqual(outcome, "YOU FLED")
         leaveTheEndingAndFindTheDenAgain()
     }
 
@@ -175,17 +170,25 @@ final class IronroadFightAcceptanceTests: XCTestCase {
             let breath = element("phone.fight.card.catch-breath")
             let endTurn = element("phone.fight.end-turn")
             if attack.exists, attack.isEnabled {
-                attack.tap()
+                press(attack)
             } else if breath.exists, breath.isEnabled {
-                breath.tap()
+                press(breath)
             }
             if ending.exists { break }
             if endTurn.exists, endTurn.isEnabled {
-                endTurn.tap()
+                press(endTurn)
             }
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.4))
         }
         return waitForTheEnding()
+    }
+
+    /// The hand takes nothing while a blow is on the stage, so this waits for it.
+    private func press(_ target: XCUIElement) {
+        let ending = element("phone.fight.ending")
+        let free = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in ending.exists || target.isHittable }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [free], timeout: 15), .completed, "\(target) never took a touch")
+        if !ending.exists { target.tap() }
     }
 
     /// The ending overlay shows while the plays are submitted; its CONTINUE
@@ -205,7 +208,7 @@ final class IronroadFightAcceptanceTests: XCTestCase {
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
         }
         XCTAssertTrue(cont.isEnabled, "the ending is recorded, not still submitting")
-        for banner in ["SPOILS", "YOU WERE KNOCKED OUT", "YOU GET AWAY"] where app.staticTexts[banner].exists {
+        for banner in ["SPOILS", "YOU WERE KNOCKED OUT", "YOU FLED"] where app.staticTexts[banner].exists {
             return banner
         }
         return ""

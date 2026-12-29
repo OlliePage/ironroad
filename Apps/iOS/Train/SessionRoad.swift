@@ -159,7 +159,7 @@ private extension LiveWorkoutScorer.Level {
     var ring: String { "\(skill.rawValue)-\(level)" }
 }
 
-/// The small plate that carries a set's XP from its row straight up to the total.
+/// The small plate that carries a set's XP from its row straight up to the total, or what the set cost it, in amber.
 struct HitPlate: View {
     let hit: LiveWorkoutStore.Hit
     let row: CGRect
@@ -169,10 +169,10 @@ struct HitPlate: View {
     var body: some View {
         HitTimeline(hit: hit) { time in
             let rise = row.midY - total.midY
-            if let time, hit.gain >= 0.5, let plate = SetHitMotion.plate(time, rise: rise) {
+            if let time, abs(hit.gain) >= 0.5, let plate = SetHitMotion.plate(time, rise: rise) {
                 IronroadStyle.numberText(XPFormat.signed(hit.gain), size: sizes.plateText)
                     .font(IronroadStyle.gameFont(size: sizes.plateText))
-                    .foregroundStyle(IronroadStyle.figure)
+                    .foregroundStyle(hit.gain < 0 ? TrainPalette.rest : IronroadStyle.figure)
                     .shadow(color: Color(hex: 0x1A120C), radius: 0, x: 2, y: 2)
                     .padding(.horizontal, sizes.platePadding)
                     .frame(height: sizes.plate)

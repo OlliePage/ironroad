@@ -1,0 +1,31 @@
+{
+ "board": "fca691cccdf1f9f133b2ac1e33edd56cb0f5a65629155824f9796acd57f4c8a4",
+ "source": "c5ffbe510c04d731d08ac31b5beaf54f8b29c4edafac3b0737a558d071515341",
+ "photo": "b6689dc9d0d626fb621a7b8af9cde081162935595431bd3d196bf8b045e53548",
+ "commit": "d91b908ca",
+ "builtBy": "the medals' builder",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "medal-line": {
+   "verdict": "match",
+   "note": "Picture: one dark panel between the card and the XP: the medal on its ribbon, \"Silver, 6 km\" in gold and the pace at the right.",
+   "asked": "Between the workout's card and its XP stands one dark panel: the medal on its ribbon, \"Silver, 6 km\" in gold, and the pace at the right."
+  },
+  "every-medal": {
+   "verdict": "match",
+   "note": "One panel for each, the best first. MedalsTests has the order.",
+   "asked": "A workout that holds several has one panel for each, the best first."
+  },
+  "no-medal": {
+   "verdict": "match",
+   "note": "Without one nothing is laid out there.",
+   "asked": "With none there is no panel and no gap."
+  },
+  "rest-as-page": {
+   "verdict": "match",
+   "note": "Picture: the card, the skills and the tabs are the Log's own page. The total reads 36,426 for 36,420, from the made-up run.",
+   "asked": "The card, the skills and the tabs match LogDetailIronroad."
+  }
+ }
+}

@@ -100,6 +100,57 @@ struct SessionRewardDrawsTests {
         for gear in on.gearRolls { #expect(gear.roll == itemRoll(gear.itemID)) }
     }
 
+    @Test("A session of its own kind adds the Prayer or Endurance gear's rolls and moves nothing else")
+    func skillGearAddsOnlyItsOwnRolls() {
+        func run(_ base: [Skill: Double], _ activity: ActivityType? = nil, mixing: Bool = false) -> SessionRewardDraws {
+            var stream = SeededStream(seed: 11, name: "session-reward-draws")
+            return SessionRewardDraws.draw(baseXPBySkill: base, activity: activity, occurredAt: at, clueScrollRules: .default,
+                                           mixingEnabled: mixing, dropRoll: { unit(&stream) }, gearRoll: itemRoll)
+        }
+        let everyWorkout = GearDropTable.builtIn.entries.map(\.itemID)
+        func added(_ draws: SessionRewardDraws) -> Set<ItemID> { Set(draws.gearRolls.map(\.itemID)).subtracting(everyWorkout) }
+        let lift = run([.chest: 900]), sitting = run([.prayer: 900]), swim = run([.endurance: 900], .swimming)
+        #expect(lift.gearRolls.map(\.itemID) == everyWorkout)
+        #expect(added(sitting).count == 11 && added(sitting).contains("abbey_robe") && !added(sitting).contains("tidewalker_coat"))
+        #expect(added(swim).count == 11 && added(swim).contains("night_divers_goggles"))
+        #expect(added(run([.endurance: 900], .running)) == added(swim).subtracting(["night_divers_goggles"]))
+        // A lift that happens to hold a run is a workout, and its lifts find no running gear.
+        #expect(added(run([.chest: 900], nil, mixing: true)) == ["whey_shake", "whey_lump", "creatine_salts"])
+        for draws in [sitting, swim] {
+            #expect(draws.equipmentDrops == lift.equipmentDrops && draws.unitRolls == lift.unitRolls)
+            #expect(draws.sessionDrops == lift.sessionDrops && draws.clueScrollRoll == lift.clueScrollRoll)
+            #expect(draws.gearRolls.filter { everyWorkout.contains($0.itemID) } == lift.gearRolls)
+            #expect(draws.gearRolls.map(\.itemID.rawValue) == draws.gearRolls.map(\.itemID.rawValue).sorted())
+            for gear in draws.gearRolls { #expect(gear.roll == itemRoll(gear.itemID)) }
+        }
+    }
+
+    @Test("A day's second sitting draws for what the first left, and a replay judges its saved rolls the same")
+    func laterSitting() {
+        let short = 5 * 136.0, long = 10 * 136.0
+        #expect(PrayerCredit.undrawnShare(ofSittingXP: long, afterDrawing: 0) == 1)
+        #expect(PrayerCredit.undrawnShare(ofSittingXP: short, afterDrawing: long) == 0)
+        let share = PrayerCredit.undrawnShare(ofSittingXP: short, afterDrawing: short)
+        #expect(abs(short * share - (1_250 - short)) < 1e-9, "the day stops growing at a full-size session")
+
+        let lamp: ItemID = "lamp_lesser"
+        func finds(_ roll: Double, share: Double) -> SessionRewardDraws {
+            SessionRewardDraws.draw(baseXPBySkill: [.prayer: short], share: share, occurredAt: at, clueScrollRules: .default,
+                                    dropRoll: { roll }, gearRoll: { _ in roll })
+        }
+        // 680 XP of 6,250 alone, 570 of 6,250 after another 680.
+        for (roll, alone, later) in [(0.09, true, true), (0.10, true, false), (0.11, false, false)] {
+            #expect(finds(roll, share: 1).sessionDrops.contains { $0.itemID == lamp } == alone, "\(roll) alone")
+            let second = finds(roll, share: share)
+            #expect(second.sessionDrops.contains { $0.itemID == lamp } == later, "\(roll) later")
+            #expect(second.unitRolls[7] == roll, "which fragment it is decides no chance")
+            #expect(SessionDropTable.default.roll(baseWorkoutXP: short, unitRolls: Array(second.unitRolls[0..<8])) == second.sessionDrops)
+        }
+        let nothingLeft = finds(0, share: 0)
+        #expect(nothingLeft.sessionDrops.isEmpty && nothingLeft.clueScrollRoll == nil && !nothingLeft.gearRolls.contains(where: \.won))
+        #expect(nothingLeft.petRolls == [.prayer: 0], "a pet goes by all the XP the skill has had")
+    }
+
     @Test("Adding, removing or reordering a gear entry moves no other field and no other item's roll")
     func gearTableChangesMoveNothingElse() {
         func run(_ table: GearDropTable) -> SessionRewardDraws {

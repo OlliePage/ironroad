@@ -3,7 +3,7 @@ import IronroadCore
 import Observation
 
 /// A run or a walk on the wrist: what is set before START, which page shows,
-/// what the crown turns, and the tap for going past the ghost. The run itself,
+/// what the crown turns, and the taps as you and the ghost go past each other. The run itself,
 /// its race, what is kept on the disk and the sending are the iPhone's own
 /// (`LiveRun`).
 @MainActor @Observable
@@ -44,6 +44,8 @@ final class WatchRun {
     let session: any WatchWorkoutKeeping
     /// What is being set before START. Nil when that page is shut.
     private(set) var aim: RunAim?
+    /// Today's plan that it was opened from.
+    @ObservationIgnored private var planID: String?
     /// The list under "Run with" is open.
     var isChoosing = false
     private(set) var lit = Drum.target
@@ -55,6 +57,8 @@ final class WatchRun {
     var showsPause = false
     var isAskingToDiscard = false
     private(set) var isSaving = false
+    /// Nil until the player has touched the one or the other.
+    private var choosesTime: Bool?
     private(set) var result: ProgressionInboxItem?
     private(set) var resultAt: Date?
     private(set) var hasWaited = false
@@ -63,6 +67,8 @@ final class WatchRun {
     /// Done was pressed before any XP came, with a medal still to be shown.
     private var isLeaving = false
     private(set) var question: ActivityQuestionPayload?
+    /// RACE IT AGAIN was pressed. Its page opens as the finish is left.
+    private var again: Rematch?
     /// When the crown last moved the ghost, which slides to its new place.
     private(set) var turnedAt: Date?
 
@@ -133,6 +139,12 @@ final class WatchRun {
         return made
     }
 
+    /// Whoever is chosen, a run that is to be raced again among them.
+    func chosenOffer(_ activity: ActivityType) -> GhostOffer? {
+        let races = runsToRace(activity)
+        return races.offers.first { $0.row == races.chosen }
+    }
+
     /// Any past run is picked on the iPhone, where there is room for the list.
     func offers(_ activity: ActivityType) -> [GhostOffer] { runsToRace(activity).offers.filter { $0.row != .history } }
 
@@ -145,16 +157,19 @@ final class WatchRun {
 
     private func place(_ what: String, _ activity: ActivityType) -> String { "ironroad.watch.run.\(what).\(activity.rawValue)" }
 
-    /// As it was last time, or as it is `planned` for today.
-    func open(_ activity: ActivityType, planned: PlannedExercisePayload? = nil) {
+    /// As it was last time, or as it is planned for today.
+    func open(_ activity: ActivityType, plan: TrainPlannedToday? = nil) {
+        planID = plan?.planID
+        let planned = plan?.exercise
         var aim = RunAim.kept(in: services.defaults)
-        aim.kind = planned?.kind ?? .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
-        if let planned { aim.target = planned.target }
+        let races = runsToRace(activity), again = races.rematch
+        aim.kind = planned?.kind ?? again?.kind ?? .init(activity: activity, isIndoor: services.defaults.bool(forKey: place("indoors", activity)))
+        if let target = planned?.target ?? again?.target { aim.target = target }
         self.aim = aim
         (isChoosing, startProblem) = (false, nil)
-        let races = runsToRace(activity)
         (races.target, races.isIndoor) = (aim.target, aim.kind.isIndoor)
-        if let kept = services.defaults.string(forKey: place("with", activity)), let offer = offers(activity).first(where: { "\($0.row)" == kept }) {
+        // Whoever is to be raced again is chosen already.
+        if again == nil, let kept = services.defaults.string(forKey: place("with", activity)), let offer = offers(activity).first(where: { "\($0.row)" == kept }) {
             races.choose(offer.row)
         }
         lightFirst()
@@ -231,10 +246,11 @@ final class WatchRun {
         (showsNumbers, showsPause, turnedAt) = (false, false, nil)
         forgetFinish()
         let races = runsToRace(aim.kind.activity), medals = races.medalGhosts(services.medals(aim.kind.activity))
-        guard await live.start(aim.kind, target: aim.target, against: races.ghost, medals: medals) else {
+        guard await live.start(aim.kind, target: aim.target, against: races.ghost, medals: medals, planID: planID) else {
             startProblem = live.problem == .couldNotOpen ? WorkoutLogCopy.couldNotOpen(on: "Watch") : nil
             return
         }
+        races.forgetRematch()
         close()
     }
 
@@ -242,7 +258,7 @@ final class WatchRun {
 
     /// Once a second, and at every reading.
     private func ticked() {
-        if tap.isDue(live.body, at: now) { services.haptic(.overtake) }
+        if let turn = tap.due(live.body, at: now) { services.haptic(turn == .youPassed ? .overtake : .overtaken) }
     }
 
     /// Both side buttons together, which is Apple's own sign for a pause.
@@ -303,21 +319,34 @@ final class WatchRun {
         if runsToRace(activity).runs.isEmpty { await runsToRace(activity).refresh() }
     }
 
+    /// Whether the finish's drum turns how long it was. Where it can also turn how far, a touch on the other changes it, and it
+    /// opens at the one that pays: the time of a ride indoors, and the distance of everything else.
+    var turnsTime: Bool { live.asksHowLong && (!live.asksHowFar || (choosesTime ?? (live.body?.isPaidByPower == true))) }
+    func choose(time: Bool) { choosesTime = time }
+
+    /// How long it was, in minutes, where it was left going.
+    var minutesDrum: CrownDrum {
+        CrownDrum(value: live.body.map { ($0.clock.activeSeconds(at: $0.end(at: now)) / 60).rounded() } ?? 1, step: 1,
+                  range: 1...max(1, ((live.body?.longestActiveSeconds ?? 60) / 60).rounded(.down)))
+    }
+
     /// How far it was, where nothing measured it to the end: tenths of a kilometre.
     var typedDrum: CrownDrum { CrownDrum(value: live.body?.distance ?? 0, step: Self.typedStep, range: 0...Self.furthestTyped) }
 
     func turnTyped(by notches: Int) {
-        guard live.asksHowFar, !isAskingToDiscard else { return }
+        guard !isAskingToDiscard else { return }
+        if turnsTime { return live.type(seconds: minutesDrum.turned(by: notches).value * 60) }
+        guard live.asksHowFar else { return }
         live.type(metres: typedDrum.turned(by: notches).value)
     }
 
     func keepGoing() {
-        isAskingToDiscard = false
+        (isAskingToDiscard, choosesTime) = (false, nil)
         live.keepGoing()
     }
 
     func discard() async {
-        isAskingToDiscard = false
+        (isAskingToDiscard, choosesTime) = (false, nil)
         await live.discard()
         sendRecord()
     }
@@ -327,6 +356,8 @@ final class WatchRun {
         guard !isSaving, live.isFinishing, let reading = self.reading(at: now), RunFinish(reading).canSave else { return }
         isSaving = true
         forgetFinish()
+        // The server keeps how it went, and this Watch who won.
+        runsToRace(reading.body.activity).keep(raceOf: reading.body, at: reading.now)
         await live.save()
         isSaving = false
         sendRecord()
@@ -373,7 +404,33 @@ final class WatchRun {
         leave()
     }
 
-    // What a saved run shows, one after another: its XP, its medal, its Kinetics. Each says whether anything comes after it.
+    // What a saved run shows, one after another: the winner of its race, its XP, its medal, its Kinetics. Each says whether anything comes after it.
+
+    /// How the race of the run just saved ended. Nil before Save.
+    var raceFinish: RaceFinish? { live.ending.map { runsToRace($0.activity).finish(of: $0, at: now) } }
+
+    /// The winner's page, for as long as it is due.
+    var racePage: RaceFinish.Page? { live.owesRace ? raceFinish?.page : nil }
+
+    func partyIsAt(_ cue: GhostParty.Cue, of end: RaceEnd) {
+        services.haptic(cue == .pass ? .overtake : end.moment == .ghostWins ? .ghostWins : .record)
+    }
+
+    func raceIsSeen() {
+        live.raceSeen()
+        // The XP may have come meanwhile, and is counted out from now.
+        if result != nil { resultAt = now }
+    }
+
+    /// The next one is against the same ghost and as far.
+    func raceAgain(_ against: RaceResult) {
+        if let body = live.ending {
+            let next = Rematch(body, against: against)
+            runsToRace(body.activity).raceAgain(next)
+            again = next
+        }
+        raceIsSeen()
+    }
 
     var kinetics: KineticCard? { KineticCard(result?.workoutOutcome?.kinetics, isForged: true) }
 
@@ -408,9 +465,15 @@ final class WatchRun {
     func leave() {
         live.leaveFinish()
         forgetFinish()
+        guard let next = again else { return }
+        again = nil
+        open(next.kind.activity)
     }
 
-    private func forgetFinish() { (result, resultAt, hasWaited, question, hasPoured, isLeaving) = (nil, nil, false, nil, false, false) }
+    private func forgetFinish() {
+        (result, resultAt, hasWaited, question, hasPoured, isLeaving) = (nil, nil, false, nil, false, false)
+        choosesTime = nil
+    }
 
     // MARK: - The app comes and goes
 

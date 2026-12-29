@@ -38,7 +38,7 @@ binding merely by appearing in this table:
 | `docs/product/2026-09-02-energy-and-sleep-recovery.md` | The Energy resource, sleep restoration, and the pre-workout multiplier applied to completed-workout XP. Approved and implemented. |
 | `docs/product/2026-09-02-world-map-and-journey-progression.md` | The world map, Move Points, bosses, death, combat statistics and skill-gated shortcuts. **Proposed, not binding.** |
 | `docs/product/2026-09-03-journey-view-and-living-world.md` | The journey view and the consulted route map, character growth driven by training, the equipment wardrobe and moulded armour, the world generated from the skill vector, boss weaknesses, and the compendium. Amends the world map document's Interface section and its product invariant 6. **Proposed, not binding — and it extends a document that is itself not binding, so it sits two proposals deep.** |
-| `docs/product/2026-09-03-fights-monsters-and-loot.md` | Played, turn-based fights in the Pokémon shape, free to start and reading only levels, gear and prayer; lesser monsters at dens and as wild encounters; loot from fights that never touches the ledger; per-skill equip requirements; fleeing, food, potions and prayers; death keeping three items. Amends the world map document's combat statistics, bosses and death sections and its invariants 8, 9 and 13, and the living world document's moves table. Widens this spec's drop table and bag. **Proposed, not binding — three proposals deep.** |
+| `docs/product/2026-09-03-fights-monsters-and-loot.md` | Played, turn-based fights in the Pokémon shape, free to start and reading only levels, gear and prayer; lesser monsters at dens and as wild encounters; loot from fights that never pays XP by itself (lifting outfit pieces since 28 December 2026); per-skill equip requirements; fleeing, food, potions and prayers; death keeping three items. Amends the world map document's combat statistics, bosses and death sections and its invariants 8, 9 and 13, and the living world document's moves table. Widens this spec's drop table and bag. **Proposed, not binding — three proposals deep.** |
 
 Sections below that those documents amend carry a note saying so. Nothing here
 has been silently overwritten.
@@ -367,7 +367,7 @@ Level-ups fire in three places: a push notification while the app is closed, a b
 Decay warnings come before the drop, not after. A message saying endurance drops to 58 in two days is actionable; one saying it already dropped is just a telling-off.
 
 - 48 hours before a level-down: warning, naming the skill(s) at stake and the level, definite ("drops to 4 by Friday"), never hedged ("may drop") — `nt-decay-warning-ux`, decisions D1 and D2, 24 September 2026, reversing decision 23's "counting rather than naming" below. The tile's own marker and the push appear within the hour of each other (answer g), after that day's 03:00 UTC decay run — not literally at the same instant, and subject to the at-most-once-a-week push limit, so a push can lag the arrow by longer, or not arrive that week at all (spec's D5). That "within the hour" figure is this branch's own claim and does not account for `nt-quiet-hours` (PR #165, answers a and b): once quiet hours ship, a digest made just after the 03:00 UTC run sits inside the 22:00–06:00 UK blackout and is held until 06:00, so the push routinely trails the arrow by two to three hours rather than one (fourth review, nit).
-- On level-down: not built. Ollie's answer (e), 24 September 2026: a drop stays silent apart from the atrophy row XP history already carries; no separate level-down notification.
+- On level-down: a page of its own at the first opening afterwards, once each on iPhone, iPad and Watch, naming every level that fell, the worst first: the old and the new number, why, what wins it back and what the total level fell by. Ollie, 29 December 2026: "Yes, losing a level should get its own page", in place of answer (e) of 24 September 2026, "not built". There is no push for it.
 - At most one decay push a week, naming the skill(s) at risk rather than only counting them (decision 23, reversed 24 September 2026 — see above): *Prayer is fading*, *Prayer and Chest are fading*, *Prayer, Chest and 2 more are fading*; tapping it shows which; tile markers and the inbox carry the detail. A correction after a replay is a second kind: one push per correction event naming the cause, never one per skill (decision 24).
 
 ## Collection log and achievements
@@ -438,8 +438,13 @@ Example Easy: log a swim, a row and a paddle. Example Elite: row 2k under 7:30.
 
 ### Rewards
 
-Cosmetic rewards — tile frames, log completion percentages, a skill-grid border
-at 100% of a diary — remain the default and the majority.
+Cosmetic rewards — tile frames, log completion percentages — remain the default
+and the majority.
+
+> **No skill-grid border** (Ollie, 29 December 2026). This section used to give
+> one at 100% of a diary. It was drawn, and Ollie turned it down: "I don't want a permanent guild border, no. That changes the user interface of the game itself. No, and finishing achievements and whatnot, you get currency or lamps or cosmetics or whatever. Gear, like you do in RuneScape, but you shouldn't change the border of the entire skill thing."
+> Diaries give what they give today: a lamp for each tier, and the diary's own
+> piece of gear at Elite.
 
 > **The blanket ban on XP multipliers is withdrawn.** It read "No permanent XP
 > multipliers — they compound, and they'd wreck a calibration you haven't done
@@ -643,7 +648,8 @@ currently agree. (The session term and its crossover were withdrawn on
 
 ### The Whetstone is the late-game carrot
 
-Still proposed; `it-charged-items` remains blocked.
+Built on 28 December 2026 (`it-charged-items`); the rulings that settled the open points are in
+`docs/superpowers/plans/2026-12-22-next-features/whetstone.md`.
 
 Equipment is not garnish. An earlier draft of this section said it was, and
 bounded XP boosts to "small, single-skill and few". That was too weak, for a
@@ -711,8 +717,8 @@ explanation.
   the rarity curve already makes it scarce exactly when the grind starts to
   bite.
 
-What remains open is only where the Whetstone sits in the session drop table,
-which is the drop table's decision rather than this one's.
+Where it sits in the drop table is settled too: one roll of its own beside a session's
+other loot, at that session's earned XP ÷ 13,034,431, and never guaranteed.
 
 ### Permanent boosts stay small
 
@@ -746,7 +752,7 @@ No consecutive-day streaks. A streak mechanic is an anti-rest-day mechanic, and 
 > names the exact changes and open calibration decisions. The rules below
 > remain the historical/live implementation until a versioned replacement ships.
 
-Every logged session rolls a loot table. The roll's quality scales with session XP, which is the mechanic that makes the whole thing safe: a junk session rolls a junk table, so there's no way to farm drops by logging fifteen trivial workouts a day. Under decision 27 every real session clears the 1,250 XP cap, so the odds are effectively flat; re-basing the cap is open.
+Every logged session rolls a loot table. The roll's quality scales with session XP, which is the mechanic that makes the whole thing safe: a junk session rolls a junk table, so there's no way to farm drops by logging fifteen trivial workouts a day. Ten quiet minutes reach the cap on their own, so all of a London day's mindful sittings share one set of finds (29 December 2026): a later sitting draws only for what the day's total adds beyond what was already drawn for, up to the cap. Under decision 27 every real session clears the 1,250 XP cap, so the odds are effectively flat; re-basing the cap is open.
 
 ### What drops
 
@@ -769,39 +775,31 @@ drop chance, other Chest implements, custom exercises or other skills.
 
 **Random events** (designed 2026-09-14, not shipped). Old-school RuneScape's random events, as visitors: a stranger themed on one skill or a small group of them arrives on its own, roughly every three weeks, sets one challenge whose target is read from your *current* level in that skill, is judged from what you then actually do, and pays a graded lamp with a chance of its own cosmetic. Six visitors: the Floating Llama (Prayer, one long sitting), the Roadwarden (Endurance, a distance or 5 km inside a time), the Stoker (Conditioning), the Quarryman (a lifting group's volume or efforts), the Ironbelly (Core efforts or holds) and the Willow (Flexibility). A level-50 challenge suits a level-50 player and walls a level-20 one; that is the point, since the lamp it guards pays a share of the next level. One live at a time, on its own count; it leaves silently after fourteen days. Every figure is an assumption in [the amendment](docs/product/2026-09-14-random-events.md), which is binding on the shape; the ladders, cadence, departure and names are Ollie's to move. The pure rules live in `IronroadCore` (`RandomEvents.swift`); the server path, on-device Health judging and the phone card are separate roadmap nodes.
 
-**Skill pet** (ultra rare). One per skill, fifteen total. Rather than a flat rate — which is what makes RuneScape's pets broken, since someone can hit 200m XP and never see one — the chance rises with progress and reaches certainty at 99.
-
-Define cumulative probability of having a skill's pet as a straight fraction of the way to 99 in XP terms:
-
-```
-F(x) = min(1, peakXP_for_skill / 13,034,431)
-```
+**Skill pet** (ultra rare). One per skill, fifteen total. The chance goes with the XP a session earns in the skill, and it is the same for the same XP at any level. No level makes a pet certain, 99 included, and a player already at 99 still has a chance in every session (EP2, [equipment-led progression](docs/product/2026-09-10-equipment-led-progression-and-loot.md): "Reaching level 99 does not force a pet").
 
 Per session, if you don't already have the pet and the skill went from XP `a` to XP `b`:
 
 ```
-P(pet this session) = (F(b) − F(a)) / (1 − F(a))
+P(pet this session) = 1 − e^(−(b − a) / 13,034,431)
 ```
 
-That construction is exact: the running probability rises as you approach 99, and the final session that takes you to 99 rolls at probability 1. No pity counter needed — the conditional form is the pity counter.
-
-Because the level curve is already exponential, F stays properly rare through the mid-game:
+13,034,431 is the XP of level 99, so a player finds a skill's pet once in about that much XP. Cutting a session in two changes nothing. The running chance of having found it by peak XP `x` is `1 − e^(−x / 13,034,431)`:
 
 | Level reached | Chance you have the pet |
 |---|---|
 | 50 | 0.8% |
-| 70 | 5.7% |
-| 80 | 15% |
-| 90 | 41% |
-| 92 | 50% |
-| 97 | 82% |
-| 99 | 100% |
+| 70 | 5.5% |
+| 80 | 14% |
+| 90 | 34% |
+| 92 | 39% |
+| 97 | 56% |
+| 99 | 63% |
 
-Level 92 being the coin flip is a nice accident of the curve — the same point that's halfway to 99 in XP is halfway to your pet.
+This is rule 2 (`SkillPetRules.v2`, 28 December 2026). Rule 1 was a straight line to certainty at 99, `F(x) = min(1, x / 13,034,431)`. Every pet found under it stays, and no session recorded under it is rolled again. The first sessions of a skill have the same odds under both. Ollie has ruled out certainty; the number itself is still his to move.
 
 Use *peak* XP for the skill, not current, so atrophy never rolls back your progress toward the pet or causes a second roll over ground you've already covered. Pets are never lost to decay either.
 
-Pets have no mechanical effect at all: they sit on the skill tile and on the watch complication. All fifteen requires maxing every skill, which is a genuine lifetime achievement rather than a lottery.
+Pets have no mechanical effect at all: they sit on the skill tile and on the watch complication. Nothing promises all fifteen, so finding them all is a lifetime's luck and work together.
 
 **Lamps** (uncommon). All lamps pay out in XP based on the session that dropped them, so the reward is set by the work you actually did — an easy session yields a small lamp, a hard one a large lamp. There is no separate size tier; the session is the size.
 

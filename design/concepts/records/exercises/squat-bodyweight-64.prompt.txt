@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-28
+subject: Squat (Bodyweight), Hevy template 9694DA61
+status: in the app (AD-056)
+prompt: The man of the Zercher squat with the bar taken out of his arms, his hands together at his chest.

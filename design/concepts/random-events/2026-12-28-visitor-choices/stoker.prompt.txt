@@ -1,0 +1,8 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29
+subject: it-visitors-three-pictures, the visitor called the Stoker
+status: exported into the app under Ollie's "you can decide and ship"; the lead set the bar on 28 December 2026 (people of the road, no fantasy armour, face and hands right); copied from the app's window at 1024 x 1024 and trimmed to 980 x 980, so not a production master
+prompt: Hand-painted storybook illustration of a cheerful village blacksmith with a white moustache, wearing an ochre shirt, a dark leather apron, long brown leather gloves and brown boots. He pulls the wooden handle of a big leather bellows beside a round brick kiln that glows warm orange. Stacked logs, a stone workshop, an open arch with blue-grey mountains at dusk. Big simple colour shapes, warm brown outlines, matte colours, muted olive, ochre, slate and rust. Whole figure from head to boots. No text.
+change: Remove the leather bag. Instead he works a large teardrop-shaped blacksmith's bellows made of two flat wooden boards with pleated leather sides and a metal nozzle pointing into the kiln, resting on a wooden stand; he holds its two wooden handles.
+change: Remove the brown leather sack, its metal nozzle and the wooden bench. Instead both gloved hands hold one long straight wooden handle of a flat iron shovel, with a little heap of black coal on the shovel, near the arched opening. Clear bare ground where the bench was. Keep his face, clothes, the kiln, the logs and the arches exactly the same.

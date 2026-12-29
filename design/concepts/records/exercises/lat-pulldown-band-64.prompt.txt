@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Lat Pulldown (Band), Hevy template D2FE7B2E
+status: in the app (AD-056)
+prompt: The kneeling pulldown with its cable drawn as a band.

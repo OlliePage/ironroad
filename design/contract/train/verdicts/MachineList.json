@@ -1,0 +1,41 @@
+{
+ "board": "752f252c6c70098e32116c776d59f6b8d2f4a1f5cfe91007bcd2bc0d609fabb9",
+ "source": null,
+ "photo": "b0eaf21eaba2c14b34dbd170680716e2b64ac11e9543dfafb71e326530ded522",
+ "commit": "d91b908ca",
+ "builtBy": "the builder of slice 15",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "page-behind": {
+   "verdict": "match",
+   "note": "Picture: the dark page before a treadmill run, \"TRAIN NOW\" over \"Treadmill run\", with the row \"Join a machine\".",
+   "asked": "Behind the sheet is the page before a treadmill run, dark: 'TRAIN NOW' over 'Treadmill run', the three choices, 6 km, and under them the row 'Join a machine' with 'Its own distance moves the runner'."
+  },
+  "sheet": {
+   "verdict": "match",
+   "note": "Picture: a sheet with a bronze edge and a small bar, the gold heading and the two grey lines, word for word. It is 80 points taller than drawn.",
+   "asked": "A sheet from the foot with a bronze edge at its top and a small bar. 'Machines near you' is in gold at 30, and under it in grey 'Start the machine first, and stand next to it. Not every machine shares its distance.'"
+  },
+  "rows": {
+   "verdict": "match",
+   "note": "Picture: rows of one height, each with its own name, a Concept2's four figures at the right. Code: the order changes every two seconds at most.",
+   "asked": "Each machine is a row about 62 high with the name it gives itself. A Concept2 has the last four figures of its number at the right. No row moves from under a finger: the order changes every two seconds at most."
+  },
+  "no-rowers": {
+   "verdict": "match",
+   "note": "Code: MachineSession.hear leaves a Concept2 out only while a treadmill is looked for, so before a ride its bike is there (MachineSessionTests: \"A treadmill's list has no rowing monitor in it\").",
+   "asked": "No Concept2 rowing machine is listed before a run. Before a ride a Concept2 bike is."
+  },
+  "way-on": {
+   "verdict": "match",
+   "note": "Code: \"Carry on without a machine\": the row is outside the states of the list, so it is under every one, and it lets go and closes (MachineListPanel.swift; MachineSessionTests: \"With Bluetooth off, refused or missing, or no machine about, the row still starts and is typed\").",
+   "asked": "'Carry on without a machine' is at the foot in every state of the list: Bluetooth off, not allowed, nothing found or nothing shared. It closes the list, and the distance is typed at the end."
+  },
+  "radio": {
+   "verdict": "match",
+   "note": "Code: Bluetooth is made only as the list opens, or for a run already on a machine (MachineSessionTests: \"There is no radio until the list opens\").",
+   "asked": "Bluetooth is not touched, and Apple's question about it is not asked, before this list is opened."
+  }
+ }
+}

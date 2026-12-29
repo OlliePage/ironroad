@@ -241,6 +241,18 @@ struct XPForecastHomeBlock: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("phone.home.forecast.compare")
+        } else if let kept = model.kept {
+            HStack {
+                Text(XPForecastWeekModel.Kept.title).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
+                Spacer(minLength: 4)
+                Text(kept.words).font(IronroadStyle.gameFont(size: 15))
+                    .foregroundStyle(kept.isShort ? IronroadStyle.lagging : IronroadStyle.progress)
+            }
+            .frame(minHeight: 44)
+            .padding(.horizontal, 10)
+            .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
+            .containerIdentifier("phone.home.forecast.kept")
         }
     }
 
@@ -265,10 +277,14 @@ struct XPForecastPencil: View {
 }
 
 extension XPForecastWeekModel.Tile {
-    /// "THURSDAY", or "MONDAY · DONE".
+    var dayColour: Color {
+        state == .done ? IronroadStyle.progress : state == .missed ? IronroadStyle.lagging : IronroadStyle.muted
+    }
+
+    /// "THURSDAY", "MONDAY · DONE" or "TUESDAY · MISSED".
     func dayLine(_ calendar: XPForecastCalendar) -> String {
         let name = calendar.dayTitle(day).split(separator: " ").first.map(String.init) ?? ""
-        return (state == .done ? "\(name) · done" : name).uppercased()
+        return (state == .done ? "\(name) · done" : state == .missed ? "\(name) · \(XPForecastMissed.word)" : name).uppercased()
     }
 
     static let nothingPlanned = "Nothing planned"
@@ -318,13 +334,14 @@ struct XPForecastDayPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(tile.dayLine(store.calendar))
                 .font(IronroadStyle.font(.body, size: 15)).tracking(1.4)
-                .foregroundStyle(tile.state == .done ? IronroadStyle.progress : IronroadStyle.muted)
+                .foregroundStyle(tile.dayColour)
             if let actual = tile.actual {
                 XPForecastEarnedRow(actual: actual)
                 levelUps(actual.levelUps)
                 if actual.raisesPower { powerLine(actual.powerAfter) }
             }
-            if tile.actual == nil && tile.sessions.isEmpty {
+            if !tile.missed.isEmpty { XPForecastMissedRows(titles: tile.missed) }
+            if tile.actual == nil && tile.sessions.isEmpty && tile.missed.isEmpty {
                 HStack {
                     Text(tile.canPlan ? XPForecastWeekModel.Tile.nothingPlanned : XPForecastWeekModel.Tile.restDay)
                         .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.muted)
@@ -366,7 +383,7 @@ struct XPForecastDayPanel: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("phone.home.forecast.session.\(session.planID)")
                     if !session.coverage.isComplete, session.coverage.estimatedExerciseCount > 0 {
-                        Text("\(session.coverage.notEstimatedExerciseCount) not estimated")
+                        Text(XPForecastPlanText.meta(session.coverage))
                             .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.lagging)
                     }
                     if session.raisesPower { powerLine(session.powerAfter) }

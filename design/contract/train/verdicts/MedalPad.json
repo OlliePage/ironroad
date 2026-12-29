@@ -1,0 +1,51 @@
+{
+ "board": "078d9773c798f45350ad58e892956a6029186710b45572a41bb36c44a45d40d3",
+ "source": "5c79720e8d2163afe29ba1fb3761cb259282054f7e24b52764ccb37f2e6e9378",
+ "photo": "64e6457421ea7f1bc24569c8d750b6eee9fbf3caeae80072a4e7fd5d66d533be",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 22",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "tinted": {
+   "verdict": "match",
+   "note": "Picture: silver, faint, in its own metal, a little further up the road than the ghost, its coin over its head and no name.",
+   "asked": "Each medal is the same runner, faint, in its own metal, a little further up the road than the ghost, with its coin over its head (34 across) and no name."
+  },
+  "larger": {
+   "verdict": "match",
+   "note": "Picture: \"5:35 /km −8 m\" on a dark label and \"+67 m\" on the tab, both larger than on an iPhone.",
+   "asked": "What is written on the road is larger than on an iPhone: the ghost's name and gap in 28-point letters on a dark label, and \"+67 m\" of the tab in 28 beside a coin 25.5 across."
+  },
+  "tab": {
+   "verdict": "match",
+   "note": "Picture: a tab low at the left edge: an arrow, the bronze coin and \"+67 m\" in green.",
+   "asked": "Bronze, more than 48 m away, is a tab 46 high and low at the left edge: an arrow, its coin and \"+67 m\" in green."
+  },
+  "corner-map": {
+   "verdict": "match",
+   "note": "Picture: gold a step above you, silver a step below and bronze below silver, you over them and no coin hidden.",
+   "asked": "The square map has the medals as well, as coins 24 across at their true place on the route: gold a step above you, silver a step below you and bronze below silver. You are drawn over them, and no coin is wholly hidden."
+  },
+  "clear-of-corner": {
+   "verdict": "differs",
+   "note": "Picture: gold, 34 m in front, runs under the square map and its coin is hidden there. Mended after this photograph (abd37374b); for somebody else to judge.",
+   "asked": "No runner's coin, name or tab goes under the square map or the switch."
+  },
+  "strip": {
+   "verdict": "match",
+   "note": "Picture: gold over the line, silver under it and bronze a step further down, at their true distances.",
+   "asked": "On the strip the coins are 25.5 across, at their true distances: gold over the line, silver under it and bronze a step further down."
+  },
+  "chart": {
+   "verdict": "match",
+   "note": "Picture: a thin line in gold, one in silver and one in bronze, each with its coin at the end.",
+   "asked": "The chart has a thin line in gold, one in silver and one in bronze, each with its coin at the end."
+  },
+  "one-list": {
+   "verdict": "match",
+   "note": "Test: \"At every ten metres the road, the tabs, the strip, the figures and the chart agree about who is in front\" (MedalGhostsTests).",
+   "asked": "The road, the corner map, the strip and the chart give the same metres at the same moment."
+  }
+ }
+}

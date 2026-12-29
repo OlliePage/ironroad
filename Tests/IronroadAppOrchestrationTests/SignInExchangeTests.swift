@@ -129,6 +129,41 @@ struct SignInExchangeTests {
         #expect(await other.sent.isEmpty)
     }
 
+    @Test("An account is deleted with the player's own key, a fresh note and Apple's code", arguments: [
+        (202, #"{"schemaVersion":1,"status":"deleting","appleHasForgotten":true}"#, true),
+        (202, #"{"schemaVersion":1,"status":"deleting","appleHasForgotten":false}"#, false),
+        // The first answer was lost: the account is gone, and its key with it.
+        (401, "", false),
+    ])
+    func deleteAccount(status: Int, body: String, appleHasForgotten: Bool) async throws {
+        let server = Server([(200, Self.challenge), (status, body)])
+        let exchange = exchange(server)
+        let hasForgotten = try await exchange.deleteAccount(exchange.challenge(), identityToken: "note", authorizationCode: "c0de",
+                                                            appWriteKey: "irk1_app")
+        #expect(hasForgotten == appleHasForgotten)
+        #expect(await server.sent.last == Sent(path: "/account/delete",
+            body: #"{"authorizationCode":"c0de","identityToken":"note","schemaVersion":1,"ticket":"t1cket"}"#, key: "irk1_app"))
+    }
+
+    @Test("A refusal to delete says why, and is never taken for a deletion", arguments: [
+        (403, "sign_in_refused", SignInProblem.notTheirAccount), (403, "owner_stays", .ownerStays),
+        (409, "ticket_expired", .tookTooLong), (503, "service_unavailable", .unexpected),
+    ])
+    func deletionRefused(status: Int, code: String, problem: SignInProblem) async {
+        let exchange = exchange(Server([(200, Self.challenge), (status, #"{"error":{"code":"\#(code)","message":"No."}}"#)]))
+        await #expect(throws: problem) {
+            try await exchange.deleteAccount(exchange.challenge(), identityToken: "note", authorizationCode: nil, appWriteKey: "irk1_app")
+        }
+    }
+
+    @Test("Deleting is offered only on a clear yes", arguments: [
+        (200, #"{"schemaVersion":1,"canBeDeleted":true}"#, true), (200, #"{"schemaVersion":1,"canBeDeleted":false}"#, false),
+        (401, #"{"schemaVersion":1,"canBeDeleted":true}"#, false), (404, "", false), (200, "{}", false),
+    ])
+    func canBeDeleted(status: Int, body: String, isOffered: Bool) {
+        #expect(SignInExchange.canBeDeleted((status, Data(body.utf8))) == isOffered)
+    }
+
     @Test("Everything it can say passes the display copy policy")
     func copy() {
         for problem in SignInProblem.allCases {

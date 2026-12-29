@@ -35,6 +35,9 @@ NEW_IMAGE = f"registry.fly.io/ironroad@{NEW_DIGEST}"
 OLD_IMAGE = f"registry.fly.io/ironroad@{OLD_DIGEST}"
 NEW_TAG = "registry.fly.io/ironroad:rehearsed-cccccccccccc"
 OLD_TAG = "registry.fly.io/ironroad:deployment-old"
+# What production was built from, once its image came from this script too.
+TODAY = "d" * 12
+TODAY_TAG = f"registry.fly.io/ironroad:rehearsed-{TODAY}"
 GO_BACK = (
     f"fly deploy -a ironroad --image {OLD_TAG} --only-machines serving01 "
     "--ha=false --strategy immediate"
@@ -152,12 +155,17 @@ class Host:
         self.snapshots = []
         self.seconds = 0.0
         self.serving = {"digest": OLD_DIGEST, "version": 37, "tag": OLD_TAG}
+        self.rehearsal_digest = OLD_DIGEST
         # What the live server answers to someone without a key. None: nothing.
         self.answers = {"/health": 200, "/operator/summary": 503}
         self.asked = []
         # What each image says of the routines, by path.
         self.routines = {}
         self.rehearsed = (rehearsal.ROOT / "fly.toml").read_text()
+        # Production's own, one switch apart, and whether the server's code differs.
+        self.today = self.rehearsed.replace("[env]", '[env]\n  IRONROAD_OLD_SWITCH = "true"')
+        self.server_changed = False
+        self.exercise_list = ""
         self.settings = {k: str(v) for k, v in tomllib.loads(self.rehearsed)["env"].items()}
 
     # The script's clock, so a server that never listens costs no real time.
@@ -281,9 +289,17 @@ class Host:
         return 0, name
 
     def git(self, arguments):
-        # The settings the release image was rehearsed with.
-        assert arguments[2:] == ["show", f"{HEAD}:fly.toml"], arguments
-        return 0, self.rehearsed
+        # The settings and the exercises the release image was rehearsed with.
+        if arguments[2] == "diff":
+            assert arguments[3:7] == ["--quiet", TODAY, HEAD, "--"] and "Sources" in arguments, arguments
+            return int(self.server_changed), ""
+        if arguments[2] == "cat-file":
+            return (0 if arguments[4] == f"{TODAY}:fly.toml" else 128), ""
+        if arguments[2:] == ["show", f"{TODAY}:fly.toml"]:
+            return 0, self.today
+        files = {"fly.toml": self.rehearsed, rehearsal.EXERCISE_LIST: self.exercise_list}
+        assert arguments[2] == "show" and arguments[3].startswith(f"{HEAD}:"), arguments
+        return 0, files[arguments[3].partition(":")[2]]
 
     def curl(self, arguments):
         path = arguments[-1].removeprefix("https://ironroad.fly.dev")
@@ -319,7 +335,7 @@ class Host:
                     {
                         "id": "rehearsal01",
                         "state": "stopped",
-                        "image_ref": {"digest": OLD_DIGEST},
+                        "image_ref": {"digest": self.rehearsal_digest},
                         "config": {"mounts": [{"volume": "vol_rehearsal"}]},
                     },
                 ]
@@ -629,6 +645,170 @@ class ReleaseImageBootTests(BootCheckCase):
                 self.assertIn("The server crashed", str(stop.exception))
 
 
+EXERCISE_LIST = '''public enum ExerciseLibrary {
+    private static let rows = """
+        AAAA0001 | Bench Press (Barbell) | weight_reps | chest | triceps shoulders
+        AAAA0002 | Farmer's Walk | weight_distance | forearms
+        AAAA0003 | Old Curl | weight_reps | biceps | | AAAA0001
+        """
+}
+'''
+EXERCISES = """
+    CREATE TABLE exercise_template (id TEXT PRIMARY KEY NOT NULL, title TEXT, type TEXT, primary_muscle_group TEXT,
+        secondary_muscle_groups TEXT, is_custom INTEGER, fetched_at DOUBLE NOT NULL);
+    INSERT INTO exercise_template VALUES
+        ('AAAA0001', 'Bench Press (Barbell)', 'weight_reps', 'chest', '["triceps","shoulders"]', 0, 1767000000.1234567),
+        ('own-1', 'Secret' || char(10) || '"Curl"', 'weight_reps', NULL, NULL, 1, 1767000000.5);
+"""
+
+
+def fills_the_list(database):
+    """What `SQLiteExerciseTemplateCache.fill` does to a database without Hevy."""
+    for row in (
+        ("AAAA0002", "Farmer's Walk", "weight_distance", "forearms", "[]", 0, 0.0),
+        ("AAAA0003", "Old Curl", "weight_reps", "biceps", "[]", 0, 0.0),
+    ):
+        with closing(sqlite3.connect(database)) as connection, connection:
+            connection.execute("INSERT OR IGNORE INTO exercise_template VALUES (?, ?, ?, ?, ?, ?, ?)", row)
+
+
+class ExerciseListTests(BootCheckCase):
+    """The server writes Ironroad's own exercises at every start. Nothing else
+    may happen to that table."""
+
+    def setUp(self):
+        super().setUp()
+        self.list = self.root / "ExerciseLibrary.swift"
+        self.list.write_text(EXERCISE_LIST)
+        self.enterContext(patch.object(rehearsal, "EXERCISE_LIST", str(self.list)))
+        with closing(sqlite3.connect(self.download)) as connection:
+            connection.executescript(EXERCISES)
+
+    def server(self, *later, first=(), fills=True):
+        """One that fills the list, then does `first` at its first start and
+        `later` at every one after it."""
+        def start(database):
+            again = "v3-new" in rehearsal.ledger(database)
+            if fills:
+                fills_the_list(database)
+            for sql in later if again else first:
+                change(database, sql)
+            return release_server(database)
+        self.host.servers[NEW_DIGEST] = start
+
+    def refused(self, boot, words):
+        with self.assertRaises(rehearsal.RehearsalError) as stop, redirect_stdout(io.StringIO()) as output:
+            rehearsal.bootcheck(rehearsal.State("test"), self.options)
+        self.assertIn(f"Boot {boot} of the release image failed a check; do not deploy", str(stop.exception))
+        self.assertIn(words, str(stop.exception))
+        self.assertEqual(self.saved()["status"], "failed")
+        self.assertFalse(self.saved()["boots"][-1]["checks"]["protected_tables_unchanged"])
+        # A player names exercises too.
+        self.assertNotIn("Secret", output.getvalue() + str(stop.exception) + json.dumps(self.saved()))
+
+    def test_the_whole_list_may_arrive_once(self):
+        self.server()
+        output = self.step("bootcheck")
+        self.assertIn("  boot 1: exercises in the database  2 before, 4 after\n", output)
+        self.assertIn("  boot 2: exercises in the database  4 before, 4 after\n", output)
+        self.assertIn("Going back to release v37 is PROVEN", output)
+        self.assertEqual([boot["changed_tables"] for boot in self.saved()["boots"]], [{}, {}])
+
+    def test_a_database_that_has_them_all_stays_as_it_is(self):
+        fills_the_list(self.download)
+        self.server()
+        self.step("bootcheck")
+        self.assertEqual([boot["exercises"] for boot in self.saved()["boots"]], [[4, 4], [4, 4]])
+
+    def test_no_column_of_an_exercise_that_was_there_may_change(self):
+        for column, value in {
+            "title": "'Secret \"Curl\"'",
+            "type": "'reps_only'",
+            "primary_muscle_group": "''",
+            "secondary_muscle_groups": "'[]'",
+            "is_custom": "0",
+            "fetched_at": "fetched_at + 0.001",
+        }.items():
+            with self.subTest(column=column):
+                self.server(first=[f"UPDATE exercise_template SET {column} = {value} WHERE id = 'own-1'"])
+                self.refused(1, f"1 exercises read differently ({column})")
+
+    def test_one_of_the_list_is_no_exception_if_it_was_there(self):
+        # Hevy sent it, so what Hevy said stays.
+        self.server(first=["UPDATE exercise_template SET fetched_at = 0 WHERE id = 'AAAA0001'"])
+        self.refused(1, "1 exercises read differently (fetched_at)")
+
+    def test_none_may_go(self):
+        self.server(first=["DELETE FROM exercise_template WHERE id = 'own-1'"])
+        self.refused(1, "1 of 2 exercises are gone")
+
+    def test_a_count_that_comes_out_right_hides_nothing(self):
+        stranger = "INSERT INTO exercise_template VALUES ('own-2', 'Secret Row', 'weight_reps', 'lats', '[]', 1, 5)"
+        self.server(first=["DELETE FROM exercise_template WHERE id = 'own-1'", stranger])
+        self.refused(1, "1 of 2 exercises are gone")
+        self.assertIn("1 new exercises are not in Ironroad's own list", str(self.saved()["boots"]))
+
+    def test_a_new_one_that_is_not_in_the_list_is_refused(self):
+        self.server(first=["INSERT INTO exercise_template VALUES ('BBBB0001', 'Secret Row', 'weight_reps', 'lats', '[]', 0, 0)"])
+        self.refused(1, "1 new exercises are not in Ironroad's own list")
+
+    def test_a_new_one_must_read_as_the_list_has_it(self):
+        for change_to in ("title = 'Farmers Walk'", "type = 'duration'", "primary_muscle_group = 'lats'",
+                          "secondary_muscle_groups = '[\"lats\"]'", "is_custom = 1", "fetched_at = 7"):
+            with self.subTest(change_to=change_to):
+                self.server(first=[f"UPDATE exercise_template SET {change_to} WHERE id = 'AAAA0002'"])
+                self.refused(1, "1 new exercises are not as Ironroad's own list has them")
+
+    def test_the_list_must_arrive_whole(self):
+        self.server(first=["DELETE FROM exercise_template WHERE id = 'AAAA0003'"])
+        self.refused(1, "only 2 of the 3 in Ironroad's own list are there")
+        self.server(fills=False)
+        self.refused(1, "only 1 of the 3 in Ironroad's own list are there")
+
+    def test_a_second_start_may_change_nothing(self):
+        for sql, words in {
+            "UPDATE exercise_template SET fetched_at = 7 WHERE id = 'AAAA0002'": "1 exercises read differently (fetched_at)",
+            "DELETE FROM exercise_template WHERE id = 'AAAA0003'": "1 of 4 exercises are gone",
+            "INSERT INTO exercise_template VALUES ('BBBB0001', 'Row', 'reps_only', 'lats', '[]', 0, 0)":
+                "1 new exercises are not in Ironroad's own list",
+        }.items():
+            with self.subTest(sql=sql):
+                self.server(sql)
+                self.refused(2, words)
+
+    def test_the_table_may_not_go(self):
+        self.server(first=["DROP TABLE exercise_template"])
+        self.refused(1, "the table is gone")
+
+    def test_a_release_without_a_list_may_add_none(self):
+        self.list.unlink()
+        self.server()
+        self.refused(1, "2 new exercises are not in Ironroad's own list")
+
+    def test_todays_server_must_leave_the_list_alone(self):
+        self.server()
+        def takes_them_out(database):
+            change(database, "DELETE FROM exercise_template WHERE fetched_at = 0")
+            return rehearsal.LISTENING, None
+        self.host.servers[OLD_DIGEST] = takes_them_out
+        self.step("bootcheck")
+        self.assertEqual(self.way_back()["status"], "failed")
+        self.assertEqual(self.way_back()["changed_tables"], {"exercise_template": ["2 of 4 exercises are gone"]})
+
+    def test_a_list_that_cannot_be_read_stops_the_rehearsal(self):
+        line = "        AAAA0002 | Farmer's Walk | weight_distance | forearms\n"
+        for other in ("        AAAA0002 | Farmer's Walk\n", line + line, "        AAAA0002 | | weight_distance | forearms\n", "\n"):
+            with self.subTest(line=other):
+                self.list.write_text(EXERCISE_LIST.replace(line, other))
+                self.server()
+                with self.assertRaisesRegex(rehearsal.RehearsalError, "cannot be read"):
+                    self.step("bootcheck")
+        self.list.write_text("public enum ExerciseLibrary {}")
+        with self.assertRaisesRegex(rehearsal.RehearsalError, "cannot be read"):
+            self.step("bootcheck")
+        self.assertEqual(self.host.booted, [])
+
+
 class PreviousImageTests(BootCheckCase):
     def test_todays_server_starts_third_on_its_own_copy_of_the_upgraded_database(self):
         before = hashlib.sha256(self.download.read_bytes()).hexdigest()
@@ -910,6 +1090,95 @@ class PreviousImageTests(BootCheckCase):
         self.options.skip_bootcheck = True
         self.step("bootcheck")
         self.assertEqual(self.host.commands, [])
+
+
+class SettingsReleaseTests(BootCheckCase):
+    """A release that only switches something on. Undone with the settings it
+    brought, it would still be on."""
+
+    def setUp(self):
+        super().setUp()
+        self.production_runs(NEW_DIGEST)
+
+    def production_runs(self, digest):
+        self.host.registry[TODAY_TAG] = digest
+        self.host.serving = {"digest": digest, "version": 37, "tag": TODAY_TAG}
+        self.host.rehearsal_digest = digest
+        rehearsal.State("test").update(
+            image_ref={"tag": f"rehearsed-{TODAY}", "digest": digest},
+            image_digest_ref=f"registry.fly.io/ironroad@{digest}",
+            settings_commit=TODAY,
+        )
+
+    def settings_of(self, start):
+        return dict(line.split("=", 1) for line in Path(start[start.index("--env-file") + 1]).read_text().splitlines())
+
+    def assert_undone_with_todays_settings(self, output, digest):
+        self.assertEqual([booted for booted, _ in self.host.booted], [NEW_DIGEST] * 2 + [digest])
+        _, new, old = map(self.settings_of, self.host.started())
+        self.assertEqual(old.pop("IRONROAD_OLD_SWITCH"), "true")
+        # Its practice keys too, or the copy of Hevy's routines is not its own.
+        self.assertEqual(old, new)
+        file = self.directory / "bootcheck-1/previous-1/fly.toml"
+        self.assertEqual(file.read_text(), self.host.today)
+        answer = self.answer_in(output)
+        self.assertIn("Going back to release v37 is PROVEN on snapshot vs_rehearsal", answer)
+        self.assertIn(f"with its own settings, those of commit {TODAY}, and leaves", answer)
+        command = answer[answer.index("fly deploy ") :].split()
+        self.assertEqual(command[command.index("--image") + 1], TODAY_TAG)
+        self.assertIn(f"--config '{file}'", answer)
+
+    def test_the_same_image_starts_again_with_the_settings_it_has_today(self):
+        self.step("bootcheck")
+        self.assert_undone_with_todays_settings(self.step("report"), NEW_DIGEST)
+
+    def test_so_does_another_image_of_the_same_server(self):
+        # The line of a test that names the setting is copied into the build.
+        self.production_runs(OLD_DIGEST)
+        self.step("bootcheck")
+        self.assert_undone_with_todays_settings(self.step("report"), OLD_DIGEST)
+
+    def test_a_new_server_is_undone_with_the_settings_it_brought(self):
+        self.production_runs(OLD_DIGEST)
+        self.host.server_changed = True
+        self.step("bootcheck")
+        _, new, old = map(self.settings_of, self.host.started())
+        self.assertEqual(old, new)
+        answer = self.answer_in(self.step("report"))
+        self.assertIn("is PROVEN", answer)
+        self.assertIn("with this release's settings, and leaves", answer)
+        self.assertNotIn("--config", answer)
+
+    def test_predeploy_passes_before_and_after_as_for_any_release(self):
+        self.host.settings["IRONROAD_OLD_SWITCH"] = "true"
+        self.step("bootcheck")
+        self.step("freshsnapshot")
+        self.assertIn("TO DEPLOY NOW", self.predeploy())
+        self.deploy()
+        # Fly has a new release and still the old settings: not live yet.
+        with self.assertRaisesRegex(rehearsal.RehearsalError, ": IRONROAD_OLD_SWITCH"):
+            self.predeploy()
+        del self.host.settings["IRONROAD_OLD_SWITCH"]
+        after = self.predeploy()
+        self.assertIn("Post-deploy check passed", after)
+        self.assertIn("fly.toml'", self.answer_in(after))
+
+    def test_settings_of_unknown_origin_are_said_and_not_called_a_way_back(self):
+        rehearsal.State("test").update(settings_commit=None)
+        output = self.step("bootcheck")
+        self.assertIn("was NOT TESTED: production already runs this exact image, and which commit", output)
+
+    def test_a_commit_is_believed_only_with_exactly_its_settings(self):
+        def serving(tag=f"rehearsed-{TODAY}", **settings):
+            running = {k: str(v) for k, v in tomllib.loads(self.host.today)["env"].items()}
+            return {"image_ref": {"tag": tag}, "config": {"env": running | {"FLY_REGION": "lhr"} | settings}}
+
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(rehearsal.settings_commit(serving()), TODAY)
+            self.assertIsNone(rehearsal.settings_commit(serving(IRONROAD_OLD_SWITCH="false")))
+            self.assertIsNone(rehearsal.settings_commit(serving(IRONROAD_NEWER_SWITCH="true")))
+            for tag in ("deployment-old", "rehearsed-" + "e" * 12, None):
+                self.assertIsNone(rehearsal.settings_commit(serving(tag)))
 
 
 class WayBackAnswerTests(BootCheckCase):

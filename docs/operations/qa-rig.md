@@ -358,8 +358,12 @@ started.
 | `IRONROAD_IMPORT_INTERVAL_SECONDS` | `0` | server | QA disables periodic source discovery by default; `0` or 30–86,400 seconds is valid. `/dev/sync` remains available for deterministic fixture recovery. Production defaults to `300`. |
 | `ENERGY_XP_GRACE_PERIOD_SECONDS` | `86400` | server | The same production default and accepted range (60–604,800 seconds). |
 | `WORKOUT_XP_FINALIZATION_POLICY` | `energyEvidence` | server | The production parser accepts exactly `energyEvidence` or `immediateNeutral`; the QA composition passes it to the same score store. Immediate mode commits new workout progression and outcomes without phone evidence or clock advancement. Existing rows retain their original policy/deadline. |
+| `IRONROAD_REGION_TIERS` | `false` | server | The same production switch for the regions that beating a boss opens: `true`, `1`, `false` or `0`. The phone draws only the Lowlands so far, so with it on read the new region at `GET /journey` and walk it with `POST /journey/spend`. |
 | `IRONROAD_COMEBACK_BONUS` | `false` | server | The same production switch for the comeback bonus: `true`, `1`, `false` or `0`. To see it pay, start the server with it on, `send` a fixture, `clock advance 8d`, then `send` another: the second earns double. Only sessions that end after the server first started with it on can be doubled. |
+| `IRONROAD_WHETSTONE` | `false` | server | The same production switch for Whetstones: `true`, `1`, `false` or `0`. One is found about once in 13 million XP, so put one in the bag with the server's own `grant-item` command (item `whetstone`), as for the shakes below. |
+| `IRONROAD_GEAR_WEAR` | `false` | server | The same production switch for gear wearing out and its repairs: `true`, `1` or `on`, and anything else is off. Set it to `true` to see a piece wear, break and be repaired. |
 | `IRONROAD_ITEM_MIXING` | `false` | server | The same production switch for ingredient drops, mixing and drinking together: `true`, `1`, `false` or `0`. To try a shake without waiting for the drops, put the ingredients in the bag with the server's own `grant-item` command (production runbook, "Granting test items"), with `DATABASE_PATH` set to this rig's database. |
+| `IRONROAD_SHOP_OPEN` | `false` | server | The same production switch for the shop: `true`, `1`, `false` or `0`. Off, `GET /shop` still shows the day's stock and every trade is refused. |
 | `IRONROAD_TRAIN_PARTS` | `lift,run,watch,watchRun` | server | The same production switch for the parts of Train: names with commas between, or empty for none. Empty shows the app as it is without the TRAIN tab. |
 | `IRONROAD_GEAR_ENGINE` | `true` | server | The same production switch for the lifting outfits: `true`, `1`, `false` or `0`. While it is on, new workouts and activities are scored under version 9, whatever `IRONROAD_SCORING_VERSION` says. |
 | `IRONROAD_SCORING_VERSION` | `7` | server | The same production switch for the rules new workouts are scored under when `IRONROAD_GEAR_ENGINE` is `false`: `7` or `8`, and anything else refuses to boot. `8` adds the neglect bonus, scores exercises made in Hevy and limits how many repetitions one set counts as; version 9 has all three too. A workout already scored keeps the version stamped on it, so `reset` first to see a fixture scored again under the other one. |
@@ -653,22 +657,23 @@ replay` is the same proof run against a live QA server instead.
 
 ### On the phone
 
-`scripts/fight-acceptance.sh win|knockout` is the fight-hand plan's acceptance
-run (Task 10 Step 7) as a command. With the rig up (steps 2 to 5 above) and
-the phone simulator booted with the certificate trusted, it runs the UI test
-`IronroadFightAcceptanceTests`, which points the app's Settings at
-`https://localhost:8443` with the keys from `qa/data/qa.env`, launches with
-the avatar on the moor den's leg, taps the den, plays attack-or-breathe until
-the ending, then opens a second fight and flees. Every ending on screen has
-passed the server's replay (a fingerprint mismatch is refused at submit), so
-the ending is the fingerprint proof; the script then prints the `fight` rows,
-`/fights/records`, `/bag` and `/pile` so the spoils and the pile can be read
-against what the screen showed. A fresh rig's level-1 ledger is knocked out
-(`knockout`); after the replays under "Reaching a level" it wins (`win`).
-Flight is skipped while Run is locked for the ledger, and says so. Since 28 September
-2026 it unlocks at Endurance 50, which neither captured session trains: four Apple Health runs of
-20 km in 100 minutes, sent to `POST /activities/health` for days in the past, took a
-fresh ledger there (59) on 25 December 2026.
+`IronroadFightAcceptanceTests` plays it, and `check_train.py journeys` runs it ("Play a whole
+workout" below) with a server and a player of its own: a beginner is knocked out, a strong one
+wins, and one that has been out running flees.
+
+```sh
+python3 tools/qa/check_train.py journeys IronroadFightAcceptanceTests
+```
+
+The test points the app's Settings at the server, launches with the avatar on the moor den's
+leg, taps the den and plays attack-or-breathe until the ending. Every ending on screen has
+passed the server's replay (a fingerprint mismatch is refused at submit), so the ending is the
+fingerprint proof. The strong player has done `full-body-a` sixty times. Running away unlocks at
+Endurance 50, which neither captured session trains: four Apple Health runs of 20 km in 100
+minutes, sent to `POST /activities/health` for days in the past, gave a fresh ledger 59 on
+25 December 2026, and that is the runner. The server opens a fight only with what the latest
+walk met, and the app's own journey is a local one here, so `practice_world.py` writes a walk to
+the den down for each of the three (since 29 December 2026; not run yet).
 
 ## Letting a level fall
 
@@ -824,10 +829,8 @@ QA/devices were untouched. QA replays do not count towards the later five real
 production workouts / four recent snapshots shadow gate. Cached/provisional
 and neutral shadow logs carry `user_id` and `workout_id` for that attribution.
 
-The phone's own upload has a test of its own, inside the app: run
-`IronroadTests/PhoneEnergyLifecycleTests` with `TEST_RUNNER_IRONROAD_TASK6_QA_URL`,
-`TEST_RUNNER_IRONROAD_TASK6_QA_READ_KEY` and `TEST_RUNNER_IRONROAD_TASK6_QA_WRITE_KEY`
-set to this server and its keys. Without them that test skips itself, in a release too.
+The phone's own upload has a test of its own, inside the app, which skips itself in every other run:
+`python3 tools/qa/check_train.py journeys realPhoneStoreUploadsToQAServer`.
 
 ## Sleep, by hand
 
@@ -948,6 +951,8 @@ at a time, never a general-purpose cheat menu.
 
 ## Repeatable workout-only phone acceptance
 
+`python3 tools/qa/check_train.py journeys testRealWorkoutSkipAndStoredLevelActionReachStats` does all of this section for you.
+
 `tools/qa/check_workout_phone.py` runs the normal signed app against a fresh HTTPS
 QA server. It replays the owner's captured `full-body-a` workout under a fresh ID
 and shifted dates, preserving all exercises, sets and timestamp intervals. It does
@@ -1008,8 +1013,42 @@ for source-specific evidence. This proof does not establish APNs delivery.
 `tools/qa/check_train.py` starts a practice server of its own on this Mac, with fresh
 keys and an empty database, fills it with the made-up routines of `qa/practice/` and
 eight weeks of training sent through the real webhook, and removes everything on every
-way out. It never contacts Hevy. Both commands need the certificate from
-`./scripts/make-qa-certificate.sh`.
+way out. It never contacts Hevy.
+
+### The journeys, in one command
+
+```sh
+python3 tools/qa/check_train.py journeys                      # those whose code this branch changed
+python3 tools/qa/check_train.py journeys testAHoldLogsItself  # one, or as many as are named
+```
+
+It runs the tests that need such a server, which skip themselves in every other run, and says of each in one line
+whether it passed, in how many minutes, or what failed in which file and line. `--list` only says which it would run,
+`--since <commit>` compares with something other than `origin/master`, and `--all` takes every one: that is for once a day,
+in the background, and never in front of a release.
+
+- It compiles nothing. It uses the app built in `~/Library/Caches/ironroad-<card>` and the server in the card's Scratch folder
+  or in `.build`; the card is the branch's name, or `--node`. `--build` compiles both first, signed: an unsigned app cannot
+  keep the key to a server.
+- It makes the certificate and Simulators called `<card> QA iPhone`, `<card> QA iPhone 2` and `<card> QA iPad`, which the
+  card's teardown removes. Everything on them is wiped.
+- macOS kills a practice server that was built unsigned, so it signs a copy and uses that.
+- Two run at a time, or one on a very busy Mac. Those that go by a clock, by GPS or on the Lock Screen run one by one.
+- Each has five minutes, with its server and its player; the strong player has eight, and the workout's one ten.
+  `IRONROAD_SLOW_MAC=2` doubles that. A journey that hangs is stopped, and the next one runs.
+- The logs hold the practice keys, so they stay on this Mac.
+- `testAnUpdateInTheMiddle` begins on the app of the release before, so it runs only with `--before <that Ironroad.app>`,
+  built signed for the Simulator. `--all` leaves it out without one.
+
+A new screen test that calls `PracticeServer()` gets a row in `JOURNEYS` in `tools/qa/journeys.py`: which code it goes through,
+and what `phone` below must be given for it. The command names any test without one.
+
+The older tests bring players of their own, in `seed_player` of `tools/qa/practice_world.py`: a beginner, a strong one, a runner,
+and one whose Prayer is about to fade.
+
+### On the server alone
+
+`play` and `phone` need the certificate from `./scripts/make-qa-certificate.sh`.
 
 ```sh
 swift build --product ironroad-qa-server
@@ -1036,6 +1075,16 @@ for each step:
 Steps 8, 9 and 10 are each tried even when another fails. For step 10 and for `phone` the
 server pays by Energy, as the live one does, after a made-up reading of how much there is.
 
+### Every kind of workout, on every page
+
+`swift test --filter WorkoutToRewardTests` sends a lift, a run, a ride, a gym bike, a row, a swim and, once they are paid, a
+stretch to a real server in its memory, with the iPhone's key and with a Watch's own. After each it reads what the pages read: the
+Log, the workout's own page, its result, Skills, the chests, the bag and the pets must all say the same, the same workout sent
+again by either device must change nothing, and a chest is opened once. It needs no practice server and no Simulator.
+A new kind of workout belongs in its `Kind`.
+
+### One journey, by hand
+
 ```sh
 python3 tools/qa/check_train.py phone --routine r-legs-a \
   --test IronroadJourneyTests/testALiftFromStartToPaid \
@@ -1047,14 +1096,14 @@ python3 tools/qa/check_train.py phone --routine r-legs-a \
 `phone` fills the same server and runs one named screen test of the built app, which
 connects through the real Settings (`Tests/iOSUITests/PracticeServer.swift`). Build it
 first with `build-for-testing`, without `Secrets/worlds.json`. The Simulator's name must
-start with `qa-train-`, `sh-train-`, `nt-train-` or `qa-journeys-`, because the app on it is removed, its keychain
+start with a roadmap card, as in `sh-train-run iPhone`, because the app on it is removed, its keychain
 emptied and the practice certificate trusted, so that every run begins as on a new phone.
 The eight weeks' results and celebrations are marked as read, or they would cover the
 first screen. Through a second listener on this Mac, with a key of its own, the test can stop
 and start the server, have Hevy send its own copy of the
 routine (`/hevy/copy`), and ask that the server is right (`/check`): how many workouts have
-come into the Log from Ironroad and from Hevy, that the health report says `ok`, and that
-the skills gained the XP the app showed, to 1 XP.
+come into the Log from Ironroad and from Hevy, and how many outings, that the health report says `ok`, that
+the skills gained the XP the app showed, to 1 XP, and that they stand at the total level it shows.
 
 `--routines qa/practice/short-rests.json` sends that file's routines in place of the eight, whose rests last a
 minute or more. `IronroadJourneyTests/testRestsOnTheRoad` needs it, and `testAHoldLogsItself` needs `qa/practice/holds.json`.
@@ -1069,20 +1118,21 @@ Run the iPhone's with `--routine r-legs-a`. It connects in Settings, logs every 
 the routine, saves, and closes the result. Hevy's own copy is then
 sent and must change nothing, and deleting the workout from the Log must take its XP back.
 
-A real run has `TrainRunTests/testARealRunIsKeptAndPaid`. Before it, set the Simulator walking, near 0,0 and nobody's road:
-`xcrun simctl location <UDID> start --speed=4 --interval=1 0.001,0.001 0.05,0.001`, and afterwards `… location <UDID> clear`.
+A real run has `TrainRunTests/testARealRunIsKeptAndPaid`, with `--walking`: the Simulator then walks near 0,0, on nobody's road.
 It answers Apple's questions, holds and resumes the run, closes the app on the way, saves with the server stopped, and is
 paid once it is back.
+
+The run, the row and the ride go on from their XP to the forge, to the chest if it won one, to Home, the Log and Skills: each must
+be there once, with the XP that was poured.
 
 A row on a machine has two, `TrainRunTests/testARowOnAMachineIsKeptAndPaid` and `…/testTheLastPersonsMetresAreNotMine`. No
 machine and no Bluetooth are needed: `--ironroad-machine=drop30` or `=leftover` plays one that rows itself. The other scripts, to
 look at the list by hand, are `good`, `noDistance`, `off`, `refused`, `nothing` and `ski`. A treadmill has one test,
 `TrainRunTests/testATreadmillRunIsKeptAndPaid`, and the scripts `treadmill`, `lfTreadmill` (known by its name alone) and `lfSilent` (shares nothing).
+`TrainRunTests/testARideOnAGymsBikeIsKeptAndPaid` rides for a minute on a bike that says nothing, and types its watts.
 A bike's are `bike`, `wattsBike` (no distance) and `concept2Bike`. Each answers only in the list of its own sort of exercise.
 
-Success means exactly that one test ran and passed. `--no-routines` leaves the routines
-out, to see a test fail for want of them; `--packages <folder>` reuses the packages
-the build downloaded. Xcode records the setup code as it is typed, so its log is
+Success means exactly that one test ran and passed. Xcode records the setup code as it is typed, so its log is
 private: keep the log and the result bundle on this Mac.
 
 The iPad has a journey of its own, `IronroadPadTests/testAWholeLift`, run the same way on an
@@ -1092,8 +1142,8 @@ Hevy's copy and the Log.
 History older than the database earns XP but no Kinetics, because a new database pays
 those only from the day it was made.
 
-No gate runs the tests in `tools/qa`. Run this one's by hand after changing it:
-`python3 -m unittest discover -s tools/qa -p 'test_check_train.py'`.
+No gate runs the tests in `tools/qa`. Run these by hand after changing the programs, in a few seconds:
+`python3 -m unittest discover -s tools/qa -p 'test_[cj]*.py'`.
 
 ## Deliberately absent
 

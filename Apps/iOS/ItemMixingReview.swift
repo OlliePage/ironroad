@@ -21,6 +21,9 @@ private enum KitReviewBag {
     private static var stacks: [(ItemID, Int)] {
         CommandLine.arguments.contains("--ironroad-kit-review-over") ? drawn + more : drawn
     }
+    /// `--ironroad-kit-review-worn-out`: a hood that is broken, and pieces on the body at 25, 50 and 75.
+    static let uses: [ItemID: Int] = CommandLine.arguments.contains("--ironroad-kit-review-worn-out")
+        ? ["leather_hood": 20, "strongmans_harness": 15, "ironbound_headguard": 10, "knurled_gauntlets": 5] : [:]
     static var quantities: [ItemID: Int] { Dictionary(uniqueKeysWithValues: stacks) }
 
     /// Saves the slots as drawn, with the gap before the boots.
@@ -50,13 +53,14 @@ enum ItemMixingReview {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("MixingReview-" + UUID().uuidString)
         let kit = CommandLine.arguments.contains("--ironroad-kit-review") ? KitReviewBag.self : nil
         let inventory = Inventory(quantities: kit?.quantities ?? ["whey_shake": 1, "creatine_salts": 1, "whey_lump": 1],
-                                  worn: kit?.worn ?? [:], countsOutfits: kit != nil)
+                                  worn: kit?.worn ?? [:], countsOutfits: kit != nil, uses: kit?.uses ?? [:])
         kit?.arrange(settings)
         trace("Create fixture store; configured=\(settings.configuration != nil)")
         return PhoneBagStore(settings: settings,
             cache: ReadSnapshotCache<BagPayload>(kind: "mixing-review", rootURL: root) { _ = try BagInventoryProjection.rows($0) },
             fetchBag: { _, _ in try await inventory.read() },
             wearItem: { _, _, _, itemID, slot in try await inventory.wear(itemID, in: slot) },
+            repairItem: { _, _, _, request in try await inventory.repair(request) },
             mixItems: { _, _, _, request in try await inventory.mix(request) },
             drinkItem: { _, _, _, request in try await inventory.drink(request) },
             mixStorage: .init(directory: root.appendingPathComponent("intent")))
@@ -68,8 +72,11 @@ enum ItemMixingReview {
         let countsOutfits: Bool
         var waiting: [ItemID] = []
         var completed: [String: ItemMixResponse] = [:]
+        var uses: [ItemID: Int]
+        var kinetics: Int64 = 12_000
         private var hasRead = false
-        init(quantities: [ItemID: Int], worn: [WornSlot: ItemID], countsOutfits: Bool) {
+        init(quantities: [ItemID: Int], worn: [WornSlot: ItemID], countsOutfits: Bool, uses: [ItemID: Int]) {
+            self.uses = uses
             self.quantities = quantities.merging(worn.values.map { ($0, 1) }, uniquingKeysWith: +)
             self.worn = worn
             self.countsOutfits = countsOutfits
@@ -87,7 +94,29 @@ enum ItemMixingReview {
                 worn: worn.map { WornItemPayload(slot: $0.key.rawValue, itemID: $0.value.rawValue) }, coins: 0, mixingAvailable: true,
                 liftingXPMultiplier: countsOutfits
                     ? worn.values.compactMap { OutfitLadder.live.multiplier(for: $0) }.reduce(1, *) : nil,
-                waitingDrinks: waiting)
+                skillGear: countsOutfits
+                    ? SkillGearRules.live.boosts(worn: worn, levelsBySkill: Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 99) }))
+                    : nil,
+                waitingDrinks: waiting, gear: gear)
+        }
+        private var gear: GearPayload? {
+            let pieces = uses.keys.sorted { $0.rawValue < $1.rawValue }.compactMap { itemID in
+                GearWear.use(of: itemID).flatMap { use in
+                    GearWear.repairThousandths(itemID, after: uses[itemID, default: 0]).map {
+                        GearConditionPayload(itemID: itemID, left: GearWear.left(after: uses[itemID, default: 0], of: use), repairThousandths: $0)
+                    }
+                }
+            }
+            return pieces.isEmpty ? nil : GearPayload(kineticsThousandths: kinetics, pieces: pieces)
+        }
+        func repair(_ request: GearRepairRequest) async throws -> BagPayload {
+            try await Task.sleep(for: .milliseconds(300))
+            guard kinetics >= request.thousandths else {
+                throw WearRefusal(code: GearRepairRefusal.notEnoughKinetics.rawValue, message: GearWearCopy.refusal(.notEnoughKinetics))
+            }
+            kinetics -= request.thousandths
+            uses[ItemID(rawValue: request.itemID)] = nil
+            return bag()
         }
         func wear(_ itemID: ItemID?, in slot: WornSlot) async throws -> BagPayload {
             // About a real server's round trip, so a piece is seen waiting to be on.

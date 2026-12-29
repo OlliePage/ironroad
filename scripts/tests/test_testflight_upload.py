@@ -1,6 +1,7 @@
 """Upload safety contracts: no Apple calls, credentials or native builds."""
 import base64
 import contextlib
+from datetime import date
 import io
 import json
 import shutil
@@ -99,6 +100,27 @@ class APITests(unittest.TestCase):
                 up.exact_build([row], included, '42', '0.1.0', '3555')
         row, included = build(); row['attributes']['buildAudienceType'] = 'APP_STORE_ELIGIBLE'
         with self.assertRaises(up.UploadError): up.exact_build([row], included, '42', '0.1.0', '3555')
+        self.assertEqual(up.exact_build([row], included, '42', '0.1.0', '3555', for_friends=True)['id'], 'b1')
+        row, included = build()
+        with self.assertRaisesRegex(up.UploadError, 'friends'):
+            up.exact_build([row], included, '42', '0.1.0', '3555', for_friends=True)
+
+    def test_a_public_link_stops_a_build_for_friends(self):
+        friends = {'id': 'g2', 'attributes': {'name': 'Friends', 'isInternalGroup': False, 'publicLinkEnabled': False}}
+        up.refuse_public_links([friends])
+        friends['attributes']['publicLinkEnabled'] = True
+        with self.assertRaisesRegex(up.UploadError, 'public link'): up.refuse_public_links([friends])
+
+    def test_it_says_what_friends_have_to_play_on_and_until_when(self):
+        def one(number, audience=up.FOR_FRIENDS, expired=False):
+            return {'attributes': {'version': number, 'buildAudienceType': audience, 'expired': expired,
+                                   'expirationDate': '2027-03-29T09:00:00-07:00'}}
+        today = date(2026, 12, 29)
+        for rows in ([], [one('3650', 'INTERNAL_ONLY')], [one('3640', expired=True)]):
+            self.assertIn('no build can be given', up.friends_build(rows, today))
+        rows = [one('999'), one('3650'), one('3651', 'INTERNAL_ONLY')]
+        self.assertEqual(up.friends_build(rows, today), 'Friends: build 3650 is the newest they can have. It stops on 29 March 2027.')
+        self.assertIn('in 21 days: make them a new one.', up.friends_build(rows, date(2027, 3, 8)))
 
     def test_only_existing_internal_automatic_private_groups_allowed(self):
         group = {'id': 'g1', 'attributes': {'name': 'Internal Testing', 'isInternalGroup': True, 'hasAccessToAllBuilds': True, 'publicLinkEnabled': False}}
@@ -320,15 +342,16 @@ class PipelineTests(unittest.TestCase):
         self.auth = up.Auth('KEY1234567','issuer',self.root/'key.p8')
         self.tf = SimpleNamespace(MAIN_ID='uk.co.ollie.ironroad', RUNS=self.root, PACKAGE_CACHE=self.root/'cache',
                                   prepare=self.prepare, audit=self.audit,
-                                  export_options=lambda:{'destination':'export','testFlightInternalTestingOnly':True,'manageAppVersionAndBuildNumber':False})
+                                  export_options=lambda for_friends=False:{'destination':'export','testFlightInternalTestingOnly':not for_friends,'manageAppVersionAndBuildNumber':False})
         self.addCleanup(patch.stopall)
         patch.object(up, 'clean_source').start()
         patch.object(up, 'release_tests', side_effect=lambda *args, **kwargs:self.calls.append('tests')).start()
         self.digests = []
         patch.object(up, 'tree_digest', side_effect=lambda *args, **kwargs: self.digests.append(args) or ORIGINAL_DIGEST(*args, **kwargs)).start()
 
-    def prepare(self, run, number, *, execute, gate, resume):
+    def prepare(self, run, number, *, execute, gate, resume, for_friends=False):
         import threading
+        self.prepared_for_friends = for_friends
         (run/'source').mkdir(exist_ok=True)
         gate(run/'source', 'a'*40, threading.Event())
         self.calls.append('archive')
@@ -369,6 +392,37 @@ class PipelineTests(unittest.TestCase):
         self.calls.clear()
         up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
         self.assertEqual(self.calls,[])
+
+    def test_a_build_for_friends_stays_one_and_is_given_to_nobody(self):
+        audiences = []
+        def execute(args, **kwargs):
+            if args[0] == 'xcodebuild':
+                import plistlib
+                audiences.append(plistlib.loads((self.run/'UploadOptions.plist').read_bytes())['testFlightInternalTestingOnly'])
+            return ''
+        asked = []
+        self.api.rows = lambda path: asked.append(path) or [self.group]
+        result = up.upload_run(self.run,self.tf,self.api,self.auth,execute=execute,for_friends=True)
+        self.assertEqual((result['phase'], result['forFriends'], self.prepared_for_friends, audiences), ('available', True, True, [False]))
+        # It only reads Apple's list of testing groups, and sends the build once.
+        self.assertEqual(asked, ['/apps/42/betaGroups?limit=200'])
+        # Resumed without the word, it is still a build for friends.
+        self.group['attributes']['publicLinkEnabled'] = False
+        self.assertIs(up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=execute)['forFriends'], True)
+        self.assertEqual(len(audiences), 1)
+
+    def test_an_ordinary_run_never_turns_into_one_for_friends(self):
+        up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        self.assertNotIn('forFriends', json.loads((self.run/'upload-state.json').read_text()))
+        with self.assertRaisesRegex(up.UploadError, 'not for friends'):
+            up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute,for_friends=True)
+
+    def test_a_public_link_stops_it_before_anything_is_built(self):
+        link = {'id': 'g2', 'attributes': {'name': 'Friends', 'isInternalGroup': False, 'publicLinkEnabled': True}}
+        self.api.rows = lambda path: [self.group, link]
+        with self.assertRaisesRegex(up.UploadError, 'public link'):
+            up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute,for_friends=True)
+        self.assertEqual(self.calls, [])
 
     def test_a_fresh_release_verifies_the_archive_once(self):
         # Prepare audits the archive and the exported app once each and hashes the archive once;

@@ -1,4 +1,6 @@
 import Foundation
+import IronroadCore
+import IronroadPersistence
 import Testing
 
 @testable import IronroadServer
@@ -74,6 +76,23 @@ struct AccountUpkeepServiceTests {
         #expect(log.lines.count == 1)
         #expect(log.lines.first?.contains("signInsEnded") == true)
         #expect(log.lines.first?.contains("requestsForgotten") == true)
+    }
+
+    @Test("It also finishes erasing the accounts whose players asked, and an erase that fails fails the whole pass")
+    func erases() async throws {
+        struct Deletions: AccountDeletionStore {
+            let runs: Runs
+            func close(_ user: UserID, askedBy subject: AppleSubject, at date: Date) async throws -> AccountClosing { .closedAlready }
+            func eraseRequested(at date: Date) async throws -> Int {
+                if runs.add(0) == 1 { throw Fault() }
+                return 1
+            }
+        }
+        let store = SQLiteSignInStore(database: try IronroadDatabase.inMemory())
+        let pass = AccountUpkeepService.upkeep(of: store, deletions: Deletions(runs: Runs()))
+        await #expect(throws: Fault.self) { try await pass(SignInClock().now) }
+        #expect(try await pass(SignInClock().now).accountsErased == 1)
+        #expect(try await AccountUpkeepService.upkeep(of: store, deletions: nil)(SignInClock().now).accountsErased == 0)
     }
 
     @Test("A clock that goes backwards does no more than run it again")

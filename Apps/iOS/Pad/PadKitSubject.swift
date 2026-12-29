@@ -57,11 +57,11 @@ enum PadKitSubject {
         case .stack(_, let slot?), .equipment(_, let slot?):
             return [PadKitVerb(title: "Remove", isEnabled: !bag.isChangingKit, identifier: "pad.kit.verb.remove") {
                 bag.takeOff(slot)
-            }]
+            }] + [repair(bag)].compactMap { $0 }
         case .lampCheck: return [Self.lampVerb(bag)].compactMap { $0 }
         case .nothing, .clue, .moreItems: return []
         }
-        return (bag.menuContent(for: id)?.rows ?? []).filter { $0.action != .examine && $0.action != .cancel }.map { row in
+        let verbs = (bag.menuContent(for: id)?.rows ?? []).filter { ![.examine, .cancel, .repair].contains($0.action) }.map { row in
             PadKitVerb(title: row.verb, isEnabled: row.isEnabled, identifier: "pad.kit.verb.\(row.action)") {
                 // A piece put on from the list is worn, not one of the more items.
                 if row.action == .wear || row.action == .equip || row.action == .rub, bag.place.showsOverflow {
@@ -74,7 +74,22 @@ enum PadKitSubject {
                 }
             }
         }
+        // First for a broken piece, which can do nothing else, and after Wear for the rest.
+        guard let repair = repair(bag) else { return verbs }
+        let isBroken = bag.gearLeft(id) == 0
+        return isBroken ? [repair] + verbs : Array(verbs.prefix(1)) + [repair] + verbs.dropFirst()
     }
+
+    /// The piece itself, for one that can wear out.
+    var itemID: ItemID? {
+        switch self {
+        case .stack(let stack, _): stack.itemID
+        case .equipment(let item, _): item.kindID
+        case .nothing, .clue, .moreItems, .lampCheck: nil
+        }
+    }
+
+    private func repair(_ bag: InventoryBag) -> PadKitVerb? { itemID.flatMap(bag.repairVerb) }
 
     private static func lampVerb(_ bag: InventoryBag) -> PadKitVerb? {
         let book = bag.lampSpends
@@ -89,4 +104,9 @@ enum PadKitSubject {
             Task { await book.retry(); await bag.onBagChanged() }
         }
     }
+}
+
+extension OwnedEquipmentItemPayload {
+    /// What it is a copy of, as the bag counts things.
+    var kindID: ItemID { ItemID(rawValue: item.id.rawValue) }
 }

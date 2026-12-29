@@ -323,14 +323,22 @@ struct SQLiteStoreSetTests {
         }
         #expect(try await set.activitySettlement.settleDue(now: Self.instant, for: .owner) == 1)
 
-        let rolled = try await database.writer.read { db in
-            try Row.fetchAll(db, sql: "SELECT workout_id, item_id FROM gear_drop_roll ORDER BY item_id")
+        let (rolled, tables) = try await database.writer.read { db in
+            let rolled = try Row.fetchAll(db, sql: "SELECT workout_id, item_id FROM gear_drop_roll ORDER BY item_id")
                 .reduce(into: [String: [String]]()) { $0[$1["workout_id"] as String, default: []].append($1["item_id"]) }
+            let tables = try rolled.keys.reduce(into: [String: [String]]()) {
+                $0[$1] = try gearRolledFor($1, mixingEnabled: mixingEnabled, in: db).map(\.itemID.rawValue)
+            }
+            return (rolled, tables)
         }
         #expect(Set(rolled.keys) == ["bench-and-row", "activity-hevy-bench-and-row-1", "derived", "activity-health-\(uuid)",
                                      "activity-hevy-w-4", "activity-health-late"])
-        let expected = (mixingEnabled ? GearDropTable.builtInWithIngredients : .builtIn).entries.map(\.itemID.rawValue)
-        for (source, items) in rolled { #expect(items == expected, "\(source)") }
+        // An award from before activities has no activity row to say what it earned.
+        let run = GearDropTable.builtInSkillGear.found(inSessionEarning: [.endurance: 1_250], activity: nil).entries.map(\.itemID.rawValue)
+        for (source, items) in rolled {
+            let expected = try #require(tables[source]) + (source == "derived" ? run : [])
+            #expect(items == expected.sorted(), "\(source)")
+        }
         // The drink pays into the workout alone, and waits while mixing is off.
         #expect(try await database.writer.read { try String.fetchAll($0, sql: "SELECT workout_id FROM item_drink_source") }
             == (mixingEnabled ? ["bench-and-row"] : []))

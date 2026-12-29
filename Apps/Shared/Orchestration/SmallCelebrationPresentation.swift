@@ -29,9 +29,11 @@ public struct SmallCelebrationNotice: Sendable, Equatable, Identifiable {
         guard let outcome = try? outcome.validated(), outcome.seenAt == nil, outcome.earnedXP,
               outcome.presentation.category == .workoutSummary,
               outcome.presentation.iconToken == .adventureLog,
-              outcome.reward == nil, outcome.petWins.isEmpty,
+              outcome.reward == nil, outcome.petWins.isEmpty, outcome.brokenGear.isEmpty,
               outcome.skillAwards.allSatisfy({ $0.levelAfter <= $0.levelBefore }),
-              outcome.progression?.levelIncreases.isEmpty ?? true else { return nil }
+              outcome.progression?.levelIncreases.isEmpty ?? true,
+              // This goes by itself in two seconds. A lost level stays until it is closed.
+              outcome.progression?.levelFalls.isEmpty ?? true else { return nil }
         return .init(id: "workout-xp:\(outcome.id)", configurationVersion: configurationVersion,
                      text: outcome.presentation.body, icon: .asset("NavLog"))
     }

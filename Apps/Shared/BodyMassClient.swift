@@ -3,6 +3,8 @@ import IronroadCore
 
 enum BodyMassClientError: Error, LocalizedError, Equatable {
     case readNotConfigured, writeNotConfigured, invalidConfiguration, invalidInput
+    /// The server answered: this player has never recorded a weight.
+    case neverGiven
     case unauthorised, unavailable, conflict, rejected, malformedResponse, transport, payloadTooLarge
 
     var errorDescription: String? {
@@ -11,6 +13,7 @@ enum BodyMassClientError: Error, LocalizedError, Equatable {
         case .writeNotConfigured: ConnectionCopy.needsFullAccess(to: "record your weight")
         case .invalidConfiguration: "Check the saved server connection in Settings."
         case .invalidInput: "Enter a weight from 40 to 250 kg and a valid measurement date."
+        case .neverGiven: "No weight has been recorded yet."
         case .unauthorised: "The server rejected this connection. Check the saved keys in Settings."
         case .unavailable: "Recorded weight is unavailable. Try again later."
         case .conflict: "This reading ID is already used by a different measurement."
@@ -127,6 +130,7 @@ struct BodyMassClient: BodyMassAPI, Sendable {
         case 200: return data
         case 400: throw BodyMassClientError.rejected
         case 401, 403: throw BodyMassClientError.unauthorised
+        case 404 where request.httpMethod == "GET": throw BodyMassClientError.neverGiven
         case 409: throw BodyMassClientError.conflict
         case 413: throw BodyMassClientError.payloadTooLarge
         default: throw BodyMassClientError.unavailable

@@ -15,13 +15,22 @@ public struct SQLiteTrainExerciseStore: TrainExerciseStore {
         try await database.writer.read { db in
             let last = try Self.last(historyEnabled: historyEnabled, in: db, for: user)
             let own = try SQLiteOwnExerciseStore.kept(in: db, for: user).map { TrainKnownExercise(own: $0, last: last[$0.exercise.id]) }
-            return try own + Row.fetchAll(db, sql: """
+            let shared: [TrainKnownExercise] = try Row.fetchAll(db, sql: """
                 SELECT id, title, type, primary_muscle_group, secondary_muscle_groups, is_custom FROM exercise_template
                 WHERE \(SQLiteLiftRecordsStore.isVisibleTemplate) ORDER BY id
                 """, arguments: SQLiteLiftRecordsStore.visibleTemplateArguments(for: user)).map { row in
                 let template = try decodeCachedExerciseTemplate(row)
                 return TrainKnownExercise(template: template, last: template.id.flatMap { last[$0] })
             }
+            return own + shared.filter { $0.last != nil || !ExerciseLibrary.replacedIDs.contains($0.template.id ?? "") }
+        }
+    }
+
+    public func mayShow(_ templateID: String, to user: UserID) async throws -> Bool {
+        try await database.writer.read { db in
+            try Bool.fetchOne(db, sql: """
+                SELECT EXISTS (SELECT 1 FROM exercise_template WHERE id = ? AND \(SQLiteLiftRecordsStore.isVisibleTemplate))
+                """, arguments: StatementArguments([templateID]) + SQLiteLiftRecordsStore.visibleTemplateArguments(for: user)) ?? false
         }
     }
 

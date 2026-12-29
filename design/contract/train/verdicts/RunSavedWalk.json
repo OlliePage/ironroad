@@ -28,8 +28,8 @@
    "asked": "All the gains have turned from muted to gold."
   },
   "chest": {
-   "verdict": "differs",
-   "note": "Picture: a card \"Next Kinetic, 1,500 / 4,000 XP\" stands beside the chest, which is about 63 wide, over FORGE YOUR EFFORT; drawn is the chest alone, 71 wide, over OPEN THE CHEST. Code: OPEN THE CHEST comes after the forge, and \"Done\" with no chest (TrainRunFinish.swift). The board is older than the forge at a run's finish. For Ollie to say.",
+   "verdict": "match",
+   "note": "Picture: the Kinetics card stands beside the chest over FORGE YOUR EFFORT. Code: OPEN THE CHEST comes after the forge, and \"Done\" with no chest. The approved spec's words, and the lead's decision of 28 December 2026: docs/superpowers/specs/2026-12-28-medal-ghosts-design.md, line 142, \"The order is now medal, XP, forge, chest.\"",
    "asked": "SAVE WORKOUT, Keep going and Discard have gone. In their place stand the drawn wooden chest, about 76 wide, and one button beneath, OPEN THE CHEST, which opens the chest page the game already has. With no chest to open there is only 'Done'."
   },
   "pour-same": {

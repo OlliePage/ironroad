@@ -196,7 +196,9 @@ struct DiariesPresentationTests {
     @Test("The example names the first exercise that counts, and the rest follow it with how many more there are")
     func sheetShowsItsGuide() throws {
         let sheet = try #require(DiariesPresentation.sheet(Self.task(id: "t6", guide: DiaryGuidePayload(
-            example: Self.reps(nil), note: "Sets with added weight don't count.", exercises: Self.lifts, moreExercises: 2))))
+            example: Self.reps(nil), note: "Sets with added weight don't count.", exercises: Self.lifts, moreExercises: 2,
+            shortfall: "Your best is Pull Up, 4 repetitions. It is 1 rep short."))))
+        #expect(sheet.shortfall == "Your best is Pull Up, 4 repetitions. It is 1 rep short.")
         #expect(sheet.example == Self.reps(nil))
         #expect(sheet.exampleExercise == "Bench Press (Barbell)")
         #expect(sheet.exercisesHeading == "Also counts")
@@ -224,7 +226,7 @@ struct DiariesPresentationTests {
         #expect(bare.detail == "Any press counts.")
         #expect(bare.example == nil)
         #expect(bare.exercises.isEmpty)
-        #expect(bare.moreExercises == nil)
+        #expect(bare.moreExercises == nil && bare.shortfall == nil)
 
         let later = try APIJSONCoding.decode(DiaryExample.self, from: Data(#"{"rule":"a-later-rule","target":5,"numbers":[]}"#.utf8))
         let sheet = try #require(DiariesPresentation.sheet(Self.task(
@@ -335,5 +337,32 @@ struct DiariesPresentationTests {
         ])
         #expect(DiariesPresentation.listRow(payload).countText == DiaryCopy.taskCount(completed: 1, of: 2))
         #expect(DiariesPresentation.page(payload).tiers[0].countText == DiaryCopy.taskCount(completed: 1, of: 2))
+    }
+
+    // MARK: - Achievement points
+
+    @Test("The rank, the points and the way to the next rank read together, over a bar with a part for each rank")
+    func achievementScore() throws {
+        let ranks = AchievementScore.ranks
+        #expect(DiariesPresentation.score(Self.book([])) == nil)
+
+        func row(_ points: Int, reached: Int = 0) throws -> AchievementScoreRow {
+            try #require(DiariesPresentation.score(Self.book([]).scoring(AchievementScore.payload(points: points, reached: reached))))
+        }
+        let none = try row(ranks[0].points - 10)
+        #expect(none.rankText == DiaryCopy.noRank && none.fills.dropFirst() == [0, 0, 0, 0, 0])
+        #expect(none.nextText == "10 to \(ranks[0].name)" && none.fills[0] > 0.8 && none.fills[0] < 1)
+
+        let climbing = try row(1_135)
+        #expect(climbing.rankText == ranks[2].name && climbing.pointsText == "1,135 points")
+        #expect(climbing.nextText == "\(ranks[3].points - 1_135) to \(ranks[3].name)")
+        #expect(climbing.fills.prefix(3) == [1, 1, 1] && climbing.fills[3] > 0.8 && climbing.fills[3] < 1)
+
+        // The score has fallen out of its third rank, and the rank with it.
+        let fallen = try row(ranks[2].points - 10, reached: 3)
+        #expect(fallen.rankText == "Back to \(ranks[1].name)" && fallen.nextText == "10 to \(ranks[2].name)")
+        #expect(fallen.fills.prefix(2) == [1, 1] && fallen.fills[2] < 1)
+        #expect(try row(0, reached: 1).rankText == DiaryCopy.backToNoRank)
+        #expect(try row(9_999).nextText == DiaryCopy.highestRank)
     }
 }

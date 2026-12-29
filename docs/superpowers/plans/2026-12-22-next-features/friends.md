@@ -1,5 +1,8 @@
 # Lane `friends`: friends see each other's levels, ranked on total level
 
+> **Replaced on 28 December 2026.** Ollie decided that everybody with an account sees everybody else at once, with no
+> codes, invitations or switch: [the decision](../../../product/2026-12-28-friends-everybody.md). Do not build from this.
+
 Nodes: `sh-friends`, `sh-leaderboard`. Migration: the next free number, registered after `v86-accounts`. Off by default behind `IRONROAD_FRIENDS`, parsed like `DIARIES_ENABLED`; off answers 503 `friends_unavailable` and deletes nothing. Stop and report if your base lacks the `account` table (lane `accounts`) or `PlayerRoutes` (lane `who`).
 
 Decisions: friends see total level and the skill grid, ranked on total level (`docs/product/2026-09-06-grill-session-decisions.md`, 26), "nothing else" (card `sh-friends`), in a small answer of their own, never `GET /skills` (`docs/superpowers/specs/2026-12-22-sign-in-design.md`, section 6). A drop stays silent (`ironroad-app-spec.md`, "On level-down").
@@ -38,7 +41,7 @@ Tests: a third player never appears; two people using one code at once; both inv
 - The friend graph is invite, accept and remove. The read is total level and the fifteen-tile grid, nothing else. (docs/roadmap/tech-tree.json, card sh-friends)
 - Friends sign in with Apple, not with an invite code, and only people the owner lets in can play. So a friend code must never let anyone in. (docs/product/2026-12-22-owner-answers.md, answer 1; docs/product/2026-12-22-decisions-made-for-ollie.md, D6)
 - Friends get a small answer of their own, not GET /skills, which also carries the wallet and the decay forecast. (docs/superpowers/specs/2026-12-22-sign-in-design.md:582, section 6)
-- A level drop sends no notice. The owner said this about a player's own levels; the brief applies it to friends too. (ironroad-app-spec.md:344, the owner's answer (e) of 24 September 2026)
+- A level drop sends no notice. The owner said this about a player's own levels; the brief applies it to friends too. (Since 29 December 2026 a player's own lost level has a page in the app; friends are still told nothing.) (ironroad-app-spec.md:344, the owner's answer (e) of 24 September 2026)
 - An erase is immediate. The server's own snapshots go after 14 days and hand-made copies within 30. (docs/product/2026-12-22-decisions-made-for-ollie.md, D7)
 - The privacy policy changes, and every player is told, before friends can see each other's levels. (docs/product/2026-12-22-privacy-policy.md:134, :135 and :161)
 - The grid keeps its fixed order of fifteen tiles. (ironroad-app-spec.md:825)

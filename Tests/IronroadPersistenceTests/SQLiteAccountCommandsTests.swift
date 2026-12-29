@@ -68,10 +68,20 @@ struct SQLiteAccountCommandsTests {
             try await SQLiteWatchKeyStore(database: database).watchKey(fingerprint: WatchKey.fingerprint(of: key.text), at: now) != nil
         }
 
+        /// As the server keeps one. What it holds means nothing here.
+        func giveHevyKey(_ user: UserID) async throws {
+            _ = try await SQLiteHevyConnectionStore(database: database).save(
+                sealedKey: Data("sealed for \(user)".utf8), fingerprint: "of \(user)", newestWorkoutIDs: [], at: now, for: user)
+        }
+
+        func hevyKeys() async throws -> [UserID] {
+            try await SQLiteHevyConnectionStore(database: database).connections().map(\.user)
+        }
+
         /// Everything a command could change, to show that a refused one did not.
         func contents() throws -> [String] {
             try database.writer.read { db in
-                try ["account", "join_request", "sign_in", "access_key", "watch_key", "notification_preference"].flatMap {
+                try ["account", "join_request", "sign_in", "access_key", "watch_key", "notification_preference", "hevy_connection"].flatMap {
                     try Row.fetchAll(db, sql: "SELECT * FROM \($0)").map(\.description)
                 }
             }
@@ -181,6 +191,32 @@ struct SQLiteAccountCommandsTests {
         let words = try await door.words("sam")
         #expect(try door.commands.link(words: words, to: sam, replacing: false, at: Self.now).contains("and open again"))
         #expect(try await door.user("sam") == sam)
+    }
+
+    @Test("Closing deletes that player's own Hevy key and no other's, and signing out leaves it")
+    func closeDeletesHevyKey() async throws {
+        let door = try await door()
+        let sam = try await door.admit("sam", as: "Sam"), alex = try await door.admit("alex", as: "Alex")
+        try await door.giveHevyKey(sam)
+        try await door.giveHevyKey(alex)
+        _ = try door.commands.signOut(sam, at: Self.now)
+        #expect(try await door.hevyKeys().count == 2)
+        #expect(try door.commands.close(sam, at: Self.now).contains(" Their Hevy key was deleted. "))
+        #expect(try await door.hevyKeys() == [alex])
+        let left = try await door.database.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM hevy_connection") }
+        #expect(left == 1)
+    }
+
+    /// Otherwise a server on a restored copy would go on reading the Hevy of
+    /// somebody who has since taken their key back.
+    @Test("Unlinking everyone after a restore deletes every Hevy key, and signing everyone out alone deletes none")
+    func unlinkDeletesHevyKeys() async throws {
+        let door = try await door()
+        for name in ["Sam", "Alex"] { try await door.giveHevyKey(try await door.admit(name, as: name)) }
+        #expect(try !door.commands.signOutEveryone(unlinking: false, at: Self.now).contains("Hevy"))
+        #expect(try await door.hevyKeys().count == 2)
+        #expect(try door.commands.signOutEveryone(unlinking: true, at: Self.now).contains(" 2 players' Hevy keys were deleted."))
+        #expect(try await door.hevyKeys().isEmpty)
     }
 
     @Test("Nobody is given a record whose player has asked for it to be erased")
@@ -294,7 +330,7 @@ struct SQLiteAccountCommandsTests {
     // MARK: -
 
     @Test("A database from before sign-in, or from before each device had its own, is refused, and nothing is made in it",
-          arguments: ["v86-accounts", "v100-own-exercise"])
+          arguments: ["v86-accounts", "v100-own-exercise", "v102-sign-in-devices"])
     func olderDatabase(last: String) async throws {
         try await AccountDataFixture.inFolder { folder in
             let path = folder.appendingPathComponent("old.sqlite").path

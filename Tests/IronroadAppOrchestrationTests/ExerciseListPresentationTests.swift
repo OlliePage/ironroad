@@ -81,6 +81,18 @@ struct ExerciseListPresentationTests {
         #expect(state() == .open)
     }
 
+    @Test("Only the equipment there is something for has a button, and it leaves the rest out")
+    func equipment() {
+        let marks: [(String, String?)] = [("row", "CB"), ("squat", "BB"), ("mine", nil), ("curl", "BB")]
+        let all = marks.map { id, mark in
+            TrainExerciseListing(id: id, title: id, mark: mark, entryKind: .weighted, mainSkills: [.back])
+        }
+        let list = ExerciseListPresentation(choice: .only, workout: nil, exercises: all)
+        #expect(list.equipment == [.barbell, .cable])
+        #expect(list.matching("", skill: nil, equipment: .barbell).map(\.id) == ["curl", "squat"])
+        #expect(list.matching("", skill: nil).count == 4)
+    }
+
     @Test("Taking out the first of three numbers the others again")
     func order() {
         let chosen = ["a", "b", "c"].reduce([]) { ExerciseListPresentation.toggled($1, in: $0) }

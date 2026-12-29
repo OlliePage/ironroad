@@ -3,36 +3,32 @@ import GRDB
 import IronroadCore
 import IronroadServer
 
-/// The merchant, over `bag_item`. `.stock` still reads today's rotation and
-/// the caller's coin balance (`GET /shop`), but `sell` and `buy` (`POST
-/// /shop/sell`/`/shop/buy`) both refuse every request outright: Coins are
-/// retired (Ollie, 24 Sep 2026 — "just remove coins from the game now ...
-/// we use kinetics here"), and no client has ever shipped against either
-/// route (see `docs/superpowers/plans/2026-09-24-it-coins-removed.md`), so
-/// the shop closes rather than being repriced in this item. The former
-/// sell/buy machinery — `perform`'s shared transaction shape, the
-/// `shop_transaction` audit insert, and each named refusal reason
-/// (`ShopStock.sellable`, held quantity, stock lookup, coin balance) — is
-/// gone with it rather than kept unreachable; `docs/superpowers/plans/
-/// 2026-09-24-it-coins-removed.md` and this file's git history are where
-/// whoever re-points the shop at a Kinetics ledger should start, since the
-/// pricing changes too (fractional, fixed-point Kinetics by rarity —
-/// decision 22 renamed to Kinetics, not a straight revival of these coin
-/// amounts).
+/// The merchant, over `bag_item` and `kinetics_ledger`. Every trade moves the
+/// bag and writes its ledger row inside one SQLite transaction, through
+/// `bagAdjust` and `bagReadBag` (`SQLiteFightStore.swift`) rather than a second
+/// definition of either.
+///
+/// `shop_transaction` holds the trades of the coin economy and is no longer
+/// written.
 public struct SQLiteShopStore: ShopStore {
     private let database: IronroadDatabase
     private let rules: ShopRules
+    /// `IRONROAD_SHOP_OPEN`. Shut, it still shows today's stock and refuses
+    /// every trade.
+    public let isOpen: Bool
 
-    public init(database: IronroadDatabase, rules: ShopRules = .default) {
+    public init(database: IronroadDatabase, rules: ShopRules = .default, isOpen: Bool = false) {
         self.database = database
         self.rules = rules
+        self.isOpen = isOpen
     }
 
     public func stock(at date: Date, for user: UserID) async throws -> ShopPayload {
         try await database.writer.read { db in
             ShopPayload.build(
                 userSeed: ShopStock.userSeed(user), at: date,
-                coins: try coinBalance(db, for: user), rules: rules
+                balanceThousandths: try kineticsWallet(in: db, for: user).balanceThousandths,
+                holdings: isOpen ? try Self.holdings(in: db, for: user) : [:], isOpen: isOpen, rules: rules
             )
         }
     }
@@ -40,20 +36,120 @@ public struct SQLiteShopStore: ShopStore {
     public func sell(
         _ request: ShopTransactionRequest, at date: Date, for user: UserID
     ) async throws -> ShopTransactionResult {
-        .refused(.coinsRetired)
+        try await perform(request, kind: .sell, at: date, for: user) { db, item, quantity in
+            guard let holding = try Self.holdings(in: db, for: user)[item.id] else { return .refused(.insufficientHeld) }
+            let price: Int64
+            switch ShopStock.sale(of: item.id, quantity: quantity, from: holding) {
+            case .success(let sale): price = sale.thousandths
+            case .failure(let refusal): return .refused(ShopTransactionRefusal(refusal))
+            }
+            guard let total = KineticsPrices.total(price, quantity: quantity) else { return .refused(.invalidQuantity) }
+            guard total == request.thousandths else { return .refused(.priceChanged) }
+            if let barbell = EquipmentItemID(rawValue: item.id.rawValue) {
+                try discardOldestSpares(of: barbell, count: quantity, at: date, in: db, for: user)
+            } else {
+                try bagAdjust(db, item: item.id, by: -quantity, at: date, for: user)
+            }
+            return .proceed(thousandths: total)
+        }
     }
 
     public func buy(
         _ request: ShopTransactionRequest, at date: Date, for user: UserID
     ) async throws -> ShopTransactionResult {
-        .refused(.coinsRetired)
+        try await perform(request, kind: .buy, at: date, for: user) { db, item, quantity in
+            let day = ShopStock.day(at: date, rules: rules)
+            let stocked = ShopStock.stock(userSeed: ShopStock.userSeed(user), day: day, rules: rules)
+            guard stocked.contains(where: { $0.itemID == item.id }), let price = KineticsPrices.buy(item.id, rules: rules) else {
+                return .refused(.notInStock)
+            }
+            guard let total = KineticsPrices.total(price, quantity: quantity) else { return .refused(.invalidQuantity) }
+            guard total == request.thousandths else { return .refused(.priceChanged) }
+            guard try kineticsBalanceThousandths(in: db, for: user) >= total else { return .refused(.insufficientKinetics) }
+            // No capacity check: `SQLiteFightStore.submit` applies none when
+            // it credits a fight's drops either.
+            try bagAdjust(db, item: item.id, by: quantity, at: date, for: user)
+            return .proceed(thousandths: -total)
+        }
+    }
+
+    /// Everything a sale could take from: the bag's stacks, and the Barbells,
+    /// which are separate copies and not a stack.
+    private static func holdings(in db: Database, for user: UserID) throws -> [ItemID: ShopHolding] {
+        // Resuming an open encounter replays the bag it opened with, and its
+        // submission debits what was eaten from the bag as it is then.
+        let packed = try fightOpenEncounter(db, for: user)?.input.bag ?? []
+        var holdings: [ItemID: ShopHolding] = [:]
+        for stack in try bagReadStacks(db, for: user) {
+            holdings[stack.itemID] = ShopHolding(
+                held: stack.quantity, worn: stack.wornSlot != nil,
+                packed: packed.first { $0.itemID == stack.itemID }?.quantity ?? 0)
+        }
+        for copy in try readEquipmentState(from: db, includePending: false, for: user).items {
+            let id = ItemID(rawValue: copy.item.id.rawValue)
+            holdings[id] = ShopHolding(held: (holdings[id]?.held ?? 0) + 1, worn: copy.isEquipped || holdings[id]?.worn == true)
+        }
+        return holdings
+    }
+
+    private enum MutationOutcome {
+        /// Above zero for a sale, below it for a purchase, as the ledger keeps it.
+        case proceed(thousandths: Int64)
+        case refused(ShopTransactionRefusal)
+    }
+
+    /// Both trades share this shape. The id is looked up before anything can
+    /// refuse, so a retry gets its first answer after midnight, or after the
+    /// shop has shut.
+    private func perform(
+        _ request: ShopTransactionRequest,
+        kind: ShopTransactionKind,
+        at date: Date,
+        for user: UserID,
+        mutate: @escaping @Sendable (Database, ItemDefinition, Int) throws -> MutationOutcome
+    ) async throws -> ShopTransactionResult {
+        try await database.writer.write { db in
+            func response(thousandths: Int64, duplicate: Bool) throws -> ShopTransactionResponse {
+                ShopTransactionResponse(
+                    transactionID: request.transactionID, kind: kind.rawValue, itemID: request.itemID, quantity: request.quantity, thousandths: thousandths,
+                    balanceThousandths: try kineticsWallet(in: db, for: user).balanceThousandths,
+                    bag: try bagReadBag(db, for: user), duplicate: duplicate
+                )
+            }
+            if let first = try readKinetics(transactionID: request.transactionID, in: db, for: user) {
+                guard first.kind == kind, first.itemID == request.itemID, first.quantity == request.quantity,
+                      first.thousandths == (kind == .sell ? request.thousandths : -request.thousandths) else { return .conflict }
+                return .duplicate(try response(thousandths: first.thousandths, duplicate: true))
+            }
+            guard isOpen else { return .refused(.closed) }
+            // What keeps `quantity: 9223372036854775807` away from a price.
+            guard (1...ShopConstants.maximumTransactionQuantity).contains(request.quantity) else { return .refused(.invalidQuantity) }
+            guard let item = ItemCatalog.item(ItemID(rawValue: request.itemID)) else { return .refused(.unknownItem) }
+
+            switch try mutate(db, item, request.quantity) {
+            case .refused(let refusal):
+                return .refused(refusal)
+            case .proceed(let thousandths):
+                try recordKinetics(
+                    KineticsLedgerEntry(kind: kind, itemID: request.itemID, quantity: request.quantity, thousandths: thousandths),
+                    transactionID: request.transactionID, at: date, in: db, for: user)
+                return .recorded(try response(thousandths: thousandths, duplicate: false))
+            }
+        }
     }
 }
 
-private func coinBalance(_ db: Database, for user: UserID) throws -> Int {
-    try Int.fetchOne(
-        db,
-        sql: "SELECT quantity FROM bag_item WHERE user_id = ? AND item_id = ?",
-        arguments: [user.rawValue, ItemCatalog.coins.rawValue]
-    ) ?? 0
+private extension ShopTransactionRefusal {
+    init(_ refusal: ShopSellRefusal) {
+        switch refusal {
+        case .worn: self = .worn
+        case .lastOne: self = .lastOne
+        case .keepsake: self = .keepsake
+        case .insufficientHeld: self = .insufficientHeld
+        case .heldForOpenFight: self = .heldForOpenFight
+        case .ledgerSide: self = .ledgerSide
+        case .unpriced: self = .unpriced
+        case .unknownItem: self = .unknownItem
+        }
+    }
 }

@@ -61,6 +61,10 @@ public protocol WorkoutScoreStore: Sendable {
     /// levels. Read in the same gate, and only while the gear engine is on.
     func wornOutfit(from ladder: OutfitLadder) async throws -> [WornOutfitPiece]
 
+    /// What the barbell in the player's hands raises (`Barbells`), read as
+    /// `wornOutfit` is and under the same switch.
+    func wornBarbellBoosts() async throws -> [EquipmentXPBoost]
+
     /// Production persists every winning equipment roll beside the award,
     /// trace, Energy debit and rolling bests. A retry can therefore never
     /// mint any of them twice.
@@ -341,6 +345,8 @@ public extension WorkoutScoreStore {
     }
 
     func wornOutfit(from ladder: OutfitLadder) async throws -> [WornOutfitPiece] { [] }
+
+    func wornBarbellBoosts() async throws -> [EquipmentXPBoost] { [] }
 
     /// Source-compatible fallback for test and legacy split stores. Production
     /// SQLite provides its own witness and persists all rows atomically.
@@ -897,8 +903,12 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         let equipmentState: EquipmentStatePayload
         if revision == nil { equipmentState = try await scoreStore.equipmentState() }
         else { equipmentState = .empty }
+        // An edit keeps the boosts the workout arrived with, whatever is in the
+        // player's hands by then.
+        let barbellBoosts = revision == nil && outfits != nil ? try await scoreStore.wornBarbellBoosts() : []
         let historicalBoosts = revision?.context.originalInput.equipmentBoostsAtIngest
             ?? equipmentState.equippedItemIDs.sorted(by: { $0.rawValue < $1.rawValue }).flatMap { EquipmentCatalog.item($0).xpBoosts }
+                + barbellBoosts
         var modifiers = EquipmentXPModifier.modifiers(
             boosts: historicalBoosts,
             taggedExerciseIDs: taggedExerciseIDs(templatesByID: templatesByID)

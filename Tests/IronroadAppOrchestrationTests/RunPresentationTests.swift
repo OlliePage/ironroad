@@ -356,6 +356,19 @@ struct RunPresentationTests {
         #expect(page.figures.map(\.caption) == ["km", "Time", "Pace /km"])
     }
 
+    @Test("One that ended before its target says where it stopped, and one that got there or had none does not")
+    func stoppedShort() {
+        func says(_ body: RunBody) -> String? {
+            RunFinish(.init(body: body, now: at(9_000), signal: .good)).stopped.map(RunCopy.stopped)
+        }
+        #expect(says(run(metres: 3_204, seconds: 1_100)) == "Stopped at 3.20 of 6 km")
+        #expect(says(run(.rowing, isIndoor: true, planned: 2_000, metres: 1_640, seconds: 400)) == "Stopped at 1,640 of 2,000 m")
+        #expect(says(run(metres: 6_000, seconds: 2_008)) == nil && says(run(planned: nil, metres: 900, seconds: 300)) == nil)
+        // Nobody has said yet how far this one was.
+        #expect(says(run(isIndoor: true, planned: 3_000, metres: nil, seconds: 0)) == nil)
+        #expect(StoppedShort(.running, target: .seconds(1_800), metres: 3_204, activeSeconds: 1_100).map(RunCopy.stopped) == "Stopped at 18:20 of 30:00")
+    }
+
     @Test("After a pause both times are given, and Last time goes by the race's")
     func finishAfterAPause() {
         var body = run(metres: 6_000, seconds: 2_028)
@@ -376,6 +389,25 @@ struct RunPresentationTests {
         body.typedMetres = 3_200
         page = RunFinish(.init(body: body, now: at(1_200), signal: nil))
         #expect(page.asksHowFar && page.canSave && page.figures.map(\.words) == ["20:00", "6:15"])
+    }
+
+    @Test("One that was left going says when it ended and why, and has a field for its minutes")
+    func leftGoing() {
+        var body = run(metres: 6_000, seconds: 2_000)
+        body.finish(at: at(30_000))
+        var page = RunFinish(.init(body: body, now: at(30_000), signal: .lost))
+        let last = RunCopy.timeOfDay(at(2_000)), end = RunCopy.timeOfDay(at(3_800))
+        #expect(page.leftGoing == "Nothing was measured after \(last), so it ended at \(end)." && page.leftGoingOnWatch == "Ended at \(end)")
+        #expect(page.minutes == "63" && page.canSave && page.figures.map(\.words).prefix(2) == ["6.00", "1:03:20"])
+        body.put(activeSeconds: RunFinish.seconds("33") ?? 0)
+        page = RunFinish(.init(body: body, now: at(30_000), signal: .lost))
+        #expect(page.minutes == "33" && page.figures.map(\.words).prefix(2) == ["6.00", "33:00"] && page.leftGoing != nil)
+        #expect(["", "0", "1441", "90"].map(RunFinish.seconds) == [nil, nil, nil, 5_400])
+
+        var ride = run(.cycling, isIndoor: true, metres: nil, seconds: 0)
+        ride.finish(at: at(30_000))
+        page = RunFinish(.init(body: ride, now: at(30_000), signal: nil))
+        #expect(page.leftGoing == RunCopy.neverMeasured(.cycling) && page.minutes == "500" && page.asksWatts)
     }
 
     @Test("A row is typed in metres, with its pace for 500 m")
@@ -525,6 +557,13 @@ struct RunPresentationTests {
         let after = try #require(KineticCard(receipt, isForged: true))
         #expect(after.title == "Next Kinetic" && after.words == "3,328 / 4,000 XP" && !after.hasForged)
         #expect(KineticCard(receipt, isForged: false)?.words == "900 / 4,000 XP")
+    }
+
+    @Test("What is carried agrees with the XP above it, and is never a whole Kinetic that was not made",
+          arguments: [(465.6, "466", "466 / 4,000 XP"), (465.4, "465", "465 / 4,000 XP"), (3_999.7, "4,000", "3,999 / 4,000 XP")])
+    func carriedAsTheTotal(xp: Double, total: String, words: String) throws {
+        let receipt = try Kinetics.forge(xp: xp, bankedUnits: 0), card = try #require(KineticCard(receipt, isForged: true))
+        #expect(XPFormat.whole(xp) == total && card.words == words && !card.hasForged)
     }
 
     @Test("No receipt gives no card")

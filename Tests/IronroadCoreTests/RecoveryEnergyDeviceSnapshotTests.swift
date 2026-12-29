@@ -56,6 +56,16 @@ struct RecoveryEnergyDeviceSnapshotTests {
         }
     }
 
+    @Test("A usual night travels to the Watch as its points, and an older copy has none")
+    func usualNight() throws {
+        let sent = RecoveryEnergyDeviceSnapshot(storeInstanceID: "phone-a", revision: 1, balance: 80, band: .energized,
+                                                entries: [], sleepState: .active, refreshedAt: now, usualNight: 26)
+        let read = try JSONDecoder().decode(RecoveryEnergyDeviceSnapshot.self, from: JSONEncoder().encode(sent))
+        #expect(read == sent && read.usualNight == 26)
+        let old = try JSONEncoder().encode(snapshot(instance: "phone-a", revision: 5))
+        #expect(try JSONDecoder().decode(RecoveryEnergyDeviceSnapshot.self, from: old).usualNight == nil)
+    }
+
     @Test("Watch replica removes exact sleep and Deep-stage detail")
     func redactsHealthDerivedEntryDetail() throws {
         let base = RecoveryEnergyLedgerEntry(

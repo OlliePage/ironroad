@@ -4,6 +4,11 @@ import Testing
 
 private let start = Date(timeIntervalSince1970: 1_800_000_000)
 private func at(_ seconds: Double) -> Date { start.addingTimeInterval(seconds) }
+private func changed(_ data: Data, _ change: (inout [String: Any]) throws -> Void) throws -> Data {
+    var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    try change(&json)
+    return try JSONSerialization.data(withJSONObject: json)
+}
 
 @Suite("The time of a run")
 struct ActiveClockTests {
@@ -121,6 +126,76 @@ struct RunBodyTests {
         #expect(try JSONDecoder().decode(RunDraft.self, from: more).body.plannedMetres == 5_000)
     }
 
+    /// Every name that build 3640 wrote in a run, the first that players had. An
+    /// update must never find somebody's run "damaged", so whatever a later
+    /// version adds has to be optional. Do not add to this list to make the test pass.
+    private static let namesOfBuild3640: Set<String> = [
+        "schemaVersion", "kind", "deviceID", "revision", "updatedAt", "body",
+        "runID", "activity", "isIndoor", "plannedMetres", "clock", "distanceSource", "metres", "track", "pace", "zones", "finishPressedAt",
+        "typedMetres", "highestXP", "highestTotal", "lead", "save", "healthAnswer", "setAsideReason", "race", "figures", "reachedSeconds",
+        "measuredAt",
+        // The clock, the kilometres and the zones.
+        "startedAt", "before", "runningSince", "pausedAt", "ended", "latest", "start", "duration", "done", "markedAt", "recent", "kilometre",
+        "seconds", "last",
+        // The steps to the server.
+        "running", "finished", "saving", "healthAnswered", "submissionWritten", "accepted", "recordID", "trackSent", "saved", "refused",
+        "noAnswer", "_0", "id", "end",
+        // The race.
+        "stones", "isMeasured", "isPaused", "glide", "passedAt", "toldAt", "bursts", "slide", "turnedAt", "pacers", "raceSeconds", "atMetres",
+        "fromGap", "runs", "medal", "ghost", "legs", "change", "fromRaceSeconds", "joins", "returns", "gap", "isInFront", "passed", "ahead",
+        "levels", "skill", "level", "at", "speed", "error", "name", "distanceMetres", "headStartMetres", "joined", "atRaceSeconds",
+        "lastTime", "usual", "best", "past", "setPace", "justAhead",
+        // The figures it is paid by.
+        "scoringVersion", "instant", "bodyMassKilograms", "energyMultiplier", "trainingMultiplier", "comebackMultiplier", "drinkMultiplier",
+        "flexibilityMinutesEarlierToday", "totalsBefore", "earned", "granted", "decayed", "muscleMemory",
+    ]
+
+    @Test("A run begun before an update is there after it, and goes on, wherever it had got to")
+    func begunBeforeTheUpdate() throws {
+        func asWrittenThen(_ any: Any) -> Any {
+            if let object = any as? [String: Any] { return object.filter { Self.namesOfBuild3640.contains($0.key) }.mapValues(asWrittenThen) }
+            return (any as? [Any])?.map(asWrittenThen) ?? any
+        }
+        var body = Self.body()
+        body.figures = TrainPlayerFigures(
+            schemaVersion: 1, scoringVersion: 9, instant: start, bodyMassKilograms: 80, energyMultiplier: 1, trainingMultiplier: nil,
+            comebackMultiplier: nil, drinkMultiplier: nil,
+            totalsBefore: [.init(skill: "endurance", earned: 60_000, granted: 0, decayed: 0, muscleMemory: 0)])
+        let gold = Ghost(kind: .past(id: "a"), name: "Gold", track: [40, 80], raceSeconds: 1_200, distanceMetres: 5_000, headStartMetres: 0,
+                         runID: "a")
+        body.race = RaceState(activity: .running, plannedMetres: 5_000, ghost: .pace(300, kit: .running),
+                              medals: [.init(medal: .gold, ghost: gold)], levels: [.endurance: 40])
+        for second in stride(from: 5.0, through: 400, by: 5) {
+            body.reach(second * 3, at: at(second))
+            body.reachRace(at: at(second), ahead: [.init(skill: .endurance, level: 41, atMetres: 1_000)],
+                           reached: [(skill: .endurance, level: second < 300 ? 40 : 41)])
+        }
+        body.zones.add(400, zone: 3)
+        body.keep(.init(total: 120.5, bySkill: [.endurance: 120.5], lead: .endurance, nextLevel: nil))
+        body.clock.pause(at: at(400))
+        body.pauseRace(at: at(400))
+        let health = WorkoutRecorderSave.saved(.init(id: "a", start: start, end: at(400)))
+        for step in [RunSaveStep.running, .finished, .saving, .healthAnswered(health), .submissionWritten(Data("{}".utf8)),
+                     .accepted(recordID: "health-a"), .trackSent, .done] {
+            body.save = step
+            let now = try RunDraft(deviceID: "d", revision: 3, updatedAt: at(400), body: body).data()
+            let then = try JSONSerialization.data(withJSONObject: asWrittenThen(JSONSerialization.jsonObject(with: now)))
+            guard case .run(let read) = LiveWorkoutDraft.read(then) else {
+                Issue.record("A run of build 3640 is no longer read at \(step)")
+                continue
+            }
+            #expect(read.body.save == step && read.body.metres == 1_200 && read.body.track == body.track && read.body.clock == body.clock)
+            #expect(read.body.healthAnswer == body.healthAnswer && read.body.figures == body.figures && read.body.splits == body.splits)
+            #expect(read.body.race?.race.ghost?.kind == .setPace && read.body.race?.medals.count == 1)
+            var on = read.body
+            on.clock.resume(at: at(500))
+            on.resumeRace(at: at(500))
+            on.reach(1_230, at: at(510))
+            on.reachRace(at: at(510))
+            #expect(on.metres == 1_230 && on.clock.activeSeconds(at: at(510)) == 410)
+        }
+    }
+
     @Test("Every ten seconds of the race has its distance, a pause included")
     func track() {
         var body = Self.body()
@@ -153,12 +228,6 @@ struct RunBodyTests {
             recordID: "health-a", runID: "a", activity: .running, startedAt: start, endedAt: at(1_234), activeSeconds: 1_234,
             distanceMetres: body.distance ?? 0, isIndoor: false, distanceSource: .gps, metres: body.track)
         #expect(sent.metres.count == 123 && sent.validate() == nil)
-    }
-
-    private func changed(_ data: Data, _ change: (inout [String: Any]) throws -> Void) throws -> Data {
-        var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        try change(&json)
-        return try JSONSerialization.data(withJSONObject: json)
     }
 }
 
@@ -219,5 +288,125 @@ struct HeartZonesTests {
         clock = try JSONDecoder().decode(HeartZoneClock.self, from: JSONEncoder().encode(clock))
         clock.add(10, zone: nil)
         #expect(clock.seconds == [20, 0, 70, 0, 0] && clock.hasReadings)
+    }
+}
+
+/// A lift that is left open ends half an hour after its last set. So does everything else.
+@Suite("Left going")
+struct LeftGoingTests {
+    private static let hour = 3_600.0
+
+    private static func body(_ activity: ActivityType = .running, isIndoor: Bool = false) -> RunBody {
+        RunBody(runID: UUID(), activity: activity, isIndoor: isIndoor, plannedMetres: nil, startedAt: start, distanceSource: .gps)
+    }
+
+    /// Three metres a second, told every ten.
+    private static func go(_ body: inout RunBody, from: Double, to: Double) {
+        for second in stride(from: from + 10, through: to, by: 10) { body.reach((body.metres ?? 0) + 30, at: at(second)) }
+    }
+
+    @Test("A run left going all night ended half an hour after its last metre, and nothing after that goes with it")
+    func allNight() {
+        var body = Self.body()
+        Self.go(&body, from: 0, to: 1_800)
+        // GPS wanders a little all night, and in the morning the phone goes to the kitchen.
+        for hour in 1...8 { body.reach((body.metres ?? 0) + 60, at: at(1_800 + Double(hour) * Self.hour)) }
+        Self.go(&body, from: 9 * Self.hour, to: 9 * Self.hour + 120)
+        body.zones.add(9 * Self.hour + 120, zone: 4)
+        body.finish(at: at(9 * Self.hour + 120))
+        let active = body.clock.activeSeconds(at: at(9 * Self.hour + 120))
+        #expect(active >= 3_600 && active <= 3_600 + 9 * 240 && body.asksHowLong && body.leftGoing?.reason == .silent)
+        #expect(body.finishPressedAt == at(active) && body.longestActiveSeconds == 9 * Self.hour + 120)
+        body.cutToItsEnd()
+        #expect(body.track.count == Int(active / 10) && abs(body.zones.seconds.reduce(0, +) - active) < 0.001)
+        #expect(body.clock.raceSeconds(at: body.finishPressedAt ?? start) == active)
+    }
+
+    @Test("Nobody's outing is cut short while it goes on", arguments: ["a long stop", "the app closed", "a long pause", "hardly moving"])
+    func goesOn(how: String) {
+        var body = Self.body(.walking), end = 0.0
+        Self.go(&body, from: 0, to: 1_800)
+        switch how {
+        case "a long stop":
+            Self.go(&body, from: 2 * Self.hour, to: 2 * Self.hour + 900)
+            end = 2 * Self.hour + 900
+        case "the app closed":
+            body.reach(9_000, at: at(5_400))
+            end = 5_400
+        case "a long pause":
+            body.clock.pause(at: at(1_800))
+            body.signs?.waited(from: at(1_800), to: at(6_000))
+            body.clock.resume(at: at(6_000))
+            Self.go(&body, from: 6_000, to: 6_300)
+            end = 6_300
+        default:
+            for second in stride(from: 1_810.0, through: 9_000, by: 10) { body.reach((body.metres ?? 0) + 3, at: at(second)) }
+            end = 9_000
+        }
+        body.finish(at: at(end))
+        #expect(body.leftGoing == nil && !body.asksHowLong && body.finishPressedAt == at(end))
+        #expect(body.clock.activeSeconds(at: at(end)) == (how == "a long pause" ? 2_100 : end))
+    }
+
+    @Test("What nothing measures is as long as it says, is asked about after three hours, and is never longer than a day",
+          arguments: [(0.75, 0.75, nil), (9, 9, .neverMeasured), (30, 24, .aDay)] as [(Double, Double, LeftGoing.Reason?)])
+    func neverMeasured(hours: Double, kept: Double, reason: LeftGoing.Reason?) {
+        var body = Self.body(.cycling, isIndoor: true)
+        body.signs?.pressed(at: at(60))
+        body.finish(at: at(hours * Self.hour))
+        #expect(body.clock.activeSeconds(at: at(hours * Self.hour)) == kept * Self.hour && body.leftGoing?.reason == reason)
+        #expect(body.asksHowLong == (reason != nil))
+    }
+
+    @Test("The player puts the time right, either way, and Keep going has lost nothing")
+    func putRight() {
+        var body = Self.body()
+        Self.go(&body, from: 0, to: 600)
+        body.clock.pause(at: at(600))
+        body.signs?.waited(from: at(600), to: at(900))
+        body.clock.resume(at: at(900))
+        Self.go(&body, from: 900, to: 1_200)
+        body.finish(at: at(4 * Self.hour))
+        #expect(body.clock.activeSeconds(at: start) == 2_700 && body.finishPressedAt == at(3_000))
+        body.put(activeSeconds: 900)
+        #expect(body.clock.activeSeconds(at: start) == 900 && body.finishPressedAt == at(1_200))
+        #expect(body.clock.pauses(until: at(1_200)) == [DateInterval(start: at(600), end: at(900))])
+        body.put(activeSeconds: 7_200)
+        #expect(body.clock.activeSeconds(at: start) == 7_200 && body.finishPressedAt == at(7_500))
+        // No longer than until Finish was pressed.
+        body.put(activeSeconds: 80_000)
+        #expect(body.clock.activeSeconds(at: start) == 4 * Self.hour - 300)
+        body.takeBackTheEnd()
+        #expect(body.leftGoing == nil && body.finishPressedAt == at(4 * Self.hour) && body.clock.activeSeconds(at: start) == 4 * Self.hour - 300)
+    }
+
+    @Test("A ride is paid by the watts up to its end, and not by a bike that has stood still since")
+    func watts() {
+        var body = Self.body(.cycling, isIndoor: true), power = PowerAverage()
+        for second in 0...7_200 { power.take(MachineReading(watts: second <= 1_800 ? 200 : 0), at: at(Double(second)), paused: false) }
+        body.power = power
+        body.signs?.saw(at: at(1_800))
+        body.finish(at: at(7_200))
+        body.put(activeSeconds: 1_800)
+        #expect(abs((body.averageWatts ?? 0) - 200) < 0.5)
+        body.cutToItsEnd()
+        #expect(abs((body.power?.averageWatts ?? 0) - 200) < 0.5)
+    }
+
+    /// Nothing that was earned, or begun, before this rule changes by it.
+    @Test("One that was begun before this rule ends when Finish is pressed, as it did then")
+    func begunBefore() throws {
+        var body = Self.body(.cycling, isIndoor: true)
+        Self.go(&body, from: 0, to: 600)
+        let data = try changed(RunDraft(deviceID: "d", revision: 1, updatedAt: at(600), body: body).data()) { json in
+            var body = try #require(json["body"] as? [String: Any])
+            body["signs"] = nil
+            json["body"] = body
+        }
+        var old = try JSONDecoder().decode(RunDraft.self, from: data).body
+        old.reach(1_900, at: at(700))
+        old.finish(at: at(9 * Self.hour))
+        old.cutToItsEnd()
+        #expect(old.clock.activeSeconds(at: start) == 9 * Self.hour && old.finishPressedAt == at(9 * Self.hour) && old.leftGoing == nil)
     }
 }

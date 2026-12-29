@@ -8,8 +8,9 @@ struct BesideReaderTests {
     private static let six = Date(timeIntervalSince1970: 1_798_394_400)
     private static let id = "5c0e7a52-0000-4000-8000-00000000a001"
 
-    private func message(_ revision: Int, id: String = BesideReaderTests.id, records: Int = 0, overtakes: Int = 0) throws -> Data {
-        let state = BesideState(workoutID: id, revision: revision, kind: .lift, startedAt: Self.six, records: records, overtakes: overtakes)
+    private func message(_ revision: Int, id: String = BesideReaderTests.id, records: Int = 0, overtakes: Int = 0, overtaken: Int? = nil) throws -> Data {
+        let state = BesideState(workoutID: id, revision: revision, kind: .lift, startedAt: Self.six, records: records, overtakes: overtakes,
+                                overtaken: overtaken)
         return try #require(state.data)
     }
 
@@ -38,6 +39,9 @@ struct BesideReaderTests {
         _ = reader.take(try message(1))
         let two = reader.take(try message(2, overtakes: 2)), both = reader.take(try message(3, records: 1, overtakes: 3))
         #expect(two == [.overtake] && both == [.record, .overtake])
+        // Being passed has a tap of its own, and an older iPhone never says it.
+        let fell = reader.take(try message(4, records: 1, overtakes: 3, overtaken: 61)), same = reader.take(try message(5, records: 1, overtakes: 3, overtaken: 61))
+        #expect(fell == [.overtaken] && same.isEmpty)
     }
 
     @Test("A newer app's message and one that is no message change nothing")
@@ -70,7 +74,7 @@ struct BesideReaderTests {
                                     ghostMetres: 12_345.678, ghostMetresPerSecond: 4.166_666, levels: marks, at: 6_000)
         let state = BesideState(workoutID: Self.id, revision: 123_456, kind: .ride, isIndoor: false, startedAt: at, pausedAt: at, countsFrom: at,
                                 rest: .init(startedAt: at, endsAt: at.addingTimeInterval(150.123_4)), next: String(repeating: letter, count: 200),
-                                metres: 12_345.678, records: 12, overtakes: 12, race: race)
+                                metres: 12_345.678, records: 12, overtakes: 6_012, overtaken: 5_912, race: race)
         let data = try #require(state.data)
         #expect(data.count < BesideState.mostBytes, "\(data.count) bytes")
         #expect(BesideState(data) == state)

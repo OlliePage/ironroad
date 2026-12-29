@@ -330,6 +330,9 @@ public struct MonitoringMeasurements: Sendable, Equatable {
     public var hevyIsOff: Bool
     /// When they last switched it on again, from which its silence counts.
     public var hevyOnSince: Date?
+    /// How the player's own Hevy key stands. Nil for one who has given none, and
+    /// for the owner, whose key is the server's.
+    public var ownHevy: HevyConnection.State?
 
     public init(
         lastIngestClaimAt: Date? = nil,
@@ -350,7 +353,8 @@ public struct MonitoringMeasurements: Sendable, Equatable {
         filesystemUseError: String? = nil,
         archiveCountError: String? = nil,
         hevyIsOff: Bool = false,
-        hevyOnSince: Date? = nil
+        hevyOnSince: Date? = nil,
+        ownHevy: HevyConnection.State? = nil
     ) {
         self.lastIngestClaimAt = lastIngestClaimAt
         self.failedIngests = failedIngests
@@ -371,6 +375,7 @@ public struct MonitoringMeasurements: Sendable, Equatable {
         self.archiveCountError = archiveCountError
         self.hevyIsOff = hevyIsOff
         self.hevyOnSince = hevyOnSince
+        self.ownHevy = ownHevy
     }
 }
 
@@ -529,25 +534,32 @@ public enum MonitoringEvaluator {
     /// One report for everybody: the owner's, with any signal that is worse for
     /// another player put in its place, saying whose it is.
     ///
-    /// Only the owner's Hevy is read, so nobody else has a silence or a check of
-    /// it to be late (`pl-hevy-per-user`). What a player's own iPhone has not
-    /// sent stops at a warning: it may be switched off, and a report that is
-    /// critical looks like a server that has stopped.
-    static func worst(owner: MonitoringReportPayload, others: [(UserID, MonitoringReportPayload)]) -> MonitoringReportPayload {
+    /// What a player's own iPhone has not sent, or their own Hevy key no longer
+    /// brings, stops at a warning: either is for that player to put right, and a
+    /// report that is critical looks like a server that has stopped. Only the
+    /// owner has a silence to be late: a friend is free to rest.
+    static func worst(
+        owner: MonitoringReportPayload, others: [(player: UserID, hevy: HevyConnection.State?, report: MonitoringReportPayload)]
+    ) -> MonitoringReportPayload {
         var signals = owner.signals
-        for (player, report) in others {
+        for (player, hevy, report) in others {
             for theirs in report.signals {
                 let status: MonitoringSignalStatus
                 switch theirs.id {
-                case .failedIngests, .staleInFlight, .overdueEnergy, .unscoredWorkouts: status = theirs.status
+                case .failedIngests, .unscoredWorkouts: status = hevy == .refused ? min(theirs.status, .warn) : theirs.status
+                case .staleInFlight, .overdueEnergy: status = theirs.status
                 case .energySnapshotStale, .energyProvisionalScores: status = min(theirs.status, .warn)
-                case .webhookSilence, .reconciliationStale, .deadLetterPushes, .filesystemUse, .archiveCount: continue
+                case .reconciliationStale:
+                    guard hevy != nil else { continue }
+                    status = min(theirs.status, .warn)
+                case .webhookSilence, .deadLetterPushes, .filesystemUse, .archiveCount: continue
                 }
                 guard let index = signals.firstIndex(where: { $0.id == theirs.id }), status > signals[index].status else { continue }
                 signals[index] = MonitoringSignalPayload(
                     id: theirs.id, status: status, value: theirs.value, unit: theirs.unit,
                     warnAt: theirs.warnAt, criticalAt: theirs.criticalAt,
-                    note: ["For player \(player.rawValue).", theirs.note].compactMap { $0 }.joined(separator: " "))
+                    note: ["For player \(player.rawValue).", hevy == .refused ? "Hevy does not take their key." : nil, theirs.note]
+                        .compactMap { $0 }.joined(separator: " "))
             }
         }
         return MonitoringReportPayload(status: signals.map(\.status).max() ?? .ok, checkedAt: owner.checkedAt, signals: signals)
@@ -894,10 +906,11 @@ public struct MonitoringReportBuilder: Sendable {
             if !reconciliationConfigured {
                 measurements.reconciliationIntervalSeconds = nil
             }
-            var others: [(UserID, MonitoringReportPayload)] = []
+            var others: [(player: UserID, hevy: HevyConnection.State?, report: MonitoringReportPayload)] = []
             for player in try await players?() ?? [] where player != user {
-                others.append((player, MonitoringEvaluator.evaluate(
-                    measurements: try await store.measure(at: now, for: player), thresholds: thresholds, now: now)))
+                var theirs = try await store.measure(at: now, for: player)
+                if !reconciliationConfigured { theirs.reconciliationIntervalSeconds = nil }
+                others.append((player, theirs.ownHevy, MonitoringEvaluator.evaluate(measurements: theirs, thresholds: thresholds, now: now)))
             }
             report = MonitoringEvaluator.worst(owner: MonitoringEvaluator.evaluate(
                 measurements: measurements, thresholds: thresholds, now: now), others: others)

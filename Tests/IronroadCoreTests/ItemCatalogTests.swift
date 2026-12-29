@@ -28,13 +28,15 @@ struct ItemCatalogTests {
         }
     }
 
-    @Test("Every armour piece has defence and a worn slot; it asks for endurance, flexibility, prayer, any lifting skill or nothing")
+    @Test("Every armour piece has defence and a worn slot; it asks for endurance, flexibility, prayer, any lifting skill or nothing, and a cape for its own")
     func armourIsWellFormed() {
         for piece in Self.armour {
-            #expect(piece.defence > 0, "\(piece.id.rawValue)")
+            // Rope Sandals are worn for the Prayer XP alone.
+            #expect(piece.defence > 0 || SkillGearRules.live.piece(piece.id) != nil, "\(piece.id.rawValue)")
             if let requirement = piece.requirement {
                 // No single skill means any lifting skill will do.
-                #expect(requirement.skill.map(ItemCatalog.armourRequirementSkills.contains) ?? true, "\(piece.id.rawValue)")
+                let allowed = ItemCatalog.armourRequirementSkills(for: piece.id)
+                #expect(requirement.skill.map(allowed.contains) ?? true, "\(piece.id.rawValue)")
             }
             #expect(piece.slot != nil && piece.slot != .weapon)
         }
@@ -52,13 +54,15 @@ struct ItemCatalogTests {
         }
     }
 
-    @Test("No armour set asks one skill for every piece; a lifting outfit asks for any of them")
+    @Test("No armour set asks one skill for every piece, but the Prayer outfits; a lifting outfit asks for any of them")
     func setsSpread() {
         let sets = Dictionary(grouping: Self.armour.filter { $0.setID != nil }, by: { $0.setID! })
         #expect(!sets.isEmpty)
         for (setID, pieces) in sets {
             if pieces.allSatisfy({ $0.requirement != nil && $0.requirement?.skill == nil }) { continue }
             let skills = Set(pieces.compactMap { $0.requirement?.skill })
+            // Only Prayer opens the gear that raises it (24 September 2026).
+            if skills == [.prayer], SkillGearRules.live.outfits.contains(where: { $0.setID == setID }) { continue }
             #expect(skills.count >= 2, "set \(setID) names only \(skills)")
         }
     }
@@ -86,7 +90,9 @@ struct ItemCatalogTests {
             "lamp_lesser", "lamp_standard", "lamp_greater", "lamp_radiant",
             "fragment_iron_frame", "fragment_ash_icons", "fragment_moor_palette",
             "whey_shake", "creatine_shake", "whey_lump", "creatine_salts",
-            "fortified_whey_shake", "fortified_creatine_shake"
+            "fortified_whey_shake", "fortified_creatine_shake",
+            // Found by training and used on a skill. It does nothing in a fight.
+            "whetstone"
         ]))
     }
 
@@ -112,8 +118,8 @@ struct ItemCatalogTests {
                     #expect(item.potion != nil && item.potionPercent > 0 && item.heals == 0)
                 }
             case .coin: #expect(item.id == ItemCatalog.coins && item.sellPrice == 1)
-            case .weapon, .armour, .cosmetic: #expect(item.heals == 0 && item.potion == nil)
-            case .lamp, .fragment, .ingredient:
+            case .weapon, .armour, .cosmetic, .junk: #expect(item.heals == 0 && item.potion == nil)
+            case .lamp, .whetstone, .fragment, .ingredient:
                 #expect(item.ledgerSide && item.heals == 0 && item.potion == nil)
             }
         }

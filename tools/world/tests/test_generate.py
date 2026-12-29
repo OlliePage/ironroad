@@ -177,6 +177,92 @@ def test_W_GEN_03_generator_1_0_0_places_only_its_prefix_node_kinds():
 
 
 # --------------------------------------------------------------------------
+# Generator 1.1.0 (§4.10): dens, gathers and the boss's campfire gap.
+# --------------------------------------------------------------------------
+
+
+def _walks(region):
+    from ironroad_world.graph import paths
+
+    return [[node_by_id(region, node_id) for node_id in path] for path in paths(region)]
+
+
+@pytest.mark.parametrize("region_index", [0, 4, 7])
+def test_W_GRAPH_04_generator_1_1_0_keeps_its_rules_on_every_path(region_index):
+    # `generate` refuses a region that breaks any W-* rule. What is counted
+    # here is read from the region itself, not from the generator's checks.
+    params = contract.GenParams110(region_index=region_index)
+    tier = 1 + region_index // 3
+    empty = 0
+    for seed in range(200 if region_index == 0 else 60):
+        region = generate(seed, LEVELS, params, "1.1.0")
+        assert (region.contract, region.generator) == ("1.1.0", "1.1.0")
+        kinds = [n.kind for n in region.nodes]
+        assert kinds.count("den") <= 2 and kinds.count("gather") <= 2
+        assert 1 <= kinds.count("merchant") <= 2
+        assert 1 <= kinds.count("treasure") <= 3 and 1 <= kinds.count("event") <= 3
+        empty += "den" not in kinds and "gather" not in kinds
+
+        for walk in _walks(region):
+            camps = [i for i, n in enumerate(walk) if n.kind == "campfire"]
+            assert camps[0] <= params.camp_first_max
+            assert len(walk) - 1 - camps[-1] >= params.boss_camp_gap_min
+            stops = [*camps, len(walk) - 1]
+            assert all(b - a <= params.camp_gap_max for a, b in zip(stops, stops[1:]))
+
+        for node in region.nodes:
+            band = next((b for b in region.biome_bands if b["from_depth"] <= node.depth < b["to_depth"]), None)
+            if node.kind == "den":
+                species = next(s for s in contract.SPECIES if s.id == node.species)
+                assert not species.boss and species.tier <= tier and band["biome"] in species.biomes
+            elif node.kind == "gather":
+                assert node.gather_table in contract.gather_tables(band["biome"])
+                assert node.name.endswith(contract.GATHER_NAMES[node.gather_table])
+            else:
+                assert node.species is None and node.gather_table is None
+    assert empty <= 6, f"{empty} regions have neither a den nor a gather"
+
+
+def test_W_GEN_03_dens_and_gathers_never_displace_a_merchant_treasure_or_event():
+    from ironroad_world.generate import _attempt
+
+    with_them = contract.GenParams110(den_max=6, gather_max=6)
+    without = contract.GenParams110(den_min=0, den_max=0, gather_min=0, gather_max=0)
+    placed = {"merchant", "treasure", "event", "campfire", "boss"}
+    for seed in range(60):
+        a, b = (_attempt(seed, LEVELS, p, "1.1.0") for p in (with_them, without))
+        assert [n.kind for n in a.nodes if n.kind in placed] == [n.kind for n in b.nodes if n.kind in placed]
+        assert all(x.kind == y.kind for x, y in zip(a.nodes, b.nodes) if y.kind != "waypoint")
+
+
+@pytest.mark.parametrize("name", ["moor_seed_42", "quarry_seed_7", "causeway_seed_9"])
+def test_W_DET_02_golden_regions_of_1_1_0_reproduce(name):
+    import json
+    from pathlib import Path
+
+    from ironroad_world import document
+    from ironroad_world.validate import all_ok, region_from_dict, region_to_dict, run
+
+    world = Path(__file__).resolve().parents[3] / "assets" / "world"
+    spec = json.loads((world / "specs" / "regions" / "1.1.0" / f"{name}.spec.json").read_text())
+    committed = (world / "regions" / "1.1.0" / f"{name}.region.json").read_text()
+    region = generate(int(spec["seed"], 16), spec["levels"], contract.GenParams110(**spec["params"]), "1.1.0")
+    assert document.committed_json(region_to_dict(region)) == committed
+    doc = json.loads(committed)
+    assert document.committed_json(region_to_dict(region_from_dict(doc))) == committed
+    assert all_ok(run(doc))
+
+
+def test_W_DET_04_an_unknown_version_or_another_versions_params_are_refused():
+    with pytest.raises(ValueError):
+        generate(1, LEVELS, version="1.2.0")
+    with pytest.raises(ValueError):
+        generate(1, LEVELS, contract.PARAMS_DEFAULT, "1.1.0")
+    with pytest.raises(ValueError):
+        generate(1, LEVELS, contract.PARAMS_DEFAULT_1_1_0, "1.0.0")
+
+
+# --------------------------------------------------------------------------
 # W-GRAPH-06: the reveal guard holds for every generated region, including
 # ones that separately fail W-ROAD-04 -- the guard is a graph/cost property,
 # independent of geometry.

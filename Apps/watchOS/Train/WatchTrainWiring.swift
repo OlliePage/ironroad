@@ -32,6 +32,7 @@ extension WatchTrain {
                     await hub.reread([.history, .skills, .results])
                 }
             },
+            read: { try? await keys.client?.workout(id: $0) },
             obstacle: { keys.obstacle },
             askForKey: { await keys.ask() }))
         train.run = WatchRun.live(settings: settings, notifications: notifications, hub: hub, session: session, keys: keys,

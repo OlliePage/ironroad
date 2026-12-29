@@ -119,6 +119,19 @@ func chest(of activityID: String, _ database: IronroadDatabase) throws -> [Sessi
     }
 }
 
+/// The gear an activity rolls for: every workout's, and its own kind's.
+func gearRolledFor(_ activityID: String, mixingEnabled: Bool = false, in db: Database) throws -> [GearDropEntry] {
+    let base = try Row.fetchAll(db, sql: "SELECT skill, base_xp FROM activity_award_skill WHERE activity_id = ?", arguments: [activityID])
+        .reduce(into: [Skill: Double]()) { base, row in
+            if let skill = Skill(rawValue: row["skill"]) { base[skill] = row["base_xp"] }
+        }
+    let activity = try String.fetchOne(db, sql: "SELECT activity_type FROM activity WHERE activity_id = ?", arguments: [activityID])
+        .flatMap(ActivityType.init(rawValue:))
+    let everyWorkout: GearDropTable = mixingEnabled ? .builtInWithIngredients : .builtIn
+    let itsOwn = GearDropTable.builtInSkillGear.found(inSessionEarning: base, activity: activity)
+    return GearDropTable(entries: everyWorkout.entries + itsOwn.entries).entries
+}
+
 struct NothingWon: Error {}
 
 /// The first of these recordings that wins something. The draw comes from the

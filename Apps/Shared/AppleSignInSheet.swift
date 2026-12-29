@@ -5,10 +5,13 @@ import Foundation
 #endif
 
 /// What Apple hands over when a player signs in: a signed note for the server,
-/// and Apple's own name for them. Neither is ever logged.
+/// and Apple's own name for them. None of it is ever logged.
 struct AppleNote: Sendable {
     let identityToken: String
     let user: String
+    /// Good once and for five minutes. Only deleting an account sends it, so
+    /// that the server can have Apple forget the player too.
+    var authorizationCode: String? = nil
 }
 
 /// True only when Apple says that this person has removed Ironroad. Any error,
@@ -53,7 +56,8 @@ final class AppleSignInSheet: NSObject, ASAuthorizationControllerDelegate {
         guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
               let token = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) })
         else { return finish(.failure(SignInProblem.appleFailed)) }
-        finish(.success(AppleNote(identityToken: token, user: credential.user)))
+        finish(.success(AppleNote(identityToken: token, user: credential.user,
+                                  authorizationCode: credential.authorizationCode.flatMap { String(data: $0, encoding: .utf8) })))
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: any Error) {

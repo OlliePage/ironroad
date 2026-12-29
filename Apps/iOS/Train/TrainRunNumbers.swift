@@ -12,10 +12,15 @@ struct RunActions {
     var type: (Double) -> Void = { _ in }
     /// The average a gym bike's screen shows. Nil once the field is empty again.
     var typeWatts: (Double?) -> Void = { _ in }
+    /// Seconds the player says it took, where it was left going.
+    var typeSeconds: (Double) -> Void = { _ in }
     var save: () -> Void = {}
     var discard: () -> Void = {}
     /// The finish is closed, with what was paid if it was seen.
     var leave: () -> Void = {}
+    /// Of a guided stretch: on to the next hold, and 15 seconds more of this one.
+    var skipHold: () -> Void = {}
+    var holdLonger: () -> Void = {}
 }
 
 /// Draws a run once a second, on the second of its own clock.

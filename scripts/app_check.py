@@ -57,11 +57,13 @@ INTERNAL_BUILD = Path.home() / 'Library/Caches/ironroad-app-check'
 MINIMUM_FREE, MINIMUM_FREE_AGAIN = 10, 6
 # Two simulators come to 5 to 8 GiB, on the Mac's own disk wherever the apps are.
 MINIMUM_FREE_FOR_SIMULATORS = 15
+APP = 'uk.co.ollie.ironroad'
 JOURNEYS = 'IronroadUITests/IronroadJourneyTests/'
 # What opens an iPad: tests that skip themselves on an iPhone. The others were written for one.
 PAD_SCREENS = ('IronroadUITests/IronroadPadTests', 'IronroadUITests/IronroadTrainTests')
-# The app opens, connects, moves between its screens and starts a fight.
+# The app opens for a new player, connects, moves between its screens and starts a fight.
 SCREENS = (
+    JOURNEYS + 'testANewInstallOpensOnTheWelcome',
     JOURNEYS + 'testFirstSignInAndSetUp',
     JOURNEYS + 'testTheMapAFightAndSettings',
 )
@@ -124,6 +126,22 @@ def running(simulator, simctl=simctl):
         if not was_on:
             with contextlib.suppress(AppCheckError):
                 simctl('shutdown', simulator)
+
+
+def as_new(simulator, simctl=simctl):
+    """Takes Ironroad and every saved key off this check's own iPhone, so that the next launch is a first one.
+    Answers what tells testANewInstallOpensOnTheWelcome so: without it that test is skipped. One that somebody
+    named may be signed in, and stays as it is."""
+    if os.environ.get('IRONROAD_PHONE_SIMULATOR'):
+        why = 'the simulator is not this check\'s own'
+    elif (ROOT / 'Secrets/worlds.json').exists():
+        why = 'an app built here connects itself to a real server'
+    else:
+        simctl('uninstall', simulator, APP)  # Quiet when it was never there.
+        simctl('keychain', simulator, 'reset')
+        return {'TEST_RUNNER_NEW_PHONE': '1'}
+    print(f'App check: a first launch is not tried, because {why}.', flush=True)
+    return {}
 
 
 def check_room(folder, needed, what):
@@ -216,7 +234,8 @@ def main(argv=None):
             command = app_check_follows.without(command, left_out.get(name, ()))
             started = time.monotonic()
             with running({'iPhone': phone, 'iPad': pad}.get(name, watch)):
-                code = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL).returncode
+                told = as_new(phone) if name == 'iPhone' else {}
+                code = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL, env={**os.environ, **told}).returncode
             minutes = (time.monotonic() - started) / 60
             print(f'App check, {name}: {"passed" if code == 0 else "FAILED"} in {minutes:.1f} minutes.', flush=True)
             if code:

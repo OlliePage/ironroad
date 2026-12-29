@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Russian Twist (Bodyweight), Hevy template BB83BDDE
+status: in the app (AD-056)
+prompt: The upper body of the decline Russian twist, on the legs of the weighted one.
