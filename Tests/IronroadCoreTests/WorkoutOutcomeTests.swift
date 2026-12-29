@@ -268,6 +268,19 @@ struct WorkoutOutcomeTests {
         #expect(try encoder.encode(full) == APIJSONCoding.encode(activityReceipt(bonusWeekend: nil, comeback: nil, petWins: [])))
     }
 
+    @Test("The bests a receipt is judged by survive the wire, and leave it for an app that refuses them")
+    func bestsCanBeOmitted() throws {
+        let full = try activityReceipt(bests: [.skill(.quads): 44, .fitness: 12])
+        let wire = try APIJSONCoding.encode(full)
+        #expect(try APIJSONCoding.decode(WorkoutOutcomePayload.self, from: wire) == full)
+        let sent = try #require(JSONSerialization.jsonObject(with: wire) as? [String: Any])
+        #expect((sent["progression"] as? [String: Any])?["bests"] as? [String: Int] == ["quads": 44, "fitness": 12])
+        let encoder = APIJSONCoding.makeEncoder()
+        encoder.userInfo[WorkoutOutcomePayload.omitBestsFromEncoding] = true
+        #expect(try encoder.encode(full) == APIJSONCoding.encode(activityReceipt()))
+        #expect(full.restoringProgressionBeforeAward().progression?.bests == full.progression?.bests)
+    }
+
     @Test("A receipt settled after its own XP landed reads back with the levels it raised")
     func lateSettledReceiptIsRestored() throws {
         let stored = try activityReceipt()
@@ -335,7 +348,8 @@ private func activityReceipt(
     after: [Skill: Double] = [.quads: 58_014, .glutes: 100_775, .endurance: 21_614],
     bonusWeekend: BonusWeekend? = BonusWeekend(startsAt: Date(timeIntervalSince1970: 0)),
     comeback: Comeback? = Comeback(gapStartedAt: Date(timeIntervalSince1970: -700_000)),
-    petWins: [Skill] = [.quads]
+    petWins: [Skill] = [.quads],
+    bests: [LevelUpSubject: Int] = [:]
 ) throws -> WorkoutOutcomePayload {
     let finalizedAt = Date(timeIntervalSince1970: 9_000)
     let totalXP = awarded.values.reduce(0, +)
@@ -368,7 +382,7 @@ private func activityReceipt(
         reward: .sealed(dropID: sourceWorkoutID),
         presentation: .summaryFixture,
         seenAt: finalizedAt.addingTimeInterval(60),
-        progression: .init(asOf: finalizedAt, skills: rows),
+        progression: .init(asOf: finalizedAt, skills: rows, bests: bests),
         kinetics: Kinetics.forge(xp: totalXP, bankedUnits: 3_990_000),
         bonusWeekend: bonusWeekend,
         comeback: comeback,

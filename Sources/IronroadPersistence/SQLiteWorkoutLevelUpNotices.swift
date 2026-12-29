@@ -6,10 +6,10 @@ import IronroadServer
 /// Called only from the terminal workout writer, after its canonical facts and
 /// receipt exist, within that same transaction. No later retry reprices copy.
 /// The `skill` column holds the notice subject: a skill, or `fitness`.
-/// `bests` is what each raised skill's best had been before the workout, kept
-/// beside the words, so that the receipt always tells a level climbed back to
-/// from a new one.
-func insertWorkoutLevelUpNotices(_ notices: [LevelUpNotificationPreview], bests: [Skill: Int], finalizedAt: Date,
+/// `bests` is what the best of each, Power's too, had been before the workout,
+/// kept beside the words, so that the receipt always tells a level climbed back
+/// to from a new one.
+func insertWorkoutLevelUpNotices(_ notices: [LevelUpNotificationPreview], bests: [LevelUpSubject: Int], finalizedAt: Date,
                                 deliveryCreationEnabled: Bool,
                                 deliveryIDGenerator: @Sendable () -> String,
                                 apnsIDGenerator: @Sendable () -> UUID,
@@ -35,7 +35,7 @@ func insertWorkoutLevelUpNotices(_ notices: [LevelUpNotificationPreview], bests:
             """, arguments: [user.rawValue, notice.notificationID, notice.eventID, notice.subject.rawValue,
                               notice.finalLevel, presentation.contentVersion,
                               String(decoding: try encoder.encode(StoredLevelUpNotice(
-                                  presentation: presentation, bestLevelBefore: notice.subject.skill.flatMap { bests[$0] })), as: UTF8.self)])
+                                  presentation: presentation, bestLevelBefore: bests[notice.subject])), as: UTF8.self)])
         for registration in registrations {
             let deliveryID = deliveryIDGenerator()
             guard (1...64).contains(deliveryID.utf8.count) else {
@@ -80,12 +80,39 @@ private struct StoredLevelUpNotice: Codable {
 }
 
 /// Empty for a receipt from before it was kept.
-func readLevelBestsBefore(eventID: String, for user: UserID, from db: Database) throws -> [Skill: Int] {
+func readLevelBestsBefore(eventID: String, for user: UserID, from db: Database) throws -> [LevelUpSubject: Int] {
     try Row.fetchAll(db, sql: "SELECT skill, presentation_json FROM workout_level_up_notice WHERE user_id = ? AND event_id = ?",
                      arguments: [user.rawValue, eventID]).reduce(into: [:]) { bests, row in
-        guard let skill = Skill(rawValue: row["skill"] as String) else { return }
-        bests[skill] = (try? JSONDecoder().decode(StoredLevelUpNotice.self, from: Data((row["presentation_json"] as String).utf8)))?.bestLevelBefore
+        guard let subject = LevelUpSubject(rawValue: row["skill"] as String) else { return }
+        bests[subject] = (try? JSONDecoder().decode(StoredLevelUpNotice.self, from: Data((row["presentation_json"] as String).utf8)))?.bestLevelBefore
     }
+}
+
+/// The highest Power has been, or had been before one workout. Nothing keeps it: it is worked out from the same entries
+/// the totals add up (`readTotals`), taken in the order they happened. The workout is left out, with the runs,
+/// rides and rows inside it; one that still waits for its Energy counts for nothing, as it does there.
+func readBestPower(beforeWorkout workoutID: String? = nil, for user: UserID, from db: Database) throws -> Int {
+    let changes = try Row.fetchAll(db, sql: """
+        SELECT event.occurred_at AS happened_at, event.skill AS skill,
+               event.xp * (\(recoveryEnergyXPProgressionProjectionSQL)) AS xp
+        FROM (
+            SELECT user_id, workout_id, skill, kind, xp, occurred_at FROM xp_event WHERE user_id = :user
+            UNION ALL
+            SELECT user_id, workout_id, skill, 'earned', xp_bonus, occurred_at FROM muscle_memory_event WHERE user_id = :user
+        ) event
+        LEFT JOIN recovery_energy_xp_outcome outcome ON \(activityAwareEnergyOutcomeJoinSQL())
+        WHERE :workout IS NULL OR event.kind <> 'earned' OR (event.workout_id <> :workout AND NOT EXISTS (
+            SELECT 1 FROM activity inside WHERE inside.user_id = event.user_id
+              AND inside.activity_id = event.workout_id AND inside.energy_workout_id = :workout))
+        UNION ALL
+        SELECT occurred_at, skill, -xp_removed FROM skill_decay_event WHERE user_id = :user
+        ORDER BY happened_at
+        """, arguments: ["user": user.rawValue, "workout": workoutID])
+    return HeadlineNumbers.bestPowerLevel(changes.compactMap { row in
+        Skill(rawValue: row["skill"] as String).map {
+            HeadlineNumbers.XPChange(at: Date(timeIntervalSince1970: row["happened_at"]), skill: $0, xp: row["xp"])
+        }
+    })
 }
 
 func readStoredWorkoutLevelUpNotice(eventID: String, notificationID: String, for user: UserID,

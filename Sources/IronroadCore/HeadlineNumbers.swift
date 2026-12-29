@@ -30,6 +30,32 @@ public enum HeadlineNumbers {
         return (sum + weight / 2) / weight
     }
 
+    /// One entry of the XP records: what a skill was paid, or below nothing where it faded.
+    public struct XPChange: Sendable, Equatable {
+        public let at: Date
+        public let skill: Skill
+        public let xp: Double
+
+        public init(at: Date, skill: Skill, xp: Double) {
+            self.at = at
+            self.skill = skill
+            self.xp = xp
+        }
+    }
+
+    /// The highest Power has been. The skills' own bests cannot say: they were reached on different days.
+    /// `changes` is every entry, by date; those of one moment count together.
+    public static func bestPowerLevel(_ changes: [XPChange]) -> Int {
+        var held: [Skill: Double] = [:], levels: [Skill: Int] = [:], best = powerLevel(levelsBySkill: [:])
+        for (index, change) in changes.enumerated() {
+            held[change.skill, default: 0] += change.xp
+            levels[change.skill] = SkillTotals.level(forTotal: held[change.skill] ?? 0)
+            guard index + 1 == changes.count || changes[index + 1].at != change.at else { continue }
+            best = max(best, powerLevel(levelsBySkill: levels))
+        }
+        return best
+    }
+
     /// The skill with the lowest current level. A missing skill is untrained,
     /// as in the total. Ties go to the earlier skill in the fixed grid order,
     /// never to in-level progress, so a display tracking it does not flicker

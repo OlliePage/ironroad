@@ -21,7 +21,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
         try await database.writer.write { db in
             try db.execute(sql: """
                 INSERT INTO skill_decay_event (user_id, skill, evaluated_day, xp_removed, occurred_at)
-                VALUES ('owner', 'chest', '1970-01-01', 500, 9000)
+                VALUES ('owner', 'chest', '1970-01-01', 500, 9950)
                 """)
         }
         // A different account's much larger total must not enter either snapshot.
@@ -74,8 +74,9 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             let words = try await database.writer.read { db in
                 try String.fetchAll(db, sql: "SELECT skill || ': ' || (presentation_json ->> 'title') FROM workout_level_up_notice ORDER BY skill")
             }
-            // Triceps was never at 2 before, and Power is new whenever a skill that rose with it is.
-            #expect(words == ["chest: Back to level 9", "fitness: Congratulations!", "triceps: Congratulations!"])
+            // Triceps was never at 2 before. Power was, before Chest faded.
+            #expect(words == ["chest: Back to level 9", "fitness: Back to level 2", "triceps: Congratulations!"])
+            #expect(outcome.progression?.bests == [.skill(.chest): 9, .skill(.triceps): 1, .fitness: 2])
             #expect(outcome.presentation.body == "Chest 5 → 9 · Triceps 1 → 2 · 687 XP earned.")
         }
         let history = try #require(try await SQLiteWorkoutHistoryStore(database: database)

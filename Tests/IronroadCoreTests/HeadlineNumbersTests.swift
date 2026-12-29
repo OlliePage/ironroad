@@ -56,6 +56,18 @@ struct HeadlineNumbersTests {
         #expect(raised.fitnessLevelIncrease?.change == 6)
     }
 
+    @Test("Power's best is the highest it stood at any one time, not what the skills' own bests would come to")
+    func bestPower() {
+        let high = Double(LevelCurve.xp(forLevel: 30))
+        func best(_ changes: [(day: Double, skill: Skill, xp: Double)]) -> Int {
+            HeadlineNumbers.bestPowerLevel(changes.map { .init(at: Date(timeIntervalSince1970: $0.day * 86_400), skill: $0.skill, xp: $0.xp) })
+        }
+        #expect(best([(1, .chest, high), (2, .chest, -high), (3, .back, high)]) == 4)
+        #expect(best([(1, .chest, high), (2, .back, high), (3, .chest, -high)]) == 7)
+        #expect(best([(1, .chest, high), (2, .back, high), (2, .chest, -high)]) == 4, "One moment counts as one")
+        #expect(best([]) == 1)
+    }
+
     @Test("Ancillary levels still contribute to Power")
     func worstSkillDrags() {
         var balanced = levels(50)
