@@ -113,6 +113,7 @@ public enum WebhookRouter {
         workoutEnergyXPConstants: WorkoutEnergyXPConstants = .default,
         workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
         decayDigest: (any DecayDigestStore)? = nil,
+        xpLogs: (any XPLogStore)? = nil,
         kinetics: (any KineticsStore)? = nil,
         notificationPreferences: (any NotificationPreferenceStore)? = nil,
         devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
@@ -290,7 +291,8 @@ public enum WebhookRouter {
             do {
                 let user = caller.user
                 let snapshot: DecaySkillSnapshot?
-                if request.headers[.init("X-Ironroad-Decay-Forecast")!] == "1" {
+                let isThePhones = request.headers[.init("X-Ironroad-Decay-Forecast")!] == "1"
+                if isThePhones {
                     snapshot = try await decayDigest?.skillsSnapshot(at: now(), for: user)
                 } else {
                     snapshot = nil
@@ -305,6 +307,19 @@ public enum WebhookRouter {
                 try payload.validateDecayForecast()
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)
+                if isThePhones, let xpLogs {
+                    // The answer does not wait for this, nor fail with it.
+                    let sentAt = now()
+                    Task {
+                        do {
+                            try await xpLogs.keepSent(totals, at: sentAt, for: user)
+                        } catch {
+                            logger.error("Could not keep the XP that was sent", metadata: [
+                                "player": .string(user.rawValue), "error": .string(String(describing: error))
+                            ])
+                        }
+                    }
+                }
                 return Response(
                     status: .ok,
                     headers: [.contentType: "application/json"],

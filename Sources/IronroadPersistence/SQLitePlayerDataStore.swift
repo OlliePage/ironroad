@@ -304,7 +304,7 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
         if let changedFrom { try replay(from: changedFrom, at: now, in: db, for: user) }
 
         try withTriggersAside(in: db) {
-            try DeletedSessions.clear(entries, in: db, for: user)
+            try DeletedSessions.clear(entries, at: now, in: db, for: user)
             for id in taken.kept.sorted() { try DeletedSessions.saveHistoryAgain(of: id, at: now, in: db, for: user) }
             try DeletedSessions.clearBonuses(ofRecords: going.records, in: db, for: user)
             try DeletedSessions.clearOutings(going.outings, in: db, for: user)
@@ -350,6 +350,9 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
                 try DeletedSessions.clearCorrection(event, in: db, for: user)
             }
         }
+        // The XP logs say what weight the lifts were scored at.
+        try db.execute(sql: "UPDATE xp_sent SET body_mass_kg = NULL WHERE user_id = ?", arguments: [user.rawValue])
+        try db.execute(sql: "UPDATE xp_check SET books_body_mass_kg = NULL, phone_body_mass_kg = NULL WHERE user_id = ?", arguments: [user.rawValue])
         if try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM body_mass_reading WHERE user_id = ?", arguments: [user.rawValue]) == 0 {
             try markWeightDeleted(at: now, in: db, for: user)
         }

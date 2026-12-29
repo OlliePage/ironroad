@@ -210,11 +210,15 @@ enum AccountTableManifest {
         .account("workout_set_xp"),
         .account("worn_gear_record"),
         .account("xp_award"),
+        .account("xp_check"),
         .account("xp_event"),
         .account("xp_forecast_library"),
         .account("xp_forecast_nudge"),
         .account("xp_forecast_nudge_push_delivery"),
-        .account("xp_forecast_plan")
+        .account("xp_forecast_plan"),
+        .account("xp_history"),
+        .account("xp_history_entry"),
+        .account("xp_sent")
     ]
 
     static let redactions: [Redaction] = [
