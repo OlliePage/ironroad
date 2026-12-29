@@ -13,9 +13,12 @@ public struct XPForecastPastActivity: Codable, Sendable, Equatable {
     public let heartRateBaseXP: Double?
     /// How the recorded session was scored.
     public let method: ActivityScoreMethod
+    /// The time that was set for it. Missing in a plan from before this, and with none.
+    public let plannedSeconds: Double?
 
     public init(activity: ActivityType, activeSeconds: Double?, elapsedSeconds: Double?, distanceMetres: Double?,
-                averageWatts: Double?, heartRateBaseXP: Double?, method: ActivityScoreMethod) {
+                averageWatts: Double?, heartRateBaseXP: Double?, method: ActivityScoreMethod, plannedSeconds: Double? = nil) {
+        self.plannedSeconds = plannedSeconds
         self.activity = activity
         self.activeSeconds = activeSeconds
         self.elapsedSeconds = elapsedSeconds
@@ -52,7 +55,7 @@ public struct XPForecastPastActivity: Codable, Sendable, Equatable {
     public func evidence() -> ActivityEvidence {
         ActivityEvidence(activity: activity, source: .health, activeSeconds: activeSeconds, elapsedSeconds: elapsedSeconds,
                          distanceMetres: distanceMetres, averageWatts: averageWatts,
-                         attestedHeartRateBaseXP: heartRateBaseXP)
+                         attestedHeartRateBaseXP: heartRateBaseXP, plannedSeconds: plannedSeconds)
     }
 }
 

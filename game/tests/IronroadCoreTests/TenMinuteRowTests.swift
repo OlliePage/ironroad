@@ -8,12 +8,12 @@ import Testing
 struct TenMinuteRowTests {
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private func row(from level: Int = 14) -> RunBody {
+    private func row(from level: Int = 14, version: ScoringVersion = .withOutfits) -> RunBody {
         let totals = [Skill.conditioning, .endurance, .back, .hamstrings, .core].map { skill in
             XPForecastScoringContextPayload.Totals(skill: skill.rawValue, earned: Double(LevelCurve.xp(forLevel: skill == .conditioning ? level : 30)) - 30,
                                                    granted: 0, decayed: 0, muscleMemory: 0)
         }
-        let figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: ScoringVersion.v9.id, instant: start, bodyMassKilograms: 80, energyMultiplier: 1,
+        let figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: version.id, instant: start, bodyMassKilograms: 80, energyMultiplier: 1,
                                          trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: totals)
         var body = RunBody(runID: UUID(), activity: .rowing, isIndoor: true, plannedMetres: nil, plannedSeconds: 600, startedAt: start,
                            distanceSource: .machine, figures: figures)
@@ -65,6 +65,62 @@ struct TenMinuteRowTests {
         for (said, was) in zip(foretold, came) { #expect(abs(said.atMetres - was.atMetres) < 8, "\(said.skill) \(said.level)") }
         // The line fills as the clock does, however quick the start was.
         #expect(abs(share - 280.0 / 600) < 0.005)
+    }
+
+    /// Set for ten minutes, and finished `seconds` after START.
+    private func finished(at seconds: Int, version: ScoringVersion = .withOutfits) throws -> (shown: RunPreviewFigures, paid: RunPreviewFigures, body: RunBody) {
+        var body = row(from: 3, version: version), shown: RunPreviewFigures?
+        var second = 0
+        row(&body, seconds: seconds) { worth in
+            second += 1
+            if second <= 595 { shown = worth }
+        }
+        body.finishPressedAt = start + Double(seconds)
+        guard case .figures(let paid) = RunPreview.read(body, at: start + Double(seconds)) else { throw CancellationError() }
+        return (try #require(shown), paid, body)
+    }
+
+    private func level(_ worth: RunPreviewFigures, _ skill: Skill) -> Int {
+        SkillTotals.level(forTotal: Double(LevelCurve.xp(forLevel: 3)) - 30 + (worth.bySkill[skill] ?? 0))
+    }
+
+    @Test("Finished at 10:16, it pays the Conditioning levels that were shown at 9:55")
+    func aLittleLate() throws {
+        let (shown, paid, body) = try finished(at: 616)
+        #expect(shown.lead == .conditioning && paid.lead == .conditioning && paid.bySkill[.endurance] == nil)
+        #expect(level(shown, .conditioning) == 7, "five levels to lose, from level 2")
+        #expect(level(paid, .conditioning) >= level(shown, .conditioning))
+        #expect(body.race?.stones.passed.contains { $0.skill == .endurance } == false)
+        // The XP goes by all 616 seconds.
+        #expect(paid.total > shown.total)
+    }
+
+    @Test("Finished well past its time, or paid before the rule, it is a long row", arguments: [(661, ScoringVersion.v11), (616, .v10)])
+    func farTooLate(seconds: Int, version: ScoringVersion) throws {
+        let paid = try finished(at: seconds, version: version).paid
+        #expect(paid.lead == .endurance && paid.bySkill[.conditioning] == nil)
+    }
+
+    @Test("A minute's grace, for a time of ten minutes or less that was set", arguments: [
+        (600.0, 660.0, Skill.conditioning), (600, 660.5, .endurance), (570, 630, .conditioning), (570, 631, .endurance), (300, 616, .endurance),
+        (nil, 600, .conditioning), (nil, 616, .endurance), (601, 616, .endurance), (1_200, 616, .endurance), (1_200, 590, .conditioning),
+    ] as [(Double?, Double, Skill)])
+    func grace(planned: Double?, active: Double, trains: Skill) throws {
+        for activity in [ActivityType.rowing, .swimming, .cycling] {
+            var evidence = ActivityEvidence(activity: activity, source: .health, activeSeconds: active, distanceMetres: 1_000)
+            let plain = try ActivityScoring.score(evidence, version: .v11)
+            evidence.plannedSeconds = planned
+            let score = try ActivityScoring.score(evidence, version: .v11)
+            #expect(score.skillShares[trains] == score.baseXP && score.baseXP == plain.baseXP, "\(activity)")
+            #expect(score.skillShares[trains == .endurance ? .conditioning : .endurance] == nil)
+        }
+        // Whatever is stamped with an older version is paid as it was.
+        for version in [ScoringVersion.v6, .v7, .v8, .v9, .v10] {
+            var evidence = ActivityEvidence(activity: .running, source: .health, activeSeconds: active, distanceMetres: 1_000)
+            let before = try ActivityScoring.score(evidence, version: version)
+            evidence.plannedSeconds = planned
+            #expect(try ActivityScoring.score(evidence, version: version) == before)
+        }
     }
 
     @Test func aLevelInASkillNoLongerPaidIsTakenBack() {
