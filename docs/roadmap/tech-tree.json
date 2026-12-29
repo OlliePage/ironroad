@@ -11370,6 +11370,23 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-rehearsal-tests-config",
+      "area": "platform",
+      "title": "The release tests know where the settings file is",
+      "status": "branch",
+      "size": "S",
+      "summary": "Since the settings file moved to game/deploy, every deploy command of the rehearsal names it. Fourteen of its tests still expected the old command and stopped every release. They now insist that the file is named.",
+      "depends": [
+        "pl-clear-top"
+      ],
+      "evidence": [
+        "tools/scripts/tests/test_snapshot_rehearsal_speed.py"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A repair to the release tests; no player receives it.",
+      "branch": "claude/pl-rehearsal-tests-config"
+    },
+    {
       "id": "pl-release-tests-stdin",
       "area": "platform",
       "title": "Release tests ignore the terminal's input",
