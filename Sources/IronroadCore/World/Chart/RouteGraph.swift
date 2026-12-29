@@ -45,9 +45,12 @@ public struct RouteGraph: Sendable, Equatable {
         public let price: Int?
         /// Only a short cut has one.
         public let gate: Gate?
+        /// What the way it begins holds: only on the two legs out of a fork
+        /// nobody has decided yet.
+        public let sign: JourneyRegionPayload.Way?
 
-        public init(id: String, from: String, to: String, price: Int?, gate: Gate? = nil) {
-            (self.id, self.from, self.to, self.price, self.gate) = (id, from, to, price, gate)
+        public init(id: String, from: String, to: String, price: Int?, gate: Gate? = nil, sign: JourneyRegionPayload.Way? = nil) {
+            (self.id, self.from, self.to, self.price, self.gate, self.sign) = (id, from, to, price, gate, sign)
         }
     }
 

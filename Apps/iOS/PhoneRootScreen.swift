@@ -2082,7 +2082,8 @@ struct PhoneRootScreen: View {
     @available(iOS 27.0, *)
     private func vista(on land: WorldRegion) -> some View {
         VistaView(
-            region: land, music: worldMusic.mix, stop: journey.displayedLeg,
+            region: land, music: worldMusic.mix,
+            ways: Set(journey.region.forks.filter { !$0.isOpen }.flatMap(\.ways).map(\.id)), stop: journey.displayedLeg,
             purse: journey.state.map { VistaPurse($0, sentFor: journey.sentFor) },
             stops: VistaStops(
                 bossDefeated: journey.state?.bossDefeated == true, pile: journey.pile?.leg,
@@ -2097,6 +2098,9 @@ struct PhoneRootScreen: View {
                 if touched == nil,
                    let speciesID = region.node(atLegIndex: here)?.speciesToFight(bossDefeated: journey.state?.bossDefeated) {
                     Task { await fight.beginEncounter(speciesID: speciesID, leg: here) }
+                } else if region.nextFork(from: here) == here {
+                    // The way on is chosen there.
+                    chartIsOpen = true
                 } else if let node = region.node(atLegIndex: touched ?? here + 1) {
                     Task { await journey.tap(node) }
                 }

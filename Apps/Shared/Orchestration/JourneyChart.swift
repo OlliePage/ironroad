@@ -1,21 +1,42 @@
 import IronroadCore
 
 extension RouteGraph {
-    /// A region the journey can walk: a list of stops, one after another, with its short cuts. The names are the ones the walk uses.
+    /// A region the journey can walk: a list of stops, one after another, with its short cuts, and both ways of each fork that is
+    /// still open. The names are the ones the walk uses.
     public init(road region: WorldMapRegion, price: Int?) {
-        let stops = region.nodes.sorted { $0.legIndex < $1.legIndex }, names = ParchmentMapProjection(region: region, avatarLegIndex: 0)
-        let road = zip(stops, stops.dropFirst()).map { from, to in Leg(id: "\(from.id)_\(to.id)", from: from.id, to: to.id, price: price) }
+        let main = region.nodes.sorted { $0.legIndex < $1.legIndex }, names = ParchmentMapProjection(region: region, avatarLegIndex: 0)
+        var places: [Place] = [], road: [Leg] = []
+        func add(_ stops: [WorldMapNode], isBranch: Bool = false) {
+            places += stops.map { node in
+                // Its side of the road, by the stop as far along it.
+                let isRight = node.position.x > region.node(atLegIndex: node.legIndex)?.position.x ?? 0
+                return Place(id: node.id, kind: JourneyNodeKind(rawValue: node.kind.rawValue) ?? .waypoint, name: names.title(for: node),
+                             depth: node.legIndex, lane: !isBranch ? 0 : isRight ? 1 : -1, spot: PagePoint(x: node.position.x, y: node.position.y))
+            }
+        }
+        func join(_ stops: [WorldMapNode]) {
+            road += zip(stops, stops.dropFirst()).map { from, to in
+                let fork = region.forks.first { $0.isOpen && $0.fromLeg == from.legIndex }
+                return Leg(id: "\(from.id)_\(to.id)", from: from.id, to: to.id, price: price, sign: fork?.ways.first { $0.id == to.id })
+            }
+        }
+        add(main)
+        join(main)
+        for fork in region.forks {
+            guard let from = region.node(atLegIndex: fork.fromLeg), let to = region.node(atLegIndex: fork.toLeg) else { continue }
+            for way in fork.ways.dropFirst() {
+                let stops = way.stops.compactMap { region.stop($0.id) }
+                add(stops, isBranch: true)
+                join([from] + stops + [to])
+            }
+        }
         let shortcuts = region.shortcuts.compactMap { shortcut -> Leg? in
             guard let from = region.node(atLegIndex: shortcut.fromLeg), let to = region.node(atLegIndex: shortcut.toLeg) else { return nil }
             return Leg(id: shortcut.id, from: from.id, to: to.id, price: price == nil ? nil : shortcut.cost, gate: Leg.Gate(shortcut))
         }
         self.init(
             id: region.id, name: region.name, width: region.contentSize.width, height: region.contentSize.height,
-            places: stops.map { node in
-                Place(id: node.id, kind: JourneyNodeKind(rawValue: node.kind.rawValue) ?? .waypoint, name: names.title(for: node),
-                      depth: node.legIndex, spot: PagePoint(x: node.position.x, y: node.position.y))
-            },
-            legs: road + shortcuts)
+            places: places, legs: road + shortcuts)
     }
 }
 
@@ -32,14 +53,16 @@ extension RouteChart {
             .sorted { $0.legIndex < $1.legIndex }.map(\.id)
         // Being sent back is one more place stood on.
         if let here = place(leg), stood.last != here { stood.append(here) }
-        let seen = WorldMapReveal.revealedNodes(in: region, atLegIndex: leg, furthestLeg: said?.furthestLeg)
+        // As far by either way of a fork as by the other.
+        let horizon = WorldMapReveal.revealedNodes(in: region, atLegIndex: leg, furthestLeg: said?.furthestLeg).last?.legIndex ?? -1
+        let graph = RouteGraph(road: region, price: said?.movePointsPerLeg)
         self.init(
-            graph: RouteGraph(road: region, price: said?.movePointsPerLeg),
+            graph: graph,
             trail: RouteTrail(
                 stood: isElsewhere || place(leg) == nil ? [] : stood, camp: place(said?.respawnLeg), pile: place(pile),
                 used: said?.bossDefeated == true ? Set(region.nodes.filter { $0.kind == .boss }.map(\.id)) : [],
                 scores: Dictionary((said?.stopRecords ?? []).compactMap { score in place(score.leg).map { ($0, score) } }) { $1 }),
-            sight: 0, known: Set(seen.map(\.id)))
+            sight: 0, known: Set(graph.places.filter { $0.depth <= horizon }.map(\.id)))
     }
 
     /// What is said of a place: what it is, and how far off.
@@ -77,23 +100,35 @@ public struct RouteChartOffer: Sendable, Equatable {
     public let price: String?
     /// Set when there are too few Move Points for it.
     public let shortfall: String?
+    /// What each way it would take at a fork holds, "Encounter 66% · Spoils ×3".
+    public let odds: [String]
+    /// What setting out on it does to the other way, and whether it is the harder.
+    public let warning: String?
 
     /// `purse` is the Move Points in hand, nil while nobody has said.
     public init(_ way: RouteChart.Way, purse: Int?) {
         self.way = way
         price = way.price.map(Self.movePoints)
         shortfall = way.price.flatMap { cost in purse.flatMap { $0 < cost ? "You have \($0)" : nil } }
+        odds = way.signs.map { "Encounter \(($0.encounterPerMille + 5) / 10)% · Spoils ×\($0.spoils)" }
+        switch way.signs.count {
+        case 0: warning = nil
+        case 1: warning = (way.signs[0].isHarder ? "The harder way. " : "") + "Walk it and the other closes for good."
+        default: warning = "Walk it and the others close for good."
+        }
     }
 
     static func movePoints(_ count: Int) -> String { "\(count) Move \(count == 1 ? "Point" : "Points")" }
 
-    /// One for each way there. Where there is a choice each is told by the first place that only it goes through, or by how the
-    /// short cut on it is crossed.
-    public static func all(to place: String, on chart: RouteChart, purse: Int?) -> [(offer: RouteChartOffer, by: String?)] {
-        let ways = chart.ways(to: place)
+    /// One for each way there, or with no place asked for, for each way out of the fork they stand at. Where there is a choice each
+    /// is told by the first place on its side of a fork and by how the short cut on it is crossed, or else by the first place that
+    /// only it goes through.
+    public static func all(to place: String?, on chart: RouteChart, purse: Int?) -> [(offer: RouteChartOffer, by: String?)] {
+        let ways = place.map(chart.ways(to:)) ?? chart.choices
         return ways.map { way in
-            let gates = way.legs.compactMap(\.gate?.verb)
-            let by = gates.isEmpty ? chart.landmark(of: way, among: ways).map { "By \($0.name)" } ?? "By the road" : gates.joined(separator: ", ")
+            let sides = way.signs.compactMap { chart.graph.place($0.id)?.name }.joined(separator: " and ")
+            let told = (sides.isEmpty ? [] : ["By \(sides)"]) + way.legs.compactMap(\.gate?.verb)
+            let by = told.isEmpty ? chart.landmark(of: way, among: ways).map { "By \($0.name)" } ?? "By the road" : told.joined(separator: ", ")
             return (RouteChartOffer(way, purse: purse), ways.count > 1 ? by : nil)
         }
     }

@@ -85,12 +85,12 @@ PROFILES: dict[str, dict[str, object]] = {
 SEEDS_PER_CELL = 5
 
 # What a region opened by a beaten boss is made with (`WorldRegionOpening.swift`):
-# no fork, a shortcut wherever there is room, one price for every leg of about
+# up to two forks, a shortcut wherever there is room, one price for every leg of about
 # 120 metres: 1, 2, 4, 7, then 10. The Lowlands were region 0, so the first a
 # win opens is region 1.
 OPENED: dict[str, dict[str, object]] = {
     f"opened_{index}": {
-        "region_index": index, "forks_max": 0, "shortcuts_max": 8,
+        "region_index": index, "forks_max": 2, "shortcuts_max": 8,
         "leg_cost_min": price, "leg_cost_max": price, "metres_per_mp": 120 // price,
         "largest_single_spend": min(18, 3 * price),
     }

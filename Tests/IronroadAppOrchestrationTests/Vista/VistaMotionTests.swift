@@ -216,4 +216,25 @@ struct VistaRouteTests {
         #expect(route.place(alongMM: .max) == route.place(alongMM: route.lengthMM))
         #expect(route.alongMM(stop: 900) == route.lengthMM && route.alongMM(stop: -1) == 0)
     }
+
+    @Test("Where the road forks it goes by the way that was taken, and by the main road until one is")
+    func forks() throws {
+        var seen = 0
+        for seed in 1...12 as ClosedRange<UInt64> {
+            let (region, main) = try route(seed: seed)
+            for fork in region.legs.filter({ leg in leg.kind == "road" && region.nodes.contains { $0.id == leg.to && $0.lane != 0 && $0.lane != region.nodes.first { $0.id == leg.from }?.lane } }) {
+                seen += 1
+                let at = try #require(region.nodes.first { $0.id == fork.from }).depth
+                let taken = try #require(VistaRoute(region: region, by: [fork.to]))
+                #expect(taken.lastStop == main.lastStop && taken.alongMM(stop: at) == main.alongMM(stop: at))
+                // The ground behind is the same, and the look ahead from the fork is down the way taken.
+                let (here, was) = (taken.place(alongMM: taken.alongMM(stop: at)), main.place(alongMM: main.alongMM(stop: at)))
+                #expect(here.leg == was.leg && here.onward == fork.id && was.onward != fork.id)
+                #expect(taken.place(alongMM: taken.alongMM(stop: at) + 1).leg == fork.id)
+                let states = taken.states(VistaStops(reached: at + 1)).map(\.node)
+                #expect(states[at + 1] == fork.to && states.last == region.boss?.node)
+            }
+        }
+        #expect(seen > 0)
+    }
 }

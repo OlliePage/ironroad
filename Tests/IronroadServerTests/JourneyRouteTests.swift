@@ -19,7 +19,7 @@ struct JourneyRouteTests {
 
     private actor RecordingJourneyStore: JourneyStore {
         private(set) var stateCalls: [UserID] = []
-        private(set) var spendCalls: [(regionID: String, fromLeg: Int?, toLeg: Int, shortcuts: [String], ordinal: Int64, user: UserID)] = []
+        private(set) var spendCalls: [(regionID: String, fromLeg: Int?, toLeg: Int, shortcuts: [String], ways: [String], ordinal: Int64, user: UserID)] = []
         var stateResult = JourneyStatePayload(balance: 10, position: 2, regionID: "lowlands", spendable: 10)
         var spendResult: JourneySpendResult = .spent(
             JourneySpendResponsePayload(
@@ -39,10 +39,10 @@ struct JourneyRouteTests {
         func regionDocument(for user: UserID) async throws -> String { #"{"id":"region of \#(user.rawValue)"}"# }
 
         func spend(
-            regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], ordinal: Int64, at date: Date,
-            for user: UserID
+            regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], through ways: [String], ordinal: Int64,
+            at date: Date, for user: UserID
         ) async throws -> JourneySpendResult {
-            spendCalls.append((regionID, fromLeg, toLeg, shortcuts, ordinal, user))
+            spendCalls.append((regionID, fromLeg, toLeg, shortcuts, ways, ordinal, user))
             return spendResult
         }
 
@@ -248,12 +248,12 @@ struct JourneyRouteTests {
         #expect(calls.first?.user == .owner)
     }
 
-    @Test("A spend may name the leg it was priced from and the short cuts it takes, and an older phone's body without them still works")
-    func spendMayNameItsFromLegAndShortcuts() async throws {
+    @Test("A spend may name the leg it was priced from, the short cuts it takes and its way at a fork, and an older phone's body without them still works")
+    func spendMayNameItsFromLegShortcutsAndWays() async throws {
         let store = RecordingJourneyStore()
         // The newer body is encoded as the phone encodes it.
         let phone = try APIJSONCoding.encode(
-            JourneySpendRequest(regionID: "lowlands", fromLeg: 2, toLeg: 5, ordinal: 1, shortcuts: ["cairn_ford_short"])
+            JourneySpendRequest(regionID: "lowlands", fromLeg: 2, toLeg: 5, ordinal: 1, shortcuts: ["cairn_ford_short"], ways: ["mill"])
         )
         let olderPhone = Data(#"{"regionID":"lowlands","toLeg":3,"ordinal":1}"#.utf8)
         try await makeApplication(journey: store).test(.router) { client in
@@ -270,6 +270,7 @@ struct JourneyRouteTests {
         let calls = await store.spendCalls
         #expect(calls.map { $0.fromLeg } == [2, nil])
         #expect(calls.map { $0.shortcuts } == [["cairn_ford_short"], []])
+        #expect(calls.map { $0.ways } == [["mill"], []])
     }
 
     @Test("Any other key, a missing one or a malformed body is refused before the store", arguments: [

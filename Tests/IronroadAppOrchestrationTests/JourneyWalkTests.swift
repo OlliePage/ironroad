@@ -843,6 +843,75 @@ struct JourneyWalkTests {
         #expect(furthest(from: 3) == 6, "it starts behind")
     }
 
+    // MARK: Forks (`wd-route-forks`)
+
+    /// The journey at the third stop of `Tests/Fixtures/world/forked-road.json`, where the road divides: by the mill or by the
+    /// cave, and one road again at the sixth stop. It divides once more at the seventh.
+    static func journeyAtAFork(at leg: Int = 3) throws -> (JourneyStatePayload, WorldMapRegion) {
+        let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Fixtures/world/forked-road.json")
+        let opened = try OpenedRegion(document: WorldJSON.parse(String(contentsOf: file, encoding: .utf8)))
+        let journey = JourneyStatePayload(
+            balance: 40, position: leg, regionID: opened.id, spendable: 20, lastSpendOrdinal: 1,
+            movePointsPerLeg: opened.movePointsPerLeg, bossDefeated: false, region: opened.payload, furthestLeg: leg)
+        return (journey, try #require(WorldMapRegion(opened: journey)))
+    }
+
+    @Test("Past a fork nobody is taken down a way they have not named; named, it is on the card and on what is sent")
+    func aWalkIntoAFork() throws {
+        let (journey, road) = try Self.journeyAtAFork()
+        func decide(_ id: String, _ ways: [String]) throws -> JourneyTapDecision {
+            JourneyWalkPlanner.decide(tapped: try #require(road.stop(id)), state: journey, region: road, through: ways)
+        }
+        #expect(try decide("mill", []) == .divides && decide("ford", []) == .divides)
+        #expect(try decide("cave", ["mill"]) == .notRevealed && decide("ford", ["elsewhere"]) == .notRevealed)
+        guard case .walk(let plan) = try decide("garden", ["cave"]) else { Issue.record("the cave's way is open"); return }
+        #expect(plan.cost == 4 && plan.toLeg == 5 && plan.destination.name == "The Garden")
+        #expect(JourneyWalkCopy.confirmLines(plan) == ["2 legs · 4 Move Points", "The other way closes for good."])
+        #expect(JourneySpendOrdinal.request(for: plan, state: journey, pending: nil)
+            == JourneySpendRequest(regionID: "forked_road", fromLeg: 3, toLeg: 5, ordinal: 2, ways: ["cave"]))
+        // Up to the fork there is one road.
+        let (before, _) = try Self.journeyAtAFork(at: 1)
+        guard case .walk(let short) = JourneyWalkPlanner.decide(tapped: try #require(road.stop("hearth")), state: before, region: road)
+        else { Issue.record("the fork itself can be walked to"); return }
+        #expect(short.ways.isEmpty && JourneySpendOrdinal.request(for: short, state: before, pending: nil)?.ways == nil)
+    }
+
+    @Test("Walked, the way taken is the road the phone has: it stops for what lives there, and the other is gone")
+    func aWayWalked() async throws {
+        let (journey, road) = try Self.journeyAtAFork()
+        guard case .walk(let plan) = JourneyWalkPlanner.decide(
+            tapped: try #require(road.stop("garden")), state: journey, region: road, through: ["cave"]
+        ) else { Issue.record("the cave's way is open"); return }
+        for answerIsLost in [false, true] {
+            let there = try #require(journey.region?.taking(["cave"], to: 5))
+            let outcome = await JourneySpender.walk(
+                plan, state: journey, region: road, store: MemoryPendingStore(),
+                send: { sent in
+                    if answerIsLost { return .wrongOrdinal }
+                    return .spent(JourneySpendResponsePayload(
+                        balance: 36, position: sent.toLeg, regionID: sent.regionID, spendable: 18, respawnLeg: 3, nodeKind: "gather",
+                        arrivals: [.init(leg: 4, kind: "den"), .init(leg: 5, kind: "gather")]))
+                },
+                read: {
+                    JourneyStatePayload(
+                        balance: 36, position: 5, regionID: journey.regionID, spendable: 18, lastSpendOrdinal: 2, movePointsPerLeg: 2,
+                        bossDefeated: false, region: there, furthestLeg: 5)
+                })
+            let (after, steps): (JourneyStatePayload, [JourneyArrivalStep])
+            switch outcome {
+            case .walked(let state, let taken): (after, steps) = (state, taken)
+            case .alreadySettled(_, let state, let taken): (after, steps) = (state, taken)
+            default: Issue.record("expected a walk, got \(outcome)"); return
+            }
+            #expect(steps.first?.show == .encounter(speciesID: "moor_bandit"))
+            #expect(after.region == there)
+            let known = try #require(WorldMapRegion(opened: after))
+            #expect(known.stop("mill") == nil && known.node(atLegIndex: 4)?.id == "cave")
+            #expect(known.nextFork(from: 5) == 7 && road.nextFork(from: 3) == 3 && road.nextFork(from: 8) == nil)
+        }
+    }
+
     // MARK: Words
 
     @Test("Every line the walk can show passes the display vocabulary scan")

@@ -2754,13 +2754,13 @@ public enum WebhookRouter {
                 let data = try await collectAppMutationBody(request)
                 let spend = try decodeExactJSON(
                     JourneySpendRequest.self, from: data,
-                    keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg", "shortcuts"]
+                    keys: ["regionID", "toLeg", "ordinal"], optionalKeys: ["fromLeg", "shortcuts", "ways"]
                 )
                 let user = caller.user
                 try await loseFightLeftOpen(user)
                 switch try await journey.spend(
                     regionID: spend.regionID, fromLeg: spend.fromLeg, toLeg: spend.toLeg,
-                    by: spend.shortcuts ?? [], ordinal: spend.ordinal, at: now(), for: user
+                    by: spend.shortcuts ?? [], through: spend.ways ?? [], ordinal: spend.ordinal, at: now(), for: user
                 ) {
                 case .spent(let state):
                     return try apiJSONResponse(.ok, state)

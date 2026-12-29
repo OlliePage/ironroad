@@ -2842,6 +2842,10 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v119-race-winner") { db in
             try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN won_by TEXT")
         }
+        // `wd-route-forks`: which way a walk took (`SQLiteJourneyRegions.swift`).
+        migrator.registerMigration("v120-journey-fork") { db in
+            try migrateJourneyForks(in: db)
+        }
         return migrator
     }
 }

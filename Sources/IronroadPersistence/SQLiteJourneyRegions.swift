@@ -39,16 +39,48 @@ func migrateJourneyShortcuts(in db: Database) throws {
     try db.execute(sql: "ALTER TABLE journey_spend ADD COLUMN skipped_legs TEXT")
 }
 
+/// `wd-route-forks`: the way a walk took at each fork it was the first into, as
+/// a JSON list of ids (`JourneyRegionPayload.Way`). The log is the only place it
+/// is kept: which way is closed is worked out from it, as the traveller's place
+/// is, and no row is ever changed, so nothing opens one again. NULL on a walk
+/// that decided nothing, and on every one from before this: a walk through a
+/// fork that names no way was on the main road. Additive column, no CHECK; see
+/// `MigrationPortabilityTests`.
+func migrateJourneyForks(in db: Database) throws {
+    try db.execute(sql: "ALTER TABLE journey_spend ADD COLUMN ways TEXT")
+}
+
 /// The road a player is on now.
 struct JourneyRoad: Sendable {
-    let regionID: String
+    /// Nil in the Lowlands, whose stops every phone knows.
+    let opened: OpenedRegion?
     /// This road's own stops, boss and price.
     let constants: Journey.Constants
-    /// Nil in the Lowlands, whose stops every phone knows.
-    var region: JourneyRegionPayload?
     let document: JourneyRegionDocumentKey
+    private let lowlands: Journey.Constants
 
+    init(_ opened: OpenedRegion?, lowlands: Journey.Constants, document: JourneyRegionDocumentKey) {
+        self.opened = opened
+        constants = opened?.constants(from: lowlands) ?? lowlands
+        self.document = document
+        self.lowlands = lowlands
+    }
+
+    var regionID: String { opened?.id ?? SQLiteJourneyStore.firstRegionID }
+    var region: JourneyRegionPayload? { opened?.payload }
     var boss: SpeciesID? { constants.regionBoss(for: regionID) }
+
+    /// This road once a walk to `leg` has gone by `ways`, or nil when there is
+    /// no such walk: one is not named, or is closed, or was never there.
+    func taking(_ ways: [String], to leg: Int) -> JourneyRoad? {
+        guard let opened else { return ways.isEmpty ? self : nil }
+        return opened.taking(ways, to: leg).map { JourneyRoad($0, lowlands: lowlands, document: document) }
+    }
+
+    /// With the gates on its short cuts as a player's best levels leave them.
+    func opened(by peakLevels: [Skill: Int]) -> JourneyRoad {
+        JourneyRoad(opened?.opened(by: peakLevels), lowlands: lowlands, document: document)
+    }
 }
 
 /// Which region each player is in, and what opens the next. `SQLiteFightStore`
@@ -61,7 +93,7 @@ struct SQLiteJourneyRegions: Sendable {
     let constants: Journey.Constants
 
     func current(_ db: Database, for user: UserID) throws -> JourneyRoad {
-        try latest(db, for: user).map(road) ?? lowlands
+        try latest(db, for: user).map { try road($0, db, for: user) } ?? lowlands
     }
 
     /// Every road the player has been let onto, in order.
@@ -69,7 +101,7 @@ struct SQLiteJourneyRegions: Sendable {
         guard enabled else { return [lowlands] }
         return try [lowlands] + Row.fetchAll(
             db, sql: "SELECT * FROM journey_region WHERE user_id = ? ORDER BY region_index", arguments: [user.rawValue]
-        ).map(road)
+        ).map { try road($0, db, for: user) }
     }
 
     /// The document of the region the player is in, as it was stored.
@@ -87,15 +119,22 @@ struct SQLiteJourneyRegions: Sendable {
     }
 
     private var lowlands: JourneyRoad {
-        JourneyRoad(regionID: SQLiteJourneyStore.firstRegionID, constants: constants, region: nil, document: Self.lowlandsKey)
+        JourneyRoad(nil, lowlands: constants, document: Self.lowlandsKey)
     }
 
     private static let lowlandsKey = WorldRegion.lowlands.documentKey
 
-    private func road(_ row: Row) throws -> JourneyRoad {
-        let opened = try OpenedRegion(document: WorldJSON.parse(row["document_json"]))
+    /// With every way its player's walks have closed left out, so that nothing
+    /// that reads a road can find what was on one.
+    private func road(_ row: Row, _ db: Database, for user: UserID) throws -> JourneyRoad {
+        var opened = try OpenedRegion(document: WorldJSON.parse(row["document_json"]))
+        if opened.payload.forks != nil {
+            let walks = try journeyWalks(db, in: opened.id, for: user)
+            opened = opened.walked(
+                to: walks.map(\.toLeg).max() ?? Journey.entranceLeg, by: Set(walks.flatMap(\.ways)))
+        }
         return JourneyRoad(
-            regionID: opened.id, constants: opened.constants(from: constants), region: opened.payload,
+            opened, lowlands: constants,
             document: JourneyRegionDocumentKey(
                 seed: row["seed"], generatorVersion: row["generator_version"], sha256: row["document_sha256"])
         )
@@ -103,11 +142,10 @@ struct SQLiteJourneyRegions: Sendable {
 
     /// `current`, with the gates on its short cuts as this player finds them.
     func walkable(_ db: Database, for user: UserID) throws -> JourneyRoad {
-        var road = try current(db, for: user)
+        let road = try current(db, for: user)
         guard road.region?.shortcuts != nil else { return road }
         let totals = try readTotals(in: db, for: user)
-        road.region = road.region?.opened(by: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.peakLevel) }))
-        return road
+        return road.opened(by: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.peakLevel) }))
     }
 
     /// Every region the player has finished, oldest first: each ended with the

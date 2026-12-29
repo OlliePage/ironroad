@@ -2681,8 +2681,21 @@ open, both ways are offered with their prices, and `JourneyWalkPlanner.decide`
 takes the chosen one (`taking:`). Two optional fields of `GET /journey` are read
 from what is already stored, with no migration: `stopRecords`, the knock-outs and
 wins at each den and the boss (a flight is neither), and `goneRoundLegs`, the
-stops short cuts passed by. Forks are drawn and tested, but no road that can be
-opened has one, and the journey has no way yet to say which was taken.
+stops short cuts passed by.
+
+**Forks (`wd-route-forks`, 2026-12-29).** The regions a beaten boss opens divide
+at up to two places (`docs/world/world-contract.md`, 3.2). `region.forks` on
+`GET /journey` has both ways of an undecided fork; `region.stops` has the first
+of them until one is taken, and then the one that was. `POST /journey/spend`
+takes `ways`, the first stop of the way at each open fork it goes into, and
+answers `invalidLeg` for one left out, closed or not reached. The ids are kept on
+the walk's own row (v120), and `SQLiteJourneyRegions.road` works the road out
+from the walks, so everything that reads a road finds only the way taken. The
+harder way's numbers are `HarderWay`: three times the encounters, and three times
+what a win leaves (`SQLiteFightStore.roadFinds`). Changing either also changes
+what a walk already on record met there, since encounters are rolled again and not
+stored. `GET /journey/region` still has the whole document, both ways with it: it
+is what the 3D road is laid from. There a fork is only ever decided on the chart.
 
 **Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg

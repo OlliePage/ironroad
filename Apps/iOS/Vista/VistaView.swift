@@ -9,6 +9,8 @@ struct VistaView: View {
     let region: WorldRegion
     /// For a region whose document has no music, as the first one's has none.
     let music: WorldMusicMix
+    /// The ways taken at its forks, each by its first stop.
+    let ways: Set<String>
     /// The stop the server has the traveller at.
     let stop: Int
     /// What the server says there is to spend; nil until it has said.
@@ -32,11 +34,12 @@ struct VistaView: View {
     @State private var stage: VistaStage
 
     init(
-        region: WorldRegion, music: WorldMusicMix, stop: Int, purse: VistaPurse?, stops: VistaStops, dress: TravellerDress,
+        region: WorldRegion, music: WorldMusicMix, ways: Set<String>, stop: Int, purse: VistaPurse?, stops: VistaStops, dress: TravellerDress,
         camp: CampState, pet: Skill?, isActive: Bool, onTapRoad: @escaping (Int?) -> Void, onOpen: @escaping (@escaping @MainActor (Int) -> Bool) -> Void
     ) {
         self.region = region
         self.music = music
+        self.ways = ways
         self.stop = stop
         self.purse = purse
         self.stops = stops
@@ -89,10 +92,14 @@ struct VistaView: View {
         .onTapGesture { touch in if !stage.hurry() { onTapRoad(stage.stop(at: touch)) } }
         .onGeometryChange(for: CGSize.self, of: \.size) { stage.show(size: $0) }
         .onChange(of: isActive, initial: true) { stage.isActive = $1 }
+        .onChange(of: ways, initial: true) { stage.show(ways: $1) }
         .onChange(of: purse, initial: true) { stage.show(purse: $1) }
         .onChange(of: stops, initial: true) { stage.show(stops: $1) }
         .onChange(of: camp, initial: true) { stage.show(camp: $1) }
-        .onChange(of: stop) { stage.show(stop: $1) }
+        .onChange(of: stop) {
+            stage.show(ways: ways)
+            stage.show(stop: $1)
+        }
         .onAppear { onOpen { [stage] in stage.hasArrived(at: $0) } }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
             stage.letGo()

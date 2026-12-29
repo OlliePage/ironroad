@@ -4528,6 +4528,7 @@
         "wd-generator-linux-parity",
         "wd-composer",
         "wd-route-map",
+        "wd-route-forks",
         "wd-shortcuts",
         "wd-props-2d",
         "wd-audio",
