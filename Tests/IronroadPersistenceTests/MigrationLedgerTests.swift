@@ -117,7 +117,11 @@ struct MigrationLedgerTests {
         "v100-own-exercise",
         "v101-routine-library",
         "v102-sign-in-devices",
-        "v106-hevy-per-player"
+        "v106-hevy-per-player",
+        "v107-kinetics-ledger",
+        "v109-fight-leg",
+        "v112-planned-outing",
+        "v113-achievement-rank"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

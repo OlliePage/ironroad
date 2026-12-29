@@ -9,7 +9,8 @@ Ollie asked for initiative to be used; Ollie may overrule any choice
 **Changed on 28 December 2026, by Ollie** (`pl-sign-in-every-device`): choice 5 is now one sign-in for each *kind* of
 device, so an iPhone, an iPad and a Watch are signed in side by side; choice 10 is settled by giving the Watch Apple's
 button, with its bundle id as a second `aud`; step 16's button is first in Settings › Connection; and step 15's switch,
-`IRONROAD_SIGN_IN=owner`, is in `fly.toml`. Migration v102. Where the text below says otherwise, this wins.
+`IRONROAD_SIGN_IN=owner`, is in `fly.toml`. Migration v102. The same day `sh-first-run-on` put the button in the first run
+and switched that on for new installs, which finishes step 16. Where the text below says otherwise, this wins.
 
 The first part is for Ollie; the appendix is for whoever builds it. Facts about
 Apple are from its own pages, read on 22 December. "To confirm" marks what they
@@ -920,10 +921,10 @@ the three shared ones are deleted. Section 7 of the
 | 15 | Ollie moves over | See below | `IRONROAD_SIGN_IN=owner` | No |
 | 16 | The button moves | From Developer settings into Connection and the first run | – | Yes |
 | 17 | The shared keys retire | See below | `IRONROAD_SHARED_KEYS=false` | Yes |
-| 18 | Safe data for a second player | Weight, custom exercise names, forecast refresh, repeated Health samples. Built as `bodyMassKilograms(for:)` and `SQLiteBodyMassProvider`, `SQLiteLiftRecordsStore.readTemplates`, `XPForecastService.refreshLibrary` and `anotherPlayerSent`. Every lift is scored against the player's weight, so the planner estimates none for a player without one and says why. `GET /body-mass` answers them 404 `body_mass_not_given`; today's phone shows that as unavailable, so step 17 or `sh-onboarding` must ask for a weight | – | No |
+| 18 | Safe data for a second player | Weight, custom exercise names, forecast refresh, repeated Health samples. Built as `bodyMassKilograms(for:)` and `SQLiteBodyMassProvider`, `SQLiteLiftRecordsStore.readTemplates`, `XPForecastService.refreshLibrary` and `anotherPlayerSent`. Every lift is scored against the player's weight, so the planner estimates none for a player without one and says why. `GET /body-mass` answers them 404 `body_mass_not_given`; the phone tells that apart from a server it cannot reach, and the first run then asks for a weight | – | No |
 | 19 | Background work for everyone | The four loops and the Energy sweep. Built as `EveryPlayer`, which puts the owner first and serves them even if the accounts cannot be read, and in `SQLiteRecoveryEnergyXPStore.finalizeExpired` | – | No |
 | 20 | Reports and commands for everyone | The health report, and `--user` on the four commands. Built as `MonitoringEvaluator.worst`, `SQLiteAccountStore.player` and `ServerCommandLine.oneUser`. The report skips another player's Hevy, which nobody reads yet, and what their iPhone has not sent is a warning at most | – | No |
-| 21 | A different person on the same iPhone | The clean start in section 7, on the iPhone and the Watch | – | Yes |
+| 21 | A different person on the same iPhone | The clean start in section 7, on the iPhone and the Watch. Built as `PlayerTraces`, which finds a player's files and settings by the name they carry, and `ConnectionSettings.startClean`. Only a sign-in that names somebody else on the same server clears anything: a setup code, the shared keys and the other server never do. The connection is changed first and the clearing follows, with a note that the next launch clears once more. Something unsent is said first, also on a signed-out phone. The Watch works it out from its new connection and, having nowhere to ask, keeps a workout it has not sent under its own player's name. The new person gets the welcome | – | Yes |
 | 22 | Delete my account: close it | Section 8, items 1 and 3 | Behind `IRONROAD_SIGN_IN` | No |
 | 23 | Delete my account: erase the rows | Section 8, item 4 | – | No |
 | 24 | Delete my account: tell Apple | Section 8, item 2 | Two secrets for the Apple private key | No |

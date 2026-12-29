@@ -258,10 +258,16 @@ public struct ServerComposition {
         xpForecastNudges: (any XPForecastNudgeStore)? = nil,
         // The one call to Apple that signing in needs. Without it nobody can.
         fetchAppleKeys: ApplePublicKeys.Transport? = nil,
+        // Has Apple forget a player who deletes their account. Nil if this
+        // server has no key to ask with; the deletion does not need it.
+        appleRemoval: AppleRemoval? = nil,
         // The outside check's one GET, built by the entrypoint because this
         // library has no HTTP client. Nil (no `HEALTH_HEARTBEAT_URL`, and
         // always the QA server) runs no heartbeat.
         sendHealthHeartbeat: HealthHeartbeatService.Send? = nil,
+        // `pl-dev-forwarder`. Nil (either of its two secrets missing, and
+        // always the QA server) copies nothing anywhere.
+        devServer: DevServer? = nil,
         logger: Logger
     ) async throws -> ServerComposition {
         // `ShopRules.validate()` had no caller anywhere in production before
@@ -335,6 +341,16 @@ public struct ServerComposition {
         }
 
         let player = try currentUser.user(origin: .webhookDelivery)
+        // The one place that says whose workouts are copied: the owner's. All
+        // that comes from the server's own Hevy is `player`'s, whose key it is.
+        // What a player's own key brings in is scored in `HevyAssembly.work`,
+        // which is given no hand-off, so theirs stay here.
+        let copies = player == .owner ? devServer.map { ($0, WorkoutHandOff()) } : nil
+        let dev: any DevForwarding = copies.map { devServer, handOff in
+            DevServerClient(
+                configuration: devServer.configuration, webhookPath: DevServerConfiguration.webhookPath,
+                transport: devServer.transport, workoutSource: { try await handOff.take($0) }, logger: logger)
+        } ?? NoDevServer()
         let assembly = HevyAssembly(stores: stores, settings: settings, ownPlayer: player, judgesDiaries: judgesDiaries,
                                     mixingEnabled: mixingEnabled, outfits: outfits, meter: meter, now: now, logger: logger)
         // A player with a Hevy of their own sees the exercises that has.
@@ -342,7 +358,8 @@ public struct ServerComposition {
             ?? stores.playerTemplates
         let scoring = assembly.scoring(
             for: player, with: PlayerHevyStores(ingestLedger: stores.ingestLedger, workoutScores: stores.workoutScores),
-            templates: stores.playerTemplates.provider(for: player), runner: runner, fetchWorkout: fetchWorkout)
+            templates: stores.playerTemplates.provider(for: player), runner: runner, fetchWorkout: fetchWorkout,
+            handOff: copies?.1, dev: dev)
         let (processor, ingest) = (scoring.processor, scoring.ingest)
         let failedRetryService = assembly.retry(scoring)
         let energyXPTimeoutService = RecoveryEnergyXPTimeoutService(
@@ -476,7 +493,8 @@ public struct ServerComposition {
             callers: callers,
             meter: meter,
             signIn: SignInRoutes(mode: settings.signIn, publicURL: settings.publicURL, transport: fetchAppleKeys,
-                                 store: stores.signIns, now: now, logger: logger),
+                                 store: stores.signIns, deletions: stores.accountDeletion, removal: appleRemoval,
+                                 runner: runner, now: now, logger: logger),
             watchKeys: WatchKeyRoutes(store: watchKeys, now: now, logger: logger),
             workoutEnergyDebits: stores.workoutEnergyDebits,
             workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
@@ -572,7 +590,7 @@ public struct ServerComposition {
         // Whether or not sign-in is on: what the database holds runs out all
         // the same.
         if let signIns {
-            services.append(AccountUpkeepService(store: signIns, now: now, logger: logger))
+            services.append(AccountUpkeepService(store: signIns, deletions: stores.accountDeletion, now: now, logger: logger))
         }
 
         if let bonusWeekends = stores.bonusWeekends {

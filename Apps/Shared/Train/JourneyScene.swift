@@ -74,7 +74,7 @@ struct JourneyScene: View {
     var turns: Double?
     /// Too small for a word: the road in the corner of an iPad's map.
     var isBare = false
-    /// At the top right, where something else stands: the map in the corner of an iPad. What is written keeps clear of it.
+    /// At the top right, where something else stands: the map in the corner of an iPad. What is written keeps clear of it, and so does everybody.
     var corner = CGSize.zero
     @Environment(\.displayScale) private var displayScale
 
@@ -84,7 +84,7 @@ struct JourneyScene: View {
 
     var body: some View {
         Canvas { context, size in
-            let frame = JourneyFrame(instant, kit: kit, yourCycles: turns, width: size.width, height: size.height)
+            let frame = JourneyFrame(instant, kit: kit, yourCycles: turns, width: size.width, height: size.height, covered: corner.width)
             context.clip(to: Path(CGRect(origin: .zero, size: size)))
             scenery(frame, size, context)
             for stone in frame.stones { draw(stone, frame, size, context) }
@@ -236,7 +236,7 @@ struct JourneyScene: View {
         if let front {
             var pop = context
             pop.opacity = front.opacity
-            pop.translateBy(x: size.width / 2, y: size.height - min(sizes.up, size.height * 0.625) - front.lift)
+            pop.translateBy(x: frame.middle, y: size.height - min(sizes.up, size.height * 0.625) - front.lift)
             pop.scaleBy(x: front.scale, y: front.scale)
             let words = Text(RaceWords.inFront).font(IronroadStyle.gameFont(size: sizes.front))
             pop.draw(words.foregroundStyle(.black), at: CGPoint(x: 3, y: 3))

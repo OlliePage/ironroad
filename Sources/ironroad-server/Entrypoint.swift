@@ -53,6 +53,27 @@ struct Entrypoint {
         }
     }
 
+    /// Its own, like the heartbeat's, so that a dev server which never answers
+    /// takes no connection from anything else. A redirect is not followed: the
+    /// key and the workout go to the address that was given and nowhere on.
+    private static let devServerClient = HTTPClient(configuration: .init(
+        redirectConfiguration: .disallow,
+        connectionPool: .init(idleTimeout: .seconds(DevServerClient.timeLimitSeconds))
+    ))
+
+    /// The client is given no logger, because the key is in a header.
+    private static func devServer(at configuration: DevServerConfiguration) -> DevServer {
+        DevServer(configuration: configuration) { request in
+            var call = HTTPClientRequest(url: request.url.absoluteString)
+            call.method = .init(rawValue: request.method.rawValue)
+            call.headers.add(name: "Authorization", value: request.authorization)
+            call.headers.add(name: "Content-Type", value: request.contentType)
+            call.body = .bytes(request.body)
+            let response = try await devServerClient.execute(call, timeout: .seconds(DevServerClient.timeLimitSeconds))
+            return Int(response.status.code)
+        }
+    }
+
     static func main() async throws {
         // `pl-monitoring`'s `reconciliationStale` staleness reference (fixer
         // pass M3) when no pass has ever completed: the process's own start
@@ -449,6 +470,7 @@ struct Entrypoint {
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
             shopRules: configuration.shopRules,
+            shopOpen: configuration.shopOpen,
             nodeRules: configuration.journeyNodeRules,
             monitoringThresholds: monitoringThresholds,
             workoutReconciliationIntervalSeconds: TimeInterval(
@@ -607,8 +629,12 @@ struct Entrypoint {
                 xpForecastNudges: configuration.xpForecastNudgesEnabled
                     ? SQLiteXPForecastNudgeStore(database: database, pushEnabled: configuration.pushEnabled) : nil,
                 fetchAppleKeys: { try await appleKeys.fetch($0) },
+                appleRemoval: configuration.appleRemovalKey.map {
+                    AppleRemoval(key: $0, transport: { try await appleKeys.send($0) }, logger: logger)
+                },
                 sendHealthHeartbeat: ServerConfiguration.healthHeartbeatURL(logger: logger)
                     .map(healthHeartbeat(to:)),
+                devServer: DevServerConfiguration.atBoot(logger: logger).map(devServer(at:)),
                 logger: logger
             )
         } catch {
