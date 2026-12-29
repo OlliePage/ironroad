@@ -54,8 +54,8 @@ final class TrainRunTests: XCTestCase {
     }
 
     /// Whoever won the race comes first, where there was one to win.
-    private func goOnFromTheRace() {
-        guard element("train.run.party").waitForExistence(timeout: 5) else { return }
+    private func goOnFromTheRace(within seconds: TimeInterval = 5) {
+        guard element("train.run.party").waitForExistence(timeout: seconds) else { return }
         sleep(5)
         tap("train.run.party.go-on")
     }
@@ -603,6 +603,8 @@ final class TrainRunTests: XCTestCase {
         XCTAssertFalse(app.textFields["train.run.typed"].exists, "The machine said how far, and it asks")
         photograph("treadmill-3 finish")
         tap("train.finish.save")
+        // It is raced from START, and a belt at 10 km/h is slower than the pace it is set against.
+        goOnFromTheRace(within: 30)
         let paid = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'XP'"), object: element("train.finish.caption"))
         XCTAssertEqual(XCTWaiter.wait(for: [paid], timeout: 90), .completed, "It was not paid")
         photograph("treadmill-4 paid")
