@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 63.1, TestFlight build 3663",
-      "commit": "06f3c7deb / 2155e07bc",
+      "label": "Version 64, TestFlight build 3664",
+      "commit": "4ad19f497",
       "date": "2026-12-29"
     }
   },
@@ -11678,7 +11678,7 @@
       "id": "pr-rowing-muscles",
       "area": "progression",
       "title": "Rowing trains the muscles it really uses",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "New rows share the same muscle XP by the work each muscle does: quads 30 per cent, back 25, glutes 20, hamstrings 10, and biceps, core and calves 5 each. Saved rows keep their XP (scoring version 10).",
       "depends": [
@@ -11686,7 +11686,8 @@
       ],
       "evidence": [
         "docs/research/2026-12-29-rowing-muscles.md",
-        "teardown 2026-12-29: kept resources — Built from a cloud session, which has no SSD; its folders on the M4 were already deleted by hand"
+        "teardown 2026-12-29: kept resources — Built from a cloud session, which has no SSD; its folders on the M4 were already deleted by hand",
+        "docs/operations/2026-12-29-version-64-release.md"
       ],
       "updated": "2026-12-29",
       "releaseExemption": "Ollie asked for it on 29 December 2026; the production gates do not wait for it."
