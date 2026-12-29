@@ -75,15 +75,8 @@ final class MachineSession {
 
     var blockedBy: MachineBlock? { if case .blocked(let block) = state { block } else { nil } }
 
-    /// To join one is the next thing to do, so that is the page's filled button and START stands back.
-    /// START has it again with one joined, with none near, and when the player goes on without.
-    var comesFirst: Bool {
-        switch state {
-        case .looking: !hasFoundNothing && note == nil
-        case .joining: true
-        case .idle, .joined, .reconnecting, .blocked: false
-        }
-    }
+    /// One is near and none is joined, so START asks first (`MachineStartQuestion`).
+    var isOneNear: Bool { if case .looking = state { !rows.isEmpty } else { false } }
 
     func isPicking(_ id: UUID) -> Bool { machine == id }
 
@@ -139,13 +132,17 @@ final class MachineSession {
     /// What the page says of those nearby, while it looks.
     var nearWords: String? {
         switch state {
-        case .looking:
-            guard let first = rows.first else { return hasFoundNothing ? nil : MachineCopy.lookingNear }
-            let name = [first.title, first.digits].compactMap { $0 }.joined(separator: " ")
-            return first.isKnown ? MachineCopy.nearAgain(name) : rows.count == 1 ? MachineCopy.near(name) : MachineCopy.near(rows.count)
+        case .looking: return foundWords ?? (hasFoundNothing ? nil : MachineCopy.lookingNear)
         case .blocked(.bluetoothOff): return MachineCopy.words(.bluetoothOff)
         case .blocked, .idle, .joining, .joined, .reconnecting: return nil
         }
+    }
+
+    /// Those in the list. Nil with none.
+    var foundWords: String? {
+        guard let first = rows.first else { return nil }
+        let name = [first.title, first.digits].compactMap { $0 }.joined(separator: " ")
+        return first.isKnown ? MachineCopy.nearAgain(name) : rows.count == 1 ? MachineCopy.near(name) : MachineCopy.near(rows.count)
     }
 
     func pick(_ id: UUID) {

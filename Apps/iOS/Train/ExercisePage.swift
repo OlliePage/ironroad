@@ -29,6 +29,8 @@ struct ExercisePage: View {
     /// Something is being saved, and the button waits.
     var isBusy = false
     let press: () -> Void
+    /// START's own question, with a machine near. Nil where nothing starts here.
+    var question: Question?
     /// Takes it out of the week, for one that is planned.
     var remove: (() -> Void)?
     let back: () -> Void
@@ -39,6 +41,10 @@ struct ExercisePage: View {
         case xp(String)
         /// Why there is none.
         case words(String)
+    }
+
+    struct Question {
+        let isOpen: Bool, start: () -> Void, putAway: () -> Void
     }
 
     @State private var showsHistory = false
@@ -84,7 +90,7 @@ struct ExercisePage: View {
                 Spacer().frame(height: 24)
             } else {
                 Button(button, action: press)
-                    .buttonStyle(TrainStartButtonStyle(height: isPad ? 72 : 60, text: isPad ? 30 : 24, standsBack: machine?.comesFirst == true))
+                    .buttonStyle(TrainStartButtonStyle(height: isPad ? 72 : 60, text: isPad ? 30 : 24))
                     .opacity(isBusy ? 0.45 : 1)
                     .disabled(isBusy)
                     .modifier(ExerciseColumn(isPad: isPad))
@@ -95,6 +101,13 @@ struct ExercisePage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlayPreferenceValue(PanelAnchorKey.self) { anchors in machines(anchors?.button) }
+        .overlay {
+            if let question, let machine {
+                FinishSheet(isOpen: question.isOpen, width: isPad ? 520 : nil, putAway: question.putAway) {
+                    MachineStartQuestion(session: machine, start: question.start)
+                }
+            }
+        }
         .overlay {
             if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
         }
@@ -215,7 +228,8 @@ extension ExercisePage {
     init(desk: RunDesk, source: any RunSource, isPad: Bool, isBeside: Bool = false) {
         self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts, machine: desk.machine,
                   refusals: source.refusals(for: desk.aim.kind), measures: source.measures, isPad: isPad, isBeside: isBeside,
-                  history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.start, back: desk.close)
+                  history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.press,
+                  question: .init(isOpen: desk.asksMachine, start: desk.start, putAway: desk.putQuestionAway), back: desk.close)
     }
 }
 

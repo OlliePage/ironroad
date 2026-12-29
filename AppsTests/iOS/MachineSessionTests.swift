@@ -402,26 +402,57 @@ struct MachineSessionTests {
         #expect(gym.session.state == .idle && gym.link.asked.last == .stopLooking)
     }
 
-    @Test("Joining is the page's filled button until one is joined, and START has it back with none near")
-    func whatComesFirst() {
-        let gym = Gym(.running)
+    /// The page before START, with nothing behind it but a count of the starts.
+    @MainActor @Observable
+    private final class Page: RunSource {
+        let machine: MachineSession?
+        private(set) var starts = 0
+        let stage: RunStage? = nil, result: PhoneClaimedResult? = nil, actions = RunActions()
+
+        init(_ machine: MachineSession) { self.machine = machine }
+
+        func refusals(for kind: WorkoutRecordingKind) -> [String] { [] }
+        func reading(at now: Date) -> RunReading? { nil }
+        func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async { starts += 1 }
+        func answer(_ answer: ActivityAnswer) {}
+    }
+
+    @Test("START asks with a machine near, and starts at once with none near, with one joined, and without it")
+    func startAsks() async {
+        let gym = Gym(.running), kept = RunAim.kept(in: .standard)
+        defer { kept.keep(in: .standard) }
         _ = gym.open()
+        let page = Page(gym.session), desk = RunDesk()
+        (desk.source, desk.offersMachines) = (page, true)
+        desk.setUp(Self.treadmill)
         gym.session.look(for: .running)
         gym.link.onInput?(.ready)
-        #expect(gym.session.comesFirst)
-        gym.now = gym.now.addingTimeInterval(11)
-        gym.session.tick()
-        #expect(!gym.session.comesFirst)
-        // The belt is started, and calls out.
+        desk.press()
+        await gym.settle()
+        #expect(page.starts == 1 && !desk.asksMachine)
+
+        gym.link.hear(Self.machine, "Machine 7", isConcept2: false, signal: -70)
+        desk.press()
+        await gym.settle()
+        #expect(page.starts == 1 && desk.asksMachine && !gym.session.isHeld)
+        // However long the player thinks about it, it is still there to be joined.
+        gym.now = gym.now.addingTimeInterval(130)
         gym.link.hear(Self.machine, "Machine 7", isConcept2: false, signal: -70)
         gym.session.tick()
-        #expect(gym.session.comesFirst)
+        #expect(gym.session.isOneNear)
+        // It says nothing: that is told, and nothing has begun.
         gym.session.pick(Self.machine)
-        #expect(gym.session.comesFirst)
+        gym.link.onInput?(.failed(Self.machine, .noAnswer))
+        #expect(gym.session.noteWords == MachineCopy.noAnswer && desk.asksMachine && page.starts == 1)
+
+        gym.session.pick(Self.machine)
         gym.link.onInput?(.linked(Self.machine))
-        #expect(!gym.session.comesFirst)
-        gym.session.letGo()
-        #expect(!gym.session.comesFirst)
+        gym.say()
+        #expect(gym.session.isRight)
+        desk.putQuestionAway()
+        desk.press()
+        await gym.settle()
+        #expect(page.starts == 2 && !desk.asksMachine)
     }
 
     @Test("It stops when the player carries on without one, and after two minutes with nothing pressed", arguments: [true, false])

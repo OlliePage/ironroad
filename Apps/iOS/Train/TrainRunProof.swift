@@ -33,7 +33,7 @@ final class RunProof: RunSource {
 
     init(speed: Double) {
         self.speed = speed
-        if TrainFixture.photograph == .padMachineNear { machine = Self.machine(.treadmill, isPicked: false) }
+        if TrainFixture.photograph?.isOnPad == true { machine = Self.machine(.treadmill, isPicked: false) }
     }
 
     func refusals(for kind: WorkoutRecordingKind) -> [String] { refused }
@@ -315,7 +315,7 @@ extension TrainFixture.Board {
     /// What stands beside a page that has its machine, or its list, open.
     var machineScript: ScriptedMachineLink.Script? {
         switch self {
-        case .machineList, .padMachineList: TrainFixture.photograph == .machineFar ? .nothing : .treadmill
+        case .machineList, .padMachineList: TrainFixture.photograph == .machineFar ? .nothing : TrainFixture.photograph == .startAsksWhich ? .twoTreadmills : .treadmill
         case .machineNone: .lfSilent
         case .machineJoined: .heldTreadmill
         default: nil

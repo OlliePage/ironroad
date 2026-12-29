@@ -77,8 +77,8 @@ struct TrainChooser: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             if isBeside, records {
-                Button(WorkoutLogCopy.start, action: place.run.start)
-                    .buttonStyle(TrainStartButtonStyle(height: 60, text: 26, standsBack: !place.run.isStretching && place.run.machine?.comesFirst == true))
+                Button(WorkoutLogCopy.start, action: place.run.press)
+                    .buttonStyle(TrainStartButtonStyle(height: 60, text: 26))
                     .accessibilityIdentifier("train.run.start")
             }
         }

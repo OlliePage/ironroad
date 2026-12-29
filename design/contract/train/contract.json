@@ -9632,7 +9632,12 @@
     {
      "id": "calls",
      "kind": "look",
-     "text": "On the page before the list is opened, 'Join a machine' is the one filled button, in START's bronze with gold words and a gold edge, and START is dark. START is filled again once a machine is joined, with none near after ten seconds, and after 'Carry on without a machine'. The row then keeps its size, its gold words and a gold edge until one is joined. Ollie, 29 December 2026: 'It should be more sort of eye-catching as a call to action.'"
+     "text": "On the page before the list is opened, 'Join a machine' has larger gold words and a gold edge until one is joined, and START below it is always the filled button. Ollie, 29 December 2026: 'It should be more sort of eye-catching as a call to action.'"
+    },
+    {
+     "id": "start-asks",
+     "kind": "behaviour",
+     "text": "START with a machine near and none joined asks first, in a sheet from the foot: 'Treadmill 7 is near. Yours?' over 'Join and start' and 'Start without it'. With more than one near it lists them, and 'Start without one' is under them. The run begins by itself once the machine has answered, from 0 m. One that does not answer is said there, and nothing has begun. With none near, or one joined already, START starts at once. Ollie, 29 December 2026: 'Shouldn't it just be that you press start? And then it asks you if you want to join a machine or start without the machine if it can detect it.'"
     },
     {
      "id": "radio",

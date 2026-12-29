@@ -17,6 +17,8 @@ public enum MachineCopy {
     public static func near(_ name: String) -> String { "\(name) is near. Yours?" }
     public static func near(_ count: Int) -> String { "\(count) are near. Which is yours?" }
     public static func nearAgain(_ name: String) -> String { "\(name) is near. Used before." }
+    // START, with one near and none joined.
+    public static let joinAndStart = "Join and start", startWithoutIt = "Start without it", startWithoutOne = "Start without one"
     public static let joining = "Joining", joined = "Joined", reconnecting = "Reconnecting"
     /// Over the two choices, when the machine was going before START.
     public static func already(_ metres: Double) -> String { "\(DiaryFormat.count(metres.rounded(.down))) m on it already. Yours?" }
@@ -69,7 +71,7 @@ public enum MachineCopy {
 
     public static let all: [String] = {
         let byKind = MachineKind.allCases.flatMap { [joinDetail($0), hint($0), nothingYet($0)] }
-        let onThePage = [join, lookingNear, near("Concept2 1610"), near(3), nearAgain("Concept2 1610"), joining, joined, reconnecting, already(1_000), fromNothing, countThem, more(640), more(0), leaveOut, somebodyElse, itIsMe]
+        let onThePage = [join, lookingNear, near("Concept2 1610"), near(3), nearAgain("Concept2 1610"), joinAndStart, startWithoutIt, startWithoutOne, joining, joined, reconnecting, already(1_000), fromNothing, countThem, more(640), more(0), leaveOut, somebodyElse, itIsMe]
         let inTheList = [title, looking, noAnswer, otherKind, noFigures, usedBefore, carryOn, openSettings]
         return byKind + onThePage + inTheList + [MachineBlock.bluetoothOff, .notAllowed, .notSupported].map(words)
     }()
