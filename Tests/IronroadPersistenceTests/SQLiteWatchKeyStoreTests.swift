@@ -86,23 +86,30 @@ struct SQLiteWatchKeyStoreTests {
             #expect(try String.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
         }
         let columns = try IronroadDatabase.inMemory().writer.read { try $0.columns(in: "watch_key").map(\.name) }
-        #expect(columns == ["user_id", "key_hash", "made_by", "sign_in_id", "created_at", "last_used_at"])
+        #expect(columns == ["key_hash", "user_id", "made_by", "sign_in_id", "is_own", "created_at", "last_used_at"])
     }
 
     @Test("Each rule in the table refuses the row that breaks it", arguments: [
-        ("two keys for one player", "('owner', randomblob(32), randomblob(32), NULL, 1, NULL)"),
+        ("two keys an iPhone asked for", "('owner', randomblob(32), randomblob(32), NULL, 1, NULL)"),
         ("one key for two players", "('friend', zeroblob(32), randomblob(32), NULL, 1, NULL)"),
         ("a key for nobody", "('stranger', randomblob(32), randomblob(32), NULL, 1, NULL)"),
         ("a key that is not 32 bytes", "('friend', randomblob(31), randomblob(32), NULL, 1, NULL)"),
         ("a key kept as text, as nobody ever should", "('friend', 'irw1_012345678901234567890123456', randomblob(32), NULL, 1, NULL)"),
         ("nothing about what made it", "('friend', randomblob(32), NULL, NULL, 1, NULL)"),
         ("what made it kept as text", "('friend', randomblob(32), 'irk1_012345678901234567890123456', NULL, 1, NULL)"),
+        ("a Watch's own key with no sign-in", "('friend', randomblob(32), randomblob(32), NULL, 1, NULL)"),
         ("a sign-in there never was", "('friend', randomblob(32), randomblob(32), '00000000-0000-4000-8000-000000000009', 1, NULL)")
     ])
     func rules(name: String, values: String) throws {
         try server().database.writer.write { db in
-            try db.execute(sql: "INSERT INTO watch_key VALUES ('owner', zeroblob(32), randomblob(32), NULL, 1, NULL)")
-            let error = #expect(throws: DatabaseError.self, "\(name)") { try db.execute(sql: "INSERT INTO watch_key VALUES \(values)") }
+            func insert(_ values: String, isOwn: Bool) throws {
+                try db.execute(sql: """
+                    INSERT INTO watch_key (is_own, user_id, key_hash, made_by, sign_in_id, created_at, last_used_at)
+                    VALUES (\(isOwn ? 1 : 0), \(values.dropFirst())
+                    """)
+            }
+            try insert("('owner', zeroblob(32), randomblob(32), NULL, 1, NULL)", isOwn: false)
+            let error = #expect(throws: DatabaseError.self, "\(name)") { try insert(values, isOwn: name.contains("own key")) }
             #expect(error?.resultCode == .SQLITE_CONSTRAINT)
         }
     }
@@ -235,17 +242,17 @@ struct SQLiteWatchKeyStoreTests {
 
     /// Someone who has gone back to a setup code can still have an old sign-in
     /// open, and that may be signed out or run out long after.
-    @Test("One made with a shared key stops when the player is signed in or out as a whole, and not when some sign-in ends", arguments: [
-        (SignInEnd.replaced, false), (.operator, false), (.closed, false),
-        (.signedOut, true), (.apple, true), (.unused, true), (.expired, true)
-    ])
-    func sharedKeysOwn(reason: SignInEnd, survives: Bool) async throws {
+    @Test("One made with a shared key stops when the player is signed in or out as a whole, and not when some sign-in ends",
+          arguments: SignInEnd.allCases)
+    func sharedKeysOwn(reason: SignInEnd) async throws {
         let server = try server()
         let signIn = try await server.signIn()
         let key = try await server.make(Self.sharedKey)
         #expect(try await server.signIns.end(signIn.signInID, for: .owner, because: reason, at: Self.now))
-        #expect(try await server.works(key) == survives)
-        #expect(try await server.rows() == (survives ? 1 : 0))
+        #expect(try await server.works(key))
+        _ = try await server.signIns.end(for: .owner, because: reason, at: Self.now)
+        #expect(try await !server.works(key))
+        #expect(try await server.rows() == 0)
     }
 
     @Test("Signing in stops a key that was made with a shared key")
@@ -311,16 +318,14 @@ struct SQLiteWatchKeyStoreTests {
         #expect(try await server.rows() == 2)
     }
 
-    /// The iPad will be allowed a sign-in of its own beside the iPhone's.
     @Test("With two sign-ins open the key follows the one that made it")
     func twoSignIns() async throws {
         let server = try server()
         let iPhone = try await server.signIn()
         let key = try await server.make(iPhone)
-        try await server.run("DROP INDEX idx_sign_in_one_open")
         try await server.run("""
-            INSERT INTO sign_in (sign_in_id, user_id, created_at, last_used_at)
-            VALUES ('00000000-0000-4000-8000-000000000002', 'owner', \(Self.now.timeIntervalSince1970), \(Self.now.timeIntervalSince1970))
+            INSERT INTO sign_in (sign_in_id, user_id, device, created_at, last_used_at)
+            VALUES ('00000000-0000-4000-8000-000000000002', 'owner', 'ipad', \(Self.now.timeIntervalSince1970), \(Self.now.timeIntervalSince1970))
             """)
         func end(_ id: String) async throws { try await server.run("UPDATE sign_in SET ended_at = 1, ended_reason = 'replaced' WHERE sign_in_id = '\(id)'") }
         try await end("00000000-0000-4000-8000-000000000002")
@@ -338,7 +343,7 @@ struct SQLiteWatchKeyStoreTests {
         let caller = try await server.signIn()
         let key = try await server.make(caller)
         let theirs = try await server.make(server.signIn(Self.friend))
-        for _ in 0..<2 { try await server.store.endWatchKey(for: .owner) }
+        for _ in 0..<2 { try await server.store.endWatchKey(for: .owner, at: Self.now) }
         #expect(try await !server.works(key))
         #expect(try await server.works(theirs))
         // The sign-in goes on, so the iPhone can ask again.
@@ -365,7 +370,7 @@ struct SQLiteWatchKeyStoreTests {
         #expect(try await used(at: Self.now) == Self.now)
 
         // The key may have ended by the time its use is written down.
-        try await server.store.endWatchKey(for: .owner)
+        try await server.store.endWatchKey(for: .owner, at: Self.now)
         #expect(try await used(at: Self.day(5)) == nil)
         #expect(try await server.rows() == 1)
     }
