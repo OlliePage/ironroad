@@ -115,7 +115,6 @@ struct WorldWayside: Sendable {
                     let asset: String? = switch kind {
                     case .boss: bossArt
                     case .monster, .yield: dwellers[node.id]
-                    case .trailStone: "trail_stone"
                     default: nil
                     }
                     var position = socket.position
