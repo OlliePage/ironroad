@@ -47,7 +47,8 @@ struct TravellerPosturesTests {
             for from in [FightPosture.guarding, .jolted, .kneeling, .fleeing] {
                 for part in stride(from: 0.0, through: 1, by: 0.25) {
                     let places = try places(Self.moment(from, to, part), build)
-                    let lowest = try #require(body.compactMap { places[$0]?.y }.min())
+                    let heights = body.compactMap { places[$0]?.y }
+                    let lowest = try #require(heights.min())
                     #expect(lowest > 0 && lowest < 0.16, "\(from) to \(to), \(part)")
                 }
             }
