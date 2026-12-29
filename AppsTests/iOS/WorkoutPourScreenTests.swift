@@ -64,7 +64,6 @@ struct WorkoutPourScreenTests {
         #expect(!WorkoutPourModel(outcome: TrainLogBoards.pushAResult(hasChest: true), summary: summary(), pours: true).celebratesPets())
     }
 
-    /// A workout of nothing but a row is paid under an id of the row's own.
     /// An iPhone's page is 402 wide, with 12 at each side of the banner.
     @Test("The banner of a won pet says each of its two sentences on one line, whichever pet it is")
     func petBannerOnOneLine() throws {
@@ -77,6 +76,7 @@ struct WorkoutPourScreenTests {
         #expect(width(PetWinPresentation.note(pets: 1), try font(PourBanner.wordsSize(isPad: false))) <= room)
     }
 
+    /// A workout of nothing but a row is paid under an id of the row's own.
     @Test("A workout with no XP of its own still names the pet it won")
     func onlyAPet() {
         func model(_ pets: [Skill]) -> WorkoutPourModel {
