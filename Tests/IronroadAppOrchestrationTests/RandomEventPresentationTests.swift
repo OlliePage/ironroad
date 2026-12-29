@@ -34,6 +34,15 @@ struct RandomEventPresentationTests {
         #expect(state.selectedSection == .achievements)
     }
 
+    @Test("A visitor who comes while the bare board is open is shown there")
+    func arrivalOnTheOpenBoard() {
+        var state = ChallengesPresentation()
+        state.select(.visitor)
+        state.updateVisitor(42)
+        #expect(state.hasVisitor)
+        #expect(state.showsVisitor)
+    }
+
     @Test("A pending observation cannot reach a reward by continuing or skipping")
     func pendingProofCannotReveal() {
         for stage in RandomEventPresentationStage.allCases {

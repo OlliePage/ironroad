@@ -488,7 +488,10 @@ struct RandomEventRoadScene: View {
                 }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top).clipped()
             }
         } else if UIImage(named: artwork.backdropSlot) != nil {
-            Image(artwork.backdropSlot).resizable().scaledToFill().clipped()
+            // Held by its top edge: a wide or tall place cuts the road, never the visitor's head.
+            Color.clear.overlay(alignment: .top) {
+                Image(artwork.backdropSlot).resizable().scaledToFill()
+            }.clipped()
         } else {
             IronroadStyle.background
         }

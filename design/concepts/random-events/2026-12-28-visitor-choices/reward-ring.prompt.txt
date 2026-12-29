@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-28
+subject: it-random-events-ui, the ring now called the Quarryman's Ring
+status: chosen by the lead on 28 December 2026, after Ollie saw it and said "you can decide and ship", and exported into the app; copied from the app window at 1024 x 1024 and trimmed to 980 x 980; the app's copy has its background cut away
+prompt: Painted fantasy role-playing game inventory icon of a single heavy finger ring, seen from the front at a slight angle, the hole of the ring clearly visible. A thick band of dark grey iron with a hammered bevelled edge and two small round rivets, holding one square block of pale quarried stone in a plain bronze setting. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, bold dark brown contour, warm light from the upper left, matte iron, bronze and stone. No scratches, no gemstone, no sparkle, no engraving. Large and centred on a plain flat light cream background, no floor, no shadow, no hand, no text, no border.

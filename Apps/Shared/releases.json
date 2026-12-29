@@ -52,12 +52,14 @@
         "You can delete your account, and everything in it, from Settings, Connection.",
         "Privacy is a page in Settings now: what Ironroad keeps, what others see, and how to delete it.",
         "Developer settings are put away. Tap the build number in Settings five times to bring them back.",
-        "On your Watch, Challenges now shows the visitor who is here, what they ask and when they leave."
+        "On your Watch, Challenges now shows the visitor who is here, what they ask and when they leave.",
+        "Diary rewards, two visitors' rewards, food and draughts now have pictures in your bag.",
+        "Two new visitors may come after a gym workout: the Drystone Waller and the Gatepost."
       ]
     },
     {
       "date": "2026-12-28",
-      "label": "Server v55",
+      "label": "Server v56",
       "notes": [
         "Pick your rowing machine in Train and its distance, pace and time come straight from it.",
         "Ride in Train: outdoors by GPS, or on a gym bike with your distance and watts typed at the end.",

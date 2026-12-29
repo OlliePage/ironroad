@@ -438,8 +438,13 @@ Example Easy: log a swim, a row and a paddle. Example Elite: row 2k under 7:30.
 
 ### Rewards
 
-Cosmetic rewards — tile frames, log completion percentages, a skill-grid border
-at 100% of a diary — remain the default and the majority.
+Cosmetic rewards — tile frames, log completion percentages — remain the default
+and the majority.
+
+> **No skill-grid border** (Ollie, 29 December 2026). This section used to give
+> one at 100% of a diary. It was drawn, and Ollie turned it down: "I don't want a permanent guild border, no. That changes the user interface of the game itself. No, and finishing achievements and whatnot, you get currency or lamps or cosmetics or whatever. Gear, like you do in RuneScape, but you shouldn't change the border of the entire skill thing."
+> Diaries give what they give today: a lamp for each tier, and the diary's own
+> piece of gear at Elite.
 
 > **The blanket ban on XP multipliers is withdrawn.** It read "No permanent XP
 > multipliers — they compound, and they'd wreck a calibration you haven't done

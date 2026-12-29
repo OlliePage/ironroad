@@ -359,7 +359,7 @@ struct RandomEventGenerationTests {
         #expect(grouped.filter { $0.templateID == .effortsAcrossGroup }.allSatisfy { $0.params.skills == RandomEventLiftingGroup.lower.skills })
     }
 
-    @Test("Without a body mass the Quarryman never asks for a strength goal, and Core or forearms never receive one")
+    @Test("Without a body mass the Drystone Waller never asks for a strength goal, and Core or forearms never receive one")
     func strengthGoalGates() {
         let noMass = sample(200, context: context(trained: Set(Skill.lifting), bodyMass: nil, paths: [.serverTrace]))
         #expect(!noMass.isEmpty)
@@ -815,7 +815,7 @@ struct RandomEventCopyTests {
         // The category and its action travel together, like every other pair.
         for action in [WorkoutOutcomeActionIdentifier.viewLevels, .openLoot] {
             let mismatched = WorkoutOutcomePresentationPayload(contentVersion: 1, category: .visitorArrival,
-                categoryIdentifier: .visitorArrival, title: "The Quarryman", body: "A line.",
+                categoryIdentifier: .visitorArrival, title: "The Drystone Waller", body: "A line.",
                 iconToken: .adventureLog, actionIdentifier: action, actionTitle: "View", route: .workoutOutcome)
             #expect(throws: WorkoutOutcomeContentError.inconsistentPresentation) { try mismatched.validated() }
         }

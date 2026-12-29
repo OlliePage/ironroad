@@ -134,6 +134,7 @@ public struct RandomEventGlance: Sendable {
 
 /// The board remains between visits. A new visit never takes over an
 /// achievements page; only an explicit selection or accepted challenge opens it.
+/// One that comes while the bare board is open is shown there.
 public struct ChallengesPresentation: Equatable, Sendable {
     public enum Section: Hashable, Sendable { case achievements, visitor }
     public private(set) var visitorID: Int64?
@@ -145,8 +146,9 @@ public struct ChallengesPresentation: Equatable, Sendable {
 
     public mutating func updateVisitor(_ id: Int64?) {
         guard visitorID != id else { return }
+        let isReplacement = visitorID != nil && id != nil
         visitorID = id
-        if id != nil { selectedSection = .achievements }
+        if isReplacement { selectedSection = .achievements }
     }
 
     public mutating func select(_ section: Section) {

@@ -18,6 +18,8 @@ import Foundation
 // MARK: - Vocabulary
 
 /// The six visitors, in the fixed order `RandomEventVisitors.all` lists them.
+/// These are stored, so they never change. Two of them are now shown under other
+/// names: `quarryman` is the Drystone Waller and `ironbelly` is the Gatepost.
 public enum RandomEventVisitorID: String, Sendable, Equatable, Codable, CaseIterable {
     case floatingLlama = "floating_llama"
     case roadwarden
@@ -28,7 +30,7 @@ public enum RandomEventVisitorID: String, Sendable, Equatable, Codable, CaseIter
 }
 
 /// The nine challenge shapes. Each is set by one visitor, except
-/// `efforts_on_skill`, which the Quarryman and the Ironbelly share.
+/// `efforts_on_skill`, which the Drystone Waller and the Gatepost share.
 /// `strength_goal` replaced `volume_on_skill` (Ollie, 2026-09-24): the total
 /// weight moved in one sitting was "dumb and hard to deliberately do"; the
 /// goal is now a single working set of a target weight for a target number
@@ -62,7 +64,7 @@ public enum RandomEventPitch: String, Sendable, Equatable, Codable, CaseIterable
     case stretch
 }
 
-/// The Quarryman's three lifting groups. Core is the Ironbelly's alone.
+/// The Drystone Waller's three lifting groups. Core is the Gatepost's alone.
 public enum RandomEventLiftingGroup: String, Sendable, Equatable, Codable, CaseIterable {
     case push
     case pull
@@ -155,8 +157,8 @@ public enum RandomEventVisitorNames {
         case .floatingLlama: "The Floating Llama"
         case .roadwarden: "The Roadwarden"
         case .stoker: "The Stoker"
-        case .quarryman: "The Quarryman"
-        case .ironbelly: "The Ironbelly"
+        case .quarryman: "The Drystone Waller"
+        case .ironbelly: "The Gatepost"
         case .willow: "The Willow"
         }
     }
@@ -222,7 +224,7 @@ public enum RandomEventVisitors {
             skills: RandomEventLiftingGroup.allCases.flatMap(\.skills),
             templates: [.strengthGoal, .effortsOnSkill, .effortsAcrossGroup], path: .serverTrace,
             cosmeticItemID: "quarryman_ring",
-            arrivalLine: "\(aVisitor(.quarryman)) puts down a barrow and looks you over.",
+            arrivalLine: "\(aVisitor(.quarryman)) puts down a barrow of stone and looks you over.",
             farewellLine: "\(theVisitor(.quarryman)) hefts his barrow and moves on. Till next time."
         ),
         RandomEventVisitor(
@@ -230,7 +232,7 @@ public enum RandomEventVisitors {
             templates: [.effortsOnSkill, .coreHold], path: .serverTrace,
             cosmeticItemID: "ironbelly_sash",
             arrivalLine: "\(RandomEventVisitorNames.name(of: .ironbelly)) plants both feet in the road and waits.",
-            farewellLine: "\(RandomEventVisitorNames.name(of: .ironbelly)) unclenches and moves on. Till next time."
+            farewellLine: "\(RandomEventVisitorNames.name(of: .ironbelly)) stands aside and lets you by. Till next time."
         ),
         RandomEventVisitor(
             id: .willow, name: RandomEventVisitorNames.name(of: .willow), skills: [.flexibility],
@@ -348,7 +350,7 @@ public struct RandomEventRules: Sendable, Equatable {
         public var conditioningOutingMinutes: RandomEventLadder
         /// The Willow: minutes of Flexibility in one outing.
         public var flexibilityOutingMinutes: RandomEventLadder
-        /// The Quarryman's `strength_goal`: an e1RM ratio (a multiple of body
+        /// The Drystone Waller's `strength_goal`: an e1RM ratio (a multiple of body
         /// mass) for a large skill, at the level the challenge is set. This
         /// value IS the e1RM ratio — `EventStrengthGoalTemplate.parameters`
         /// converts it to the actual working-set weight exactly once, with
@@ -388,7 +390,7 @@ public struct RandomEventRules: Sendable, Equatable {
         public var effortsOnSmallSkill: RandomEventLadder
         /// Distinct scored efforts touching any skill of a group, one sitting.
         public var effortsAcrossGroup: RandomEventLadder
-        /// The Ironbelly: seconds held across Core efforts in one sitting.
+        /// The Gatepost: seconds held across Core efforts in one sitting.
         public var coreHoldSeconds: RandomEventLadder
 
         public init(
@@ -607,7 +609,7 @@ public struct RandomEventContext: Sendable, Equatable {
     /// Skills with at least one scored session inside `rules.historyDays`.
     public let trainedSkills: Set<Skill>
     /// Whether any scored Core effort inside the window carried a duration.
-    /// Without one the Ironbelly never sets a hold.
+    /// Without one the Gatepost never sets a hold.
     public let coreHoldSeenInWindow: Bool
     /// The seven-day rolling body mass, or nil when none is known. Without
     /// it no volume challenge can be set.
@@ -1074,7 +1076,7 @@ struct EventFlexibilityOutingTemplate: RandomEventTemplate {
     }
 }
 
-/// The Quarryman's group pick, shared by its three templates: a group with
+/// The Drystone Waller's group pick, shared by its three templates: a group with
 /// enough trained skills, then, for the single-skill shapes, one trained
 /// skill inside it (further filtered by `eligibleSkill`).
 private func chooseQuarrymanSkills(

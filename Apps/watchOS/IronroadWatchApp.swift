@@ -12,7 +12,7 @@ struct IronroadWatchApp: App {
     @State private var train: WatchTrain
     @StateObject private var discoverySelection = EquipmentDiscoveryNotificationSelection.shared
     @State private var restSelection = WatchRestSelection.shared
-    @StateObject private var forecastNudgeSelection = WatchForecastNudgeSelection.shared
+    @StateObject private var noticePage = WatchNoticePageSelection.shared
     @State private var outcomePath: [WatchOutcomeDestination] = []
     @State private var connectionRecovery: WatchOutcomePresentation?
     @State private var connectionRecoveryScope: String?
@@ -296,20 +296,22 @@ struct IronroadWatchApp: App {
                     discoverySelection.clear()
                 }
             }
-            .onChange(of: forecastNudgeSelection.tappedAt) { _, tapped in
-                guard tapped != nil else { return }
+            .onChange(of: noticePage.page) { _, page in
+                guard let page else { return }
                 notifications.presentedOutcome = nil
-                outcomePath = [.forecastToday]
-                forecastNudgeSelection.clear()
+                outcomePath = [page]
+                noticePage.clear()
+                // Challenges may be open already, and would not read again by itself.
+                if page == .tab(.quests) { Task { await workouts.visits.refresh() } }
             }
             .task { if restSelection.tappedAt != nil { openTrain() } }
             .task {
                 #if DEBUG
-                if WatchForecastDemo.tapped { forecastNudgeSelection.receive() }
+                if WatchForecastDemo.tapped { noticePage.receive(.forecastToday) }
                 #endif
-                if forecastNudgeSelection.tappedAt != nil {
-                    outcomePath = [.forecastToday]
-                    forecastNudgeSelection.clear()
+                if let page = noticePage.page {
+                    outcomePath = [page]
+                    noticePage.clear()
                 }
             }
             .task {

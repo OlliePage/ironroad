@@ -1538,9 +1538,9 @@
       "id": "it-cosmetics",
       "area": "items",
       "title": "Cosmetics applied",
-      "status": "designed",
+      "status": "active",
       "size": "M",
-      "summary": "What is left of cosmetics: a skill-grid border at 100 per cent of a diary, which needs a drawing and a phone screen, and pictures for 13 of the 14 cosmetics, the three foods and the three draughts, which are a plain box on both devices until then. They can already be worn. The seven Elite rewards get simpler names under it-diary-reward-names. Tile frames, alternative icons and palettes bought with fragments were rejected on 3 October, and Ollie parked fragments on 4 October; what fragments are for is question 44. Pure prestige.",
+      "summary": "What is left of cosmetics: pictures for 13 of the 14 cosmetics, the three foods and the three draughts, which are a plain box on both devices until then. They can already be worn. The skill-grid border for a whole diary is struck: Ollie turned it down on 29 December, \"you shouldn't change the border of the entire skill thing\". The seven Elite rewards get simpler names under it-diary-reward-names. Tile frames, alternative icons and palettes bought with fragments were rejected on 3 October, and Ollie parked fragments on 4 October; what fragments are for is question 44. Pure prestige.",
       "depends": [
         "it-drop-table",
         "it-diaries",
@@ -1550,7 +1550,8 @@
         "ironroad-app-spec.md#rewards",
         "ironroad-app-spec.md#what-drops"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/it-cosmetics — Pictures for the 13 cosmetics, the foods and the draughts"
     },
     {
       "id": "it-quests-ui",
@@ -7329,7 +7330,7 @@
       "id": "it-random-events-ui",
       "area": "items",
       "title": "The visitor cutscene and notice board",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Ollie's steer (2026-09-14): an arrival plays like a short Dave the Diver cutscene, skippable, once, the visitor's art on a backdrop themed to its skill family with its arrival line; the live visit then sits as a static notice board on the same backdrop with the challenge, countable progress, the lamp grade and cosmetic on offer and the days before it leaves; completion stamps the board and opens the casket. Six backdrops are owed to the art pipeline. A Watch glance of the live board. The Quests panel is its home: the clue scroll lives in the bag (it-quests-ui), and between visits the panel shows the bare board. Ollie 24 Sep: design accepted; the five placeholder visitors are renamed with new art in keeping with the app's texture, protagonist and scenes (the Floating Llama stays); an expiring visitor bids farewell till next time (it-visitor-rework).",
       "depends": [
@@ -7341,9 +7342,9 @@
         "docs/product/2026-09-14-random-events.md",
         "https://github.com/OlliePage/ironroad/pull/329 (brief only; no code yet)"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/it-visitor-notice-board",
-      "pauseReason": "Missing approved paintings and names, Watch glance, activation and physical release acceptance remain parent follow-ups; completed permanent phone board, authoritative countable progress, bounded farewells and presentation guards are a separate child."
+      "updated": "2026-12-28",
+      "branch": "claude/it-random-events-ui-art",
+      "session": "claude/it-random-events-ui-art — names and first pictures for the visitors, for Ollie to choose from"
     },
     {
       "id": "it-roadwarden-native",

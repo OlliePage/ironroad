@@ -9,7 +9,7 @@ import SwiftUI
 /// `bell`, `bell/empty`, `bell/cleared`, `bell/long`
 /// `banner/result`, `banner/levelup`, `banner/pet`, `banner/waiting`
 /// `toast/xp`, `toast/item`
-/// `visitor/<stage>`, then `quarryman` for one whose painting is still to come,
+/// `visitor/<stage>`, then `quarryman` for the Drystone Waller,
 /// `open` for a challenge not yet met, or `leaving` for one that never was
 ///
 /// A last word such as `1133x744` draws the whole of it in a window of that
@@ -134,22 +134,22 @@ private enum PadNoticesSample {
 
     static func visit(_ words: [String]) -> (notice: RandomEventNotice, stage: RandomEventPresentationStage) {
         let stage = words.lazy.compactMap(RandomEventPresentationStage.init(rawValue:)).first ?? .arrival
-        let isUnpainted = words.contains("quarryman")
+        let isWaller = words.contains("quarryman")
         let isLeaving = words.contains("leaving")
         let isMet = !isLeaving && !words.contains("open")
             && [.stamp, .board, .casket, .opening, .lamp, .cosmetic, .farewell].contains(stage)
-        let visitor = RandomEventVisitors.visitor(for: isUnpainted ? .quarryman : .roadwarden)
+        let visitor = RandomEventVisitors.visitor(for: isWaller ? .quarryman : .roadwarden)
         let event = RandomEventPayload(id: 42, visitorID: visitor.id,
-            templateID: isUnpainted ? .effortsOnSkill : .distanceOuting,
-            params: .init(skill: isUnpainted ? .chest : .endurance, target: isUnpainted ? 5 : 8_000),
-            conditionText: isUnpainted ? "Make five efforts in one sitting" : "Cover 8 km in one outing",
+            templateID: isWaller ? .effortsOnSkill : .distanceOuting,
+            params: .init(skill: isWaller ? .chest : .endurance, target: isWaller ? 5 : 8_000),
+            conditionText: isWaller ? "Make five efforts in one sitting" : "Cover 8 km in one outing",
             pitch: .atLevel, targetLevel: 20, lampGrade: .greater, cosmeticAlreadyOwned: false,
             arrivedAt: now.addingTimeInterval(-3_600), departsAt: now.addingTimeInterval(14 * 86_400 - 3_600),
             completedAt: isMet ? now : nil,
             reward: isMet ? [.init(itemID: "lamp_greater", quantity: 1),
                              .init(itemID: visitor.cosmeticItemID.rawValue, quantity: 1)] : [],
-            rewardWorkoutID: isMet ? "proof" : nil, progress: isUnpainted ? (isMet ? 5 : 3) : nil)
-        return (RandomEventNotice(event: event, bestMetres: isUnpainted ? 0 : isMet ? 8_400 : 4_600,
+            rewardWorkoutID: isMet ? "proof" : nil, progress: isWaller ? (isMet ? 5 : 3) : nil)
+        return (RandomEventNotice(event: event, bestMetres: isWaller ? 0 : isMet ? 8_400 : 4_600,
                                   checking: false, isDeparture: isLeaving), stage)
     }
 
