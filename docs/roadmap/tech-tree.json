@@ -5339,6 +5339,22 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-watch-key-guard",
+      "area": "quality",
+      "title": "The guard on deleted keys covers the Watch's key",
+      "status": "branch",
+      "size": "S",
+      "summary": "The test that lists every place a shared key may be deleted now knows the key an iPad and a Watch share.",
+      "depends": [
+        "sh-train-ipad-watch-direct"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/PhoneKeepsPlayersApartTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/version-67-release"
+    },
+    {
       "id": "qa-watch-resend-test",
       "area": "quality",
       "title": "The Watch's resend test holds on a busy Mac",
