@@ -1,0 +1,41 @@
+{
+ "board": "ca22ebdaeecf30e3e8fbfb4f94548fa3e4e7abd72d62ad5584382f8e2fd78fbd",
+ "source": "d3b6c03575d8df4861f6d1f76d1b929de95349a58cefd2ae779aa8d0544c8101",
+ "photo": "f27b2706a5adf323c8782260a35833917d5a837e5f1c2e4724ff7e2577948116",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-as-before": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "Everything above the card stands where it stood before the forge (KinForge)."
+  },
+  "words": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The card says '9 Kinetics' and '1,920 / 4,000 XP': 36,420 with 1,500 carried makes nine, and the rest is kept. One alone is '1 Kinetic'."
+  },
+  "coin-lit": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The coin is now in its own gold and fire."
+  },
+  "chest-beside": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The card has drawn in to about 262 wide, and the drawn wooden chest, about 71 wide, stands at its right and a little lower, its foot on the button's edge."
+  },
+  "no-chest": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/iOS/Train/TrainRunFinish.swift:604, Apps/iOS/Train/TrainRunFinish.swift:680; not seen moving.",
+   "asked": "With no chest to open the card keeps the full width, and the button is DONE."
+  },
+  "button": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The button is 'OPEN THE CHEST'."
+  }
+ }
+}

@@ -13107,15 +13107,17 @@
       "id": "qa-train-compare",
       "area": "quality",
       "title": "Train's joined screens compared",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Every screen of the joined release beside its drawing, by somebody who built none of it, and what differs mended.",
-      "session": "claude/qa-train-agreed-2 — every screen still without a passing verdict, and what differs mended",
       "depends": [
         "pl-release-1228"
       ],
-      "evidence": [],
-      "updated": "2026-12-28"
+      "evidence": [
+        "design/contract/train/verdicts"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/qa-train-last-screens"
     },
     {
       "id": "qa-train-compare-wrist",

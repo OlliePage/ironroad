@@ -1,0 +1,51 @@
+{
+ "board": "34fb8dbcd405a7ad310965531a5e7793e50fde5da0f3067c27f31281151fc8d1",
+ "source": "1db904376817c1c10364b50fe8a8df5c4c6f6bf4cd59482bd93b76ac694d3fce",
+ "photo": "b81595d3d6322b3979a701dbda5666f8c9809cc6cad2fa57f8674bda67baf166",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "columns": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The five exercises, All exercises and START are in the column at the right, under TRAIN NOW and the switch. The page of the one chosen is the card at the left."
+  },
+  "no-new": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"TRAIN\" stands alone at the top left: \"+ New routine\" is only beside Routines."
+  },
+  "chosen": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Outdoors of Run has the gold border and the brown ground. The nine other buttons are plain."
+  },
+  "card": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The card has \"Outdoor run\" in large gold letters, then the switch of three, the number between its minus and its plus, and \"About 2.6 km at your usual pace\"."
+  },
+  "who": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "An outdoor run has no \"Run with\" on an iPad, which cannot measure one: the runner's picture stands there in a bordered box, large, with the last time under it."
+  },
+  "start": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "START is at the foot of the list, in the place it has on PadTrainRoutines. There is no second one in the card."
+  },
+  "follows": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/iOS/Chooser/TrainChooser.swift:70; not seen moving.",
+   "asked": "Pressing another kind changes the card and nothing else moves. START begins the one that is marked."
+  },
+  "ipad-words": {
+   "verdict": "match",
+   "note": "The words are held by ExercisePageTests.swift:27 (\"Your iPad times the ride. Enter the distance when you finish.\").",
+   "asked": "An iPad cannot measure how far. For a cycle or a row outdoors it keeps the time and asks, and the words say \"Your iPad\"."
+  }
+ }
+}

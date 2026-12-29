@@ -1,0 +1,46 @@
+{
+ "board": "dd448a9540b194093d901e998a675071fb280814a7199fd4c14ecde746f242e1",
+ "source": null,
+ "photo": "d79d2810da35c5f4200617ac41679d9bd60f26fd76507174617d0e1fe3f3a213",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "held": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Behind the sheet the row stands still and dark, as on its pause page."
+  },
+  "asks": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "'640 m more on it since. Yours?' in cream at 28, then 'Count them' in gold and 'Leave them out' under it, both about 370 by 60."
+  },
+  "when": {
+   "verdict": "match",
+   "note": "Read in the code at Sources/IronroadCore/Train/Machines/MachineTurn.swift:40, Sources/IronroadCore/Train/Machines/MachineTurn.swift:38; not seen moving.",
+   "asked": "It is asked when somebody moves the machine after it has stood still for five minutes, or five minutes after the player's piece on it ended or another began, with nothing pressed meanwhile. Out of reach, with its own clock stopped, three minutes are enough. A long row, ride or run without a stop is never asked about."
+  },
+  "yes": {
+   "verdict": "match",
+   "note": "Held by \"After five minutes with nobody there the workout stands still\" (MachineSessionTests.swift).",
+   "asked": "'Count them' adds the metres and the time they took, and the workout goes on."
+  },
+  "no": {
+   "verdict": "match",
+   "note": "Held by \"After five minutes with nobody there the workout stands still\" (MachineSessionTests.swift).",
+   "asked": "'Leave them out' adds neither, and nothing more counts until RESUME."
+  },
+  "no-other-way": {
+   "verdict": "match",
+   "note": "Held by \"Asked over the finish, and saved without an answer\" (MachineSessionTests.swift). A tap beside does nothing: Read in the code at Apps/iOS/Train/TrainRunHost.swift:307; not seen moving.",
+   "asked": "A tap beside the sheet does nothing. Saved from the Watch or the Lock Screen without an answer, the metres do not count."
+  },
+  "no-metres": {
+   "verdict": "match",
+   "note": "Read in the code at Sources/IronroadCore/Train/Machines/MachineCopy.swift:23, Apps/iOS/Train/Machines/MachineQuestion.swift:24; not seen moving.",
+   "asked": "A bike that tells no distance is asked about in other words: 'The machine is going again. Is it you?', 'Yes' and 'No'."
+  }
+ }
+}

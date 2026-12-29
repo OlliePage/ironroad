@@ -1,0 +1,47 @@
+{
+ "board": "353020324cea2d0c2e946de6688b2f89db265dcc07c059e8f7d065b0d94b52c2",
+ "source": "32ce6304fefabc95128e5466878b3c5371ff119a97df497c8699f14249722ca1",
+ "photo": "884221d47ae51aa6290633ba8cedfce03ffc903af2be00c69b605a67b31cbdcd",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "three-things": {
+   "verdict": "agreed",
+   "note": "The medal, \"Silver\" and \"6 km, up from bronze\" as drawn, and under them two orange lines on the run that lost its place: \"Your silver of 8 December / is bronze now, by 0:30\".",
+   "ollieSaid": "29 December 2026, shown the drawing (A) and the app with the two orange lines (B) side by side, and asked which: \"B\"",
+   "asked": "There are three things and no more, top to bottom: the medal, \"Silver\", and \"6 km, up from bronze\". No XP, no podium and no runner."
+  },
+  "name-biggest": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "\"Silver\" is the biggest, yellow with a dark outline (60-point letters), across the middle. The line beneath is cream and about a third of the size."
+  },
+  "medal-art": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The medal is the drawn one, 69 by 87 points, every square whole and three points wide: blue ribbon with gold edges, the metal's own colour and the place's number on it."
+  },
+  "light-round-edge": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/watchOS/Train/WatchMedalScreen.swift:45; not seen moving.",
+   "asked": "Photograph at 0.2, 0.9, 1.7, 1.9 and 3 s. The record's own light, in the medal's metal instead of gold: it sets off at the top, goes round clockwise, closes on itself with a spark by the medal, and has gone by 3 s. Once, and not again."
+  },
+  "place-in-order": {
+   "verdict": "match",
+   "note": "Held by \"A medal won is shown once, after the XP and before the Kinetics\" (WatchRunTests.swift).",
+   "asked": "It comes when the XP has been counted out, and before the Kinetics. It leaves by itself after four seconds, or at a touch."
+  },
+  "no-pay": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/watchOS/Train/WatchMedalScreen.swift:4; not seen moving.",
+   "asked": "A medal pays no XP. The figures before and after it are the same with it or without."
+  },
+  "only-when-won": {
+   "verdict": "match",
+   "note": "Held by \"Done with the XP still on its way shows the medal first\" (WatchRunTests.swift). No medal is shown until the server's result is in.",
+   "asked": "It is shown only for a medal the server says this run has won. A run that is still waiting for its XP shows none."
+  }
+ }
+}

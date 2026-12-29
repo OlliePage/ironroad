@@ -1,0 +1,16 @@
+{
+ "board": "7610a8ab6f1565a38023c673792d83abd3f11d0f773d60d22f63608b2269a8aa",
+ "source": "175090d3a5df6698f825be9f90c4f69e66f1d517c78a67c393632e82337e4b04",
+ "photo": "8024100298fce61c839ab8a9f820fe911b077d35e4116d77b1c7ceecb4dfb808",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "one-column": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The iPhone's column: the time nearly as wide as the window in its middle, 'Time' under it, Pause and FINISH at the foot. No text is cut."
+  }
+ }
+}
