@@ -15,7 +15,7 @@ struct RoutineShelf {
         let card = home?.routines.first { $0.routineID == document.id || $0.routineID == document.sourceRoutineID }
         folders = home?.folders
         folderID = card?.folderID
-        loose = home?.routines.count { $0.folderID == nil && $0.source != "starter" } ?? 0
+        loose = home?.routines.count { $0.folderID == nil } ?? 0
         isNewerInHevy = card?.isNewerInHevy == true && document.isOwn
     }
 }

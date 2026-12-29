@@ -17,10 +17,15 @@ struct ChooserScreen<Exercises: View>: View {
     @State private var places = ChooserPlaces()
     /// Room under the last row, where the list has to stand so low as it opens that there would be none.
     @State private var foot: CGFloat = 0
+    /// The routine that is held, and the one let go on New folder, which waits for a name.
+    @State private var carried: ChooserCarried?
+    @State private var naming: String?
+    /// The list's own place on the chooser.
+    @State private var area: CGRect = .zero
 
     private var showsExercises: Bool { list?.wrappedValue == .exercises }
     /// An iPhone's keyboard takes half the page, so until it has gone what is left is the rows'.
-    private var isTyping: Bool { isSearching && !look.isBeside }
+    private var isTyping: Bool { (isSearching || naming != nil) && !look.isBeside }
 
     var body: some View {
         VStack(alignment: .leading, spacing: shellLayout.chooserGap) {
@@ -36,6 +41,9 @@ struct ChooserScreen<Exercises: View>: View {
                 if !isTyping { ChooserButton(model: model, isBusy: look.isBusy, height: look.isBeside ? 60 : 56, press: actions.press) }
             }
         }
+        .overlay(alignment: .topLeading) { held }
+        .coordinateSpace(.named(ChooserHold.space))
+        .sensoryFeedback(.impact, trigger: carried == nil) { _, isDown in !isDown }
         // Its button stands under the rows, so they end at it.
         .contentMargins(.bottom, 0, for: .scrollContent)
         .containerIdentifier("chooser")
@@ -43,8 +51,74 @@ struct ChooserScreen<Exercises: View>: View {
 
     /// What was looked for is found, so the keyboard goes and the button is back.
     private func choose(_ act: () -> Void) {
+        // The finger that let a routine go does not press the row under it as well.
+        guard carried == nil else { return }
         if isTyping { isSearching = false }
         act()
+    }
+
+    // MARK: - Into a folder
+
+    private var shelves: ChooserShelfLayout? {
+        guard let carried, let folders = actions.folders else { return nil }
+        return ChooserShelfLayout(folderIDs: folders.folders.map(\.folderID), isLoose: folders.place(carried.routineID) == nil, height: area.height)
+    }
+
+    private func hold(_ row: ChooserModel.Row) -> ChooserHold {
+        var routineID: String?
+        if case .routine(let id) = row.id { routineID = id }
+        return ChooserHold(isOn: routineID != nil && actions.folders != nil && naming == nil && !look.isBusy) { finger in
+            guard let routineID else { return }
+            isSearching = false
+            withAnimation(.easeOut(duration: 0.15)) { carried = ChooserCarried(row: row, routineID: routineID, finger: finger) }
+        } moved: { carried?.finger = $0 } ended: { finger in
+            if let finger { letGo(at: finger) }
+            withAnimation(.easeOut(duration: 0.15)) { carried = nil }
+        }
+    }
+
+    private func letGo(at finger: CGPoint) {
+        guard let carried, let folders = actions.folders, let shelf = shelves?.shelf(at: finger.y - area.minY) else { return }
+        switch shelf {
+        case .new: naming = carried.routineID
+        case .none: put(carried.routineID, .none)
+        case .folder(let id): if folders.place(carried.routineID) != id { put(carried.routineID, .folder(id)) }
+        }
+    }
+
+    private func put(_ routineID: String, _ place: RoutineMoveRequest.Place) {
+        guard let folders = actions.folders else { return }
+        // It says itself where the routine went, or why it did not.
+        Task { if await folders.move(routineID, place) { naming = nil } }
+    }
+
+    /// The row in the player's hand, over everything else.
+    @ViewBuilder private var held: some View {
+        if let carried {
+            ChooserRow(row: carried.row, isTight: look.isTight, tick: {}, open: {})
+                .frame(width: area.width * 0.93)
+                .shadow(color: .black.opacity(0.8), radius: 12, y: 8)
+                .alignmentGuide(.top) { $0.height * 0.12 }
+                .offset(x: area.minX + area.width * 0.07 + (carried.finger.x - area.midX) * 0.2, y: carried.finger.y)
+                .allowsHitTesting(false)
+                .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder private var overTheRows: some View {
+        if let shelves, let carried, let folders = actions.folders {
+            ChooserShelves(folders: folders.folders, layout: shelves, finger: carried.finger.y - area.minY, here: folders.place(carried.routineID))
+        } else if let naming {
+            VStack(alignment: .trailing, spacing: 12) {
+                NewFolderField { put(naming, .new($0)) }
+                Button(WorkoutLogCopy.cancel) { self.naming = nil }
+                    .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                    .buttonStyle(.plain)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("chooser.shelf.cancel")
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
     }
 
     private var rows: some View {
@@ -63,6 +137,7 @@ struct ChooserScreen<Exercises: View>: View {
                         } else if isOpen || group.title.isEmpty {
                             ForEach(group.rows) { row in
                                 ChooserRow(row: row, isTight: look.isTight, tick: { choose { actions.tick(row.id) } }, open: { choose { actions.open(row) } })
+                                    .gesture(hold(row))
                                     .modifier(ChooserPlace(spot: .row(row.id), places: places))
                             }
                         }
@@ -74,6 +149,9 @@ struct ChooserScreen<Exercises: View>: View {
                 .id(ChooserSpot.top)
             }
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { places.window = $0 }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ChooserHold.space)) } action: { area = $0 }
+            .opacity(carried == nil && naming == nil ? 1 : 0)
+            .overlay { overTheRows }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.immediately)
             // The planned one is in sight from the first, and nothing moves under a finger after.
@@ -292,6 +370,8 @@ struct ChooserActions {
     /// Nil with no list of exercises to make one from.
     var make: (() -> Void)?
     var back: (() -> Void)?
+    /// What a held routine can be dragged into. Nil where none can be moved.
+    var folders: ChooserFolders?
 }
 
 /// What the ticked add, the levels they bring near, and the week with them in it.

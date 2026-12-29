@@ -16,14 +16,15 @@ struct RoutineDocumentTests {
         RoutineDocument(id: id, title: title, createdAt: at, exercises: exercises)
     }
 
-    @Test("The first change of one of Hevy's makes the player's own, which remembers it; a ready-made one's does not")
+    @Test("The first change of one of Hevy's makes the player's own, and so does the first of a ready-made one; each remembers it")
     func ownVersion() throws {
         let hevy = Self.document(id: "b459cba5")
         let own = hevy.ownVersion(at: Self.at)
         #expect(own.isOwn && own.sourceRoutineID == "b459cba5" && own.titleIsTyped && own.revision == 0)
         #expect(own.exercises == hevy.exercises && own.title == "Push A")
         let starter = try #require(StarterRoutines.all.first).document(at: Self.at)
-        #expect(!starter.isOwn && starter.ownVersion(at: Self.at).sourceRoutineID == nil)
+        #expect(!starter.isOwn && starter.ownVersion(at: Self.at).sourceRoutineID == starter.id)
+        #expect(own.isFromHevy && !starter.ownVersion(at: Self.at).isFromHevy)
         #expect(try own.validated() == own)
     }
 

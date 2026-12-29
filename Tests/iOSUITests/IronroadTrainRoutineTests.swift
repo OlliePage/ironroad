@@ -76,6 +76,13 @@ final class IronroadTrainRoutineTests: XCTestCase {
         tap("train.routine.undo")
         XCTAssertTrue(row.waitForExistence(timeout: 10), "Undo did not bring Hevy's back")
         photograph("Undone")
+
+        // Held and dragged onto the first of the folders that lie over the list.
+        let heading = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chooser.folder.'")).firstMatch
+        let first = heading.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        app.buttons["chooser.row.routine.push-a"].firstMatch.press(forDuration: 0.8, thenDragTo: first, withVelocity: .slow, thenHoldForDuration: 0.5)
+        wait("Dragging it to a folder did not move it") { notice.exists && notice.label.hasPrefix("Moved to") && !notice.label.contains("Deload") }
+        photograph("Dragged")
         row.tap()
         XCTAssertTrue(element("train.routine-page").waitForExistence(timeout: 10))
 

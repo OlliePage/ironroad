@@ -114,11 +114,27 @@ struct SQLiteOwnRoutineStoreTests {
     func starters() async throws {
         let world = try await World()
         for _ in 0..<2 { #expect(try await world.store.delete(id: "starter-push", andHevys: true, at: Self.at, for: .owner)) }
-        #expect(try await world.store.removedStarters(for: .owner) == ["starter-push"])
-        #expect(try await world.store.removedStarters(for: UserID("friend")) == [])
+        #expect(try await world.store.starters(for: .owner) == StartersLeft(routines: Array(StarterRoutines.all.dropFirst()), stay: false))
+        #expect(try await world.store.starters(for: UserID("friend")).routines.count == 3)
         #expect(try await world.titles() == [])
         guard case .saved(let back) = try await world.store.restore(id: "starter-push", for: .owner) else { Issue.record("not restored"); return }
         #expect(back.title == "Push" && back.exercises.count == 4)
-        #expect(try await world.store.removedStarters(for: .owner) == [])
+        #expect(try await world.store.starters(for: .owner).routines.count == 3)
+    }
+
+    @Test("One made the player's own leaves the others, and does not come back when it is deleted")
+    func keptStarter() async throws {
+        let world = try await World()
+        let own = StarterRoutines.all[0].document(at: Self.at).ownVersion(at: Self.at)
+        #expect(own.sourceRoutineID == "starter-push" && !own.isFromHevy)
+        guard case .saved = try await world.store.save(own.validated(), baseRevision: 0, at: Self.at, for: .owner) else { Issue.record("not saved"); return }
+        let left = StartersLeft(routines: Array(StarterRoutines.all.dropFirst()), stay: true)
+        #expect(try await world.store.starters(for: .owner) == left)
+        #expect(left.offered(besideNone: false).map(\.title) == ["Pull", "Legs"])
+        // An old page of the ready-made one deletes what it became.
+        #expect(try await world.store.delete(id: "starter-push", andHevys: true, at: Self.at, for: .owner))
+        #expect(try await world.titles() == [] && world.store.starters(for: .owner) == left)
+        guard case .saved = try await world.store.restore(id: own.id, for: .owner) else { Issue.record("not restored"); return }
+        #expect(try await world.titles() == ["Push"])
     }
 }

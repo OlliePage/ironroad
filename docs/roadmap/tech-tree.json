@@ -3317,6 +3317,21 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-folder-drag",
+      "area": "shell",
+      "title": "Drag a routine into a folder",
+      "status": "active",
+      "size": "M",
+      "summary": "Hold a routine on the list and drop it on a folder; the ready-made Push, Pull and Legs stay until deleted; a stretch says each side before it starts.",
+      "session": "claude/pl-folder-drag — building the drag, the ready-made rule and the stretch row",
+      "depends": [
+        "pl-v60-last-mends"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "Asked for by Ollie on 29 December 2026 for version 61; the release to players does not wait for it."
+    },
+    {
       "id": "sh-iphone",
       "area": "shell",
       "title": "iPhone shell",

@@ -478,8 +478,17 @@ struct OwnRoutineLibraryTests {
         #expect(try await world.library().folders.isEmpty)
         try await world.delete("starter-push")
         #expect(try await world.home().routines.map(\.title) == ["Pull", "Legs"])
-        try await world.change("starter-legs")
-        #expect(try await world.home().routines.map(\.source) == ["ironroad"])
+        // Made the player's own, it takes its own place in the list, and the other stays.
+        let legs = try await world.change("starter-legs")
+        let both = try await world.home().routines
+        #expect(both.map(\.title) == ["Legs", "Pull"] && both.map(\.source) == ["ironroad", "starter"] && both.allSatisfy { $0.isFromHevy == false })
+        guard case .moved(let week?) = try await world.stores.ownRoutines.move(id: legs.id, to: .new("My week"), for: .owner) else {
+            Issue.record("not moved"); return
+        }
+        #expect(try await world.library().folders.map(\.folderID) == [week.folderID, nil])
+        #expect(try await world.home().routines.map(\.folderID) == [week.folderID, nil])
+        try await world.delete(legs.id)
+        #expect(try await world.home().routines.map(\.title) == ["Pull"])
         let again = try await world.start("starter-push")
         #expect(again.figures.exercises.count == 4 && again.exercises.map(\.targets.count) == [4, 3, 3, 3])
     }

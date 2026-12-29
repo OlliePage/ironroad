@@ -22,7 +22,7 @@ final class RoutineStore {
         /// Still Hevy's, with nothing changed here.
         var isHevys: Bool { !document.isOwn && !StarterRoutines.isStarter(document.id) }
         /// Came from Hevy, whatever has been changed since. It keeps the badge.
-        var isFromHevy: Bool { isHevys || document.sourceRoutineID != nil }
+        var isFromHevy: Bool { isHevys || document.isFromHevy }
         /// Nil for one with nothing in it, or while a distance has no time.
         var minutes: Int? { RoutineEdits.minutes(document.exercises, recentSeconds: start.recentSeconds ?? []) }
 
@@ -412,9 +412,11 @@ final class RoutineStore {
     /// is planned with the routine as the server has it.
     func settle() async { _ = await settled() }
 
-    /// Nothing moves until the server has said so. True once it has.
+    /// The one on the page. Nothing moves until the server has said so. True once it has.
     func move(to place: RoutineMoveRequest.Place) async -> Bool {
         let asked = scope
+        // A ready-made one is kept nowhere until it is the player's own.
+        if let page, StarterRoutines.isStarter(page.document.id) { keep(page.document.ownVersion(at: services.now()), page.start) }
         guard let (id, client) = await settled() else {
             if asked == scope { say(.notMoved) }
             return false
@@ -427,6 +429,42 @@ final class RoutineStore {
             return true
         } catch {
             if asked == scope { notDone(error, id, .notMoved) }
+            return false
+        }
+    }
+
+    /// The same from the list, by the ID on its row.
+    func move(_ id: String, to place: RoutineMoveRequest.Place) async -> Bool {
+        if let page, isOnPage(id, page) { return await move(to: place) }
+        let asked = scope
+        var id = id
+        do {
+            if saves[id]?.hasUnsent == true {
+                timers.removeValue(forKey: id)?.cancel()
+                await sending[id]?.value
+                await send(id)
+            }
+            guard asked == scope else { return false }
+            guard saves[id]?.hasUnsent != true, let client = services.client() else {
+                say(.notMoved)
+                return false
+            }
+            if let starter = StarterRoutines.routine(id: id) {
+                let now = services.now(), own = starter.document(at: now).ownVersion(at: now)
+                _ = try await client.saveRoutine(own, baseRevision: 0)
+                guard asked == scope else { return false }
+                id = own.id
+            }
+            let folder = try await client.moveRoutine(id: id, to: place)
+            guard asked == scope else { return false }
+            say(.moved(folder?.title))
+            changed(true)
+            return true
+        } catch {
+            guard asked == scope else { return false }
+            notDone(error, id, .notMoved)
+            // The player's own by now, though it is in no folder yet.
+            changed(true)
             return false
         }
     }
