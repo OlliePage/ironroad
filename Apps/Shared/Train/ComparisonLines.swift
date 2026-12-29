@@ -25,7 +25,7 @@ struct ComparisonLines: View {
 
     private func text(_ line: ComparisonLine) -> Text {
         line.parts.reduce(Text(verbatim: "")) { words, part in
-            Text("\(words)\(IronroadStyle.wordsText(part.words, size: size).foregroundStyle(colour(part.tone)))")
+            Text("\(words)\(IronroadStyle.wordsText(part.besideWords, size: size).foregroundStyle(colour(part.tone)))")
         }
     }
 

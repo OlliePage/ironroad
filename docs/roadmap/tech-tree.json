@@ -3518,7 +3518,7 @@
       "status": "active",
       "size": "M",
       "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
-      "session": "claude/b3-b — The sweep's failures in friends' lifts, their own Hevy, the friends' page and the two-player tests, mended for version 58",
+      "session": "claude/b3-g — Version 58's failing tests, group g: details inside the frame, commas and capitals, and four tests",
       "depends": [
         "pl-train-next"
       ],

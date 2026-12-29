@@ -59,7 +59,7 @@ struct JourneyCampTests {
             GearConditionPayload(itemID: "something_newer", left: 0, repairThousandths: 1_000)]))
         #expect(page.gear.map(\.id) == ["strongmans_harness", "leather_hood"])
         #expect(page.gear.map(\.isBroken) == [true, false])
-        #expect(page.gear.map(\.shortfall) == ["You have 6.25 Kinetics. You need 1.75 more.", nil])
+        #expect(page.gear.map(\.priceShortfall) == ["You have 6.25 Kinetics. You need 1.75 more.", nil])
         #expect(page.gear.map(\.canAfford) == [false, true])
         #expect(page.gear.map(\.thousandths) == [8_000, 1_000])
         #expect(page.kineticsThousandths == 6_250)
