@@ -1,3 +1,5 @@
+import IronroadCore
+
 /// Every store `ServerComposition` needs to wire a server together.
 ///
 /// `IronroadPersistence` depends on `IronroadServer`, never the reverse, so
