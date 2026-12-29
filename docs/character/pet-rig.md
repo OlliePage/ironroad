@@ -44,7 +44,7 @@ for another list of skills, and nobody has approved it.
 | Core | golem | |
 | Conditioning | crystal turtle | |
 | Flexibility | violet deer | |
-| Endurance | none; its fox lives "near forest trails and running paths" | `fox.glb`, made and not yet agreed to |
+| Endurance | none; its fox lives "near forest trails and running paths" | `fox.glb`, a first version (AD-063), for Ollie to confirm |
 | Chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves, prayer | none | |
 
 ## To put one in the app

@@ -191,10 +191,12 @@ struct PetMotion: Sendable {
         guard let step = foot.step else { return PetRig.Paw(at: foot.spot, heel: heel(foot.spot)) }
         let way = landing(index, place, rig) - foot.spot
         // A short step is a low one.
-        let arc = sin(.pi * step) * min(1, 0.35 + way.long / (2 * rig.halfStep))
+        let size = min(1, 0.35 + way.long / (2 * rig.halfStep))
         let over = foot.spot + way * PetPosture.eased(step)
-        let lift = SIMD3<Double>(place.up) * (0.2 * rig.height * arc)
-        return PetRig.Paw(at: over + lift, heel: heel(over), hang: 42 * arc)
+        let lift = SIMD3<Double>(place.up) * (0.2 * rig.height * size * sin(.pi * step))
+        // The toes trail as it is lifted, and are out ahead well before it lands.
+        let left = 1 - step
+        return PetRig.Paw(at: over + lift, heel: heel(over), hang: 42 * size * sin(.pi * (1 - left * left)))
     }
 
     // MARK: - At rest
@@ -290,7 +292,8 @@ enum PetPosture: Sendable, Equatable, CaseIterable {
             shape.head = SIMD3(6, 0, 0)
             shape.tail = SIMD2(7, 26)
             shape.front = SIMD3(0.02 * high, 0, 0.17 * high)
-            shape.hind = SIMD3(0.16 * high, 0, 0.30 * high)
+            // Each hock is under its hip: further ahead lifts the knee over the back.
+            shape.hind = SIMD3(0.05 * high, 0, 0.23 * high)
             shape.heels = SIMD2(-40, -70)
         }
         return shape

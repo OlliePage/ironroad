@@ -3,13 +3,13 @@ import RealityKit
 import XCTest
 @testable import Ironroad
 
-/// The pets as RealityKit makes them. How they move is held to in the package,
-/// by `PetMotionTests`.
+/// The pets as RealityKit makes them, from the models inside the app. How they
+/// move is held to in the package, by `PetMotionTests`.
 @MainActor
 final class PetFigureTests: XCTestCase {
-    func testAPetIsMadeWithEveryJointAndTakesAPose() async throws {
-        let pets = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../assets/pets").standardized
-        let figure = try await PetFigure(file: pets.appending(path: "fox.glb"))
+    func testTheFoxIsMadeWithEveryJointAndTakesAPose() async throws {
+        let made = try await PetFigure.pet(of: .endurance)
+        let figure = try XCTUnwrap(made)
         let body = try XCTUnwrap(figure.entity.children.first as? ModelEntity)
         let rest = body.jointTransforms
         XCTAssertEqual(rest.count, 27)
@@ -24,7 +24,7 @@ final class PetFigureTests: XCTestCase {
         XCTAssertFalse(figure.isUp)
     }
 
-    func testOnlyAPetWithAModelIsEverSeen() async throws {
+    func testAPetWithoutAModelIsNotSeen() async throws {
         for skill in Skill.allCases {
             let figure = try await PetFigure.pet(of: skill)
             XCTAssertEqual(figure != nil, PetModels.approved[skill] != nil, skill.rawValue)

@@ -60,6 +60,10 @@ targets:
         buildPhase: resources
         includes: ["body/*.glb", "garments/*/*.glb", "props/*/*.glb"]
         excludes: ["**/*.source.glb"]
+      # The pets that follow the traveller. `PetModels` says whose each is.
+      - path: assets/pets
+        buildPhase: resources
+        includes: ["fox.glb"]
     dependencies:
       - package: IronroadPackage
         product: IronroadCore

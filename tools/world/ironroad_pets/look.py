@@ -38,7 +38,7 @@ class Shape:
     neck: float = 0
     head: tuple = (0, 0, 0)
     tail: tuple = (0, 0)
-    #: By corner: how far the paw is from its place, and how far its heel is up.
+    #: By corner: how far the paw is from its place, how far its heel is up, and how far its toes hang.
     paws: dict = field(default_factory=dict)
 
 
@@ -56,14 +56,25 @@ def shapes(pet: Pet) -> dict[str, Shape]:
     down = np.degrees(np.arcsin(np.clip((brisket - belly - withers) / trunk, -0.5, 0.5)))
     lies = Shape((0, -(high - 0.94 * belly), -0.10 * high), (-down, 0, 0), 16, (6, -10, 0), (7, 26))
     trots = Shape((0, -0.035 * high, 0), (0, 0, 0), 0, (0, -8, 0), (9, 14))
+    # The longest step the shortest leg can take, and one pair of paws two thirds through it.
+    reach = []
+    for c in ("FL", "HL"):
+        a, b, d = (at[f"pet_{part}_{c}"] for part in ("upper", "lower", "paw"))
+        long, up = 0.985 * (np.linalg.norm(b - a) + np.linalg.norm(d - b)), a[1] - d[1] - 0.02 * high
+        reach.append(np.sqrt(long ** 2 - up ** 2))
+    half, step = min(0.5 * high, 0.95 * min(reach)), 0.66
     for c in CORNERS:
         out = 1 if c[1] == "L" else -1
         front = c[0] == "F"
-        sits.paws[c] = ((0, 0, 0), 0) if front else ((out * 0.10 * high, 0, back + 0.30 * high), -68)
-        lies.paws[c] = ((out * 0.02 * high, 0, 0.17 * high), -40) if front else ((out * 0.16 * high, 0, 0.30 * high), -70)
-        first = c in ("FL", "HR")
+        sits.paws[c] = ((0, 0, 0), 0, 0) if front else ((out * 0.10 * high, 0, back + 0.30 * high), -68, 0)
+        lies.paws[c] = ((out * 0.02 * high, 0, 0.17 * high), -40, 0) if front else ((out * 0.05 * high, 0, 0.23 * high), -70, 0)
         middle = at[f"pet_upper_{c}"][2] - at[f"pet_paw_{c}"][2]
-        trots.paws[c] = ((0, 0.06 * high, middle + 0.06), 24) if first else ((0, 0, middle - 0.10), 18)
+        if c in ("FL", "HR"):
+            ahead = middle + half * (2 * step * step * (3 - 2 * step) - 1)
+            trots.paws[c] = ((0, 0.2 * high * np.sin(np.pi * step), ahead), -26 * ahead / half, 42 * np.sin(np.pi * (1 - (1 - step) ** 2)))
+        else:
+            ahead = middle - 0.35 * half
+            trots.paws[c] = ((0, 0, ahead), -26 * ahead / half, 0)
     return {"stands": Shape(head=(-6, -34, 0), tail=(9, 12)), "trots": trots, "sits": sits, "lies": lies}
 
 
@@ -94,11 +105,11 @@ def posed(pet: Pet, shape: Shape) -> tuple[np.ndarray, np.ndarray]:
     for c in CORNERS:
         one, two, three = (f"pet_{part}_{c}" for part in ("upper", "lower", "paw"))
         a, b, d = rest[one], rest[two], rest[three]
-        moved, pitch = shape.paws.get(c, ((0, 0, 0), 0))
-        flat = turn(across, pitch)
-        # The heel turns about the toes, which stay flat.
-        toe = rest[f"pet_toe_{c}"]
-        way = toe + moved - flat @ (toe - d) - places[one]
+        moved, heel, hang = shape.paws.get(c, ((0, 0, 0), 0, 0))
+        # The heel turns about the toes, which lie flat or hang.
+        hanging, flat = turn(across, hang), turn(across, hang + heel)
+        toe, sole = rest[f"pet_toe_{c}"], rest[f"pet_tip_{c}"]
+        way = sole + moved - hanging @ (sole - toe) - flat @ (toe - d) - places[one]
         upper, lower = np.linalg.norm(b - a), np.linalg.norm(d - b)
         long = np.clip(np.linalg.norm(way), abs(upper - lower) + 0.02 * upper, 0.999 * (upper + lower))
         swing = between(d - a, way)
@@ -112,7 +123,7 @@ def posed(pet: Pet, shape: Shape) -> tuple[np.ndarray, np.ndarray]:
         shin = between(swing @ (d - b), onto * long - knee) @ swing
         own[one] = turns[above[one]].T @ thigh
         own[two], own[three] = thigh.T @ shin, shin.T @ flat
-        own[f"pet_toe_{c}"] = flat.T
+        own[f"pet_toe_{c}"] = flat.T @ hanging
     turns, places = stand()
     points, normals = np.zeros_like(pet.points), np.zeros_like(pet.normals)
     for i, name in enumerate(names):

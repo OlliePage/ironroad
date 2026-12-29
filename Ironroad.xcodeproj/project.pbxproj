@@ -1402,6 +1402,7 @@
 		FB22579DF166E9F49258372C /* TrainPageLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9C6AE42704FB4FC4964F1E /* TrainPageLayout.swift */; };
 		FB3D0C301AB49CEABCAD565B /* KineticsInventoryIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED585758FA5D3D80B857399D /* KineticsInventoryIcon.swift */; };
 		FB5B1DD850F889A57BDA3439 /* PhoneWorkoutPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53017C3546CE1246F09C3CDE /* PhoneWorkoutPresentationTests.swift */; };
+		FBF01A1913069F025270C8EE /* fox.glb in Resources */ = {isa = PBXBuildFile; fileRef = 72DD59A6A722DA4E82129E92 /* fox.glb */; };
 		FC3AF8812155D92BC67DC23D /* SmallCelebrationPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC2740DF825CBBFA71193F34 /* SmallCelebrationPresentation.swift */; };
 		FCF706BB8ECECEAFFE73F09D /* TrainPanelRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B98B5D2A7BB452D4CCE452B /* TrainPanelRun.swift */; };
 		FD10C2DBECBBBF77CA986CD8 /* TravellerRig.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6469B4DDCEA89737BBAAC77 /* TravellerRig.swift */; };
@@ -2003,6 +2004,7 @@
 		72543DD8C852AA7DEC5B9DF8 /* DiaryCelebrationHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiaryCelebrationHaptics.swift; sourceTree = "<group>"; };
 		7281444A26B55C1852BBE6F4 /* BundledWorldsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledWorldsTests.swift; sourceTree = "<group>"; };
 		729481406210603BD2019ED3 /* IronroadStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadStyle.swift; sourceTree = "<group>"; };
+		72DD59A6A722DA4E82129E92 /* fox.glb */ = {isa = PBXFileReference; path = fox.glb; sourceTree = "<group>"; };
 		72E039926AFCB2663D5A8A3E /* TrainPanelActionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainPanelActionTests.swift; sourceTree = "<group>"; };
 		73090181DECA920BEABC1A13 /* PadChallengesDiaries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadChallengesDiaries.swift; sourceTree = "<group>"; };
 		7353DA7AC51471B1B749BD1F /* PhoneEnergyDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneEnergyDetailScreen.swift; sourceTree = "<group>"; };
@@ -3213,6 +3215,14 @@
 			path = body;
 			sourceTree = "<group>";
 		};
+		4C628FE83F8DF8187C72EFEE /* pets */ = {
+			isa = PBXGroup;
+			children = (
+				72DD59A6A722DA4E82129E92 /* fox.glb */,
+			);
+			path = pets;
+			sourceTree = "<group>";
+		};
 		5190D6F931F46297581631AC /* Fight */ = {
 			isa = PBXGroup;
 			children = (
@@ -3929,6 +3939,7 @@
 			isa = PBXGroup;
 			children = (
 				677F4FC622DFECB520C03849 /* character */,
+				4C628FE83F8DF8187C72EFEE /* pets */,
 			);
 			path = assets;
 			sourceTree = "<group>";
@@ -4523,6 +4534,7 @@
 				B063792611C7C2D89536630F /* drystone_wall.usdz in Resources */,
 				8EF1BCADAF753AAE5015AE66 /* field_gate.usdz in Resources */,
 				25455DA3EF87CE2EECF5E162 /* fire.glb in Resources */,
+				FBF01A1913069F025270C8EE /* fox.glb in Resources */,
 				D9021A3A2EC3BD0960237CDA /* lantern_post.usdz in Resources */,
 				0CA7449BE50959685A3D2D47 /* milestone.usdz in Resources */,
 				65293DDDD0D5EDD877D496BD /* pack_ground.glb in Resources */,

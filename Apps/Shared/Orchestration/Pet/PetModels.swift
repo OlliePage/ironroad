@@ -13,7 +13,8 @@ enum PetModels {
         let decision: String
     }
 
-    /// None yet. The fox is made (`docs/character/pet-rig.md`), and waits for
-    /// somebody other than its maker to agree to it and say whose it is.
-    static let approved: [Skill: Approved] = [:]
+    static let approved: [Skill: Approved] = [
+        // A first version. Without this line the road has no pet.
+        .endurance: Approved(file: "fox", decision: "AD-063"),
+    ]
 }
