@@ -402,7 +402,8 @@ def made_of_all(queue, by):
 
 # What the builder printed
 
-COLOUR = re.compile(r'\x1b\[[0-9;]*m')
+# Colours, and the links the compiler puts in its messages.
+COLOUR = re.compile(r'\x1b\[[0-9;]*m|\x1b\]8;[^\x1b\x07]*(?:\x1b\\|\x07)')
 PLACED = re.compile(r'^(/[^:]+):(\d+):(?:(\d+):)? (?:fatal )?error: (.*)')
 MACRO = re.compile(r'^macro expansion [^:]+:\d+:\d+: (?:fatal )?error: (.*)')
 EXPANDED = re.compile(r'^\s*`- (/[^:]+):(\d+):\d+: note: expanded code originates here')

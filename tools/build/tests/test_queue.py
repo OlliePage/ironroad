@@ -226,8 +226,9 @@ class ResultTests(QueueCase):
 
     def test_an_error_in_a_macro_is_where_the_macro_is_written(self):
         found = build.errors("macro expansion #expect:1:22: error: errors thrown from here are not handled\n`- /x/Tests/ThreeTests.swift:3:131: note: expanded code originates here\n"
-                             "\x1b[1m/x/Tests/ThreeTests.swift:9:1: \x1b[31merror: switch must be exhaustive\n  |- note: add missing case: '.gone'\n", {'Tests/ThreeTests.swift'})
+                             "\x1b[1m/x/Tests/ThreeTests.swift:9:1: \x1b[31merror: switch must be exhaustive [#\x1b]8;;https://docs.swift.org/x\x1b\\Switch\x1b]8;;\x1b\\]\n  |- note: add missing case: '.gone'\n", {'Tests/ThreeTests.swift'})
         self.assertEqual([(error['file'], error['line']) for error in found], [('Tests/ThreeTests.swift', 3), ('Tests/ThreeTests.swift', 9)])
+        self.assertEqual(found[1]['says'], 'switch must be exhaustive [#Switch]')
         self.assertIn('.gone', found[1]['more'])
 
 
