@@ -109,8 +109,8 @@ public enum GhostWords {
         let won = end.others.filter(\.ghostWon), lost = end.others.filter { !$0.ghostWon && $0.counts }
         var words: [String] = []
         if !won.isEmpty {
-            let who = names(won)
-            words.append(who.prefix(1).uppercased() + who.dropFirst() + (end.result.ghostWon ? " beat you too." : " beat you."))
+            let who = names(won), first = who.prefix(1).uppercased()
+            words.append("\(first)\(who.dropFirst()) beat you\(end.result.ghostWon ? " too" : "").")
         }
         if !lost.isEmpty { words.append("You beat \(names(lost)).") }
         return words
