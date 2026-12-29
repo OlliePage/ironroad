@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import struct
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +17,14 @@ PAGES = list(cli.CREATURES.values())
 STANDING = [(page, posture, page.POSES[pose]) for page in PAGES for posture, pose in page.DRAWINGS.items() if posture not in ("struck", "down")]
 
 
+def _read(data: bytes) -> np.ndarray:
+    """The pixels of a file that `cli.png` wrote."""
+    (wide, high), (long,) = struct.unpack(">II", data[16:24]), struct.unpack(">I", data[33:37])
+    rows = np.frombuffer(zlib.decompress(data[41:41 + long]), np.uint8).reshape(high, 1 + wide * 4)
+    assert (rows[:, 0] == 2).all()
+    return np.cumsum(rows[:, 1:], axis=0, dtype=np.uint8).reshape(high, wide, 4)
+
+
 @pytest.mark.parametrize("page", PAGES, ids=lambda page: page.NAME)
 def test_there_is_a_pose_and_a_picture_for_each_thing_it_does(page):
     assert set(page.DRAWINGS) == {"", "readied", "drawn", "struck", "jolted", "down", "raised"}
@@ -25,8 +34,12 @@ def test_there_is_a_pose_and_a_picture_for_each_thing_it_does(page):
         name = cli.named(page, posture)
         folder = cli.APP / f"{name}.imageset"
         assert json.loads((folder / "Contents.json").read_text())["images"] == [{"filename": f"{name}.png", "idiom": "universal"}]
+        data = (folder / f"{name}.png").read_bytes()
         # They lie on one another, so they are all one size.
-        assert struct.unpack(">II", (folder / f"{name}.png").read_bytes()[16:24]) == size, name
+        assert struct.unpack(">II", data[16:24]) == size, name
+        # None of it is cut off by the edge of its picture.
+        solid = _read(data)[..., 3]
+        assert max(solid[0].max(), solid[-1].max(), solid[:, 0].max(), solid[:, -1].max()) == 0, name
 
 
 @pytest.mark.parametrize("page, posture, pose", STANDING, ids=lambda value: value if isinstance(value, str) else "")
@@ -53,6 +66,9 @@ def test_both_sides_are_alike(page):
 def test_a_drawing_is_written_as_a_screen_reads_it():
     cut = np.zeros((2, 3, 4))
     cut[0, 0] = (0.5, 0.25, 0, 0.5)
+    cut[1, 2] = (0.2, 0.2, 0.2, 1)
     data = cli.png(cut)
+    pixels = _read(data)
+    assert pixels[0, 0, 3] == 128 and pixels[1, 2, 3] == 255 and pixels[0, 2, 3] == 0 and pixels[1, 2, 0] == pixels[1, 2, 1] > 51
     assert data[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", data[16:24]) == (3, 2) and data[25] == 6
     assert Path(cli.APP).name == "CreatureAssets.xcassets"

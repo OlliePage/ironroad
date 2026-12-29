@@ -88,7 +88,7 @@ def _ear(stood: Stood, joint, root, tip, wide, torn):
     out = unit(out - up * (out @ up))
     front = np.cross(out, up)
     front = front if front[2] > 0 else -front
-    rows, across = 22, 15
+    rows, across = 44, 31
     v, u = np.meshgrid(np.linspace(0, 1, rows), np.linspace(-1, 1, across), indexing="ij")
     half = wide * np.clip(1 - v ** 1.7, 0, 1) ** 0.75 * (0.82 + v * (1 - v))
     grid = root + v[..., None] * long * up + (u * half)[..., None] * out + ((u ** 2 - 0.35) * half * 0.85 + 0.010)[..., None] * front
@@ -97,7 +97,7 @@ def _ear(stood: Stood, joint, root, tip, wide, torn):
     for i in range(rows - 1):
         for j in range(across - 1):
             high, side = (i + 0.5) / (rows - 1), (j + 0.5) / (across - 1) * 2 - 1
-            if torn and abs(high - 0.60) < 0.22 and side > 1.0 - 6.5 * (0.22 - abs(high - 0.60)):
+            if torn and abs(high - 0.55) < 0.17 * (side - 0.05) / 0.95:
                 continue
             q = [i * across + j, i * across + j + 1, (i + 1) * across + j + 1, (i + 1) * across + j]
             faces += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]
@@ -151,10 +151,11 @@ def model(page, pose, cell: float = 0.009, seed: int = 4, thickness: float = 1.0
     under[mouth] = paint.tint(_TINT[GUM])
     add(corners, normals[faces], under, np.where(mouth, GUM, SMOOTH), shut, rest=coat.rested(points, coat.held(points))[faces])
 
-    # Locks of hair, as many as cover it, and none on the far side.
+    # Locks of hair, as many as cover it, and none on the far side. Neighbours are
+    # of one clump: one tone and one lean, so that the coat falls into planes.
     long = held @ np.array([f.hair for f in page.FLESH])
     area = np.linalg.norm(np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1) / 2
-    want = np.where(mouth | (long < 0.012), 0, area / np.maximum(long * (0.0040 + 0.14 * long), 1e-6) * 4.6 * thickness)
+    want = np.where(mouth | (long < 0.012), 0, area / np.maximum(long * (0.0050 + 0.17 * long), 1e-6) * 3.9 * thickness)
     want *= _spin(level, page.TURN) @ -INTO > -0.45
     of = np.repeat(np.arange(len(faces)), np.floor(want + rng.random(len(want))).astype(int))
     a, b = rng.random(len(of)), rng.random(len(of))
@@ -162,23 +163,29 @@ def model(page, pose, cell: float = 0.009, seed: int = 4, thickness: float = 1.0
     root = corners[of, 0] + a[:, None] * (corners[of, 1] - corners[of, 0]) + b[:, None] * (corners[of, 2] - corners[of, 0])
     n0 = normals[faces[of]]
     n0 = unit(n0[:, 0] * (1 - a - b)[:, None] + n0[:, 1] * a[:, None] + n0[:, 2] * b[:, None])
-    # Nothing hangs over an eye.
-    clear = np.ones(len(root), bool)
-    for joint, middle, r, _ in page.EYES:
-        clear &= np.linalg.norm(root - stood.out(joint, np.array([middle], float)), axis=1) > 1.5 * r
-    of, root, n0 = of[clear], root[clear], n0[clear]
     held = coat.held(root)
     rest = coat.rested(root, held)
+    # Nothing hangs over an eye, and nothing grows on a scar.
+    clear = page.grows(rest)
+    for joint, middle, r, _ in page.EYES:
+        clear &= np.linalg.norm(root - stood.out(joint, np.array([middle], float)), axis=1) > 1.5 * r
+    of, root, n0, held, rest = of[clear], root[clear], n0[clear], held[clear], rest[clear]
     way, long, rise = coat.lies(held)
-    own = rng.random(len(of))
-    way = way + 0.28 * np.stack([paint.noise(rest * 14, 60 + i) for i in range(3)], axis=1) + 0.16 * (rng.random((len(of), 3)) - 0.5)
+    # Clumps are as long as a hand on the body and a thumb on the face.
+    small = long < 0.040
+    cell_ = np.floor(rest * np.where(small[:, None], (30, 30, 20), (15, 15, 10)) + 0.35 * paint.noise(rest * 30, 71)[:, None])
+    _, clump = np.unique(np.column_stack([small, cell_]).astype(int), axis=0, return_inverse=True)
+    clump = clump.reshape(-1)
+    shared = rng.random((clump.max() + 1, 4))[clump]
+    own = 0.85 * shared[:, 0] + 0.15 * rng.random(len(of))
+    way = way + 0.28 * np.stack([paint.noise(rest * 14, 60 + i) for i in range(3)], axis=1) + 0.20 * (shared[:, 1:] - 0.5) + 0.08 * (rng.random((len(of), 3)) - 0.5)
     way = unit(way - (way * n0).sum(axis=1, keepdims=True) * n0)
     size = long * (0.72 + 0.56 * own) * (0.85 + 0.3 * rng.random(len(of)))
     lift = rise * (0.8 + 0.4 * rng.random(len(of)))
     fall = np.array([0, -0.16, 0])
     spine = np.stack([root + size[:, None] * (s * way + (lift * (s - 0.55 * s * s))[:, None] * n0 + s * s * fall) for s in np.linspace(0, 1, 5)], axis=1)
     edge = unit(np.cross(np.gradient(spine, axis=1), _spin(-INTO, -page.TURN)))
-    half = ((0.0040 + 0.14 * size) * (0.75 + 0.5 * rng.random(len(of))) / 2)[:, None] * np.array([0.75, 1.0, 0.88, 0.55, 0.0])
+    half = ((0.0050 + 0.17 * size) * (0.75 + 0.5 * rng.random(len(of))) / 2)[:, None] * np.array([0.75, 1.0, 0.88, 0.55, 0.0])
     left, right = spine - edge * half[..., None], spine + edge * half[..., None]
     tri, along, aside = [], [], []
     for i in range(4):
@@ -188,7 +195,7 @@ def model(page, pose, cell: float = 0.009, seed: int = 4, thickness: float = 1.0
             along.append(np.tile(np.array(s) / 4, (len(of), 1)))
             aside.append(np.tile(np.array(t, float), (len(of), 1)))
     # A lock is lit by the body it lies on, and a little by its own lean.
-    leaning = unit(n0 + 0.30 * way + 0.26 * (rng.random((len(of), 3)) - 0.5))
+    leaning = unit(n0 + 0.30 * way + 0.34 * (shared[:, 1:] - 0.5))
     add(np.concatenate(tri), np.tile(n0[:, None], (8, 3, 1)), np.tile(page.coat(rest, own), (8, 1)), HAIR, np.tile(hidden(root + n0 * 0.004, n0), 8),
         np.concatenate(along), np.concatenate(aside), np.tile(_spin(leaning, page.TURN) @ KEY, 8))
 
@@ -272,7 +279,7 @@ def picture(page, strokes: Strokes, window, scale: float, fine: int = 3, shadow:
     flat, far = from_key(p + KEY * 0.02 + n * 0.02)
     cell = np.clip(flat.astype(int), 0, S - 1)
     dim = far > first[cell[:, 1], cell[:, 0]] + 0.03
-    level = np.where(hair, strokes.lit[f] + 0.10 * aside, (n * KEY).sum(axis=1))
+    level = np.where(hair, strokes.lit[f] + 0.04 * aside, (n * KEY).sum(axis=1))
     level = level + 0.05 * paint.noise(p * 70, 5) - 0.55 * strokes.dark[f] - 0.9 * dim * np.clip(level, 0, None)
     mid, high_ = paint.step(0.08, 0.20, level)[:, None], paint.step(0.40, 0.54, level)[:, None]
     tint = strokes.colour[f].copy()
@@ -281,7 +288,7 @@ def picture(page, strokes: Strokes, window, scale: float, fine: int = 3, shadow:
     tint[bare] = page.coat(at, 0.5 + 0.5 * paint.noise(at * (260, 260, 90), 31)) * 0.86
     colour = tint * (0.27 + 0.45 * mid + 0.58 * high_) * (SHADE + (1 - SHADE) * mid) * (1 + (SUN - 1) * high_)
     # A lock is dark where it leaves the skin and pale at its tip.
-    colour *= np.where(hair, 0.62 + 0.55 * along, 1.0)[:, None]
+    colour *= np.where(hair, 0.72 + 0.36 * along, 1.0)[:, None]
     wet = np.isin(kind, (NOSE, EYEBALL, TOOTH, TONGUE))
     colour += (wet * paint.step(np.where(kind == EYEBALL, 0.982, 0.955), np.where(kind == EYEBALL, 0.992, 0.985), n @ unit(KEY - INTO)) * np.where(kind == EYEBALL, 0.8, 0.35))[:, None]
     bright = kind == EYEBALL
