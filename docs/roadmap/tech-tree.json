@@ -3817,6 +3817,21 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-fights-hard",
+      "area": "quality",
+      "title": "Fights are hard, measured and held by a test",
+      "status": "active",
+      "size": "M",
+      "summary": "How often a careful and a careless player win, at levels 10 to 90, against the smallest creature, a middling one and every boss, at the first meeting and the tenth. The numbers are set so that careless play always loses, a boss wins nine first meetings in ten and half once its blows are known, and an ordinary creature wins one in four. Fight rules v7; a quick test holds it. The targets are Claude's.",
+      "session": "claude/qa-fights-hard — Measuring how often fights are won and setting the numbers",
+      "depends": [
+        "fi-compendium",
+        "fi-former-self"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "qa-fleet-docs",
       "area": "quality",
       "title": "Fleet process",
