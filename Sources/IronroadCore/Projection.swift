@@ -172,6 +172,20 @@ public enum Projection {
         levelFallsSince: Date? = nil
     ) throws -> ProjectionState {
         guard evaluateDecayThrough.timeIntervalSince1970.isFinite else { throw Error.invalidEntry }
+        return try folded(stream: stream, versions: versions, decayPauses: decayPauses, decaySpeeds: decaySpeeds,
+                          captureWorkoutID: captureWorkoutID, levelFallsSince: levelFallsSince)
+            .snapshot(evaluateDecayThrough: evaluateDecayThrough)
+    }
+
+    /// `replay` before its last step, for a caller that also asks what more training would do.
+    public static func folded(
+        stream: [ProjectionEntry],
+        versions: [Int: ScoringVersion],
+        decayPauses: [SkillDecay.PauseInterval] = [],
+        decaySpeeds: [SkillDecay.SpeedChange] = [],
+        captureWorkoutID: String? = nil,
+        levelFallsSince: Date? = nil
+    ) throws -> Accumulator {
         let sorted = stream.sorted { lhs, rhs in
             lhs.precedes(rhs)
         }
@@ -185,7 +199,7 @@ public enum Projection {
             try accumulator.append(entry)
         }
 
-        return try accumulator.snapshot(evaluateDecayThrough: evaluateDecayThrough)
+        return accumulator
     }
 }
 

@@ -28,7 +28,7 @@ struct LevelLostFigures: View {
             Text("\(row.from)").foregroundStyle(hasFallen ? IronroadStyle.muted : IronroadStyle.figure)
             if hasFallen {
                 LevelLostArrow(size: size * 0.4).transition(.opacity)
-                Text("\(row.to)").foregroundStyle(IronroadStyle.fadedLevel)
+                Text("\(row.to)").foregroundStyle(IronroadStyle.rustBar)
                     .transition(.offset(y: size * -0.8).combined(with: .opacity))
             }
         }
@@ -50,7 +50,7 @@ struct LevelLostTotal: View {
                 Spacer(minLength: 0)
                 Text("\(lost.totalLevelBefore)").foregroundStyle(IronroadStyle.muted)
                 LevelLostArrow(size: size * 0.4)
-                Text("\(lost.totalLevel)").foregroundStyle(IronroadStyle.fadedLevel)
+                Text("\(lost.totalLevel)").foregroundStyle(IronroadStyle.rustBar)
             }
             .font(IronroadStyle.gameFont(size: size)).monospacedDigit()
             .lineLimit(1)

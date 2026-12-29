@@ -10,8 +10,8 @@ public struct LevelFall: Codable, Sendable, Equatable {
     public let lastTrainedAt: Date
     /// Nil while the skill has not been trained since.
     public let trainedAgainAt: Date?
-    /// Sessions as hard as the hardest of the last few that would win the level
-    /// back from where the skill is now. Nil when it is back, or beyond counting.
+    /// How many more of the hardest of the last few sessions would win the level
+    /// back from where the skill is now, by the forecast's own sum. Nil when it is back.
     public let sessionsToWinBack: Int?
 
     public init(skill: Skill, day: Int, level: Int, lastTrainedAt: Date, trainedAgainAt: Date? = nil, sessionsToWinBack: Int? = nil) {
@@ -31,35 +31,32 @@ public struct LevelFall: Codable, Sendable, Equatable {
     /// How far back an answer goes: a year away is still told in full.
     public static let longestAbsence: TimeInterval = 366 * 86_400
     static let sessionsJudged = 5
-    static let mostSessions = 99
 
     public static func since(_ now: Date) -> Date { max(announcedFrom, now.addingTimeInterval(-longestAbsence)) }
 
-    /// What `state` noted, oldest first.
-    public static func all(in state: ProjectionState) -> [LevelFall] {
+    /// What `state` noted, oldest first. `state` is `fold`'s own, taken at `now`, and `stream` is what was folded.
+    public static func all(in state: ProjectionState, of fold: Projection.Accumulator, stream: [ProjectionEntry], at now: Date) -> [LevelFall] {
         guard !state.levelFalls.isEmpty else { return [] }
         // The fold's own order, which is by date.
         let trained = Dictionary(grouping: state.xpEvents.filter { $0.kind == .earned && $0.xp > 0 }, by: \.skill)
+        // A session is folded after every one already there, whatever a phone's clock said.
+        let next = max(now, stream.map(\.occurredAt).max()?.addingTimeInterval(1) ?? now)
+        let rates = Dictionary(uniqueKeysWithValues: Set(state.levelFalls.map(\.skill)).map { skill -> (Skill, Double) in
+            let hardest = trained[skill]?.suffix(sessionsJudged).max { $0.xp < $1.xp }
+            let entry = hardest.flatMap { hardest in stream.first { $0.id == hardest.workoutID } }
+            let paid = entry.flatMap { try? XPForecast.creditedAgain($0, after: fold, at: next) }
+            return (skill, paid?[skill] ?? 0)
+        })
         return state.levelFalls.map { fall in
             let sessions = trained[fall.skill] ?? []
             return LevelFall(skill: fall.skill, day: fall.evaluatedDay, level: fall.level, lastTrainedAt: fall.lastFedAt,
                              trainedAgainAt: sessions.first { $0.occurredAt > fall.lastFedAt }?.occurredAt,
                              sessionsToWinBack: state.totals[fall.skill].flatMap { held in
-                                 sessions.suffix(sessionsJudged).map(\.xp).max().flatMap { sessionsNeeded(for: fall.level, from: held, each: $0) }
+                                 guard held.level < fall.level else { return nil }
+                                 return XPForecast.repeats(remaining: Double(LevelCurve.xp(forLevel: fall.level)) - held.total,
+                                                           rate: rates[fall.skill] ?? 0)
                              })
         }
-    }
-
-    static func sessionsNeeded(for level: Int, from held: SkillTotals, each xp: Double) -> Int? {
-        guard held.level < level, xp > 0 else { return nil }
-        let goal = Double(LevelCurve.xp(forLevel: level))
-        var total = held.total, count = 0
-        while total < goal {
-            count += 1
-            guard count <= mostSessions else { return nil }
-            total += xp + MuscleMemory.bonus(baseXP: xp, total: total, peakLevel: held.peakLevel)
-        }
-        return count
     }
 }
 
@@ -158,7 +155,7 @@ public enum LevelsLostCopy {
         default: "hard \(row.skill.displayName.lowercased())"
         }
         let left = row.from - row.now, it = left == 1 ? "it" : "all \(left)"
-        guard let count = row.sessionsToWinBack else { return "Over \(LevelFall.mostSessions) \(kind) sessions win \(it) back." }
+        guard let count = row.sessionsToWinBack else { return "Only \(row.skill == .prayer || row.skill == .flexibility ? "long" : "hard") sessions win \(it) back." }
         return count == 1 ? "One \(kind) session wins \(it) back." : "\(word(count)) \(kind) sessions win \(it) back."
     }
 
@@ -170,7 +167,7 @@ public enum LevelsLostCopy {
     public static func shortWinsBack(_ row: LevelsLost.Row) -> String {
         if row.isWonBack { return "Won back" }
         let hard = row.skill == .prayer || row.skill == .flexibility ? "long" : "hard"
-        guard let count = row.sessionsToWinBack else { return "Over \(LevelFall.mostSessions) \(hard) sessions to win back" }
+        guard let count = row.sessionsToWinBack else { return "Only \(hard) sessions win it back" }
         return "\(count) \(hard) \(count == 1 ? "session" : "sessions") to win back"
     }
 

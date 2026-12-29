@@ -52,7 +52,7 @@ struct LevelsLostPage: View {
 
     private var title: some View {
         Text(LevelsLostCopy.title(lost))
-            .font(IronroadStyle.gameFont(size: isPad ? 64 : 52)).foregroundStyle(IronroadStyle.fadedLevel)
+            .font(IronroadStyle.gameFont(size: isPad ? 64 : 52)).foregroundStyle(IronroadStyle.rustBar)
             .lineLimit(1).minimumScaleFactor(0.5)
             .accessibilityIdentifier("phone.levels-lost.title")
     }

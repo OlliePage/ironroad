@@ -171,10 +171,10 @@ private func readDecayedStanding(at dates: [Date], in db: Database, for user: Us
     if recorded {
         let (entries, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
         return try zip(dates, pauses).map { date, pauses in
-            let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry,
-                                  evaluateDecayThrough: date, decayPauses: pauses, decaySpeeds: speeds,
-                                  levelFallsSince: date == dates.first ? levelFallsSince : nil)
-            return (state.totals, state.decayStartsAt, state.dropDates, LevelFall.all(in: state))
+            let fold = try Projection.folded(stream: entries, versions: ScoringVersion.registry, decayPauses: pauses, decaySpeeds: speeds,
+                                             levelFallsSince: date == dates.first ? levelFallsSince : nil)
+            let state = try fold.snapshot(evaluateDecayThrough: date)
+            return (state.totals, state.decayStartsAt, state.dropDates, LevelFall.all(in: state, of: fold, stream: entries, at: date))
         }
     }
     let baseline = try readLegacyDigestTotals(in: db, for: user)

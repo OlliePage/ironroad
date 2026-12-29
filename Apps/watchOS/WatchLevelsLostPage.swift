@@ -18,7 +18,7 @@ struct WatchLevelsLostPage: View {
                 if lost.rows.count == 1, let row = lost.rows.first { one(row) } else { many }
                 LevelLostTotal(lost: lost, size: 19).padding(.horizontal, 2)
                 Button(LevelsLostCopy.close, action: close)
-                    .buttonStyle(.borderedProminent).tint(IronroadStyle.phoneBronze)
+                    .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
                     .accessibilityIdentifier("watch.levels-lost.close")
             }
             .padding(.horizontal, 4)
@@ -29,7 +29,7 @@ struct WatchLevelsLostPage: View {
     }
 
     private var title: some View {
-        Text(LevelsLostCopy.title(lost)).font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.fadedLevel)
+        Text(LevelsLostCopy.title(lost)).font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.rustBar)
             .lineLimit(1).minimumScaleFactor(0.5)
             .accessibilityIdentifier("watch.levels-lost.title")
     }
@@ -37,10 +37,13 @@ struct WatchLevelsLostPage: View {
     @ViewBuilder
     private func one(_ row: LevelsLost.Row) -> some View {
         let hasFallen = isSettled || fallen > 0
-        LevelLostStone(row: row, hasFallen: hasFallen, height: 66)
-            .modifier(LevelLostJolt(animatableData: jolt, reach: 5))
+        // The stone stands beside the figures, so that the cause is read before anything is scrolled.
         title.opacity(hasFallen ? 1 : 0)
-        LevelLostFigures(row: row, hasFallen: hasFallen, size: 42)
+        HStack(spacing: 10) {
+            LevelLostStone(row: row, hasFallen: hasFallen, height: 44)
+                .modifier(LevelLostJolt(animatableData: jolt, reach: 5))
+            LevelLostFigures(row: row, hasFallen: hasFallen, size: 38)
+        }
         VStack(spacing: 3) {
             Text(LevelsLostCopy.why(row)).foregroundStyle(IronroadStyle.cream)
             Text(LevelsLostCopy.winsBack(row)).foregroundStyle(row.isWonBack ? IronroadStyle.progress : IronroadStyle.figure)
