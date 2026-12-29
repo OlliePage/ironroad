@@ -6183,16 +6183,22 @@
       "id": "pl-xp-history",
       "area": "platform",
       "title": "Two XP logs per account, compared by themselves",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "One history of every change to a skill's XP, one record of the XP that the phone was sent, and a comparison that names the first entry where they part.",
-      "session": "claude/pl-xp-history — writing down Ollie's request; built once the cause of the gap is known",
       "depends": [
         "pl-delete-one-workout"
       ],
-      "evidence": [],
+      "evidence": [
+        "Sources/IronroadPersistence/SQLiteXPLogs.swift",
+        "Sources/IronroadServer/XPLogs.swift",
+        "Tests/IronroadPersistenceTests/XPLogTests.swift",
+        "docs/product/2026-12-29-xp-history.md",
+        "scripts/snapshot_rehearsal.py"
+      ],
       "updated": "2026-12-29",
-      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/pl-xp-history"
     },
     {
       "id": "pl-watch-visual-device-acceptance",

@@ -2852,6 +2852,10 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v120-journey-fork") { db in
             try migrateJourneyForks(in: db)
         }
+        // `pl-xp-history`: why each skill has the XP it has (`SQLiteXPLogs.swift`).
+        migrator.registerMigration("v121-xp-history") { db in
+            try migrateXPHistory(in: db)
+        }
         return migrator
     }
 }

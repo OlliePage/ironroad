@@ -26,7 +26,9 @@ enum DeletedSessions {
         // Its wear goes back with its XP (`readGearUses`). A repair's row and a
         // fight's name no session.
         ("gear_wear", "source_id"),
-        ("diary_strike", "evidence_ref")
+        ("diary_strike", "evidence_ref"),
+        // `clearXPHistory` has left one line for each skill, which names nothing.
+        ("xp_history", "source_id"), ("xp_history_entry", "source_id")
     ]
 
     /// Its result, and everything that was made to show it.
@@ -68,7 +70,8 @@ enum DeletedSessions {
                   AND stands.energy_workout_id = recovery_energy_xp_outcome.workout_id AND NOT \(activityIsDeletedSQL("stands")))
             """),
         ("workout_revision_application", "UPDATE workout_revision_application SET input_before_json = NULL WHERE user_id = ? AND workout_id = ?"),
-        ("ingest", "UPDATE ingest SET error = NULL WHERE user_id = ? AND workout_id = ?")
+        ("ingest", "UPDATE ingest SET error = NULL WHERE user_id = ? AND workout_id = ?"),
+        ("xp_check", "UPDATE xp_check SET workout_id = NULL WHERE user_id = ? AND workout_id = ?")
     ]
 
     /// Where an operator's new division of old lifts over the muscles
@@ -144,9 +147,10 @@ enum DeletedSessions {
 
     /// Clears these sessions, once a replay has taken their XP out. Runs with the
     /// triggers aside: a workout's receipt refuses to go.
-    static func clear(_ ids: some Sequence<String>, in db: Database, for user: UserID) throws {
+    static func clear(_ ids: some Sequence<String>, at now: Date, in db: Database, for user: UserID) throws {
         func run(_ sql: String, _ arguments: StatementArguments) throws { try db.cachedStatement(sql: sql).execute(arguments: arguments) }
         let ids = ids.sorted()
+        try clearXPHistory(of: ids, at: now, in: db, for: user)
         var paidAt: Set<String> = []
         for id in ids {
             guard try Bool.fetchOne(db, sql: "SELECT EXISTS (SELECT 1 FROM xp_event WHERE user_id = ? AND workout_id = ? AND kind = 'earned')",

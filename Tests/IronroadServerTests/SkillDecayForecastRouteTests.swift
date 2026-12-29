@@ -91,7 +91,22 @@ struct SkillDecayForecastRouteTests {
         }
     }
 
-    private func application(_ store: any DecayDigestStore, user: UserID = .owner) -> some ApplicationProtocol {
+    @Test("The phone has its answer when what it was sent cannot be kept, and nothing is kept for an app that asks for no forecast")
+    func sentXPNeverFailsTheAnswer() async throws {
+        let logs = FailingXPLogs()
+        try await application(LiveForecastProbe(), xpLogs: logs).test(.router) { client in
+            try await client.execute(uri: "/skills", method: .get, headers: [.authorization: Self.key]) { #expect($0.status == .ok) }
+            try await client.execute(uri: "/skills", method: .get,
+                                     headers: [.authorization: Self.key, .init("X-Ironroad-Decay-Forecast")!: "1"]) { response in
+                #expect(response.status == .ok)
+                #expect(try JSONDecoder().decode(SkillsPayload.self, from: Data(buffer: response.body)).skills.first?.totalXP == 100)
+            }
+        }
+        var asked = logs.asked.makeAsyncIterator()
+        #expect(await asked.next() == 100)
+    }
+
+    private func application(_ store: any DecayDigestStore, xpLogs: (any XPLogStore)? = nil, user: UserID = .owner) -> some ApplicationProtocol {
         let ingest = WebhookIngestService(authenticator: WebhookAuthenticator(expectedHeader: "fixture-webhook"),
             ledger: InMemoryIngestLedger(), processor: LiveForecastNoProcessor(), archive: InMemoryRawBodyArchive(),
             runner: ImmediateBackgroundRunner())
@@ -99,7 +114,21 @@ struct SkillDecayForecastRouteTests {
             xpStore: InMemorySkillXPStore(), readAPIKey: Self.key,
             callers: SharedKeyCallers(authenticator: AppAuthenticator(
                 readAPIKey: Self.key, appWriteAPIKey: nil, notificationWriteAPIKey: nil), user: user),
-            decayDigest: store, now: { Self.instant }))
+            decayDigest: store, xpLogs: xpLogs, now: { Self.instant }))
+    }
+}
+
+/// Says what it was asked to keep, and keeps nothing.
+private struct FailingXPLogs: XPLogStore {
+    let asked: AsyncStream<Double>
+    private let asks: AsyncStream<Double>.Continuation
+    init() { (asked, asks) = AsyncStream.makeStream(of: Double.self) }
+    func keep(at: Date, for: UserID) async throws -> Bool { throw LiveForecastProbe.Failure() }
+    func compare(_: XPCheckOccasion, at: Date, for: UserID) async throws -> [XPDifference] { throw LiveForecastProbe.Failure() }
+    func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
+    func keepSent(_ totals: [SkillTotals], at: Date, for: UserID) async throws {
+        asks.yield(totals.first?.total ?? 0)
+        throw LiveForecastProbe.Failure()
     }
 }
 

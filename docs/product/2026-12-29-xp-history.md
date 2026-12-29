@@ -60,6 +60,16 @@ skill or all. With `--since` it starts at a date. The answer to "why is chest 56
 - On a copy of the live data, both logs agree in all fifteen skills.
 - On that copy with a made-up body weight, the comparison names the first September workout and the two weights.
 
+## As built
+
+- Migration v121 adds the three logs and `xp_history_entry`, which holds what the history has already told of each entry, so
+  that the next change can be told as a difference. Nothing older than the opening balances is filled in.
+- A deletion's line has two amounts: the XP it took, and what the workout's own lines had come to, which went with them. The
+  sum of both columns over all lines is the skill's XP.
+- The books get their fading at night. A check at the start of the server or of a day comes straight after that and compares
+  everything; one after a workout leaves fading out, or the hours since the night would look like a fault.
+- A second line of fading in one day is possible, when XP is worked out again that day.
+
 ## Where the figures are already
 
 `ProjectionState.xpEvents`, `.muscleMemoryEvents` and `.decayEvents` (`Sources/IronroadCore/Projection.swift`) have the

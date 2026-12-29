@@ -117,6 +117,11 @@ class PlayerAccountsTests(unittest.TestCase):
         self.go("costs", "live", "2027-01", "£3.42")
         self.assertEqual(self.commands, [["account-usage", "--month", "2027-01", "--bill", "3.42"]])
         self.assertEqual(self.go("costs", "live", "january"), 2)
+        self.go("xp", "live", "a-friend", "", "")
+        self.assertEqual(self.commands, [["account-list"], ["account-xp", "--user", "a-friend"]])
+        self.go("xp", "live", "a-friend", "Chest", "2026-12-29")
+        self.assertEqual(self.commands[1], ["account-xp", "--user", "a-friend", "--skill", "chest", "--since", "2026-12-29"])
+        self.assertEqual(self.go("xp", "live", "a-friend", "chest", "yesterday"), 2)
 
     def test_every_command_is_one_the_server_has(self):
         grammar = (ROOT / "Sources/IronroadServer/ServerCommandLine.swift").read_text()

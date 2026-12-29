@@ -132,6 +132,9 @@ BUILD_INPUTS = (
 SERVER_SOURCE = ("Sources", "Apps/Shared/Orchestration", "Package.swift", "Package.resolved", "Dockerfile")
 RELEASE_LIMIT_MINUTES = 20
 LISTENING = "Server started and listening"
+# Said once each account's two XP logs have been set side by side.
+COMPARED = "Compared the XP logs"
+XP_HISTORY = "v121-xp-history"
 CLEAN_SHUTDOWN = "Shut down cleanly"
 # How the Swift runtime begins its report of a crash. Under an emulator the
 # process can then stay there for good.
@@ -2435,12 +2438,38 @@ def start_on_copy(image, name, data, record, *command):
     )
 
 
-def boot_on_copy(image, name, data, log_path, record, expected, own=None):
+def xp_checks(database, after=None):
+    """What the server on the copy found when it set each account's two XP logs
+    side by side (`xp_check`): the last line, or with `after` the faults since
+    that line. A fault names the skill, the difference and when the first entry
+    was in which they part, never the account or the weight."""
+    if after is None:
+        there = sqlite(database, "SELECT 1 FROM sqlite_schema WHERE name = 'xp_check';").strip()
+        return int(sqlite(database, "SELECT COALESCE(MAX(id), 0) FROM xp_check;")) if there else 0
+    faults = sqlite(database, f"""
+        SELECT skill || ' ' || printf('%+.1f', phone_xp - books_xp) || ' XP on the phone'
+            || COALESCE(', first on ' || date(parted_at, 'unixepoch'), '')
+            || CASE WHEN books_body_mass_kg IS NOT phone_body_mass_kg THEN ', scored with another body weight' ELSE '' END
+        FROM xp_check WHERE id > {after} AND ABS(phone_xp - books_xp) > 1 ORDER BY id;
+        """).splitlines()
+    missing = int(sqlite(database, f"""
+        SELECT COUNT(*) FROM account WHERE closed_at IS NULL
+            AND user_id NOT IN (SELECT user_id FROM xp_check WHERE id > {after});
+        """))
+    if missing or xp_checks(database) == after:
+        faults.append(f"{missing or 'all'} account(s) were not compared")
+    return faults
+
+
+def boot_on_copy(image, name, data, log_path, record, expected, own=None, compares_xp=False):
     """Start one server image on a copy of the snapshot, wait until it
     listens, stop it, then read what it left behind. `own` is the list of
-    exercises that this server brings; without one it may add none."""
+    exercises that this server brings; without one it may add none. With
+    `compares_xp` it is given time to set each account's two XP logs side by
+    side, and they must agree."""
     tables, before = record["protected_tables"], record["fingerprints_before"]
     exercises = exercise_rows(data / DATABASE)
+    checked_before = xp_checks(data / DATABASE) if compares_xp else None
     start_on_copy(image, name, data, record)
 
     def watch(seconds, words=None, pause=POLL_SECONDS):
@@ -2474,6 +2503,8 @@ def boot_on_copy(image, name, data, log_path, record, expected, own=None):
         # Beside the log and not in the receipt, because it names routines.
         answers = ask_server(name, record["routine_questions"])
         private_file(Path(log_path).with_suffix(".answers.json"), json.dumps(answers))
+    if started == "said" and compares_xp:
+        watch(300, COMPARED)
     if started in ("said", "out of time"):
         run([DOCKER, "kill", "--signal", "TERM", name], check=False)
         watch(120, pause=1)
@@ -2500,6 +2531,7 @@ def boot_on_copy(image, name, data, log_path, record, expected, own=None):
     faults = exercise_faults(exercises, exercises_after, own or {})
     if faults:
         changed[EXERCISES] = faults
+    differences = xp_checks(data / DATABASE, checked_before) if compares_xp and after_ledger == expected else []
     return {
         "container": name,
         "log": str(log_path),
@@ -2512,10 +2544,11 @@ def boot_on_copy(image, name, data, log_path, record, expected, own=None):
             "foreign_keys_ok": foreign == "",
             "ledger_matches_rehearsal": after_ledger == expected,
             "protected_tables_unchanged": not changed,
-        },
+        }
+        | ({"xp_logs_agree": not differences} if compares_xp else {}),
         "changed_tables": changed,
         "ledger_last": after_ledger[-1:] or None,
-    } | ({"exercises": [len(exercises), len(exercises_after or {})]} if exercises is not None else {}) | ({"crash": crash.group(1)} if crash else {})
+    } | ({"xp_differences": differences} if compares_xp else {}) | ({"exercises": [len(exercises), len(exercises_after or {})]} if exercises is not None else {}) | ({"crash": crash.group(1)} if crash else {})
 
 
 def build_release_image(state, options, head, log=None):
@@ -2790,7 +2823,8 @@ def bootcheck(state, options):
     expected, own = state["rehearsed_ledger"], own_exercises()
     for boot in (1, 2):
         log_path = directory / f"boot{boot}.log"
-        result = boot_on_copy(image, f"{prefix}-boot{boot}", data, log_path, record, expected, own)
+        result = boot_on_copy(image, f"{prefix}-boot{boot}", data, log_path, record, expected, own,
+                              compares_xp=XP_HISTORY in expected)
         record["pending_outcome_count_after_boot"] = pending_outcome_count(data / DATABASE)
         record["boots"].append({"boot": boot, **result})
         state.update(bootcheck=record)
@@ -2803,6 +2837,8 @@ def bootcheck(state, options):
             state.update(bootcheck=record)
             changed = result["changed_tables"]
             detail = f" Changed: {changed}." if changed else ""
+            if result.get("xp_differences"):
+                detail += f" The two XP logs differ: {'; '.join(result['xp_differences'])}."
             if "crash" in result:
                 detail += f" {crash_words(result['crash'])}."
             raise RehearsalError(
