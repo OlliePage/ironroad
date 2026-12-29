@@ -29,6 +29,15 @@ struct LiftHistoryIsolationTests {
             // Reads what each exercise was last done with, to offer it in a
             // workout. Nothing is scored from it.
             "SQLiteTrainExerciseStore.swift",
+            // Deleting Hevy's data: the first takes the history away, by each
+            // workout's id and end, and the second lists what goes. What the
+            // XP is worked out from again is what stays, never the history.
+            "SQLitePlayerDataStore.swift", "DeletedSessions.swift",
+            // Asks only whose a workout is, so that two players cannot connect
+            // the same Hevy.
+            "SQLiteHevyConnectionStore.swift",
+            // Asks only whether a player has any of Hevy's history.
+            "SQLiteWorkoutSourceStore.swift",
         ]
         let sourcesRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
