@@ -101,7 +101,7 @@ public struct Species: Codable, Sendable, Equatable, Identifiable {
     /// What the blow straight after its opening one does to somebody with no
     /// Block up, as a share of what it does to somebody who guards. It comes with
     /// no warning, so only whoever has met the creature before is ready for it.
-    /// Only a boss has one, under rules v7.
+    /// Only a boss below level 70 has one, under rules v7.
     public let secondBlowPercent: Int?
 
     public init(

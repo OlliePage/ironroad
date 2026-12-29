@@ -12,8 +12,9 @@ import Testing
 /// numbers a row at every level where a traveller steps up, read from the item
 /// catalogue, and finds each creature's hit points there, how hard a boss's
 /// second blow has to be, and a former self's hit points.
-/// Shares are always printed for seeds that no number was found on. "strength"
-/// lays other values over the shipped `CreatureStrength`, by its own names.
+/// Shares are always printed for seeds that no number was found on, and each
+/// level has seeds of its own. "strength" lays other values over the shipped
+/// `CreatureStrength`, by its own names.
 @Suite("Fight numbers tried")
 struct FightSweepTests {
     struct Plan: Decodable {
@@ -83,6 +84,15 @@ struct FightSweepTests {
     struct OutOfTime: Error {}
 
     static let asked = ProcessInfo.processInfo.environment["IRONROAD_FIGHT_SWEEP"]
+
+    /// `seeds`, but another set at each level. With one set for all, a run of
+    /// twenty levels is a single throw of the dice: neighbouring levels differed by
+    /// 4 points in 100 where independent fights would by 9, and the unlucky run
+    /// from 38 to 59 looked like a wall.
+    static func dice(_ seeds: ClosedRange<UInt64>, at level: Int) -> ClosedRange<UInt64> {
+        let from = UInt64(level) * 100_000
+        return (seeds.lowerBound + from)...(seeds.upperBound + from)
+    }
 
     static func cells(_ strength: CreatureStrength, at levels: [Int]) -> [Cell] {
         SpeciesRegistry.all.flatMap { species in
@@ -199,14 +209,19 @@ struct FightSweepTests {
             ) { hitPoints in
                 alone.hitPoints[cell.species.id.rawValue] = levels.map { _ in hitPoints }
                 return try FightPlayer.tenth.meets(
-                    .creature(cell.species), level: cell.level, seeds: 10_001...10_120, rules: plan.rules(with: alone)).share
+                    .creature(cell.species), level: cell.level, seeds: Self.dice(10_001...10_120, at: cell.level),
+                    rules: plan.rules(with: alone)).share
             }
         }
         var strength = start
         for species in SpeciesRegistry.all {
             let own = cells.indices.filter { cells[$0].species.id == species.id }
             guard let first = own.first else { continue }
-            let rising = Self.rising(own.map { found[$0] }).map { max(1, Int($0.rounded())) }
+            // What never falls is how many blows it takes: its hit points, and what
+            // its defence takes off each.
+            let lasting = own.map { Double(100 + start.meeting(species, against: cells[$0].level).defence) / 100 }
+            let rising = zip(Self.rising(zip(own, lasting).map { found[$0] * $1 }), lasting)
+                .map { max(1, Int(($0 / $1).rounded())) }
             let below = levels.filter { $0 < cells[first].level }.map { _ in rising[0] }
             strength.hitPoints[species.id.rawValue] = below + rising
             // What the arithmetic had wrong, or could not find within its reach.
@@ -231,9 +246,9 @@ struct FightSweepTests {
         let found: [Double?] = try await together(levels, until: end) { level in
             let met = SpeciesRegistry.all.filter { $0.isBoss && start.ownLevel(of: $0) <= level }
             guard !met.isEmpty else { return nil }
-            let seeds: ClosedRange<UInt64> = 10_001...(10_000 + UInt64(320 / met.count))
+            let seeds = Self.dice(10_001...(10_000 + UInt64(320 / met.count)), at: level)
             var alone = start
-            return try Self.number(from: 150, to: 500, steps: 6, aim: 0.11, until: end) { percent in
+            func won(_ percent: Int) throws -> Double {
                 alone.secondBlowPercent = levels.map { _ in percent }
                 let rules = plan.rules(with: alone)
                 var all = Tally()
@@ -243,6 +258,9 @@ struct FightSweepTests {
                 }
                 return all.share
             }
+            // Where the opening one is enough there is no second.
+            if try won(100) <= 0.11 { return 100 }
+            return try Self.number(from: 150, to: 500, steps: 6, aim: 0.11, until: end, share: won)
         }
         // Whoever comes below a boss's own level meets what somebody at it would.
         let first = found.compactMap(\.self).first ?? 100
@@ -275,7 +293,8 @@ struct FightSweepTests {
             return try Self.number(from: 40, to: 700, steps: 8, aim: 0.5, until: end) { percent in
                 alone.formerSelfHitPointsPercent = levels.map { _ in percent }
                 return try FightPlayer.tenth.meets(
-                    .formerSelf(ahead: 0), level: level, seeds: 10_001...10_200, rules: plan.rules(with: alone)).share
+                    .formerSelf(ahead: 0), level: level, seeds: Self.dice(10_001...10_200, at: level),
+                    rules: plan.rules(with: alone)).share
             }
         }
         return found.map { Int($0.rounded()) }
@@ -297,7 +316,7 @@ struct FightSweepTests {
             let levels = (ahead == 0 ? every : strength.rowLevels).filter { reach.contains($0 + ahead) }
             let rows: [[Tally]] = try await together(levels, until: end) { level in
                 try FightPlayer.allCases.map {
-                    try $0.meets(.formerSelf(ahead: ahead), level: level, seeds: seeds, rules: rules)
+                    try $0.meets(.formerSelf(ahead: ahead), level: level, seeds: Self.dice(seeds, at: level), rules: rules)
                 }
             }
             let all: [Tally] = FightPlayer.allCases.indices.map { player in
@@ -317,7 +336,8 @@ struct FightSweepTests {
         let rules = plan.rules(with: strength)
         let shares: [[Tally]] = try await together(cells, until: end) { cell in
             try [FightPlayer.Kit.best, .brokenArmour, .broken].map {
-                try FightPlayer.tenth.meets(.creature(cell.species), level: cell.level, seeds: seeds, rules: rules, kit: $0)
+                try FightPlayer.tenth.meets(
+                    .creature(cell.species), level: cell.level, seeds: Self.dice(seeds, at: cell.level), rules: rules, kit: $0)
             }
         }
         print("KNOWN in the best gear, in broken armour, with everything broken")
@@ -340,7 +360,8 @@ struct FightSweepTests {
         let names = ["careless", "careless in the best gear", "first", "known"]
         let shares: [[Tally]] = try await together(cells, until: end) { cell in
             func meets(_ player: FightPlayer, _ kit: FightPlayer.Kit = .shop) throws -> Tally {
-                try player.meets(.creature(cell.species), level: cell.level, seeds: seeds, rules: rules, kit: kit)
+                try player.meets(
+                    .creature(cell.species), level: cell.level, seeds: Self.dice(seeds, at: cell.level), rules: rules, kit: kit)
             }
             return [try meets(.careless), try meets(.careless, .best), try meets(.first), try meets(.tenth)]
         }

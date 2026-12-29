@@ -6,109 +6,187 @@ import Testing
 /// How often a fight is won under rules v7, and the test that keeps it so
 /// (docs/product/2026-12-29-how-hard-a-fight-is.md). The targets are Claude's.
 ///
-/// Every fight has a fixed seed and is played by the engine itself, so a share
-/// here moves only when a rule, a creature, a player or the shop's gear does.
-/// `theShopsKit` says which piece, when it is the gear.
+/// The engine plays every fight itself, with seeds 1 to 60, the ones the last
+/// sweep was told on. So a share here is the same on every Mac and in every run,
+/// and moves only when a rule, a creature, a player or the shop's gear does.
+/// `theShopsKit` says which piece, when it is the gear. The limits leave room for
+/// luck: the smallest share here is of 180 fights, which leave it uncertain by
+/// about 4 in 100, and a limit stands three times that or more from the aim.
 @Suite("How hard a fight is")
 struct FightDifficultyTests {
     static let rules = CombatRules.v7
-    static let levels = [10, 30, 50, 70, 90]
     static let bosses = SpeciesRegistry.all.filter(\.isBoss)
     static let lesser = SpeciesRegistry.all.filter { !$0.isBoss }
-    static let seeds: ClosedRange<UInt64> = 1...12
+    static let seeds: ClosedRange<UInt64> = 1...60
     /// Levels a skill lost since the former self, for a player gone soft.
     static let softness = 3
-
-    /// The levels at which a creature is met: its own and every later one.
-    static func levelsMet(_ species: Species) -> [Int] {
-        levels.filter { $0 >= CreatureStrength.v7.ownLevel(of: species) }
+    static let everyLevel = Array(LevelCurve.minimumLevel...LevelCurve.maximumLevel)
+    /// Where a traveller is suddenly stronger, the level below each, and a few
+    /// between. A wall stands just below a step, and a gift just past it.
+    static let levels: [Int] = Set(FightPlayer.steps(rules: rules).keys.flatMap { [$0 - 1, $0] } + [1, 40, 45, 80, 90]).sorted()
+    /// The levels at which a former self can be met three levels either side.
+    static let formerLevels = CreatureStrength.v7.rowLevels.filter {
+        $0 - softness >= LevelCurve.minimumLevel && $0 + softness <= LevelCurve.maximumLevel
     }
 
-    /// Every fight of one kind of player against some creatures.
-    static func pool(
-        _ player: FightPlayer, _ species: [Species], levels: [Int]? = nil, kit: FightPlayer.Kit = .shop
-    ) throws -> (all: FightPlayer.Tally, each: [String: FightPlayer.Tally]) {
-        var all = FightPlayer.Tally()
-        var each: [String: FightPlayer.Tally] = [:]
-        for creature in species {
-            for level in levels ?? levelsMet(creature) {
-                let tally = try player.meets(.creature(creature), level: level, seeds: seeds, rules: rules, kit: kit)
-                each[creature.id.rawValue] = (each[creature.id.rawValue] ?? .init()) + tally
-                all = all + tally
+    // MARK: The fights
+
+    /// Sixty fights of one player with one opponent at one level.
+    struct Meeting: Sendable {
+        let player: FightPlayer
+        var kit = FightPlayer.Kit.shop
+        /// Nil is a former self, `ahead` levels above the player.
+        var species: Species?
+        var ahead = 0
+        let level: Int
+        var tally = FightPlayer.Tally()
+
+        func played() throws -> Meeting {
+            var opponent = FightPlayer.Opponent.formerSelf(ahead: ahead)
+            if let species { opponent = .creature(species) }
+            var played = self
+            played.tally = try player.meets(
+                opponent, level: level, seeds: FightDifficultyTests.seeds, rules: FightDifficultyTests.rules, kit: kit)
+            return played
+        }
+    }
+
+    /// Every fight the shares below are read from, played once.
+    static let meetings = Task<[Meeting], any Error> { try await FightDifficultyTests.playAll() }
+
+    /// On half of the cores, so that a test that waits by the clock has the others.
+    static func playAll() async throws -> [Meeting] {
+        var all: [Meeting] = []
+        for species in SpeciesRegistry.all {
+            for level in everyLevel where level >= CreatureStrength.v7.ownLevel(of: species) {
+                all.append(Meeting(player: .careless, species: species, level: level))
+                guard levels.contains(level) else { continue }
+                all.append(Meeting(player: .careless, kit: .best, species: species, level: level))
+                all.append(Meeting(player: .first, species: species, level: level))
+                all.append(Meeting(player: .tenth, species: species, level: level))
+                guard species.isBoss, level % 10 == 0 else { continue }
+                all.append(Meeting(player: .tenth, kit: .brokenArmour, species: species, level: level))
+                all.append(Meeting(player: .tenth, kit: .broken, species: species, level: level))
             }
         }
-        return (all, each)
+        for level in formerLevels {
+            for ahead in [-softness, 0, softness] {
+                for player in FightPlayer.allCases {
+                    all.append(Meeting(player: player, ahead: ahead, level: level))
+                }
+            }
+        }
+        let meetings = all
+        let hands = max(1, ProcessInfo.processInfo.activeProcessorCount / 2)
+        return try await withThrowingTaskGroup(of: [Meeting].self) { group in
+            for hand in 0..<hands {
+                group.addTask {
+                    try stride(from: hand, to: meetings.count, by: hands).map { try meetings[$0].played() }
+                }
+            }
+            var played: [Meeting] = []
+            for try await some in group { played += some }
+            return played
+        }
     }
 
-    static func formerSelf(_ player: FightPlayer, ahead: Int) throws -> FightPlayer.Tally {
-        try levels.map {
-            try player.meets(.formerSelf(ahead: ahead), level: $0, seeds: seeds, rules: rules)
-        }.reduce(.init(), +)
+    /// The fights with creatures that `which` picks, added up.
+    static func share(
+        _ player: FightPlayer, _ kit: FightPlayer.Kit = .shop, where which: (Species, Int) -> Bool
+    ) async throws -> FightPlayer.Tally {
+        try await meetings.value.reduce(into: FightPlayer.Tally()) { sum, meeting in
+            guard meeting.player == player, meeting.kit == kit, let species = meeting.species,
+                  which(species, meeting.level) else { return }
+            sum = sum + meeting.tally
+        }
     }
 
-    @Test("Careless play loses to everything, the smallest creature too, at every level: one win in a hundred at most",
+    static func formerSelf(_ player: FightPlayer, ahead: Int) async throws -> FightPlayer.Tally {
+        try await meetings.value.filter { $0.species == nil && $0.player == player && $0.ahead == ahead }
+            .map(\.tally).reduce(.init(), +)
+    }
+
+    // MARK: Who wins
+
+    @Test("Careless play loses to everything at every level, the smallest creature too, and the best gear does not save it",
           arguments: SpeciesRegistry.all)
-    func carelessLoses(species: Species) throws {
-        for level in CreatureStrength.v7.rowLevels where level >= CreatureStrength.v7.ownLevel(of: species) {
-            let tally = try FightPlayer.careless.meets(.creature(species), level: level, seeds: 1...100, rules: Self.rules)
-            #expect(tally.share <= 0.01, "level \(level): \(tally.wins) of \(tally.fights)")
+    func carelessLoses(species: Species) async throws {
+        for kit in [FightPlayer.Kit.shop, .best] {
+            let all = try await Self.share(.careless, kit) { met, _ in met.id == species.id }
+            #expect(all.fights > 0 && all.share <= 0.01, "\(kit.rawValue): \(all.wins) of \(all.fights)")
+        }
+        let its = try await Self.meetings.value.filter {
+            $0.player == .careless && $0.kit == .shop && $0.species?.id == species.id
+        }
+        #expect(its.map(\.level).sorted() == Self.everyLevel.filter { $0 >= CreatureStrength.v7.ownLevel(of: species) })
+        for meeting in its {
+            #expect(meeting.tally.wins <= 1, "level \(meeting.level): \(meeting.tally.wins) of \(meeting.tally.fights)")
         }
     }
 
-    @Test("Nor does the best gear there is save it")
-    func carelessLosesInTheBestGear() throws {
-        let (all, each) = try Self.pool(.careless, SpeciesRegistry.all, kit: .best)
-        let won = each.filter { $0.value.wins > 0 }.map { "\($0.key) \($0.value.wins)" }.sorted()
-        #expect(all.share <= 0.01, "\(all.wins) of \(all.fights), \(won)")
-        #expect(try Self.formerSelf(.careless, ahead: -Self.softness).share <= 0.01)
-    }
-
-    @Test("Careful play loses the first meeting with a boss about nine times in ten")
-    func firstMeeting() throws {
-        // Nobody is a stranger to who they were, so a former self is not here.
-        let all = try Self.pool(.first, Self.bosses).all
-        #expect((0.03...0.20).contains(all.share), "\(all.wins) of \(all.fights)")
-    }
-
-    @Test("Careful play wins about half once a boss's blows are known, and no boss is a gift or a wall")
-    func knownBoss() throws {
-        var (all, each) = try Self.pool(.tenth, Self.bosses)
-        let formerSelf = try Self.formerSelf(.tenth, ahead: 0)
-        each[FormerSelf.speciesID.rawValue] = formerSelf
-        all = all + formerSelf
-        #expect((0.38...0.62).contains(all.share), "\(all.wins) of \(all.fights)")
-        for (id, tally) in each {
-            #expect((0.25...0.75).contains(tally.share), "\(id): \(tally.wins) of \(tally.fights)")
-            #expect((4...12).contains(tally.averageTurns), "\(id): \(tally.averageTurns) turns")
+    @Test("At and just below every step a stranger rarely beats a boss, and whoever knows it does half the time",
+          arguments: FightDifficultyTests.levels)
+    func atOneLevel(level: Int) async throws {
+        for isBoss in [true, false] {
+            let first = try await Self.share(.first) { $0.isBoss == isBoss && $1 == level }
+            let known = try await Self.share(.tenth) { $0.isBoss == isBoss && $1 == level }
+            // No boss is met below the first one's own level.
+            guard known.fights > 0 else {
+                #expect(isBoss && level < CreatureStrength.v7.bossOwnLevels[0])
+                continue
+            }
+            let limits = isBoss ? 0.33...0.67 : 0.53...0.87
+            #expect(limits.contains(known.share), "known: \(known.wins) of \(known.fights)")
+            #expect(first.share <= known.share + 0.1, "first \(first.wins), known \(known.wins) of \(known.fights)")
+            if isBoss { #expect(first.share <= 0.25, "first: \(first.wins) of \(first.fights)") }
         }
     }
 
-    @Test("An ordinary creature beats a careful player who knows it about one time in four")
-    func ordinaryCreature() throws {
-        let (all, each) = try Self.pool(.tenth, Self.lesser)
-        #expect((0.63...0.87).contains(all.share), "\(all.wins) of \(all.fights)")
-        for (id, tally) in each {
-            #expect((0.50...0.95).contains(tally.share), "\(id): \(tally.wins) of \(tally.fights)")
-        }
+    @Test("No creature is a gift or a wall to whoever knows it, a fight takes four to twelve turns, and knowing it helps",
+          arguments: SpeciesRegistry.all)
+    func oneCreature(species: Species) async throws {
+        let first = try await Self.share(.first) { met, _ in met.id == species.id }
+        let known = try await Self.share(.tenth) { met, _ in met.id == species.id }
+        let limits = species.isBoss ? 0.33...0.67 : 0.55...0.87
+        #expect(limits.contains(known.share), "\(known.wins) of \(known.fights)")
+        #expect((4...12).contains(known.averageTurns), "\(known.averageTurns) turns")
+        #expect(first.share < known.share, "first \(first.wins), known \(known.wins) of \(known.fights)")
+    }
+
+    @Test("In all, a stranger beats a boss one time in ten, whoever knows it half the time, and the rest three times in four")
+    func inAll() async throws {
+        let stranger = try await Self.share(.first) { met, _ in met.isBoss }
+        let boss = try await Self.share(.tenth) { met, _ in met.isBoss }
+        let ordinary = try await Self.share(.tenth) { met, _ in !met.isBoss }
+        #expect((0.02...0.18).contains(stranger.share), "\(stranger.wins) of \(stranger.fights)")
+        #expect((0.40...0.60).contains(boss.share), "\(boss.wins) of \(boss.fights)")
+        #expect((0.62...0.82).contains(ordinary.share), "\(ordinary.wins) of \(ordinary.fights)")
     }
 
     @Test("Eighty levels over the smallest creatures is not safe")
-    func overLevelled() throws {
-        let all = try Self.pool(.tenth, Self.lesser.filter { $0.tier == 1 }, levels: [90]).all
-        #expect(all.share <= 0.95, "\(all.wins) of \(all.fights)")
+    func overLevelled() async throws {
+        let all = try await Self.share(.tenth) { !$0.isBoss && $0.tier == 1 && $1 == 90 }
+        #expect(all.fights > 0 && all.share <= 0.95, "\(all.wins) of \(all.fights)")
     }
 
     @Test("Who you were thrashes you once you have gone soft, and falls to you once you are stronger and play well")
-    func formerSelf() throws {
-        let soft = try Self.formerSelf(.tenth, ahead: Self.softness)
-        let even = try Self.formerSelf(.tenth, ahead: 0)
-        let stronger = try Self.formerSelf(.tenth, ahead: -Self.softness)
+    func formerSelf() async throws {
+        let soft = try await Self.formerSelf(.tenth, ahead: Self.softness)
+        let even = try await Self.formerSelf(.tenth, ahead: 0)
+        let stronger = try await Self.formerSelf(.tenth, ahead: -Self.softness)
         #expect(soft.share <= 0.15, "soft: \(soft.wins) of \(soft.fights)")
+        #expect((0.38...0.62).contains(even.share), "even: \(even.wins) of \(even.fights)")
         #expect(stronger.share >= 0.75, "stronger: \(stronger.wins) of \(stronger.fights)")
-        #expect(soft.share < even.share && even.share < stronger.share)
-        // Whoever knows it does no worse than a stranger, but for the luck of sixty fights.
-        #expect(try Self.formerSelf(.first, ahead: 0).share <= even.share + 0.1)
-        #expect(try Self.formerSelf(.first, ahead: Self.softness).share <= 0.15)
+        // Careless play loses to it too, and nearly always to a weaker one.
+        let careless = try await Self.formerSelf(.careless, ahead: 0)
+        let carelessAndStronger = try await Self.formerSelf(.careless, ahead: -Self.softness)
+        #expect(careless.share <= 0.01, "\(careless.wins) of \(careless.fights)")
+        #expect(carelessAndStronger.share <= 0.03, "\(carelessAndStronger.wins) of \(carelessAndStronger.fights)")
+        // Whoever knows it does no worse than a stranger.
+        let stranger = try await Self.formerSelf(.first, ahead: 0)
+        let softStranger = try await Self.formerSelf(.first, ahead: Self.softness)
+        #expect(stranger.share <= even.share + 0.1, "\(stranger.wins) of \(stranger.fights)")
+        #expect(softStranger.share <= 0.15, "\(softStranger.wins) of \(softStranger.fights)")
     }
 
     @Test("Who you were is a hard fight and not a long one: twenty turns at most between equals",
@@ -134,12 +212,12 @@ struct FightDifficultyTests {
     }
 
     @Test("Broken gear is felt: broken armour halves a careful player's wins, and bare hands win nothing")
-    func brokenGear() throws {
-        let whole = try Self.pool(.tenth, Self.bosses).all
-        let bareBacked = try Self.pool(.tenth, Self.bosses, kit: .brokenArmour).all
-        let broken = try Self.pool(.tenth, Self.bosses, kit: .broken).all
+    func brokenGear() async throws {
+        let whole = try await Self.share(.tenth) { $0.isBoss && $1 % 10 == 0 }
+        let bareBacked = try await Self.share(.tenth, .brokenArmour) { met, _ in met.isBoss }
+        let broken = try await Self.share(.tenth, .broken) { met, _ in met.isBoss }
         #expect(bareBacked.share <= whole.share / 2, "\(bareBacked.wins) of \(bareBacked.fights), whole \(whole.wins)")
-        #expect(broken.share <= 0.01, "\(broken.wins) of \(broken.fights)")
+        #expect(broken.fights == whole.fights && broken.share <= 0.01, "\(broken.wins) of \(broken.fights)")
     }
 
     /// What the shop dressed a player in when the numbers were set, at the last
@@ -199,38 +277,14 @@ struct FightDifficultyTests {
         #expect(Set(v7.hitPoints.keys) == Set(SpeciesRegistry.all.map(\.id.rawValue)))
     }
 
-    @Test("A level below a step is the same game as the step: a stranger to a boss mostly loses, and knowing is never worse",
-          arguments: FightPlayer.steps(rules: CombatRules.v7).keys.sorted())
-    func noWallBelowAStep(step: Int) throws {
-        for level in [step - 1, step] {
-            let limits: [([Species], ClosedRange<Double>)] = [(Self.bosses, 0.30...0.70), (Self.lesser, 0.53...0.93)]
-            for (species, wins) in limits {
-                let here = species.filter { CreatureStrength.v7.ownLevel(of: $0) <= level }
-                var known = FightPlayer.Tally()
-                var first = FightPlayer.Tally()
-                for creature in here {
-                    let opponent = FightPlayer.Opponent.creature(creature)
-                    known = known + (try FightPlayer.tenth.meets(opponent, level: level, seeds: 1...24, rules: Self.rules))
-                    first = first + (try FightPlayer.first.meets(opponent, level: level, seeds: 1...24, rules: Self.rules))
-                }
-                guard known.fights > 0 else { continue }
-                #expect(wins.contains(known.share), "level \(level): \(known.wins) of \(known.fights)")
-                // Seventy fights is as few as there are, so luck has its room.
-                #expect(first.share <= known.share + 0.1, "level \(level): \(first.wins), knowing it \(known.wins)")
-                if here.contains(where: \.isBoss) {
-                    #expect(first.share <= 0.3, "level \(level), a first meeting: \(first.wins) of \(first.fights)")
-                }
-            }
-        }
-    }
-
     // MARK: What a creature's strength reads
 
-    @Test("A creature's strength reads the traveller's levels and nothing else, and never falls as they rise",
+    @Test("A creature's strength reads the traveller's levels and nothing else, and it never takes fewer blows as they rise",
           arguments: SpeciesRegistry.all)
     func strengthReadsLevelsOnly(species: Species) throws {
-        var last = 0
-        for level in LevelCurve.minimumLevel...LevelCurve.maximumLevel {
+        /// Hit points, and what defence takes off each blow at them.
+        var most = 0
+        for level in Self.everyLevel {
             let base = FightPlayer.tenth.input(against: .creature(species), level: level, rules: Self.rules)
             let met = try #require(base.opponent(rules: Self.rules))
             // Bare, hungry and unprayed for, as somebody who has just lost everything.
@@ -240,10 +294,12 @@ struct FightDifficultyTests {
                 character: bare.character, weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [],
                 speciesID: species.id, seed: 9, rulesVersion: Self.rules.schemaVersion)
             #expect(stripped.opponent(rules: Self.rules) == met)
-            #expect(met.hitPoints >= last)
+            let lasts = met.hitPoints * (100 + met.defence)
+            // Within one in a hundred, which is what whole numbers drop.
+            #expect(lasts * 100 >= most * 99, "level \(level): \(lasts) after \(most)")
             #expect(met.heaviestMoveIndex == species.heaviestMoveIndex)
             #expect(met.weakness == species.weakness && met.lean == species.lean && met.drops == species.drops)
-            last = met.hitPoints
+            most = max(most, lasts)
         }
     }
 
@@ -266,9 +322,12 @@ struct FightDifficultyTests {
         #expect(card.ceiling?.maximum == MaxHit.ceiling(of: met, rules: Self.rules).maximum)
         // The figure is the heavy blow's with no Block up, and the page says so.
         #expect(card.ceiling?.condition == "unguarded at your level now")
-        // The other's is what it does straight after the opening one.
+        // Below 70 the other's is what it does straight after the opening one.
         let other = try #require(card.moves.indices.first { $0 != met.heaviestMoveIndex })
-        #expect(card.moves[other].ceiling?.condition == "unguarded after its opening blow at your level now")
+        #expect(card.moves[other].ceiling?.condition == "at your level now")
+        let lower = Compendium.build(records: [counts], fightingLevel: 50, rules: Self.rules)
+        let moves = try #require(lower.records.first { $0.speciesID == "anvil" }?.card).moves
+        #expect(moves[other].ceiling?.condition == "unguarded after its opening blow at your level now")
         let sprite = SpeciesRecordCounts(speciesID: "grove_sprite", fought: 9, killed: 9, killedYou: 0, dropsSeen: [])
         let small = Compendium.build(records: [sprite], fightingLevel: 90, rules: Self.rules)
         let conditions = try #require(small.records.first { $0.speciesID == "grove_sprite" }?.card).moves.map(\.ceiling?.condition)
@@ -304,14 +363,18 @@ struct FightDifficultyTests {
         }
     }
 
-    @Test("A boss follows its opening blow with one nothing warns of: Block takes it, and a full bar survives it but for a critical",
+    @Test("Below 70 a boss's opening blow has a second that nothing warns of: Block takes it, and only a critical fells a full bar",
           arguments: FightDifficultyTests.bosses)
     func secondBlow(boss: Species) throws {
         var seen = 0
         for level in CreatureStrength.v7.rowLevels where level >= CreatureStrength.v7.ownLevel(of: boss) {
             let input = FightPlayer.tenth.input(against: .creature(boss), level: level, rules: Self.rules)
             let met = try #require(input.opponent(rules: Self.rules))
-            let times = try #require(met.secondBlowPercent)
+            guard let times = met.secondBlowPercent else {
+                #expect(level >= 70, "level \(level) has none")
+                continue
+            }
+            #expect(level < 70 && times > 100)
             let strike = try #require(met.moves.indices.first { $0 != met.heaviestMoveIndex })
             #expect(met.moves[strike].tell == nil)
             /// The second blow before Block takes its part, once the opening one
@@ -348,7 +411,7 @@ struct FightDifficultyTests {
                 defenderRating: input.character.defence + input.armourDefence)
             #expect(most < input.character.hitPoints, "level \(level): \(most) of \(input.character.hitPoints)")
         }
-        #expect(seen > 0)
+        #expect(seen > 0 || CreatureStrength.v7.ownLevel(of: boss) >= 70)
     }
 
     @Test("A boss staggered out of its opening blow has no second one, and no other creature has one at all")

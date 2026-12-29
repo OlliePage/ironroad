@@ -386,8 +386,8 @@ public struct CombatRules: Sendable, Equatable {
     )
     /// v6 made hard (qa-fights-hard, fi-fights-souls): creatures rise
     /// with the traveller and open with their heavy move, that move always lands,
-    /// three times as hard on somebody with no Block up, a boss follows it with a
-    /// second blow it does not warn of, Stone Skin works once a fight, and a hit
+    /// three times as hard on somebody with no Block up, a boss below 70 follows it
+    /// with a second blow it does not warn of, Stone Skin works once a fight, and a hit
     /// is cut to a whole number once. `FightDifficultyTests` holds how often it is
     /// won. Not frozen yet: no fight has been opened under it.
     public static let v7 = hard(.v7)
