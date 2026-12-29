@@ -5640,6 +5640,20 @@
       "updated": "2026-12-28"
     },
     {
+      "id": "qa-steady-tests",
+      "area": "quality",
+      "title": "Tests and orders that chance or the clock decided are settled",
+      "status": "active",
+      "size": "M",
+      "summary": "A release try costs half an hour, so no test may fail by chance. Plans, finds, results and notices now come in an order a player would expect, and tests fix their own dice and clocks.",
+      "session": "claude/qa-steady-tests — Orders in the app and tests that chance or the clock decided",
+      "depends": [
+        "qa-swift-suite"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "qa-economy-balance",
       "area": "quality",
       "title": "Full-career progression and economy rehearsal",

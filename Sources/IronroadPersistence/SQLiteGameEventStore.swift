@@ -20,7 +20,7 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
         }
         return try await database.writer.read { db in
             let selection = """
-                SELECT 'outcome' AS kind, event.event_id, event.finalized_at,
+                SELECT 'outcome' AS kind, event.event_id, event.finalized_at, event.occurred_at,
                     event.source = 'healthKit' AND event.finalized_at - event.occurred_at >= \(WorkoutOutcomeNotices.lifeSeconds) AS is_old_news
                 FROM game_event event
                 JOIN event_receipt receipt ON receipt.event_id = event.event_id
@@ -32,18 +32,21 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
                 WHERE event.user_id = ? AND event.state = 'terminal' AND receipt.seen_at IS NULL
                     AND workout.deleted_at IS NULL
                 UNION ALL
-                SELECT 'correction' AS kind, event_id, finalized_at, 0 AS is_old_news
+                SELECT 'correction' AS kind, event_id, finalized_at, occurred_at, 0 AS is_old_news
                 FROM correction_event WHERE user_id = ? AND seen_at IS NULL
                 UNION ALL
-                SELECT 'decay_digest' AS kind, event_id, finalized_at, 0 AS is_old_news
+                SELECT 'decay_digest' AS kind, event_id, finalized_at, occurred_at, 0 AS is_old_news
                 FROM decay_digest_event WHERE user_id = ? AND seen_at IS NULL AND ? = 1
                 """
             let unseenCount = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM (\(selection))",
                                                arguments: [user.rawValue, user.rawValue, user.rawValue, includeDecayDigests]) ?? 0
             // Old news waits unread, so by age alone a page of it would keep
             // today's results from the apps. It fills what they leave, and the
-            // page keeps the oldest-first order the apps insist on.
-            let choice = "SELECT * FROM (\(selection)) ORDER BY is_old_news, finalized_at, event_id LIMIT ?"
+            // page keeps the oldest-first order the apps insist on. Of several
+            // finished at one moment the page takes what happened first. It still
+            // lists those by id, for an app refuses a page in any other order,
+            // and puts them in their own order itself (`finishedBefore`).
+            let choice = "SELECT * FROM (\(selection)) ORDER BY is_old_news, finalized_at, occurred_at, event_id LIMIT ?"
             let rows = try Row.fetchAll(db, sql: "SELECT * FROM (\(choice)) ORDER BY finalized_at, event_id",
                                        arguments: [user.rawValue, user.rawValue, user.rawValue, includeDecayDigests, limit])
             let items = try rows.map { row -> ProgressionInboxItem in
@@ -82,7 +85,7 @@ public struct SQLiteGameEventStore: WorkoutOutcomeStore {
             try String.fetchOne(db, sql: """
                 SELECT event_id FROM game_event
                 WHERE source IN ('hevy', 'healthKit') AND source_workout_id = ? AND user_id = ? AND state = 'terminal'
-                ORDER BY finalized_at DESC LIMIT 1
+                ORDER BY finalized_at DESC, created_at DESC, schema_version DESC, event_id LIMIT 1
                 """, arguments: [workoutID, user.rawValue])
         }
     }

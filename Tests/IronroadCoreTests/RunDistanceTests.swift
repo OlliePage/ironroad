@@ -356,8 +356,7 @@ struct RunPreviewTests {
         #expect(try abs(total(.swimming, isIndoor: true, typed: 1_200, seconds: 1_680) - scored(.swimming, 1_200, 1_680, .performanceDistance)) < 0.001)
         // How far a gym bike says it went is kept, and earns nothing, so it is worth as much with none.
         let bike = try total(.cycling, isIndoor: true, typed: nil, seconds: 1_200)
-        // Each total is three skills added in the order of a dictionary, which can move its last digit.
-        #expect(try bike > 0 && abs(bike - total(.cycling, isIndoor: true, typed: 8_000, seconds: 1_200)) < 1e-9)
+        #expect(try bike > 0 && bike == total(.cycling, isIndoor: true, typed: 8_000, seconds: 1_200))
         #expect(try total(.cycling, isIndoor: false, typed: 8_000, seconds: 1_200) != total(.cycling, isIndoor: true, typed: 8_000, seconds: 1_200))
     }
 

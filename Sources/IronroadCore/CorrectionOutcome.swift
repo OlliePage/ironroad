@@ -115,6 +115,12 @@ public enum ProgressionInboxItem: Codable, Equatable, Sendable, Identifiable {
     /// The moment it is listed under. A workout's is its own, as on its page:
     /// its result can arrive days later.
     public var listedAt: Date { workoutOutcome?.occurredAt ?? finalizedAt }
+    public var occurredAt: Date { switch self { case .outcome(let value): value.occurredAt; case .correction(let value): value.occurredAt; case .decayDigest(let value): value.occurredAt } }
+    /// The order results come in: the one finished first, then what happened
+    /// first, for a server may finish several at one moment. The id is random.
+    public func finishedBefore(_ other: ProgressionInboxItem) -> Bool {
+        (finalizedAt, occurredAt, id) < (other.finalizedAt, other.occurredAt, other.id)
+    }
     public var seenAt: Date? { switch self { case .outcome(let value): value.seenAt; case .correction(let value): value.seenAt; case .decayDigest(let value): value.seenAt } }
     public var presentation: WorkoutOutcomePresentationPayload { switch self { case .outcome(let value): value.presentation; case .correction(let value): value.presentation; case .decayDigest(let value): value.presentation } }
     public var workoutOutcome: WorkoutOutcomePayload? { if case .outcome(let value) = self { value } else { nil } }

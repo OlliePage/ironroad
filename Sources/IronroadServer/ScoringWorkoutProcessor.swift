@@ -956,7 +956,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             title: workoutTitle,
             startedAt: workout.startDate,
             endedAt: occurredAt,
-            effortXP: baseResult.xpBySkill.values.reduce(0, +),
+            effortXP: baseResult.xpBySkill.total,
             referenceEfforts: costContext.referenceEfforts,
             rules: costContext.rules
         )
@@ -1088,7 +1088,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
                 "workoutID": .string(workoutID),
                 "skills": .stringConvertible(result.xpBySkill.count),
                 "totalXP": .stringConvertible(
-                    result.xpBySkill.values.reduce(0, +)
+                    result.xpBySkill.total
                 )
             ])
         }

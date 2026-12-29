@@ -34,6 +34,11 @@ public enum EquipmentPilotCatalog {
         .init(itemID: "road_amulet", rarity: .rare, weight: 0.35)
     ]
 
+    /// The order finds of one workout are shown in: the rarest first, and those
+    /// as rare as each other as the catalogue has them.
+    public static let rarestFirst: [EquipmentPilotItem] = all.enumerated()
+        .sorted { ($0.element.weight, $0.offset) < ($1.element.weight, $1.offset) }.map(\.element)
+
     public static func item(_ id: ItemID) -> EquipmentPilotItem? {
         all.first { $0.itemID == id }
     }

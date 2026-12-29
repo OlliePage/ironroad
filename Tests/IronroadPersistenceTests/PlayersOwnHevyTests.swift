@@ -300,9 +300,12 @@ struct PlayersOwnHevyTests {
 
     /// Waits for something another task is about to do, and in the end gives up.
     private func soon(_ condition: () async throws -> Bool) async throws -> Bool {
+        // By goes as well as by the clock: on a busy Mac twenty seconds can pass with hardly a look taken.
         let deadline = ContinuousClock.now + .seconds(20)
-        while ContinuousClock.now < deadline {
+        var goes = 0
+        while goes < 1_000 || ContinuousClock.now < deadline {
             if try await condition() { return true }
+            goes += 1
             try await Task.sleep(for: .milliseconds(20))
         }
         return false
