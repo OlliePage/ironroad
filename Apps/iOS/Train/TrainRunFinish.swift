@@ -281,16 +281,16 @@ struct TrainRunFinish: View {
                     .foregroundStyle(IronroadStyle.muted)
                     .accessibilityIdentifier("train.run.both-times")
             }
-            if let line = race?.line {
-                IronroadStyle.wordsText(line, size: sizes.both)
+            if let race, !race.race.isEmpty {
+                IronroadStyle.wordsText(race.race.joined(separator: " "), size: sizes.both)
                     .font(IronroadStyle.gameFont(size: sizes.both))
-                    .foregroundStyle(race?.isLost == true ? TrainPalette.rest : TrainPalette.good)
+                    .foregroundStyle(race.isLost ? TrainPalette.rest : TrainPalette.good)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("train.run.race")
             }
             // Saved with no medal. One that has a medal is told by its climb.
-            if saved != .no, win == nil, let place = race?.place {
-                IronroadStyle.wordsText(place, size: sizes.both)
+            if saved != .no, win == nil, let place = race?.place, !place.isEmpty {
+                IronroadStyle.wordsText(place.joined(separator: " "), size: sizes.both)
                     .font(IronroadStyle.gameFont(size: sizes.both))
                     .foregroundStyle(IronroadStyle.cream)
                     .fixedSize(horizontal: false, vertical: true)

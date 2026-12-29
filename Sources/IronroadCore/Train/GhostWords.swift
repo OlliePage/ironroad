@@ -3,7 +3,7 @@ import Foundation
 /// What is said at the end of a race, the same on every screen. It is the truth
 /// and nothing else: who won, by how much, and the score. No comfort and no lecture.
 public enum GhostWords {
-    public static let raceAgain = "RACE IT AGAIN", goOn = "Go on"
+    public static let raceAgain = "RACE IT AGAIN", goOn = "Continue"
     /// It goes at your own pace, so nobody has ever beaten it.
     public static let stayedAhead = "Just ahead stayed just ahead."
     static let doesNotCount = "It does not count."
@@ -95,6 +95,12 @@ public enum GhostWords {
 
     /// "Gold and silver beat you too. You beat bronze."
     static func also(_ end: RaceEnd) -> String? {
+        let words = others(end)
+        return words.isEmpty ? nil : words.joined(separator: " ")
+    }
+
+    /// Those that beat you before those you beat.
+    static func others(_ end: RaceEnd) -> [String] {
         func names(_ results: [RaceResult]) -> String {
             let names = results.map { $0.ghost.medal?.rawValue ?? "your ghost" }
             return names.count < 3 ? names.joined(separator: " and ") : names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
@@ -107,11 +113,11 @@ public enum GhostWords {
             words.append(who.prefix(1).uppercased() + who.dropFirst() + (end.result.ghostWon ? " beat you too." : " beat you."))
         }
         if !lost.isEmpty { words.append("You beat \(names(lost)).") }
-        return words.isEmpty ? nil : words.joined(separator: " ")
+        return words
     }
 
-    /// The race in one line, for the finish itself: "Your ghost won by 0:41. Ghost 3, you 1."
-    public static func line(_ end: RaceEnd, _ activity: ActivityType) -> String {
+    /// For the finish itself: "Your ghost won by 0:41.", "Ghost 3, you 1."
+    public static func lines(_ end: RaceEnd, _ activity: ActivityType) -> [String] {
         func told(_ result: RaceResult) -> String {
             let who = result.ghost.medal.map(MedalWords.name)
             if let stop = result.stop { return "\(who ?? "Your ghost") won. \(stopped(stop, activity))." }
@@ -119,7 +125,7 @@ public enum GhostWords {
             if let change = result.change { return "\(self.change(change, activity)). No win." }
             return "You beat \(result.ghost.medal?.rawValue ?? "your ghost") \(by(result.gapSeconds))."
         }
-        return [told(end.result), end.isMain ? nil : also(end), score(end.score) + "."].compactMap { $0 }.joined(separator: " ")
+        return [told(end.result), end.isMain ? nil : also(end), score(end.score) + "."].compactMap { $0 }
     }
 
     /// Every kind of sentence there is, for the check on what the app says.
@@ -131,7 +137,7 @@ public enum GhostWords {
         let slowed = RaceResult(ghost: pace, gapSeconds: 12, gapMetres: 40, raceSeconds: 1_600, change: .pace(from: 330, to: 345))
         let ends = [lost, short, slowed].compactMap { RaceEnd([$0], before: GhostScore(ghost: 2, you: 1)) }
         let pages = ends.map { GhostPage($0, activity: .running, ran: nil, now: Date(timeIntervalSince1970: 0), calendar: .current) }
-        return [raceAgain, goOn, stayedAhead] + ends.map { line($0, .running) } + pages.flatMap(\.words)
+        return [raceAgain, goOn, stayedAhead] + ends.flatMap { lines($0, .running) } + pages.flatMap { $0.words + $0.brief }
     }()
 }
 
@@ -149,29 +155,42 @@ public struct GhostPage: Sendable, Equatable {
     public let also: String?
     /// "Ghost 3, you 1".
     public let score: String
+    /// `gap` and `also` in fewer words, to be as large on the Watch as everything else there.
+    public let briefGap: String
+    public let briefAlso: String?
 
     public init(_ end: RaceEnd, activity: ActivityType, ran: Date?, now: Date, calendar: Calendar) {
         let result = end.result, apart = GhostWords.metres(result.gapMetres), change = result.change.map { GhostWords.change($0, activity) }
         title = GhostWords.title(end)
         whose = GhostWords.whose(result.ghost, activity, ran: ran, now: now, calendar: calendar)
         score = GhostWords.score(end.score)
-        var also = GhostWords.also(end)
+        var also = GhostWords.also(end), briefAlso = GhostWords.others(end).first, briefGap: String?
         if let stop = result.stop {
             by = GhostWords.stopped(stop, activity)
-            gap = (result.gapMetres < 0 ? "\(apart) behind it. " : "\(apart) in front of it. ") + GhostWords.ranOn(stop, activity) + "."
+            let ranOn = GhostWords.ranOn(stop, activity) + "."
+            gap = (result.gapMetres < 0 ? "\(apart) behind it. " : "\(apart) in front of it. ") + ranOn
+            briefGap = (result.gapMetres < 0 ? "\(apart) behind. " : "\(apart) in front. ") + ranOn
         } else if result.ghostWon {
             by = abs(result.gapSeconds) < 0.05 ? "a tie" : GhostWords.by(result.gapSeconds)
             gap = abs(result.gapSeconds) < 0.05 ? "and a tie is the ghost's" : "\(apart) in front of you"
         } else if end.moment == .noWin {
             by = change ?? ""
             gap = "You were \(apart) in front. " + GhostWords.doesNotCount
+            // "NO WIN" has said that already.
+            briefGap = "You were \(apart) in front."
         } else {
             by = GhostWords.by(result.gapSeconds)
             gap = "\(apart) in front of it"
         }
-        if let change, result.ghostWon { also = [change + ", and it still won.", also].compactMap { $0 }.joined(separator: " ") }
+        if let change, result.ghostWon {
+            also = [change + ", and it still won.", also].compactMap { $0 }.joined(separator: " ")
+            briefAlso = change + ". It won."
+        }
         self.also = also
+        self.briefAlso = briefAlso
+        self.briefGap = briefGap ?? gap
     }
 
     public var words: [String] { [title, by, gap, whose, also, score].compactMap { $0 } }
+    public var brief: [String] { [title, by, briefGap, briefAlso ?? whose, score] }
 }

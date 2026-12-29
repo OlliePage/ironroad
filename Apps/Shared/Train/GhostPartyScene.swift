@@ -2,14 +2,15 @@ import IronroadCore
 import SwiftUI
 
 /// What the winner's party is drawn from: the road, the player's own figure and
-/// the fireworks that there are already, and that figure with its arms in the air.
+/// the fireworks that there are already, and that figure with its arms in the air
+/// or hanging.
 struct GhostPartyArt: Sendable {
-    fileprivate let far: UIImage, ground: UIImage, stands: UIImage
+    fileprivate let far: UIImage, ground: UIImage, lost: [UIImage]
     fileprivate let stride: [UIImage], cheers: [UIImage], fireworks: [UIImage]
 
     static func load() async -> GhostPartyArt {
         await Task.detached(priority: .userInitiated) {
-            GhostPartyArt(far: JourneyArt.picture("TrainRunFar"), ground: JourneyArt.picture("TrainRunGround"), stands: JourneyArt.picture("TrainRunPaused"),
+            GhostPartyArt(far: JourneyArt.picture("TrainRunFar"), ground: JourneyArt.picture("TrainRunGround"), lost: JourneyArt.strip("TrainGhostBeaten", of: 2),
                           stride: JourneyArt.strip("TrainRunStride", of: 12), cheers: JourneyArt.strip("TrainGhostCheer", of: 2),
                           fireworks: JourneyArt.strip("TrainRunFireworks", of: JourneyFrame.bursts.drawings))
         }.value
@@ -71,7 +72,8 @@ struct GhostPartyScene: View {
     private func draw(_ figure: GhostParty.Figure, _ line: CGFloat, _ context: GraphicsContext) {
         let image: UIImage, height: CGFloat
         switch figure.pose {
-        case .stands: (image, height) = (art.stands, 56)
+        case .stands: (image, height) = (art.lost[0], 56)
+        case .beaten: (image, height) = (art.lost[1], 56)
         case .strides(let drawing): (image, height) = (art.stride[drawing % art.stride.count], 56)
         case .cheers(let drawing): (image, height) = (art.cheers[drawing % art.cheers.count], 68)
         }
@@ -112,6 +114,8 @@ struct GhostPartyStage: View {
     let scale: CGFloat
     /// A photograph is of one moment.
     var heldAt: Double?
+    /// The Watch's clock, in points.
+    var clock: CGSize?
     /// Pictures a second. The Watch draws fewer.
     var pace = 1.0 / 60
     let felt: (GhostParty.Cue, GhostParty) -> Void
@@ -122,7 +126,8 @@ struct GhostPartyStage: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let party = GhostParty(page.end, width: proxy.size.width / scale, height: proxy.size.height / scale)
+            let corner = clock.map { GhostParty.Corner(width: $0.width / scale, height: $0.height / scale) }
+            let party = GhostParty(page.end, width: proxy.size.width / scale, height: proxy.size.height / scale, corner: corner)
             TimelineView(.animation(minimumInterval: pace, paused: heldAt != nil)) { timeline in
                 if let art {
                     let since = heldAt ?? started.map(timeline.date.timeIntervalSince) ?? 0

@@ -17,7 +17,7 @@ struct WatchGhostScreen: View {
 
     var body: some View {
         WatchTrainPage { scale in
-            GhostPartyStage(page: page, scale: max(scale(1), 0.5), heldAt: heldAt, pace: 1.0 / 30, felt: { cue, _ in felt(cue) }, hasArrived: $hasArrived)
+            GhostPartyStage(page: page, scale: max(scale(1), 0.5), heldAt: heldAt, clock: CGSize(width: scale(64), height: scale(32)), pace: 1.0 / 30, felt: { cue, _ in felt(cue) }, hasArrived: $hasArrived)
                 .frame(width: scale.size.width, height: scale(94))
             Group {
                 WatchTrainLine(words: page.words.title, sizes: [30, 27, 24, 21, 18, 16], scale: scale)
@@ -28,12 +28,12 @@ struct WatchGhostScreen: View {
                     .foregroundStyle(WatchTrainColour.cream)
                     .placed(scale, 6, 118, 196, 18)
                     .accessibilityIdentifier("watch.run.party.by")
-                WatchTrainLine(words: page.words.gap, sizes: [15, 13, 12, 11, 10], scale: scale)
+                WatchTrainLine(words: page.words.briefGap, sizes: [15, 14, 13], scale: scale)
                     .foregroundStyle(WatchTrainColour.cream)
                     .placed(scale, 6, 135, 196, 14)
                 // Its name is in the title when a medal has won. What is left to say is who else was quicker.
-                WatchTrainLine(words: page.words.also ?? page.words.whose, sizes: [14, 13, 12, 11, 10], scale: scale)
-                    .foregroundStyle(page.words.also == nil ? WatchTrainColour.quiet : WatchTrainColour.amber)
+                WatchTrainLine(words: page.words.briefAlso ?? page.words.whose, sizes: [14, 13], scale: scale)
+                    .foregroundStyle(page.words.briefAlso == nil ? WatchTrainColour.quiet : WatchTrainColour.amber)
                     .placed(scale, 6, 149, 196, 14)
                 WatchTrainLine(words: page.words.score, sizes: [18, 16, 14], scale: scale)
                     .foregroundStyle(WatchTrainColour.figure)

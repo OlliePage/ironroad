@@ -143,7 +143,7 @@ struct RaceResultTests {
     func moments() throws {
         let won = RaceResult(ghost: Self.past("a", 300), gapSeconds: 12, gapMetres: 40, raceSeconds: 1_488)
         let first = try #require(RaceEnd([won], before: GhostScore(ghost: 0, you: 2))), back = try #require(RaceEnd([won], before: GhostScore(ghost: 3, you: 1)))
-        #expect(first.moment == nil && GhostWords.line(first, .running) == "You beat your ghost by 0:12. Ghost 0, you 3.")
+        #expect(first.moment == nil && GhostWords.lines(first, .running) == ["You beat your ghost by 0:12.", "Ghost 0, you 3."])
         #expect(back.moment == .youWin && back.score == GhostScore(ghost: 3, you: 2))
         #expect(Self.page(back).words == ["YOU BEAT IT", "by 0:12", "40 m in front of it", "Last time, 12 December", "Ghost 3, you 2"])
         #expect(RaceEnd([], before: GhostScore()) == nil)
@@ -165,7 +165,7 @@ struct RaceResultTests {
         let stop = RaceResult.Stop(metres: 3_204, activeSeconds: 900, target: .metres(5_000), share: 0.64)
         let short = try page(RaceResult(ghost: Self.five, gapSeconds: 14, gapMetres: 50, raceSeconds: 900, stop: stop))
         #expect(short.title == "YOUR GHOST WINS" && short.by == "You stopped at 3.2 km" && short.gap == "50 m in front of it. It ran on to 5 km.")
-        #expect(short.whose == "The pace you set, 5:00 /km")
+        #expect(short.whose == "The pace you set, 5:00 /km" && short.briefGap == "50 m in front. It ran on to 5 km.")
         let still = try page(RaceResult(ghost: Self.five, gapSeconds: -3, gapMetres: -9, raceSeconds: 900, change: .pace(from: 285, to: 300)))
         #expect(still.also == "Ghost slowed by 15 s /km, and it still won." && still.score == "Ghost 2, you 1")
     }
@@ -188,7 +188,7 @@ struct RaceResultTests {
         for party in [close, wild] {
             for second in stride(from: party.arrives + 0.2, to: 60, by: 0.37) {
                 let frame = party.frame(at: second), winner = try #require(frame.figures.last)
-                #expect(winner.isGhost && winner.x == 125 && winner.lift >= 0 && frame.words == 1 && frame.figures.first?.pose == .stands)
+                #expect(winner.isGhost && winner.x == 125 && winner.lift >= 0 && frame.words == 1 && frame.figures.first?.pose == .beaten)
                 if case .cheers = winner.pose {} else { Issue.record("Its arms are down at \(second)") }
             }
         }
@@ -197,6 +197,13 @@ struct RaceResultTests {
         // It goes past you at the moment that is felt.
         let pass = close.cues[0].second
         #expect(Self.near(close.frame(at: pass).figures.last?.x ?? 0, 54, 1))
+        // On the Watch its hands stay in the picture, and the clock's corner stays empty.
+        let small = GhostParty(winner: .ghost, joy: 1, width: 208, height: 94, corner: .init(width: 64, height: 32))
+        for second in stride(from: small.arrives, to: 40, by: 0.21) {
+            let frame = small.frame(at: second)
+            #expect(frame.figures.allSatisfy { 16 + 67 + $0.lift <= 94 && $0.x + 26 < 144 })
+            #expect(frame.confetti.allSatisfy { $0.x <= 144 || $0.up <= 62 } && frame.fireworks.allSatisfy { $0.x < 100 })
+        }
         let nobody = GhostParty(winner: .nobody, joy: 1, width: 201, height: 180).frame(at: 3)
         #expect(nobody.confetti.isEmpty && nobody.figures.allSatisfy { $0.pose == .stands } && nobody.words == 1)
     }

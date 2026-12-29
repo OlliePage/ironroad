@@ -24,7 +24,7 @@ struct WatchRunFinish: View {
             if run.hasPoured, let card = run.kinetics {
                 WatchKineticScreen(card: card) { leave(outcome) }
             } else {
-                WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: Self.skills), since: run.resultAt ?? .now, time: run.time) {
+                WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: Self.skills), since: run.resultAt ?? .now, time: run.time, notes: notes) {
                     if !run.poured() { leave(outcome) }
                 }
             }
@@ -40,6 +40,9 @@ struct WatchRunFinish: View {
             .containerIdentifier("watch.run.finish.page")
         }
     }
+
+    /// Who won, where that had no page, and where the run stands.
+    private var notes: [String] { run.raceFinish?.notes(hasMedal: run.live.win != nil) ?? [] }
 
     private var medalKind: MedalKind { run.live.ending.flatMap { MedalKind($0.activity, isIndoor: $0.isIndoor) } ?? .running }
 
@@ -136,27 +139,21 @@ struct WatchRunFinish: View {
                 .accessibilityIdentifier("watch.run.separate")
         } else {
             four(finish, scale)
-            if let race = run.raceFinish {
-                // Who won, and where the run stands.
-                VStack(spacing: 0) {
-                    if let line = race.line {
-                        WatchTrainLine(words: line, sizes: [14, 13, 12, 11, 10, 9], scale: scale)
-                            .foregroundStyle(race.isLost ? WatchTrainColour.amber : WatchTrainColour.done)
-                    }
-                    if let place = race.place, run.live.win == nil {
-                        WatchTrainLine(words: place, sizes: [14, 13, 12, 11, 10, 9], scale: scale).foregroundStyle(WatchTrainColour.cream)
-                    }
-                }
-                .placed(scale, 6, 128, 196, 30)
-                .accessibilityIdentifier("watch.run.race")
-            }
             if let words {
-                VStack(spacing: scale(3)) {
-                    IronroadStyle.wordsText(words.words, size: scale(18)).font(IronroadStyle.gameFont(size: scale(18))).foregroundStyle(WatchTrainColour.done)
-                    if let note = words.note { Text(note).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.quiet) }
+                // With a race and a place to tell there may be more of it than there is room for.
+                ScrollView {
+                    VStack(spacing: scale(3)) {
+                        IronroadStyle.wordsText(words.words, size: scale(18)).font(IronroadStyle.gameFont(size: scale(18))).foregroundStyle(WatchTrainColour.done)
+                        ForEach(notes, id: \.self) {
+                            IronroadStyle.wordsText($0, size: scale(14)).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.cream)
+                        }
+                        if let note = words.note { Text(note).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.quiet) }
+                    }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
                 }
-                .multilineTextAlignment(.center).minimumScaleFactor(0.7)
-                .placed(scale, 10, 158, 188, 40)
+                .scrollIndicators(.hidden)
+                .placed(scale, 10, 132, 188, 62)
                 WatchDoneButton(scale: scale) { if !run.pressedDone() { leave(nil) } }
             } else {
                 ProgressView().tint(WatchTrainColour.gold).placed(scale, 84, 144, 40, 40)
