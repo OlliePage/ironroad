@@ -153,7 +153,8 @@ struct BagRouteTests {
     // MARK: Repairs
 
     private static let repairAnswers: [(GearRepairResult, HTTPResponse.Status, String)] =
-        [(.repaired(.empty), .ok, ""), (.conflict, .conflict, "gear_repair_conflict")]
+        [(.repaired(BagPayload(stacks: [ItemStack(itemID: "strongmans_harness", quantity: 1)], worn: [], coins: 0)), .ok, ""),
+         (.conflict, .conflict, "gear_repair_conflict")]
             + GearRepairRefusal.allCases.map { (GearRepairResult.refused($0), HTTPResponse.Status.conflict, $0.rawValue) }
 
     @Test("A repair answers with the bag, or with why not in words the app shows", arguments: repairAnswers)
@@ -161,7 +162,7 @@ struct BagRouteTests {
         let store = RecordingBagStore()
         await store.setRepairResult(result)
         let request = GearRepairRequest(transactionID: GearRepairRequest.newTransactionID(), itemID: "strongmans_harness", thousandths: 8_000)
-        func body(_ id: String, extra: String = "") -> ByteBuffer {
+        @Sendable func body(_ id: String, extra: String = "") -> ByteBuffer {
             ByteBuffer(string: #"{"transactionID":"\#(id)","itemID":"strongmans_harness","thousandths":8000\#(extra)}"#)
         }
         try await makeApplication(bag: store).test(.router) { client in
@@ -171,7 +172,12 @@ struct BagRouteTests {
                 return (answer.status, String(decoding: answer.body.readableBytesView, as: UTF8.self))
             }
             let answer = try await send(body(request.transactionID))
-            #expect(answer.0 == status && answer.1.contains(code))
+            #expect(answer.0 == status)
+            if case .repaired(let bag) = result {
+                #expect(try APIJSONCoding.decode(BagPayload.self, from: Data(answer.1.utf8)).stacks == bag.stacks)
+            } else {
+                #expect(answer.1.contains(code))
+            }
             if case .refused(let refusal) = result { #expect(answer.1.contains(GearWearCopy.refusal(refusal))) }
 
             let readOnly = try await send(body(request.transactionID), key: Self.readKey)
