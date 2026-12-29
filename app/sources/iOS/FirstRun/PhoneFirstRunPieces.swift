@@ -330,9 +330,12 @@ struct FirstRunBar: View {
 /// The bench press, as the Log draws it.
 struct FirstRunBenchPress: View {
     let size: CGFloat
+    /// How far down the bar is: `FirstRunLift.press`.
+    var drawing = 0
 
     var body: some View {
-        Image("ExerciseBenchPressBarbell")
+        // tools/art/first_run_bench_lift.py draws the others.
+        Image(drawing == 0 ? "ExerciseBenchPressBarbell" : "FirstRunBenchLift\(drawing)")
             .resizable().interpolation(.none).scaledToFit()
             .frame(width: size, height: size)
     }

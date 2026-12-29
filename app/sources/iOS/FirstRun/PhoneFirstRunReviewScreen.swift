@@ -70,7 +70,7 @@ struct PhoneFirstRunReviewScreen: View {
     private static var progress: FirstRunProgress {
         var progress = FirstRunProgress()
         guard asked.last == "done" else { return progress }
-        for _ in 0..<FirstRunLift.sets { progress.lift.lift() }
+        for _ in 0..<FirstRunLift.sets { progress.lift.tap(); progress.lift.finishPress() }
         progress.hasSlept = true
         progress.hevy = connection
         progress.health.set(.activity, on: true)

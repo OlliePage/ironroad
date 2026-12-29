@@ -9,12 +9,26 @@ struct FirstRunContentTests {
     func lift() {
         var lift = FirstRunLift()
         var levels = [lift.level], hints = [lift.hint]
-        for _ in 0..<3 { lift.lift(); levels.append(lift.level); hints.append(lift.hint) }
+        for _ in 0..<3 { lift.tap(); lift.finishPress(); levels.append(lift.level); hints.append(lift.hint) }
         #expect(levels == [1, 9, 13, 17])
         #expect(hints == ["Tap the bar", "And again", "And again", "That was one session"])
         #expect(lift.isDone)
-        lift.lift()
+        lift.tap()
         #expect(lift == FirstRunLift())
+    }
+
+    @Test("Quick taps wait their turn, and none is lost or one too many")
+    func quickTaps() {
+        var lift = FirstRunLift()
+        lift.tap()
+        #expect(lift.setsDone == 0 && lift.hint == "Tap the bar", "the set counts when the bar is up again")
+        for _ in 0..<5 { lift.tap() }
+        #expect(lift.waiting == 3)
+        lift.finishPress()
+        lift.tap()
+        #expect(lift.setsDone == 1 && lift.waiting == 2)
+        for _ in 0..<4 { lift.finishPress() }
+        #expect(lift.isDone && lift.waiting == 0)
     }
 
     @Test("Weight moves by half a kilo and stays within what the server takes")

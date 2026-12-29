@@ -22,15 +22,31 @@ struct FirstRunGatePage: View {
 struct FirstRunLiftPage: View {
     @Binding var lift: FirstRunLift
     let next: () -> Void
+    @State private(set) var drawing = 0
     @Environment(\.firstRunIsShort) private var isShort
 
-    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+    var body: some View {
+        FirstRunEither { column } pad: { pad($0) }
+            .task(id: lift.waiting > 0) { await press() }
+    }
+
+    /// Every press that was tapped for, one after the other. One cut short by leaving the page starts again on return.
+    private func press() async {
+        while lift.waiting > 0 {
+            for step in FirstRunLift.press {
+                drawing = step.drawing
+                do { try await Task.sleep(for: .milliseconds(step.milliseconds)) } catch { return }
+            }
+            drawing = 0
+            withAnimation(.easeOut(duration: 0.35)) { lift.finishPress() }
+        }
+    }
 
     private var column: some View {
         FirstRunPage(spacing: isShort ? 12 : 20) {
             FirstRunHeading(FirstRunCopy.liftTitle)
             bar {
-                FirstRunBenchPress(size: isShort ? 164 : 214)
+                FirstRunBenchPress(size: isShort ? 164 : 214, drawing: drawing)
                     .frame(width: isShort ? 180 : 230, height: isShort ? 180 : 230)
                     .firstRunFrame()
             }
@@ -55,9 +71,9 @@ struct FirstRunLiftPage: View {
     /// The bar: each tap is a set.
     func bar(@ViewBuilder _ picture: () -> some View) -> some View {
         Button {
-            withAnimation(.easeOut(duration: 0.35)) { lift.lift() }
+            withAnimation(.easeOut(duration: 0.35)) { lift.tap() }
         } label: { picture() }
-            .buttonStyle(FirstRunBarPress())
+            .buttonStyle(.plain)
             .accessibilityIdentifier("phone.firstRun.lift")
     }
 
@@ -103,7 +119,7 @@ struct FirstRunLiftPage: View {
     }
 }
 
-/// The bar dips under the thumb.
+/// It dips under the thumb.
 struct FirstRunBarPress: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.offset(y: configuration.isPressed ? 5 : 0)

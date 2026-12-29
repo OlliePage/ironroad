@@ -14891,6 +14891,23 @@
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-first-run-bench-lift",
+      "area": "shell",
+      "title": "The welcome's bench press moves",
+      "status": "branch",
+      "size": "S",
+      "summary": "On Lift. Level up. each tap lowers the bar to his chest and presses it up, in six drawings made from the approved one. The set counts at the top. From TestFlight feedback on version 63.",
+      "depends": [
+        "sh-train-untick"
+      ],
+      "evidence": [
+        "game/tests/IronroadAppOrchestrationTests/FirstRunContentTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A change Ollie asked for on 29 December 2026; the game's release does not wait for it.",
+      "branch": "claude/first-run-bench-lift"
+    },
+    {
       "id": "sh-fading-home",
       "area": "shell",
       "title": "Home shows what is fading",

@@ -30,7 +30,7 @@ extension FirstRunLiftPage {
                 // nothing moves when it drops in.
                 Color.clear.frame(height: parchment)
                 bar {
-                    FirstRunBenchPress(size: FirstRunArrangement.sprite(canvas(672)))
+                    FirstRunBenchPress(size: FirstRunArrangement.sprite(canvas(672)), drawing: drawing)
                         .contentShape(Rectangle())
                 }
                 .keyboardShortcut(.space, modifiers: [])
