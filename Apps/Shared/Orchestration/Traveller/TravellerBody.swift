@@ -98,7 +98,7 @@ struct TravellerWardrobe: Sendable {
     /// The whole figure for one appearance. It takes a few milliseconds and
     /// changes only when a level or a piece of kit does: never while a frame waits.
     func figure(_ dress: TravellerDress) throws -> TravellerFigureMesh {
-        let laid = laid(dress)
+        let laid = self.laid(dress)
         let worn = dress.worn.sorted { $0.key < $1.key }.compactMap { slot, id in things[id].map { (slot: slot, thing: $0) } }
         var soft = skin(dress, laid.skin, hiding: Set(worn.flatMap { $0.thing.hides }))
         var carried: [String: TravellerFigureMesh.Carried] = [:]
