@@ -47,17 +47,21 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
     /// default today) falls back to a lamp, so an event node always pays
     /// something even before the seam is wired.
     let grantClueScroll: (@Sendable (_ db: Database, _ user: UserID, _ at: Date, _ sourceRef: String) throws -> String?)?
+    /// What the player weighed on a date, for a former self's hit points.
+    let bodyMassResolver: ProjectionBodyMassResolver
 
     public init(
         database: IronroadDatabase,
         constants: Journey.Constants = .default,
         nodeRules: JourneyNodeRules = .default,
-        grantClueScroll: (@Sendable (_ db: Database, _ user: UserID, _ at: Date, _ sourceRef: String) throws -> String?)? = nil
+        grantClueScroll: (@Sendable (_ db: Database, _ user: UserID, _ at: Date, _ sourceRef: String) throws -> String?)? = nil,
+        bodyMassResolver: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }
     ) {
         self.database = database
         self.constants = constants
         self.nodeRules = nodeRules
         self.grantClueScroll = grantClueScroll
+        self.bodyMassResolver = bodyMassResolver
     }
 
     public func state(for user: UserID) async throws -> JourneyStatePayload {
@@ -189,12 +193,16 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
     ) throws -> [JourneyArrivalPayload] {
         var arrivals: [JourneyArrivalPayload] = []
         arrivals.reserveCapacity(legs.count)
+        let formerSelf = try self.formerSelf(db, for: user)
         for leg in legs {
             let kind = constants.nodeKind(regionID: regionID, leg: leg) ?? .waypoint
             let outcome = try runBehaviour(
                 db, kind: kind, regionID: regionID, leg: leg, ordinal: ordinal, at: date, for: user
             )
-            let wild = Journey.wildEncounter(regionID: regionID, leg: leg, ordinal: ordinal, constants: constants)
+            // It waits there, so nothing else steps out on that leg.
+            let wild: SpeciesID? = leg == formerSelf?.leg
+                ? FormerSelf.speciesID
+                : Journey.wildEncounter(regionID: regionID, leg: leg, ordinal: ordinal, constants: constants)
             arrivals.append(JourneyArrivalPayload(
                 leg: leg, kind: kind.rawValue, outcome: outcome, wildSpeciesID: wild?.rawValue
             ))
@@ -402,8 +410,12 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         _ db: Database, regionID: String, for user: UserID
     ) throws -> [JourneyRecentEncounterPayload]? {
         guard let walk = try journeyLastWalk(db, for: user), walk.regionID == regionID else { return nil }
-        let met = Journey.arrivals(from: walk.fromLeg, to: walk.toLeg).compactMap { leg in
-            Journey.wildEncounter(regionID: regionID, leg: leg, ordinal: walk.ordinal, constants: constants).map {
+        let formerSelf = try self.formerSelf(db, for: user)
+        let met = Journey.arrivals(from: walk.fromLeg, to: walk.toLeg).compactMap { leg -> JourneyRecentEncounterPayload? in
+            let wild: SpeciesID? = leg == formerSelf?.leg
+                ? FormerSelf.speciesID
+                : Journey.wildEncounter(regionID: regionID, leg: leg, ordinal: walk.ordinal, constants: constants)
+            return wild.map {
                 JourneyRecentEncounterPayload(leg: leg, speciesID: $0.rawValue, spendOrdinal: walk.ordinal)
             }
         }
@@ -578,6 +590,7 @@ struct JourneyWalkRow: Sendable, Equatable {
     let regionID: String
     let fromLeg: Int
     let toLeg: Int
+    let spentAt: Date
 }
 
 /// The player's latest walk, or their latest by `time` when one is given.
@@ -586,12 +599,13 @@ func journeyLastWalk(_ db: Database, by time: Double? = nil, for user: UserID) t
     try Row.fetchOne(
         db,
         sql: """
-            SELECT ordinal, region_id, from_leg, to_leg FROM journey_spend
+            SELECT ordinal, region_id, from_leg, to_leg, spent_at FROM journey_spend
             WHERE user_id = ? AND (? IS NULL OR spent_at <= ?)
             ORDER BY ordinal DESC LIMIT 1
             """,
         arguments: [user.rawValue, time, time]
     ).map {
-        JourneyWalkRow(ordinal: $0["ordinal"], regionID: $0["region_id"], fromLeg: $0["from_leg"], toLeg: $0["to_leg"])
+        JourneyWalkRow(ordinal: $0["ordinal"], regionID: $0["region_id"], fromLeg: $0["from_leg"], toLeg: $0["to_leg"],
+                       spentAt: Date(timeIntervalSince1970: $0["spent_at"]))
     }
 }

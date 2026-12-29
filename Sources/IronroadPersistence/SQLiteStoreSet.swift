@@ -233,7 +233,8 @@ public struct SQLiteStoreSet: Sendable {
         self.notificationPreferences = SQLiteNotificationPreferenceStore(database: database)
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
         self.notificationOutbox = SQLiteProgressionNotificationOutbox(database: database)
-        self.fights = SQLiteFightStore(database: database, equipment: self.equipment, outfits: outfits)
+        self.fights = SQLiteFightStore(database: database, equipment: self.equipment, outfits: outfits,
+            bodyMassResolver: datedBodyMassResolver)
         self.skillDecay = SQLiteSkillDecayStore(database: database, bodyMassResolver: datedBodyMassResolver)
         self.decayDigest = SQLiteDecayDigestStore(database: database, enabled: decayDigestEnabled,
             deliveryCreationEnabled: deliveryCreationEnabled, bodyMassResolver: datedBodyMassResolver)
@@ -255,7 +256,8 @@ public struct SQLiteStoreSet: Sendable {
                     db: db, user: user, at: at, source: .event, sourceRef: sourceRef,
                     rules: clueScrollRules
                 )?.sourceRef
-            }
+            },
+            bodyMassResolver: datedBodyMassResolver
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
         self.liftRecords = SQLiteLiftRecordsStore(database: database, bodyMass: datedBodyMassResolver,
