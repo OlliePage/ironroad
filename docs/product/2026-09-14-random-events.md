@@ -24,9 +24,8 @@ Challenges marker still appears only while an encounter is available. An arrival
 never takes over an achievement page; accepting its challenge opens Visitors.
 
 A granted reward remains available until its presentation finishes, even after
-the original deadline. An unfinished departure is shown once: "Challenge failed",
-how far it got, what was lost, then the visitor's farewell line (see "No soft
-landings"). There is no departure push. Returning leaves
+the original deadline. An unfinished departure shows the visitor's existing
+farewell line once, without a failure notice or departure push. Returning leaves
 the permanent board bare. A later authoritative completion still opens its
 reward: a farewell acknowledgement never consumes a reward receipt. The phone
 remembers recent departure ids per server/account, for seven days after departure
@@ -74,8 +73,8 @@ The Roadwarden keeps the name.
 
 Ollie: "this whole soft parenting thing where you win participation trophies and
 you can never lose is just so pathetic. If you're weaker than you were 90 days ago,
-then you should be shown that". So a visitor who leaves unmet says so plainly. This
-replaces "no failure notice, no record against the player" further down this page.
+then you should be shown that". So a visitor who leaves unmet says so plainly. What
+the server keeps is under "Departure" below; this is what the player sees.
 
 - **On the farewell page,** iPhone and iPad: "Challenge failed", what was asked, how far
   it got and "You lost: Greater lamp". A keepsake is named only if this visit would have
@@ -176,8 +175,7 @@ lamp with a chance of its own cosmetic. Nothing is ticked by hand.
    leaves. Decision 20 removed clue scrolls' expiry because a calendar
    deadline manufactured small failures; a visitor is different in kind, an
    opportunity rather than a resource, and that reasoning still holds — no
-   failure notice, no record against the player, no streak broken. (Both
-   were overturned on 28 December 2026: see "No soft landings".) Ollie,
+   failure notice, no record against the player, no streak broken. Ollie,
    2026-09-24: what changes is the *silence*, not the forgiveness. A visitor
    that leaves unfinished now says a short farewell, in its own voice, once
    — `RandomEventVisitor.farewellLine`, the arrival line's counterpart,
