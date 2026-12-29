@@ -323,6 +323,11 @@ struct WatchGearJourneyTests {
     func breakAndRepair() async throws {
         let full = try #require(OutfitLadder.live.multiplier(for: "leather_hood"))
         try await withServer { server in
+            // A new database forges from the real day it was made, which is
+            // after these workouts. Players' servers have forged since before them.
+            try await server.database.writer.write { db in
+                try db.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0")
+            }
             try await server.finish("first")
             try await server.pack("leather_hood", in: "first")
             let watch = try await server.watchKey()

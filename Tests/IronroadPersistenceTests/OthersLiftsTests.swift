@@ -35,6 +35,8 @@ struct OthersLiftsTests {
                 for (user, tag) in zip(AccountDataFixture.users, ["a", "b"]) {
                     try db.execute(sql: "INSERT OR IGNORE INTO account (user_id, local_tag, joined_at) VALUES (?, ?, 1)",
                                    arguments: [user.rawValue, String(repeating: tag, count: 64)])
+                    // As letting somebody in does (`SQLiteAccountCommands.admit`): no lift is scored without them.
+                    try provisionDefaultNotificationPreferences(for: user, at: OthersLiftsTests.now, in: db)
                 }
             }
             stores = SQLiteStoreSet(

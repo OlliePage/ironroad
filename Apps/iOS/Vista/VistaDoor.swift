@@ -40,6 +40,7 @@ struct VistaDoor<Road: View>: View {
                         IronroadStyle.wordsText(JourneyWalkCopy.tryAgain, size: 18)
                             .foregroundStyle(IronroadStyle.levelUp)
                             .frame(minWidth: 120, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("phone.vista.retry")

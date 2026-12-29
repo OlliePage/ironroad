@@ -20,27 +20,17 @@ struct PhoneBagItemArt: View {
     }
 }
 
+/// What a thing in the bag is. The page that opens it has the way back.
 struct PhoneBagItemDetail: View {
     let stack: ItemStack
     /// Whether this server pays lifting XP for worn outfit pieces.
     var outfitsCount = false
     /// Whether this server lets a drink be drunk.
     var mixingAvailable = false
-    var embedded = false
+    /// In the list of what does not fit, which has none of the frame's own.
+    var drawsGround = false
     /// What repairs it, where the piece lies in the bag.
     var bag: InventoryBag?
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        if embedded { content }
-        else {
-            NavigationStack {
-                content.navigationTitle("Inventory")
-                    .toolbar {
-                        Button { dismiss() } label: { Text("Done").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
-                    }
-            }
-        }
-    }
     private var facts: [String] {
         Self.facts(for: stack.itemID, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable)
     }
@@ -60,7 +50,7 @@ struct PhoneBagItemDetail: View {
     static func quantity(_ stack: ItemStack) -> String { "Quantity: \(CountFormat.whole(stack.quantity))" }
     /// Worn for its looks alone.
     static func note(for itemID: ItemID) -> String? { itemID.rawValue == "roadwarden_boots" ? "Cosmetic" : nil }
-    private var content: some View {
+    var body: some View {
         ScrollView {
             VStack(spacing: 24) {
                 Text(Self.title(stack.itemID, left: left))
@@ -77,7 +67,7 @@ struct PhoneBagItemDetail: View {
                 }
                 if let note = Self.note(for: stack.itemID) { Text(note).font(.subheadline) }
             }.padding(24).frame(maxWidth: .infinity)
-        }.foregroundStyle(IronroadStyle.cream).background(IronroadStyle.background)
+        }.foregroundStyle(IronroadStyle.cream).background(drawsGround ? IronroadStyle.background : .clear)
             .accessibilityIdentifier("event.bag-item")
     }
 }

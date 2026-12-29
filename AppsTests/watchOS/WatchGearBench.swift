@@ -29,6 +29,7 @@ final class WatchGearBench {
     var waiting: [ItemID] = []
     /// What a piece reads, where it is not 100.
     var left: [ItemID: Int] = [:]
+    var repairsStopped: Bool?
     var drunk: [String: ItemID] = [:]
     /// Used once each, in order. After them it does as it is asked.
     var answers: [Answer] = []
@@ -103,7 +104,7 @@ final class WatchGearBench {
               coins: 0, mixingAvailable: true, waitingDrinks: waiting,
               gear: left.isEmpty ? nil : GearPayload(kineticsThousandths: 0, pieces: left.map {
                   .init(itemID: $0.key, left: $0.value, repairThousandths: 3_000)
-              }))
+              }, repairsStopped: repairsStopped))
     }
 
     private func answer(_ request: URLRequest) throws -> (Data, URLResponse) {

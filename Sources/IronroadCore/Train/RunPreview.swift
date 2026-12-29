@@ -70,7 +70,7 @@ public enum RunPreview {
     private struct Paid {
         let xp: [Skill: Double]
         let lead: Skill
-        var total: Double { xp.values.reduce(0, +) }
+        var total: Double { xp.total }
     }
 
     /// Nil when the scorer refuses it.
