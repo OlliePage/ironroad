@@ -10,8 +10,18 @@ enum FriendsCopy {
 
     static let yourName = "Your name"
     /// All that anybody else sees, said wherever the name is asked for.
-    static let whoSees = "Everybody who plays sees this name with your total level and your skill levels. They see nothing else."
+    static let whoSees = "Everybody who plays sees this name with your total level and skill levels. Nothing else."
     static let save = "SAVE", notNow = "Not now", saved = "Saved"
+
+    /// Over the list, of those who went past the player since they last opened it.
+    static func passed(_ names: [String]) -> String? {
+        switch names.count {
+        case 0: nil
+        case 1: "\(names[0]) passed you"
+        case 2: "\(names[0]) and \(names[1]) passed you"
+        default: "\(names[0]) and \(names.count - 1) others passed you"
+        }
+    }
 
     static func totalLevel(_ total: Int) -> String { "Total level: \(total)" }
 

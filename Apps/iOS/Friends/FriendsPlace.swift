@@ -41,6 +41,8 @@ extension View {
     /// because the panel behind both of them shows through.
     func friendsOver(_ store: FriendsStore, place: FriendsPlace, opening: UUID, isPad: Bool, isInFront: Bool) -> some View {
         let isOpen = place.isOpen(in: opening)
+        // What the player can see of it now: not while their name is asked for.
+        let order = isOpen && isInFront ? store.friends.flatMap { place.asksName($0) ? nil : $0.order } : nil
         return ZStack(alignment: .top) {
             self.opacity(isOpen ? 0 : 1).allowsHitTesting(!isOpen)
             if isOpen {
@@ -53,8 +55,10 @@ extension View {
                 }
                 .background { PhoneDestinationBackground() }
                 .preference(key: PhoneShellNavigationDepthPreferenceKey.self, value: PhoneShellNavigationDepth.firstPush)
-                .task { await store.refresh() }
+                .task(id: isInFront) { if isInFront { await store.refresh() } }
             }
         }
+        .onChange(of: order, initial: true) { _, order in store.shows(order) }
+        .onDisappear { store.shows(nil) }
     }
 }

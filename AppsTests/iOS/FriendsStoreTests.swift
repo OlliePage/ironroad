@@ -13,8 +13,15 @@ struct FriendsStoreTests {
         return FriendsPayload(name: own, suggestedName: own == nil ? "Sam" : nil, you: levels, friends: names.map { FriendPayload(name: $0, levels: levels) })
     }
 
+    /// The player has a total of 100.
+    nonisolated private static func totals(_ others: KeyValuePairs<String, Int>) -> FriendsPayload {
+        FriendsPayload(name: "Alex", you: FriendLevels(totalLevel: 100, skills: []),
+                       friends: others.map { FriendPayload(name: $0.key, levels: FriendLevels(totalLevel: $0.value, skills: [])) })
+    }
+
     @MainActor private final class Device {
         var scope = "one"
+        let defaults = UserDefaults(suiteName: "friends-\(UUID().uuidString)")!
         var asked: [String] = []
         var bodies: [String] = []
         /// What the server says to each request in turn. Nil is no signal.
@@ -29,7 +36,7 @@ struct FriendsStoreTests {
             let client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: "write", transport: { request in
                 try await self.respond(to: request)
             })
-            return FriendsStore(.init(client: { client }, scope: { self.scope }))
+            return FriendsStore(.init(client: { client }, scope: { self.scope }, defaults: defaults))
         }
 
         private func respond(to request: URLRequest) async throws -> (Data, URLResponse) {
@@ -98,6 +105,40 @@ struct FriendsStoreTests {
         try device.says(Self.payload("Ro", "Kit"))
         await store.refresh()
         #expect(store.problem == nil && store.friends?.rows.count == 3)
+    }
+
+    @Test("Whoever passed the player is said the next time the list is opened, once, and to that player alone")
+    func passed() async throws {
+        let device = Device(), first = device.store()
+        try device.says(Self.totals(["Morgan": 90, "Kit": 120]))
+        await first.refresh()
+        first.shows(first.friends?.order)
+        #expect(first.passed == [], "There was no earlier list")
+
+        // The app is started again, and has the newer list before it is opened.
+        let store = device.store()
+        try device.says(Self.totals(["Morgan": 110, "Kit": 120]))
+        await store.refresh()
+        #expect(store.passed == [])
+        store.shows(store.friends?.order)
+        #expect(store.passed == ["Morgan"])
+        // It stays while the list is open, and a newer read adds to it.
+        try device.says(Self.totals(["Morgan": 111, "Kit": 120]))
+        await store.refresh()
+        store.shows(store.friends?.order)
+        #expect(store.passed == ["Morgan"])
+
+        store.shows(nil)
+        #expect(store.passed == [])
+        store.shows(store.friends?.order)
+        #expect(store.passed == [], "It was said the time before")
+
+        store.shows(nil)
+        device.scope = "two"
+        try device.says(Self.totals(["Morgan": 110, "Kit": 90]))
+        await store.refresh()
+        store.shows(store.friends?.order)
+        #expect(store.passed == [], "Another player's order was read")
     }
 
     @Test("Whoever signs in next never sees them, not even from an answer that was on its way")

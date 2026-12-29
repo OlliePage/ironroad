@@ -1758,7 +1758,12 @@ its line in `AccountTableManifest`. Step 17, retiring the shared keys, is prepar
 waits for the day Ollie picks: `IRONROAD_SHARED_KEYS` in `fly.toml` and
 [the runbook](docs/operations/production-runbook.md#retiring-the-three-shared-keys).
 
-Friends see the grid and are ranked on total level. Authentication, per-user
+**Everybody with an account sees everybody else** by name, total level and the
+fifteen levels, and nothing else ([decision](docs/product/2026-12-28-friends-everybody.md),
+`sh-friends`, `sh-leaderboard`). There is no switch, code or invitation:
+`SQLiteFriendStore.everybody(in:)` is the whole rule, and the name is the
+player's own (`player_name`, v103), never the owner's label. Anything more in
+`GET /friends` fails `TwoPlayersEveryRouteTests`. Authentication, per-user
 Hevy keys, webhook routing by secret, push tokens per user, deletion and a
 privacy policy are the nodes `pl-auth`, `pl-hevy-per-user`, `sh-friends`,
 `sh-leaderboard`, `pl-privacy-policy`, `pl-data-deletion`. `CallerIdentifying` stays the only place that decides who a request is from.

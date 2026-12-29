@@ -1,6 +1,27 @@
 import Foundation
 import IronroadCore
 
+/// Who stood ahead of the player and who behind them, by name, because the
+/// server's list has nothing else to know somebody by.
+struct FriendsOrder: Codable, Equatable {
+    let ahead: [String]
+    let behind: [String]
+
+    /// Those who were behind the player and are now ahead of them. A name that
+    /// several go by counts as often as it moved, and somebody new, or with a
+    /// new name, has passed nobody.
+    func passed(since before: FriendsOrder) -> [String] {
+        func count(_ name: String, in names: [String]) -> Int { names.filter { $0 == name }.count }
+        var told: [String: Int] = [:]
+        return ahead.filter { name in
+            let moved = min(count(name, in: ahead) - count(name, in: before.ahead), count(name, in: before.behind) - count(name, in: behind))
+            guard told[name, default: 0] < moved else { return false }
+            told[name, default: 0] += 1
+            return true
+        }
+    }
+}
+
 /// Everybody who plays, highest total level first. It is the total as it is
 /// today, so somebody whose levels are fading can be passed.
 struct FriendsPresentation: Equatable {
@@ -48,6 +69,11 @@ struct FriendsPresentation: Equatable {
             Row(id: one.id, name: one.name, levels: one.levels,
                 place: 1 + everybody.filter { $0.levels.totalLevel > one.levels.totalLevel }.count)
         }
+    }
+
+    var order: FriendsOrder {
+        let you = rows.firstIndex(where: \.isYou) ?? 0
+        return FriendsOrder(ahead: rows[..<you].map(\.name), behind: rows[(you + 1)...].map(\.name))
     }
 
     /// Another player's row, or nil if there is none.

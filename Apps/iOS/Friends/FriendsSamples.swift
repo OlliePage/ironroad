@@ -4,12 +4,12 @@ import IronroadCore
 extension FriendsStore {
     /// The app's own, over the server that is connected.
     static func live(settings: ConnectionSettings) -> FriendsStore {
-        FriendsStore(.init(
+        #if DEBUG
+        if let samples = FriendsSamples.asked { return samples.store }
+        #endif
+        return FriendsStore(.init(
             client: {
-                #if DEBUG
-                if let samples = FriendsSamples.asked { return samples.client }
-                #endif
-                return settings.configuration.map {
+                settings.configuration.map {
                     SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey)
                 }
             },
@@ -20,7 +20,8 @@ extension FriendsStore {
 #if DEBUG
 /// Made-up players for `--ironroad-open=skills/friends`, so a picture or a
 /// screen test needs no server. More words: `player` opens one of them, `name`
-/// asks the player's own name, `alone` has nobody else, `failed` has no signal.
+/// asks the player's own name, `passed` has somebody who went past them, `alone`
+/// has nobody else, `failed` has no signal.
 struct FriendsSamples {
     let words: Set<String>
 
@@ -35,10 +36,18 @@ struct FriendsSamples {
         if words.contains("player") { place.choose(0) }
     }
 
-    var client: SkillsAPIClient {
+    @MainActor var store: FriendsStore {
+        let scope = "samples", defaults = UserDefaults(suiteName: "ironroad-friends-samples")!
+        let last = try? JSONEncoder().encode(FriendsOrder(ahead: [], behind: ["Morgan", "Robin"]))
+        defaults.set(words.contains("passed") ? last : nil, forKey: FriendsStore.orderKey(scope))
+        let server = client
+        return FriendsStore(.init(client: { server }, scope: { scope }, defaults: defaults))
+    }
+
+    private var client: SkillsAPIClient {
         SkillsAPIClient(baseURL: URL(string: "https://ironroad.invalid")!, readKey: "sample", appWriteKey: "sample", transport: { [words] request in
             if words.contains("failed") { throw URLError(.notConnectedToInternet) }
-            let body = request.httpMethod == "PUT" ? request.httpBody ?? Data() : try APIJSONCoding.encode(Self.payload(words))
+            let body = try request.httpMethod == "PUT" ? request.httpBody ?? Data() : APIJSONCoding.encode(Self.payload(words))
             return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         })
     }

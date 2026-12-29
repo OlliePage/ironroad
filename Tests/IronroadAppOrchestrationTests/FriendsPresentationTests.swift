@@ -41,6 +41,32 @@ struct FriendsPresentationTests {
         #expect(shown.rows.map(\.isYou) == [false, false, false, true])
     }
 
+    @Test("Whoever was behind the player and is now ahead has passed them, and nobody else has")
+    func passed() {
+        func passed(_ now: FriendsPresentation, since before: FriendsPresentation) -> [String] { now.order.passed(since: before.order) }
+        let before = Self.shown(you: 100, [("Morgan", 90), ("Robin", 95), ("Kit", 120), ("Jo", 100)])
+        #expect(before.order == FriendsOrder(ahead: ["Kit"], behind: ["Jo", "Robin", "Morgan"]))
+        #expect(passed(before, since: before) == [])
+        #expect(passed(Self.shown(you: 105, [("Morgan", 110), ("Robin", 105), ("Kit", 104), ("Jo", 130)]), since: before) == ["Jo", "Morgan"])
+        // Joined with more, left, and passed because the player's own levels fell.
+        #expect(passed(Self.shown(you: 92, [("Alex", 300), ("Robin", 95), ("Kit", 120)]), since: before) == ["Robin"])
+    }
+
+    @Test("Of two players by one name, only the one who moved has passed")
+    func passedByOneName() {
+        let before = Self.shown(you: 100, [("New player", 120), ("New player", 50)])
+        #expect(Self.shown(you: 100, [("New player", 120), ("New player", 101)]).order.passed(since: before.order) == ["New player"])
+        #expect(Self.shown(you: 100, [("New player", 120), ("New player", 50), ("New player", 200)]).order.passed(since: before.order) == [])
+    }
+
+    @Test("Who passed is said in one line, however many there are")
+    func passedWords() {
+        #expect(FriendsCopy.passed([]) == nil)
+        #expect(FriendsCopy.passed(["Morgan"]) == "Morgan passed you")
+        #expect(FriendsCopy.passed(["Morgan", "Robin"]) == "Morgan and Robin passed you")
+        #expect(FriendsCopy.passed(["Morgan", "Robin", "Kit"]) == "Morgan and 2 others passed you")
+    }
+
     @Test("Another player's levels open, and the player's own row does not")
     func other() {
         let shown = Self.shown(you: 15, [("Ro", 50)])
