@@ -33,8 +33,10 @@
     },
     {
       "date": "2026-12-28",
-      "label": "Server v55",
+      "label": "Server v56",
       "notes": [
+        "Sign in with Apple in Settings, Connection: no codes, and your iPhone and iPad both stay signed in.",
+        "Your Apple Watch can sign in with Apple by itself, so it no longer needs your iPhone to be set up.",
         "Pick your rowing machine in Train and its distance, pace and time come straight from it.",
         "Ride in Train: outdoors by GPS, or on a gym bike with your distance and watts typed at the end.",
         "As a skill levels up after a workout, its new bar starts with a sliver of green, not empty.",
