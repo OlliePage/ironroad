@@ -832,11 +832,8 @@ transaction_id)` is what makes a retried `POST /shop/sell` or `POST
 /shop/buy` idempotent, and deleting every row here loses only the sale/purchase
 history, never a skill level or earned XP — the coins it moved already live in
 `bag_item`, exactly as a fight drop's coins did before coins were retired
-(24 Sep 2026, `it-coins-removed`): `/shop/sell` and `/shop/buy` now refuse
-every request outright, and `SQLiteFightStore.submit` no longer credits a
-win's coins to `bag_item`. This row-safety accounting for `v18`'s history
-stays correct either way; it is only the shop's live behaviour, described
-above, that has since changed.
+(24 Sep 2026, `it-coins-removed`). Nothing writes to it any more: a trade is now
+a row of `kinetics_ledger` (`v107`), under the same rule about its id.
 `v19` adds the append-only
 `workout_revision` log and the
 `reconciliation_cursor` table `WorkoutReconciliationService` uses; neither
@@ -1698,8 +1695,12 @@ no rescore touches. Stones in the bag stay there.
 ### The shop: shut unless its switch says otherwise
 
 `IRONROAD_SHOP_OPEN` is not in `fly.toml`, which means shut: every trade is refused
-with `shop_closed`. It stays out until the world opens and the shop's gear has pictures.
+with `shop_closed`, and no phone shows a way to the stall. It stays out until the world
+opens and the shop's gear has pictures.
 
+- Before opening it, add the shop's gear to `NextWearable.obtainable`: a test stops
+  `fly.toml` turning the shop on without it. The gear still without a picture is in
+  `Tests/Allowlists/catalogue-art-gaps.txt`, and shows as a plain box.
 - To shut an open shop, set it to `"false"` and deploy the same image. Nobody loses a
   Kinetic: what was bought and sold stands, and a phone that asks again about a trade
   already made still gets its answer.

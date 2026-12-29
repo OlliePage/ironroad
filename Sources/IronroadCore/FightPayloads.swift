@@ -159,10 +159,13 @@ public struct BagPayload: Codable, Sendable, Equatable {
     /// The held pieces that have worn below 100. Nil when none has, and from a
     /// server that predates wear.
     public let gear: GearPayload?
+    /// Whether the merchant takes trades. False for older servers and while the
+    /// shop is shut, and the phone then shows no way into it.
+    public let shopOpen: Bool
 
     public init(stacks: [ItemStack], worn: [WornItemPayload], coins: Int, mixingAvailable: Bool = false,
                 liftingXPMultiplier: Double? = nil, skillGear: [SkillGearBoost]? = nil, waitingDrinks: [ItemID] = [],
-                gear: GearPayload? = nil) {
+                gear: GearPayload? = nil, shopOpen: Bool = false) {
         self.stacks = stacks
         self.worn = worn
         self.coins = coins
@@ -171,10 +174,11 @@ public struct BagPayload: Codable, Sendable, Equatable {
         self.skillGear = skillGear
         self.waitingDrinks = waitingDrinks
         self.gear = gear
+        self.shopOpen = shopOpen
     }
 
     private enum CodingKeys: String, CodingKey {
-        case stacks, worn, coins, mixingAvailable, liftingXPMultiplier, skillGear, waitingDrinks, gear
+        case stacks, worn, coins, mixingAvailable, liftingXPMultiplier, skillGear, waitingDrinks, gear, shopOpen
     }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -186,6 +190,7 @@ public struct BagPayload: Codable, Sendable, Equatable {
         skillGear = try c.decodeIfPresent([SkillGearBoost].self, forKey: .skillGear)
         waitingDrinks = try c.decodeIfPresent([ItemID].self, forKey: .waitingDrinks) ?? []
         gear = try c.decodeIfPresent(GearPayload.self, forKey: .gear)
+        shopOpen = try c.decodeIfPresent(Bool.self, forKey: .shopOpen) ?? false
     }
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -200,18 +205,23 @@ public struct BagPayload: Codable, Sendable, Equatable {
         try c.encodeIfPresent(liftingXPMultiplier, forKey: .liftingXPMultiplier)
         try c.encodeIfPresent(skillGear, forKey: .skillGear)
         try c.encodeIfPresent(gear, forKey: .gear)
+        if shopOpen { try c.encode(true, forKey: .shopOpen) }
     }
     public func withMixingAvailable(_ available: Bool) -> Self {
         Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: available, liftingXPMultiplier: liftingXPMultiplier,
-             skillGear: skillGear, waitingDrinks: waitingDrinks, gear: gear)
+             skillGear: skillGear, waitingDrinks: waitingDrinks, gear: gear, shopOpen: shopOpen)
     }
     public func withLiftingXPMultiplier(_ multiplier: Double?) -> Self {
         Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: mixingAvailable, liftingXPMultiplier: multiplier,
-             skillGear: skillGear, waitingDrinks: waitingDrinks, gear: gear)
+             skillGear: skillGear, waitingDrinks: waitingDrinks, gear: gear, shopOpen: shopOpen)
     }
     public func withSkillGear(_ boosts: [SkillGearBoost]?) -> Self {
         Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: mixingAvailable, liftingXPMultiplier: liftingXPMultiplier,
-             skillGear: boosts, waitingDrinks: waitingDrinks, gear: gear)
+             skillGear: boosts, waitingDrinks: waitingDrinks, gear: gear, shopOpen: shopOpen)
+    }
+    public func withShopOpen(_ open: Bool) -> Self {
+        Self(stacks: stacks, worn: worn, coins: coins, mixingAvailable: mixingAvailable, liftingXPMultiplier: liftingXPMultiplier,
+             skillGear: skillGear, waitingDrinks: waitingDrinks, gear: gear, shopOpen: open)
     }
 
     /// What is worn, slot by slot. An entry naming a slot this build does not

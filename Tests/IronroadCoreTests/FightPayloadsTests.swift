@@ -363,6 +363,19 @@ struct FightPayloadsTests {
         #expect(Set(object.keys) == ["stacks", "worn", "coins"])
     }
 
+    @Test("A bag says that the shop is open only when it is, and keeps saying so beside everything else")
+    func bagShopOpen() throws {
+        func decoded(_ bag: BagPayload) throws -> BagPayload { try APIJSONCoding.decode(BagPayload.self, from: APIJSONCoding.encode(bag)) }
+        let bag = BagPayload(stacks: [ItemStack(itemID: "bread", quantity: 1)], worn: [], coins: 0)
+        let open = bag.withShopOpen(true)
+        #expect(try decoded(open).shopOpen)
+        #expect(try decoded(open.withMixingAvailable(true).withLiftingXPMultiplier(1.5).withSkillGear([])).shopOpen)
+        // Shut, the bag is sent as an older server sends it, and an older server's bag shows no way in.
+        #expect(try APIJSONCoding.encode(bag.withShopOpen(false)) == APIJSONCoding.encode(bag))
+        let older = Data(#"{"coins":0,"stacks":[],"worn":[]}"#.utf8)
+        #expect(try !APIJSONCoding.decode(BagPayload.self, from: older).shopOpen)
+    }
+
     @Test("A bag says what the worn Prayer and Endurance gear raises, and keeps it beside everything else")
     func bagSkillGear() throws {
         func decoded(_ bag: BagPayload) throws -> BagPayload { try APIJSONCoding.decode(BagPayload.self, from: APIJSONCoding.encode(bag)) }

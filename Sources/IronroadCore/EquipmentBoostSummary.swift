@@ -62,7 +62,8 @@ public enum EquipmentBoostSummary {
         return "\(item.name): \(adds)." + (levelFact(item).map { " \($0)." } ?? "")
     }
 
-    private static func levelFact(_ item: ItemDefinition) -> String? {
+    /// "Requires Back level 40 to equip", or nil where anybody can wear it.
+    public static func levelFact(_ item: ItemDefinition) -> String? {
         guard let requirement = item.requirement, requirement.level > 1 else { return nil }
         return "Requires \(requirement.skill?.displayName ?? "any lifting skill at") level \(requirement.level) to equip"
     }

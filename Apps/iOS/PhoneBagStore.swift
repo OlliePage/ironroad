@@ -31,6 +31,8 @@ final class PhoneBagStore: ObservableObject {
     var skillGear: [SkillGearBoost]? { snapshot?.skillGear }
     /// The held gear below 100, and the Kinetics there are to repair it.
     var gear: GearPayload? { snapshot?.gear }
+    /// Whether the server's shop is open, which is what puts a way to it in the bag.
+    var shopOpen: Bool { snapshot?.shopOpen == true }
     /// Drinks the server says no workout has used yet, for this account only.
     var waitingDrinks: [ItemID] { snapshot?.waitingDrinks ?? [] }
     @Published private(set) var isLoading = false
