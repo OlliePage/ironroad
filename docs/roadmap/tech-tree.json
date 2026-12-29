@@ -3895,10 +3895,11 @@
         "pl-release-1228",
         "pl-train-join",
         "pl-train-mends",
-        "pl-train-tonight"
+        "pl-train-tonight",
+        "pl-release-notes-next"
       ],
       "evidence": [],
-      "updated": "2026-12-28"
+      "updated": "2026-12-29"
     },
     {
       "id": "go-devices",
@@ -10832,6 +10833,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-release-notes-next",
+      "area": "platform",
+      "title": "The next two releases, ready on paper",
+      "status": "active",
+      "size": "S",
+      "summary": "One page for each of the two releases after the sign-in release: what changes on the server, every database step and what it does to the player's rows, the switches, the order of server and app, the checks on a copy with the answers expected, what to try, the What's new lines, and the command that moves the cards.",
+      "session": "claude/pl-release-notes-next — The notes of the two releases after v56, on paper only",
+      "depends": [
+        "pl-train-tonight"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "release-speed",
       "area": "platform",
       "title": "Faster TestFlight releases",
@@ -13971,7 +13986,7 @@
         "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md",
         "design/concepts/train/README.md"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
