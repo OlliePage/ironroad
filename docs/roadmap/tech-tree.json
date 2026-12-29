@@ -2090,6 +2090,21 @@
       "session": "claude/wd-region-lifecycle — the road behind a checkpoint is archived, and a beaten boss is a checkpoint, behind the closed world"
     },
     {
+      "id": "wd-region-made-aside",
+      "area": "world",
+      "title": "The next region is made aside",
+      "status": "active",
+      "size": "S",
+      "summary": "A beaten boss is saved first. The next region is made outside any database write, giving way between seeds, and stored in a short write of its own, so nobody else's save waits for it. One that was not stored is made at the next look at the road or the next start.",
+      "session": "claude/wd-region-made-aside — the fight's end saved first, the next region made aside and stored once; behind the closed world",
+      "depends": [
+        "wd-region-tiers",
+        "wd-route-forks"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "wd-move-points-projection",
       "area": "world",
       "title": "Move Points as a projection",
@@ -4633,6 +4648,7 @@
         "wd-composer",
         "wd-route-map",
         "wd-route-forks",
+        "wd-region-made-aside",
         "wd-shortcuts",
         "wd-props-2d",
         "wd-audio",

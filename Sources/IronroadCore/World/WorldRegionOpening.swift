@@ -40,22 +40,53 @@ public enum WorldRegionOpening {
     /// makes no such choice is worse than none. Throws only when every seed was
     /// refused.
     public static func region(index: Int, for user: UserID, levels: [Skill: Int]) throws -> WorldRegion {
-        let levels = WorldRegistry.skillIDs.map { id in Skill(rawValue: id).flatMap { levels[$0] } ?? 1 }
+        var search = Search(index: index, for: user, levels: levels)
+        while search.tryNext() {}
+        return try search.found()
+    }
+
+    /// The same region, made with a turn for everybody else after each seed. A
+    /// server with one processor has one thread for every request, and all the
+    /// seeds together can take it a second.
+    public static func regionInTurns(index: Int, for user: UserID, levels: [Skill: Int]) async throws -> WorldRegion {
+        var search = Search(index: index, for: user, levels: levels)
+        while search.tryNext() { await Task.yield() }
+        return try search.found()
+    }
+
+    private struct Search {
+        let index: Int
+        let user: UserID
+        let levels: [Int]
+        var attempt = 0
         var best: (region: WorldRegion, worth: Int)?
-        var refusal: Error?
-        for attempt in 0..<attempts {
+        var refusal: (any Error)?
+
+        init(index: Int, for user: UserID, levels: [Skill: Int]) {
+            self.index = index
+            self.user = user
+            self.levels = WorldRegistry.skillIDs.map { id in Skill(rawValue: id).flatMap { levels[$0] } ?? 1 }
+        }
+
+        /// False once there is no seed left to try, or no better road to find.
+        mutating func tryNext() -> Bool {
+            guard attempt < attempts, best?.worth != 3 else { return false }
             let seed = FNV1a64.hash("region:\(user.rawValue):\(index):\(attempt)".utf8)
+            attempt += 1
             do {
                 let region = try WorldGenerator.generate(seed: seed, levels: levels, params: params(regionIndex: index))
-                let worth = try Self.worth(of: OpenedRegion(document: region.document).payload)
-                if worth == 3 { return region }
+                let worth = try WorldRegionOpening.worth(of: OpenedRegion(document: region.document).payload)
                 if worth > best?.worth ?? .min { best = (region, worth) }
             } catch {
                 refusal = error
             }
+            return true
         }
-        guard let best else { throw refusal! }
-        return best.region
+
+        func found() throws -> WorldRegion {
+            guard let best else { throw refusal! }
+            return best.region
+        }
     }
 
     private static func worth(of road: JourneyRegionPayload) -> Int {
