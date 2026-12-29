@@ -111,11 +111,19 @@ struct WorldSceneTests {
                     x: view.into.x + r * view.right.x + u * view.up.x, y: view.into.y + u * view.up.y,
                     z: view.into.z + r * view.right.z + u * view.up.z)
                 #expect(ray.y < 0, "the horizon is in the picture")
-                // Where this edge of the picture meets the road's own level.
-                let far = Double(scene.camera.eye.y - scene.traveller.position.y) / -ray.y
-                let (x, z) = (Double(scene.camera.eye.x) + far * ray.x, Double(scene.camera.eye.z) + far * ray.z)
-                let id = WorldGroundTile.ID(x: Int((x / 8_000).rounded(.down)), z: Int((z / 8_000).rounded(.down)))
-                #expect(tiles.contains(id), "\(right), \(up)")
+                // Where this edge of the picture meets the ground as it lies, and a metre further on.
+                let noise = composer.surface.noise
+                func at(_ far: Double) -> WorldPoint {
+                    WorldPoint(
+                        scene.camera.eye.x + Int(far * ray.x), scene.camera.eye.y + Int(far * ray.y), scene.camera.eye.z + Int(far * ray.z))
+                }
+                let far = try #require(stride(from: 1_000.0, through: 70_000, by: 200).first {
+                    at($0).y <= composer.surface.height(x: at($0).x, z: at($0).z, noise: noise)
+                })
+                for point in [at(far), at(far + 1_000)] {
+                    let id = WorldGroundTile.ID(x: WorldMath.floorDiv(point.x, 8_000), z: WorldMath.floorDiv(point.z, 8_000))
+                    #expect(tiles.contains(id), "\(right), \(up)")
+                }
             }
         }
     }

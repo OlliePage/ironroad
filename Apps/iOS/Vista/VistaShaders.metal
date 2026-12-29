@@ -112,7 +112,7 @@ static float3 vista_stones(float2 at, float chance, float2 sun) {
     float whole = right.x * down.y - right.y * down.x;
     float2 left = abs(whole) < 1e-9 ? float2(0)
         : clamp(float2(down.y * change.x - right.y * change.y, right.x * change.y - down.x * change.x) / whole, -1.0, 1.0);
-    float wall = (0.875 * fromEach.x * rut - 0.43 * fromEach.y * lip) * sign(from) * dot(left, sun);
+    float wall = (0.62 * fromEach.x * rut - 0.30 * fromEach.y * lip) * mix(0.55, 1.45, grit) * sign(from) * dot(left, sun);
     float bump = fine - vista_noise(at * 9.0 + sun * 0.5);
     float3 soil = earth * mix(0.66, 1.28, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.34 * rut + 0.12 * lip)
         * mix(0.70, 1.0, smoothstep(0.45, 0.95, road)) * clamp(1 + slant * (0.45 * bump - wall), 0.40, 1.60);
@@ -126,9 +126,9 @@ static float3 vista_stones(float2 at, float chance, float2 sun) {
     // What grows: dark between the tufts and lit on them, never one flat green.
     float tuft = vista_noise(at * 4.6 + 7);
     float blade = vista_noise(float2(at.x * 41 + 9 * tuft, at.y * 15));
-    float value = 0.50 * tuft + 0.32 * blade + 0.18 * fine;
+    float value = 0.36 * tuft + 0.28 * blade + 0.18 * fine + 0.18 * grit;
     float lean = tuft - vista_noise(at * 4.6 + 7 + sun * 0.55);
-    float3 growth = colour.rgb * mix(0.22, 1.30, smoothstep(0.22, 0.92, value)) * clamp(1 + 0.9 * slant * lean, 0.40, 1.60);
+    float3 growth = colour.rgb * mix(0.34, 1.60, smoothstep(0.22, 0.92, value)) * clamp(1 + 0.9 * slant * lean, 0.40, 1.60);
     growth += earth * 0.20 * smoothstep(0.62, 0.92, value) * (0.4 + 0.6 * broad);
     growth = mix(growth, soil * 0.60, smoothstep(0.55, 0.75, vista_noise(at * 1.9 + 31)) * 0.40);
     // It hangs over the road's edge, and shades it.

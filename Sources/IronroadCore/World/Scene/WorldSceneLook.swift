@@ -45,7 +45,7 @@ struct WorldPalette: Sendable {
 /// phone may be asked to draw; the others are stand-ins.
 enum WorldGrowth {
     static let perTile: [String: [Int]] = [
-        "lowland_moor": [900, 260, 170, 240],
+        "lowland_moor": [1_000, 300, 130, 210],
         "basalt_quarry": [16, 2, 4, 90],
         "pine_scarp": [60, 14, 20, 40],
         "flooded_causeway": [50, 5, 6, 40],
@@ -55,7 +55,7 @@ enum WorldGrowth {
         "high_fell": [70, 14, 10, 60],
     ]
     static let heights: [WorldGroundTile.Scatter.Kind: ClosedRange<Int>] = [
-        .grass: 200...520, .flower: 220...460, .shrub: 400...950, .pebble: 25...150,
+        .grass: 200...520, .flower: 220...460, .shrub: 400...900, .pebble: 15...65,
     ]
     /// How many ways one draw can fall: a place, a turn, a size, whether it is
     /// kept and which look it has.
@@ -109,10 +109,10 @@ extension WorldGroundTile.Scatter.Kind {
         let fromThing = Double(place.fromThingMM ?? 1_000_000)
         guard fromThing > 0 else { return 0 }
         let huddle = 1 - rise(fromThing, 150, Double(WorldGrowth.huddleMM))
-        let far = rise(Double(place.fromRoadMM), 2_200, 6_000)
-        let beyond = 1 - 0.75 * far
+        let far = rise(Double(place.fromRoadMM), 2_800, 6_500)
+        let beyond = 1 - 0.85 * far
         // How much is left between the clumps.
-        let between = 0.80 - 0.60 * far
+        let between = 0.80 - 0.65 * far
         // Tufts reach some way into the road, fewer the further in.
         let verge = 1 - rise(road, 0.40, 0.88)
         let thick = switch self {
@@ -232,8 +232,8 @@ extension WorldLighting {
         "day": Lamp(
             // The approved picture's late sun, all day: warm and strong, with a cool sky a sixth as bright.
             // `tools/world/ironroad_props/light.py` reads these lines.
-            elevation: 38, fromLeft: true, key: WorldTint(255, 222, 165), keyPerMille: 1500, sky: WorldTint(150, 186, 255),
-            skyPerMille: 380, shadow: 650),
+            elevation: 38, fromLeft: true, key: WorldTint(255, 231, 190), keyPerMille: 1500, sky: WorldTint(178, 200, 240),
+            skyPerMille: 410, shadow: 650),
         "dusk": Lamp(
             elevation: 6, fromLeft: false, key: WorldTint(255, 170, 110), keyPerMille: 420, sky: WorldTint(140, 130, 165),
             skyPerMille: 300, shadow: 500),

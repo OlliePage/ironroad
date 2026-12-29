@@ -44,7 +44,7 @@ struct VistaLook: Sendable, Equatable {
     static let warmSide: Float = 0.75
     /// The bright edge of leaves and stones towards a clear sun; 0 is none.
     /// `vista_finish` adds it, and it costs a few sums for each pixel.
-    static let edgeLight: Float = 0.30
+    static let edgeLight: Float = 0.80
 
     init(light: WorldLighting, air: WorldAir) {
         keyDirection = SIMD3(Float(light.toward.x), Float(light.toward.y), Float(light.toward.z)) / 1_000_000

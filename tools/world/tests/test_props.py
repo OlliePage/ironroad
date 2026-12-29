@@ -58,10 +58,17 @@ def test_a_picture_comes_back_as_it_went(tmp_path):
     assert (png.read(path) == picture).all()
 
 
-@pytest.mark.parametrize("kind", cards.KINDS)
-def test_a_plant_is_a_few_cards_seen_from_every_side(kind):
+@pytest.mark.parametrize("kind", ("grass", "flower"))
+def test_what_grows_by_the_thousand_is_solid_blades(kind):
     plant = cards.plant(kind, 0)
-    assert plant.triangles <= 12 and 0.9 < plant.height <= 1.0
+    assert plant.triangles <= 20 and 0.9 < plant.height <= 1.05
+    # Lit from above, and nothing in it for the phone to look at and throw away.
+    assert (plant.normals[..., 1] > 0).all() and plant.mask is None
+
+
+def test_a_shrub_is_two_cards_seen_from_every_side():
+    plant = cards.plant("shrub", 0)
+    assert plant.triangles <= 8 and 0.9 < plant.height <= 1.0
     # Lit from above on both sides, which one drawing serves.
     assert (plant.normals[..., 1] > 0.8).all() and "doubleSided = 1" in usd.text(plant, "a.jpg", "b.jpg")
     # A card is cut close: about half of what the phone has to look at is there.

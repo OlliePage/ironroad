@@ -12,10 +12,34 @@
     {
       "asset": "fire",
       "file": "campfire.usdz",
-      "heightMM": 800,
-      "triangles": 566,
+      "heightMM": 804,
+      "triangles": 375,
       "materials": 2,
-      "approvedIn": "AD-062"
+      "approvedIn": "AD-067"
+    },
+    {
+      "asset": "flower_0",
+      "file": "flower_0.usdz",
+      "heightMM": 1000,
+      "triangles": 17,
+      "materials": 1,
+      "approvedIn": "AD-067"
+    },
+    {
+      "asset": "flower_1",
+      "file": "flower_1.usdz",
+      "heightMM": 1000,
+      "triangles": 17,
+      "materials": 1,
+      "approvedIn": "AD-067"
+    },
+    {
+      "asset": "flower_2",
+      "file": "flower_2.usdz",
+      "heightMM": 1000,
+      "triangles": 17,
+      "materials": 1,
+      "approvedIn": "AD-067"
     },
     {
       "asset": "gate",
@@ -24,6 +48,30 @@
       "triangles": 888,
       "materials": 1,
       "approvedIn": "AD-062"
+    },
+    {
+      "asset": "grass_0",
+      "file": "grass_0.usdz",
+      "heightMM": 1000,
+      "triangles": 10,
+      "materials": 1,
+      "approvedIn": "AD-067"
+    },
+    {
+      "asset": "grass_1",
+      "file": "grass_1.usdz",
+      "heightMM": 1000,
+      "triangles": 10,
+      "materials": 1,
+      "approvedIn": "AD-067"
+    },
+    {
+      "asset": "grass_2",
+      "file": "grass_2.usdz",
+      "heightMM": 1000,
+      "triangles": 10,
+      "materials": 1,
+      "approvedIn": "AD-067"
     },
     {
       "asset": "marker_moor_01",
@@ -52,26 +100,26 @@
     {
       "asset": "pebble_0",
       "file": "pebble_0.usdz",
-      "heightMM": 995,
-      "triangles": 8,
+      "heightMM": 630,
+      "triangles": 16,
       "materials": 1,
-      "approvedIn": "AD-062"
+      "approvedIn": "AD-067"
     },
     {
       "asset": "pebble_1",
       "file": "pebble_1.usdz",
-      "heightMM": 995,
-      "triangles": 8,
+      "heightMM": 630,
+      "triangles": 16,
       "materials": 1,
-      "approvedIn": "AD-062"
+      "approvedIn": "AD-067"
     },
     {
       "asset": "pebble_2",
       "file": "pebble_2.usdz",
-      "heightMM": 995,
-      "triangles": 8,
+      "heightMM": 630,
+      "triangles": 16,
       "materials": 1,
-      "approvedIn": "AD-062"
+      "approvedIn": "AD-067"
     },
     {
       "asset": "rock_moor_01",
@@ -122,6 +170,30 @@
       "approvedIn": "AD-062"
     },
     {
+      "asset": "shrub_0",
+      "file": "shrub_0.usdz",
+      "heightMM": 993,
+      "triangles": 7,
+      "materials": 1,
+      "approvedIn": "AD-067"
+    },
+    {
+      "asset": "shrub_1",
+      "file": "shrub_1.usdz",
+      "heightMM": 945,
+      "triangles": 7,
+      "materials": 1,
+      "approvedIn": "AD-067"
+    },
+    {
+      "asset": "shrub_2",
+      "file": "shrub_2.usdz",
+      "heightMM": 900,
+      "triangles": 6,
+      "materials": 1,
+      "approvedIn": "AD-067"
+    },
+    {
       "asset": "trailStone",
       "file": "milestone.usdz",
       "heightMM": 700,
@@ -135,7 +207,7 @@
       "heightMM": 3200,
       "triangles": 782,
       "materials": 1,
-      "approvedIn": "AD-062"
+      "approvedIn": "AD-067"
     },
     {
       "asset": "tree_moor_02",
@@ -143,7 +215,7 @@
       "heightMM": 3200,
       "triangles": 694,
       "materials": 1,
-      "approvedIn": "AD-062"
+      "approvedIn": "AD-067"
     },
     {
       "asset": "tree_moor_03",
@@ -151,7 +223,7 @@
       "heightMM": 3200,
       "triangles": 782,
       "materials": 1,
-      "approvedIn": "AD-062"
+      "approvedIn": "AD-067"
     }
   ]
 }

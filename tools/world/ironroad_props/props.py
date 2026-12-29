@@ -513,7 +513,7 @@ def bothy() -> list[Piece]:
 def pebble(look: int) -> list[Piece]:
     """A stone on the road, round, and buried to its widest."""
     stone = rock((1.7, 2.0, 1.5)[look], 1.30, (1.4, 1.35, 1.45)[look], "stone", 1900 + look, steps=2, cuts=1, square=0.30, lumps=0.8,
-                 grain=0.34, calm=0.9, moss=0.0, damp=0.0, pale=(0.0, 0.20, -0.14)[look])
+                 grain=0.34, calm=0.9, moss=0.0, damp=0.0, pale=(-0.16, -0.04, -0.28)[look])
     return [stone.moved(turn("y", 40 * look), (0, -0.02, 0)).without_buried()]
 
 

@@ -47,8 +47,8 @@ struct VistaMaterials {
             from: source, surfaceShader: threshold == nil ? modelShader : leafShader, geometryModifier: sways ? sway : nil)
         else { return source }
         material.opacityThreshold = threshold
-        // A card is seen from both sides, and drawn once for the two.
-        if threshold != nil { material.faceCulling = .none }
+        // A card or a blade of grass is seen from both sides, and drawn once for the two.
+        if threshold != nil || sways { material.faceCulling = .none }
         return Self.inAir(Self.glowing(material, as: source), haze, sways: sways)
     }
 

@@ -76,7 +76,7 @@ def land(at: np.ndarray, ground: np.ndarray, earth: np.ndarray, road: np.ndarray
     rut = np.exp(-((side - 0.34) / 0.08) ** 2) * worn
     lip = np.exp(-((side - 0.50) / 0.07) ** 2) * worn
     # One wall of a rut faces the sun and the other is in its own shade.
-    wall = (0.875 * (side - 0.34) / 0.08 * rut - 0.43 * (side - 0.50) / 0.07 * lip) * np.sign(whence) * (np.clip(left, -1, 1) @ sun)
+    wall = (0.62 * (side - 0.34) / 0.08 * rut - 0.30 * (side - 0.50) / 0.07 * lip) * _mix(0.55, 1.45, grit) * np.sign(whence) * (np.clip(left, -1, 1) @ sun)
     bump = fine - noise(at * 9.0 + sun * 0.5)
     soil = earth * (_mix(0.66, 1.28, 0.40 * middle + 0.35 * fine + 0.25 * grit) * (1 - 0.34 * rut + 0.12 * lip)
                     * _mix(0.70, 1.0, _step(0.45, 0.95, road)) * np.clip(1 + slant * (0.45 * bump - wall), 0.40, 1.60))[:, None]
@@ -89,9 +89,9 @@ def land(at: np.ndarray, ground: np.ndarray, earth: np.ndarray, road: np.ndarray
     # What grows: dark between the tufts and lit on them, never one flat green.
     tuft = noise(at * 4.6 + 7)
     blade = noise(np.stack([at[:, 0] * 41 + 9 * tuft, at[:, 1] * 15], axis=1))
-    value = 0.50 * tuft + 0.32 * blade + 0.18 * fine
+    value = 0.36 * tuft + 0.28 * blade + 0.18 * fine + 0.18 * grit
     lean = tuft - noise(at * 4.6 + 7 + sun * 0.55)
-    growth = ground * (_mix(0.22, 1.30, _step(0.22, 0.92, value)) * np.clip(1 + 0.9 * slant * lean, 0.40, 1.60))[:, None]
+    growth = ground * (_mix(0.34, 1.60, _step(0.22, 0.92, value)) * np.clip(1 + 0.9 * slant * lean, 0.40, 1.60))[:, None]
     growth = growth + earth * (0.20 * _step(0.62, 0.92, value) * (0.4 + 0.6 * broad))[:, None]
     bare = _step(0.55, 0.75, noise(at * 1.9 + 31)) * 0.40
     growth = _mix(growth, soil * 0.60, bare[:, None])

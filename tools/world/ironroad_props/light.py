@@ -124,10 +124,15 @@ class Film:
 WARM_SIDE = _number("warmSide", SKY)
 
 
+def far() -> float:
+    """As far ahead as a scene has ground, in metres."""
+    return float(_found(r"\bfarMM = ([\d_.]+)", ROOT / "Sources/IronroadCore/World/Scene/WorldSceneComposer.swift")[0].replace("_", "")) / 1000
+
+
 def growth() -> tuple[dict[str, int], dict[str, tuple[float, float]]]:
     """How much may root on a tile of the Lowlands, and how tall each stands, in metres."""
     kinds = ("grass", "flower", "shrub", "pebble")
-    many = [int(n) for n in _found(r'"lowland_moor": \[([\d, ]+)\]', LOOK)[0].split(",")]
+    many = [int(n) for n in _found(r'"lowland_moor": \[([\d_, ]+)\]', LOOK)[0].replace("_", "").split(",")]
     tall = {kind: tuple(int(n) / 1000 for n in _found(rf"\.{kind}: (\d+)\.\.\.(\d+)", LOOK)) for kind in kinds}
     return dict(zip(kinds, many)), tall
 
