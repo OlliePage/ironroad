@@ -35,7 +35,8 @@ neighbours in the bag, and what must stay off it. The 14 older pieces have no wo
 grey iron" and "mid-brown leather", and keep "dark" for the outline and thin lines. It draws hands where the words name one: an
 empty glove is "five short empty tubes". It counts sides badly. Say what a thing is not when it could be taken for something
 else ("it is food, not a cloth sack"). An opening the cream shows through makes a piece readable by its outline alone. Now and
-then it draws a thin dark frame round the paper; the cutting tool drops it.
+then it draws a thin dark frame round the paper; the cutting tool drops it. It declines some words for weapons and for ore.
+Plainer words for the same thing go through ("rustic wooden cudgel" for a blackthorn club, "burning hand torch").
 
 ## Order
 

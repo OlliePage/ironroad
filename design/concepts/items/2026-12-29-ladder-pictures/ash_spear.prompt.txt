@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:33
+item-id: ash_spear
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one plain spear, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the whole spear. It lies on a diagonal, the grip at the lower left and the head at the upper right. A long straight shaft of pale ash wood, quite plain. One simple broad leaf shaped point of dull grey iron, bound to the shaft with a short winding of brown cord. No flag, no cloth, no ribbon. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.

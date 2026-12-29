@@ -1,53 +1,57 @@
 # Which pictures to save from Image Playground
 
 Made in the night of 28 to 29 December 2026. They wait in Image Playground's own gallery on this Mac, because an agent may not
-press Share. **33 to save.** The list runs as the pictures lie in the gallery: the newest first, from left to right and then
+press Share. **37 to save.** The list runs as the pictures lie in the gallery: the newest first, from left to right and then
 down. A stack counts as one place.
 
 | Place | Made at | Piece | What it shows | What to do |
 |---|---|---|---|---|
-| 1 | 02:31 | Moor Cudgel | A knotted wooden club with a leather grip | **Save** |
-| 2 | 02:30 | Belted Plaid | A long purple and green cloak with a round iron brooch | **Save** |
-| 3 | 02:30 | Gilded Laurel | An open wreath of gold leaves with a **purple** bow | **Save** |
-| 4 | 02:29 | Hobnailed Boots | Two **yellow tan** ankle boots, nails in the sole | **Save** |
-| 5 | 02:29 | Drowned Hymnal | A grey green book with a **pale stain** and bronze corners | **Save** |
-| 6 | 02:28 | Drowned Hymnal, first try | A grey green book with a **bright green clasp and a white line** | May go |
-| 7 | 02:28 | Wolf-Chewed Boot | One brown boot, its top bitten and its sole hanging | **Save** |
-| 8 | 02:27 | Bog-Iron Lump | A rust red stone with two tufts of grass | **Save** |
-| 9 | 02:27 | Empty Shaker Flask | A grey green bottle in leather with a hole in the front | **Save** |
-| 10 | 02:26 | Odd Glove | A brown fingerless glove with a burst seam | **Save** |
-| 11 | 02:25 | Sweat-Stained Towel | A grey towel with two brown stains and a fringe | **Save** |
-| 12 | 02:25 | Cracked Iron Plate | A rusty weight plate split at the **top right** | **Save** |
-| 13 | 02:23 | Frayed Skipping Rope | Loose **grey** rope with one wooden handle | **Save** |
-| 14 | 02:23 | Bent Collar Clip | A rusty steel spring coil with two hooked arms | **Save** |
-| 15 | 02:22 | Oxblood Draught | A green glass bottle of red with a horn stopper | **Save** |
-| 16 | 02:22 | Fell Haggis | A **reddish brown** speckled pudding with heather on a round board | **Save** |
-| 17 | 02:19 | Fell Haggis, first try | A **grey** sack tied with string on a round board | May go |
-| 18 | 02:18 | Roast Hen and Barley | A grey tin with a chicken leg on barley | **Save** |
-| 19 | 02:17 | Kipper | A golden smoked fish on brown paper | **Save** |
-| 20 | 02:16 | Bowl of Porridge | A wooden bowl of oats with a spoon | **Save** |
-| 21 | 02:14 | Mug of Raw Eggs | A red clay mug with yolks and two eggshells | **Save** |
-| 22 | 02:14 | Heather Kilt | A purple and green pleated kilt with two straps | **Save** |
-| 23 | 02:13 | Basalt Tower Shield | A tall **stone** slab with two riveted bands | **Save** |
-| 24 | 02:12 | Iron Plate Targe | A round **leather** shield with brass studs and knotwork | **Save** |
-| 25 | 02:09 | Bumper-Plate Buckler | A blue-grey weight plate with a steel hub and two leather straps | **Save** |
-| 26 | 02:06 | Linen Wrist-Wraps | Two rolls of pale cloth, one with a loose strip | **Save** |
-| 27 | 02:05 | Hobnailed Boots, first try | Two **dark brown** ankle boots | May go |
-| 28 | 02:01 | Linen Vest | A pale sleeveless vest with one square patch | **Save** |
-| 29 | 02:00 | Wheelwright's Axle | Two spoked cartwheels on an iron axle with a gold band | **Save** |
-| 30 | 01:59 | Larch Caber | A pale tree trunk with an iron hoop and a rope grip | **Save** |
-| 31 | 01:58 | Hex-Bar Halberd | A **six-sided** iron frame you can look through, with one axe blade | **Save** |
-| 32 | 01:57 | Skipping-Rope Lash | A **tan** cord with one big loop and two handles | **Save** |
-| 33 | 01:56 | try for the halberd | A thick nut with a **round** hole | May go |
-| 34 | 01:54 | tries for the halberd | A **square** iron frame with hooks. Two in one stack ("+1") | May go |
-| 35 | 01:50 | tries for the lash | A nearly **black** cord. Two in one stack ("+1") | May go |
-| 36 | 01:46 | try for a map | Woods, a river and a lake from above | May go |
-| 37 | 01:45 | try for a map | A valley between mountains | May go |
-| 38 | 01:43 | Sandbag Cosh | A stitched bag on a brown handle, tied with rope | **Save** |
-| 39 | 01:42 | Chalked Hatchet | A hatchet whose lower half is **white**, alone and not in a stack | **Save** |
-| 40 | 01:41 | tries for the hatchet | A white hand on the handle. Two in one stack ("+1") | May go |
-| 41 | 01:41 | Lodestone Barbell | Black mace with **gold** rims and gold wire on the grip | **Save** |
-| 42 | 01:39 | Star-Iron Barbell | Black mace with pale crossing lines and a **red** grip. Two in one stack ("+1") | **Save** the second: the one with **no shadow**. The first is a try |
+| 1 | 02:33 | Ash Spear | A plain spear with a pale shaft and an iron point | **Save** |
+| 2 | 02:32 | Iron Maul | A big hammer with a plain square iron head | **Save** |
+| 3 | 02:32 | Pitch Torch | A burning torch, its head wrapped in rag and pitch | **Save** |
+| 4 | 02:31 | Rusted Dirk | A short broad dagger, rusty and notched | **Save** |
+| 5 | 02:31 | Moor Cudgel | A knotted wooden club with a leather grip | **Save** |
+| 6 | 02:30 | Belted Plaid | A long purple and green cloak with a round iron brooch | **Save** |
+| 7 | 02:30 | Gilded Laurel | An open wreath of gold leaves with a **purple** bow | **Save** |
+| 8 | 02:29 | Hobnailed Boots | Two **yellow tan** ankle boots, nails in the sole | **Save** |
+| 9 | 02:29 | Drowned Hymnal | A grey green book with a **pale stain** and bronze corners | **Save** |
+| 10 | 02:28 | Drowned Hymnal, first try | A grey green book with a **bright green clasp and a white line** | May go |
+| 11 | 02:28 | Wolf-Chewed Boot | One brown boot, its top bitten and its sole hanging | **Save** |
+| 12 | 02:27 | Bog-Iron Lump | A rust red stone with two tufts of grass | **Save** |
+| 13 | 02:27 | Empty Shaker Flask | A grey green bottle in leather with a hole in the front | **Save** |
+| 14 | 02:26 | Odd Glove | A brown fingerless glove with a burst seam | **Save** |
+| 15 | 02:25 | Sweat-Stained Towel | A grey towel with two brown stains and a fringe | **Save** |
+| 16 | 02:25 | Cracked Iron Plate | A rusty weight plate split at the **top right** | **Save** |
+| 17 | 02:23 | Frayed Skipping Rope | Loose **grey** rope with one wooden handle | **Save** |
+| 18 | 02:23 | Bent Collar Clip | A rusty steel spring coil with two hooked arms | **Save** |
+| 19 | 02:22 | Oxblood Draught | A green glass bottle of red with a horn stopper | **Save** |
+| 20 | 02:22 | Fell Haggis | A **reddish brown** speckled pudding with heather on a round board | **Save** |
+| 21 | 02:19 | Fell Haggis, first try | A **grey** sack tied with string on a round board | May go |
+| 22 | 02:18 | Roast Hen and Barley | A grey tin with a chicken leg on barley | **Save** |
+| 23 | 02:17 | Kipper | A golden smoked fish on brown paper | **Save** |
+| 24 | 02:16 | Bowl of Porridge | A wooden bowl of oats with a spoon | **Save** |
+| 25 | 02:14 | Mug of Raw Eggs | A red clay mug with yolks and two eggshells | **Save** |
+| 26 | 02:14 | Heather Kilt | A purple and green pleated kilt with two straps | **Save** |
+| 27 | 02:13 | Basalt Tower Shield | A tall **stone** slab with two riveted bands | **Save** |
+| 28 | 02:12 | Iron Plate Targe | A round **leather** shield with brass studs and knotwork | **Save** |
+| 29 | 02:09 | Bumper-Plate Buckler | A blue-grey weight plate with a steel hub and two leather straps | **Save** |
+| 30 | 02:06 | Linen Wrist-Wraps | Two rolls of pale cloth, one with a loose strip | **Save** |
+| 31 | 02:05 | Hobnailed Boots, first try | Two **dark brown** ankle boots | May go |
+| 32 | 02:01 | Linen Vest | A pale sleeveless vest with one square patch | **Save** |
+| 33 | 02:00 | Wheelwright's Axle | Two spoked cartwheels on an iron axle with a gold band | **Save** |
+| 34 | 01:59 | Larch Caber | A pale tree trunk with an iron hoop and a rope grip | **Save** |
+| 35 | 01:58 | Hex-Bar Halberd | A **six-sided** iron frame you can look through, with one axe blade | **Save** |
+| 36 | 01:57 | Skipping-Rope Lash | A **tan** cord with one big loop and two handles | **Save** |
+| 37 | 01:56 | try for the halberd | A thick nut with a **round** hole | May go |
+| 38 | 01:54 | tries for the halberd | A **square** iron frame with hooks. Two in one stack ("+1") | May go |
+| 39 | 01:50 | tries for the lash | A nearly **black** cord. Two in one stack ("+1") | May go |
+| 40 | 01:46 | try for a map | Woods, a river and a lake from above | May go |
+| 41 | 01:45 | try for a map | A valley between mountains | May go |
+| 42 | 01:43 | Sandbag Cosh | A stitched bag on a brown handle, tied with rope | **Save** |
+| 43 | 01:42 | Chalked Hatchet | A hatchet whose lower half is **white**, alone and not in a stack | **Save** |
+| 44 | 01:41 | tries for the hatchet | A white hand on the handle. Two in one stack ("+1") | May go |
+| 45 | 01:41 | Lodestone Barbell | Black mace with **gold** rims and gold wire on the grip | **Save** |
+| 46 | 01:39 | Star-Iron Barbell | Black mace with pale crossing lines and a **red** grip. Two in one stack ("+1") | **Save** the second: the one with **no shadow**. The first is a try |
 
 What lies below these is older and is not part of this list.
 

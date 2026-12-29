@@ -65,6 +65,10 @@ PIECES = {
     "gilded_laurel": ([], 30),
     "belted_plaid": ([], 30),
     "moor_cudgel": ([], 30),
+    "rusted_dirk": ([], 30),
+    "pitch_torch": ([], 30),
+    "iron_maul": ([], 30),
+    "ash_spear": ([], 45),
 }
 
 
@@ -170,7 +174,8 @@ def cut(picture, holes, uneven):
             outside.add(patches[y - 40 + ys[near], x - 40 + xs[near]])
     clear = np.isin(patches, list(outside - {0}))
     rest = patches_of(~clear)           # a frame that Image Playground drew round the paper is no part of the piece
-    clear |= np.isin(rest, list(at_the_border(rest) - {0}))
+    piece = np.bincount(rest.ravel())[1:].argmax() + 1      # the piece may reach the edge itself
+    clear |= np.isin(rest, list(at_the_border(rest) - {0, piece}))
     # On the rim a pixel is part outline, part paper: take the paper out. The outline is the darkest colour beside it.
     darkest = np.asarray(Image.fromarray(seen.astype(np.uint8)).filter(ImageFilter.MinFilter(5))).astype(float)
     ink = np.maximum(1, np.abs(darkest - paper).max(axis=2))
