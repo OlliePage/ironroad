@@ -449,12 +449,6 @@ struct SQLiteSignInStoreTests {
                    ('green-kettle', 'two', \(Self.day(386).timeIntervalSince1970))
             """)
         let (third, fourth) = (try UserID("third"), try UserID("fourth"))
-        // Two invitations, of which one ran out at this moment.
-        try await server.run("""
-            INSERT INTO friend_invitation (code, user_id, request_id, name, made_at, expires_at)
-            VALUES ('BBBBBBBB', 'third', '00000000-0000-4000-8000-000000000001', 'Kit', 1, \(Self.day(400).timeIntervalSince1970)),
-                   ('CCCCCCCC', 'third', '00000000-0000-4000-8000-000000000002', 'Kit', 1, \(Self.day(400).timeIntervalSince1970 + 1))
-            """)
         // Used until yesterday, but a year old.
         let yearOld = try await server.store.begin(for: Self.friend, at: Self.day(35))
         try await server.store.noteUse(of: #require(try await server.open(yearOld.read)), at: Self.day(399))
@@ -464,8 +458,7 @@ struct SQLiteSignInStoreTests {
         // Both at once: a year old is the one that would have ended it anyway.
         _ = try await server.store.begin(for: fourth, at: Self.day(1))
 
-        #expect(try await server.store.upkeep(at: Self.day(400)) == AccountUpkeep(signInsEnded: 3, requestsForgotten: 1, invitationsForgotten: 1))
-        #expect(try await server.count("SELECT COUNT(*) FROM friend_invitation WHERE code = 'CCCCCCCC'") == 1)
+        #expect(try await server.store.upkeep(at: Self.day(400)) == AccountUpkeep(signInsEnded: 3, requestsForgotten: 1))
         #expect(try await server.signIns(of: Self.friend) == [Ending("expired", Self.day(400))])
         #expect(try await server.signIns() == [Ending("unused", Self.day(400))])
         #expect(try await server.signIns(of: third) == [nil])

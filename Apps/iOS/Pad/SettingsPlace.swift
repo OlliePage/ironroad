@@ -233,6 +233,14 @@ final class SettingsForm {
             : ConnectionCopy.signInEnded(on: DeviceWords.kind)
     }
 
+    /// The welcome sent this player here for a setup code. The page also says
+    /// why the server would not let them in, if that is the reason.
+    func openSetupCode(for world: ServerWorld, saying problem: String?) {
+        selectWorld(world.id)
+        signIn.say(problem)
+        showsDeveloperSettings = true
+    }
+
     private var signedInWorld: ServerWorld? {
         settings.isSignedIn ? ServerWorld.world(matching: settings.serverURLString) ?? .production : nil
     }

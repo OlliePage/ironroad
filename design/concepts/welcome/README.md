@@ -23,6 +23,9 @@ Weigh-ins line is one draft old: the approved words are "Updates your weight".
 
 - **"Ollie let me in"** sits under the two words. Apple's proof of who someone is works once, so a
   waiting player has to ask Apple again, and needs something to tap.
+- **"I have a setup code"** sits under Apple's button and under "Ollie let me in", in the style of "I don't have
+  Hevy Pro", and opens Settings › Connection at the code. Added on 28 December 2026 without a drawing, because
+  nobody could get past the button without an Apple Account (`sh-first-run-on`).
 - **The weight stops at 40 kg**, the lowest the server accepts. The mock-up went to 30.
 - **The clock and alert on the drawn iPhone are in the game's font**, as the house rule on type
   requires. Only Sign in with Apple keeps Apple's own lettering, because it is Apple's button.

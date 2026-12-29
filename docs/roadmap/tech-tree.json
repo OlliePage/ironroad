@@ -3063,7 +3063,7 @@
       "title": "Onboarding",
       "status": "designed",
       "size": "M",
-      "summary": "Everyone starts at level 1: sign in with Apple, capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. The screens are written (sh-welcome-frames) and switched off by FirstRunLaunchPolicy.isOpen until sign-in works end to end. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
+      "summary": "Everyone starts at level 1: sign in with Apple, capture body mass, connect Hevy, backfill one recent session, run the prologue; a first session lands near level 17 under decision 27. Asks once for alerts, once for Apple Health (four switches that start off, one sheet), and says whether Hevy is linked. The screens are written (sh-welcome-frames), and sh-first-run-on opens new installs on them. Total level leads Home and the widget; fitness level sits on the character and fight screens as a headline that reads nothing. Decisions 7, 14, 19 and 27.",
       "depends": [
         "sh-iphone",
         "pl-auth",
@@ -3073,7 +3073,7 @@
         "HANDOVER.md#still-open",
         "docs/superpowers/specs/2026-10-04-welcome-frames-design.md"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28"
     },
     {
       "id": "sh-one-routine-screen",
@@ -3284,6 +3284,7 @@
         "pl-two-devices"
       ],
       "evidence": [
+        "AppsTests/watchOS/WatchSignInTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteSignInStoreTests.swift",
         "Tests/IronroadServerTests/SignInRoutesTests.swift",
         "docs/superpowers/specs/2026-12-22-sign-in-design.md"
@@ -3500,7 +3501,7 @@
       "id": "pl-auth",
       "area": "platform",
       "title": "Authentication and registration",
-      "status": "paused",
+      "status": "active",
       "size": "L",
       "summary": "Friends sign in with Apple, and only people Ollie has let in can play (Ollie, 22 December). The design is adopted, in 25 steps, and 17 are built, the first 14 and three more of the server's: every player's route asks in one place who is calling, the release checks have a key of their own, the owner has an account, a player can have a key of their own, Apple's signed note can be checked, the server can sign people in and out, a script lets them in, and the app keeps each player's files under a name that survives a change of keys. Two made-up people have each sent a run, an Energy reading, an item and a phone through the whole test server, and nothing of one reached the other; that has worked on the real test server since 27 December. Notifications follow whoever is signed in on a phone, the owner's weight, made-up exercises and Hevy routines stay the owner's, and the server's timed work, its health report and its repair commands reach everyone. Sign-in is still switched off on the live server. The iPhone and the iPad have Apple's button in Developer settings, signing out, and what they and the Watch do when the server ends a sign-in; that passed its app, screen and Watch tests on the Mac on 27 December and still waits for a real Apple Account on a real iPhone. Next: a different person on the same iPhone (step 21). Nothing changes for the installed apps until step 15. Decision 26.",
       "depends": [
@@ -3524,9 +3525,9 @@
         "Tests/IronroadAppOrchestrationTests/SignInExchangeTests.swift",
         "Tests/IronroadServerTests/MonitoringPlayersTests.swift"
       ],
-      "updated": "2026-12-27",
-      "branch": "claude/festive-babbage-29houx",
-      "pauseReason": "The welcome is joined to signing in on the test server (Settings, Dev, Play as a new player). Next: a TestFlight build so Ollie can go through it on a phone; then a clean start when a different person signs in on the same iPhone, and turning sign-in on for the live server."
+      "updated": "2026-12-28",
+      "branch": "claude/pl-auth-rest",
+      "session": "claude/pl-auth-rest — a second person on one phone, deleting an account, and the shared keys made ready to retire (steps 21 to 25 and 17)"
     },
     {
       "id": "pl-hevy-per-user",
@@ -10983,7 +10984,7 @@
       "title": "A welcome that shows rather than tells",
       "status": "dark",
       "size": "M",
-      "summary": "The first run a new player taps through, in few words and the game's own art: lift and level up, loot, rest, sign in with Apple, weight, Hevy, Apple Health, alerts and the first session. Ollie approved every screen on 26 December and they are written. Settings can replay the first four. Switched off for new installs until friends can sign in, and the Hevy key screen stays off until Apple has said whether Hevy counts as a social network. Its walk-through, both Hevy detours and the replay from Settings pass on a simulated iPhone 17 Pro and iPhone SE, and the photographs show nothing cut off.",
+      "summary": "The first run a new player taps through, in few words and the game's own art: lift and level up, loot, rest, sign in with Apple, weight, Hevy, Apple Health, alerts and the first session. Ollie approved every screen on 26 December and they are written. Settings can replay the first four. sh-first-run-on switches it on for new installs. The Hevy key screen stays off until Apple has said whether Hevy counts as a social network. Its walk-through, both Hevy detours and the replay from Settings pass on a simulated iPhone 17 Pro and iPhone SE, and the photographs show nothing cut off.",
       "depends": [
         "sh-iphone"
       ],
@@ -10993,8 +10994,8 @@
         "docs/superpowers/specs/2026-10-04-welcome-frames-design.md",
         "teardown 2026-12-26: kept resources — Nothing is kept: the worktree and scratch were removed on the Mac mini on 26 December 2026 and checked gone. This cloud session cannot see that drive to confirm it itself."
       ],
-      "updated": "2026-12-27",
-      "switchedOffBy": "New installs skip the welcome until friends can sign in. Settings can replay its first four screens."
+      "updated": "2026-12-28",
+      "switchedOffBy": "New installs skip the welcome until sh-first-run-on is merged. Settings can replay its first four screens."
     },
     {
       "id": "sh-first-run-truth-core",
@@ -11480,8 +11481,8 @@
         "https://github.com/OlliePage/ironroad/commit/bd72912e72d21d4d501a0852122f56988207ba0b",
         "teardown 2026-10-15: kept resources — Root controller retains accepted first-run-policy-20261015 worktree and sh-first-run-policy Scratch with source hashes and raw native evidence; reconcile active users, archive unique results and teardown owned rebuildable output after the merge batch. Resolved diagnostic retention is 14 days."
       ],
-      "updated": "2026-12-27",
-      "switchedOffBy": "New installs skip the welcome until friends can sign in. Settings can replay its first four screens."
+      "updated": "2026-12-28",
+      "switchedOffBy": "New installs skip the welcome until sh-first-run-on is merged. Settings can replay its first four screens."
     },
     {
       "id": "sh-energy-truth-core",
@@ -13357,6 +13358,23 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-first-run-on",
+      "area": "shell",
+      "title": "The welcome opens on a new install",
+      "status": "active",
+      "size": "S",
+      "summary": "A new iPhone or iPad opens on the welcome and signs in with Apple in it. One that has ever been connected never sees it, not even when its saved connection cannot be read. Somebody the server will not let in is told so and taken to Settings, Connection, with the setup code open. Whoever has a setup code can go straight there. A journey opens the app as a new install does, with nothing told to it.",
+      "session": "claude/sh-first-run-on — Written and handed in; it waits to be compiled and for its tests",
+      "depends": [
+        "sh-welcome-frames",
+        "sh-first-run-policy",
+        "pl-sign-in-every-device"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28",
+      "releaseExemption": "Follows Ollie's ruling of 28 December 2026 that whatever is merged is switched on; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-fading-home",
       "area": "shell",
       "title": "Home shows what is fading",
@@ -13745,17 +13763,18 @@
       "id": "pl-train-tonight",
       "area": "platform",
       "title": "Tonight's pieces of Train, joined and tested once",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "One branch for everything written side by side on the evening of 28 December 2026, with one build and one sweep of tests before its release.",
       "depends": [
         "pl-train-mends"
       ],
       "evidence": [
-        "docs/operations/2026-12-28-train-v55-note.md"
+        "docs/operations/2026-12-28-train-v55-note.md",
+        "https://github.com/OlliePage/ironroad/pull/570",
+        "teardown 2026-12-28: kept resources — Its photographs are still being compared with the drawings, and its worktree holds Ollie's answers"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/pl-train-tonight"
+      "updated": "2026-12-28"
     },
     {
       "id": "pl-train-playable-releases",

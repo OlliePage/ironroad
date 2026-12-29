@@ -28,6 +28,9 @@ public enum SignInAnswer: Equatable, Sendable {
 public enum SignInProblem: Error, Equatable, Sendable, CaseIterable {
     case offline, appleUnreachable, appleFailed, refused, tookTooLong, notOpenYet, waitingListFull, switchedOff, unexpected
 
+    /// Nothing this player does will let them in for now.
+    public var isShut: Bool { self == .notOpenYet || self == .waitingListFull || self == .switchedOff }
+
     public var message: String {
         switch self {
         case .offline: "Ironroad can't be reached. Check your connection, then try again."
