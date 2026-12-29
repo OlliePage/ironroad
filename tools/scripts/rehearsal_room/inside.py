@@ -56,6 +56,7 @@ class Room:
     # What today's server is set to, when the release changes only settings.
     todays_settings = Path("/room/todays-settings.json")
     itself = (sys.executable, str(Path(__file__).resolve()))
+    processes = Path("/proc")
     user = 10001
     pause = 1.0
 
@@ -617,10 +618,16 @@ def whole_run(room, run, compare_routines):
 
 def is_running(room):
     try:
-        os.kill(int((room.work / "run.pid").read_text()), 0)
+        number = int((room.work / "run.pid").read_text())
+        os.kill(number, 0)
     except (OSError, ValueError):
         return False
-    return True
+    try:
+        # A program that has ended stays listed, as a Z, until the machine's first
+        # program asks after it, and `sleep` never does.
+        return (room.processes / str(number) / "stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return True
 
 
 def current(room):

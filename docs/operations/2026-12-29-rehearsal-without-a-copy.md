@@ -143,14 +143,30 @@ is live and checked, because it holds the way back.
 ## Before it can take over
 
 1. **One real run beside an old one**, with Ollie's go-ahead, because it makes a
-   volume and a Machine. Four things can only be tried on Fly: building an image
-   from two private ones; shutting a server in (`enter.sh` needs rights that a
-   Machine should have); reading an answer through `fly ssh console`; and whether
-   it fits in the 20 minutes. Both ways must say the same of the same commit.
+   volume and a Machine. Four things can only be tried on Fly: building the room on
+   its builder; the rights that `enter.sh` needs, which a Machine should have;
+   reading an answer through `fly ssh console`; and whether it fits in the 20
+   minutes. Both ways must say the same of the same commit.
 2. **Ollie says so.** Then the runbook names this script.
 
 Done on 29 December 2026: the way back for a release that only changes settings, the
 XP logs, and the refusal in the old script (below).
+
+### Tried in Docker, with the real servers and a made-up database
+
+On 29 December 2026, on the M5 Mac mini. The room was built from its own `Dockerfile`
+with the images of versions 65 and 66. The database was one that an older server had
+made, with an invented friend added. The container had full rights and a made-up "live"
+key. The room itself ran without the Intel emulator, which Fly does not have; the
+servers in it ran with it.
+
+- A release of settings alone passed in about 20 seconds: 21 migrations added, both
+  starts and the way back passed every check, and today's server had today's settings.
+  No server had a network or saw the "live" key.
+- A workout that points at nothing, and a migration nobody knows, each stopped it. The
+  friend's name was in no answer.
+- It found one fault, now mended: a second run on the same Machine was never begun,
+  because the first one still counted as running.
 
 A second commit in one release needs a new `--label`, because the Machine holds the
 room of the first.

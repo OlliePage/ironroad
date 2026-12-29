@@ -365,7 +365,7 @@ def in_words(answer):
 
     copy, room, ledger = answer.get("copy"), answer.get("room"), answer.get("ledger")
     if copy:
-        lines.append(f"  the snapshot: {copy.get('tables', 0)} tables; whole: {yes(copy['integrity_ok'])}; every reference met: {yes(copy['foreign_keys_ok'])}")
+        lines.append(f"  the snapshot: {f"{copy['tables']} tables; " if 'tables' in copy else ''}whole: {yes(copy['integrity_ok'])}; every reference met: {yes(copy['foreign_keys_ok'])}")
     for name, ok in (room or {}).items():
         lines.append(f"  the room: {name:<30} {'pass' if ok else 'FAIL'}")
     if ledger and not ledger["agrees"]:

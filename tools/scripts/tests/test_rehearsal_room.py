@@ -501,6 +501,17 @@ class BeginAndAsk(RoomCase):
             time.sleep(0.1)
         self.assertEqual((answer["status"], answer["fault"]), ("broken", "Ended"))
 
+    def test_a_run_that_ended_and_is_still_listed_is_not_running(self):
+        # Seen in Docker on 29 December 2026: the second run was never begun.
+        self.room.processes = self.folder / "proc"
+        listed = self.room.processes / str(os.getpid())
+        listed.mkdir(parents=True)
+        self.room.work.mkdir()
+        (self.room.work / "run.pid").write_text(str(os.getpid()))
+        for state, running in {"S": True, "Z": False}.items():
+            (listed / "stat").write_text(f"{os.getpid()} (python3 (a) b) {state} 1 1 1")
+            self.assertIs(inside.is_running(self.room), running)
+
     def test_asked_before_anything_began_it_says_so(self):
         self.assertEqual(self.say("answer"), {"status": "broken", "fault": "FileNotFoundError"})
 
