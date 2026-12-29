@@ -35,6 +35,9 @@ NEW_IMAGE = f"registry.fly.io/ironroad@{NEW_DIGEST}"
 OLD_IMAGE = f"registry.fly.io/ironroad@{OLD_DIGEST}"
 NEW_TAG = "registry.fly.io/ironroad:rehearsed-cccccccccccc"
 OLD_TAG = "registry.fly.io/ironroad:deployment-old"
+# What production was built from, once its image came from this script too.
+TODAY = "d" * 12
+TODAY_TAG = f"registry.fly.io/ironroad:rehearsed-{TODAY}"
 GO_BACK = (
     f"fly deploy -a ironroad --image {OLD_TAG} --only-machines serving01 "
     "--ha=false --strategy immediate"
@@ -152,12 +155,16 @@ class Host:
         self.snapshots = []
         self.seconds = 0.0
         self.serving = {"digest": OLD_DIGEST, "version": 37, "tag": OLD_TAG}
+        self.rehearsal_digest = OLD_DIGEST
         # What the live server answers to someone without a key. None: nothing.
         self.answers = {"/health": 200, "/operator/summary": 503}
         self.asked = []
         # What each image says of the routines, by path.
         self.routines = {}
         self.rehearsed = (rehearsal.ROOT / "fly.toml").read_text()
+        # Production's own, one switch apart, and whether the server's code differs.
+        self.today = self.rehearsed.replace("[env]", '[env]\n  IRONROAD_OLD_SWITCH = "true"')
+        self.server_changed = False
         self.exercise_list = ""
         self.settings = {k: str(v) for k, v in tomllib.loads(self.rehearsed)["env"].items()}
 
@@ -283,6 +290,13 @@ class Host:
 
     def git(self, arguments):
         # The settings and the exercises the release image was rehearsed with.
+        if arguments[2] == "diff":
+            assert arguments[3:7] == ["--quiet", TODAY, HEAD, "--"] and "Sources" in arguments, arguments
+            return int(self.server_changed), ""
+        if arguments[2] == "cat-file":
+            return (0 if arguments[4] == f"{TODAY}:fly.toml" else 128), ""
+        if arguments[2:] == ["show", f"{TODAY}:fly.toml"]:
+            return 0, self.today
         files = {"fly.toml": self.rehearsed, rehearsal.EXERCISE_LIST: self.exercise_list}
         assert arguments[2] == "show" and arguments[3].startswith(f"{HEAD}:"), arguments
         return 0, files[arguments[3].partition(":")[2]]
@@ -321,7 +335,7 @@ class Host:
                     {
                         "id": "rehearsal01",
                         "state": "stopped",
-                        "image_ref": {"digest": OLD_DIGEST},
+                        "image_ref": {"digest": self.rehearsal_digest},
                         "config": {"mounts": [{"volume": "vol_rehearsal"}]},
                     },
                 ]
@@ -1076,6 +1090,95 @@ class PreviousImageTests(BootCheckCase):
         self.options.skip_bootcheck = True
         self.step("bootcheck")
         self.assertEqual(self.host.commands, [])
+
+
+class SettingsReleaseTests(BootCheckCase):
+    """A release that only switches something on. Undone with the settings it
+    brought, it would still be on."""
+
+    def setUp(self):
+        super().setUp()
+        self.production_runs(NEW_DIGEST)
+
+    def production_runs(self, digest):
+        self.host.registry[TODAY_TAG] = digest
+        self.host.serving = {"digest": digest, "version": 37, "tag": TODAY_TAG}
+        self.host.rehearsal_digest = digest
+        rehearsal.State("test").update(
+            image_ref={"tag": f"rehearsed-{TODAY}", "digest": digest},
+            image_digest_ref=f"registry.fly.io/ironroad@{digest}",
+            settings_commit=TODAY,
+        )
+
+    def settings_of(self, start):
+        return dict(line.split("=", 1) for line in Path(start[start.index("--env-file") + 1]).read_text().splitlines())
+
+    def assert_undone_with_todays_settings(self, output, digest):
+        self.assertEqual([booted for booted, _ in self.host.booted], [NEW_DIGEST] * 2 + [digest])
+        _, new, old = map(self.settings_of, self.host.started())
+        self.assertEqual(old.pop("IRONROAD_OLD_SWITCH"), "true")
+        # Its practice keys too, or the copy of Hevy's routines is not its own.
+        self.assertEqual(old, new)
+        file = self.directory / "bootcheck-1/previous-1/fly.toml"
+        self.assertEqual(file.read_text(), self.host.today)
+        answer = self.answer_in(output)
+        self.assertIn("Going back to release v37 is PROVEN on snapshot vs_rehearsal", answer)
+        self.assertIn(f"with its own settings, those of commit {TODAY}, and leaves", answer)
+        command = answer[answer.index("fly deploy ") :].split()
+        self.assertEqual(command[command.index("--image") + 1], TODAY_TAG)
+        self.assertIn(f"--config '{file}'", answer)
+
+    def test_the_same_image_starts_again_with_the_settings_it_has_today(self):
+        self.step("bootcheck")
+        self.assert_undone_with_todays_settings(self.step("report"), NEW_DIGEST)
+
+    def test_so_does_another_image_of_the_same_server(self):
+        # The line of a test that names the setting is copied into the build.
+        self.production_runs(OLD_DIGEST)
+        self.step("bootcheck")
+        self.assert_undone_with_todays_settings(self.step("report"), OLD_DIGEST)
+
+    def test_a_new_server_is_undone_with_the_settings_it_brought(self):
+        self.production_runs(OLD_DIGEST)
+        self.host.server_changed = True
+        self.step("bootcheck")
+        _, new, old = map(self.settings_of, self.host.started())
+        self.assertEqual(old, new)
+        answer = self.answer_in(self.step("report"))
+        self.assertIn("is PROVEN", answer)
+        self.assertIn("with this release's settings, and leaves", answer)
+        self.assertNotIn("--config", answer)
+
+    def test_predeploy_passes_before_and_after_as_for_any_release(self):
+        self.host.settings["IRONROAD_OLD_SWITCH"] = "true"
+        self.step("bootcheck")
+        self.step("freshsnapshot")
+        self.assertIn("TO DEPLOY NOW", self.predeploy())
+        self.deploy()
+        # Fly has a new release and still the old settings: not live yet.
+        with self.assertRaisesRegex(rehearsal.RehearsalError, ": IRONROAD_OLD_SWITCH"):
+            self.predeploy()
+        del self.host.settings["IRONROAD_OLD_SWITCH"]
+        after = self.predeploy()
+        self.assertIn("Post-deploy check passed", after)
+        self.assertIn("fly.toml'", self.answer_in(after))
+
+    def test_settings_of_unknown_origin_are_said_and_not_called_a_way_back(self):
+        rehearsal.State("test").update(settings_commit=None)
+        output = self.step("bootcheck")
+        self.assertIn("was NOT TESTED: production already runs this exact image, and which commit", output)
+
+    def test_a_commit_is_believed_only_with_exactly_its_settings(self):
+        def serving(tag=f"rehearsed-{TODAY}", **settings):
+            running = {k: str(v) for k, v in tomllib.loads(self.host.today)["env"].items()}
+            return {"image_ref": {"tag": tag}, "config": {"env": running | {"FLY_REGION": "lhr"} | settings}}
+
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(rehearsal.settings_commit(serving()), TODAY)
+            self.assertIsNone(rehearsal.settings_commit(serving(IRONROAD_OLD_SWITCH="false")))
+            self.assertIsNone(rehearsal.settings_commit(serving(IRONROAD_NEWER_SWITCH="true")))
+            for tag in ("deployment-old", "rehearsed-" + "e" * 12, None):
+                self.assertIsNone(rehearsal.settings_commit(serving(tag)))
 
 
 class WayBackAnswerTests(BootCheckCase):

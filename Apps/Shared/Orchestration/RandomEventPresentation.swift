@@ -174,13 +174,13 @@ public struct RandomEventRecordPage: Equatable, Sendable {
         public let visitorID: RandomEventVisitorID
         public let isMet: Bool
         /// How far it got against what was asked, or nil where nobody knows.
-        public let reached: String?
+        public let howFar: String?
         public let endedAt: Date
-        public init(id: Int64, visitorID: RandomEventVisitorID, isMet: Bool, reached: String?, endedAt: Date) {
+        public init(id: Int64, visitorID: RandomEventVisitorID, isMet: Bool, howFar: String?, endedAt: Date) {
             self.id = id
             self.visitorID = visitorID
             self.isMet = isMet
-            self.reached = reached
+            self.howFar = howFar
             self.endedAt = endedAt
         }
         init(_ visit: RandomEventPastVisit) {
@@ -188,7 +188,7 @@ public struct RandomEventRecordPage: Equatable, Sendable {
                 .init(templateID: visit.templateID, progress: $0, target: visit.params.target, repetitions: visit.params.reps,
                       quickestMinutes: visit.reachedMinutes, limitMinutes: visit.params.limitMinutes)
             }
-            self.init(id: visit.id, visitorID: visit.visitorID, isMet: visit.isMet, reached: reached?.label, endedAt: visit.endedAt)
+            self.init(id: visit.id, visitorID: visit.visitorID, isMet: visit.isMet, howFar: reached?.label, endedAt: visit.endedAt)
         }
         public var name: String { RandomEventVisitors.visitor(for: visitorID).name }
         public var mark: String { isMet ? RandomEventPresentationCopy.metMark : RandomEventPresentationCopy.failedMark }

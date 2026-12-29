@@ -24,7 +24,6 @@ Apps/iOS/LevelsLostPage.swift: .fullScreenCover(item: $shown, onDismiss: { isPre
 
 ## the inventory's lamp, item and overflow presentations, outside the detail-screens work
 Apps/iOS/PhoneInventoryScreen.swift: .sheet(isPresented: $showsLampRecovery) {
-Apps/iOS/PhoneInventoryScreen.swift: .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable) }
 Apps/iOS/PhoneInventoryScreen.swift: .fullScreenCover(item: $rubbingLamp) { selection in
 Apps/iOS/PhoneInventoryScreen.swift: .sheet(isPresented: $showsOverflow) {
 

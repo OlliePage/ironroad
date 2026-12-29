@@ -48,7 +48,10 @@ struct CareerYearsTests {
         split.sittingsADay = 3
         let thrice = try #require(CareerYears.career(split, years: 2, seed: 5).years.last)
         // Fragments are found for as long as they sit. Lamps stop at 99, where there is nothing left to rub them on.
-        #expect(thrice.sessions == 3 * once.sessions && once.fragments > 200 && once.lamps > 0)
+        #expect(thrice.sessions == 3 * once.sessions && once.fragments > 200, "\(once.fragments) fragments")
+        // Goes up to two thirds of the real figure once a run has printed it.
+        print("CAREER-LAMPS \(once.lamps) once, \(thrice.lamps) in three sittings; \(once.fragments) and \(thrice.fragments) fragments")
+        #expect(once.lamps > 0, "\(once.lamps) lamps")
         #expect(Double(thrice.fragments) < 1.4 * Double(once.fragments), "\(thrice.fragments) fragments against \(once.fragments)")
         #expect(Double(thrice.lamps) < 1.4 * Double(once.lamps), "\(thrice.lamps) lamps against \(once.lamps)")
     }
