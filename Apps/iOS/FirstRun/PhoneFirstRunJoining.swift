@@ -28,6 +28,10 @@ struct FirstRunJoining {
 
     func ask() async -> FirstRunSignInResult {
         var outcome = await signIn.signIn(to: world)
+        if signIn.losesUnsent {
+            await signIn.keepCurrentConnection()
+            return .failed(ConnectionCopy.signInUnsentElsewhere(on: DeviceWords.kind))
+        }
         // Only Settings starts this over a connection, and says there that the
         // phone changes server.
         if outcome == .replacesSomebody { outcome = signIn.replace() }

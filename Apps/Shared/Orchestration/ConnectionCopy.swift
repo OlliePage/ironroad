@@ -18,6 +18,8 @@ public enum ConnectionCopy {
     public static let bundledConnectionUnreadable = "This build's connection could not be read."
     public static let replaceTitle = "Replace your current connection?"
     public static let replaceAction = "Replace connection"
+    public static let startCleanTitle = "Sign in as somebody new?"
+    public static let startCleanAction = "Sign in"
     public static let replaceHint = "Your current connection stays in place until you confirm."
     public static let readOnlyCode = "This code can show your progress but cannot change anything, so lamps, drops and Health XP stay locked. Sign in with Apple to unlock them."
 
@@ -37,7 +39,7 @@ public enum ConnectionCopy {
     public static let staticCopy = [setupCodeHeader, setupCodeHint, setupCodeField, setupCodeConnect,
                                     connectedProduction, connectedTest, connectedOther, notConnectedYet, notConnected,
                                     connectProduction, connectTest, bundledConnectionUnreadable,
-                                    replaceTitle, replaceAction, replaceHint, readOnlyCode,
+                                    replaceTitle, replaceAction, replaceHint, startCleanTitle, startCleanAction, readOnlyCode,
                                     signInWaiting, signedIn,
                                     signOut, signOutHint, joinAsNew, signInEndedOnWatch,
                                     signInHintOnWatch, signOutHintOnWatch, signInTestWorld,
@@ -45,6 +47,28 @@ public enum ConnectionCopy {
 
     public static func signInReplaceHint(on device: String) -> String {
         "Someone else plays on this \(device) now. Their progress stays safe on the server."
+    }
+
+    public static func signInUnsentHint(on device: String) -> String {
+        "Something the last player did on this \(device) was never sent to the server. If you go on, it is lost."
+    }
+
+    /// The welcome has nowhere to ask, so it sends the player to Settings.
+    public static func signInUnsentElsewhere(on device: String) -> String {
+        "Something the last player did on this \(device) was never sent. To go on, sign in from Settings → Connection."
+    }
+
+    /// Asked before a sign-in takes somebody else's place on a device.
+    public struct Question: Sendable, Equatable {
+        public let title: String
+        public let lines: [String]
+        public let action: String
+
+        public init(on device: String, isConnected: Bool, losesUnsent: Bool) {
+            title = isConnected ? replaceTitle : startCleanTitle
+            lines = (isConnected ? [signInReplaceHint(on: device)] : []) + (losesUnsent ? [signInUnsentHint(on: device)] : [])
+            action = isConnected ? replaceAction : startCleanAction
+        }
     }
 
     public static func joinAsNewHint(on device: String) -> String {
