@@ -50,7 +50,7 @@ public struct RunBody: Codable, Sendable, Equatable {
     /// The machine this one is joined to, and its running total (`SavedMachine`). Nil without one.
     public var machine: SavedMachine?
     /// When it was last known to go on. Nil in a run begun by an older build, which ends when Finish is pressed.
-    public var signs: OutingSigns?
+    public internal(set) var signs: OutingSigns?
     /// Finish was pressed long after it was over. Nil in every other run.
     public internal(set) var leftGoing: LeftGoing?
     /// What came on the machine long after the last press (`MachineTurn`), until the player says whose it was.
