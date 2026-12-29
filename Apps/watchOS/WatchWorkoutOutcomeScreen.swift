@@ -89,6 +89,8 @@ struct WatchOutcomeSkillAwardRow: View {
 
 enum WatchOutcomeFeedback {
     static func haptic(for outcome: WorkoutOutcomePayload) -> WatchOutcomeHaptic {
+        // A won pet is as large as level 99, whatever else the workout raised.
+        if !outcome.petWins.isEmpty { return WatchOutcomeHaptic(.large) }
         let levels = outcome.progression?.levelIncreases.map(\.levelAfter)
             ?? outcome.skillAwards.filter { $0.levelAfter > $0.levelBefore }.map(\.levelAfter)
         guard let highest = levels.max() else { return outcome.earnedXP ? .success : .none }
@@ -340,6 +342,13 @@ struct WatchWorkoutOutcomeScreen: View {
                 IronroadStyle.numberText(box(for: outcome).words.body, size: IronroadStyle.TypeStyle.body.size)
                     .foregroundStyle(IronroadStyle.cream)
                     .multilineTextAlignment(.center)
+            }
+            ForEach(outcome.petWins, id: \.self) { pet in
+                Text(PetWinPresentation.title(pet))
+                    .font(IronroadStyle.gameFont(size: 17))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("watch.outcome.pet")
             }
             WatchSessionBonusLines(bonuses: outcome.bonuses)
             Text("Total level \(outcome.totalLevelAfter)")
