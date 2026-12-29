@@ -143,13 +143,15 @@ struct PadSettingsList: View {
                         IronroadStyle.numberText("IRONROAD", size: 17)
                         IronroadStyle.numberText(AppBuildInfo.current.versionLabel, size: PadPanes.Size.small)
                         IronroadStyle.numberText("Build \(AppBuildInfo.current.sourceLabel)", size: PadPanes.Size.caption)
-                        if let note = form.developerNote { PadSettingsWords(note, size: PadPanes.Size.small, colour: IronroadStyle.muted) }
                     }
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(.horizontal, 4)
                     .contentShape(Rectangle())
                     .onTapGesture { form.tapBuildNumber() }
                     .accessibilityIdentifier("phone.settings.app-version")
+                    if let note = form.developerNote {
+                        PadSettingsWords(note, size: PadPanes.Size.small, colour: IronroadStyle.muted).padding(.horizontal, 4)
+                    }
                     #if DEBUG
                     VStack(spacing: 0) { rowView(.page(.avatarLab)) }
                         .padSettingsStone().padding(.top, 14)

@@ -146,13 +146,16 @@ struct SettingsScreen: View {
                         Text("IRONROAD").font(IronroadStyle.gameFont(size: 17))
                         Text(AppBuildInfo.current.versionLabel).font(IronroadStyle.font(.body, size: 16))
                         Text("Build \(AppBuildInfo.current.sourceLabel)").font(IronroadStyle.font(.body, size: 14))
-                        if let note = form.developerNote { Text(note).font(IronroadStyle.font(.body, size: 14)) }
                     }
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(.horizontal, 4)
                     .contentShape(Rectangle())
                     .onTapGesture { form.tapBuildNumber() }
                     .accessibilityIdentifier("phone.settings.app-version")
+                    if let note = form.developerNote {
+                        Text(note).font(IronroadStyle.font(.body, size: 14))
+                            .foregroundStyle(IronroadStyle.muted).padding(.horizontal, 4)
+                    }
                 }
                 .padding(14)
                 .frame(maxWidth: 520)

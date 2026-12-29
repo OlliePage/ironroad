@@ -109,11 +109,11 @@ struct SettingsCopyTests {
             SettingsCopy.welcomeDetail, SettingsCopy.sleepDetail(isOn: true), SettingsCopy.sleepDetail(isOn: false),
             SettingsCopy.sleepRestores, SettingsCopy.asleepNotCredited, SettingsCopy.prayerRule, SettingsCopy.decayRule,
             SettingsCopy.lastKnownPause, SettingsCopy.chooseFadingSpeed, SettingsCopy.fadingSpeedStarts, SettingsCopy.lastKnownSpeed, SettingsCopy.howWorkoutsEarn, SettingsCopy.howEffortIsMeasured,
+            SettingsCopy.developerShown, SettingsCopy.developerHidden,
             SettingsCopy.weighInRule, SettingsCopy.weightRule, SettingsCopy.retryKeeps,
             SettingsCopy.discardExplained(on: "phone"), SettingsCopy.discardExplained(on: "iPad"),
             SettingsCopy.whyNotifications, SettingsCopy.notificationsRule, SettingsCopy.deliveredQuietly,
-            SettingsCopy.deliveredForNow, SettingsCopy.notificationsDenied, SettingsCopy.developerHint,
-            SettingsCopy.developerShown, SettingsCopy.developerHidden
+            SettingsCopy.deliveredForNow, SettingsCopy.notificationsDenied, SettingsCopy.developerHint
         ]
         for text in words { #expect(!text.contains("—"), "\(text)") }
     }
