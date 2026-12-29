@@ -20,7 +20,8 @@ class CandidatePolicyTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get('IRONROAD_CANDIDATE_TEST_SCRATCH'))
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        # macOS keeps its temporary folder behind a link (/var), which the tool refuses.
+        self.root = Path(self.tmp.name).resolve()
         self.source = self.root / 'original.blend'
         self.source.write_bytes(b'preserved source')
         self.pin = hashlib.sha256(b'preserved source').hexdigest()

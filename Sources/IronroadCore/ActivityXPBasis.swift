@@ -243,7 +243,7 @@ private struct Pricing {
         // The Flexibility curve goes by the minutes already credited that day,
         // which this record cannot say, so its stored base stands.
         guard method != .flexibilityMinutes else {
-            baseXP = storedBaseXP.values.reduce(0, +)
+            baseXP = storedBaseXP.total
             return
         }
         guard let rules = version.activity, let entry = rules.registry[record.activity],

@@ -9,6 +9,7 @@ import GRDB
 /// this target so the server-facing protocols do not depend on GRDB.
 public struct IronroadDatabase: Sendable {
     public let writer: any DatabaseWriter
+    let regionsBeingMade = RegionsBeingMade()
 
     /// `gearWears` is `IRONROAD_GEAR_WEAR`, for as long as this server runs.
     /// Everything that wears or repairs gear works inside a transaction, so
@@ -2839,6 +2840,17 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v118-open-fight-plays") { db in
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN open_plays_json TEXT")
             try db.execute(sql: "ALTER TABLE fight ADD COLUMN lost_if_open_at DOUBLE")
+        }
+        // `nt-ghost-score-shared`: who won the race that a run was, so that every
+        // device tells the same score. NULL on a run from before this, and from
+        // an app that does not say. Additive column, no CHECK; see
+        // `MigrationPortabilityTests`.
+        migrator.registerMigration("v119-race-winner") { db in
+            try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN won_by TEXT")
+        }
+        // `wd-route-forks`: which way a walk took (`SQLiteJourneyRegions.swift`).
+        migrator.registerMigration("v120-journey-fork") { db in
+            try migrateJourneyForks(in: db)
         }
         return migrator
     }

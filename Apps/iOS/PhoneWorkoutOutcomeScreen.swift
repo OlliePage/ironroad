@@ -614,7 +614,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     }
 
     static func bests(before outcome: WorkoutOutcomePayload) -> [Skill: Int] {
-        outcome.skillAwards.reduce(into: [:]) { $0[$1.skill] = $1.bestLevelBefore }
+        Skill.allCases.reduce(into: [:]) { $0[$1] = outcome.bestBefore($1) }
     }
 
     static func levelLine(_ row: WorkoutOutcomeSkillProgression) -> String {

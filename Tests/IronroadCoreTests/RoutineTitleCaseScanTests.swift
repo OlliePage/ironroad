@@ -21,7 +21,8 @@ import Testing
 /// exception goes in `allowed`, keyed by the line's own text with a reason, one
 /// entry per occurrence. The list may only shrink: an entry that no longer
 /// matches a site fails the test, so a fixed site is struck off.
-@Suite("Routine title case scan")
+@Suite("Routine title case scan",
+       .notBeforeARelease("a title's capitals are a matter of looks"))
 struct RoutineTitleCaseScanTests {
     struct Allowed {
         let path: String

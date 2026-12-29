@@ -10,23 +10,35 @@ public struct WorkoutImportConstants: Sendable, Equatable {
     public let pageSize: Int
     public let maximumPagesPerPass: Int
     public let maximumSourceJobsInFlight: Int
+    /// Between the passes of a player's first look at their Hevy, which cannot
+    /// score their last session until it has read every page twice. Somebody who
+    /// has just come in is waiting for it.
+    public let firstLookPauseSeconds: TimeInterval
+    /// How many passes in a row go on that soon. A list that never holds still
+    /// is then looked at as often as any other.
+    public let firstLookPasses: Int
 
     public init(
         intervalSeconds: TimeInterval = 5 * 60,
         bootstrapLookbackSeconds: TimeInterval = 14 * 24 * 60 * 60,
         pageSize: Int = 10,
         maximumPagesPerPass: Int = 20,
-        maximumSourceJobsInFlight: Int = 4
+        maximumSourceJobsInFlight: Int = 4,
+        firstLookPauseSeconds: TimeInterval = 5,
+        firstLookPasses: Int = 30
     ) {
         precondition(intervalSeconds.isFinite && intervalSeconds > 0)
         precondition(bootstrapLookbackSeconds.isFinite && bootstrapLookbackSeconds > 0)
         precondition((1...10).contains(pageSize))
         precondition(maximumPagesPerPass > 0 && maximumSourceJobsInFlight > 0)
+        precondition(firstLookPauseSeconds.isFinite && firstLookPauseSeconds > 0 && firstLookPasses >= 0)
         self.intervalSeconds = intervalSeconds
         self.bootstrapLookbackSeconds = bootstrapLookbackSeconds
         self.pageSize = pageSize
         self.maximumPagesPerPass = maximumPagesPerPass
         self.maximumSourceJobsInFlight = maximumSourceJobsInFlight
+        self.firstLookPauseSeconds = firstLookPauseSeconds
+        self.firstLookPasses = firstLookPasses
     }
 
     public static let `default` = Self()

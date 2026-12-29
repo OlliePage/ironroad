@@ -163,8 +163,9 @@ enum KineticsInventoryStage: String, CaseIterable, Sendable {
 }
 
 enum InventoryQuantity {
+    /// Below nothing only for a purse that is short.
     static func text(_ value: Int64) -> String {
-        let value = max(0, value)
+        if value < 0 { return "-" + text(Int64(min(value.magnitude, UInt64(Int64.max)))) }
         if value >= 1_000_000 { return "\(value / 1_000_000)m" }
         if value >= 10_000 { return "\(value / 1_000)k" }
         return String(value)

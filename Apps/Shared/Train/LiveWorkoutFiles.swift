@@ -183,8 +183,9 @@ struct LiveWorkoutFiles {
         try write(run.data(), name, scope)
         switch run.body.save {
         case .running, .finished, .saving: break // Another iPhone would give Apple Health a second one.
-        case .healthAnswered, .submissionWritten: if let data = try? run.withoutHealth.data() { backUp(data, name, scope) }
-        case .accepted, .trackSent, .done: try? remove(at: copy(name, scope))
+        // Paid, its track still has to go, and that is nowhere else.
+        case .healthAnswered, .submissionWritten, .accepted: if let data = try? run.withoutHealth.data() { backUp(data, name, scope) }
+        case .trackSent, .done: try? remove(at: copy(name, scope))
         }
     }
 

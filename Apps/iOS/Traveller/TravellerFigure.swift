@@ -7,7 +7,8 @@ import UIKit
 ///
 /// Whoever shows the traveller puts `entity` where they stand, turns its +Z the
 /// way they face, and says each frame how things stand (`advance` on the road,
-/// `stayOnGuard` in a fight). It knows nothing of the road, the camera or the light.
+/// `stayOnGuard` in a fight). It knows nothing of the road, the camera or the
+/// light. In a fight the treatment says which way they are turned.
 @MainActor
 final class TravellerFigure {
     /// On the ground between the traveller's own feet.
@@ -57,14 +58,7 @@ final class TravellerFigure {
     /// takes a moment, so it is done once, away from the screen: a fight met on
     /// the road has what the road has read, and shows the same traveller at once.
     static func wardrobe() async throws -> TravellerWardrobe {
-        let reading: Task<TravellerWardrobe, any Error> = Self.reading ?? Task.detached(priority: .userInitiated) {
-            let bundle = Bundle.main
-            let made = TravellerWardrobe.names.filter { bundle.url(forResource: $0, withExtension: "glb") != nil }
-            return try TravellerWardrobe(things: Array(made)) { name in
-                guard let file = bundle.url(forResource: name, withExtension: "glb") else { throw Fault.noFile(name) }
-                return try Data(contentsOf: file)
-            }
-        }
+        let reading: Task<TravellerWardrobe, any Error> = Self.reading ?? Task.detached(priority: .userInitiated) { try TravellerFigure.readWardrobe() }
         Self.reading = reading
         do {
             return try await reading.value
@@ -72,6 +66,16 @@ final class TravellerFigure {
             // Asking again tries again.
             Self.reading = nil
             throw error
+        }
+    }
+
+    /// The files themselves, each time it is asked.
+    nonisolated static func readWardrobe() throws -> TravellerWardrobe {
+        let bundle = Bundle.main
+        let made = TravellerWardrobe.names.filter { bundle.url(forResource: $0, withExtension: "glb") != nil }
+        return try TravellerWardrobe(things: Array(made)) { name in
+            guard let file = bundle.url(forResource: name, withExtension: "glb") else { throw Fault.noFile(name) }
+            return try Data(contentsOf: file)
         }
     }
 
@@ -91,7 +95,7 @@ final class TravellerFigure {
             guard dress == wanted else { return }
             var surfaces: [ObjectIdentifier: [TravellerMaterials.Surface]] = [:]
             func draw(_ parts: [TravellerFigureMesh.Part], rig: TravellerRig?) throws -> ModelEntity {
-                let drawn = ModelEntity(mesh: try .traveller(parts, rig: rig), materials: [])
+                let drawn = ModelEntity(mesh: try .traveller(parts, joints: rig?.joints), materials: [])
                 surfaces[ObjectIdentifier(drawn)] = try parts.map { try TravellerMaterials.Surface($0.material) }
                 return drawn
             }
@@ -132,30 +136,38 @@ final class TravellerFigure {
 
     /// The same figure in whatever light it is in now.
     private func light() throws {
-        var isFight = false
-        if case .fight = treatment { isFight = true }
+        let isFight = treatment.isFight
         for drawn in [body].compactMap(\.self) + Array(carried.values) {
             let thing = ObjectIdentifier(drawn)
             guard let made = surfaces[thing], let mesh = drawn.model?.mesh else { continue }
             drawn.model?.materials = try made.map { try materials.material($0, treatment) }
             // The ground darkens under them even where the sun casts nothing.
             drawn.components.set(GroundingShadowComponent(castsShadow: !isFight))
-            if isFight, outlines[thing] == nil {
-                let ink = try materials.outline()
-                let outline = ModelEntity(mesh: mesh, materials: made.map { _ in ink })
-                if !drawn.jointNames.isEmpty { outline.jointTransforms = drawn.jointTransforms }
-                drawn.addChild(outline)
-                outlines[thing] = outline
+            if isFight {
+                let ink = try materials.outline(treatment)
+                if let outline = outlines[thing] {
+                    outline.model?.materials = made.map { _ in ink }
+                } else {
+                    let outline = ModelEntity(mesh: mesh, materials: made.map { _ in ink })
+                    if !drawn.jointNames.isEmpty { outline.jointTransforms = drawn.jointTransforms }
+                    drawn.addChild(outline)
+                    outlines[thing] = outline
+                }
             }
             outlines[thing]?.isEnabled = isFight
         }
-        if isFight { entity.addChild(ellipse) } else { ellipse.removeFromParent() }
+        guard isFight else { return ellipse.removeFromParent() }
+        entity.addChild(ellipse)
+        entity.orientation = simd_quatf(angle: treatment.turned, axis: SIMD3(0, 1, 0))
     }
 
     // MARK: How they stand
 
     /// Whether they are on their feet. The road waits while they get up from camp.
     var isUp: Bool { motion.isUp }
+
+    /// They have been in this camp for a while, and are not seen making it.
+    func stay(in camp: CampState) { motion = TravellerMotion(in: camp) }
 
     /// One frame further on: a step along the road, a shift of the weight, or a
     /// little more of the camp.
@@ -205,10 +217,10 @@ extension simd_quatf {
 }
 
 extension MeshResource {
-    /// One mesh of these parts, each in its own material, in order. With a rig
-    /// it bends; without one it keeps its shape.
+    /// One mesh of these parts, each in its own material, in order. With joints
+    /// it bends; without them it keeps its shape.
     @MainActor
-    static func traveller(_ parts: [TravellerFigureMesh.Part], rig: TravellerRig?) throws -> MeshResource {
+    static func traveller(_ parts: [TravellerFigureMesh.Part], joints: [TravellerModel.Joint]?) throws -> MeshResource {
         var contents = Contents()
         contents.models = .init([Model(id: "traveller", parts: parts.enumerated().map { index, source in
             var part = Part(id: "\(index)-\(source.owner)-\(source.name)", materialIndex: index)
@@ -219,7 +231,7 @@ extension MeshResource {
             part.textureCoordinates = MeshBuffers.TextureCoordinates(
                 source.onPicture.isEmpty ? source.grain.map { SIMD2($0, 0) } : source.onPicture.map { SIMD2($0.x, 1 - $0.y) })
             part.triangleIndices = MeshBuffers.TriangleIndices(source.triangles)
-            if rig != nil {
+            if joints != nil {
                 part.skeletonID = "traveller"
                 let influences = zip(source.joints, source.weights).flatMap { joints, weights in
                     (0..<4).map { MeshJointInfluence(jointIndex: Int(joints[$0]), weight: weights[$0]) }
@@ -229,10 +241,11 @@ extension MeshResource {
             return part
         })])
         contents.instances = .init([Instance(id: "traveller", model: "traveller")])
-        if let rig {
-            contents.skeletons = .init([Skeleton(id: "traveller", joints: zip(rig.joints, rig.reach).map { joint, reach in
+        if let joints {
+            contents.skeletons = .init([Skeleton(id: "traveller", joints: joints.map { joint in
                 // Every joint rests square to the world (§1.3): only its place matters.
-                Skeleton.Joint(
+                let reach = joint.rest - (joint.parent.map { joints[$0].rest } ?? .zero)
+                return Skeleton.Joint(
                     name: joint.name, parentIndex: joint.parent,
                     inverseBindPoseMatrix: Transform(translation: -SIMD3<Float>(joint.rest)).matrix,
                     restPoseTransform: Transform(translation: SIMD3<Float>(reach)))

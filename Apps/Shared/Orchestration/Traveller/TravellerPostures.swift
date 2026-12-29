@@ -1,4 +1,5 @@
 import Foundation
+import IronroadCore
 
 /// How the traveller holds themself through a fight, beyond standing on guard
 /// (`TravellerGuard.swift`). The outline carries nearly everything there
@@ -96,13 +97,26 @@ extension TravellerRig {
         "lower_arm_R": SIMD3(-70, 0, 0), "hand_R": SIMD3(80, 0, 0),
     ]
 
-    /// The traveller at one moment of a passage, so many seconds into the fight.
-    func fighting(_ moment: FightMoment, at seconds: Double, build: TravellerBuild) throws -> TravellerPose {
+    /// The traveller at one moment of a passage, so many seconds into the fight,
+    /// or whoever has their body on the other side of it.
+    func fighting(
+        _ moment: FightMoment, as fighter: FightActor = .character, at seconds: Double, build: TravellerBuild
+    ) throws -> TravellerPose {
+        let isTraveller = fighter == .character
+        let pose = try holding(isTraveller ? moment.bearing : moment.opponentBearing, at: seconds, build: build)
+        guard let leaving = moment.leaving else { return pose }
+        let left = try holding(isTraveller ? leaving.bearing : leaving.opponentBearing, at: seconds, build: build)
+        return grounded(left.towards(pose, leaving.part))
+    }
+
+    /// On the way from one posture into another, or in it.
+    func holding(_ bearing: FightMoment.Bearing, at seconds: Double, build: TravellerBuild) throws -> TravellerPose {
         let idle = try pose("idle_stand", frame: seconds * TravellerModel.Movement.framesPerSecond, loops: true, build: build)
         let guarding = try self.guarding(at: seconds, build: build)
         func held(_ posture: FightPosture) -> TravellerPose {
             switch posture {
             case .guarding: guarding
+            case .readied: guarding.towards(laid(Self.drawn, over: idle), 0.5)
             case .drawn: laid(Self.drawn, over: idle)
             case .struck: laid(Self.struck, over: idle)
             case .braced: laid(Self.braced, over: idle)
@@ -114,13 +128,8 @@ extension TravellerRig {
             case .fleeingOn: laid(Self.otherWayRound(Self.fleeing), over: idle)
             }
         }
-        func between(_ bearing: FightMoment.Bearing) -> TravellerPose {
-            bearing.from == bearing.to || bearing.part >= 1
-                ? held(bearing.to) : held(bearing.from).towards(held(bearing.to), bearing.part)
-        }
-        var pose = between(moment.bearing)
-        if let leaving = moment.leaving { pose = between(leaving.bearing).towards(pose, leaving.part) }
-        return grounded(pose)
+        return grounded(bearing.from == bearing.to || bearing.part >= 1
+            ? held(bearing.to) : held(bearing.from).towards(held(bearing.to), bearing.part))
     }
 
     /// The same with left and right changed over: the other stride of a run.

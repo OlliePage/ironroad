@@ -67,6 +67,8 @@ struct HevyRefreshPatienceTests {
                                          requestTimeout: trouble == .late ? .seconds(5) : .seconds(30), patience: patience)
                 )
                 await #expect(throws: HevyError.self) { try await client.routines() }
+                // On a busy Mac the server can hear of a call only after the client has given up on it.
+                #expect(await soon { await calls.count >= trouble.tries })
                 await hevy.triggerGracefulShutdown()
             }
             try await tasks.waitForAll()

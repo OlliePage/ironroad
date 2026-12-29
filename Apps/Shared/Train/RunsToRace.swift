@@ -21,6 +21,8 @@ final class RunsToRace {
         var now: () -> Date = Date.init
         /// The medals were switched here, which the iPhone's Watch goes by as well.
         var switched: () -> Void = {}
+        /// When the runs began that this device has still to send. Nil while it cannot say.
+        var stillToSend: () -> [Date]? = { [] }
     }
 
     /// Enough for the medals to be right: the quickest may be years old.
@@ -30,7 +32,7 @@ final class RunsToRace {
         var version = 1
         var runs: [RunHistoryItem] = []
         var tracks: [String: ActivityTrackPayload] = [:]
-        /// Who won the runs that this device saw, the newest last. The server has no word for it. Missing in a file that an older app wrote.
+        /// Who won the runs that ended here, the newest last, until the server's list says it. Missing in a file that an older app wrote.
         var raced: [RacedRun]?
     }
 
@@ -113,8 +115,14 @@ final class RunsToRace {
 
     /// The medals at today's distance, or at the nearest that has any. Nil before the first run.
     var medals: MedalOffer? {
-        medalKind.flatMap { GhostChoices.medals(from: activity == .cycling ? alike : kept.runs, plannedMetres: target.metres, kind: $0) }
+        medalKind.flatMap { GhostChoices.medals(from: ranked, plannedMetres: target.metres, kind: $0) }
     }
+
+    /// Runs indoors and out share their medals, and rides do not.
+    private var ranked: [RunHistoryItem] { activity == .cycling ? alike : kept.runs }
+
+    /// The medals that newer runs took, by the run that had them.
+    var lostMedals: [String: MedalLost] { medalKind.map { GhostChoices.lost(in: ranked, kind: $0) } ?? [:] }
 
     /// Those that are switched on, ready to run from START.
     var medalGhosts: [MedalGhost] { medalGhosts(medalsOn) }
@@ -161,6 +169,8 @@ final class RunsToRace {
     /// be raced. What was kept stands until the whole answer is here.
     func refresh() async {
         guard let client = services.client() else { return }
+        // Asked before the list is: what is saved while it is on its way cannot be in it.
+        let sent = services.stillToSend().map { waiting in (kept.raced ?? []).filter { race in !waiting.contains(where: race.isOf) } } ?? []
         var runs: [RunHistoryItem] = [], next: String?
         repeat {
             guard let page = try? await client.activityHistory(kind: activity, limit: RunHistoryPayload.limits.upperBound, before: next) else { return }
@@ -170,9 +180,29 @@ final class RunsToRace {
         kept.runs = runs
         let known = Set(runs.map(\.id))
         kept.tracks = kept.tracks.filter { known.contains($0.key) }
+        // The list has the last word. It says who won, or a run that was sent is no longer in it: deleted, and its race with it.
+        kept.raced = kept.raced?.filter { race in runs.first { race.isOf($0.startedAt) }.map { $0.wonBy == nil } ?? !sent.contains(race) }
         settle()
         keep()
+        await tellWhoWon(client)
         await readTracks()
+    }
+
+    /// Runs that the server had before it could keep who won them. Until it takes that, this device goes by its own word.
+    private func tellWhoWon(_ client: SkillsAPIClient) async {
+        var told: [RacedRun] = [], races: [RaceWinnersSubmission.Race] = []
+        for race in (kept.raced ?? []).prefix(RaceWinnersSubmission.most) {
+            guard let recordID = kept.runs.first(where: { race.isOf($0.startedAt) })?.recordID else { continue }
+            told.append(race)
+            races.append(.init(recordID: recordID, wonBy: race.wonBy))
+        }
+        guard !races.isEmpty, await client.keepRaces(races) else { return }
+        for race in told {
+            guard let index = kept.runs.firstIndex(where: { race.isOf($0.startedAt) }) else { continue }
+            kept.runs[index].wonBy = race.wonBy
+        }
+        kept.raced?.removeAll(where: told.contains)
+        keep()
     }
 
     private func settle() {
@@ -193,9 +223,8 @@ final class RunsToRace {
 
     /// Written down as a run is saved.
     func keep(raceOf body: RunBody, at now: Date) {
-        let began = body.clock.startedAt, rival = body.raceResults(at: now).first
-        var raced = (kept.raced ?? []).filter { abs($0.startedAt.timeIntervalSince(began)) >= 1 }
-        raced.append(RacedRun(startedAt: began, isIndoor: body.isIndoor, ghostWon: rival.flatMap { $0.counts ? $0.ghostWon : nil }))
+        var raced = (kept.raced ?? []).filter { !$0.isOf(body.clock.startedAt) }
+        raced.append(RacedRun(startedAt: body.clock.startedAt, isIndoor: body.isIndoor, wonBy: body.raceWinner(at: now)))
         kept.raced = Array(raced.suffix(Self.mostRuns))
         keep()
     }
@@ -264,9 +293,9 @@ final class RunsToRace {
 
     private var file: URL { services.directory.appendingPathComponent("\(Self.name(services.scope()))-\(activity.rawValue).json") }
 
-    /// Only a copy of what the server has, so losing it costs one read.
+    /// Only a copy of what the server has, and who won the runs it has not heard of yet.
     private func keep() {
-        try? FileManager.default.createDirectory(at: services.directory, withIntermediateDirectories: true)
+        try? OutOfBackups.makeFolder(services.directory)
         try? JSONEncoder().encode(kept).write(to: file, options: .atomic)
     }
 }

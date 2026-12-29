@@ -273,11 +273,15 @@ final class PhoneJourneyStore: ObservableObject {
 
     /// A tap decided on a stale read (nothing loaded yet, or Move Points
     /// earned since) reads again before it answers.
-    func tap(_ node: WorldMapNode) async {
+    /// `chosen` is the open short cuts to go by, when the way was picked on the chart, and `ways` the way at each fork it decides.
+    func tap(_ node: WorldMapNode, taking chosen: Set<String>? = nil, through ways: [String] = []) async {
         if player() != owner { await refresh() }
         guard phase == .idle else { return }
         if await faceOpenFight() { return }
-        var decision = state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region) }
+        func decide() -> JourneyTapDecision? {
+            state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region, taking: chosen, through: ways) }
+        }
+        var decision = decide()
         if JourneySpender.wantsFreshRead(decision), !isDemo {
             phase = .reading
             await read()
@@ -286,7 +290,7 @@ final class PhoneJourneyStore: ObservableObject {
             if faceLostFight() { return }
             await tellUntoldWalk()
             guard phase == .idle else { return }
-            decision = state.map { JourneyWalkPlanner.decide(tapped: node, state: $0, region: region) }
+            decision = decide()
         }
         switch decision {
         case nil:
@@ -297,6 +301,8 @@ final class PhoneJourneyStore: ObservableObject {
             phase = .notice(JourneyWalkCopy.cannotAfford(
                 affordableLegs: affordableLegs, destination: title(of: plan.destination)
             ))
+        case .divides:
+            phase = .notice(JourneyWalkCopy.divides)
         case .notAhead, .notRevealed:
             break
         }
@@ -348,6 +354,8 @@ final class PhoneJourneyStore: ObservableObject {
         switch outcome {
         case .walked(let after, let steps):
             self.state = after
+            // The way it took at a fork is the road now.
+            region = WorldMapRegion(opened: after) ?? region
             await walk(steps)
         case .cannotAfford(let fresh):
             if let fresh { accept(fresh) }

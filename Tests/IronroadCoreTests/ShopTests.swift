@@ -146,6 +146,10 @@ struct ShopTests {
         #expect(most("iron_maul", .init(held: 3, worn: true)) == 2 && Self.refusal("iron_maul", from: .init(held: 1, worn: true)) == .worn)
         #expect(most("ironbound_barbell", .init(held: 3)) == 2 && most("ironbound_barbell", .init(held: 3, worn: true)) == 2)
         #expect(Self.refusal("ironbound_barbell", from: .init(held: 1)) == .lastOne)
+        // A repair is only spoken of where it would make the sale.
+        #expect(Self.refusal("ironbound_barbell", from: .init(held: 1, uses: 20)) == .lastOne)
+        let repair = GearWear.repairThousandths("ironbound_barbell", after: 20) ?? 0
+        #expect(repair > 0 && Self.refusal("ironbound_barbell", from: .init(held: 2, uses: 20)) == .broken(repairThousandths: repair))
         // One trade moves no more than this, so the list never offers more.
         #expect(most("bread", .init(held: 5_000)) == ShopConstants.maximumTransactionQuantity)
     }
@@ -184,6 +188,7 @@ struct ShopTests {
     func transactionKindRawValuesAreWireValues() {
         #expect(ShopTransactionKind.sell.rawValue == "sell")
         #expect(ShopTransactionKind.buy.rawValue == "buy")
+        #expect(ShopTransactionKind.workoutDeleted.rawValue == "workout_deleted")
     }
 
     // MARK: ShopRules.validate()

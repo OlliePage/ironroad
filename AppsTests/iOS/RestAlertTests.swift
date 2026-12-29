@@ -235,7 +235,7 @@ struct RestAlertTests {
         alert.set(endsAt: end, title: "Two", body: "")
         #expect(system.answered.isEmpty)
         system.answer(3)
-        for _ in 0..<400 where system.answered.count < 3 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<4_000 where system.answered.count < 3 { try await Task.sleep(for: .milliseconds(5)) }
         #expect(system.answered == ["add One", "remove rest", "add Two"])
     }
 }

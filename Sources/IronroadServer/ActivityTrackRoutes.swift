@@ -37,6 +37,7 @@ extension WebhookRouter {
                 return invalid()
             }
             sent.target = ActivityTrackSubmission.target(request.headers[.init(ActivityTrackSubmission.targetHeader)!])
+            sent.wonBy = request.headers[.init(ActivityTrackSubmission.raceHeader)!].flatMap(RaceWinner.init(rawValue:))
             if let reason = sent.validate() {
                 return apiError(.badRequest, code: "activity_track_invalid", message: "The track is not valid.", reason: reason)
             }
@@ -53,6 +54,22 @@ extension WebhookRouter {
                                     message: "The track and the run have different distances.")
                 }
             } catch { return failure(error, "save") }
+        }
+
+        // Who won the runs from before that went up with the track. A device
+        // sends what it has kept, once, and each finds only the caller's own.
+        players.post("/activities/races", .appWrite, watch: .ordinary) { request, _, caller -> Response in
+            let (tracks, refusal) = open(to: caller)
+            guard let tracks else { return refusal }
+            guard let buffer = try? await request.body.collect(upTo: RaceWinnersSubmission.maximumBodyBytes) else {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The list is too long.")
+            }
+            guard let sent = try? decodeExactJSON(RaceWinnersSubmission.self, from: Data(buffer.readableBytesView), keys: RaceWinnersSubmission.keys,
+                                                  repeatedKeys: .betweenObjects), sent.isValid else { return invalid() }
+            do {
+                try await tracks.keep(sent.races, for: caller.user)
+                return Response(status: .ok)
+            } catch { return failure(error, "races") }
         }
 
         players.get("/activities/history", .read) { request, _, caller -> Response in

@@ -25,6 +25,7 @@ final class LogPlace {
     private var dropCoversWorkout = false
 
     @ObservationIgnored private var lifts: PhoneLogLiftsViewModel?
+    @ObservationIgnored private var deletion: WorkoutDeletionStore?
     @ObservationIgnored private var details: [String: PhoneWorkoutDetailViewModel] = [:]
     @ObservationIgnored private var histories: [String: PadLiftHistory] = [:]
     /// The one on show beside the lifts.
@@ -194,6 +195,18 @@ final class LogPlace {
         #endif
         lifts = model
         return model
+    }
+
+    /// The question that Delete asks.
+    func deletion(settings: ConnectionSettings) -> WorkoutDeletionStore {
+        if let deletion { return deletion }
+        #if DEBUG
+        let store = samples?.deletion() ?? WorkoutDeletionStore(settings: settings)
+        #else
+        let store = WorkoutDeletionStore(settings: settings)
+        #endif
+        deletion = store
+        return store
     }
 
     /// A workout may have changed the lifts already read. The rest are read when

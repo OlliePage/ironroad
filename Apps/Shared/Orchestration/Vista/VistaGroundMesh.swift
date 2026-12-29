@@ -9,6 +9,9 @@ struct VistaMeshData: Sendable, Equatable {
         /// Linear light, not sRGB. The fourth number means something different
         /// for each kind of mesh: see `ground` and `water`.
         var colour: SIMD4<Float>
+        /// For land, the earth's colour in linear light, and how many metres
+        /// the road's middle is to one side; nought for anything else.
+        var road = SIMD4<Float>.zero
     }
 
     var vertices: [Vertex] = []
@@ -36,18 +39,19 @@ extension WorldTint {
 
 extension VistaMeshData {
     /// The land of one tile, road and all, measured from the tile's own corner
-    /// so that no number in it is large. The fourth colour number is how much
-    /// of the road shows.
+    /// so that no number in it is large. The colour is what grows there, and
+    /// its fourth number how much of the road shows: `vista_land` mixes the two
+    /// itself, because an edge drawn from corner to corner is a soft band. The
+    /// shade under trees and round boulders is already in both colours.
     static func ground(_ tile: WorldGroundTile) -> VistaMeshData {
         let corner = tile.origin
         return VistaMeshData(
             vertices: tile.grid.map { point in
-                let road = Float(point.roadPerMille) / 1000
-                let ground = point.ground.linear
-                let colour = ground + (point.earth.linear - ground) * road
+                let open = 1 - Float(point.shadePerMille) / 1000
                 return Vertex(
                     position: point.position.metres - corner, normal: point.normal,
-                    colour: SIMD4(colour.x, colour.y, colour.z, road))
+                    colour: SIMD4(point.ground.linear * open, Float(point.roadPerMille) / 1000),
+                    road: SIMD4(point.earth.linear * open, Float(point.acrossMM) / 1000))
             },
             indices: WorldGroundTile.triangles)
     }
@@ -110,6 +114,32 @@ extension VistaMeshData {
         }
         // Nothing looks up from below, so there is no underside.
         face(round.map { point($0.0, $0.1, top: true) })
+        return mesh
+    }
+
+    /// The same shape in more pieces, every one halved before any is halved again.
+    func cut(into wanted: Int) -> VistaMeshData {
+        guard triangles > 0 else { return self }
+        var mesh = self
+        var (next, whole) = (0, triangles)
+        while mesh.triangles < wanted {
+            let at = next * 3
+            let corners = (0..<3).map { mesh.indices[at + $0] }
+            func length(_ side: Int) -> Float {
+                let way = mesh.vertices[Int(corners[(side + 1) % 3])].position - mesh.vertices[Int(corners[side])].position
+                return (way * way).sum()
+            }
+            let side = (0..<3).max { length($0) < length($1) } ?? 0
+            let (a, b, c) = (corners[side], corners[(side + 1) % 3], corners[(side + 2) % 3])
+            var middle = mesh.vertices[Int(a)]
+            middle.position = (middle.position + mesh.vertices[Int(b)].position) / 2
+            let made = UInt32(mesh.vertices.count)
+            mesh.vertices.append(middle)
+            mesh.indices.replaceSubrange(at..<(at + 3), with: [a, made, c])
+            mesh.indices += [made, b, c]
+            next += 1
+            if next == whole { (next, whole) = (0, mesh.triangles) }
+        }
         return mesh
     }
 }

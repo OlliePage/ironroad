@@ -201,8 +201,10 @@ func enqueueDiaryTierPushes(
         byDiary[candidate.diary, default: []].append(candidate.tier)
     }
 
-    for (diary, tiers) in byDiary {
-        guard let definition = catalogue.definition(diary) else { continue }
+    // In the order the book has them, which the outbox sends them in too.
+    for definition in catalogue.diaries {
+        let diary = definition.id
+        guard let tiers = byDiary[diary] else { continue }
         // Catalogue order, not insertion order, so the chosen "carrier" tier
         // below is deterministic (elite last, matching "usually Elite is
         // last" in practice) rather than dependent on `standings` order.

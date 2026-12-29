@@ -88,14 +88,17 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
 
         return try await database.writer.write { db in
             try cancelExpiredAndStaleDeliveries(at: at, kind: kind, in: db)
+            // Pushes due at one moment go in the order they were queued, which
+            // `rowid` keeps. A level's go by what happened first, then as below.
             let noticeJoin = kind == .levelUp ? """
+                JOIN game_event event ON event.event_id = delivery.event_id AND event.user_id = delivery.user_id
                 JOIN workout_level_up_notice notice ON notice.notification_id = delivery.notification_id
                     AND notice.event_id = delivery.event_id AND notice.user_id = delivery.user_id
                 """ : ""
             // Stats order for the skills, then the Fitness headline last.
             let skillCases = LevelUpSubject.allCases.enumerated().map { "WHEN '\($0.element.rawValue)' THEN \($0.offset)" }.joined(separator: " ")
             let noticeOrder = kind == .levelUp ? """
-                delivery.event_id ASC, CASE notice.skill \(skillCases) END ASC,
+                event.occurred_at ASC, delivery.event_id ASC, CASE notice.skill \(skillCases) END ASC,
                 delivery.installation_id ASC, delivery.platform ASC,
                 """ : ""
             var claims: [ClaimedPushDelivery] = []
@@ -157,7 +160,7 @@ public struct SQLiteNotificationOutbox: NotificationOutbox {
                         ORDER BY delivery.due_at ASC,
                                  delivery.created_at ASC,
                                  \(noticeOrder)
-                                 delivery.delivery_id ASC
+                                 delivery.rowid ASC
                         LIMIT ?
                         """,
                     arguments: StatementArguments(arguments)

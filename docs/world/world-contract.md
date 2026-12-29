@@ -424,8 +424,11 @@ region passes the current validator's rules (W-APP-01). *From 2026-12-29
 tries for one at up to eight places on each road, and up to twelve roads, and
 leaves `largest_single_spend` one leg under the reveal, since a shortcut has to
 fit inside it (§4.5 step 20). Without that, no road at 2 or 4 Move Points a leg
-could hold one, and one road in ten at 7 or 10. The app walks a road without
-forks, so it shows every node up to the furthest one step 5 of §7 reaches.*
+could hold one, and one road in ten at 7 or 10. It shows every node up to the
+furthest one step 5 of §7 reaches. Later the same day (`wd-route-forks`) it took
+forks too, two at the most, and counts legs by depth: both branches of a fork are
+as long as each other, so once one is taken the road is a line again. The journey
+has both branches of an undecided fork beside the line, and the main one in it.*
 
 ### 3.2 Branches
 
@@ -447,6 +450,25 @@ Constraints (W-GRAPH-03):
   shortcut's gate;
 - both branches of a fork **contain** at least one non-waypoint node in their
   interior, so the choice is between things and not between lengths.
+
+*Amended 2026-12-29 (`wd-route-forks`), for the regions a beaten boss opens. The
+generator and its documents are as they were.*
+
+- *One branch is the **harder**: the one with more dens, and the inserted one when
+  they have as many. On each of its legs, the one into the rejoin with them, wild
+  encounters are three times as likely, and whatever is beaten there leaves three
+  times over what it would elsewhere. Where that makes no difference, in country
+  where nothing of the region's tier lives and with no more dens, neither is
+  harder; such a road is opened only if no seed gives a better.*
+- *The odds are on the chart before the choice, a line for each branch: the chance
+  that something steps out along it, and how many times over it pays. The chart
+  also says that the other closes for good.*
+- *A walk names the branch it takes at every fork it is the first into, in one
+  request with the walk, and is refused if it leaves one out, names one that is
+  closed, or names one it does not reach. The spend log keeps it (`ways`). A walk
+  through a fork that names none is on the main branch.*
+- *No shortcut touches the inside of a fork in an opened region, and a former self
+  never stands there: neither is for somebody who took the other branch to miss.*
 
 ### 3.3 Nodes
 
@@ -865,7 +887,7 @@ roll per encounter window on the stream `("encounter:" + leg id, spend
 ordinal)` under the region seed, as `WildEncounter.roll` does. The contract
 fixes only the rate a roll uses: the `encounter ‰` of the leg's band's biome
 (Appendix A), recorded per generator version so a region keeps the rates it
-was generated under. The encounter window, in Move Points, is the app's and is
+was generated under, and three times it on the harder branch of a fork (§3.2). The encounter window, in Move Points, is the app's and is
 listed as open calibration in the fights document.
 
 ---

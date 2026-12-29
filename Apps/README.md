@@ -111,7 +111,8 @@ one versioned WatchConnectivity generation carries the server URL/read key plus
 the balance, state and at most 20 privacy-bounded ledger rows. Sleep rows retain
 only a generic cause and applied Energy delta—never sleep or Deep duration. No
 raw sample, stage, source, UUID, or HealthKit cursor crosses that boundary, and
-the last accepted Watch snapshot remains available offline.
+the last accepted Watch snapshot remains available offline, in a file that is
+left out of backups too (`BodyFigures`).
 
 Sleep recovery is off by default. Enabling it in Settings asks for read access
 only to Apple Health `sleepAnalysis`. The app does not request write access. The

@@ -46,6 +46,8 @@ public struct RaceResult: Codable, Sendable, Equatable {
     public var ghostWon: Bool { stop != nil || gapSeconds < 0.05 }
     /// Only a race run to its end against the ghost you set off with.
     public var counts: Bool { change == nil }
+    /// As it stands in the score.
+    public var wonBy: RaceWinner { !counts ? .nobody : ghostWon ? .ghost : .you }
     /// Whoever won did so by a long way.
     public var isThrashing: Bool { (gapSeconds < 0) == ghostWon && abs(gapSeconds) >= max(10, Self.thrashing * raceSeconds) }
 
@@ -88,6 +90,9 @@ extension RunBody {
         }
         return results
     }
+
+    /// Who won, as it is kept with the run and counted in the score.
+    public func raceWinner(at now: Date) -> RaceWinner { raceResults(at: now).first?.wonBy ?? .nobody }
 
     private func stop(metres: Double, activeSeconds: Double) -> RaceResult.Stop? {
         let share: Double
@@ -135,7 +140,7 @@ extension RunBody {
     }
 }
 
-/// Who won a run that this device kept: the server keeps how it went and not whom you raced.
+/// Who won a run that ended on this device, kept until the server's list of runs says it (`RunHistoryItem.wonBy`).
 public struct RacedRun: Codable, Sendable, Equatable {
     public let startedAt: Date
     /// Nil where it was no race: with nobody, or against a ghost that was changed on the way.
@@ -143,13 +148,19 @@ public struct RacedRun: Codable, Sendable, Equatable {
     /// Those indoors have a score of their own, as they have ghosts of their own.
     public let isIndoor: Bool
 
+    public init(startedAt: Date, isIndoor: Bool = false, wonBy: RaceWinner) {
+        self.init(startedAt: startedAt, isIndoor: isIndoor, ghostWon: wonBy == .nobody ? nil : wonBy == .ghost)
+    }
+
     public init(startedAt: Date, isIndoor: Bool = false, ghostWon: Bool?) {
         self.startedAt = startedAt
         self.isIndoor = isIndoor
         self.ghostWon = ghostWon
     }
 
-    fileprivate func isOf(_ date: Date) -> Bool { abs(startedAt.timeIntervalSince(date)) < 1 }
+    public var wonBy: RaceWinner { ghostWon.map { $0 ? .ghost : .you } ?? .nobody }
+
+    public func isOf(_ date: Date) -> Bool { abs(startedAt.timeIntervalSince(date)) < 1 }
 }
 
 /// How often each of you has won, at one exercise. "Ghost 3, you 1".
@@ -162,27 +173,31 @@ public struct GhostScore: Codable, Sendable, Equatable {
         self.you = you
     }
 
-    mutating func add(ghostWon: Bool) { if ghostWon { ghost += 1 } else { you += 1 } }
+    mutating func add(_ winner: RaceWinner) {
+        switch winner {
+        case .ghost: ghost += 1
+        case .you: you += 1
+        case .nobody: break
+        }
+    }
 
-    /// Worked out from the runs that are kept, the newest first. A race this
-    /// device remembers counts as it ended. Any other that was run in Ironroad was
-    /// against the one before it, as every race is until somebody else is chosen,
-    /// and the quicker of the two won.
+    /// Worked out from the server's list of runs, the newest first, so that it
+    /// is the same on every device. `raced` is only what the server has not said yet.
+    /// A run of which nobody knows who won was made in Ironroad before that was
+    /// kept. It was against the one before it, as every race is until somebody
+    /// else is chosen, and the quicker of the two won.
     public init(_ history: [RunHistoryItem], raced: [RacedRun], before start: Date) {
         self.init()
         let runs = history.filter { $0.startedAt < start.addingTimeInterval(-1) }
         for (index, run) in runs.enumerated() {
-            if let kept = raced.first(where: { $0.isOf(run.startedAt) }) {
-                if let ghostWon = kept.ghostWon { add(ghostWon: ghostWon) }
+            if let winner = run.wonBy ?? raced.first(where: { $0.isOf(run.startedAt) })?.wonBy {
+                add(winner)
             } else if run.hasTrack, index + 1 < runs.count {
-                add(ghostWon: run.secondsPerKilometre >= runs[index + 1].secondsPerKilometre)
+                add(run.secondsPerKilometre >= runs[index + 1].secondsPerKilometre ? .ghost : .you)
             }
         }
         // Those that the server has not sent back yet.
-        let newest = runs.first?.startedAt ?? .distantPast
-        for kept in raced where kept.startedAt > newest.addingTimeInterval(1) && kept.startedAt < start.addingTimeInterval(-1) {
-            if let ghostWon = kept.ghostWon { add(ghostWon: ghostWon) }
-        }
+        for kept in raced where kept.startedAt < start.addingTimeInterval(-1) && !runs.contains(where: { kept.isOf($0.startedAt) }) { add(kept.wonBy) }
     }
 }
 
@@ -211,7 +226,7 @@ public struct RaceEnd: Sendable, Equatable {
     public init?(_ results: [RaceResult], before: GhostScore) {
         guard let rival = results.first else { return nil }
         var score = before
-        if rival.counts { score.add(ghostWon: rival.ghostWon) }
+        score.add(rival.wonBy)
         self.score = score
         let own: Moment? = rival.ghostWon ? .ghostWins : !rival.counts ? .noWin : before.ghost > 0 ? .youWin : nil
         // Your ghost is beaten, and a medal was still quicker than you. The first home has the page.

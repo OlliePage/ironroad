@@ -92,12 +92,14 @@ public struct ShopStockEntry: Sendable, Equatable {
 }
 
 /// Whether an item was sold for Kinetics, bought with them, or repaired
-/// (`GearWear`). `rawValue` is what reaches SQLite, and
+/// (`GearWear`), or was won by a workout that has been deleted and was gone from
+/// the bag by then. `rawValue` is what reaches SQLite, and
 /// `ShopTransactionResponse.kind` for the shop's own two.
 public enum ShopTransactionKind: String, Codable, Sendable, Equatable {
     case sell
     case buy
     case repair
+    case workoutDeleted = "workout_deleted"
 }
 
 /// Why something the player holds cannot be sold (Decision 3).
@@ -112,6 +114,8 @@ public enum ShopSellRefusal: Error, Sendable, Equatable {
     case unknownItem
     case insufficientHeld
     case heldForOpenFight
+    /// It reads 0. Repaired for this much, it would sell.
+    case broken(repairThousandths: Int64)
 }
 
 /// How many of one item a player has, and what holds some of them back.
@@ -121,11 +125,14 @@ public struct ShopHolding: Sendable, Equatable {
     public let worn: Bool
     /// Food or draughts that the open fight counts on.
     public let packed: Int
+    /// What has worn the piece since it was new or last repaired (`GearWear`).
+    public let uses: Int
 
-    public init(held: Int, worn: Bool = false, packed: Int = 0) {
+    public init(held: Int, worn: Bool = false, packed: Int = 0, uses: Int = 0) {
         self.held = held
         self.worn = worn
         self.packed = packed
+        self.uses = uses
     }
 }
 
@@ -208,7 +215,9 @@ public enum ShopStock {
     ///
     /// Lamps, fragments and the ledger's own potions are XP in another shape and
     /// never sell. The Ironbound Barbell is on that side too, but spare copies
-    /// do sell, always leaving one. Of anything worn, one stays.
+    /// do sell, always leaving one. Of anything being worn, one stays. A broken
+    /// piece is refused last, so a player who hears of the repair can sell the
+    /// piece once it is done.
     public static func sale(
         of itemID: ItemID, quantity: Int = 1, from holding: ShopHolding
     ) -> Result<ShopSale, ShopSellRefusal> {
@@ -217,10 +226,13 @@ public enum ShopStock {
         let isBarbell = EquipmentItemID(rawValue: itemID.rawValue) != nil
         guard !item.ledgerSide || isBarbell else { return .failure(.ledgerSide) }
         guard !keepsakes.contains(itemID) else { return .failure(.keepsake) }
-        guard let price = KineticsPrices.sell(itemID) else { return .failure(.unpriced) }
+        guard let price = KineticsPrices.sell(itemID, after: holding.uses) else { return .failure(.unpriced) }
         let stays = holding.worn || isBarbell ? 1 : 0
         guard quantity <= holding.held - stays else { return .failure(holding.worn ? .worn : .lastOne) }
         guard quantity <= holding.held - holding.packed else { return .failure(.heldForOpenFight) }
+        if let gear = GearConditionPayload(itemID, after: holding.uses), gear.left == 0 {
+            return .failure(.broken(repairThousandths: gear.repairThousandths))
+        }
         return .success(ShopSale(
             most: min(holding.held - max(stays, holding.packed), ShopConstants.maximumTransactionQuantity), thousandths: price))
     }

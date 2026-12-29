@@ -19,6 +19,29 @@ import IronroadServer
             #expect(try stampBonusWeekend(workoutID: "backdated", startedAt: nil, occurredAt: now.addingTimeInterval(-1), receivedAt: now, in: db, for: .owner) == nil)
         }
     }
+    @Test("A weekend a player had not joined for pays them nothing, and pays the owner")
+    func weekendBeforeJoining() async throws {
+        let database = try IronroadDatabase.inMemory()
+        try await SQLiteBonusWeekendStore(database: database).configure(enabled: true, at: Date(timeIntervalSince1970: 1_767_225_600), seed: 42)
+        let friend = try UserID("friend")
+        try await database.writer.write { db throws in
+            let start = Date(timeIntervalSince1970: try #require(
+                try Double.fetchOne(db, sql: "SELECT MIN(starts_at) FROM bonus_weekend_schedule WHERE year = 2026")))
+            let joined = start.addingTimeInterval(86_400)
+            for (user, letter) in [(friend, "a"), (UserID.owner, "b")] {
+                try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES (?, ?, ?)",
+                               arguments: [user.rawValue, String(repeating: letter, count: 64), joined.timeIntervalSince1970])
+            }
+            func isPaid(_ hours: Double, _ user: UserID) throws -> Bool {
+                try stampBonusWeekend(workoutID: "\(hours)", startedAt: nil, occurredAt: joined.addingTimeInterval(hours * 3600),
+                                      receivedAt: joined.addingTimeInterval(7200), in: db, for: user) != nil
+            }
+            #expect(try !isPaid(-1, friend))
+            #expect(try isPaid(1, friend))
+            #expect(try isPaid(-1, .owner))
+        }
+    }
+
     @Test func derivedAwardFactorIsOriginalAndRebuildUsesItWithFlagOff() async throws {
         let database = try IronroadDatabase.inMemory()
         let start = Date(timeIntervalSince1970: 1_767_225_600) // 1 Jan 2026 UTC

@@ -25,7 +25,7 @@ struct PadSettingsConnection: View {
         if let hevy { PadHevyConnection(store: hevy) }
         if let world = form.selectedBundledWorld { worldCard(world) }
         if form.offersDeveloperSettings { developerCard }
-        if form.showsDeveloperSettings {
+        if form.showsSetupCode {
             setupCodeCard
             if let pending = form.pendingReplacement { replacementCard(pending) }
         }

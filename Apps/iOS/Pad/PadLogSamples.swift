@@ -52,7 +52,6 @@ final class PadLogSamples {
         log = PhoneAdventureLogViewModel(
             settings: settings, cache: .history(rootURL: folder),
             request: { _, _ in try await server.answer("workouts", workouts) },
-            removeRequest: { _, _, _, _ in },
             dropsRequest: { _, _ in drops },
             openDropRequest: { _, _, _, workoutID in
                 try await Task.sleep(for: .seconds(0.6))
@@ -358,6 +357,28 @@ final class PadLogSamples {
     }
 
     // MARK: - Collections
+
+    /// Delete asks here as it would of a server. Nothing goes from the samples' list for good.
+    func deletion() -> WorkoutDeletionStore {
+        WorkoutDeletionStore(settings: settings, clientProvider: { Deletions() })
+    }
+
+    private struct Deletions: WorkoutDeletionAPI {
+        func deletionPreview(ofWorkout id: String) async throws -> WorkoutDeletionPayload {
+            let sample = PadLogSamples.workouts.first { $0.id == id }
+            return WorkoutDeletionPayload(
+                workoutID: id, title: sample?.title ?? "Workout", endedAt: sample?.endedAt ?? PadLogSamples.at(12, 9, 19),
+                xpBefore: 1_204_000, xpAfter: 1_167_400,
+                levels: [.init(skill: "chest", before: 62, after: 61), .init(skill: "triceps", before: 55, after: 54)],
+                forgedThousandths: 9_000, balanceThousandths: -4_000, items: [.init(itemID: "lamp_lesser", quantity: 2)],
+                charges: [.init(itemID: "bread", quantity: 1, thousandths: 250)], pets: ["chest"],
+                records: [.init(title: "Bench Press", kind: .heaviest, kilogramsBefore: 102.5, kilogramsAfter: 100)],
+                achievements: 3, energySpent: 14, copies: [.hevy], stamp: "sample")
+        }
+        func delete(workout id: String, stamp: String) async throws -> WorkoutDeletionPayload { try await deletionPreview(ofWorkout: id) }
+        func hiddenWorkouts() async throws -> HiddenWorkoutsPayload { throw PlayerDataRefusal.nothingThere }
+        func deleteHiddenWorkouts(stamp: String) async throws -> HiddenWorkoutsPayload { throw PlayerDataRefusal.nothingThere }
+    }
 
     private nonisolated static func pets(owned: Set<Skill>) -> SkillPetsPayload {
         let chances: [Skill: Double] = [.back: 0.03, .shoulders: 0.02, .forearms: 0.005, .conditioning: 0.005,

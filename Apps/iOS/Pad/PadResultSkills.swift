@@ -260,7 +260,7 @@ struct PadDetails: View {
                 .shadow(color: .orange.opacity(0.3), radius: 7)
             VStack(alignment: .leading, spacing: 8) {
                 IronroadStyle.numberText(KineticsWalletView.balance(wallet), size: PadPanes.Size.body)
-                    .foregroundStyle(IronroadStyle.figure)
+                    .foregroundStyle(wallet.shortThousandths == nil ? IronroadStyle.figure : IronroadStyle.decay)
                 ProgressView(value: wallet.progress).tint(IronroadStyle.figure)
                 IronroadStyle.numberText(KineticsWalletView.progress(wallet), size: PadPanes.Size.caption)
                     .foregroundStyle(IronroadStyle.cream)

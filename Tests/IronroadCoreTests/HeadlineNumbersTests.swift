@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import IronroadCore
@@ -54,6 +55,30 @@ struct HeadlineNumbersTests {
         #expect(raised.fitnessLevelChange == .init(before: 1, after: HeadlineNumbers.fitnessLevel(levelsBySkill: after)))
         #expect(raised.fitnessLevelIncrease == WorkoutOutcomeFitnessLevelChange(before: 1, after: 7))
         #expect(raised.fitnessLevelIncrease?.change == 6)
+    }
+
+    @Test("Power's best is the highest it stood at any one time, not what the skills' own bests would come to")
+    func bestPower() {
+        let high = Double(LevelCurve.xp(forLevel: 30))
+        func best(_ changes: [(day: Double, skill: Skill, xp: Double)]) -> Int {
+            HeadlineNumbers.bestsHeld(changes.map { .init(at: Date(timeIntervalSince1970: $0.day * 86_400), skill: $0.skill, xp: $0.xp) }).power
+        }
+        #expect(best([(1, .chest, high), (2, .chest, -high), (3, .back, high)]) == 4)
+        #expect(best([(1, .chest, high), (2, .back, high), (3, .chest, -high)]) == 7)
+        #expect(best([(1, .chest, high), (2, .back, high), (2, .chest, -high)]) == 4, "One moment counts as one")
+        #expect(best([]) == 1)
+    }
+
+    @Test("A skill's best is a level it stood at, and the rules' number is what its XP would come to had none faded")
+    func bestHeldAndTheRulesNumber() {
+        let changes = [98_500.0, -48_500, 8_000].enumerated().map { day, xp in
+            HeadlineNumbers.XPChange(at: Date(timeIntervalSince1970: Double(day) * 86_400), skill: .endurance, xp: xp)
+        }
+        let now = SkillTotals(skill: .endurance, earned: 106_500, granted: 0, decayed: 48_500)
+        #expect(HeadlineNumbers.bestsHeld(changes).level(of: now) == 49)
+        #expect(now.peakLevel == 50)
+        // Never under where it stands, whatever the changes come to.
+        #expect(HeadlineNumbers.BestsHeld(power: 1, levels: [:]).level(of: now) == now.level)
     }
 
     @Test("Ancillary levels still contribute to Power")

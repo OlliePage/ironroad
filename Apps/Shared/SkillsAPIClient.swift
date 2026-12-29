@@ -164,6 +164,7 @@ struct SkillsAPIClient: Sendable {
     func skills() async throws -> SkillsPayload {
         var request = readRequest(path: ["skills"])
         request.setValue("1", forHTTPHeaderField: "X-Ironroad-Decay-Forecast")
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Bests-Held")
         let payload = try await send(request, as: SkillsPayload.self)
         try ReadPayloadValidation.skills(payload)
         return payload
@@ -184,23 +185,6 @@ struct SkillsAPIClient: Sendable {
         var url = baseURL.appendingPathComponent("workouts").appendingPathComponent(id)
         if frozenOriginal { url = url.appending(queryItems: [URLQueryItem(name: "history", value: "original")]) }
         return try await get(url, as: WorkoutDetailPayload.self)
-    }
-
-    func removeWorkout(id: String) async throws {
-        guard let appWriteKey, !appWriteKey.isEmpty else { throw SkillsAPIError.writeNotConfigured }
-        var request = URLRequest(url: baseURL.appendingPathComponent("workouts").appendingPathComponent(id))
-        request.httpMethod = "DELETE"
-        request.setValue(appWriteKey, forHTTPHeaderField: "Authorization")
-        request.timeoutInterval = 20
-        let response: URLResponse
-        do { (_, response) = try await transport(request) }
-        catch { throw SkillsAPIError.transport }
-        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
-        switch http.statusCode {
-        case 204: return
-        case 401, 403: throw SkillsAPIError.unauthorised
-        default: throw SkillsAPIError.server(status: http.statusCode)
-        }
     }
 
     func ledger(for skill: Skill, after: String? = nil, limit: Int = 100,

@@ -126,6 +126,9 @@ public struct RecoveryEnergyDeviceSnapshot: Codable, Sendable, Equatable {
         )
     }
 
+    /// False for `initial`, which stands where no iPhone has counted any Energy yet.
+    public var isFromAStore: Bool { storeInstanceID != "uninitialised" }
+
     @discardableResult
     public func validated() throws -> Self {
         guard schemaVersion == Self.schemaVersion else {

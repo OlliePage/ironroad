@@ -18,7 +18,8 @@ import Testing
 /// the cure is the same line and does no harm there. A label that is a view of
 /// its own is not looked into. A button style other than `.plain` answers for
 /// its own shape, and so does the Watch's default one.
-@Suite("Dead button area scan")
+@Suite("Dead button area scan",
+       .notBeforeARelease("a button's blank edge breaks nothing"))
 struct DeadButtonAreaScanTests {
     /// Rows of a `List` in the default style, which react as a whole. The scan
     /// cannot see the `List` around them, so each is named here by a call that

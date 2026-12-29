@@ -32,8 +32,6 @@ final class WatchLampRitualStore: ObservableObject {
     /// stock read before then may be from before the rub.
     private(set) var settledAt: Date?
     @Published private var saved: [String: LampRelayRequest]
-    /// Saved bytes per account, kept as written so an unreadable entry is preserved rather than dropped.
-    private var raw: [String: Data]
     private var inFlight: Set<String> = []
     private var checking: Set<String> = []
     private var statusScope: String
@@ -42,7 +40,7 @@ final class WatchLampRitualStore: ObservableObject {
     private let now: () -> Date
     private let send: Send
     private var observation: AnyCancellable?
-    private static let key = "ironroad.lampRelay.outstandingByScope.v1"
+    private static let key = PlayerTraces.waitingRubs
 
     private var currentScope: String { ReadRequestIdentity.current(settings).scope }
 
@@ -92,9 +90,7 @@ final class WatchLampRitualStore: ObservableObject {
         self.defaults = defaults
         self.now = now
         self.send = send
-        let stored = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([String: Data].self, from: $0) } ?? [:]
-        raw = stored
-        saved = stored.compactMapValues { try? JSONDecoder().decode(LampRelayRequest.self, from: $0) }
+        saved = Self.kept(in: defaults).compactMapValues { try? JSONDecoder().decode(LampRelayRequest.self, from: $0) }
         statusScope = ReadRequestIdentity.current(settings).scope
         status = saved[statusScope] == nil ? .idle : .pending
         observation = settings.$configurationVersion
@@ -221,10 +217,17 @@ final class WatchLampRitualStore: ObservableObject {
 
     private func save(_ request: LampRelayRequest?, scope: String) {
         saved[scope] = request
-        raw[scope] = request.flatMap { try? JSONEncoder().encode($0) }
-        if let data = try? JSONEncoder().encode(raw) {
+        // Read again, or a player whose rub was cleared off this Watch would have it written back.
+        var all = Self.kept(in: defaults)
+        all[scope] = request.flatMap { try? JSONEncoder().encode($0) }
+        if let data = try? JSONEncoder().encode(all) {
             defaults.set(data, forKey: Self.key)
         }
+    }
+
+    /// Bytes per account, as they were written, so an unreadable entry is preserved rather than dropped.
+    private static func kept(in defaults: UserDefaults) -> [String: Data] {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([String: Data].self, from: $0) } ?? [:]
     }
 }
 

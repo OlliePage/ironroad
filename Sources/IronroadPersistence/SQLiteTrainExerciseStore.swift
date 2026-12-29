@@ -52,15 +52,17 @@ public struct SQLiteTrainExerciseStore: TrainExerciseStore {
             ), newest AS (
                 SELECT *, ROW_NUMBER() OVER (PARTITION BY template_id ORDER BY ended_at DESC, is_counted, workout_id) AS place FROM done
             )
-            SELECT n.template_id, n.ended_at, s.set_type, s.weight_kg, s.repetitions, s.distance_metres, s.duration_seconds
+            SELECT n.template_id, n.ended_at, s.set_type, s.weight_kg, s.repetitions, s.distance_metres, s.duration_seconds,
+                e.exercise_index AS exercise_place, s.set_index AS set_place
             FROM newest n JOIN workout_exercise e ON e.workout_id = n.workout_id AND e.template_id = n.template_id
             LEFT JOIN workout_set s ON s.workout_id = e.workout_id AND s.exercise_index = e.exercise_index
             WHERE n.place = 1 AND n.is_counted = 0
             UNION ALL
-            SELECT n.template_id, n.ended_at, s.set_type, s.weight_kg, s.repetitions, NULL, NULL
+            SELECT n.template_id, n.ended_at, s.set_type, s.weight_kg, s.repetitions, NULL, NULL, e.exercise_index, s.set_index
             FROM newest n JOIN lift_history_exercise e ON e.user_id = ? AND e.workout_id = n.workout_id AND e.template_id = n.template_id
             LEFT JOIN lift_history_set s ON s.user_id = e.user_id AND s.workout_id = e.workout_id AND s.exercise_index = e.exercise_index
             WHERE n.place = 1 AND n.is_counted = 1
+            ORDER BY exercise_place, set_place
             """, arguments: StatementArguments(Array(repeating: user.rawValue, count: historyEnabled ? 3 : 2)))
         return Dictionary(grouping: rows) { $0["template_id"] as String }.mapValues { rows in
             TrainLastSets(doneAt: Date(timeIntervalSince1970: rows[0]["ended_at"]), sets: rows.compactMap { row in

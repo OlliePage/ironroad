@@ -20,6 +20,11 @@ public enum HevyConnectionCopy {
     public static let nothingYet = "Nothing in it yet"
     public static let nextCounts = "What you do next counts"
 
+    /// On Home, in the latest workout's place, for a player who has none yet.
+    public static let reading = "READING YOUR HEVY"
+    public static let readingWhy = "What you did last counts if it is under two weeks old."
+    public static let silent = "HEVY ISN'T ANSWERING"
+
     public static let keyRefused = "Hevy did not take that key. Copy the whole key and paste it again."
     public static let notAnswering = "Hevy did not answer, so your key was not saved. Try again in a minute."
     public static let inUse = "That Hevy account already belongs to another player."
@@ -29,7 +34,7 @@ public enum HevyConnectionCopy {
     public static let signInFirst = ConnectionCopy.needsFullAccess(to: "connect Hevy")
 
     public static let staticCopy = [title, none, refused, openPage, field, connect, connecting, replace, remove, removeTitle,
-                                    removeHint, nothingYet, nextCounts, keyRefused, notAnswering, inUse, tooMany, notTaken,
+                                    removeHint, nothingYet, nextCounts, reading, readingWhy, silent, keyRefused, notAnswering, inUse, tooMany, notTaken,
                                     noSignal, signInFirst]
 
     public static func connected(since date: Date?) -> String {
@@ -45,5 +50,13 @@ public enum HevyConnectionCopy {
         case .tooMany: tooMany
         case .notTaken, .ownersIsASetting: notTaken
         }
+    }
+}
+
+extension WorkoutSyncPayload {
+    /// The player's Hevy is being read for the one session from before Ironroad
+    /// that counts, or that session is being scored.
+    public var isBringingFirstSession: Bool {
+        configured && failureCode == nil && (bootstrapCompletedAt == nil || queuedCount + processingCount > 0)
     }
 }
