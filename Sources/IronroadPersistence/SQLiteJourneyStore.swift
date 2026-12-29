@@ -448,7 +448,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         ).map { (speciesID: SpeciesID(rawValue: $0["species_id"]), leg: $0["leg"] as Int, outcome: $0["outcome"] as String?) }
         let end = fights.first { $0.outcome == "knocked_out" }?.leg ?? walk.toLeg
         return Journey.arrivals(from: walk.fromLeg, to: min(end, walk.toLeg)).compactMap { leg in
-            let met = leg == formerSelf?.leg
+            let met: SpeciesID? = leg == formerSelf?.leg
                 ? FormerSelf.speciesID
                 : Journey.wildEncounter(regionID: walk.regionID, leg: leg, ordinal: walk.ordinal, constants: constants)
             guard let met, !fights.contains(where: { $0.leg == leg && $0.speciesID == met }) else { return nil }

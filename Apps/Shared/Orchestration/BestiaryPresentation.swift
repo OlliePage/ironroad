@@ -280,15 +280,16 @@ public struct BestiaryPresentation: Sendable, Equatable {
     /// creature's card when it is first met, after a win and fully known.
     public static func registerDisplayStrings() {
         DisplayCopyRegistry.register(context: "bestiary") {
-            let books = [0, 1, CombatRules.default.killedRepeatedlyThreshold].map { won in
+            let fought = [0, 1, CombatRules.default.killedRepeatedlyThreshold].map { won in
                 book(SpeciesRegistry.all.map {
                     SpeciesRecordCounts(speciesID: $0.id, fought: won + 1, killed: won, killedYou: 1, dropsSeen: [],
                                         walkedPast: 1)
                 })
-            } + [book(SpeciesRegistry.all.map {
+            }
+            let walkedPast = book(SpeciesRegistry.all.map {
                 SpeciesRecordCounts(speciesID: $0.id, fought: 0, killed: 0, killedYou: 0, dropsSeen: [], walkedPast: 1)
-            })]
-            let words = books.flatMap { [$0.metText] + $0.slots.flatMap(\.visibleText) }
+            })
+            let words = (fought + [walkedPast]).flatMap { [$0.metText] + $0.slots.flatMap(\.visibleText) }
             return [title, landsTitle, movesTitle, formerSelvesTitle] + Set(words).sorted()
         }
         // A table of its own: these name skills, which the fight's words, and
