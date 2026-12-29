@@ -1,5 +1,6 @@
 import CoreGraphics
 import Testing
+import UIKit
 @testable import Ironroad
 
 @Suite("iPhone Skills grid tile layout")
@@ -40,5 +41,13 @@ struct PhoneSkillTileLayoutTests {
         let layout = PhoneSkillTile.Layout(height: iPhone17ProTileHeight)
         #expect(layout.iconBottomInset > layout.bottomPadding)
         #expect(abs(layout.icon.height - 49 * 1.16) < 0.01)
+    }
+
+    /// The app keeps the corners and repeats what lies between them: three
+    /// turns of the twist, six points each.
+    @Test func theBorderOfAWholeDiaryIsInTheApp() throws {
+        let picture = try #require(UIImage(named: "SkillGridBorder"))
+        let side = 2 * SkillGridBorder.corner + 18
+        #expect(picture.size == CGSize(width: side, height: side))
     }
 }

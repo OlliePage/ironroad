@@ -5,6 +5,7 @@ struct PhoneSkillGridScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     var xpFinalizationRevision = 0
+    var hasWholeDiary = false
     var showFitnessGuide: () -> Void = {}
     var refreshAction: (@MainActor () async -> Void)? = nil
 
@@ -52,6 +53,7 @@ struct PhoneSkillGridScreen: View {
                         }
                     }
                     .accessibilityIdentifier("phone.skills.grid")
+                    .modifier(SkillGridBorder(isEarned: hasWholeDiary))
 
                     FadingHeadline(now: "Total level: \(viewModel.totalLevel)",
                                    lost: viewModel.levelsToWinBack > 0 ? "\(viewModel.levelsToWinBack) to win back" : nil, size: 16)
@@ -73,6 +75,33 @@ struct PhoneSkillGridScreen: View {
         .containerBackground(.clear, for: .navigation)
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("phone.skills.screen")
+    }
+}
+
+/// The gold border the skills wear once a whole diary is done
+/// (`ironroad-app-spec.md`, Rewards). `tools/design/draw_skill_grid_border.py`
+/// draws it: the corners stay as they are and the sides repeat.
+struct SkillGridBorder: ViewModifier {
+    static let corner: CGFloat = 10
+    /// How far it stands out from the tiles. The pages already leave that much
+    /// above and below them, so only the width gives way.
+    static let outset: CGFloat = 8
+    let isEarned: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if isEarned {
+                    Image(decorative: "SkillGridBorder")
+                        .resizable(capInsets: EdgeInsets(top: Self.corner, leading: Self.corner,
+                                                         bottom: Self.corner, trailing: Self.corner),
+                                   resizingMode: .tile)
+                        .interpolation(.none)
+                        .padding(-Self.outset)
+                        .allowsHitTesting(false)
+                }
+            }
+            .padding(.horizontal, isEarned ? Self.outset : 0)
     }
 }
 

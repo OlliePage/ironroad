@@ -50,7 +50,22 @@ struct PhoneDiaryStoreTests {
         #expect(store.book?.diaries.first?.tiers.first?.tasks.first?.isComplete == true)
     }
 
-    /// Review finding 14: the test above only ever calls `untick` once,
+    @Test("A whole diary earns the skills their border, and taking a task back loses it")
+    func wholeDiaryEarnsTheBorder() async throws {
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://diaries.example.test"
+        settings.readKey = "read"
+        settings.appWriteKey = "write"
+        let struckBook = Self.book(taskDone: false)
+        let store = PhoneDiaryStore(settings: settings, initialBook: Self.book(taskDone: true),
+                                    strike: { _, _, _, _ in struckBook })
+        #expect(store.hasWholeDiary)
+        await store.untick("t1")
+        #expect(!store.hasWholeDiary)
+        #expect(!PhoneDiaryStore(settings: settings).hasWholeDiary, "nothing has been read")
+    }
+
+    /// Review finding 14: the first test only ever calls `untick` once,
     /// serially, so `pendingTaskIDs` — the guard that is supposed to make a
     /// double tap safe — was never actually exercised by a second call
     /// arriving while the first was still in flight. This one holds the

@@ -45,6 +45,12 @@ final class PhoneDiaryStore: ObservableObject {
 
     var showsAchievementsSwitch: Bool { availability == .available }
 
+    /// Every task of some diary is done, which earns the skills their border.
+    /// The same rule turns that diary's crest gold.
+    var hasWholeDiary: Bool {
+        book?.diaries.contains { DiariesPresentation.listRow($0).isComplete } ?? false
+    }
+
     /// What Achievements says when there is no book to show. Unconnected,
     /// `refresh()` never asks the server, so availability stays unknown;
     /// that must read as "connect", never as "switched off".

@@ -14,6 +14,7 @@ struct PadSkillsPage: View {
     /// False while another page covers this one, which stays mounted.
     let isOpen: Bool
     let isPowerCardOpen: Bool
+    var hasWholeDiary = false
     let showPowerCard: () -> Void
     let refreshSkills: @MainActor () async -> Void
 
@@ -94,7 +95,7 @@ struct PadSkillsPage: View {
 
     private func gridColumn(_ layout: SkillsPageLayout) -> some View {
         PadSkillsGrid(grid: grid, layout: layout, chosen: isConnected ? open.skill : nil,
-                      isPowerCardOpen: isPowerCardOpen, choose: { choose($0, byKey: false) },
+                      isPowerCardOpen: isPowerCardOpen, hasWholeDiary: hasWholeDiary, choose: { choose($0, byKey: false) },
                       showPowerCard: showPowerCard, refresh: refreshEverything)
     }
 
@@ -273,6 +274,7 @@ struct PadSkillsGrid: View {
     let layout: SkillsPageLayout
     let chosen: Skill?
     let isPowerCardOpen: Bool
+    var hasWholeDiary = false
     let choose: (Skill) -> Void
     let showPowerCard: () -> Void
     let refresh: @MainActor () async -> Void
@@ -299,6 +301,7 @@ struct PadSkillsGrid: View {
                         .accessibilityIdentifier("pad.skills.\(snapshot.skill.rawValue)")
                     }
                 }
+                .modifier(SkillGridBorder(isEarned: hasWholeDiary))
                 .padding(.bottom, SkillsPageLayout.tileGap)
                 FadingHeadline(now: "Total level: \(grid.totalLevel)",
                                lost: grid.levelsToWinBack > 0 ? "\(grid.levelsToWinBack) to win back" : nil,

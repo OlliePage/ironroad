@@ -1672,6 +1672,7 @@ struct PhoneRootScreen: View {
                     grid: viewModel, settings: settings, decayPause: decayPause, place: place.skills,
                     opening: skillsPresentationID, xpFinalizationRevision: workoutProgressRevision,
                     isOpen: shell.openDestination == .skills, isPowerCardOpen: fitnessGuideSource == "skills",
+                    hasWholeDiary: diaries.hasWholeDiary,
                     showPowerCard: { fitnessGuideSource = "skills" },
                     refreshSkills: { await workoutCoordinator.refresh() }
                 )
@@ -1682,6 +1683,7 @@ struct PhoneRootScreen: View {
                         viewModel: viewModel,
                         settings: settings,
                         xpFinalizationRevision: workoutProgressRevision,
+                        hasWholeDiary: diaries.hasWholeDiary,
                         showFitnessGuide: { fitnessGuideSource = "skills" },
                         refreshAction: { await workoutCoordinator.refresh() }
                     )
