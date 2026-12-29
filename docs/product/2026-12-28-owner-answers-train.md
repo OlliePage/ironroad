@@ -127,3 +127,8 @@ actually doing that is just holding on to the routine row and dragging it into a
 Asked "When a new player keeps one of the three, should the other two stay?": **"yes"**. Until now all three left the list as soon as the player
 had a routine of their own, so putting Push in a folder would have lost Pull and Legs. Now each stays until the player deletes it. This takes
 the place of "They leave once you have one of your own" in `docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md`.
+
+## Our own sessions merge without a review (29 December 2026)
+
+The source is public and master is locked: every pull request asks for Ollie's review. Asked "May your own Claude sessions merge finished, tested
+work into master without your review?": **"Yes, they may."** Anybody else's change still needs Ollie's yes.
