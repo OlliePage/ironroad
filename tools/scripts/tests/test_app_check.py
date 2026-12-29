@@ -41,7 +41,7 @@ class CommandTests(unittest.TestCase):
     def test_the_full_run_leaves_nothing_out(self):
         full = app_check.commands('P', 'W', Path('/out'), pad='T', full=True)
         tested = [name for _, command in full for name in self.only(command)]
-        bundles = re.findall(r'^  (Ironroad\w*Tests):', (ROOT / 'project.yml').read_text(), re.M)
+        bundles = re.findall(r'^  (Ironroad\w*Tests):', (ROOT / 'app/project.yml').read_text(), re.M)
         self.assertEqual(sorted(tested), sorted({*bundles, *app_check.PAD_SCREENS}))
 
     def test_the_ipad_opens_the_same_build_and_keeps_its_own_result(self):
@@ -65,7 +65,7 @@ class CommandTests(unittest.TestCase):
             self.assertIn(test, re.findall(r'(?m)^    func (test\w+)\(\)', classes[owner]), name)
 
     def test_the_schemes_exist(self):
-        project = (ROOT / 'project.yml').read_text()
+        project = (ROOT / 'app/project.yml').read_text()
         for _, command in app_check.commands('P', 'W', Path('/out'), full=True):
             scheme = command[command.index('-scheme') + 1]
             self.assertRegex(project, rf'(?m)^  {scheme}:')

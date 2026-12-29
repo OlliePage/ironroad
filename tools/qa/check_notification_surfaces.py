@@ -127,7 +127,7 @@ def exercise(args, root, derived, log, bundle, receipt, simulator):
                        for index, payload in enumerate(payloads)})
         environment.update({'TEST_RUNNER_IRONROAD_NOTIFICATION_ACCEPTANCE_' + key: value
                             for key, value in values.items()})
-        command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad',
+        command = ['xcodebuild', '-project', 'app/Ironroad.xcodeproj', '-scheme', 'Ironroad',
             '-configuration', 'Debug', '-destination', 'id=' + simulator,
             '-derivedDataPath', str(derived), '-parallel-testing-enabled', 'NO', '-jobs', '2',
             '-resultBundlePath', str(bundle), '-only-testing:' + CASE, 'test-without-building']

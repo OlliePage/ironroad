@@ -33,7 +33,7 @@ they are reused. Every current exercise mapping resolves to a native set;
 
 Media totals include candidate images, screenshots, derivative scales, old
 exports and preserved historical/rejected lineage. They are not counts of
-finished game assets. Native presence and `project.yml` source declarations
+finished game assets. Native presence and `app/project.yml` source declarations
 do not establish compilation, current Release exposure or device appearance.
 The original extension list omitted JPG, USDZ and PDF. The expanded current
 scope adds 145 JPG captures, three USDZ files and one PDF (45,132,335 bytes).

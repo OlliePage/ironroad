@@ -10,7 +10,7 @@ build number, and "Server v60" in What's new. Now it is version 60 in all of the
 
 **SIGN IN WITH APPLE ON EVERY DEVICE, 2026-12-28 (`pl-sign-in-every-device`).** Ollie: "I just want to be able to
 sign in with Apple, and it just works", and the Watch is to be "a first-class citizen". `IRONROAD_SIGN_IN` is `owner`
-in `fly.toml`. Rules a later change must keep:
+in `game/deploy/fly.toml`. Rules a later change must keep:
 - **One sign-in for each kind of device** (`SignInDevice`), side by side. A new iPhone still ends the old iPhone's,
   and nothing else. Each device's notices go with its own sign-in (`device_push_registration.sign_in_id`).
 - **An app that does not say what it is counts as an iPhone.** That is every build before this one, on an iPad too.
@@ -123,7 +123,7 @@ under the finger that logged the last. The sets that follow a weight are those t
 those it passes on the way. An exercise opened by hand keeps its place in front of its superset until a set is logged.
 
 **A LIFT LOGGED IN IRONROAD, 2026-12-27 (`in-train-log`).** The server can take a lifting
-workout made in the app. `IRONROAD_TRAIN_PARTS` in `fly.toml` says which parts of Train are on. It has
+workout made in the app. `IRONROAD_TRAIN_PARTS` in `game/deploy/fly.toml` says which parts of Train are on. It has
 named `lift` since the first look. Every part that is on is for everybody who has been
 let in (`sh-train-friends`, `TrainService.parts(for:)`). Rules a later change must keep:
 - **The bytes are kept as they were sent** (`logged_workout`), and the ID is the app's own,
@@ -201,12 +201,12 @@ That needs reducing to no more than 20 minutes". The path is "A release in 20
 minutes" in `docs/operations/production-runbook.md`: two commands side by side.
 - The full set of tests never stands in front of a release. The app's unit tests that protect a
   player's history or would stop a broken app do, with three screen tests (`tools/scripts/app_check.py`);
-  the rest is `make app-check-full`, at most once a day in the background (28 December 2026). A new test
+  the rest is `make -C tools app-check-full`, at most once a day in the background (28 December 2026). A new test
   that draws a page to read its words or its sizes says so in its first line (`ReleaseCheck.leavesOut`,
   or `.notBeforeARelease` on a `@Test`), and a release leaves it out.
 - The server's rehearsal compiles nothing. The release image migrates the copy of
   the live data itself, and Fly builds that image while the copy is fetched.
-- `make update-after-server` builds and tests the app at the same time, and sends
+- `make -C tools update-after-server` builds and tests the app at the same time, and sends
   it to Apple only once the server is live.
 - **Reached on 27 December 2026:** 19 minutes 18 seconds from the start to the phone,
   with every test run and the server live after 13
@@ -236,7 +236,7 @@ Two settings decide the version of new work:
 - `IRONROAD_GEAR_ENGINE`, on unless it says false, gives version 9 to workouts and
   activities alike.
 - `IRONROAD_SCORING_VERSION` is what new Hevy workouts fall back to with outfits off:
-  8 in `fly.toml`, 7 if unset, and anything else refuses to boot. So switching the
+  8 in `game/deploy/fly.toml`, 7 if unset, and anything else refuses to boot. So switching the
   outfits off keeps the three rules.
 
 Known behaviour:
@@ -498,7 +498,7 @@ is refused, because it would cut every older workout to a quarter. See
 Both went live in Server v39 with the outfits and bonus weekends, because the app
 build in that release was what they were waiting for. Claude made the call, on Ollie's
 rule that something built and switched off is forgotten.
-`fly.toml` holds both switches, `IRONROAD_COMEBACK_BONUS` and
+`game/deploy/fly.toml` holds both switches, `IRONROAD_COMEBACK_BONUS` and
 `IRONROAD_ITEM_MIXING`, and the code still defaults to off.
 - The comeback bonus pays at most once every four weeks (`Comeback.minimumWait`),
   counted between the starts of two doubled sessions, either way round, so a late
@@ -510,7 +510,7 @@ rule that something built and switched off is forgotten.
 - To stop either, set its switch to `"false"` (runbook, section 7).
 
 **BONUS WEEKENDS ON, 2026-12-22 (`pr-bonus-weekends-on`).** Ollie gave the word, so
-`fly.toml` runs the six surprise weekends a year built in October: 1.5 times the XP
+`game/deploy/fly.toml` runs the six surprise weekends a year built in October: 1.5 times the XP
 for workouts and activities, on top of a worn outfit. They went live in Server v39
 with the gear engine, after the December release, which keeps a bonus weekend
 out of results sent to apps that cannot read one. To stop them, set
@@ -761,7 +761,7 @@ now required, never silently ignored; and the four tests the review named
 "cannot fail" were strengthened or rewritten to actually exercise what they
 claimed to cover.
 
-**Switched on.** `ScoringVersion.current` is `.v6` and `fly.toml` sets
+**Switched on.** `ScoringVersion.current` is `.v6` and `game/deploy/fly.toml` sets
 `ACTIVITY_SCORING_ENABLED = "true"` (the code's own env-var default stays
 `false`, for any deploy that doesn't set it explicitly); the flip landed as
 its own revertable commit at the tip of the PR #228 work
@@ -788,7 +788,7 @@ restores the activity's own row once its only Hevy touch's parent workout
 is soft-deleted (`SQLiteActivityReceipts.swift`,
 `SQLiteWorkoutHistoryStore.swift`). The correction CLI's body-mass wiring
 in `game/sources/ironroad-server/Entrypoint.swift` — deliberately untested, per
-`Package.swift`'s own comment on that thin executable target — is now
+`game/Package.swift`'s own comment on that thin executable target — is now
 covered by extracting `SQLiteActivityCorrectionStore.datedBodyMassResolver`
 into the tested library. `operationTargetMismatch`, `settlementNotWaived`,
 and a repeat `apply` returning the figures stored at the first apply all
@@ -1299,7 +1299,7 @@ package, native, Release and Linux gates pass, v38 was rehearsed on Linux SQLite
 against the 13 September production copy, and the real-workout phone acceptance
 passed once its runner was retargeted at the grouped Settings. **Not deployed:**
 deploy the server first (v38 must be live; take the runbook §2 snapshot and §3
-rehearsal), then `make update`.
+rehearsal), then `make -C tools update`.
 
 **BANDS ON HEART-RATE RESERVE — 2026-09-15.** PR #100 on
 `claude/vibrant-wright-vjn826` implements decisions 38 and 39 as scoring v4.
@@ -1364,10 +1364,10 @@ IronroadTests 75 XCTest cases and 306 swift-testing tests, 0 failures;
 IronroadUITests 36 tests, 5 skipped, 0 failures. The one failure seen on the
 way was an unrelated timing flake, `PhoneCorrectionPresentationTests.testCorrectionOnlyInboxRendersItsCanonicalRow`
 (a fixed sleep), which then passed three runs out of three in isolation.
-`tools/scripts/regenerate-project.sh` regenerated `Ironroad.xcodeproj`, changing only
+`tools/scripts/regenerate-project.sh` regenerated `app/Ironroad.xcodeproj`, changing only
 the ids of the four hand-registered cardio files (commit `9542a818`).
 [PR #94](https://github.com/OlliePage/ironroad/pull/94) merged on 14 September
-at 22:56 UTC (merge commit `aaa9ef86`). `make update-phone` installed 0.1.0
+at 22:56 UTC (merge commit `aaa9ef86`). `make -C tools update-phone` installed 0.1.0
 (1426) on the iPhone, which had to be unlocked for the install; the "app
 updated" push it sends afterwards failed with exit 1 and is a separate
 follow-up. Ollie turned on Settings › Your preferences › Workouts from Health
@@ -1397,12 +1397,12 @@ the six new `CardioMaximumHeartRateTests` among them, and the test that pins
 1,517.50 XP against a held 190 beside 1,011.67 against a 205 spike), but
 `CardioAwardStoreTests` and the Settings › Workouts from Health check on a
 phone are still owed to the Mac that carries Xcode, as PR #94's were: run
-them with the next `make update`, and read the maximum shown there with its
+them with the next `make -C tools update`, and read the maximum shown there with its
 source before trusting the next ride's band.
 
-**SELECTED DEVICE UPDATES — 2026-09-13.** `make update-watch` and
-`make update-phone` update one device; `make update` still selects both. The flag
-form requires Make's separator: `make update -- --watch`. The updater validates
+**SELECTED DEVICE UPDATES — 2026-09-13.** `make -C tools update-watch` and
+`make -C tools update-phone` update one device; `make -C tools update` still selects both. The flag
+form requires Make's separator: `make -C tools update -- --watch`. The updater validates
 the selected device's eligibility in every embedded profile. Build 1318's Watch
 failure was the new complication extension using an old wildcard profile without
 the Watch UDID, separate from earlier CoreDevice connection failures. Read the
@@ -1411,7 +1411,7 @@ Physical qualification for this correction is recorded there when completed.
 
 **WATCH COMPLICATION ART — 2026-09-13.** The Watch is independently verified at
 **0.1.0 (1363)**, source `c358f3e1bdd9`, after PR #86 and a successful
-`make update-watch`. Apple accepted the version-update notice. Kinetics now fills
+`make -C tools update-watch`. Apple accepted the version-update notice. Kinetics now fills
 the circular slot with a minted coin carrying the balance; its tinted/Always On
 engraving preserves the rim and number in alpha. Fitness and Energy use larger
 weapon/boot artwork and values without repeated names. Native Watch tests (91),
@@ -1426,12 +1426,12 @@ bitmaps and renewed Watch-eligible signing. Ollie confirmed the values, then
 rejected its three-row presentation and opaque coin silhouette. That history is
 in the [functional release record](operations/2026-09-13-watch-complication-release.md).
 
-**APP UPDATES — 2026-09-13.** Run `make update` from the project root
+**APP UPDATES — 2026-09-13.** Run `make -C tools update` from the project root
 (`~/Developer/ironroad`); the build checkout is managed internally. It installs
 merged master on the physical iPhone and Watch with simple `[INFO]` progress
 through both verified results. Raw logs are saved and recent command output is
-shown on errors; long commands report activity every 20 seconds. `make update-background`
-explicitly detaches; `make update-status` shows its receipt and `make update-check`
+shown on errors; long commands report activity every 20 seconds. `make -C tools update-background`
+explicitly detaches; `make -C tools update-status` shows its receipt and `make -C tools update-check`
 compares installed builds with current master.
 Both Settings screens now include version/source identity. Read the
 [app update guide](operations/app-updates.md) before changing the updater or
@@ -1509,7 +1509,7 @@ until explicit clear; delivery acknowledgements no longer delete tray history.
 See the [amendment](product/2026-09-13-inventory-notifications.md) and
 [native verification](../design/reviews/2026-09-13-inventory-notifications/README.md).
 Both iPhone and Watch are installed and independently verified at **0.1.0 (1268)**,
-source `4c8169ea4f43`, after Ollie's own `make update` completed. Apple accepted
+source `4c8169ea4f43`, after Ollie's own `make -C tools update` completed. Apple accepted
 both update notices. This resolves the earlier Watch connection blocker. No backend
 deployment or progress mutation was needed. See the [release record](operations/2026-09-13-inventory-notifications-release.md).
 
@@ -1528,7 +1528,7 @@ partial forge progress carried forward. Add earning/banking and the forge
 celebration to the tighter workout loop. Read
 [the conversion contract](product/2026-09-10-kinetics-forging.md).
 Calibration must use this fixed rate, not the concept art's illustrative 100 XP.
-Runtime implementation merged in PR #70 and the backend is live as Fly v9: durable fixed-rate forging, phone celebration and Watch balance/reward. See [the release record](operations/2026-09-10-kinetics-release.md) for deployment evidence. Both physical apps were installed and independently verified on September 11 at **0.1.0 (1212)**, source `767858a73585f`, through `make update` and `make update-check`. Apple accepted both version-update notices. See [the device release record](operations/2026-09-11-kinetics-device-release.md).
+Runtime implementation merged in PR #70 and the backend is live as Fly v9: durable fixed-rate forging, phone celebration and Watch balance/reward. See [the release record](operations/2026-09-10-kinetics-release.md) for deployment evidence. Both physical apps were installed and independently verified on September 11 at **0.1.0 (1212)**, source `767858a73585f`, through `make -C tools update` and `make -C tools update-check`. Apple accepted both version-update notices. See [the device release record](operations/2026-09-11-kinetics-device-release.md).
 
 **NEXT PROGRESSION WORK — 2026-09-10.** Ollie approved lower early XP with
 substantial equipment-led growth, genuinely random workout loot (including
@@ -1781,7 +1781,7 @@ Ollie over. Steps 22 to 25 let a player delete their own account in Settings ›
 (`AccountDeletion` on the server, `PhoneSignIn.deleteAccount` in the app); the owner is
 never offered it. **A new table with a player's rows is erased by that button too**, by
 its line in `AccountTableManifest`. Step 17, retiring the shared keys, is prepared and
-waits for the day Ollie picks: `IRONROAD_SHARED_KEYS` in `fly.toml` and
+waits for the day Ollie picks: `IRONROAD_SHARED_KEYS` in `game/deploy/fly.toml` and
 [the runbook](operations/production-runbook.md#retiring-the-three-shared-keys).
 
 **Everybody with an account sees everybody else** by name, total level and the
@@ -1936,7 +1936,7 @@ and post-integration evidence live beside the gallery.
 **Watch physical acceptance follow-up (2026-09-09):** the designs and tracker
 are preserved on `master`; use the [permanent Watch design entry point](../design/concepts/watch/README.md).
 The accepted normal build is installed on the phone and Watch Ultra. A missing
-Watch test-host framework search path was repaired in `project.yml`; all **77
+Watch test-host framework search path was repaired in `app/project.yml`; all **77
 tests / 7 suites now pass on the physical Ultra**. Actual post-install Watch
 reads and a fresh companion exchange are recorded in the
 [physical acceptance record](operations/2026-09-09-watch-visual-device-acceptance.md).
@@ -2358,7 +2358,7 @@ the Swift determinism port, the atlas loader and bundled demo bakes, the art
 pipeline contract, the world tools) was merged into master on the Mac
 following `docs/superpowers/plans/2026-09-05-avatar-branch-merge-rehearsal.md`
 exactly: the same four conflicts, resolved as that record says, the
-`project.yml` excludes fix applied, and `project.pbxproj` regenerated with
+`app/project.yml` excludes fix applied, and `project.pbxproj` regenerated with
 `tools/scripts/regenerate-project.sh` rather than merged. Gates on the merged tree,
 all green: the Swift suite (1,787 tests in 199 suites), the Release iOS build
 with the embedded Watch app, 78 iPhone unit and 8 UI tests, 12 Watch unit
@@ -2434,7 +2434,7 @@ is 1 on its row in the content file), so code that looks for a slot there must
 treat a missing one as not yet found.
 
 **Ingredient drops and drinking (`it-mixing`, `it-potions`, 2026-12-22).**
-Behind `IRONROAD_ITEM_MIXING`, which defaults to false and which `fly.toml` turns
+Behind `IRONROAD_ITEM_MIXING`, which defaults to false and which `game/deploy/fly.toml` turns
 on from the release after December's (`pr-comeback-shakes-on`). With it on, Whey Shake and Lump of Whey drop 1 in 15 and Creatine
 Salts 1 in 40 for a full-size session, as `gear_drop` rows with stored rolls,
 so moving the switch changes no stored workout. `POST /bag/drink`
@@ -3029,7 +3029,7 @@ toolchain on the host" in Running it. **Hosted CI is off by decision**
 cost money on a private repository and this hobby project must cost nothing
 (Ollie, 2026-09-06), so the push/pull_request triggers are off and the file is
 reference material, not a gate. `./tools/scripts/test.sh` on the
-Dockerfile's pinned Swift 6.2.4 toolchain is the Linux gate a contributor
+game/deploy/Dockerfile's pinned Swift 6.2.4 toolchain is the Linux gate a contributor
 actually runs. On four cores its 5,483 tests take about two minutes
 (2026-12-23). If that creeps back to five, look at `game/tests/QuietSQLite` first.
 
@@ -3072,7 +3072,7 @@ figure, now superseded by the 1775-tests-in-198-suites count recorded above):
 | Gate | Result |
 |---|---|
 | `swift test` | PASS — `Test run with 1060 tests in 126 suites passed after 0.827 seconds.` |
-| `xcodegen generate` plus generated-project diff | PASS — project generated; `git diff --exit-code -- Ironroad.xcodeproj` returned 0 |
+| `xcodegen generate` plus generated-project diff | PASS — project generated; `git diff --exit-code -- app/Ironroad.xcodeproj` returned 0 |
 | Full iPhone 17 Pro scheme | PASS — 35 unit tests in 4 suites and 1 UI smoke test; `** TEST SUCCEEDED **` |
 | Full Apple Watch Series 11 (46mm) scheme | PASS — 12 tests in 2 suites; `** TEST SUCCEEDED **` |
 | Generic iOS Simulator, unsigned | PASS — `** BUILD SUCCEEDED **`; only the expected no-AppIntents metadata warning |
@@ -3307,7 +3307,7 @@ transient ledger fault never stops `FailedWorkoutRetryService` or
    `InMemorySkillXPStore` the route tests use has no muscle memory; and there
    is no phone UI for it.
 3. **Comeback/neglect bonuses, bonus weekends** — decision 2 settled the
-   stacking. Bonus weekends and the comeback bonus are on in `fly.toml`
+   stacking. Bonus weekends and the comeback bonus are on in `game/deploy/fly.toml`
    (`IRONROAD_BONUS_WEEKENDS`, `IRONROAD_COMEBACK_BONUS`).
    The neglect bonus is built in scoring version 8 and goes live with version 9,
    the gear engine, which is built on it. Release the app the same day as the
@@ -3930,11 +3930,11 @@ These cost real time to establish. Don't rediscover them.
 ## Running it
 
 ```sh
-swift build
-swift test
-xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
+swift build --package-path game
+swift test --package-path game
+xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
+xcodebuild -project app/Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
@@ -3956,7 +3956,7 @@ is safe anywhere, and worth using on CI.
 Toolchains as of 28 September 2026: the M5 Mac mini updated itself to Xcode
 27.0 (27A266a, Swift 6.4) at 17:45 that day, matching the laptop, with the iOS
 and watchOS 27.0 simulators alongside the older 26.5 ones. The Fly image stays
-on the Dockerfile's digest-pinned Swift 6.2.4 and is not affected by a Mac
+on the game/deploy/Dockerfile's digest-pinned Swift 6.2.4 and is not affected by a Mac
 update. Swift 6.4 enforces GRDB's rule that a database `Row` may not cross an
 `await`, which 6.3 let through: a test that reads rows asynchronously must
 return `SQLiteTestRowSnapshot` values (or plain values it has already pulled
@@ -4031,7 +4031,7 @@ variable table.
 
 ### The Linux gate with no toolchain on the host
 
-The Linux gate is `./tools/scripts/test.sh` on the Dockerfile's pinned Swift 6.2.4,
+The Linux gate is `./tools/scripts/test.sh` on the game/deploy/Dockerfile's pinned Swift 6.2.4,
 and it can be run from a machine that has none of the tooling installed. This
 was proven on 2026-09-05 in a Claude Code cloud session (Ubuntu 24.04 x86_64,
 four cores, 15 GB RAM) that had no Swift, no `xcodebuild`, and a Docker client
@@ -4052,7 +4052,7 @@ until docker info >/dev/null 2>&1; do sleep 1; done
 docker pull mirror.gcr.io/library/swift:6.2.4-jammy
 ```
 
-That is the image the Dockerfile pins, so the gate is the same one CI's Linux
+That is the image the game/deploy/Dockerfile pins, so the gate is the same one CI's Linux
 job runs. Start a persistent container with the repository mounted, host
 networking (so it can reach the proxy at 127.0.0.1:39281), the proxy variables
 passed through, and the proxy's CA bundle mounted where `update-ca-certificates`
@@ -4074,7 +4074,7 @@ docker exec ironroad-swift ./tools/scripts/test.sh -j 3
 
 The apt step switches the image's sources to HTTPS for the same 405 reason and
 installs the SQLite headers GRDB needs, which the base image lacks; the
-Dockerfile's build stage installs the same package. The first run resolved the
+game/deploy/Dockerfile's build stage installs the same package. The first run resolved the
 packages through the proxy, compiled everything and finished with the count
 this handover records — "Test run with 1269 tests in 159 suites passed" on
 master 3d1b3d1 — in roughly six minutes end to end on that machine, including

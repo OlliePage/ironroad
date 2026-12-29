@@ -37,8 +37,8 @@ KINDS = {
 
 
 def target_identifier(target):
-    """The PRODUCT_BUNDLE_IDENTIFIER inside one top-level target of project.yml."""
-    text = (ROOT / 'project.yml').read_text()
+    """The PRODUCT_BUNDLE_IDENTIFIER inside one top-level target of app/project.yml."""
+    text = (ROOT / 'app/project.yml').read_text()
     block = re.search(rf'^  {target}:\n(.*?)(?=^  \S|\Z)', text, re.M | re.S)
     if block is None:
         return None
@@ -54,7 +54,7 @@ class PlacedWidgetIdentityTests(unittest.TestCase):
                                  'Changing this blanks every placed widget or complication; see this file.')
 
     def test_generated_project_carries_the_same_identifiers(self):
-        pbxproj = (ROOT / 'Ironroad.xcodeproj/project.pbxproj').read_text()
+        pbxproj = (ROOT / 'app/Ironroad.xcodeproj/project.pbxproj').read_text()
         for identifier in EXTENSIONS.values():
             with self.subTest(identifier=identifier):
                 self.assertIn(f'PRODUCT_BUNDLE_IDENTIFIER = {identifier};', pbxproj)

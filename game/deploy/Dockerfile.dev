@@ -14,8 +14,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libsqlite3-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY Package.swift Package.resolved ./
-RUN swift package resolve
+COPY game/Package.swift game/Package.resolved ./game/
+RUN swift package --package-path game resolve
 
 COPY game/sources ./game/sources
 COPY app/sources/Shared/Orchestration ./app/sources/Shared/Orchestration
@@ -25,7 +25,7 @@ COPY app/sources/Shared/Orchestration ./app/sources/Shared/Orchestration
 # loading the manifest, even for `--product`.
 COPY game/tests ./game/tests
 
-RUN swift build -c release --product ironroad-qa-server
+RUN swift build --package-path game -c release --product ironroad-qa-server
 
 FROM swift:6.2.4-jammy-slim@sha256:2c4a3f268b1b898e50deb029ec01cfce1dc46f30fb809c52fe29ad70916ab7c8
 RUN apt-get update \
@@ -37,7 +37,7 @@ RUN apt-get update \
     && install --directory --owner ironroad --group ironroad --mode 0700 /data
 
 WORKDIR /app
-COPY --from=build /build/.build/release/ironroad-qa-server ./ironroad-qa-server
+COPY --from=build /build/game/.build/release/ironroad-qa-server ./ironroad-qa-server
 
 # Everything stateful this server owns — its database, its clock, its fixture
 # stash, its webhook archive — lives under one directory, which is the Fly

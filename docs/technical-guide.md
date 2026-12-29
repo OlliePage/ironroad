@@ -60,8 +60,8 @@ the spec wins on behaviour and the design wins on appearance.
 ## Running it
 
 ```sh
-swift build
-swift test
+swift build --package-path game
+swift test --package-path game
 ```
 
 Swift 6.1 or later, with Xcode installed. GRDB 7.11 sets that minimum.
@@ -79,13 +79,13 @@ which Xcode does not install by default:
 ```sh
 xcodebuild -downloadPlatform iOS
 xcodegen generate
-xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
+xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
+xcodebuild -project app/Ironroad.xcodeproj -scheme IronroadWatch \
     -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-The checked-in project is generated from `project.yml` with XcodeGen 2.46.0.
+The checked-in project is generated from `app/project.yml` with XcodeGen 2.46.0.
 Run `tools/scripts/regenerate-project.sh` after changing app files, frameworks,
 capabilities or build settings; do not hand-edit project structure. The script
 wraps `xcodegen generate` and restores the package group's name, which
@@ -111,7 +111,7 @@ On a filesystem that disallows git lockfile operations (some network and
 container mounts), pass `--scratch-path` somewhere local:
 
 ```sh
-swift test --scratch-path /tmp/fx-build
+swift test --package-path game --scratch-path /tmp/fx-build
 ```
 
 ### Running the webhook receiver
@@ -165,8 +165,8 @@ marks a player's own key, or `irw1_`, which marks a Watch's.
 | `WEBHOOK_ARCHIVE_DIR` | `./webhook-archive` | Where unparseable deliveries are kept |
 | `LOG_LEVEL` | `info` | |
 | `PUSH_ENABLED` | `false` | Enables delivery-intent creation and the APNs worker; leave false through migration verification |
-| `DECAY_DIGEST_ENABLED` | `false` | Enables durable 48-hour level-drop forecasts after nightly decay, at most one per account per rolling seven days. Push also requires `PUSH_ENABLED` and the decay-warning preference. On for the live server since 27 December 2026 (`fly.toml`); see [the release record](operations/2026-12-27-decay-warnings-on.md). |
-| `DIARIES_ENABLED` | `false` (the QA server defaults it `true`) | Switches on the OSRS-style achievement diaries: `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and `POST /diaries/{diary}/{tier}/claim`. The store is always built; while this is off, every route answers 503 `diaries_unavailable`. On in production (`fly.toml`). |
+| `DECAY_DIGEST_ENABLED` | `false` | Enables durable 48-hour level-drop forecasts after nightly decay, at most one per account per rolling seven days. Push also requires `PUSH_ENABLED` and the decay-warning preference. On for the live server since 27 December 2026 (`game/deploy/fly.toml`); see [the release record](operations/2026-12-27-decay-warnings-on.md). |
+| `DIARIES_ENABLED` | `false` (the QA server defaults it `true`) | Switches on the OSRS-style achievement diaries: `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and `POST /diaries/{diary}/{tier}/claim`. The store is always built; while this is off, every route answers 503 `diaries_unavailable`. On in production (`game/deploy/fly.toml`). |
 | `LIFTING_VISITORS_ENABLED` | `false` | Lets the Drystone Waller and the Gatepost arrive after a scored gym workout and be judged from its sets, paying a lamp and sometimes a cosmetic into the bag; arrival pushes also require `PUSH_ENABLED` and the Bonus events preference. Put the app that shows them (`it-random-events-ui`) on the phone before this goes on: one visit may be live at a time, so a hidden one would also block the Roadwarden. A visitor failure is logged and skipped and never costs the workout its XP. Needs migration `v49-visitor-arrival-push`. See [the plan](superpowers/plans/2026-09-23-it-random-events-server.md). |
 | `HEALTH_VISITORS_ENABLED` | `false` | Lets the Floating Llama, the Stoker and the Withy arrive after a mindful sitting, a class or an outing, and be answered with one long enough sitting of their own skill. Each also needs the player's iPhone to have said it can judge them. The Roadwarden keeps his own `ROADWARDEN_ENABLED`. Put the app that shows them (`it-visitors-three-pictures`) on the phone before this goes on |
 | `PUSH_BATCH_SIZE` | `20` | Maximum delivery claims per worker pass; accepted range 1–100 |
@@ -918,7 +918,7 @@ inspection, rollback and the remaining operator-only gates.
 
 ### Deploying to Fly
 
-`fly.toml` runs one always-on machine in London with one persistent volume. It
+`game/deploy/fly.toml` runs one always-on machine in London with one persistent volume. It
 gives graceful shutdown the platform's maximum drain window. A lifecycle-managed
 worker retries failed post-acknowledgement jobs every five minutes without
 restarting the machine; it atomically claims only `failed` rows and can never
@@ -928,11 +928,11 @@ listener. Create the volume once, stage all required values through stdin, and
 deploy only in an authorised window:
 
 ```sh
-fly volumes create ironroad_data --size 1 --region lhr
+fly volumes create ironroad_data --size 1 --region lhr --app ironroad
 # Build a mode-600 secrets file using the non-echoing procedure in the
 # notification runbook. Never put secret values in command arguments.
 fly secrets import --app ironroad --stage < '<mode-600-secrets-file>'
-fly deploy
+fly deploy --config game/deploy/fly.toml
 ```
 
 The current production deployment is `https://ironroad.fly.dev`: app
@@ -1117,5 +1117,5 @@ Both shares are tunable via `MuscleGroupAttribution.Constants`.
 ## Licence
 
 Free to use, change and share for anything that is not commercial, under the
-[PolyForm Noncommercial License 1.0.0](../LICENSE.md). It may not be sold. [NOTICE.md](../NOTICE.md) says what
+[PolyForm Noncommercial License 1.0.0](../LICENSE.md). It may not be sold. [The notice](notice.md) says what
 that leaves out: the name, the icon, the font and some of the pictures.

@@ -20,7 +20,7 @@ TODAY = datetime.date(2026, 12, 29)
 
 def git(*arguments, check=True, echo=False):
     """fly.toml and the content as they were; nothing in Sources differs."""
-    shown = {"fly.toml": '[env]\nIRONROAD_SCORING_VERSION = "8"\n'}
+    shown = {"game/deploy/fly.toml": '[env]\nIRONROAD_SCORING_VERSION = "8"\n'}
     text = shown.get(arguments[1].split(":")[-1], "content") if arguments[0] == "show" else ""
     return rehearsal.Result(0, text, "")
 

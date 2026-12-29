@@ -221,7 +221,7 @@ with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
                 NOTIFICATION_WRITE_KEY=credentials['notify'], WEBHOOK_SECRET=credentials['webhook'],
                 WORKOUT_ID=workout_id, SETUP_CODE=code)
             test_environment.update({'TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_' + k: v for k, v in config.items()})
-            command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', 'Ironroad',
+            command = ['xcodebuild', '-project', 'app/Ironroad.xcodeproj', '-scheme', 'Ironroad',
                 '-configuration', 'Debug', '-destination', 'id=' + simulator, '-derivedDataPath', derived_data,
                 '-parallel-testing-enabled', 'NO', '-jobs', '2', '-resultBundlePath', str(result_bundle),
                 '-only-testing:' + TEST_IDENTIFIER,

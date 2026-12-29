@@ -66,9 +66,9 @@ than as observed.
 
 ```sh
 ./tools/scripts/test.sh
-swift build --product ironroad-server
-swift build --product ironroad-qa-server
-swift build --product ironroad-qa
+swift build --package-path game --product ironroad-server
+swift build --package-path game --product ironroad-qa-server
+swift build --package-path game --product ironroad-qa
 ```
 
 All four must pass. The whole-package test count is not repeated here
@@ -175,7 +175,7 @@ Expected: `200`; `QA instant: <now>  (offset +0s; wall clock <now>)`.
 **6. Install the app in the simulator**
 
 ```sh
-xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
+xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
     -destination 'platform=iOS Simulator,id=<phone-udid>' \
     -derivedDataPath .build/DerivedData-qa build
 xcrun simctl install booted .build/DerivedData-qa/Build/Products/Debug-iphonesimulator/Ironroad.app
@@ -314,7 +314,7 @@ git diff --check
 ```
 
 Nothing under `tools/qa/data/` or `tools/qa/certs/`; nothing else uncommitted;
-`Ironroad.xcodeproj/project.pbxproj` unmodified.
+`app/Ironroad.xcodeproj/project.pbxproj` unmodified.
 
 **15. Stop what is still running**
 
@@ -785,7 +785,7 @@ new loopback certificate and dedicated simulator; save its complete setup code
 through ordinary Settings with normal ad-hoc signing. Keep sleep recovery off
 and the simulator's Health store empty. Run the QA server with
 `WORKOUT_XP_FINALIZATION_POLICY=energyEvidence`, background discovery and push
-delivery off. Do not change production `fly.toml` for this rehearsal.
+delivery off. Do not change production `game/deploy/fly.toml` for this rehearsal.
 
 Wait for `recovery_energy_snapshot` to contain the phone's actual upload for
 `owner`, and for the test's log to say `CACHED_ENERGY_READY`: the app starts a second
@@ -964,8 +964,8 @@ Build without `Secrets/worlds.json` or bundled world credentials, and trust the
 supplied localhost certificate on that exact Simulator first.
 
 ```sh
-swift build --product ironroad-qa-server --jobs 1
-xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
+swift build --package-path game --product ironroad-qa-server --jobs 1
+xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad \
   -configuration Debug -destination 'id=<dedicated-QA-phone-UUID>' \
   -derivedDataPath /tmp/ironroad-phone-acceptance-build \
   -parallel-testing-enabled NO -jobs 2 build-for-testing
@@ -1051,7 +1051,7 @@ and one whose Prayer is about to fade.
 `play` and `phone` need the certificate from `./tools/scripts/make-qa-certificate.sh`.
 
 ```sh
-swift build --product ironroad-qa-server
+swift build --package-path game --product ironroad-qa-server
 python3 tools/qa/check_train.py play --server .build/debug/ironroad-qa-server \
   --certificate tools/qa/certs/localhost.crt --key tools/qa/certs/localhost.key
 ```
@@ -1077,7 +1077,7 @@ server pays by Energy, as the live one does, after a made-up reading of how much
 
 ### Every kind of workout, on every page
 
-`swift test --filter WorkoutToRewardTests` sends a lift, a run, a ride, a gym bike, a row, a swim and, once they are paid, a
+`swift test --package-path game --filter WorkoutToRewardTests` sends a lift, a run, a ride, a gym bike, a row, a swim and, once they are paid, a
 stretch to a real server in its memory, with the iPhone's key and with a Watch's own. After each it reads what the pages read: the
 Log, the workout's own page, its result, Skills, the chests, the bag and the pets must all say the same, the same workout sent
 again by either device must change nothing, and a chest is opened once. It needs no practice server and no Simulator.
@@ -1180,7 +1180,7 @@ not simply not yet built:
   at `tools/qa/push/workout-scored-example.apns`. That is enough to iterate the
   banner, the title-and-body grammar and tap routing; it is not evidence
   that production's own delivery path fires.
-- **Changes to `Dockerfile`, CI, `project.yml`, `app/sources/`, or any existing
+- **Changes to `game/deploy/Dockerfile`, CI, `app/project.yml`, `app/sources/`, or any existing
   migration.**
 
 

@@ -97,7 +97,7 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(len(result['bundles']), 6)
 
     def test_a_new_version_is_taken_in_all_six_bundles_and_refused_in_five(self):
-        version = re.search(r'MARKETING_VERSION: (\S+)', (tf.ROOT / 'project.yml').read_text()).group(1)
+        version = re.search(r'MARKETING_VERSION: (\S+)', (tf.ROOT / 'app/project.yml').read_text()).group(1)
         app = self.package(version)
         audit = lambda: tf.audit(app, SHA, '3000', distribution=True, signed=self.entitlements)
         self.assertEqual(audit()['version'], version)
@@ -155,23 +155,23 @@ class PreparationTests(unittest.TestCase):
 
     def test_the_project_is_read_for_developers_files_before_the_archive(self):
         check_source(tf.ROOT)
-        project = (tf.ROOT / 'Ironroad.xcodeproj/project.pbxproj').read_text()
+        project = (tf.ROOT / 'app/Ironroad.xcodeproj/project.pbxproj').read_text()
         source = self.run / 'read'
-        (source / 'Ironroad.xcodeproj').mkdir(parents=True)
+        (source / 'app/Ironroad.xcodeproj').mkdir(parents=True)
         for setting, less, fault in (
                 ('EXCLUDED_SOURCE_FILE_NAMES = "forecast-20*.json";', '', 'forecast-2026-10-04T23:00:00Z.json in IronroadWatch'),
                 ('AvatarProof*.usdz ', '', 'AvatarProof.*usdz in Ironroad,'),
                 (' DemoFixtures";', '";', 'DemoFixtures in Ironroad,')):
             with self.subTest(setting=setting):
                 self.assertIn(setting, project)
-                (source / 'Ironroad.xcodeproj/project.pbxproj').write_text(project.replace(setting, less))
+                (source / 'app/Ironroad.xcodeproj/project.pbxproj').write_text(project.replace(setting, less))
                 with self.assertRaisesRegex(tf.UpdateError, fault):
                     check_source(source)
 
     def test_friends_wait_for_the_privacy_policy_before_the_archive(self):
         source = self.run / 'read'
-        (source / 'Ironroad.xcodeproj').mkdir(parents=True); (source / 'app/sources/iOS').mkdir(parents=True)
-        (source / 'Ironroad.xcodeproj/project.pbxproj').write_bytes((tf.ROOT / 'Ironroad.xcodeproj/project.pbxproj').read_bytes())
+        (source / 'app/Ironroad.xcodeproj').mkdir(parents=True); (source / 'app/sources/iOS').mkdir(parents=True)
+        (source / 'app/Ironroad.xcodeproj/project.pbxproj').write_bytes((tf.ROOT / 'app/Ironroad.xcodeproj/project.pbxproj').read_bytes())
         info = source / 'app/sources/iOS/Info.plist'
         info.write_bytes(plistlib.dumps(dict(IronroadPrivacyPolicy='')))
         check_source(source)
@@ -383,7 +383,7 @@ class PreparationTests(unittest.TestCase):
                     tf.audit(app, SHA, '3000', signed=self.entitlements, for_friends=True)
         path.write_bytes(plistlib.dumps(dict(info, IronroadPrivacyPolicy='https://example.org/privacy/')))
         self.assertIs(tf.audit(app, SHA, '3000', signed=self.entitlements, for_friends=True)['forFriends'], True)
-        self.assertRegex((tf.ROOT / 'project.yml').read_text(), r'\n        IronroadPrivacyPolicy: "[^"]*"\n')
+        self.assertRegex((tf.ROOT / 'app/project.yml').read_text(), r'\n        IronroadPrivacyPolicy: "[^"]*"\n')
 
     def test_for_friends_belongs_to_a_build(self):
         for mode in ('trim', 'check-auth'):
@@ -528,7 +528,7 @@ class PreparationTests(unittest.TestCase):
         calls,execute,inspect = self.export_retry_fixture()
         with self.assertRaises(tf.UpdateError): tf.prepare(self.run,'3000',execute,inspect)
         def dirty(args, **kwargs):
-            if 'status' in args: return ' M project.yml'
+            if 'status' in args: return ' M app/project.yml'
             return execute(args, **kwargs)
         with self.assertRaises(tf.UpdateError):
             tf.prepare(self.run,'3000',dirty,inspect,resume=True)
@@ -605,7 +605,7 @@ class ConcurrentReleaseGateTests(unittest.TestCase):
         execute = self.executor(archive=lambda kwargs: barrier.wait())
         receipt = tf.prepare(self.run, '3000', execute, self.inspect, gate=gate)
         self.assertEqual(receipt['phase'], 'prepared')
-        resolve = next(i for i, c in enumerate(self.calls) if c[:3] == ['swift', 'package', 'resolve'])
+        resolve = next(i for i, c in enumerate(self.calls) if c[:2] == ['swift', 'package'] and 'resolve' in c)
         archive = next(i for i, c in enumerate(self.calls) if 'archive' in c)
         tests = self.calls.index(['tests'])
         self.assertLess(resolve, min(archive, tests))

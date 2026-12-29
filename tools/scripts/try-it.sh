@@ -24,7 +24,7 @@ docker rm --force "$name" >/dev/null 2>&1 || true
 if [ "${1:-}" = stop ]; then echo "Stopped."; exit 0; fi
 
 echo "Building the server. The first time takes 10 to 30 minutes; after that, seconds."
-docker build --file Dockerfile.dev --tag "$name" .
+docker build --file game/deploy/Dockerfile.dev --tag "$name" .
 
 new_key() { python3 -c 'import secrets; print(secrets.token_hex(24))'; }
 webhook_key=$(new_key)

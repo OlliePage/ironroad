@@ -138,7 +138,7 @@ struct GearPacingTests {
     func reportIsCurrent() throws {
         let report = try String(contentsOf: root.appendingPathComponent("tools/qa/calibration/gear-grades/report.md"), encoding: .utf8)
         let stale: Comment = """
-            tools/qa/calibration/gear-grades/report.md is stale. Delete it, then run: swift run -c release \
+            tools/qa/calibration/gear-grades/report.md is stale. Delete it, then run: swift run --package-path game -c release \
             ironroad-gear-calibrate --output tools/qa/calibration/gear-grades/report.md
             """
         for section in GearPacingReport.fixedSections { #expect(report.contains(section), stale) }

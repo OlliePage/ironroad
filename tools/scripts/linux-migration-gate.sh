@@ -50,7 +50,7 @@ command -v docker >/dev/null || { echo "Docker is required." >&2; exit 69; }
 repository=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 # The image the release is built in, read from the Dockerfile so a digest
 # refresh moves this gate with it.
-image=$(awk '$1 == "FROM" && $NF == "build" && $3 == "AS" { print $2; exit }' "$repository/Dockerfile")
+image=$(awk '$1 == "FROM" && $NF == "build" && $3 == "AS" { print $2; exit }' "$repository/game/deploy/Dockerfile")
 if [[ "$image" != swift:*-jammy@sha256:* ]]; then
     echo "Could not read the pinned jammy build image from Dockerfile (got '$image')." >&2
     exit 65
@@ -77,8 +77,8 @@ docker run --rm ${platform_arguments[@]+"${platform_arguments[@]}"} \
         apt-get update -qq
         apt-get install -y -qq --no-install-recommends libsqlite3-dev >/dev/null
         echo "SQLite:    libsqlite3-0 $(dpkg-query -W -f "\${Version} \${Architecture}" libsqlite3-0)"
-        swift build --build-tests --scratch-path /work/.build --cache-path /work/cache -j "$(nproc)"
-        swift test --skip-build --scratch-path /work/.build --cache-path /work/cache \
+        swift build --package-path game --build-tests --scratch-path /work/.build --cache-path /work/cache -j "$(nproc)"
+        swift test --package-path game --skip-build --scratch-path /work/.build --cache-path /work/cache \
             --filter IronroadPersistenceTests
     '
 echo "Linux migration gate passed."

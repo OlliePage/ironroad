@@ -301,7 +301,7 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(arguments[arguments.index("--watch") + 1], "My Watch")
 
     def test_make_selection_aliases_and_flags(self):
-        makefile = Path(__file__).resolve().parents[3] / "Makefile"
+        makefile = Path(__file__).resolve().parents[3] / "tools/Makefile"
         for goals, flags in ((["update-local"], []), (["update-device"], []), (["update-watch"], ["--only", "watch"]),
                              (["update-phone"], ["--only", "phone"]),
                              (["update-local", "--", "--watch"], ["--only", "watch"]),
@@ -309,7 +309,7 @@ class UpdateTests(unittest.TestCase):
                              (["update-background", "--", "--watch"], ["--background", "--only", "watch"])):
             with self.subTest(goals=goals):
                 output = subprocess.check_output(["make", "-n", "-f", str(makefile), *goals], cwd=self.root, text=True)
-                commands = [line.split() for line in output.splitlines() if "tools/scripts/update_apps.py" in line]
+                commands = [line.split(" && ")[1].split() for line in output.splitlines() if "tools/scripts/update_apps.py" in line]
                 self.assertEqual(commands, [["python3", "tools/scripts/update_apps.py", *flags]])
         rejected = subprocess.run(["make", "-n", "-f", str(makefile), "update", "--", "--phone", "--watch"],
                                   cwd=self.root, capture_output=True, text=True)

@@ -113,7 +113,7 @@ cd ironroad
 It's a big download, and the first build takes 10 to 30 minutes. When it's done it scores one real gym session and
 prints the levels.
 
-**The app.** Open `Ironroad.xcodeproj` in Xcode 26 or later, pick an iPhone simulator and press Run. To connect it
+**The app.** Open `app/Ironroad.xcodeproj` in Xcode 26 or later, pick an iPhone simulator and press Run. To connect it
 to your server, follow stage 2 of [the setup guide](docs/setup.md).
 
 **Do you need a Mac?** Only to build the app, because Apple's Xcode runs on nothing else. The scoring, the loot, the
@@ -145,6 +145,6 @@ has every formula.
 
 You can use it, change it and share it, but you can't sell it. That's the
 [PolyForm Noncommercial License](LICENSE.md). It doesn't cover the name, the icon, the font or some of the
-pictures: see [NOTICE.md](NOTICE.md).
+pictures: see [what the licence covers](docs/notice.md).
 
 <sub>Screenshots show sample training.</sub>

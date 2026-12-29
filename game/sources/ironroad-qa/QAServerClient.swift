@@ -80,7 +80,7 @@ public struct QAServerClient: Sendable {
             switch self {
             case let .unreachable(url, underlying):
                 return "The QA server is not answering at \(url). Start it with: "
-                    + "swift run ironroad-qa-server\n(\(underlying))"
+                    + "swift run --package-path game ironroad-qa-server\n(\(underlying))"
             case let .unexpectedStatus(method, path, status, body):
                 return "\(method) \(path) returned an unexpected status \(status): \(body)"
             case .clockOutcome(let outcome):

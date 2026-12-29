@@ -562,7 +562,8 @@ class ConfirmPreapproveTests(unittest.TestCase):
 class BootEnvironmentTests(unittest.TestCase):
     def read(self, toml):
         with tempfile.TemporaryDirectory() as root:
-            Path(root, "fly.toml").write_text(toml)
+            Path(root, rehearsal.FLY_TOML).parent.mkdir(parents=True)
+            Path(root, rehearsal.FLY_TOML).write_text(toml)
             path = Path(root, "boot.env")
             with patch.object(rehearsal, "ROOT", Path(root)):
                 rehearsal.boot_environment(path)
@@ -604,7 +605,8 @@ class BootEnvironmentTests(unittest.TestCase):
     def test_the_copy_is_scored_with_the_body_mass_it_was_scored_with_live(self):
         # Before the first weigh-in the setting counts, afterwards the weigh-ins do.
         with tempfile.TemporaryDirectory() as root:
-            Path(root, "fly.toml").write_text("[env]\n")
+            Path(root, rehearsal.FLY_TOML).parent.mkdir(parents=True)
+            Path(root, rehearsal.FLY_TOML).write_text("[env]\n")
             database, first, second = (Path(root, name) for name in ("copy.sqlite", "boot.env", "v1.env"))
             with closing(sqlite3.connect(database)) as connection:
                 connection.executescript("""

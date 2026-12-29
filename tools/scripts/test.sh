@@ -115,10 +115,10 @@ fi
 # expansion under `set -u` on the bash 3.2 that ships with macOS.
 if [ "$run_python" -eq 1 ]; then
     echo "note: --python: running tools/scripts/test-python.sh after the Swift suite." >&2
-    swift test ${flags[@]+"${flags[@]}"} ${swift_args[@]+"${swift_args[@]}"}
+    swift test --package-path "$repo_root/game" ${flags[@]+"${flags[@]}"} ${swift_args[@]+"${swift_args[@]}"}
     if [ "$run_full" -eq 1 ]; then
         exec "$(dirname "${BASH_SOURCE[0]}")/test-python.sh" --full
     fi
     exec "$(dirname "${BASH_SOURCE[0]}")/test-python.sh"
 fi
-exec swift test ${flags[@]+"${flags[@]}"} ${swift_args[@]+"${swift_args[@]}"}
+exec swift test --package-path "$repo_root/game" ${flags[@]+"${flags[@]}"} ${swift_args[@]+"${swift_args[@]}"}

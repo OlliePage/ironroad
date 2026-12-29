@@ -29,21 +29,32 @@ the one rule that binds all of it together.
 
 ## The top folder
 
-Ollie, 29 December 2026, once the repository was public: "I'm embarrassed to show anyone this." The top folder
-holds only what a tool needs to find there (`Package.swift`, `project.yml`, `fly.toml` and the like), the front
-page's own files (`README.md`, `LICENSE.md`, `NOTICE.md`) and this one. **Never add a note, plan, record or hand-over
-to it.** Those go under `docs/`, in lower case with hyphens, and with the date in front if they belong to a day.
+Ollie, 29 December 2026, once the repository was public: "I'm embarrassed to show anyone this." And after the
+folders were sorted: "the parent directory is not 5 folders". So the top folder holds five folders and three files,
+`README.md`, `LICENSE.md` and this one, beside `.github`, `.claude` and `.gitignore`, which GitHub, Claude and Git look
+for there. **Never add anything to it, whatever a tool expects**: tell the tool where its file is. Notes, plans, records
+and hand-overs go under `docs/`, in lower case with hyphens, and with the date in front if they belong to a day.
 Everything else is in one of five lower-case folders, and there is never a sixth:
 
 - `app`: the iPhone, iPad and Watch apps (`app/sources`) and their tests, screen tests included (`app/tests`).
 - `game`: the rules and the server (`game/sources`), their tests (`game/tests`) and the content (`game/content`).
 - `design`: approved art and reviews, with the finished files that the apps and server read in `design/assets`.
 - `docs`: guides, decisions, plans and the roadmap.
-- `tools`: `tools/scripts` (build, test, release), `tools/qa` (practice data) and the generators.
+- `tools`: `tools/scripts` and `tools/Makefile` (build, test, release), `tools/qa` (practice data) and the generators.
 
 Notes from before that day use the old names. `Apps` is `app/sources`, `AppsTests` is `app/tests`, `Sources`,
-`Tests` and `content` are in `game`, `assets` is in `design`, and `scripts` and `qa` are in `tools`. Swift's
-package manager does not look in these places by itself, so every target in `Package.swift` gives its `path`.
+`Tests` and `content` are in `game`, `assets` is in `design`, and `scripts` and `qa` are in `tools`.
+
+Run everything from the top folder, and name the file that moved out of it:
+
+- Swift: `swift test --package-path game`. Its build goes to `game/.build`.
+- Xcode: `xcodebuild -project app/Ironroad.xcodeproj`. `app/project.yml` names its paths from `app`.
+- Fly: `fly deploy --config game/deploy/fly.toml`. Without `--config`, Fly uses the settings that are live now.
+- Docker: `docker build --file game/deploy/Dockerfile .`
+- Make: `make -C tools update`.
+
+`game/sources/IronroadAppOrchestration` is a link to `app/sources/Shared/Orchestration`, because a Swift package may not
+name a folder outside its own. Edit the files in `app`.
 
 ## Workspace layout
 
@@ -216,10 +227,10 @@ Give the commit each half runs now, even if only one was released. Look at `--dr
 name anything still hidden with `--switched-off ID "why"`, and anything players have that it
 leaves out with `--also ID`.
 
-**At release** (the receipt step, before `make update`): compare the PRs merged since the
+**At release** (the receipt step, before `make -C tools update`): compare the PRs merged since the
 previous release receipt against `releases.json` and add any lines that are missing. When
 the release includes a Fly deploy, set that day's entry's `"label"` to `"Version N"` before the apps are built.
 
 `./tools/scripts/test.sh` validates the file's shape and content (version, non-empty, dates
-unique and newest-first, notes short and PR/node-reference-free). `make update` warns,
+unique and newest-first, notes short and PR/node-reference-free). `make -C tools update` warns,
 without failing, when app commits have landed since `releases.json` was last touched.

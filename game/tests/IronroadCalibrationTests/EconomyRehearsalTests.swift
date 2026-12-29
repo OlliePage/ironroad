@@ -195,7 +195,7 @@ struct EconomyRehearsalTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let report = try String(contentsOf: root.appendingPathComponent("tools/qa/calibration/economy/report.md"), encoding: .utf8)
         let stale: Comment = """
-            tools/qa/calibration/economy/report.md is stale. Delete it, then run: swift run -c release \
+            tools/qa/calibration/economy/report.md is stale. Delete it, then run: swift run --package-path game -c release \
             ironroad-gear-calibrate --economy --output tools/qa/calibration/economy/report.md
             """
         for section in EconomyReport.fixedSections { #expect(report.contains(section), stale) }

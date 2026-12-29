@@ -5,29 +5,29 @@ build. It waits until Apple makes that exact build available to the existing
 **Internal Testing** group. It does not install on devices, deploy the backend,
 change tester membership or release to the App Store.
 
-Run `make update` (or simply `make`) from the project root. It invokes the audited
-uploader below and waits for internal tester availability. `make update-foreground`
-is the same TestFlight route. `make update-check` checks read-only Apple access and
+Run `make -C tools update` (or simply `make`) from the project root. It invokes the audited
+uploader below and waits for internal tester availability. `make -C tools update-foreground`
+is the same TestFlight route. `make -C tools update-check` checks read-only Apple access and
 the existing automatic internal group; it does not build or upload.
 
-When the release also changes the server, run `make update-after-server` instead,
+When the release also changes the server, run `make -C tools update-after-server` instead,
 beside the server's rehearsal: it builds and tests at once, and uploads only when
 the rehearsal's receipt says a server built from the same code is live. See "A
 release in 20 minutes" in the [runbook](production-runbook.md). If the server is
 not live after 40 minutes it stops, with the tested build kept; resume it with
 `python3 tools/scripts/prepare_testflight.py upload --resume <run folder>`, and it waits
 for the server again. If the server's code changed after this app was built, it says
-so and stops: start again with `make update-after-server`. If the server's release is
-called off, start the app's again with `make update`; the old run goes on waiting.
+so and stops: start again with `make -C tools update-after-server`. If the server's release is
+called off, start the app's again with `make -C tools update`; the old run goes on waiting.
 
-`make update-for-friends` is the same release as a build that may also be given to
+`make -C tools update-for-friends` is the same release as a build that may also be given to
 testers from outside the team. It gives it to nobody and invites nobody: see
 [A friend comes in](a-friend-comes-in.md). Every other release stays internal-only.
 
-Use `make help` for the command summary. Direct installation remains available as
-`make update-local` (also `make update-device`), `make update-phone`, and
-`make update-watch`. Local progress and installed-version checks are
-`make update-local-status` and `make update-local-check`. Device selection cannot
+Use `make -C tools help` for the command summary. Direct installation remains available as
+`make -C tools update-local` (also `make -C tools update-device`), `make -C tools update-phone`, and
+`make -C tools update-watch`. Local progress and installed-version checks are
+`make -C tools update-local-status` and `make -C tools update-local-check`. Device selection cannot
 be combined with TestFlight targets. See [direct installation](app-updates.md).
 
 The underlying entrypoint is `tools/scripts/prepare_testflight.py`, with `check-auth`,
@@ -102,7 +102,7 @@ Watch unit tests that protect a player's history or would stop a broken app, and
 journeys through the app, on simulators) beside a generic iOS
 Release archive. The app check makes two simulators the first time, "Ironroad
 release check" and "Ironroad release check Watch"; `IRONROAD_PHONE_SIMULATOR` and
-`IRONROAD_WATCH_SIMULATOR` name others. `make app-check-full` also makes "Ironroad
+`IRONROAD_WATCH_SIMULATOR` name others. `make -C tools app-check-full` also makes "Ironroad
 release check iPad" (`IRONROAD_PAD_SIMULATOR`) and runs `IronroadPadTests` and `IronroadTrainTests` on it. Simulators hang when an app
 opens a file on the 1 TB drive, so there the compiled apps go to
 `~/Library/Caches/ironroad-app-check`, with 10 GiB free (15 the
@@ -114,7 +114,7 @@ stops the app's half" in the runbook says how a second try leaves out what the f
 tests and the archive
 are joined before anything is audited or exported: if the tests fail the archive is
 discarded, so nothing is exported or uploaded unless the tests passed on that exact
-commit. The pinned packages (`Package.resolved` stays authoritative) are fetched
+commit. The pinned packages (`game/Package.resolved` stays authoritative) are fetched
 once into a persistent download cache,
 `MacOffload/Development/Cache/ironroad-release-swiftpm`, which only releases use, so
 a release normally clones nothing from GitHub. Clones and DerivedData stay private to
@@ -144,7 +144,7 @@ flow; the default processing wait is 1,800 seconds.
 
 The package tests, the app check and the archive may each take an hour, and the script
 tests ten minutes, which fits a healthy Mac. On one that is running slowly,
-`IRONROAD_SLOW_MAC=6 make update` gives every local step six times as long (1 to 20). It
+`IRONROAD_SLOW_MAC=6 make -C tools update` gives every local step six times as long (1 to 20). It
 skips no check and leaves the wait for Apple alone.
 
 Once the build is available, the Mac sends the iPhone mapped in the updater's
@@ -256,17 +256,17 @@ What was accepted, word for word as read back from the exported app:
 | Watch | `UIBackgroundModes` | `remote-notification` |
 | Watch | `NSLocationWhenInUseUsageDescription` | Ironroad uses your location during a run to measure it and draw its map. It stays on your devices. |
 
-That table is the trial's. The app's Bluetooth words are in `project.yml`. One sentence has to be true of both uses: the Watch's
+That table is the trial's. The app's Bluetooth words are in `app/project.yml`. One sentence has to be true of both uses: the Watch's
 heart rate passed to an iPad, and a rowing machine that is joined.
 
-In `project.yml` the Health words are the setting
+In `app/project.yml` the Health words are the setting
 `INFOPLIST_KEY_NSHealthUpdateUsageDescription`; the others go under each app's `info`
 properties. The trial also had one plain Live Activity in the `IronroadSkillsWidget`
 extension, in a `WidgetBundle` beside today's widget. The bundles stayed six, and
 nothing needed a new entitlement or a change to the App ID.
 
 Each key enters the real app only with the feature that uses it. `tools/scripts/verify-push-build-metadata.py`,
-which `make update-local` runs on the signed apps, then expects it by itself: it compares each app with
+which `make -C tools update-local` runs on the signed apps, then expects it by itself: it compares each app with
 its own `Info.plist` in the source, and names what is missing or different under `notAsDeclared`.
 
 The check reads the app's contents. It does not show how the permissions behave on a

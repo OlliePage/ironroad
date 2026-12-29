@@ -67,7 +67,7 @@ class WatchSchemeNormalizationTests(unittest.TestCase):
         self.assertEqual(normalize(normalize(source)), normalize(source))
 
     def test_generated_scheme_references_the_actual_watch_product(self):
-        scheme = ROOT / "Ironroad.xcodeproj/xcshareddata/xcschemes/IronroadWatch.xcscheme"
+        scheme = ROOT / "app/Ironroad.xcodeproj/xcshareddata/xcschemes/IronroadWatch.xcscheme"
         references = [node for node in ET.parse(scheme).iter("BuildableReference")
                       if node.get("BlueprintName") == "IronroadWatch"]
         self.assertEqual(len(references), 4)

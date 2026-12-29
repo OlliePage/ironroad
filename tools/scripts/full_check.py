@@ -1,7 +1,7 @@
 """The day's full run of the tests, remembered so that nobody forgets it.
 
 A release waits only for the tests that protect a player's history or would stop a broken app. The
-others stand in `make app-check-full` alone, and nothing starts that by itself: a run that nobody
+others stand in `make -C tools app-check-full` alone, and nothing starts that by itself: a run that nobody
 sees would escape Ollie's limit of 30 minutes. So that run leaves word of itself, in the folder that
 every checkout on this Mac shares. A release says at its start when the last one ended, and at its
 end what it left out. Neither ever stops a release.
@@ -13,7 +13,7 @@ import subprocess
 from update_apps import atomic_json, now, state_directory
 
 RECORD = 'full-check.json'
-COMMAND = 'make app-check-full'
+COMMAND = 'make -C tools app-check-full'
 CANNOT_TELL = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError)
 
 

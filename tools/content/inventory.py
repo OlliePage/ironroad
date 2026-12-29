@@ -333,16 +333,16 @@ RIGHTS_WORDS = {"ours": "Ours", "made for us": "Made for us with an image tool",
 
 
 def shipped() -> list[str]:
-    """What a build carries. Developer builds alone carry the folders project.yml leaves out of Release."""
+    """What a build carries. Developer builds alone carry the folders app/project.yml leaves out of Release."""
     files = [p for p in tracked("app/sources") if p.lower().endswith(SHIPPED)]
     return enough([p for p in files if not any(left_out(part) for part in Path(p).parts)], 700, "shipped files")
 
 
 @functools.lru_cache(maxsize=None)
 def left_out(name: str) -> bool:
-    found = re.search(r'EXCLUDED_SOURCE_FILE_NAMES: "([^"]+)"', text("project.yml"))
+    found = re.search(r'EXCLUDED_SOURCE_FILE_NAMES: "([^"]+)"', text("app/project.yml"))
     if not found:
-        raise InventoryError("project.yml no longer says what a release leaves out.")
+        raise InventoryError("app/project.yml no longer says what a release leaves out.")
     return any(fnmatch.fnmatchcase(name, pattern) for pattern in found[1].split())
 
 
@@ -369,7 +369,7 @@ def file_problems(files: list[str], ledger: dict) -> tuple[list[str], list[tuple
             for path in found:
                 if digest(path) not in written:
                     problems.append(f"{path}: this is not the file that was recorded. Record the new one, or put the old one back.")
-    for package in sorted(set(re.findall(r"product: (\w+)", text("project.yml"))) - {"IronroadCore"}):
+    for package in sorted(set(re.findall(r"product: (\w+)", text("app/project.yml"))) - {"IronroadCore"}):
         problems.append(f"{package}: the apps now carry this code. Say whose it is in {RIGHTS}, and in this check.")
     for entry in ledger["files"] + ledger["words"]:
         if entry["right"] not in RIGHTS_WORDS:

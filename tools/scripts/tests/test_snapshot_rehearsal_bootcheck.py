@@ -179,7 +179,7 @@ class Host:
         self.asked = []
         # What each image says of the routines, by path.
         self.routines = {}
-        self.rehearsed = (rehearsal.ROOT / "fly.toml").read_text()
+        self.rehearsed = (rehearsal.ROOT / rehearsal.FLY_TOML).read_text()
         # Production's own, one switch apart, and whether the server's code differs.
         self.today = self.rehearsed.replace("[env]", '[env]\n  IRONROAD_OLD_SWITCH = "true"')
         self.server_changed = False
@@ -312,10 +312,10 @@ class Host:
             assert arguments[3:7] == ["--quiet", TODAY, HEAD, "--"] and "game/sources" in arguments, arguments
             return int(self.server_changed), ""
         if arguments[2] == "cat-file":
-            return (0 if arguments[4] == f"{TODAY}:fly.toml" else 128), ""
-        if arguments[2:] == ["show", f"{TODAY}:fly.toml"]:
+            return (0 if arguments[4] == f"{TODAY}:{rehearsal.FLY_TOML}" else 128), ""
+        if arguments[2:] == ["show", f"{TODAY}:{rehearsal.FLY_TOML}"]:
             return 0, self.today
-        files = {"fly.toml": self.rehearsed, rehearsal.EXERCISE_LIST: self.exercise_list}
+        files = {rehearsal.FLY_TOML: self.rehearsed, rehearsal.EXERCISE_LIST: self.exercise_list}
         assert arguments[2] == "show" and arguments[3].startswith(f"{HEAD}:"), arguments
         return 0, files[arguments[3].partition(":")[2]]
 
@@ -1423,7 +1423,7 @@ class AfterTheDeployTests(BootCheckCase):
         self.assert_not_called_live("/health answers nothing without a key, not 200")
 
     def test_a_server_with_other_settings_is_not_called_live(self):
-        # `fly deploy` takes them from the fly.toml of the folder it is run in.
+        # `fly deploy` takes them from the fly.toml that it is given.
         self.deploy()
         self.host.settings.update(IRONROAD_SCORING_VERSION="7")
         del self.host.settings["DIARIES_ENABLED"]
@@ -1464,9 +1464,9 @@ class AfterTheDeployTests(BootCheckCase):
 
     def test_undoing_the_deploy_starts_with_the_waiting_app(self):
         self.step("freshsnapshot")
-        self.assertNotIn("make update-after-server", self.answer_in(self.predeploy()))
+        self.assertNotIn("make -C tools update-after-server", self.answer_in(self.predeploy()))
         self.deploy()
-        self.assertIn("First stop `make update-after-server`", self.answer_in(self.predeploy()))
+        self.assertIn("First stop `make -C tools update-after-server`", self.answer_in(self.predeploy()))
 
     def test_the_deploy_command_says_where_to_run_it(self):
         self.step("freshsnapshot")

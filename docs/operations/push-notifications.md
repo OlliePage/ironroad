@@ -52,7 +52,7 @@ The production boundary is deliberate:
   event ID, deduplicate that ID, and acknowledge it only after canonical facts
   render.
 - Initial migration ran with `PUSH_ENABLED=false`. After the two physical
-  registrations passed, the canonical `fly.toml` was changed to `true` for the
+  registrations passed, the canonical `game/deploy/fly.toml` was changed to `true` for the
   authorised delivery release. New/local server configuration still defaults
   to off; follow the release record for the actual live state.
 
@@ -255,15 +255,15 @@ Run the repository gates from a clean reviewed commit before an authorised
 deployment:
 
 ```sh
-swift test
+swift test --package-path game
 xcodegen generate
-git diff --exit-code -- Ironroad.xcodeproj
-make app-check-full
-xcodebuild -project Ironroad.xcodeproj -scheme Ironroad \
+git diff --exit-code -- app/Ironroad.xcodeproj
+make -C tools app-check-full
+xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
+xcodebuild -project app/Ironroad.xcodeproj -scheme IronroadWatch \
   -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
-swift build -c release --product ironroad-server
+swift build --package-path game -c release --product ironroad-server
 docker build -t ironroad-server:local .
 git diff --check
 ```
@@ -441,7 +441,7 @@ export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_WORKOUT_ID="$W2_WORKOUT_ID"
 export TEST_RUNNER_IRONROAD_OUTCOME_ACCEPTANCE_SETUP_CODE="$(python3 tools/connection/setup_code.py \
   --env "$QA_DATA_DIR/qa.env" --url "$QA_SERVER_URL")"
 W2_ACCEPTANCE_ARTIFACTS="$(mktemp -d /tmp/ironroad-outcome-acceptance.XXXXXX)"
-xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
+xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
   -destination "platform=iOS Simulator,id=$W2_PHONE_UDID" \
   -derivedDataPath "$W2_ACCEPTANCE_ARTIFACTS/DerivedData" \
   -resultBundlePath "$W2_ACCEPTANCE_ARTIFACTS/Outcome.xcresult" \

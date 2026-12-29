@@ -8,7 +8,7 @@ import XCTest
 
 /// What a release does not wait for. It waits for the tests that protect a player's history, or that would stop a
 /// broken app. One that draws a page to read its words, its sizes or a rare moment waits for the day's full run
-/// (`make app-check-full`). Only `tools/scripts/app_check.py` says that it is a release: in the full run, in Xcode and
+/// (`make -C tools app-check-full`). Only `tools/scripts/app_check.py` says that it is a release: in the full run, in Xcode and
 /// asked for by name, every test runs.
 enum ReleaseCheck {
     static let isRunning = ProcessInfo.processInfo.environment["RELEASE_CHECK"] != nil

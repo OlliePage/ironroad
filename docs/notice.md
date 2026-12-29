@@ -1,6 +1,6 @@
 # What the licence covers
 
-Ironroad is shared under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). In short: you may use
+Ironroad is shared under the [PolyForm Noncommercial License 1.0.0](../LICENSE.md). In short: you may use
 it, change it and pass it on for anything that is not commercial, as long as whoever gets it from you
 also gets the licence and its notice line. You may not sell it or build a paid product on it. To do
 that, ask Ollie Page for permission first. If this summary and the licence differ, the licence counts.
@@ -17,5 +17,5 @@ swap them for your own.
 - **Some pictures.** Many were made with AI tools, whose own terms apply, and some were supplied or have an
   unclear origin. `tools/content/rights.json` lists where each one came from. No promise is made that anybody
   owns the rights in them.
-- **Other people's code.** The packages in `Package.swift` and the rowing machine sample in
+- **Other people's code.** The packages in `game/Package.swift` and the rowing machine sample in
   `game/tests/Fixtures/machines` (Apache License 2.0) keep their own licences.

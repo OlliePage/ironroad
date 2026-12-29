@@ -1,4 +1,4 @@
-# Deploy with: fly deploy --config fly.dev.toml
+# Deploy with: fly deploy --config game/deploy/fly.dev.toml
 app = "ironroad-dev"
 primary_region = "lhr"
 
@@ -7,6 +7,7 @@ kill_timeout = 300
 
 [build]
   dockerfile = "Dockerfile.dev"
+  ignorefile = "Dockerfile.dockerignore"
 
 [env]
   # This server's own address, exactly as `app/sources/Shared/ServerWorld.swift` has it.

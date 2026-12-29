@@ -164,7 +164,7 @@ def check_room(folder, needed, what):
 
 
 def test_command(scheme, platform, simulator, output, only, package_cache, build, result=None):
-    command = ['xcodebuild', '-project', 'Ironroad.xcodeproj', '-scheme', scheme,
+    command = ['xcodebuild', '-project', 'app/Ironroad.xcodeproj', '-scheme', scheme,
                '-configuration', 'Debug',
                '-destination', f'platform={platform} Simulator,id={simulator}', '-destination-timeout', '120',
                '-derivedDataPath', str(build or output / 'DerivedData'),

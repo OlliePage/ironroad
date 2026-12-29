@@ -45,7 +45,7 @@ struct CalibrationCLITests {
     }
 
     @Test(arguments: ["manifest.json", "tools/qa/fixtures/full-body-a.json",
-                      "game/sources/IronroadCore/ScoringVersion.swift", "Package.resolved",
+                      "game/sources/IronroadCore/ScoringVersion.swift", "game/Package.resolved",
                       "game/sources/IronroadCalibration/Resources/calibration-report.html"])
     func changedInputsRefusePublication(changedPath: String) throws {
         let fm = FileManager.default
@@ -59,7 +59,7 @@ struct CalibrationCLITests {
         }
         // Only inputs needed by the real fixture loader and one representative
         // file per fingerprinted source directory; never copy a checkout/state root.
-        let paths = ["Package.swift", "Package.resolved",
+        let paths = ["game/Package.swift", "game/Package.resolved",
                      "game/sources/IronroadCore/ScoringVersion.swift", "game/sources/HevyKit/WorkoutAdapter.swift",
                      "game/sources/IronroadCalibration/CalibrationExecution.swift", "game/sources/ironroad-calibrate/Entrypoint.swift",
                      "game/sources/IronroadCalibration/Resources/calibration-report.html",

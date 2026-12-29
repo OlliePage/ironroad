@@ -91,7 +91,7 @@ def app_facts(run, server_commit):
     receipt, upload = read(run / "receipt.json") or {}, read(run / "upload-state.json") or {}
     commit = upload.get("revision") or receipt.get("revision")
     bundles = (receipt.get("audit") or {}).get("bundles") or []
-    changed = rehearsal.git("diff", "--name-only", server_commit, commit, "--", "game/sources", "fly.toml", check=False)
+    changed = rehearsal.git("diff", "--name-only", server_commit, commit, "--", "game/sources", "game/deploy/fly.toml", check=False)
     apart = [line for line in changed.stdout.splitlines() if line] if changed.returncode == 0 else None
     return [
         ("iPhone and Watch", f"{upload.get('version')} ({upload.get('buildNumber')}), "

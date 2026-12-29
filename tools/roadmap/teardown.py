@@ -114,7 +114,7 @@ BUILD_OUTPUT_NAMES = frozenset(
 # Inside a *worktree* only these two are ever touched by --teardown, and only
 # when git itself confirms they are ignored there: a worktree is real tracked
 # source, and `build` or `cache` could legitimately be a checked-in directory.
-WORKTREE_TEARDOWN_NAMES = frozenset({".build", "DerivedData"})
+WORKTREE_TEARDOWN_NAMES = frozenset({".build", "DerivedData", "game/.build"})
 
 # Ignored files that claim.py makes again from the graph. They never hold a
 # worktree back. Exact paths, so nothing else beside them is ever covered.

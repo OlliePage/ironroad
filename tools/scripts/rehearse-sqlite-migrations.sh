@@ -334,9 +334,9 @@ echo "Running the focused migration test suite..."
 # timeout service, or external network client is started.
 echo "Building the package migration module..."
 printf ':quit\n' \
-    | swift run --package-path "$repository_root" "${swiftpm_arguments[@]}" --repl
+    | swift run --package-path "$repository_root/game" "${swiftpm_arguments[@]}" --repl
 debug_binary_directory=$(swift build \
-    --package-path "$repository_root" "${swiftpm_arguments[@]}" --show-bin-path)
+    --package-path "$repository_root/game" "${swiftpm_arguments[@]}" --show-bin-path)
 repl_library=$(find "$debug_binary_directory" -maxdepth 1 \
     -name 'lib*__REPL.dylib' -type f -print | head -n 1)
 if [[ -z "$repl_library" ]]; then
@@ -440,7 +440,7 @@ check_database "$database_path"
 # second thing to keep in sync with the flag below already proves the same
 # fact more directly in-process).
 echo "Reading the registered migration ledger from the package..."
-registered_migrations=$(swift run --package-path "$repository_root" \
+registered_migrations=$(swift run --package-path "$repository_root/game" \
     "${swiftpm_arguments[@]}" ironroad-server --print-migrations)
 expected_migrations=$(python3 "$repository_root/tools/qa/migration_ledger.py" \
     "$before_migrations" "$registered_migrations")
