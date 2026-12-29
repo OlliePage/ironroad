@@ -1840,6 +1840,7 @@ final class XPForecastWordsTests: XCTestCase {
     }
 
     func testASessionWithNothingEstimatedSaysSoInsteadOfShowingANought() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let known = try WorkoutViewHost(XPForecastSessionEstimate(session: session(xp: 900, estimated: 1), size: 30))
         defer { known.close() }
         let figure = try await known.renderedText(test: self, name: "forecast-estimate-known", until: { $0.contains("900") })
@@ -1882,6 +1883,7 @@ final class XPForecastSetPageTests: XCTestCase {
 
     /// Opened again before the last change had been worked out, it shows the change once it has.
     func testAPageLeftAloneFollowsThePlan() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let shown = Shown(try session(kilograms: 60))
         let host = try WorkoutViewHost(Page(store: store(DrivenServer()), shown: shown))
         defer { host.close() }
@@ -1906,6 +1908,7 @@ final class XPForecastSetPageTests: XCTestCase {
     /// Home's links move on to the next session once today's is done. A page
     /// they opened stays with its own, and so do the changes made on it.
     func testAPageStaysWithTheSessionItWasOpenedFor() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let shown = Shown(try session(kilograms: 60))
         let host = try WorkoutViewHost(FromALink(store: store(DrivenServer()), shown: shown))
         defer { host.close() }
@@ -1919,6 +1922,7 @@ final class XPForecastSetPageTests: XCTestCase {
 
     /// Its workout is in, so no forecast holds the session any more.
     func testAPageKeepsTheFiguresItsSessionWasLastReadWith() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let server = DrivenServer()
         let subject = store(server)
         await subject.refreshWeek()
@@ -1959,6 +1963,7 @@ final class XPForecastSetPageTests: XCTestCase {
 
     /// An iPad's window was made narrow while they were open in the planner's pane.
     func testSetsOpenWhilePlanningAreOpenInTheOtherLayoutToo() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let server = DrivenServer(), subject = store(server), place = ShellPlace()
         await server.serve(try session(kilograms: 60))
         // Home's own pages, as the app draws them.
@@ -2041,6 +2046,7 @@ final class XPForecastSetPageTests: XCTestCase {
     /// The week and the month are read at different times, so either may hold
     /// older figures than the other.
     func testAPageNeverGoesBackToOlderFigures() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         for isWeekNewer in [true, false] {
             let server = DrivenServer()
             let subject = store(server)
@@ -2094,6 +2100,7 @@ final class XPForecastSetPageTests: XCTestCase {
 @MainActor
 final class XPForecastChangedRoutineTests: XCTestCase {
     func testItsCardOffersToTakeTheChangesIn() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let server = DrivenServer()
         let subject = store(server)
         let host = try WorkoutViewHost(NavigationStack { XPForecastPlanScreen(store: subject, initialDay: fixedNow) }
@@ -2114,6 +2121,7 @@ final class XPForecastChangedRoutineTests: XCTestCase {
     /// Its sets may be about to have other places. Home and the month lead to
     /// this page as well as the card.
     func testItsPageOffersNoSetsWhileTheChangesAreTakenIn() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         let server = DrivenServer()
         let subject = store(server)
         await subject.refreshWeek()
@@ -2147,6 +2155,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     // another one.
 
     func testHomeKeepsTheNameOfAWeekItCannotRead() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a forecast that could not be read")
         let server = DrivenServer()
         let subject = store(server)
         subject.isHomeBlockOpen = true
@@ -2157,6 +2166,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     }
 
     func testThePlanScreenKeepsTheNameOfAWeekItCannotRead() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a forecast that could not be read")
         let server = DrivenServer()
         await server.fail(nextWeek)
         try await assertUnavailable(XPForecastPlanScreen(store: store(server), initialDay: nextWednesday)
@@ -2164,6 +2174,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     }
 
     func testTheMonthScreenKeepsTheNameOfAMonthItCannotRead() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a forecast that could not be read")
         let server = DrivenServer()
         let subject = store(server)
         await server.fail(november)
@@ -2173,6 +2184,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
 
     /// The page as the smallest phone shows it, with a month still on its way.
     func testAMonthBeingReadSaysSoWithoutScrolling() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a forecast that could not be read")
         let server = DrivenServer()
         await server.holdNext()
         let page = NavigationStack { XPForecastMonthScreen(store: store(server)) }.frame(width: 335, height: 391)
@@ -2186,11 +2198,13 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     /// The page behind the sets, once they were saved and the week could not
     /// be read again: its figures were worked out before the change.
     func testASessionThatCannotBeReadAgainSaysSoInPlaceOfItsOldFigures() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a forecast that could not be read")
         try await assertSaysItCannotBeReadAgain(offset: 0)
     }
 
     /// Opened from Your progress, while the strip is on another week.
     func testNorDoesOneOfThisWeekWithAnotherOnShow() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a forecast that could not be read")
         try await assertSaysItCannotBeReadAgain(offset: 1)
     }
 
@@ -2234,6 +2248,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     /// The picker opens on a day of the week being planned, and its figures are
     /// that week's.
     func testThePickerHeadsTheWeekByTheDayBeingPlanned() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a plan as it changes")
         for (day, heading) in [(fixedNow, "this week"), (nextWednesday, "that week")] {
             let subject = planningStore(PlanningServer(knowsPastSessions: true))
             subject.configure(connection("player-a"))
@@ -2248,6 +2263,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
     /// This week's plan raises Power to 36 on Thursday, and next week's then
     /// raises it to 37.
     func testTheRevealTellsOfTheWeekThatWasPlanned() async throws {
+        try ReleaseCheck.leavesOut("waits for a plan's reveal to play")
         func standing(_ power: Int, _ total: Int) -> XPForecastStandingPayload { .init(power: power, totalLevel: total, skills: []) }
         func scenario(_ end: XPForecastStandingPayload) -> XPForecastScenarioPayload {
             .init(end: end, xpEarned: 0, xpEarnedBySkill: [], atrophy: 0, atrophyBySkill: [], kineticsForged: 0)
@@ -2279,6 +2295,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
 
     /// What an iPad was still adding can reach the week while it plays out.
     func testTheRevealPlaysOnWhenItsWeekGainsADay() async throws {
+        try ReleaseCheck.leavesOut("waits for a plan's reveal to play")
         let week = GrowingWeek(training: ["2026-10-07"])
         let host = try WorkoutViewHost(GrowingReveal(week: week))
         defer { host.close() }

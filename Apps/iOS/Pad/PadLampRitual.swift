@@ -331,7 +331,7 @@ struct PadLampTile: View {
     private func levelUp(_ regained: Int?) -> some View {
         Text(regained.map { LampRitualCopy.backTo($0).uppercased() } ?? LampRitualCopy.levelUpBadge).font(IronroadStyle.gameFont(size: PadPanes.Size.caption))
             .foregroundStyle(PhoneLampRitualPalette.levelUpText)
-            .padding(.horizontal, 7).frame(height: 20)
+            .lineLimit(1).padding(.horizontal, 7).frame(height: 20)
             .background(RoundedRectangle(cornerRadius: 3).fill(PhoneLampRitualPalette.levelUpFill))
             .overlay(RoundedRectangle(cornerRadius: 3).stroke(PhoneLampRitualPalette.levelUpBorder, lineWidth: 1))
     }

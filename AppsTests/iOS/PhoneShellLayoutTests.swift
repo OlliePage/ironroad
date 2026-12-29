@@ -120,6 +120,7 @@ struct PhoneShellLayoutTests {
 @MainActor
 final class PhoneResourceCapsuleRenderTests: XCTestCase {
     func testFourPopulatedReadingsUseTheRealHouseFontAtBothPhoneWidths() throws {
+        try ReleaseCheck.leavesOut("draws the bar of levels at two widths")
         for width: CGFloat in [323, 350] {
             let capsule = PhoneResourceCapsule(
                 chrome: ShellChrome(destination: .home, inFight: false, isConnected: true),

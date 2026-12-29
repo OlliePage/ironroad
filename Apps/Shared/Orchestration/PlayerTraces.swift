@@ -24,10 +24,11 @@ public struct PlayerTraces {
     static let workouts = "Train"
     /// Inside it, the copies that iOS backs up (`LiveWorkoutFiles`).
     public static let toSend = "ToSend"
-    /// Beside them, what was written down for mending the app: this device's trial record, its Watch's,
-    /// the copy on its way from the Watch, and what the last machines sent (`TrialRecordFile`,
-    /// `WatchTrialRecordSending`, `MachineRawLogFile`). None of it says whose workout it was.
-    static let trialRecords = ["Ironroad trial record.txt", "Ironroad trial record from the Watch.txt", "Trial record for the iPhone", "Machines"]
+    /// What says something of a workout and not whose it was: this device's trial record, its Watch's, the
+    /// copy on its way from the Watch, what the last machines sent, and how far each machine had counted
+    /// (`TrialRecordFile`, `WatchTrialRecordSending`, `MachineRawLogFile`, `KnownMachines`).
+    static let unnamed = ["Train/Ironroad trial record.txt", "Train/Ironroad trial record from the Watch.txt", "Train/Trial record for the iPhone",
+                          "Train/Machines", "BodyFigures/machines.json"]
 
     private let folder: URL
     private let defaults: UserDefaults
@@ -99,11 +100,10 @@ public struct PlayerTraces {
     /// - Parameter keepingUnsent: For a device that cannot ask first. A workout
     ///   nobody has sent, and a lamp rub with no answer yet, then stay under
     ///   their own player's name, where nobody else sees them.
-    /// - Parameter withTrialRecords: For a deleted account, of which nothing may
-    ///   be left. They hold times and distances of workouts and no player, so
-    ///   nobody can tell theirs apart, and they all go.
+    /// - Parameter withUnnamed: For a deleted account, of which nothing may be
+    ///   left. Nobody can tell their part from another player's, so it all goes.
     @discardableResult
-    public func clear(_ scope: String, keepingUnsent: Bool = false, withTrialRecords: Bool = false) -> Bool {
+    public func clear(_ scope: String, keepingUnsent: Bool = false, withUnnamed: Bool = false) -> Bool {
         guard scope != RecoveryEnergyScopeIdentity.unconfigured else { return true }
         for (key, value) in defaults.dictionaryRepresentation() {
             if Self.names(key, scope) {
@@ -115,7 +115,7 @@ public struct PlayerTraces {
         let keeps = keepingUnsent && holdsUnsentWorkout(scope)
         var isClear = true, leaving = files(of: scope)
         if keeps { leaving.removeAll { [Self.workouts, Self.toSend].contains($0.deletingLastPathComponent().lastPathComponent) } }
-        if withTrialRecords { leaving += trialRecordFiles }
+        if withUnnamed { leaving += Self.unnamed.map { folder.appendingPathComponent($0) }.filter { disk.fileExists(atPath: $0.path) } }
         for url in leaving {
             do {
                 try disk.removeItem(at: url)
@@ -157,11 +157,6 @@ public struct PlayerTraces {
             return others
         }
         return kept
-    }
-
-    private var trialRecordFiles: [URL] {
-        let train = folder.appendingPathComponent(Self.workouts, isDirectory: true)
-        return Self.trialRecords.map { train.appendingPathComponent($0) }.filter { disk.fileExists(atPath: $0.path) }
     }
 
     /// Their files, and their folders whole.

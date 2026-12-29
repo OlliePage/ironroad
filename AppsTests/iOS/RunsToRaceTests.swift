@@ -66,7 +66,7 @@ struct RunsToRaceTests {
     }
 
     @Test("Every page is read, kept for a start with no signal, and never shown to another player")
-    func keptOnTheDevice() async {
+    func keptOnTheDevice() async throws {
         server.runs = [Self.run(1, tracked: true), Self.run(4), Self.run(9), Self.run(20), Self.run(31)]
         let first = open()
         #expect(first.chosen == .setPace && first.pace == 360)
@@ -81,6 +81,10 @@ struct RunsToRaceTests {
         await later.refresh()
         #expect(later.runs.count == 5)
         #expect(open(as: "somebody else").runs.isEmpty)
+        // No backup has them. A new iPhone asks the server.
+        let other = folder.appendingPathExtension("other")
+        try FileManager.default.restoreBackup(of: folder, to: other)
+        #expect(try FileManager.default.subpathsOfDirectory(atPath: other.path) == [])
     }
 
     @Test("The one you chose stays while runs arrive, and gives way once it is deleted")

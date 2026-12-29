@@ -55,11 +55,13 @@ struct TrialRecordFromWatchTests {
         own.begin(kind: "running", startedAt: Self.start)
         own.add(.session(.started), at: Self.start, of: Self.start)
         machines.begin(besideRoute: URL(fileURLWithPath: "/route-a-workout.jsonl"))
+        KnownMachines(in: BodyFigures(folder: folder)).joined(UUID(), as: .rowing)
         TrialRecordFile.keep(fromTheWatch: try sent(Self.record("walking")), in: train)
         #expect(TrialRecordFile.toShare(own: own.toShare, in: train).count == 2 && machines.files.count == 1)
 
-        #expect(PlayerTraces(folder: folder, defaults: defaults).clear("a-player", withTrialRecords: true))
+        #expect(PlayerTraces(folder: folder, defaults: defaults).clear("a-player", withUnnamed: true))
         #expect(TrialRecordFile.toShare(own: own.toShare, in: train).isEmpty && machines.files.isEmpty)
+        #expect(KnownMachines(in: BodyFigures(folder: folder)).ids(for: .rowing).isEmpty)
         // The workout goes on for a moment, and says nothing of what was there before.
         own.add(.session(.finished), at: Self.start + 60, of: Self.start)
         #expect(own.text.isEmpty)

@@ -106,7 +106,7 @@ The rules of a source that is off, which a later change must keep:
 `LiveWorkoutStore.change` is the one way a workout is changed: it works out the XP, writes the draft, then moves
 what is on screen, so a closed app loses nothing. The files are in Application Support, `Ironroad/Train`, a folder
 for each player (`LiveWorkoutFiles`), and are left out of backups, but for a copy of each finished workout nobody has
-sent (`ToSend`): a new iPhone filled from a backup sends it, and the server knows it by its ID. A draft of a newer app or of a sort this app
+sent (`ToSend`, a run's until its track is sent too): a new iPhone filled from a backup sends it, and the server knows it by its ID. A draft of a newer app or of a sort this app
 does not know is never overwritten, a damaged one is put aside, and one that will not open yet is never taken for none.
 START opens `LiveWorkoutScreen`, one tree for iPhone and iPad; what it says is worked out by
 `LiveWorkoutPresentation`, which has no screen. `SetHitMotion` is the XP on its way, as a function of the seconds
@@ -195,9 +195,11 @@ what to check first. Each plan is linked from its roadmap card.
 Ollie: "That's Insane that it takes 2hrs to release a hobby project with 1 user.
 That needs reducing to no more than 20 minutes". The path is "A release in 20
 minutes" in `docs/operations/production-runbook.md`: two commands side by side.
-- The full set of screen tests never stands in front of a release. Every app unit
-  test and four screen tests do (`scripts/app_check.py`); the rest is
-  `make app-check-full`, at most once a day in the background (28 December 2026).
+- The full set of tests never stands in front of a release. The app's unit tests that protect a
+  player's history or would stop a broken app do, with three screen tests (`scripts/app_check.py`);
+  the rest is `make app-check-full`, at most once a day in the background (28 December 2026). A new test
+  that draws a page to read its words or its sizes says so in its first line (`ReleaseCheck.leavesOut`,
+  or `.notBeforeARelease` on a `@Test`), and a release leaves it out.
 - The server's rehearsal compiles nothing. The release image migrates the copy of
   the live data itself, and Fly builds that image while the copy is fetched.
 - `make update-after-server` builds and tests the app at the same time, and sends

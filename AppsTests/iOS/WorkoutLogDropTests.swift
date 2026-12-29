@@ -209,6 +209,7 @@ struct WorkoutLogDropTests {
 @MainActor
 final class WorkoutLogDropPresentationTests: XCTestCase {
     func testUnopenedDropSitsOnItsRowWithoutNamingTheContents() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a loot box in the Log")
         let fixture = WorkoutReadFixture()
         defer { fixture.removeCache() }
         let model = fixture.history(api: ControlledWorkoutRead(twoWorkouts()),
@@ -229,6 +230,7 @@ final class WorkoutLogDropPresentationTests: XCTestCase {
     }
 
     func testASealedDropFillsThePanelWithoutNamingTheContents() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a loot box in the Log")
         let sealed = try XCTUnwrap(SealedRewardReveal(reward: .sealed(dropID: "w-new")))
         let host = try WorkoutViewHost(DropPanelHost(sealed, title: "Leg day"))
         defer { host.close() }
@@ -244,6 +246,7 @@ final class WorkoutLogDropPresentationTests: XCTestCase {
     }
 
     func testAnOpenedDropListsEveryItemAndWhereItWentInsideThePanel() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a loot box in the Log")
         let opened = OpenedWorkoutDrop(workoutID: "w-new", items: [
             .init(itemID: "lamp_lesser", quantity: 2), .init(itemID: "preservation_potion", quantity: 1)
         ], alreadyOpened: false)
@@ -274,6 +277,7 @@ extension WorkoutLogDropPresentationTests {
     /// The bar of levels floats over the lowest 24 points of every panel, so a chest and
     /// the button beneath it have to fit above that, on the smallest phone as well.
     func testTheChestsButtonStaysAboveTheFloatingBar() async throws {
+        try ReleaseCheck.leavesOut("measures a button on several sizes of iPhone")
         let sealed = try XCTUnwrap(SealedRewardReveal(reward: .sealed(dropID: "w-new")))
         let opened = SealedRewardReveal(opened: OpenedWorkoutDrop(workoutID: "w-new", items: [
             .init(itemID: "lamp_standard", quantity: 1), .init(itemID: "fragment_iron_frame", quantity: 1)

@@ -1,9 +1,28 @@
 import CryptoKit
 import IronroadCore
 import SwiftUI
+import Testing
 import Vision
 import XCTest
 @testable import Ironroad
+
+/// What a release does not wait for. It waits for the tests that protect a player's history, or that would stop a
+/// broken app. One that draws a page to read its words, its sizes or a rare moment waits for the day's full run
+/// (`make app-check-full`). Only `scripts/app_check.py` says that it is a release: in the full run, in Xcode and
+/// asked for by name, every test runs.
+enum ReleaseCheck {
+    static let isRunning = ProcessInfo.processInfo.environment["RELEASE_CHECK"] != nil
+
+    /// The first line of an XCTest that a release leaves out, with the reason.
+    static func leavesOut(_ why: String) throws {
+        if isRunning { throw XCTSkip("A release does not wait for this: \(why)") }
+    }
+}
+
+extension Trait where Self == ConditionTrait {
+    /// The same for a `@Test` or a `@Suite`.
+    static func notBeforeARelease(_ why: Comment) -> Self { .disabled(if: ReleaseCheck.isRunning, why) }
+}
 
 @MainActor
 final class PhoneWorkoutPresentationTests: XCTestCase {
@@ -15,6 +34,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     /// adjustment" lines never appear on a Log row; they live only inside a
     /// fold on the workout detail.
     func testLogRowShowsNoHistoryAdjustmentLines() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a row in the Log")
         let at = Date(timeIntervalSince1970: 1_791_615_480)
         let adjustments = [("projection", 69.0), ("award", 700), ("decay", -14)].enumerated().map { i, item in
             WorkoutHistoryAdjustmentPayload(id: "\(item.0):\(i)", occurredAt: at, kind: item.0, xpChange: item.1)
@@ -41,6 +61,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     /// before activities were scored stores one moment as both its ends, which
     /// must not read as "0 min".
     func testAppleHealthRowsShowTheirMinutes() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a row in the Log")
         let ended = Date(timeIntervalSince1970: 1_792_068_900)
         func row(_ id: String, _ title: String, from started: Date) -> WorkoutSummaryPayload {
             WorkoutSummaryPayload(id: id, title: title, startedAt: started, endedAt: ended, exerciseCount: 0,
@@ -81,6 +102,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     /// An activity takes a row of its own once its Hevy workout is deleted, and
     /// that row must not credit Apple Health with Hevy's recording.
     func testARowNamesTheAppThatRecordedItsActivity() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a row in the Log")
         let rows = [("activity-hevy-w-4", "Rowing"), ("activity-health-ride", "Cycling")].map { id, title in
             WorkoutSummaryPayload(id: id, title: title, startedAt: nil, endedAt: Date(timeIntervalSince1970: 1_792_068_900),
                 exerciseCount: 0, attributions: [.init(skill: .conditioning, xp: 701)], detailsAvailable: true)
@@ -103,6 +125,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     /// An older Apple Health award stores one moment as both its ends, so its
     /// page must give no length rather than "0 MIN".
     func testAPageHeaderLeavesOutALengthUnderAMinute() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a page's heading")
         let ended = Date(timeIntervalSince1970: 1_792_068_900)
         XCTAssertNil(PhoneLogFormat.workoutDuration(startedAt: ended, endedAt: ended))
         XCTAssertNil(PhoneLogFormat.workoutDuration(startedAt: ended.addingTimeInterval(-59), endedAt: ended))
@@ -158,6 +181,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     /// Ollie, 10 Oct 2026: on the workout detail the adjustment lines sit two
     /// folds deep (WORKOUT DETAILS, then XP ADJUSTMENTS), both closed.
     func testLogDetailKeepsAdjustmentsInsideClosedFolds() async throws {
+        try ReleaseCheck.leavesOut("reads what a closed fold hides")
         let (summary, detail) = Self.adjustmentFixtures()
         let host = try WorkoutViewHost(NavigationStack {
             PhoneWorkoutDetailScreen(summary: summary, settings: Self.adjustmentSettings(), xpFinalizationRevision: 0,
@@ -172,6 +196,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     }
 
     func testOpeningBothFoldsShowsEveryAdjustment() async throws {
+        try ReleaseCheck.leavesOut("reads the words inside two folds")
         let (summary, detail) = Self.adjustmentFixtures()
         let host = try WorkoutViewHost(NavigationStack {
             PhoneWorkoutDetailScreen(summary: summary, settings: Self.adjustmentSettings(), xpFinalizationRevision: 0,
@@ -216,6 +241,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     /// Home passes whichever workout is latest. A page open when another lands
     /// stays with its own, as last read.
     func testAnOpenPageStaysWithItsWorkoutWhenANewerOneLands() async throws {
+        try ReleaseCheck.leavesOut("a rare moment: a workout lands while another one's page is open")
         let (opened, detail) = Self.adjustmentFixtures()
         let renamed = WorkoutSummaryPayload(id: opened.id, title: "Back day", startedAt: opened.startedAt,
             endedAt: opened.endedAt, exerciseCount: 1, attributions: opened.attributions, detailsAvailable: true)
@@ -243,6 +269,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     /// An entry from Apple Health has no sets to show and is missing nothing, so while
     /// its page waits for the details it must not call itself an old record.
     func testAnAppleHealthPageStillWaitingIsNotCalledASummaryOnlyRecord() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a page that is still waiting")
         let ended = Date(timeIntervalSince1970: 1_792_068_900)
         let ride = WorkoutSummaryPayload(id: "activity-health-ride", title: "Cycling",
             startedAt: ended.addingTimeInterval(-900), endedAt: ended, exerciseCount: 0,
@@ -291,6 +318,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     /// Ollie, 10 Oct 2026: a skill page's XP history keeps adjustment entries
     /// out of the list, inside a closed XP ADJUSTMENTS fold.
     func testSkillHistoryFoldsAdjustmentEntriesAway() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a skill's history")
         let at = Date(timeIntervalSince1970: 1_791_615_480)
         let entries: [SkillLedgerEntryPayload] = [
             .init(id: "w:conditioning", workoutID: "w", workoutTitle: "Morning run", occurredAt: at.addingTimeInterval(-7_200),
@@ -332,6 +360,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     /// Two walks on one day differ only in when they were, and a row that opens nothing
     /// is the one place to say so. A row with its sets behind it leaves the time to them.
     func testSkillHistoryRowsThatOpenNothingSayTheTime() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a skill's history")
         let morning = Date(timeIntervalSince1970: 1_791_614_280) // 07:38 in London
         func walk(_ id: String, at: Date) -> SkillLedgerEntryPayload {
             .init(id: id, workoutID: "activity-health-\(id)", workoutTitle: "Walking", occurredAt: at,
@@ -582,6 +611,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     }
 
     func testBackgroundRefreshKeepsSkillsScrollGeometryStable() async throws {
+        try ReleaseCheck.leavesOut("measures whether a page moves as it is read again")
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
         await fixture.coordinator.skills.refresh()
@@ -601,6 +631,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     }
 
     func testBackgroundDiagnosticsKeepSettingsScrollGeometryStable() async throws {
+        try ReleaseCheck.leavesOut("measures whether a page moves as it is read again")
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
         await fixture.coordinator.skills.refresh()
@@ -653,6 +684,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     }
 
     func testAdventureLogRootKeepsNativeBarHiddenAndTabsReadableAfterScrolling() async throws {
+        try ReleaseCheck.leavesOut("looks at where the Log's tabs stand")
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
         await fixture.historyAPI.succeed(.init(workouts: (0..<12).flatMap {
@@ -690,6 +722,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     }
 
     func testAdventureLogTabsSitAboveTheListAndItsTopEdgeEffectIsHidden() async throws {
+        try ReleaseCheck.leavesOut("looks at where the Log's tabs stand")
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
         await fixture.historyAPI.succeed(.init(workouts: (0..<12).flatMap {
@@ -751,6 +784,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     }
 
     func testStoredSupportedUnsupportedAndTimedSetFactsRenderUnchanged() async throws {
+        try ReleaseCheck.leavesOut("reads the words on the page of one set")
         let fixtures: [(String, WorkoutSetPayload, String)] = [
             ("Bench press", .init(index: 0, type: "normal", weightKilograms: 60,
                 repetitions: 8, distanceMetres: nil, durationSeconds: nil, rpe: nil,
@@ -846,6 +880,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
 
     /// The player opened the box from the Log, and comes back to the result from the bell.
     func testAResultKnowsThatItsBoxWasOpenedElsewhere() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a workout's result")
         let box = WorkoutOutcomeReward.sealed(dropID: "workout-1")
         let found = try phoneOutcomeFixture(presentation: .init(
             contentVersion: 3, category: .rewardReady, categoryIdentifier: .rewardReady, title: "Loot found",
@@ -878,7 +913,11 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     func testSavedReadIdentityClearsRenderedStatsBeforeReplacementReturns() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
-        let host = try WorkoutViewHost(root(fixture).environment(\.scenePhase, .active))
+        // With Apple Health on the device, its question for the new account would cover the page read here.
+        let cardio = CardioAwardStore(settings: fixture.reads.settings,
+            persistence: CardioAwardPersistence(rootOverride: fixture.reads.directory.appendingPathComponent("cardio")),
+            healthKit: NoEventHealth())
+        let host = try WorkoutViewHost(root(fixture, cardioStore: cardio).environment(\.scenePhase, .active))
         defer { host.close() }
         try await settle()
         try await fixture.clock.waitForSleeps(1)
@@ -914,7 +953,8 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         _ fixture: WorkoutRefreshFixture,
         notifications: PhoneNotificationCoordinator? = nil,
         runsLiveRefreshes: Bool = true,
-        initialDestination: ShellDestination = .skills
+        initialDestination: ShellDestination = .skills,
+        cardioStore: CardioAwardStore? = nil
     ) -> PhoneRootScreen {
         PhoneRootScreen(
             viewModel: fixture.coordinator.skills,
@@ -926,7 +966,8 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             lampSpends: PhoneLampSpendBook(settings: fixture.reads.settings),
             runsLiveRefreshes: runsLiveRefreshes,
             workoutCoordinator: fixture.coordinator,
-            initialDestination: initialDestination
+            initialDestination: initialDestination,
+            cardioStore: cardioStore
         )
     }
 

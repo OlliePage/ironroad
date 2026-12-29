@@ -19,7 +19,7 @@ struct PhoneKeepsPlayersApartTests {
             "ironroad.phoneConnectionProfile.v3": connection, "ironroad.phoneConnectionProfile.v3.migrated": connection,
             "ironroad.watchConnectionProfile.v1": connection, "ironroad.watchConnectionProfile.v2": connection,
             "ironroad.watchConnectionProfile.v2.migrated": connection, "ironroad.connectivityGeneration.v1": connection,
-            "ironroad.recoveryEnergySnapshot": "goes with one generation of the connection, and is read with no other",
+            "ironroad.recoveryEnergySnapshot": "an older build's, which a launch moves to a file (`BodyFigures`)",
             "ironroad.serverWorlds.v1": "each server's keys, which a sign-in there replaces and a sign-out forgets",
             "ironroad.signOutsOwed.v1": "sign-outs the server has still to hear of, each with its own key",
             "ironroad.signIn.waitingWords.v1": "what this phone shows while it waits to be let in, before there is a player",
@@ -36,7 +36,7 @@ struct PhoneKeepsPlayersApartTests {
             "ironroad.firstRun.asksForAlerts": "alerts are this device's to allow, and each welcome sets it again",
             "ironroad.personal-best.sheen-history.v1": "each entry carries its player", "ironroad.train.recordedRuns": shown,
             "ironroad.train.alertsOffShown": "alerts are this device's to allow",
-            "ironroad.train.machines": "the machines near this device, and how far each had counted when somebody last left it",
+            "ironroad.train.machines": "an older build's, which a launch moves to a file (`BodyFigures`)",
             "ironroad.shell.resource.horizontal": device, "ironroad.shell.resource.vertical": device,
             "ironroad.sound.phone.v1": device, "ironroad.sound.watch.v1": device,
             "ironroad.settings.developer.shown": "whether this device shows Developer settings, which never show a player's own keys",
@@ -62,7 +62,6 @@ struct PhoneKeepsPlayersApartTests {
         "SettingsPlace": "whether this device shows Developer settings",
         "SettingsLockScreenPanelRow": "a setting of this device",
         "TrainPanelController": "a setting of this device, and the panel now on it", "TrainRunHost": "how the page of a run is drawn here",
-        "KnownMachines": "the machines near this device",
         "MorningEnergyMoment": "one time for each account inside"
     ]
 

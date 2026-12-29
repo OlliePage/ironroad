@@ -41,15 +41,17 @@ extension VistaMeshData {
     /// The land of one tile, road and all, measured from the tile's own corner
     /// so that no number in it is large. The colour is what grows there, and
     /// its fourth number how much of the road shows: `vista_land` mixes the two
-    /// itself, because an edge drawn from corner to corner is a soft band.
+    /// itself, because an edge drawn from corner to corner is a soft band. The
+    /// shade under trees and round boulders is already in both colours.
     static func ground(_ tile: WorldGroundTile) -> VistaMeshData {
         let corner = tile.origin
         return VistaMeshData(
             vertices: tile.grid.map { point in
-                Vertex(
+                let open = 1 - Float(point.shadePerMille) / 1000
+                return Vertex(
                     position: point.position.metres - corner, normal: point.normal,
-                    colour: SIMD4(point.ground.linear, Float(point.roadPerMille) / 1000),
-                    road: SIMD4(point.earth.linear, Float(point.acrossMM) / 1000))
+                    colour: SIMD4(point.ground.linear * open, Float(point.roadPerMille) / 1000),
+                    road: SIMD4(point.earth.linear * open, Float(point.acrossMM) / 1000))
             },
             indices: WorldGroundTile.triangles)
     }

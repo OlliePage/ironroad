@@ -97,8 +97,9 @@ is mounted: `/Volumes/2TB_SSD_Storage` on the M5 Mac mini, `/Volumes/1TB_SSD_Sto
 on the other Mac. Each is checked against its own volume UUID before anything is written.
 
 The exact clean source runs all script tests, the real Swift suite
-(`scripts/test.sh`) and the app check (`scripts/app_check.py`: every iPhone and
-Watch unit test and three journeys through the app, on simulators) beside a generic iOS
+(`scripts/test.sh`) and the app check (`scripts/app_check.py`: the iPhone and
+Watch unit tests that protect a player's history or would stop a broken app, and three
+journeys through the app, on simulators) beside a generic iOS
 Release archive. The app check makes two simulators the first time, "Ironroad
 release check" and "Ironroad release check Watch"; `IRONROAD_PHONE_SIMULATOR` and
 `IRONROAD_WATCH_SIMULATOR` name others. `make app-check-full` also makes "Ironroad

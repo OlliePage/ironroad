@@ -1834,6 +1834,21 @@
       "session": "claude/wd-journey-view — the camera, the light, the ground and the traveller's steps in RealityKit, behind the closed gate"
     },
     {
+      "id": "wd-lowlands-light",
+      "area": "world",
+      "title": "Late sun over the Lowlands",
+      "status": "active",
+      "size": "M",
+      "summary": "The Lowlands' road in the approved picture's light: a low warm sun from the left, a cooler sky, shade under everything that stands and a warm edge on leaf and stone, set where the app draws it. The road is sunk and rutted, and the near ground is full. The next round, with its figures, is written in docs/product/2026-12-28-the-road-to-the-3d-world.md and waits for one picture from the app.",
+      "session": "claude/wd-lowlands-light — the approved picture's light on the 3D road, set in the app's own code",
+      "depends": [
+        "wd-stage-props",
+        "wd-journey-view"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "wd-route-map",
       "area": "world",
       "title": "Parchment route map",
@@ -3566,7 +3581,7 @@
       "status": "active",
       "size": "M",
       "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
-      "session": "claude/b3-m — Group m: reads the heaviest package suites that never ran on version 58 and mends what no longer holds",
+      "session": "claude/b3-h — Batch 3, group h: the four journeys and the unread iPhone suites, read against the app",
       "depends": [
         "pl-train-next"
       ],
@@ -4112,6 +4127,22 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-quick-release-check",
+      "area": "quality",
+      "title": "A release's tests fit in its 20 minutes",
+      "status": "branch",
+      "size": "S",
+      "summary": "A release waits only for the tests that protect a player's history or would stop a broken app. The ones that draw a page to read its words or its sizes, and the ones that search the code for style, wait for the day's full run.",
+      "depends": [
+        "qa-short-checks"
+      ],
+      "evidence": [
+        "docs/operations/production-runbook.md"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/qa-quick-release-check"
+    },
+    {
       "id": "go-server-current",
       "area": "goal",
       "title": "Production runs master",
@@ -4601,6 +4632,7 @@
         "sh-friends",
         "sh-leaderboard",
         "pl-privacy-policy",
+        "sh-health-not-in-backup",
         "sh-policy-link",
         "pl-data-deletion",
         "pl-friend-build",
@@ -5761,6 +5793,7 @@
         "fi-creature-art",
         "wd-hero-meshes",
         "wd-stage-props",
+        "wd-lowlands-light",
         "it-equipment-ladder",
         "it-diaries",
         "it-pets",
@@ -7404,6 +7437,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "sh-health-not-in-backup",
+      "area": "shell",
+      "title": "Nothing about the body in an iCloud backup",
+      "status": "active",
+      "size": "M",
+      "summary": "What the iPhone, iPad and Watch keep of the player's weight, sleep, heart rate, workouts and tracks stays out of every backup, which Apple's rule 5.1.3 asks for. One exception, kept on purpose: a finished workout that nobody has sent, so that a new iPhone can still send it, with no heart rate, weight or route in it. A test lists every place the apps write to, in or out, with the reason.",
+      "session": "claude/sh-health-not-in-backup — every place the apps write a file, and what a backup may have",
+      "depends": [
+        "pl-privacy-policy"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "sh-bag-item-menu",
       "area": "shell",
       "title": "Bag item menu and tap-to-unequip",
@@ -7494,7 +7541,7 @@
       "title": "A key change and a deleted player leave nothing wrong behind",
       "status": "branch",
       "size": "S",
-      "summary": "The runbook says that the owner's name for their files stops following READ_API_KEY once their Apple Account is linked, and what to do instead. The server says so in its log. A deleted player's waiting lamp rub goes from the Watch too, and what one setting held for every player, Sleep recovery's switch and the new bests already shown, goes with each player who leaves. With a deleted account, and only then, the trial record, the last machines' logs and the key that the player's iPhone and iPad share for the heart rate go as well.",
+      "summary": "The runbook says that the owner's name for their files stops following READ_API_KEY once their Apple Account is linked, and what to do instead. The server says so in its log. A deleted player's waiting lamp rub goes from the Watch too, and what one setting held for every player, Sleep recovery's switch and the new bests already shown, goes with each player who leaves. With a deleted account, and only then, the trial record, what the last machines sent and counted and the key that the player's iPhone and iPad share for the heart rate go as well.",
       "depends": [
         "pl-sign-in-every-device"
       ],
@@ -14371,11 +14418,13 @@
         "pl-train-tonight"
       ],
       "evidence": [
-        "Apps/Shared/Orchestration/ServerRefusedKey.swift",
+        "Apps/iOS/AvatarProof/AvatarProofConfiguration.swift",
+        "Apps/iOS/IronroadApp.swift",
+        "Tests/IronroadPersistenceTests/OwnRoutineLibraryTests.swift",
         "docs/operations/2026-12-29-train-next-note.md"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-v57-closed-door"
+      "branch": "claude/pl-v57-door-on-the-phone"
     },
     {
       "id": "pl-train-release-route",

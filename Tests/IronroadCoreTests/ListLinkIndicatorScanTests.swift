@@ -15,7 +15,8 @@ import Testing
 /// Watch draws no disclosure chevron, so `Apps/watchOS` is not scanned. The
 /// links are read with `SwiftCallChain`, so a modifier in a comment, or on a
 /// container around the link, does not count.
-@Suite("List link indicator scan")
+@Suite("List link indicator scan",
+       .notBeforeARelease("an arrow beside a row is a matter of looks"))
 struct ListLinkIndicatorScanTests {
     static let modifier = "phoneLinkIndicatorHidden"
 

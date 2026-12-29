@@ -1,7 +1,7 @@
 import UIKit
 import XCTest
 
-/// The iPhone's screen tests: nine journeys, each through several screens as a
+/// The iPhone's screen tests: ten journeys, each through several screens as a
 /// player would go, on the app's own demo data. What a page says, its sizes and
 /// its rarer states belong to the fast tests in AppsTests and Tests.
 /// Three more run on the practice server: an app closed before its result came, rests on the road, and holds.
@@ -47,8 +47,8 @@ final class IronroadJourneyTests: XCTestCase {
         check(!element("phone.firstRun.gate").exists, "The welcome came a second time")
     }
 
-    /// The welcome, a first connection by Apple and by a setup code, and a weight
-    /// the server will not take. A release runs this one: nothing in it needs a server.
+    /// The welcome, and a first connection by Apple and by a setup code.
+    /// A release runs this one: nothing in it needs a server.
     func testFirstSignInAndSetUp() {
         open("--ironroad-first-run")
         walkTheOpening()
@@ -117,7 +117,7 @@ final class IronroadJourneyTests: XCTestCase {
         if !isLost { world.buttons["Prod"].tap() }
         read("phone.settings.server-url", "== 'https://ironroad.fly.dev'", of: "value")
         // The first sign-in waits to be let in and the second plays.
-        bring("phone.settings.sign-in", on: Self.connection)
+        bring("phone.settings.sign-in", on: Self.connection, isAbove: true)
         tap("phone.settings.sign-in")
         bring("phone.settings.sign-in.words", on: Self.connection)
         bring("phone.settings.sign-in", on: Self.connection)
@@ -155,16 +155,6 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.settings.developer-disclosure")
         bring("phone.settings.server-url", on: Self.connection)
         read("phone.settings.server-url", "== 'https://ironroad-dev.fly.dev'", of: "value")
-
-        // Sent when it was recorded and again as the page opened, and refused both times.
-        open("--ironroad-ui-smoke", "--ironroad-body-weight-refused-proof")
-        seeWords("Sent: 2")
-        tap("phone.body-mass.retry")
-        seeWords("Sent: 3")
-        see("phone.body-mass.discard")
-        tap("phone.body-mass.discard")
-        gone("phone.body-mass.discard")
-        seeWords("Sent: 3")
     }
 
     /// START to paid, on the real app and a real server:
@@ -786,7 +776,7 @@ final class IronroadJourneyTests: XCTestCase {
         check(held("bag:creatine_shake").waitForExistence(timeout: 5), "Mixing made nothing")
         choose("examine", for: "bag:wood_axe")
         see("event.bag-item")
-        tap(app.buttons["Done"].firstMatch, "Done")
+        tap("phone.panel.back")
         // Taken off, it is in the bag again.
         tap("phone.navigation.worn-equipment")
         see("phone.equipment.screen")
@@ -875,7 +865,7 @@ final class IronroadJourneyTests: XCTestCase {
         photograph("the-road-too-hot")
     }
 
-    /// Every tab, a den, Settings, a turn of a fight and the pause.
+    /// Every tab, a den, Settings and a turn of a fight.
     /// A release runs this one: nothing in it needs a server.
     func testTheMapAFightAndSettings() {
         open("--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-demo-journey-leg=8")
@@ -920,6 +910,20 @@ final class IronroadJourneyTests: XCTestCase {
         read("phone.fight.turn", "!= '\(turn)'")
         tap("phone.navigation.bag")
         see("phone.fight.bag")
+    }
+
+    /// What Settings does more rarely: a weight the server will not take, the pause, and a source switched off
+    /// and on. The day's full run has this one, and no release waits for it.
+    func testARefusedWeightThePauseAndTheSources() {
+        // Sent when it was recorded and again as the page opened, and refused both times.
+        open("--ironroad-ui-smoke", "--ironroad-body-weight-refused-proof")
+        seeWords("Sent: 2")
+        tap("phone.body-mass.retry")
+        seeWords("Sent: 3")
+        see("phone.body-mass.discard")
+        tap("phone.body-mass.discard")
+        gone("phone.body-mass.discard")
+        seeWords("Sent: 3")
 
         // Paused in Settings, and resumed from the curtain.
         open("--ironroad-pause-curtain-shell-proof")
@@ -1027,7 +1031,8 @@ final class IronroadJourneyTests: XCTestCase {
 
     private func gone(_ identifier: String, _ seconds: TimeInterval = 10, line: UInt = #line) {
         guard !isLost else { return }
-        check(element(identifier).waitForNonExistence(timeout: seconds), "\(identifier) is still there", line: line)
+        let target = element(identifier)
+        check(!target.exists || target.waitForNonExistence(timeout: seconds), "\(identifier) is still there", line: line)
     }
 
     /// A text or a button by its identifier, which a container can carry as well.
@@ -1119,16 +1124,17 @@ final class IronroadJourneyTests: XCTestCase {
 
     /// Drags a page of Settings by its left margin, clear of its switches, until a row
     /// lies between its top and the pill or keyboard over its foot. A row out of
-    /// sight may not exist yet, so it is looked for downwards and then up.
-    private func bring(_ identifier: String, on page: String, line: UInt = #line) {
+    /// sight may not exist yet, so it is looked for downwards and then up, or first
+    /// upwards where it is known to lie above.
+    private func bring(_ identifier: String, on page: String, isAbove: Bool = false, line: UInt = #line) {
         see(page, line: line)
         guard !isLost else { return }
         let row = element(identifier), form = element(page)
-        _ = row.waitForExistence(timeout: 2)
+        _ = comes(row, 2)
         for step in 0..<14 {
             let covers = [element("phone.resources.island"), app.keyboards.firstMatch].filter(\.exists).map(\.frame.minY)
             let foot = min(covers.min() ?? form.frame.maxY, form.frame.maxY)
-            var goesDown = step < 6
+            var goesDown = (step < 6) != isAbove
             if row.exists, !row.frame.isEmpty {
                 if row.frame.minY >= form.frame.minY, row.frame.maxY <= foot { return }
                 goesDown = row.frame.maxY > foot

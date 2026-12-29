@@ -52,7 +52,7 @@ struct WatchTrialRecordSendingTests {
         sending.send()
         #expect(posted == 1 && FileManager.default.fileExists(atPath: copies.path))
 
-        #expect(PlayerTraces(folder: folder, defaults: defaults).clear("a-player", withTrialRecords: true))
+        #expect(PlayerTraces(folder: folder, defaults: defaults).clear("a-player", withUnnamed: true))
         #expect(!FileManager.default.fileExists(atPath: copies.path) && record.toShare == nil)
         sending.send()
         #expect(posted == 1)

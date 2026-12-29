@@ -174,9 +174,9 @@ final class RunProof: RunSource {
     }
 
     private static func machine(_ script: ScriptedMachineLink.Script, isPicked: Bool) -> MachineSession {
-        let name = "ironroad-train-fixture-machines", defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
-        let session = MachineSession(link: ScriptedMachineLink(script), known: KnownMachines(defaults: defaults))
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ironroad-train-fixture-machines", isDirectory: true)
+        try? FileManager.default.removeItem(at: folder)
+        let session = MachineSession(link: ScriptedMachineLink(script), known: KnownMachines(in: BodyFigures(folder: folder)))
         if isPicked {
             Task {
                 while session.rows.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
