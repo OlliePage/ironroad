@@ -16258,6 +16258,23 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-heart-race",
+      "area": "shell",
+      "title": "Race a gym bike by your heart rate",
+      "status": "designed",
+      "size": "M",
+      "summary": "On a gym bike that shares no distance, your heart rate moves you along the road, against an earlier ride moved by yours of that day.",
+      "depends": [
+        "sh-train-watch-beside",
+        "sh-train-treadmill-bike"
+      ],
+      "evidence": [
+        "docs/superpowers/plans/2026-12-29-train-race-by-heart-rate.md"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+    },
+    {
       "id": "sh-train-history-lines",
       "area": "shell",
       "title": "The rest tells you how you have done before",
