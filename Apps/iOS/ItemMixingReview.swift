@@ -87,6 +87,9 @@ enum ItemMixingReview {
                 worn: worn.map { WornItemPayload(slot: $0.key.rawValue, itemID: $0.value.rawValue) }, coins: 0, mixingAvailable: true,
                 liftingXPMultiplier: countsOutfits
                     ? worn.values.compactMap { OutfitLadder.live.multiplier(for: $0) }.reduce(1, *) : nil,
+                skillGear: countsOutfits
+                    ? SkillGearRules.live.boosts(worn: worn, levelsBySkill: Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, 99) }))
+                    : nil,
                 waitingDrinks: waiting)
         }
         func wear(_ itemID: ItemID?, in slot: WornSlot) async throws -> BagPayload {

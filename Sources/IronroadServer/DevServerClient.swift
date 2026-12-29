@@ -17,7 +17,9 @@ import Logging
 /// **Nothing here can fail an ingest.** `forward` returns Void and catches
 /// everything, matching `DevForwarding`'s contract. A refused stash, a
 /// timeout, a 500, a DNS failure and a wrong key are all one outcome: a log
-/// line, and production carries on exactly as if no dev server existed.
+/// line, and production carries on exactly as if no dev server existed. That
+/// line names the kind of an error and never its text, because an HTTP
+/// client's errors can repeat a header, and the key is in one.
 public struct DevServerClient: DevForwarding {
 
     /// One outbound call. A value rather than a live request object so a test
@@ -62,15 +64,26 @@ public struct DevServerClient: DevForwarding {
     /// This must be the workout production has **already fetched** while
     /// scoring, not a second call to Hevy. A second call would spend Hevy's
     /// rate limit on the least important thing production does, and could
-    /// return a different workout than the one that was scored. Nothing
-    /// wires this up yet; that is `pl-dev-forwarder`'s job, and it is
-    /// the one thing that node must get right.
+    /// return a different workout than the one that was scored.
+    /// `ServerComposition` takes it from the `WorkoutHandOff`.
     public typealias WorkoutSource = @Sendable (String) async throws -> HevyWorkout
+
+    /// For both calls together. The dev server answers before it scores, so
+    /// one that works needs far less than a second. It is also the longest
+    /// that one which never answers can hold up a shutdown, which waits for
+    /// what runs in the background and has 300 seconds (`fly.toml`).
+    public static let timeLimitSeconds: Int64 = 10
+
+    private struct NoAnswerInTime: Error {}
+    private struct Refusal: Error {
+        let step: String, status: Int
+    }
 
     private let configuration: DevServerConfiguration
     private let webhookPath: String
     private let transport: Transport
     private let workoutSource: WorkoutSource
+    private let timeLimit: Duration
     private let logger: Logger
 
     public init(
@@ -78,12 +91,14 @@ public struct DevServerClient: DevForwarding {
         webhookPath: String,
         transport: @escaping Transport,
         workoutSource: @escaping WorkoutSource,
+        timeLimit: Duration = .seconds(timeLimitSeconds),
         logger: Logger = Logger(label: "ironroad.dev")
     ) {
         self.configuration = configuration
         self.webhookPath = webhookPath
         self.transport = transport
         self.workoutSource = workoutSource
+        self.timeLimit = timeLimit
         self.logger = logger
     }
 
@@ -112,31 +127,41 @@ public struct DevServerClient: DevForwarding {
     public func forward(workoutID: String) async {
         do {
             let workout = try await workoutSource(workoutID)
-
-            let stashed = try await transport(stashRequest(for: workout))
-            guard Self.isSuccess(stashed) else {
-                log(workoutID: workoutID, step: "stash", detail: "status \(stashed)")
-                return
+            try await withThrowingTaskGroup(of: Void.self) { group in
+                group.addTask { try await send(workout, workoutID: workoutID) }
+                group.addTask {
+                    try await Task.sleep(for: timeLimit)
+                    throw NoAnswerInTime()
+                }
+                try await group.next()
+                group.cancelAll()
             }
-
-            // Only after the body is on the other side: firing the webhook
-            // first would make the dev server look up a workout that is
-            // not there yet and record a failed ingest of its own.
-            let fired = try await transport(webhookRequest(for: workoutID))
-            guard Self.isSuccess(fired) else {
-                log(workoutID: workoutID, step: "webhook", detail: "status \(fired)")
-                return
-            }
-
             logger.info("Forwarded a workout to the dev server", metadata: [
                 "workoutID": .string(workoutID)
             ])
+        } catch is WorkoutHandOff.NotHeld {
+            logger.info("Nothing to forward to the dev server: the workout is not held", metadata: [
+                "workoutID": .string(workoutID)
+            ])
+        } catch let refusal as Refusal {
+            log(workoutID: workoutID, step: refusal.step, detail: "status \(refusal.status)")
         } catch {
             // Deliberately the same outcome as a bad status. Production has
             // already written the XP; there is nothing here worth escalating
             // and nothing to retry into.
-            log(workoutID: workoutID, step: "forward", detail: String(describing: error))
+            log(workoutID: workoutID, step: "forward", detail: String(reflecting: type(of: error)))
         }
+    }
+
+    private func send(_ workout: HevyWorkout, workoutID: String) async throws {
+        let stashed = try await transport(stashRequest(for: workout))
+        guard Self.isSuccess(stashed) else { throw Refusal(step: "stash", status: stashed) }
+
+        // Only after the body is on the other side: firing the webhook
+        // first would make the dev server look up a workout that is
+        // not there yet and record a failed ingest of its own.
+        let fired = try await transport(webhookRequest(for: workoutID))
+        guard Self.isSuccess(fired) else { throw Refusal(step: "webhook", status: fired) }
     }
 
     private func log(workoutID: String, step: String, detail: String) {

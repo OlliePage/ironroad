@@ -206,6 +206,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
+    /// The Floating Llama, the Stoker and the Willow: off, as in production.
+    public let healthVisitorsEnabled: Bool
     /// Ingredient drops, mixing and drinking: off until asked for, as in production.
     public let mixingEnabled: Bool
     /// Defaults on here as well: `ScoringVersion.current` carries activity
@@ -252,6 +254,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         trainParts: Set<TrainPart> = [],
         liftingVisitorsEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
+        healthVisitorsEnabled: Bool = false,
         mixingEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
         scoringVersion: ScoringVersion = .current,
@@ -287,6 +290,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.trainParts = trainParts
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
         self.roadwardenEnabled = roadwardenEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.mixingEnabled = mixingEnabled
         self.activityScoringEnabled = activityScoringEnabled
         self.scoringVersion = scoringVersion
@@ -410,6 +414,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
 
         var derived = environment
         derived["HEVY_API_KEY"] = defaults.absentHevyKeyPlaceholder
+        // The stash stands in for Hevy, so there always is one.
+        derived["IRONROAD_HEVY"] = nil
         // Fixture tests opt into periodic discovery deliberately, or trigger
         // /dev/sync after staging a complete source. Production defaults to 5m.
         derived["IRONROAD_IMPORT_INTERVAL_SECONDS"] = environment["IRONROAD_IMPORT_INTERVAL_SECONDS"] ?? "0"
@@ -496,6 +502,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             trainParts: base.trainParts,
             liftingVisitorsEnabled: base.liftingVisitorsEnabled,
             roadwardenEnabled: base.roadwardenEnabled,
+            healthVisitorsEnabled: base.healthVisitorsEnabled,
             mixingEnabled: base.mixingEnabled,
             activityScoringEnabled: base.activityScoringEnabled,
             scoringVersion: base.scoringVersion,

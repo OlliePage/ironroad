@@ -94,7 +94,7 @@ on the other Mac. Each is checked against its own volume UUID before anything is
 
 The exact clean source runs all script tests, the real Swift suite
 (`scripts/test.sh`) and the app check (`scripts/app_check.py`: every iPhone and
-Watch unit test and two journeys through the app, on simulators) beside a generic iOS
+Watch unit test and three journeys through the app, on simulators) beside a generic iOS
 Release archive. The app check makes two simulators the first time, "Ironroad
 release check" and "Ironroad release check Watch"; `IRONROAD_PHONE_SIMULATOR` and
 `IRONROAD_WATCH_SIMULATOR` name others. `make app-check-full` also makes "Ironroad
@@ -257,10 +257,9 @@ properties. The trial also had one plain Live Activity in the `IronroadSkillsWid
 extension, in a `WidgetBundle` beside today's widget. The bundles stayed six, and
 nothing needed a new entitlement or a change to the App ID.
 
-Each key enters the real app only with the feature that uses it. When one does, two
-checks of `scripts/verify-push-build-metadata.py --baseline-info` will say no, on
-purpose: `allExistingInfoValuesPreserved` for the changed Health words and the
-iPhone's background modes, and `onlyPushEnvironmentAdded` for every new key above.
+Each key enters the real app only with the feature that uses it. `scripts/verify-push-build-metadata.py`,
+which `make update-local` runs on the signed apps, then expects it by itself: it compares each app with
+its own `Info.plist` in the source, and names what is missing or different under `notAsDeclared`.
 
 The check reads the app's contents. It does not show how the permissions behave on a
 device, and it is not App Review, which internal TestFlight builds do not go through.

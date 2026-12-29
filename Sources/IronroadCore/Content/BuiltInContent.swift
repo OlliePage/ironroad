@@ -2816,6 +2816,16 @@ enum BuiltInContent {
           "verification" : "Castelein 2016 (abstract read, n=26, fine-wire and surface EMG): shrug with the arms at the side holding a weight gave high upper trapezius activity (no significant difference from the overhead variants) and levator scapulae was also active; no %MVIC in the abstract. Ekstrom 2003 (abstract read, n=30): the unilateral shoulder shrug produced the greatest upper trapezius EMG of 10 exercises. Neither study used a barbell, cable, machine or Smith machine, so those variants are equipment-variant extrapolations of the same scapular elevation. CHECKER: re-checked against abstracts this session. Castelein reports that LS activity was lower in the overhead shrug, implying it was active in the side-hanging shrug, but no level is given; trapezius mapping to back is supported, the levator scapulae mapping is an assumption as already flagged."
         },
         {
+          "basis" : "direct",
+          "confidence" : "low",
+          "movementKey" : "sled-push",
+          "notes" : "Hevy's newer Sled Push, counted by weight and distance. It took the place of 7757171F, which is counted by time and distance and paid as general cardio. The roles are Sled Pull's, whose two sources are both about forward sled work and so fit this one better. Not yet looked at by the owner.",
+          "rationale" : "Pushing a loaded sled is a forward drive from the knees and hips, finished at the ankle: the quadriceps lead, with the glutes and calves behind them.",
+          "templateID" : "AC0A1BF3",
+          "title" : "Sled Push",
+          "verification" : "Added 28 Dec 2026 without opening the sources again: this rests on the check of 12 Oct 2026 recorded for Sled Pull (7D1BD41D). It found that Maddigan 2014 (10 men, 20-step sled push) had gastrocnemius EMG 61.2% greater than a squat, with the rectus femoris and biceps femoris differences non-significant, and that Grassadonia 2024 (17 U17 soccer players, 30 m sled sprints with 15 to 60 kg) had the quadriceps and gluteus contribution rise with load and the hamstring contribution fall. Both are small, so confidence is low."
+        },
+        {
           "basis" : "analogy",
           "confidence" : "low",
           "movementKey" : "hack-squat",
@@ -6965,6 +6975,14 @@ enum BuiltInContent {
         {
           "citationID" : "ekstrom-2003",
           "templateID" : "ABEC557F"
+        },
+        {
+          "citationID" : "grassadonia-2024",
+          "templateID" : "AC0A1BF3"
+        },
+        {
+          "citationID" : "maddigan-2014",
+          "templateID" : "AC0A1BF3"
         },
         {
           "citationID" : "escamilla-1998",
@@ -11739,6 +11757,21 @@ enum BuiltInContent {
         },
         {
           "role" : "supporting",
+          "skill" : "calves",
+          "templateID" : "AC0A1BF3"
+        },
+        {
+          "role" : "supporting",
+          "skill" : "glutes",
+          "templateID" : "AC0A1BF3"
+        },
+        {
+          "role" : "main",
+          "skill" : "quads",
+          "templateID" : "AC0A1BF3"
+        },
+        {
+          "role" : "supporting",
           "skill" : "glutes",
           "templateID" : "AC5A4C58"
         },
@@ -15097,6 +15130,26 @@ enum BuiltInContent {
       ],
       "gearDrops" : [
         {
+          "itemID" : "abbey_cowl",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "abbey_handwraps",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "abbey_robe",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "abbey_robe_skirt",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "book_of_the_dead",
+          "oneIn" : 4000
+        },
+        {
           "itemID" : "braemar_hammer",
           "oneIn" : 1000
         },
@@ -15105,16 +15158,84 @@ enum BuiltInContent {
           "oneIn" : 40
         },
         {
+          "itemID" : "fellrunners_breeches",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "fellrunners_cap",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "fellrunners_gloves",
+          "oneIn" : 400
+        },
+        {
           "itemID" : "fellrunners_spear",
           "oneIn" : 4000
+        },
+        {
+          "itemID" : "fellrunners_studs",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "fellrunners_vest",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "night_divers_goggles",
+          "oneIn" : 1000
         },
         {
           "itemID" : "plate_flail",
           "oneIn" : 400
         },
         {
+          "itemID" : "rope_sandals",
+          "oneIn" : 150
+        },
+        {
           "itemID" : "stack_pin_dirk",
           "oneIn" : 150
+        },
+        {
+          "itemID" : "still_hour_cowl",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "still_hour_handwraps",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "still_hour_robe",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "still_hour_skirt",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "still_hour_slippers",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "tidewalker_boots",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "tidewalker_breeches",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "tidewalker_coat",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "tidewalker_gloves",
+          "oneIn" : 400
+        },
+        {
+          "itemID" : "tidewalker_hood",
+          "oneIn" : 400
         },
         {
           "itemID" : "whey_lump",
@@ -15450,6 +15571,7 @@ enum BuiltInContent {
           "requirementLevel" : 1,
           "requirementSkill" : "back",
           "sellPrice" : 12,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15470,6 +15592,7 @@ enum BuiltInContent {
           "requirementLevel" : 1,
           "requirementSkill" : "forearms",
           "sellPrice" : 10,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15490,6 +15613,7 @@ enum BuiltInContent {
           "requirementLevel" : 5,
           "requirementSkill" : "shoulders",
           "sellPrice" : 14,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15510,6 +15634,7 @@ enum BuiltInContent {
           "requirementLevel" : 5,
           "requirementSkill" : "triceps",
           "sellPrice" : 10,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15530,6 +15655,7 @@ enum BuiltInContent {
           "requirementLevel" : 25,
           "requirementSkill" : "back",
           "sellPrice" : 60,
+          "sellThousandths" : 4000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15550,6 +15676,7 @@ enum BuiltInContent {
           "requirementLevel" : 20,
           "requirementSkill" : "chest",
           "sellPrice" : 55,
+          "sellThousandths" : 4000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15570,6 +15697,7 @@ enum BuiltInContent {
           "requirementLevel" : 25,
           "requirementSkill" : "biceps",
           "sellPrice" : 60,
+          "sellThousandths" : 4000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15590,6 +15718,7 @@ enum BuiltInContent {
           "requirementLevel" : 30,
           "requirementSkill" : "shoulders",
           "sellPrice" : 65,
+          "sellThousandths" : 4000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15610,6 +15739,7 @@ enum BuiltInContent {
           "requirementLevel" : 55,
           "requirementSkill" : "quads",
           "sellPrice" : 220,
+          "sellThousandths" : 8000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15630,6 +15760,7 @@ enum BuiltInContent {
           "requirementLevel" : 50,
           "requirementSkill" : "glutes",
           "sellPrice" : 210,
+          "sellThousandths" : 8000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15650,6 +15781,7 @@ enum BuiltInContent {
           "requirementLevel" : 55,
           "requirementSkill" : "hamstrings",
           "sellPrice" : 220,
+          "sellThousandths" : 8000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15670,6 +15802,7 @@ enum BuiltInContent {
           "requirementLevel" : 60,
           "requirementSkill" : "calves",
           "sellPrice" : 240,
+          "sellThousandths" : 8000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : false
@@ -15690,6 +15823,7 @@ enum BuiltInContent {
           "requirementLevel" : 1,
           "requirementSkill" : "chest",
           "sellPrice" : 40,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : true,
           "twoHanded" : true
@@ -15712,6 +15846,7 @@ enum BuiltInContent {
           "requirementLevel" : 5,
           "requirementSkill" : "forearms",
           "sellPrice" : 10,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : false,
           "twoHanded" : false
@@ -15734,6 +15869,7 @@ enum BuiltInContent {
           "requirementLevel" : 15,
           "requirementSkill" : "forearms",
           "sellPrice" : 45,
+          "sellThousandths" : 2000,
           "slot" : "weapon",
           "soldInShop" : false,
           "twoHanded" : false
@@ -15756,6 +15892,7 @@ enum BuiltInContent {
           "requirementLevel" : 30,
           "requirementSkill" : "triceps",
           "sellPrice" : 180,
+          "sellThousandths" : 4000,
           "slot" : "weapon",
           "soldInShop" : false,
           "twoHanded" : false
@@ -15797,6 +15934,7 @@ enum BuiltInContent {
           "requirementLevel" : 1,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 8,
+          "sellThousandths" : 2000,
           "setID" : "leather",
           "slot" : "body",
           "soldInShop" : true,
@@ -15817,6 +15955,7 @@ enum BuiltInContent {
           "requirementLevel" : 1,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 5,
+          "sellThousandths" : 2000,
           "setID" : "leather",
           "slot" : "head",
           "soldInShop" : true,
@@ -15837,6 +15976,7 @@ enum BuiltInContent {
           "requirementLevel" : 5,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 6,
+          "sellThousandths" : 2000,
           "setID" : "leather",
           "slot" : "legs",
           "soldInShop" : true,
@@ -15857,6 +15997,7 @@ enum BuiltInContent {
           "requirementLevel" : 5,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 5,
+          "sellThousandths" : 2000,
           "setID" : "leather",
           "slot" : "hands",
           "soldInShop" : false,
@@ -15877,6 +16018,7 @@ enum BuiltInContent {
           "requirementLevel" : 25,
           "requirementSkill" : "endurance",
           "sellPrice" : 50,
+          "sellThousandths" : 4000,
           "setID" : "chain",
           "slot" : "body",
           "soldInShop" : true,
@@ -15897,6 +16039,7 @@ enum BuiltInContent {
           "requirementLevel" : 20,
           "requirementSkill" : "flexibility",
           "sellPrice" : 30,
+          "sellThousandths" : 4000,
           "setID" : "chain",
           "slot" : "head",
           "soldInShop" : true,
@@ -15917,6 +16060,7 @@ enum BuiltInContent {
           "requirementLevel" : 30,
           "requirementSkill" : "flexibility",
           "sellPrice" : 40,
+          "sellThousandths" : 4000,
           "setID" : "chain",
           "slot" : "legs",
           "soldInShop" : true,
@@ -15937,6 +16081,7 @@ enum BuiltInContent {
           "requirementLevel" : 20,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 80,
+          "sellThousandths" : 4000,
           "setID" : "ironbound",
           "slot" : "head",
           "soldInShop" : false,
@@ -15957,6 +16102,7 @@ enum BuiltInContent {
           "requirementLevel" : 35,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 160,
+          "sellThousandths" : 4000,
           "setID" : "ironbound",
           "slot" : "body",
           "soldInShop" : false,
@@ -15977,6 +16123,7 @@ enum BuiltInContent {
           "requirementLevel" : 25,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 90,
+          "sellThousandths" : 4000,
           "setID" : "ironbound",
           "slot" : "legs",
           "soldInShop" : false,
@@ -15997,6 +16144,7 @@ enum BuiltInContent {
           "requirementLevel" : 30,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 220,
+          "sellThousandths" : 4000,
           "setID" : "ironbound",
           "slot" : "hands",
           "soldInShop" : false,
@@ -16017,6 +16165,7 @@ enum BuiltInContent {
           "requirementLevel" : 40,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 240,
+          "sellThousandths" : 4000,
           "setID" : "ironbound",
           "slot" : "feet",
           "soldInShop" : false,
@@ -16037,6 +16186,7 @@ enum BuiltInContent {
           "requirementLevel" : 55,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 200,
+          "sellThousandths" : 8000,
           "setID" : "plate",
           "slot" : "body",
           "soldInShop" : true,
@@ -16057,6 +16207,7 @@ enum BuiltInContent {
           "requirementLevel" : 50,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 120,
+          "sellThousandths" : 8000,
           "setID" : "plate",
           "slot" : "head",
           "soldInShop" : true,
@@ -16077,6 +16228,7 @@ enum BuiltInContent {
           "requirementLevel" : 60,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 160,
+          "sellThousandths" : 8000,
           "setID" : "plate",
           "slot" : "legs",
           "soldInShop" : true,
@@ -16097,6 +16249,7 @@ enum BuiltInContent {
           "requirementLevel" : 50,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 100,
+          "sellThousandths" : 8000,
           "setID" : "plate",
           "slot" : "hands",
           "soldInShop" : false,
@@ -16117,6 +16270,7 @@ enum BuiltInContent {
           "requirementLevel" : 55,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 100,
+          "sellThousandths" : 8000,
           "setID" : "plate",
           "slot" : "feet",
           "soldInShop" : false,
@@ -16238,6 +16392,7 @@ enum BuiltInContent {
           "requirementLevel" : 1,
           "requirementSkill" : "any_lifting",
           "sellPrice" : 8,
+          "sellThousandths" : 2000,
           "slot" : "feet",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16290,6 +16445,7 @@ enum BuiltInContent {
           "position" : 260,
           "potionPercent" : 0,
           "sellPrice" : 2,
+          "sellThousandths" : 250,
           "soldInShop" : true,
           "twoHanded" : false
         },
@@ -16306,6 +16462,7 @@ enum BuiltInContent {
           "position" : 270,
           "potionPercent" : 0,
           "sellPrice" : 6,
+          "sellThousandths" : 250,
           "soldInShop" : true,
           "twoHanded" : false
         },
@@ -16322,6 +16479,7 @@ enum BuiltInContent {
           "position" : 280,
           "potionPercent" : 0,
           "sellPrice" : 15,
+          "sellThousandths" : 500,
           "soldInShop" : true,
           "twoHanded" : false
         },
@@ -16339,6 +16497,7 @@ enum BuiltInContent {
           "potion" : "strength",
           "potionPercent" : 20,
           "sellPrice" : 8,
+          "sellThousandths" : 250,
           "soldInShop" : true,
           "twoHanded" : false
         },
@@ -16356,6 +16515,7 @@ enum BuiltInContent {
           "potion" : "accuracy",
           "potionPercent" : 15,
           "sellPrice" : 8,
+          "sellThousandths" : 250,
           "soldInShop" : true,
           "twoHanded" : false
         },
@@ -16373,6 +16533,7 @@ enum BuiltInContent {
           "potion" : "defence",
           "potionPercent" : 20,
           "sellPrice" : 8,
+          "sellThousandths" : 250,
           "soldInShop" : true,
           "twoHanded" : false
         },
@@ -16405,6 +16566,7 @@ enum BuiltInContent {
           "position" : 330,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 250,
           "slot" : "cape",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16571,6 +16733,7 @@ enum BuiltInContent {
           "position" : 430,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 500,
           "slot" : "neck",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16589,6 +16752,7 @@ enum BuiltInContent {
           "position" : 440,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 500,
           "slot" : "feet",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16606,6 +16770,7 @@ enum BuiltInContent {
           "position" : 450,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 500,
           "slot" : "hands",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16619,10 +16784,11 @@ enum BuiltInContent {
           "ledgerSide" : false,
           "logGroup" : "visitors",
           "logWhenFound" : false,
-          "name" : "Quarryman's Ring",
+          "name" : "Waller's Ring",
           "position" : 460,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 500,
           "slot" : "ring",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16636,10 +16802,11 @@ enum BuiltInContent {
           "ledgerSide" : false,
           "logGroup" : "visitors",
           "logWhenFound" : false,
-          "name" : "Ironbelly Sash",
+          "name" : "Gatepost Sash",
           "position" : 470,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 500,
           "slot" : "cape",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16657,6 +16824,7 @@ enum BuiltInContent {
           "position" : 480,
           "potionPercent" : 0,
           "sellPrice" : 3,
+          "sellThousandths" : 500,
           "slot" : "head",
           "soldInShop" : true,
           "twoHanded" : false
@@ -16877,6 +17045,466 @@ enum BuiltInContent {
           "position" : 556,
           "potionPercent" : 0,
           "sellPrice" : 0,
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_abbey_cowl",
+          "defence" : 1,
+          "heals" : 0,
+          "id" : "abbey_cowl",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Abbey Cowl",
+          "position" : 600,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 5,
+          "requirementSkill" : "prayer",
+          "sellPrice" : 20,
+          "setID" : "abbey",
+          "slot" : "head",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_abbey_robe",
+          "defence" : 2,
+          "heals" : 0,
+          "id" : "abbey_robe",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Abbey Robe",
+          "position" : 601,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 10,
+          "requirementSkill" : "prayer",
+          "sellPrice" : 30,
+          "setID" : "abbey",
+          "slot" : "body",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_abbey_robe_skirt",
+          "defence" : 1,
+          "heals" : 0,
+          "id" : "abbey_robe_skirt",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Abbey Skirt",
+          "position" : 602,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 10,
+          "requirementSkill" : "prayer",
+          "sellPrice" : 25,
+          "setID" : "abbey",
+          "slot" : "legs",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_abbey_handwraps",
+          "defence" : 1,
+          "heals" : 0,
+          "id" : "abbey_handwraps",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Abbey Handwraps",
+          "position" : 603,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 5,
+          "requirementSkill" : "prayer",
+          "sellPrice" : 15,
+          "setID" : "abbey",
+          "slot" : "hands",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_rope_sandals",
+          "defence" : 0,
+          "heals" : 0,
+          "id" : "rope_sandals",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Rope Sandals",
+          "position" : 604,
+          "potionPercent" : 0,
+          "rarity" : "common",
+          "requirementLevel" : 1,
+          "requirementSkill" : "prayer",
+          "sellPrice" : 5,
+          "setID" : "abbey",
+          "slot" : "feet",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_still_hour_cowl",
+          "defence" : 3,
+          "heals" : 0,
+          "id" : "still_hour_cowl",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Still-Hour Cowl",
+          "position" : 605,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 45,
+          "requirementSkill" : "prayer",
+          "sellPrice" : 100,
+          "setID" : "still_hour",
+          "slot" : "head",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_still_hour_robe",
+          "defence" : 6,
+          "heals" : 0,
+          "id" : "still_hour_robe",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Still-Hour Robe",
+          "position" : 606,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 55,
+          "requirementSkill" : "prayer",
+          "sellPrice" : 100,
+          "setID" : "still_hour",
+          "slot" : "body",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_still_hour_skirt",
+          "defence" : 4,
+          "heals" : 0,
+          "id" : "still_hour_skirt",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Still-Hour Skirt",
+          "position" : 607,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 50,
+          "requirementSkill" : "prayer",
+          "sellPrice" : 100,
+          "setID" : "still_hour",
+          "slot" : "legs",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_still_hour_handwraps",
+          "defence" : 2,
+          "heals" : 0,
+          "id" : "still_hour_handwraps",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Still-Hour Handwraps",
+          "position" : 608,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 45,
+          "requirementSkill" : "prayer",
+          "sellPrice" : 100,
+          "setID" : "still_hour",
+          "slot" : "hands",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_still_hour_slippers",
+          "defence" : 2,
+          "heals" : 0,
+          "id" : "still_hour_slippers",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Still-Hour Slippers",
+          "position" : 609,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 50,
+          "requirementSkill" : "prayer",
+          "sellPrice" : 100,
+          "setID" : "still_hour",
+          "slot" : "feet",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_fellrunners_cap",
+          "defence" : 2,
+          "heals" : 0,
+          "id" : "fellrunners_cap",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Fellrunner's Cap",
+          "position" : 610,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 15,
+          "requirementSkill" : "endurance",
+          "sellPrice" : 20,
+          "setID" : "fellrunner",
+          "slot" : "head",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_fellrunners_vest",
+          "defence" : 4,
+          "heals" : 0,
+          "id" : "fellrunners_vest",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Fellrunner's Vest",
+          "position" : 611,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 20,
+          "requirementSkill" : "endurance",
+          "sellPrice" : 30,
+          "setID" : "fellrunner",
+          "slot" : "body",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_fellrunners_breeches",
+          "defence" : 3,
+          "heals" : 0,
+          "id" : "fellrunners_breeches",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Fellrunner's Breeches",
+          "position" : 612,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 15,
+          "requirementSkill" : "flexibility",
+          "sellPrice" : 25,
+          "setID" : "fellrunner",
+          "slot" : "legs",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_fellrunners_gloves",
+          "defence" : 1,
+          "heals" : 0,
+          "id" : "fellrunners_gloves",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Fellrunner's Gloves",
+          "position" : 613,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 10,
+          "requirementSkill" : "flexibility",
+          "sellPrice" : 20,
+          "setID" : "fellrunner",
+          "slot" : "hands",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_fellrunners_studs",
+          "defence" : 2,
+          "heals" : 0,
+          "id" : "fellrunners_studs",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Fellrunner's Boots",
+          "position" : 614,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 25,
+          "requirementSkill" : "endurance",
+          "sellPrice" : 30,
+          "setID" : "fellrunner",
+          "slot" : "feet",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_tidewalker_hood",
+          "defence" : 6,
+          "heals" : 0,
+          "id" : "tidewalker_hood",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Tidewalker Hood",
+          "position" : 615,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 50,
+          "requirementSkill" : "endurance",
+          "sellPrice" : 100,
+          "setID" : "tidewalker",
+          "slot" : "head",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_tidewalker_coat",
+          "defence" : 12,
+          "heals" : 0,
+          "id" : "tidewalker_coat",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Tidewalker Coat",
+          "position" : 616,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 60,
+          "requirementSkill" : "endurance",
+          "sellPrice" : 100,
+          "setID" : "tidewalker",
+          "slot" : "body",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_tidewalker_breeches",
+          "defence" : 9,
+          "heals" : 0,
+          "id" : "tidewalker_breeches",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Tidewalker Breeches",
+          "position" : 617,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 55,
+          "requirementSkill" : "flexibility",
+          "sellPrice" : 100,
+          "setID" : "tidewalker",
+          "slot" : "legs",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_tidewalker_gloves",
+          "defence" : 3,
+          "heals" : 0,
+          "id" : "tidewalker_gloves",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Tidewalker Gloves",
+          "position" : 618,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 50,
+          "requirementSkill" : "flexibility",
+          "sellPrice" : 100,
+          "setID" : "tidewalker",
+          "slot" : "hands",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_tidewalker_boots",
+          "defence" : 4,
+          "heals" : 0,
+          "id" : "tidewalker_boots",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Tidewalker Boots",
+          "position" : 619,
+          "potionPercent" : 0,
+          "rarity" : "uncommon",
+          "requirementLevel" : 55,
+          "requirementSkill" : "endurance",
+          "sellPrice" : 100,
+          "setID" : "tidewalker",
+          "slot" : "feet",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_book_of_the_dead",
+          "defence" : 3,
+          "heals" : 0,
+          "id" : "book_of_the_dead",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Book of the Dead",
+          "position" : 620,
+          "potionPercent" : 0,
+          "rarity" : "epic",
+          "requirementLevel" : 70,
+          "requirementSkill" : "prayer",
+          "sellPrice" : 900,
+          "slot" : "shield",
+          "soldInShop" : false,
+          "twoHanded" : false
+        },
+        {
+          "assetName" : "Item_night_divers_goggles",
+          "defence" : 3,
+          "heals" : 0,
+          "id" : "night_divers_goggles",
+          "kind" : "armour",
+          "ledgerSide" : false,
+          "logGroup" : "workouts",
+          "logWhenFound" : false,
+          "name" : "Night-Diver's Goggles",
+          "position" : 621,
+          "potionPercent" : 0,
+          "rarity" : "rare",
+          "requirementLevel" : 40,
+          "requirementSkill" : "endurance",
+          "sellPrice" : 260,
+          "slot" : "head",
           "soldInShop" : false,
           "twoHanded" : false
         }

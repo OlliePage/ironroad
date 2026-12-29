@@ -74,8 +74,15 @@ public enum RandomEventPresentationCopy {
     public static let possibleKeepsake = "Possible keepsake"
     public static let keepsakeCollected = "Keepsake collected"
     public static let complete = "COMPLETE"
+    public static let casketOnPhone = "Open your casket in Ironroad on iPhone."
     public static func leaves(days: Int) -> String { "Leaves in \(days) \(days == 1 ? "day" : "days")" }
-    public static let all = [progressUnknown, visitorsTab, leavesToday, leaves(days: 1), leaves(days: 3), visitor, arrival, greeting, checking, verified, recorded, bag,
+    /// How much longer a visitor stays.
+    public static func stay(until departsAt: Date?, at now: Date) -> String {
+        guard let departsAt else { return "No visit time limit" }
+        let days = max(0, Int(ceil(departsAt.timeIntervalSince(now) / 86_400)))
+        return days < 1 ? leavesToday : leaves(days: days)
+    }
+    public static let all = [casketOnPhone, progressUnknown, visitorsTab, leavesToday, leaves(days: 1), leaves(days: 3), visitor, arrival, greeting, checking, verified, recorded, bag,
         quiet, quietDetail, "Continue", "Skip", "Return", "Open casket", bestOuting,
         guaranteedReward, possibleKeepsake, keepsakeCollected, complete,
         "A promise kept", "Your reward awaits.", "A rare keepsake", "Cosmetic",
@@ -86,8 +93,48 @@ public enum RandomEventPresentationCopy {
         "Endurance", "No visit time limit", "Less than a day remaining", "Challenge in progress"]
 }
 
+/// The visitor who is here, as one plain notice for a screen too small for
+/// the board: who it is, what they ask, how it stands and how long they stay.
+/// Meeting them and opening the reward stay on the iPhone.
+public struct RandomEventGlance: Sendable {
+    /// A reward older than this was met long ago, on a device that never said so.
+    private static let freshRewardWindow: TimeInterval = 3 * 86_400
+
+    public let name: String
+    public let words: String
+    /// Only where the server keeps the count. The iPhone keeps the others.
+    public let progress: RandomEventChallengeProgress?
+    public let lamp: ItemID?
+    public let status: String
+
+    /// Nil when nobody is here and no reward waits.
+    public init?(_ visits: RandomEventsPayload, at now: Date) {
+        if let kept = visits.completed.first(where: {
+            $0.seenAt == nil && !$0.reward.isEmpty
+                && $0.completedAt.map { now.timeIntervalSince($0) < Self.freshRewardWindow } == true
+        }) {
+            name = RandomEventVisitors.visitor(for: kept.visitorID).name
+            words = "Your reward awaits."
+            progress = nil
+            lamp = nil
+            status = RandomEventPresentationCopy.casketOnPhone
+            return
+        }
+        guard let visit = visits.active, visits.shows(visit.visitorID), visit.completedAt == nil,
+              now >= visit.arrivedAt, !visit.hasDeparted(at: now) else { return nil }
+        name = RandomEventVisitors.visitor(for: visit.visitorID).name
+        words = visit.conditionText
+        progress = visit.progress.map {
+            .init(templateID: visit.templateID, progress: $0, target: visit.params.target, repetitions: visit.params.reps)
+        }
+        lamp = visit.lampGrade.itemID
+        status = RandomEventPresentationCopy.stay(until: visit.departsAt, at: now)
+    }
+}
+
 /// The board remains between visits. A new visit never takes over an
 /// achievements page; only an explicit selection or accepted challenge opens it.
+/// One that comes while the bare board is open is shown there.
 public struct ChallengesPresentation: Equatable, Sendable {
     public enum Section: Hashable, Sendable { case achievements, visitor }
     public private(set) var visitorID: Int64?
@@ -99,8 +146,9 @@ public struct ChallengesPresentation: Equatable, Sendable {
 
     public mutating func updateVisitor(_ id: Int64?) {
         guard visitorID != id else { return }
+        let isReplacement = visitorID != nil && id != nil
         visitorID = id
-        if id != nil { selectedSection = .achievements }
+        if isReplacement { selectedSection = .achievements }
     }
 
     public mutating func select(_ section: Section) {

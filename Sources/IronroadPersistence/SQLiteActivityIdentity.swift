@@ -619,6 +619,7 @@ private func repeatedAnswer(_ answer: ActivityAnswer, recordID: String, in db: D
 public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
     private let database: IronroadDatabase
     private let randomEventsEnabled: Bool
+    private let healthVisitorsEnabled: Bool
     private let randomEventRules: RandomEventRules
     private let content: any WorkoutOutcomeContentProviding
     private let deliveryCreationEnabled: Bool
@@ -631,6 +632,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
         database: IronroadDatabase,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        healthVisitorsEnabled: Bool = false,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
@@ -639,6 +641,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
     ) {
         self.database = database
         self.randomEventsEnabled = randomEventsEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.content = content
         self.deliveryCreationEnabled = deliveryCreationEnabled
@@ -656,7 +659,7 @@ public struct SQLiteActivityAnswerStore: ActivityAnswerStore {
                 recordID: recordID, answer: request.answer, answeredAt: answeredAt,
                 settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                     randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-                    mixingEnabled: mixingEnabled),
+                    mixingEnabled: mixingEnabled, healthVisitorsEnabled: healthVisitorsEnabled),
                 settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
                 bodyMassResolver: bodyMassResolver,
                 in: db, for: user

@@ -3,7 +3,8 @@
 **Date:** 2026-09-14. **Status:** accepted by Ollie 2026-09-24, with changes —
 see "Ollie's answers, 2026-09-24" below. The pure rules are built and tested in
 `IronroadCore`; the two lifting visitors are drawn, judged and paid on the
-server behind `LIFTING_VISITORS_ENABLED` (still off). The Roadwarden's phone
+server behind `LIFTING_VISITORS_ENABLED` (on with the release that carries their
+paintings; see "The first two names and paintings"). The Roadwarden's phone
 encounter is merged (`it-roadwarden-native`), with its production switch enabled on 27 September 2026. Other visitor
 switches remain off; this phone-board implementation does not activate them or
 change historical awards.
@@ -37,6 +38,34 @@ arrival interruption gates and production visitor switches keep their rules.
 The Watch glance and five missing visitor paintings remain separate acceptance
 gates. The generic board uses neutral parchment until each approved scene ships;
 it never portrays a different visitor with the Roadwarden's character.
+
+## The first two names and paintings — 28 December 2026
+
+Ollie saw both paintings and said "you can decide and ship". The lead chose:
+
+| Was | Now | Keepsake | Painting |
+|---|---|---|---|
+| The Quarryman | **The Drystone Waller** | Waller's Ring | `VisitorQuarrymanBackdrop` |
+| The Ironbelly | **The Gatepost** | Gatepost Sash | `VisitorIronbellyBackdrop` |
+
+Only what is shown changed. The stored ids are still `quarryman`, `ironbelly`,
+`quarryman_ring` and `ironbelly_sash`, so a visit or a keepsake from before keeps
+its place. Older parts of this page, and code, still use the old words for them.
+The Roadwarden keeps the name.
+
+- **One painting each.** The same painting serves the arrival, the board and the
+  farewell. It is held by its top edge, so a wide frame cuts the road and never
+  the visitor's head.
+- **The notice.** An arrival is not a workout result. A tap on its notice opens
+  the visitors' board on the iPhone, and Challenges on the Watch, which says who is
+  here and what they ask. Rewards are still opened on the iPhone.
+- **The other three.** The Floating Llama, the Stoker and the Willow can be judged
+  now (`it-random-events-health`) and wait for names and pictures. First pictures
+  and name ideas are in `design/concepts/random-events/2026-12-28-visitor-choices/`.
+- **Open: Apple's terms.** The pictures were made with Apple Image Playground, and
+  nobody has read Apple's terms for using such pictures in an app. Only Ollie
+  plays today. Read them before anybody else is let in; `PROVENANCE.md` beside the
+  pictures says more.
 
 ## Ollie's answers, 2026-09-24
 
@@ -172,8 +201,8 @@ lamp with a chance of its own cosmetic. Nothing is ticked by hand.
 | **The Floating Llama** | Prayer | Sit with the llama for *n* minutes in one sitting | phone, mindful session | Llama Wool Scarf (neck) |
 | **The Roadwarden** | Endurance | Cover *d* km in one outing; from level 20, cover 5 km inside *m* minutes | phone, Health workout | Roadwarden's Boots (feet) |
 | **The Stoker** | Conditioning | Give the stoker *n* minutes of Conditioning in one outing | phone, Health workout | Stoker's Gauntlets (hands) |
-| **The Quarryman** | Push (chest, shoulders, triceps), Pull (back, biceps, forearms) or Lower (quads, hamstrings, glutes, calves) | Lift *w* kg for *r* reps in one set on a *skill* exercise (2026-09-24, replaces the total-weight goal — see below); log *n* scored efforts for *skill* in one sitting; log *n* scored efforts across the whole group in one sitting | server, set trace | Quarryman's Ring (ring) |
-| **The Ironbelly** | Core | Log *n* scored efforts for Core in one sitting; hold for *s* seconds in total across Core efforts in one sitting | server, set trace | Ironbelly Sash (cape) |
+| **The Drystone Waller** (was the Quarryman) | Push (chest, shoulders, triceps), Pull (back, biceps, forearms) or Lower (quads, hamstrings, glutes, calves) | Lift *w* kg for *r* reps in one set on a *skill* exercise (2026-09-24, replaces the total-weight goal — see below); log *n* scored efforts for *skill* in one sitting; log *n* scored efforts across the whole group in one sitting | server, set trace | Waller's Ring (ring) |
+| **The Gatepost** (was the Ironbelly) | Core | Log *n* scored efforts for Core in one sitting; hold for *s* seconds in total across Core efforts in one sitting | server, set trace | Gatepost Sash (cape) |
 | **The Willow** | Flexibility | Give the willow *n* minutes of Flexibility in one outing | phone, Health workout | Willow Wreath (head) |
 
 Ollie's "try a new type of meditation" is not here: Health records a mindful
@@ -519,7 +548,27 @@ Settled 2026-09-24 — see "Ollie's answers" above for the full text:
   (`it-random-events-guard`), so a visit the server cannot read is logged and
   skipped rather than costing the workout its XP.
 - `it-random-events-health`: on-device judging of the four Health visitors and
-  an attested completion route, after `pr-cardio` and `pr-flex-prayer`.
+  an attested completion route, after `pr-cardio` and `pr-flex-prayer`. *The
+  Roadwarden came first. The Floating Llama, the Stoker and the Willow were built
+  on 29 December 2026 behind `HEALTH_VISITORS_ENABLED`, off until their names and
+  pictures are approved.* What was settled in building them:
+  - Each needs the phone to say it can judge them, visitor by visitor: Mindful
+    Minutes for the Llama, recorded workouts for the other two.
+  - Any session of the four's own skills may bring one of them, and who may come
+    is whoever's skill was trained inside the history window. With only the
+    Roadwarden to send, the draw is the same as before, number for number.
+  - A challenge in minutes is answered by **one** sitting, begun after the arrival
+    and over before the departure. The server judges it again from its own record,
+    so the phone's word alone never pays. One sitting answers one visit.
+  - An outing counts for the one skill of Endurance, Conditioning and Flexibility
+    that it paid most. A long run is never the Stoker's; Pilates is the Willow's.
+  - Mindful minutes past the day's ninety earn no award, so they answer nobody.
+  - Their arrival sends no push, as the Roadwarden's does not.
+  - What a visitor is called is one line in `RandomEventVisitorNames`. Every text
+    is built from it.
+- The Watch shows whoever is here as one plain notice on Challenges: the name,
+  what they ask, the lamp and how long they stay (29 December 2026). The page
+  itself, and opening the casket, stay on the iPhone.
 - `it-random-events-ui`: the arrival cutscene, the themed notice board and the
   casket on the phone, and a Watch glance of the live board. Now also owes the
   farewell board (`RandomEventsPayload.departed`) and the strength-goal

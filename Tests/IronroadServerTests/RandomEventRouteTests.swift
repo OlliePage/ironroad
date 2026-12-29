@@ -28,7 +28,8 @@ struct RandomEventRouteTests {
         func events(at date: Date, for user: UserID) -> RandomEventsPayload {
             RandomEventsPayload(enabled: false, active: nil, completed: [], serverNow: date)
         }
-        func setCapability(_ request: RandomEventCapabilityRequest, at date: Date, for user: UserID) {}
+        private(set) var answers: [RandomEventCapabilityRequest] = []
+        func setCapability(_ request: RandomEventCapabilityRequest, at date: Date, for user: UserID) { answers.append(request) }
         func complete(eventID: Int64, request: RandomEventCompletionRequest, at date: Date,
                       for user: UserID) -> RandomEventCompletionReceipt {
             completions += 1
@@ -86,6 +87,25 @@ struct RandomEventRouteTests {
             }
         }
         #expect(await store.completions == 0)
+    }
+
+    @Test("A phone answers for the visitors it knows, one or several, and for nobody else")
+    func capabilityAnswers() async throws {
+        let store = EventStub()
+        let requests: [(String, HTTPResponse.Status)] = [
+            (#"{"roadwardenHealth":true}"#, .ok), (#"{"stokerHealth":true,"willowHealth":false}"#, .ok),
+            (#"{"floatingLlamaHealth":true}"#, .ok), ("{}", .badRequest), (#"{"quarrymanHealth":true}"#, .badRequest),
+            (#"{"stokerHealth":true,"minutes":20}"#, .badRequest), (#"{"stokerHealth":1}"#, .badRequest)
+        ]
+        try await application(store: store).test(.router) { client in
+            for (body, status) in requests {
+                try await client.execute(uri: "/events/capability", method: .post, headers: [.authorization: "write-key"],
+                                         body: ByteBuffer(string: body)) { response in
+                    #expect(response.status == status, "\(body)")
+                }
+            }
+        }
+        #expect(await store.answers == [.init(roadwardenHealth: true), .init([.stoker: true, .willow: false]), .init([.floatingLlama: true])])
     }
 
     @Test("A reward or farewell is marked seen with the write key and the one field")

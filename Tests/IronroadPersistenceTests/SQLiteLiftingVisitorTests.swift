@@ -8,7 +8,7 @@ import Testing
 
 @testable import IronroadPersistence
 
-/// `it-random-events-server`: the Quarryman and the Ironbelly, drawn and
+/// `it-random-events-server`: the Drystone Waller and the Gatepost, drawn and
 /// judged inside the Hevy score commit behind `LIFTING_VISITORS_ENABLED`.
 @Suite("Lifting visitors in the score commit")
 struct SQLiteLiftingVisitorTests {
@@ -91,7 +91,7 @@ struct SQLiteLiftingVisitorTests {
     /// (by default the moment it ended). `bodyMassKilograms` is `nil` by
     /// default, the same as production reads it before a body mass is on
     /// file — `strength_goal` cannot be drawn without one (Ollie,
-    /// 2026-09-24), so these fixtures only ever draw the Quarryman's other
+    /// 2026-09-24), so these fixtures only ever draw the Waller's other
     /// two templates unless a caller opts in.
     private static func commit(_ database: IronroadDatabase, _ workout: WorkoutDetailPayload, deliveredAt now: Date? = nil,
                                enabled: Bool = true, rules: RandomEventRules = certain, pushes: Bool = false,
@@ -296,7 +296,7 @@ struct SQLiteLiftingVisitorTests {
 
     // MARK: - Judging and reward
 
-    @Test("The Quarryman is judged from the set trace and pays the lamp and his ring once")
+    @Test("The Drystone Waller is judged from the set trace and pays the lamp and his ring once")
     func quarrymanCompletesOnce() async throws {
         let database = try IronroadDatabase.inMemory()
         // The summoning sitting already meets any efforts target on the
@@ -331,7 +331,7 @@ struct SQLiteLiftingVisitorTests {
 
     @Test("A strength_goal challenge is judged from the set trace and completes on a real qualifying set")
     func quarrymanStrengthGoalCompletesFromASet() async throws {
-        // Which of the Quarryman's three templates is drawn is the
+        // Which of the Waller's three templates is drawn is the
         // generator's own business, not this test's, so this searches
         // rather than hard-codes a source ref — the first one (with a body
         // mass on file, unlike every other fixture here) that summons a
@@ -427,7 +427,7 @@ struct SQLiteLiftingVisitorTests {
         #expect(try await Self.events(secondaryDB).first?.optional("completed_at") as Double? == nil)
     }
 
-    @Test("The Ironbelly is judged from held Core seconds or Core efforts")
+    @Test("The Gatepost is judged from held Core seconds or Core efforts")
     func ironbellyCompletesFromHolds() async throws {
         let database = try IronroadDatabase.inMemory()
         try await Self.commit(database, Self.workout("w0", Self.holds(count: 3, seconds: 45), endingAt: Self.day(0)))
@@ -577,7 +577,7 @@ struct SQLiteLiftingVisitorTests {
         #expect(claim.eventID == notice["event_id"] as String)
         #expect(claim.presentation.category == .visitorArrival)
         #expect(claim.presentation.categoryIdentifier == .visitorArrival)
-        #expect(claim.presentation.title == "The Quarryman")
+        #expect(claim.presentation.title == "The Drystone Waller")
         #expect(claim.presentation.body == RandomEventVisitors.visitor(for: .quarryman).arrivalLine)
         #expect(claim.expiresAt.timeIntervalSince(claim.terminalAt) == 86_400)
         #expect(try await outbox.complete(claim, result: .accepted, at: Self.day(0), retryAt: nil) == .applied)

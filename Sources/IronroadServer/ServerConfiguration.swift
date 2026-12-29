@@ -144,8 +144,10 @@ public struct ServerConfiguration: Sendable, Equatable {
         public static let `default` = Constants()
     }
 
-    /// Hevy API key. Server-side only; it never reaches the device.
-    public let hevyAPIKey: String
+    /// Hevy API key. Server-side only; it never reaches the device. Nil with
+    /// `IRONROAD_HEVY=false`: such a server asks Hevy nothing. It has Ironroad's
+    /// own list of exercises and takes the workouts logged in Ironroad.
+    public let hevyAPIKey: String?
 
     /// The exact authorization header value configured alongside the webhook
     /// URL at `hevy.com/settings?developer`, including any "Bearer " prefix.
@@ -195,6 +197,12 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// app has it (`ServerWorld`). Never nil when sign-in is on.
     public let publicURL: String?
 
+    /// `APPLE_SIGN_IN_KEY_ID` and `APPLE_SIGN_IN_PRIVATE_KEY_BASE64`, with the
+    /// team id the notifications use. Optional: without them an account can be
+    /// deleted all the same, and the app then says how to take Ironroad off the
+    /// list at Apple by hand (`AppleRemoval`).
+    public let appleRemovalKey: AppleRemoval.Key?
+
     /// `POST /content` (Task 7). Optional and off by default: publishing
     /// stays unavailable until Ollie sets it, unlike every other credential
     /// above, which boot refuses to start without.
@@ -217,9 +225,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// needs this flag, off by default so the push ships dark and is
     /// switched on at release.
     public let diaryPushEnabled: Bool
-    /// The Quarryman and the Ironbelly (`it-random-events-server`). Off until
-    /// the phone can show them: one visit may be live at a time, so a hidden
-    /// lifting visitor would also block the Roadwarden.
+    /// The Drystone Waller and the Gatepost (`it-random-events-server`). Unset
+    /// means off: an app that cannot show them must not be sent them, since
+    /// one visit may be live at a time and a hidden one blocks the Roadwarden.
     public let liftingVisitorsEnabled: Bool
     /// `IRONROAD_LIFT_HISTORY_IMPORT` (plan 2026-09-27). Unset means **on**:
     /// Ollie's 27 Sep decision is the full Hevy history with no setting, so
@@ -249,6 +257,11 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
     public let roadwardenEnabled: Bool
+    /// `HEALTH_VISITORS_ENABLED` (`it-random-events-health`): the Floating
+    /// Llama, the Stoker and the Willow. Off until their names and paintings
+    /// are chosen, and independent of the Roadwarden's own switch. Each also
+    /// waits for the player's phone to say it can judge them.
+    public let healthVisitorsEnabled: Bool
     /// Stage 3: `POST /activities/health` answers 503 while this is false
     /// (default). The phone's own gate (`ScoringVersion.current.activity`)
     /// is independent, so both switches must be on before either side ever
@@ -313,6 +326,10 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// `ShopRules.validate()` was unreachable in production and every
     /// deployment ran `.default` regardless of what an operator set.
     public let shopRules: ShopRules
+    /// `IRONROAD_SHOP_OPEN` (`wd-move-point-economy`): whether the shop trades.
+    /// Unset means **off**. The stall shows its door whenever this is on, so it
+    /// waits until its gear has pictures and the world has opened.
+    public let shopOpen: Bool
 
     /// The event node's one configurable rule, read from
     /// `IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE` — without this,
@@ -327,7 +344,7 @@ public struct ServerConfiguration: Sendable, Equatable {
     public let archiveDirectory: URL
 
     public init(
-        hevyAPIKey: String,
+        hevyAPIKey: String?,
         webhookSecret: String,
         bodyMassKilograms: Double,
         readAPIKey: String?,
@@ -337,6 +354,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         signIn: SignInMode,
         watchKeysEnabled: Bool = true,
         publicURL: String?,
+        appleRemovalKey: AppleRemoval.Key? = nil,
         contentPublishAPIKey: String? = nil,
         operatorAPIKey: String? = nil,
         pushEnabled: Bool,
@@ -353,6 +371,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         comebackBonusEnabled: Bool = false,
         xpForecastNudgesEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
+        healthVisitorsEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
         apnsTeamID: String?,
         apnsKeyID: String?,
@@ -375,6 +394,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         workoutImportIntervalSeconds: Int = Int(WorkoutImportConstants.default.intervalSeconds),
         activitySettlementIntervalSeconds: Int = Constants.default.defaultActivitySettlementIntervalSeconds,
         shopRules: ShopRules = .default,
+        shopOpen: Bool = false,
         journeyNodeRules: JourneyNodeRules = .default,
         host: String,
         port: Int,
@@ -391,6 +411,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.signIn = signIn
         self.watchKeysEnabled = watchKeysEnabled
         self.publicURL = publicURL
+        self.appleRemovalKey = appleRemovalKey
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
         self.pushEnabled = pushEnabled
@@ -407,6 +428,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.comebackBonusEnabled = comebackBonusEnabled
         self.xpForecastNudgesEnabled = xpForecastNudgesEnabled
         self.roadwardenEnabled = roadwardenEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.activityScoringEnabled = activityScoringEnabled
         self.apnsTeamID = apnsTeamID
         self.apnsKeyID = apnsKeyID
@@ -429,6 +451,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.activitySettlementIntervalSeconds = activitySettlementIntervalSeconds
         self.shopRules = shopRules
+        self.shopOpen = shopOpen
         self.journeyNodeRules = journeyNodeRules
         self.host = host
         self.port = port
@@ -479,14 +502,23 @@ public struct ServerConfiguration: Sendable, Equatable {
             return value
         }
 
-        let apiKey = try required(
+        // No Hevy only when somebody says so. A key that went missing by accident
+        // must still stop the server, or Hevy's workouts are lost without a word.
+        let hasHevy: Bool
+        switch environment["IRONROAD_HEVY"]?.lowercased() ?? "true" {
+        case "true", "1": hasHevy = true
+        case "false", "0": hasHevy = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_HEVY", reason: "Use true, false, 1 or 0.")
+        }
+        let apiKey: String? = try hasHevy ? required(
             "HEVY_API_KEY",
-            "Generate one at hevy.com/settings?developer (requires Hevy Pro) and set it as a deployment secret."
-        )
-        let secret = try required(
+            "Generate one at hevy.com/settings?developer (requires Hevy Pro) and set it as a deployment secret. To run without Hevy, set IRONROAD_HEVY to false."
+        ) : nil
+        // Without Hevy it is one that nobody knows, so its webhook lets nobody in.
+        let secret: String = try hasHevy ? required(
             "HEVY_WEBHOOK_SECRET",
             "This is the authorization header value you configured alongside the webhook URL in Hevy."
-        )
+        ) : UUID().uuidString + UUID().uuidString
 
         let problems = WebhookAuthenticator.validateSecretStrength(secret)
         let allowWeak = environment["ALLOW_WEAK_WEBHOOK_SECRET"] == "1"
@@ -632,6 +664,25 @@ public struct ServerConfiguration: Sendable, Equatable {
             }
         }
 
+        func isSet(_ variable: String) -> Bool {
+            !(environment[variable] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+        var appleRemovalKey: AppleRemoval.Key?
+        if isSet("APPLE_SIGN_IN_KEY_ID") || isSet("APPLE_SIGN_IN_PRIVATE_KEY_BASE64") {
+            let purpose = "Deleting an account needs it, APPLE_SIGN_IN_PRIVATE_KEY_BASE64 and APNS_TEAM_ID, or none of the first two."
+            let keyID = try required("APPLE_SIGN_IN_KEY_ID", purpose)
+            let teamID = try required("APNS_TEAM_ID", purpose)
+            let encoded = try required("APPLE_SIGN_IN_PRIVATE_KEY_BASE64", purpose)
+            guard let pem = Data(base64Encoded: encoded).flatMap({ String(data: $0, encoding: .utf8) }),
+                  let key = try? AppleRemoval.Key(teamID: teamID, keyID: keyID, privateKeyPEM: pem) else {
+                throw ConfigurationError.invalid(
+                    variable: "APPLE_SIGN_IN_PRIVATE_KEY_BASE64",
+                    reason: "must be the .p8 file from Apple, base64-encoded"
+                )
+            }
+            appleRemovalKey = key
+        }
+
         let watchKeysEnabled: Bool
         switch environment["WATCH_KEYS_ENABLED"]?.lowercased() ?? "true" {
         case "true", "1": watchKeysEnabled = true
@@ -666,6 +717,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": roadwardenEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "ROADWARDEN_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+        let healthVisitorsEnabled: Bool
+        switch environment["HEALTH_VISITORS_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": healthVisitorsEnabled = true
+        case "false", "0": healthVisitorsEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "HEALTH_VISITORS_ENABLED", reason: "Use true, false, 1 or 0.")
         }
         let activityScoringEnabled: Bool
         switch environment["ACTIVITY_SCORING_ENABLED"]?.lowercased() ?? "false" {
@@ -982,6 +1040,12 @@ public struct ServerConfiguration: Sendable, Equatable {
             rotationSeconds: shopRotationSeconds,
             buyPriceMultiplier: shopBuyPriceMultiplier
         )
+        let shopOpen: Bool
+        switch environment["IRONROAD_SHOP_OPEN"]?.lowercased() ?? "false" {
+        case "true", "1": shopOpen = true
+        case "false", "0": shopOpen = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_SHOP_OPEN", reason: "Use true, false, 1 or 0.")
+        }
 
         // The event node's one configurable rule (`docs/superpowers/plans/
         // 2026-09-06-node-behaviours.md` fixer pass, item M5): read here so
@@ -1023,6 +1087,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             signIn: signIn,
             watchKeysEnabled: watchKeysEnabled,
             publicURL: publicURL,
+            appleRemovalKey: appleRemovalKey,
             contentPublishAPIKey: contentPublishKey,
             operatorAPIKey: operatorKey,
             pushEnabled: pushEnabled,
@@ -1039,6 +1104,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             comebackBonusEnabled: comebackBonusEnabled,
             xpForecastNudgesEnabled: xpForecastNudgesEnabled,
             roadwardenEnabled: roadwardenEnabled,
+            healthVisitorsEnabled: healthVisitorsEnabled,
             activityScoringEnabled: activityScoringEnabled,
             apnsTeamID: apnsTeamID,
             apnsKeyID: apnsKeyID,
@@ -1061,6 +1127,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             workoutImportIntervalSeconds: importInterval,
             activitySettlementIntervalSeconds: activitySettlementInterval,
             shopRules: shopRules,
+            shopOpen: shopOpen,
             journeyNodeRules: journeyNodeRules,
             // 0.0.0.0 rather than localhost: inside a container, binding the
             // loopback makes the server unreachable from outside it.
@@ -1116,18 +1183,23 @@ extension ServerConfiguration {
     ) -> URL? {
         let value = environment["HEALTH_HEARTBEAT_URL"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !value.isEmpty else { return nil }
-        // `URL` would quietly encode a space inside a mangled paste, and takes
-        // two addresses that crash the client: a host that is nothing but
-        // brackets, and a numeric host with a port no machine has.
+        guard let url = httpsAddress(value) else {
+            logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
+            return nil
+        }
+        return url
+    }
+
+    /// `URL` would quietly encode a space inside a mangled paste, and takes
+    /// two addresses that crash the client: a host that is nothing but
+    /// brackets, and a numeric host with a port no machine has.
+    static func httpsAddress(_ value: String) -> URL? {
         guard !value.contains(where: \.isWhitespace),
               let url = URL(string: value),
               url.scheme?.lowercased() == "https",
               url.host?.contains(where: { $0 != "[" && $0 != "]" }) == true,
               (1...65_535).contains(url.port ?? 443)
-        else {
-            logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
-            return nil
-        }
+        else { return nil }
         return url
     }
 }

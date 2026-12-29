@@ -20,6 +20,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
     private let bodyMassResolver: ProjectionBodyMassResolver
     private let muscleMemoryRules: MuscleMemory.Rules
     private let randomEventsEnabled: Bool
+    private let healthVisitorsEnabled: Bool
     private let randomEventRules: RandomEventRules
     private let content: any WorkoutOutcomeContentProviding
     private let deliveryCreationEnabled: Bool
@@ -36,6 +37,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         muscleMemoryRules: MuscleMemory.Rules = .default,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        healthVisitorsEnabled: Bool = false,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
@@ -50,6 +52,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         self.bodyMassResolver = bodyMassResolver
         self.muscleMemoryRules = muscleMemoryRules
         self.randomEventsEnabled = randomEventsEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.content = content
         self.deliveryCreationEnabled = deliveryCreationEnabled
@@ -74,7 +77,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
                 causeKey: "health-import:\(record.recordID)", recordedAt: receivedAt,
                 settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                     randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-                    mixingEnabled: mixingEnabled),
+                    mixingEnabled: mixingEnabled, healthVisitorsEnabled: healthVisitorsEnabled),
                 settlementFinalizer: SQLiteWorkoutOutcomeFinalizer(content: content, deliveryCreationEnabled: deliveryCreationEnabled),
                 bodyMassResolver: bodyMassResolver,
                 in: db, for: user
@@ -143,6 +146,11 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
             throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID)
         }
         logRepeat(of: first, sent: record, isSameID: isSameID)
+        // Apple Health's own copy came first, and only Ironroad's says which plan it was.
+        if let planID = record.planID {
+            try db.execute(sql: "UPDATE activity_record SET plan_id = ? WHERE user_id = ? AND record_id = ? AND plan_id IS NULL",
+                           arguments: [planID, user.rawValue, firstID])
+        }
         if let anchor = try raiseToFullerReading(firstID, with: record, at: receivedAt, in: db, for: user) {
             try performReplay(anchor: anchor, reason: .activityRevision, now: receivedAt,
                               in: db, for: user, bodyMassResolver: bodyMassResolver)

@@ -206,4 +206,37 @@ struct DiaryCelebrationPlanTests {
         let pages = DiaryCelebrationPlan.pages(notices: notices, book: payload)
         #expect(pages[0].acknowledgedTaskIDs == ["m5"])
     }
+
+    // MARK: - A new rank
+
+    @Test("A new rank has the last page to itself, and comes alone when the app closed before it")
+    func newRank() {
+        let book = DiariesPayload(catalogueVersion: 1, evidenceSince: nil, diaries: [
+            Self.diary(tiers: [Self.tier(.medium, tasks: [Self.task(id: "m1"), Self.task(id: "m2"), Self.task(id: "m3", completedAt: nil)])])
+        ], notices: [])
+        let rank = AchievementScore.ranks[2]
+        let scored = book.scoring(AchievementScore.payload(points: rank.points + 10, kept: 0, isNew: true))
+        let notices = ["m1", "m2"].map { Self.notice(taskID: $0, diary: "barbell", tier: .medium) }
+
+        let pages = DiaryCelebrationPlan.pages(notices: notices, book: scored)
+        #expect(pages.count == 3)
+        guard case .task(let task) = pages[0], case .tier(let page) = pages[2] else {
+            Issue.record("expected the tasks, then the rank")
+            return
+        }
+        #expect(task.rows[0].rowLabel == "Barbell · Medium · +10 points")
+        #expect(page.rank == DiaryCelebrationRank(number: 3, count: AchievementScore.ranks.count))
+        #expect(page.headline == rank.name.uppercased() && page.kicker == DiaryCopy.newRank && page.isGold)
+        #expect(page.chatLine == DiaryCopy.rankNotice(rank.name))
+        #expect(page.rewardItems.isEmpty)
+        #expect(pages[2].id == "rank.3" && pages[2].acknowledgedTaskIDs == ["rank.3"])
+
+        #expect(scored.unseenIDs == ["rank.3"])
+        #expect(DiaryCelebrationPlan.pages(notices: [], book: scored) == [pages[2]])
+        let seen = scored.removingNotices(["rank.3"])
+        #expect(seen.unseenIDs.isEmpty && seen.score?.rank == 3)
+        #expect(DiaryCelebrationPlan.pages(notices: [], book: seen).isEmpty)
+        guard case .task(let plain)? = DiaryCelebrationPlan.pages(notices: notices, book: book).first else { return }
+        #expect(plain.rows[0].rowLabel == "Barbell · Medium")
+    }
 }

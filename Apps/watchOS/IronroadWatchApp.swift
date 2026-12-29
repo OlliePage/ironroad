@@ -12,7 +12,7 @@ struct IronroadWatchApp: App {
     @State private var train: WatchTrain
     @StateObject private var discoverySelection = EquipmentDiscoveryNotificationSelection.shared
     @State private var restSelection = WatchRestSelection.shared
-    @StateObject private var forecastNudgeSelection = WatchForecastNudgeSelection.shared
+    @StateObject private var noticePage = WatchNoticePageSelection.shared
     @State private var outcomePath: [WatchOutcomeDestination] = []
     @State private var connectionRecovery: WatchOutcomePresentation?
     @State private var connectionRecoveryScope: String?
@@ -67,6 +67,8 @@ struct IronroadWatchApp: App {
             #if DEBUG
             if WatchNotificationRetryProof.isRequested {
                 WatchNotificationRetryProof()
+            } else if WatchPetProof.isRequested {
+                WatchPetProof(coordinator: notifications)
             } else if EquipmentArtProof.isRequested {
                 EquipmentArtProof()
             } else if EquipmentDiscoveryProof.isRequested {
@@ -155,7 +157,8 @@ struct IronroadWatchApp: App {
                         WatchEquipmentScreen(model: workouts.equipment, bag: workouts.bag, gear: workouts.gear,
                             refresh: { await workouts.refreshEquipment() })
                     case .tab(.quests):
-                        WatchQuestsScreen(model: workouts.quests, refresh: { await workouts.refresh() })
+                        WatchQuestsScreen(model: workouts.quests, visits: workouts.visits,
+                            refresh: { await workouts.refresh() })
                     case .journey:
                         WatchJourneyScreen(skills: workouts.skills)
                     case .resources:
@@ -195,6 +198,7 @@ struct IronroadWatchApp: App {
                     .toolbar(destination == .tab(.train) ? .hidden : .visible, for: .navigationBar)
                 }
             }
+            .modifier(WatchSignInUpkeep(settings: settings))
             .sheet(item: $notifications.presentedOutcome) { presentation in
                 NavigationStack {
                     WatchWorkoutOutcomeScreen(
@@ -212,8 +216,7 @@ struct IronroadWatchApp: App {
                                     outcomePath = [.workout(id)]
                                 } else { outcomePath = [.results] }
                             case .viewVisitor:
-                                // No visitor board on the Watch yet (it-random-events-ui).
-                                outcomePath = [.results]
+                                outcomePath = [.tab(.quests)]
                             case .viewEquipment:
                                 outcomePath = [.discovery(workoutID: nil, findID: captured.item.id)]
                             case .viewBonusWeekend:
@@ -289,20 +292,22 @@ struct IronroadWatchApp: App {
                     discoverySelection.clear()
                 }
             }
-            .onChange(of: forecastNudgeSelection.tappedAt) { _, tapped in
-                guard tapped != nil else { return }
+            .onChange(of: noticePage.page) { _, page in
+                guard let page else { return }
                 notifications.presentedOutcome = nil
-                outcomePath = [.forecastToday]
-                forecastNudgeSelection.clear()
+                outcomePath = [page]
+                noticePage.clear()
+                // Challenges may be open already, and would not read again by itself.
+                if page == .tab(.quests) { Task { await workouts.visits.refresh() } }
             }
             .task { if restSelection.tappedAt != nil { openTrain() } }
             .task {
                 #if DEBUG
-                if WatchForecastDemo.tapped { forecastNudgeSelection.receive() }
+                if WatchForecastDemo.tapped { noticePage.receive(.forecastToday) }
                 #endif
-                if forecastNudgeSelection.tappedAt != nil {
-                    outcomePath = [.forecastToday]
-                    forecastNudgeSelection.clear()
+                if let page = noticePage.page {
+                    outcomePath = [page]
+                    noticePage.clear()
                 }
             }
             .task {

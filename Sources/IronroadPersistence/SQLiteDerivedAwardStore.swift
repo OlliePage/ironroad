@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 import IronroadCore
 import IronroadServer
+import Logging
 
 /// Records a HealthKit-derived award exactly the way a scored Hevy workout
 /// is recorded — an `xp_award` marker, a `workout_log` row and one `earned`
@@ -20,6 +21,7 @@ import IronroadServer
 public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     private let database: IronroadDatabase
     private let randomEventsEnabled: Bool
+    private let healthVisitorsEnabled: Bool
     private let randomEventRules: RandomEventRules
     private let bodyMassResolver: ProjectionBodyMassResolver
     /// The muscle-memory rule an earned append pays under, exactly as
@@ -45,6 +47,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         muscleMemoryRules: MuscleMemory.Rules = .default,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        healthVisitorsEnabled: Bool = false,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
@@ -56,7 +59,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         self.init(
             database: database, bodyMassResolver: bodyMassResolver, muscleMemoryRules: muscleMemoryRules,
             randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-            content: content, deliveryCreationEnabled: deliveryCreationEnabled,
+            healthVisitorsEnabled: healthVisitorsEnabled, content: content, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled,
             dropRoll: dropRoll, gearRoll: gearRoll, pilotDropRoll: pilotDropRoll,
             eventIDGenerator: makeWorkoutOutcomeEventID
@@ -69,6 +72,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
         muscleMemoryRules: MuscleMemory.Rules = .default,
         randomEventsEnabled: Bool = false,
         randomEventRules: RandomEventRules = .default,
+        healthVisitorsEnabled: Bool = false,
         content: any WorkoutOutcomeContentProviding = EnglishWorkoutOutcomeContentV1(),
         deliveryCreationEnabled: Bool = false,
         clueScrollRules: ClueScrollRules = .default,
@@ -85,6 +89,7 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
     ) {
         self.database = database
         self.randomEventsEnabled = randomEventsEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.bodyMassResolver = bodyMassResolver
         self.muscleMemoryRules = muscleMemoryRules
@@ -170,13 +175,16 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
             try stampBonusWeekend(workoutID: request.awardID, startedAt: nil, occurredAt: request.occurredAt, receivedAt: receivedAt, in: db, for: user)
             let beforeTotals = try readTotals(in: db, for: user)
 
+            var wornGear = try WornGearHistory(in: db, for: user)
+            let worn = try wornGear.worn(at: receivedAt)
             let entry = ProjectionEntry.derivedAward(DerivedAwardEntry(id: request.awardID,
                 occurredAt: request.occurredAt, scoringVersion: scoringVersion,
-                xpBySkill: [request.skill: request.xp], source: source.id))
+                xpBySkill: [request.skill: request.xp], source: source.id, worn: worn))
             let prefix = try projectionState(before: entry, at: request.occurredAt, in: db, for: user,
                                              bodyMassResolver: bodyMassResolver)
             let graded = try WorkoutScoring.grade(baseXPBySkill: [request.skill: request.xp],
-                                                   version: version, totalsBefore: prefix.totals)
+                                                   version: version, totalsBefore: prefix.totals,
+                                                   gear: version.gearMultipliers(worn: worn, activity: nil, totalsBefore: prefix.totals))
             // Claim first, exactly as every other score commit does: a
             // failure past this point rolls the marker back too, so a
             // corrected retry is never blocked by a half-written award.
@@ -262,13 +270,14 @@ public struct SQLiteDerivedAwardStore: DerivedAwardStore {
                 awardID: request.awardID, title: DerivedAwards.sessionTitle(for: source),
                 occurredAt: request.occurredAt, receivedAt: receivedAt, beforeTotals: beforeTotals,
                 baseXPBySkill: [request.skill: request.xp], draws: draws,
-                roadwarden: roadwarden, opensOutcome: true, eventID: eventIDGenerator()
+                roadwarden: roadwarden, healthSession: (proofID: request.awardID, skills: [request.skill]),
+                opensOutcome: true, eventID: eventIDGenerator()
             )
             try recordSessionRewards(
                 context,
                 rules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                     randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
-                    mixingEnabled: mixingEnabled),
+                    mixingEnabled: mixingEnabled, healthVisitorsEnabled: healthVisitorsEnabled),
                 finalizer: outcomeFinalizer,
                 replay: {
                     try performReplay(anchor: request.occurredAt, reason: .derivedAward, now: receivedAt,
@@ -329,6 +338,7 @@ private func countedOnce(_ request: DerivedAwardRequest, in db: Database, for us
 }
 
 private let mindfulSource = "healthkit.mindful-minutes"
+private let healthVisitorLogger = Logger(label: "ironroad.random-events")
 
 /// The rules `recordSessionRewards` needs beyond the context itself,
 /// bundled so a caller passes one value rather than three: `clueScrollRules`
@@ -340,11 +350,15 @@ public struct HealthSessionRewardRules: Sendable {
     public let randomEventsEnabled: Bool
     public let randomEventRules: RandomEventRules
     public let mixingEnabled: Bool
+    /// The Floating Llama, the Stoker and the Willow. The Roadwarden's own
+    /// switch is `randomEventsEnabled`.
+    public let healthVisitorsEnabled: Bool
 
     public init(clueScrollRules: ClueScrollRules, randomEventsEnabled: Bool, randomEventRules: RandomEventRules,
-                mixingEnabled: Bool = false) {
+                mixingEnabled: Bool = false, healthVisitorsEnabled: Bool = false) {
         self.clueScrollRules = clueScrollRules
         self.randomEventsEnabled = randomEventsEnabled
+        self.healthVisitorsEnabled = healthVisitorsEnabled
         self.randomEventRules = randomEventRules
         self.mixingEnabled = mixingEnabled
     }
@@ -368,6 +382,10 @@ public struct SessionRewardContext: Sendable {
     /// Endurance session from a HealthKit endurance source, whichever store
     /// recorded it.
     public let roadwarden: (proofID: String, enduranceBaseXP: Double)?
+    /// The Health session these rewards are for, by the award ID a phone would
+    /// claim it under, and the skills it paid. Read only when the other Health
+    /// visitors are switched on.
+    public let healthSession: (proofID: String, skills: Set<Skill>)?
     /// False when the caller opens and finishes the workout outcome itself
     /// (stage 4 settles many activities inside one workout's outcome).
     public let opensOutcome: Bool
@@ -375,7 +393,8 @@ public struct SessionRewardContext: Sendable {
 
     public init(awardID: String, title: String, occurredAt: Date, receivedAt: Date, beforeTotals: [SkillTotals],
                 baseXPBySkill: [Skill: Double], draws: SessionRewardDraws,
-                roadwarden: (proofID: String, enduranceBaseXP: Double)?, opensOutcome: Bool, eventID: String) {
+                roadwarden: (proofID: String, enduranceBaseXP: Double)?,
+                healthSession: (proofID: String, skills: Set<Skill>)? = nil, opensOutcome: Bool, eventID: String) {
         self.awardID = awardID
         self.title = title
         self.occurredAt = occurredAt
@@ -384,6 +403,7 @@ public struct SessionRewardContext: Sendable {
         self.baseXPBySkill = baseXPBySkill
         self.draws = draws
         self.roadwarden = roadwarden
+        self.healthSession = healthSession
         self.opensOutcome = opensOutcome
         self.eventID = eventID
     }
@@ -434,7 +454,23 @@ func recordSessionRewards(_ context: SessionRewardContext, rules: HealthSessionR
                                 sourceRef: context.awardID, rules: rules.clueScrollRules,
                                 roll: roll, chance: context.draws.clueScrollChance)
     }
-    if rules.randomEventsEnabled, let roadwarden = context.roadwarden {
+    if rules.healthVisitorsEnabled, let session = context.healthSession {
+        // A visitor is a bonus on the session, never a condition of it, as in
+        // the lifting visitors' own step: a failure undoes only the visit.
+        do {
+            try db.inSavepoint {
+                try issueHealthVisitorAfterHealthSession(proofID: session.proofID, skills: session.skills,
+                                                         occurredAt: context.occurredAt, receivedAt: context.receivedAt,
+                                                         rules: rules, in: db, for: user)
+                return .commit
+            }
+        } catch {
+            healthVisitorLogger.error("Health visitors skipped; the session was paid without them", metadata: [
+                "awardID": .string(context.awardID),
+                "errorType": .string(String(reflecting: type(of: error)))
+            ])
+        }
+    } else if rules.randomEventsEnabled, let roadwarden = context.roadwarden {
         try issueRoadwardenAfterHealthSession(proofID: roadwarden.proofID, enduranceBaseXP: roadwarden.enduranceBaseXP,
                                               occurredAt: context.occurredAt, receivedAt: context.receivedAt,
                                               rules: rules.randomEventRules, in: db, for: user)

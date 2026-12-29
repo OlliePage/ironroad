@@ -31,20 +31,20 @@ struct ExerciseArtworkCoverageTests {
         let url = try fixture { db in
             try db.execute(sql: """
                 INSERT INTO workout_exercise VALUES
-                ('owner','same',0,'3601968B','Dumbbell bench'),
-                ('owner','same',1,'3601968B','Renamed bench'),
-                ('friend','same',0,'3601968B','Bench'),
+                ('owner','same',0,'NO-PICTURE','Dumbbell bench'),
+                ('owner','same',1,'NO-PICTURE','Renamed bench'),
+                ('friend','same',0,'NO-PICTURE','Bench'),
                 ('owner','known',0,'79D0BB3A','Pictured bench'),
                 ('owner','excluded',0,'B31EB524','Excluded lift');
                 INSERT INTO lift_history_exercise VALUES
                 ('owner','same',0,'OLD-ID','Stale imported name'),
-                ('owner','older',0,'3601968B','Dumbbell bench'),
+                ('owner','older',0,'NO-PICTURE','Dumbbell bench'),
                 ('friend','other',0,'UNKNOWN','Another lift');
                 """)
         }
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         let rows = try ExerciseArtworkCoverageReport.read(databasePath: url.path)
-        #expect(rows.map(\.templateID) == ["3601968B", "UNKNOWN"])
+        #expect(rows.map(\.templateID) == ["NO-PICTURE", "UNKNOWN"])
         #expect(rows.map(\.loggedCount) == [4, 1])
         #expect(rows.first?.title == "Bench")
     }

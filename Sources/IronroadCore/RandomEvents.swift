@@ -18,6 +18,8 @@ import Foundation
 // MARK: - Vocabulary
 
 /// The six visitors, in the fixed order `RandomEventVisitors.all` lists them.
+/// These are stored, so they never change. Two of them are now shown under other
+/// names: `quarryman` is the Drystone Waller and `ironbelly` is the Gatepost.
 public enum RandomEventVisitorID: String, Sendable, Equatable, Codable, CaseIterable {
     case floatingLlama = "floating_llama"
     case roadwarden
@@ -28,7 +30,7 @@ public enum RandomEventVisitorID: String, Sendable, Equatable, Codable, CaseIter
 }
 
 /// The nine challenge shapes. Each is set by one visitor, except
-/// `efforts_on_skill`, which the Quarryman and the Ironbelly share.
+/// `efforts_on_skill`, which the Drystone Waller and the Gatepost share.
 /// `strength_goal` replaced `volume_on_skill` (Ollie, 2026-09-24): the total
 /// weight moved in one sitting was "dumb and hard to deliberately do"; the
 /// goal is now a single working set of a target weight for a target number
@@ -62,7 +64,7 @@ public enum RandomEventPitch: String, Sendable, Equatable, Codable, CaseIterable
     case stretch
 }
 
-/// The Quarryman's three lifting groups. Core is the Ironbelly's alone.
+/// The Drystone Waller's three lifting groups. Core is the Gatepost's alone.
 public enum RandomEventLiftingGroup: String, Sendable, Equatable, Codable, CaseIterable {
     case push
     case pull
@@ -144,53 +146,100 @@ public struct RandomEventVisitor: Sendable, Equatable, Identifiable {
     }
 }
 
+/// What the visitors are called, one line each. A new name is a new line here
+/// and nowhere else: the title, the challenge, the arrival and the farewell are
+/// all built from it. A name that begins with "The" is a trade, and reads "the
+/// stoker" or "a stoker" inside a sentence, by its last word; any other name is
+/// a person's, and reads the same everywhere.
+public enum RandomEventVisitorNames {
+    public static func name(of id: RandomEventVisitorID) -> String {
+        switch id {
+        case .floatingLlama: "The Floating Llama"
+        case .roadwarden: "The Roadwarden"
+        case .stoker: "The Stoker"
+        case .quarryman: "The Drystone Waller"
+        case .ironbelly: "The Gatepost"
+        case .willow: "The Willow"
+        }
+    }
+
+    /// "the stoker", for the middle of a sentence.
+    public static func called(_ name: String) -> String {
+        trade(in: name).map { "the \($0)" } ?? name
+    }
+
+    /// "a stoker", for a visitor nobody has met yet.
+    public static func unmet(_ name: String) -> String {
+        trade(in: name).map { ("aeiou".contains($0.prefix(1)) ? "an " : "a ") + $0 } ?? name
+    }
+
+    private static func trade(in name: String) -> String? {
+        guard name.hasPrefix("The ") else { return nil }
+        return name.split(separator: " ").last?.lowercased()
+    }
+}
+
 public enum RandomEventVisitors {
     /// The line shown under a stretch visit's challenge.
     public static let stretchLine = "It asks more of you than your level would suggest."
 
+    /// The Health visitors behind `HEALTH_VISITORS_ENABLED`, each asking for
+    /// minutes of one skill in one sitting. The Roadwarden, who asks for
+    /// distance, keeps his own switch.
+    public static let healthMinutes: [RandomEventVisitorID] = [.floatingLlama, .stoker, .willow]
+
+    /// `unmet` or `called`, at the start of a sentence.
+    private static func opening(_ words: String) -> String { words.prefix(1).uppercased() + words.dropFirst() }
+    private static func aVisitor(_ id: RandomEventVisitorID) -> String {
+        opening(RandomEventVisitorNames.unmet(RandomEventVisitorNames.name(of: id)))
+    }
+    private static func theVisitor(_ id: RandomEventVisitorID) -> String {
+        opening(RandomEventVisitorNames.called(RandomEventVisitorNames.name(of: id)))
+    }
+
     public static let all: [RandomEventVisitor] = [
         RandomEventVisitor(
-            id: .floatingLlama, name: "The Floating Llama", skills: [.prayer],
+            id: .floatingLlama, name: RandomEventVisitorNames.name(of: .floatingLlama), skills: [.prayer],
             templates: [.mindfulSitting], path: .deviceHealth,
             cosmeticItemID: "llama_wool_scarf",
-            arrivalLine: "A llama drifts down beside you, a little above the ground.",
-            farewellLine: "The llama drifts off into the mist. Till next time."
+            arrivalLine: "\(aVisitor(.floatingLlama)) drifts down beside you, a little above the ground.",
+            farewellLine: "\(theVisitor(.floatingLlama)) drifts off into the mist. Till next time."
         ),
         RandomEventVisitor(
-            id: .roadwarden, name: "The Roadwarden", skills: [.endurance],
+            id: .roadwarden, name: RandomEventVisitorNames.name(of: .roadwarden), skills: [.endurance],
             templates: [.distanceOuting, .pacedDistance], path: .deviceHealth,
             cosmeticItemID: "roadwarden_boots",
-            arrivalLine: "A roadwarden falls into step with you and eyes the horizon.",
-            farewellLine: "The roadwarden moves on. Till next time."
+            arrivalLine: "\(aVisitor(.roadwarden)) falls into step with you and eyes the horizon.",
+            farewellLine: "\(theVisitor(.roadwarden)) moves on. Till next time."
         ),
         RandomEventVisitor(
-            id: .stoker, name: "The Stoker", skills: [.conditioning],
+            id: .stoker, name: RandomEventVisitorNames.name(of: .stoker), skills: [.conditioning],
             templates: [.conditioningOuting], path: .deviceHealth,
             cosmeticItemID: "stoker_gauntlets",
-            arrivalLine: "A stoker looks up from the furnace and hands you the poker.",
-            farewellLine: "The stoker banks the furnace and moves on. Till next time."
+            arrivalLine: "\(aVisitor(.stoker)) looks up from the furnace and hands you the poker.",
+            farewellLine: "\(theVisitor(.stoker)) banks the furnace and moves on. Till next time."
         ),
         RandomEventVisitor(
-            id: .quarryman, name: "The Quarryman",
+            id: .quarryman, name: RandomEventVisitorNames.name(of: .quarryman),
             skills: RandomEventLiftingGroup.allCases.flatMap(\.skills),
             templates: [.strengthGoal, .effortsOnSkill, .effortsAcrossGroup], path: .serverTrace,
             cosmeticItemID: "quarryman_ring",
-            arrivalLine: "A quarryman puts down a barrow and looks you over.",
-            farewellLine: "The quarryman hefts his barrow and moves on. Till next time."
+            arrivalLine: "\(aVisitor(.quarryman)) puts down a barrow of stone and looks you over.",
+            farewellLine: "\(theVisitor(.quarryman)) hefts his barrow and moves on. Till next time."
         ),
         RandomEventVisitor(
-            id: .ironbelly, name: "The Ironbelly", skills: [.core],
+            id: .ironbelly, name: RandomEventVisitorNames.name(of: .ironbelly), skills: [.core],
             templates: [.effortsOnSkill, .coreHold], path: .serverTrace,
             cosmeticItemID: "ironbelly_sash",
-            arrivalLine: "The Ironbelly plants both feet in the road and waits.",
-            farewellLine: "The Ironbelly unclenches and moves on. Till next time."
+            arrivalLine: "\(RandomEventVisitorNames.name(of: .ironbelly)) plants both feet in the road and waits.",
+            farewellLine: "\(RandomEventVisitorNames.name(of: .ironbelly)) stands aside and lets you by. Till next time."
         ),
         RandomEventVisitor(
-            id: .willow, name: "The Willow", skills: [.flexibility],
+            id: .willow, name: RandomEventVisitorNames.name(of: .willow), skills: [.flexibility],
             templates: [.flexibilityOuting], path: .deviceHealth,
             cosmeticItemID: "willow_wreath",
-            arrivalLine: "A willow bends low over the path, though there is no wind.",
-            farewellLine: "The willow straightens and moves on. Till next time."
+            arrivalLine: "\(aVisitor(.willow)) bends low over the path, though there is no wind.",
+            farewellLine: "\(theVisitor(.willow)) straightens and moves on. Till next time."
         )
     ]
 
@@ -284,7 +333,7 @@ public struct RandomEventRules: Sendable, Equatable {
         public var conditioningOutingMinutes: RandomEventLadder
         /// The Willow: minutes of Flexibility in one outing.
         public var flexibilityOutingMinutes: RandomEventLadder
-        /// The Quarryman's `strength_goal`: an e1RM ratio (a multiple of body
+        /// The Drystone Waller's `strength_goal`: an e1RM ratio (a multiple of body
         /// mass) for a large skill, at the level the challenge is set. This
         /// value IS the e1RM ratio — `EventStrengthGoalTemplate.parameters`
         /// converts it to the actual working-set weight exactly once, with
@@ -324,7 +373,7 @@ public struct RandomEventRules: Sendable, Equatable {
         public var effortsOnSmallSkill: RandomEventLadder
         /// Distinct scored efforts touching any skill of a group, one sitting.
         public var effortsAcrossGroup: RandomEventLadder
-        /// The Ironbelly: seconds held across Core efforts in one sitting.
+        /// The Gatepost: seconds held across Core efforts in one sitting.
         public var coreHoldSeconds: RandomEventLadder
 
         public init(
@@ -543,7 +592,7 @@ public struct RandomEventContext: Sendable, Equatable {
     /// Skills with at least one scored session inside `rules.historyDays`.
     public let trainedSkills: Set<Skill>
     /// Whether any scored Core effort inside the window carried a duration.
-    /// Without one the Ironbelly never sets a hold.
+    /// Without one the Gatepost never sets a hold.
     public let coreHoldSeenInWindow: Bool
     /// The seven-day rolling body mass, or nil when none is known. Without
     /// it no volume challenge can be set.
@@ -773,6 +822,27 @@ public struct RandomEventOuting: Sendable, Equatable {
         self.minutes = minutes
         self.distanceMetres = distanceMetres
     }
+
+    /// A sitting timed in seconds, to the nearest whole one: a meditation or a
+    /// class set for twenty minutes is twenty, though its two ends are kept to
+    /// the thousandth and may come out a hair under.
+    public init(skill: Skill, seconds: Double) {
+        self.init(skill: skill, minutes: seconds.rounded() / 60)
+    }
+
+    /// The one skill a recorded outing's minutes count for, from what it paid:
+    /// the largest of the three a Health visitor is themed on. The phone and
+    /// the server both ask here, so they never disagree. Lifting shares are
+    /// left out, so Pilates, half Core and half Flexibility, is Flexibility,
+    /// and a run too long to be Conditioning is Endurance and never both.
+    public static func mainSkill(paying baseXP: [Skill: Double]) -> Skill? {
+        var main: (skill: Skill, xp: Double)?
+        for skill in [Skill.endurance, .conditioning, .flexibility] {
+            guard let xp = baseXP[skill], xp.isFinite, xp > (main?.xp ?? 0) else { continue }
+            main = (skill, xp)
+        }
+        return main?.skill
+    }
 }
 
 /// An attempt's standing against a challenge. `progress` is in the target's
@@ -860,7 +930,7 @@ struct EventMindfulSittingTemplate: RandomEventTemplate {
     }
 
     func conditionText(params: RandomEventParameters) -> String {
-        "Sit with the llama for \(params.target) minutes in one sitting"
+        "Sit with \(RandomEventCopy.called(.floatingLlama)) for \(params.target) minutes in one sitting"
     }
 
     func judge(params: RandomEventParameters, outing: RandomEventOuting) -> RandomEventJudgement {
@@ -953,7 +1023,7 @@ struct EventConditioningOutingTemplate: RandomEventTemplate {
     }
 
     func conditionText(params: RandomEventParameters) -> String {
-        "Give the stoker \(params.target) minutes of \(params.skill?.displayName ?? "") in one outing"
+        "Give \(RandomEventCopy.called(.stoker)) \(params.target) minutes of \(params.skill?.displayName ?? "") in one outing"
     }
 
     func judge(params: RandomEventParameters, outing: RandomEventOuting) -> RandomEventJudgement {
@@ -979,7 +1049,7 @@ struct EventFlexibilityOutingTemplate: RandomEventTemplate {
     }
 
     func conditionText(params: RandomEventParameters) -> String {
-        "Give the willow \(params.target) minutes of \(params.skill?.displayName ?? "") in one outing"
+        "Give \(RandomEventCopy.called(.willow)) \(params.target) minutes of \(params.skill?.displayName ?? "") in one outing"
     }
 
     func judge(params: RandomEventParameters, outing: RandomEventOuting) -> RandomEventJudgement {
@@ -989,7 +1059,7 @@ struct EventFlexibilityOutingTemplate: RandomEventTemplate {
     }
 }
 
-/// The Quarryman's group pick, shared by its three templates: a group with
+/// The Drystone Waller's group pick, shared by its three templates: a group with
 /// enough trained skills, then, for the single-skill shapes, one trained
 /// skill inside it (further filtered by `eligibleSkill`).
 private func chooseQuarrymanSkills(
@@ -1177,6 +1247,11 @@ public enum RandomEventTemplates {
 
 /// Small rendering helpers shared by the condition texts.
 public enum RandomEventCopy {
+    /// "the stoker", or the name of a visitor who has one.
+    public static func called(_ id: RandomEventVisitorID) -> String {
+        RandomEventVisitorNames.called(RandomEventVisitorNames.name(of: id))
+    }
+
     /// "5", "7.5" or "10" for a metre count, never a trailing ".0".
     public static func kilometres(metres: Int) -> String {
         if metres % 1_000 == 0 { return String(metres / 1_000) }
