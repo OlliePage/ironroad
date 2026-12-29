@@ -388,6 +388,36 @@ class ResultTests(QueueCase):
         self.assertIn('.gone', found[1]['more'])
 
 
+class ByHandTests(QueueCase):
+    def test_what_was_joined_by_hand_is_mended_and_keeps_everybody(self):
+        self.branch('claude/one', {'Sources/One.swift': 'struct One {\n    let one = 1\n}\n'}, package=['OneTests'])
+        self.branch('claude/two', {'Sources/Two.swift': 'struct Two {}\n'}, package=['TwoTests'])
+        self.branch('claude/late', {'Sources/Late.swift': 'struct Late {}\n'})
+        self.git('checkout', '-q', '-b', 'claude/join', 'base')
+        for name in ('one', 'two'):
+            self.git('merge', '-q', '--no-ff', '--no-edit', f'claude/{name}')
+        first = self.commit({'Sources/Two.swift': 'struct Two { let two = one }\n'})
+        self.git('push', '-q', 'origin', 'claude/join')
+        batch = build.take(self.queue, 'HEAD', 'base', ['claude/join'])
+        self.assertEqual((batch['commit'], batch['tests']['package']), (first, ['OneTests', 'TwoTests']))
+        self.assertEqual([entry['branch'] for entry in self.queue.waiting()], ['claude/late'])
+        here = self.queue.settings['worktree']
+        batch = build.result(self.queue, 1, self.print(f"{here}/Sources/Two.swift:1:28: error: cannot find 'one' in scope\n{here}/Sources/A.swift:2:5: error: something else\n** BUILD FAILED **\n"))
+        self.assertEqual((batch['state'], len(batch['joined']), len(batch['nobodys'])), ('to mend', 3, 1))
+        self.assertIn('claude/join', batch['faults'])
+        self.assertNotIn('claude/two', batch['faults'])
+        with self.assertRaisesRegex(build.Stop, 'does not stand on'):
+            build.take(self.queue, 'base')
+        second = self.commit({'Sources/Two.swift': 'struct Two { let two = 2 }\n'})
+        batch = build.take(self.queue, 'HEAD')
+        self.assertEqual((batch['commit'], batch['state'], batch['name'], len(batch['joined'])), (second, 'to compile', 'claude/batch-1', 3))
+        self.assertEqual(build.result(self.queue, 1, self.print('** BUILD SUCCEEDED **\n'))['state'], 'to test')
+        batch = build.result(self.queue, 1, self.print('Test "OneTests" recorded an issue at One.swift:2:5: Expectation failed: no\nSuite "TwoTests" passed\n✘ Test run with 2 tests failed\n'), is_test=True)
+        self.assertEqual(batch['state'], 'passed')
+        self.assertIn('is in batch 1 with 1 still to mend', self.done('claude/one')['says'])
+        self.assertEqual(self.done('claude/two')['says'], 'passed in batch 1')
+
+
 class RunningTests(QueueCase):
     # The compiler is unhappy with whatever holds BAD, and each test it is asked for passes.
     compiler = 'grep -Hn BAD Sources/* | sed -E "s|^([^:]*:[0-9]*):.*|$PWD/\\1:1: error: this is BAD|"; grep -q BAD Sources/* || echo "Build complete! (1s)"; echo >> ../compiled'
