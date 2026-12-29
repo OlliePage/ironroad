@@ -244,6 +244,7 @@ phone than does.
    take it back in Settings, close your account or have it erased. What was already read stays until you ask me to
    delete it. A backup may hold the sealed key for up to 30 days more, so you can also remove the key in Hevy.*
 3. **A link to this page in the app.** The app has a page of its own that says the same in short lines
-   (`PrivacyCopy.swift`), in Settings and before Sign in with Apple. Whoever changes one changes the other. Once this
-   page has an address, link to it from there. The Delete my account button is built, and shows for a player who
-   signs in with Apple. The owner never sees it.
+   (`PrivacyCopy.swift`), in Settings and before Sign in with Apple. Whoever changes one changes the other. The link
+   is built, at the foot of that page, and shows once this page's address is in `project.yml`
+   (`IronroadPrivacyPolicy`). The Delete my account button is built, and shows for a player who signs in with Apple.
+   The owner never sees it.
