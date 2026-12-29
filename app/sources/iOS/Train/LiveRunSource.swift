@@ -49,8 +49,6 @@ final class LiveRunSource: RunSource {
     var win: MedalWin? { run.win }
     var owesClimb: Bool { run.owesClimb }
     func climbStarted() { run.climbStarted() }
-    var owesRace: Bool { run.owesRace }
-    func raceSeen() { run.raceSeen() }
 
     var problem: String? {
         switch run.problem {

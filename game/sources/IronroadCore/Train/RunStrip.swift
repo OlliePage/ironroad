@@ -29,17 +29,23 @@ public struct RunStrip: Sendable, Equatable {
     /// The run has an end that was chosen.
     public let hasFlag: Bool
 
-    public init(you: Double, ghosts: [JourneyGhost] = [], plannedMetres: Double?, stones: LevelStones, every: Double = 1_000) {
+    /// `done`: how much of the time that was set has gone. You stand there, whatever the pace, so that the line fills as the
+    /// clock does. What is behind you is spread over the part that is done, and what is ahead over the rest.
+    public init(you: Double, ghosts: [JourneyGhost] = [], plannedMetres: Double?, done: Double? = nil, stones: LevelStones, every: Double = 1_000) {
         let end = max(plannedMetres ?? stones.end, you, 1)
+        func place(_ metres: Double) -> Double {
+            guard let done, plannedMetres != nil, you > 0, end > you else { return metres / end }
+            return metres <= you ? metres / you * done : done + (metres - you) / (end - you) * (1 - done)
+        }
         self.end = end
-        self.you = you / end
-        func at(_ ghost: JourneyGhost) -> Double { min(max(ghost.metres / end, 0), 1) }
+        self.you = place(you)
+        func at(_ ghost: JourneyGhost) -> Double { min(max(place(ghost.metres), 0), 1) }
         self.ghost = ghosts.first { $0.medal == nil }.map(at)
         medals = ghosts.compactMap { ghost in ghost.medal.map { Pacer(medal: $0, at: at(ghost), gap: you - ghost.metres) } }
-        kilometres = stride(from: every, to: end, by: every).map { $0 / end }
-        levels = stones.passed.map { Level(skill: $0.skill, level: $0.level, at: $0.atMetres / end, isPassed: true) }
+        kilometres = stride(from: every, to: end, by: every).map(place)
+        levels = stones.passed.map { Level(skill: $0.skill, level: $0.level, at: place($0.atMetres), isPassed: true) }
             + stones.ahead.filter { $0.atMetres <= end }
-            .map { Level(skill: $0.skill, level: $0.level, at: $0.atMetres / end, isPassed: false) }
+            .map { Level(skill: $0.skill, level: $0.level, at: place($0.atMetres), isPassed: false) }
         hasFlag = plannedMetres != nil
     }
 

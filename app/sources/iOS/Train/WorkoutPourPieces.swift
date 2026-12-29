@@ -11,7 +11,7 @@ struct FinishSizes {
     let row: CGFloat, rowGap: CGFloat, icon: CGFloat, name: CGFloat, bar: CGFloat, light: CGFloat, barTop: CGFloat
     /// The rows of a run's finish, where there are more skills than the tall ones have room for.
     var smallRow: CGFloat
-    let smallRowGap: CGFloat, smallIcon: CGFloat, smallName: CGFloat, smallNameWidth: CGFloat, smallBar: CGFloat, smallGain: CGFloat
+    var smallRowGap: CGFloat, smallIcon: CGFloat, smallName: CGFloat, smallNameWidth: CGFloat, smallBar: CGFloat, smallGain: CGFloat
     let save: CGFloat, saveText: CGFloat, keep: CGFloat, keepText: CGFloat, discard: CGFloat
     /// How far the empty top of the book's picture reaches up under the last
     /// skill. The iPad's page is lower than the board's and has no other room.
@@ -120,6 +120,8 @@ struct FinishSkillRow: View {
     var levelColour = IronroadStyle.figure
     /// Seconds since the banner of its new level dropped.
     var risenFor: TimeInterval?
+    /// Of a run: the level it stood at before, told beside the one it has now.
+    var from: Int?
     let sizes: FinishSizes
     let isSmall: Bool
 
@@ -149,9 +151,18 @@ struct FinishSkillRow: View {
     private var small: some View {
         HStack(spacing: sizes.smallRowGap) {
             icon(sizes.smallIcon)
-            name(sizes.smallName)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(width: sizes.smallNameWidth, alignment: .leading)
+            Group {
+                if let from {
+                    HStack(spacing: 5) {
+                        Text(skill.displayName).font(IronroadStyle.gameFont(size: sizes.smallName)).foregroundStyle(IronroadStyle.cream)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                        LevelSteps(from: from, to: level, size: sizes.smallName)
+                    }
+                } else {
+                    name(sizes.smallName).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(width: sizes.smallNameWidth, alignment: .leading)
             bar(sizes.smallBar, light: (sizes.smallBar * 0.35).rounded())
             gain(sizes.smallName).frame(minWidth: sizes.smallGain, alignment: .trailing)
         }

@@ -67,13 +67,15 @@ struct TrainGapChart: View {
     var isPace = false
     /// Of the caption: 17 on iPhone, and 20 across a wide iPad.
     var text: CGFloat = 17
+    /// Under the skills. All of its height is for the side that you have been on.
+    var isLow = false
 
     private static let ghost = Color(hex: 0x9FB4C9)
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Canvas { context, size in draw(context, size) }.frame(minHeight: 60, maxHeight: 131)
+            Canvas { context, size in draw(context, size) }.frame(minHeight: isLow ? 46 : 60, maxHeight: isLow ? 46 : 131)
             if let caption {
                 IronroadStyle.wordsText(caption, size: text).font(IronroadStyle.gameFont(size: text)).foregroundStyle(Self.ghost)
                     .fixedSize(horizontal: false, vertical: true)
@@ -84,8 +86,11 @@ struct TrainGapChart: View {
     }
 
     private func draw(_ context: GraphicsContext, _ size: CGSize) {
-        let middle = size.height * 0.56, room = min(middle, size.height - middle) - 9
-        let scale = GapChart.scale(points.map(\.value), least: isPace ? 120 : 20)
+        let least = isPace ? 120.0 : 20
+        let most = max(points.map(\.value).max() ?? 0, 0), fewest = min(points.map(\.value).min() ?? 0, 0), tall = max(most - fewest, least)
+        let middle: CGFloat = isLow ? 8 + (size.height - 16) * (most + (tall - most + fewest) / 2) / tall : size.height * 0.56
+        let room: CGFloat = isLow ? size.height - 16 : min(middle, size.height - middle) - 9
+        let scale = isLow ? tall : GapChart.scale(points.map(\.value), least: least)
         let now = max(points.last?.raceSeconds ?? 0, 1), width = (size.width - 8) * min(max(reaches, 0.02), 1)
         func drawn(_ points: [GapPoint]) -> [CGPoint] {
             points.map { CGPoint(x: $0.raceSeconds / now * width, y: middle - min(max($0.value / scale, -1), 1) * room) }

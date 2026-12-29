@@ -11534,7 +11534,7 @@
       "id": "sh-row-report-fixes",
       "area": "shell",
       "title": "The ghost in sight, the hammer whole and a vibration switch",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "Ollie's six reports of 29 December from his first row against a ghost. This card holds the faults: the ghost was drawn under the skill badges on the progress line, a row spoke of a road, the forge's hammer landed with its cut edge showing, and vibration had no switch and did not come back once its engine had stopped.",
       "depends": [
@@ -11550,7 +11550,8 @@
       ],
       "updated": "2026-12-29",
       "releaseExemption": "Faults Ollie reported on 29 December 2026 from a row; the game's release does not wait for them.",
-      "branch": "claude/sh-row-report-fixes"
+      "branch": "claude/sh-row-report-fixes",
+      "session": "claude/sh-row-report-fixes — building the levels, XP and result pages Ollie approved on 29 December"
     },
     {
       "id": "nt-celebrations",

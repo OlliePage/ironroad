@@ -555,6 +555,25 @@ struct RunPresentationTests {
         #expect(page.skills.map(\.skill) == [.endurance, .quads, .back, .glutes, .hamstrings, .biceps, .core, .calves])
     }
 
+    @Test("On the way and at the finish each skill says from which level to which, and all of them how many")
+    func fromLevelToLevel() {
+        func kept(_ skill: Skill, _ xp: Int) -> XPForecastScoringContextPayload.Totals { .init(skill: skill.rawValue, earned: Double(xp), granted: 0, decayed: 0, muscleMemory: 0) }
+        var body = run(.rowing, isIndoor: true, planned: nil, metres: 865, seconds: 343)
+        body.figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: ScoringVersion.v10.id, instant: Self.start, bodyMassKilograms: 80, energyMultiplier: 1,
+                                          trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil,
+                                          totalsBefore: [kept(.conditioning, 2_060), kept(.quads, LevelCurve.xp(forLevel: 54) + 100)])
+        let worth = RunWorth(total: 2_176, bySkill: [.conditioning: 1_971, .quads: 205], next: nil)
+        let reading = RunReading(body: body, now: at(343), signal: .good, worth: worth), going = RunNumbers(reading), page = RunFinish(reading)
+        #expect(going.skills == page.skills && going.skills.map(\.skill) == [.conditioning, .quads])
+        #expect(page.skills.map(\.level) == [LevelCurve.level(forXP: 2_060), 54] && page.skills.map(\.newLevel) == [LevelCurve.level(forXP: 4_031), 54])
+        #expect(page.skills.map(\.toPay) == ["+1,971", "+205"] && page.skills[1].newProgress > page.skills[1].progress)
+        #expect(going.levelsUp == "\(LevelCurve.level(forXP: 4_031) - LevelCurve.level(forXP: 2_060)) levels up")
+        #expect(RunCopy.levelsUp(1) == "1 level up" && RunCopy.levelsUp(0) == nil)
+        // Before there is any XP they are there already, with nothing on them.
+        let first = RunNumbers(.init(body: body, now: at(343), signal: .good, worth: RunWorth(total: 0, bySkill: [:], next: nil)))
+        #expect(first.skills.count == 8 && first.levelsUp == nil && first.skills.allSatisfy { $0.level == $0.newLevel && $0.progress == $0.newProgress })
+    }
+
     @Test("The skills of a run are always in the game's order")
     func skills() {
         var body = run(metres: 6_000, seconds: 2_008)

@@ -158,6 +158,13 @@ struct JourneyScene: View {
             }
         }
         row(art.far, JourneyFrame.hillsLength, 180, top: frame.hillsTop, gone: frame.hills, scale: frame.hillsScale)
+        let edge = size.height - frame.hillsTop
+        if edge > 0 {
+            // The painted sky goes up into the other, with no edge where it ends.
+            let blend = CGRect(x: 0, y: edge - 1, width: size.width, height: 70 * frame.hillsScale)
+            context.fill(Path(blend), with: .linearGradient(Gradient(colors: [Color(hex: 0x2B2B45), Color(hex: 0x2B2B45).opacity(0)]),
+                                                            startPoint: CGPoint(x: 0, y: edge), endPoint: CGPoint(x: 0, y: blend.maxY)))
+        }
         row(art.ground, JourneyFrame.groundLength, kit.ground.height, top: kit.ground.top * frame.scale, gone: frame.ground, scale: frame.scale)
         let shade = CGRect(x: 0, y: 0, width: size.width, height: size.height * 0.35)
         context.fill(Path(shade), with: .linearGradient(

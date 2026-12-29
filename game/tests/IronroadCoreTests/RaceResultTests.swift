@@ -52,10 +52,10 @@ struct RaceResultTests {
     func lost() throws {
         // 3.2 m a second takes 1,562.5 s, and the ghost was home after 1,500.
         let result = try Self.result(Self.run(3.2, seconds: 1_563, ghost: Self.five))
-        #expect(result.ghostWon && result.stop == nil && result.counts && !result.isThrashing)
+        #expect(result.ghostWon && result.stop == nil && result.counts && result.share < 0.05)
         #expect(Self.near(result.gapSeconds, -62.5) && Self.near(result.gapMetres, -200, 4))
         let far = try Self.result(Self.run(2.9, seconds: 1_725, ghost: Self.five))
-        #expect(far.isThrashing && far.joy > result.joy)
+        #expect(far.share > 0.1 && far.joy > result.joy)
     }
 
     @Test("Home first is a win by the time at the line, however slowly you walked on")
@@ -103,7 +103,7 @@ struct RaceResultTests {
         #expect(results.map(\.ghostWon) == [false, true, false])
         let end = try #require(RaceEnd(results, before: GhostScore()))
         #expect(end.moment == .ghostWins && end.result.ghost.medal == .gold && !end.isMain && end.score == GhostScore(ghost: 0, you: 1))
-        #expect(Self.page(end).title == "GOLD THRASHED YOU" && Self.page(end).also == "You beat your ghost and silver.")
+        #expect(Self.page(end).title == "Gold made it look easy" && Self.page(end).also == "You beat your ghost and silver.")
         // Somebody who runs with gold has one figure on the road, and one result.
         var withGold = Self.past("gold", 270)
         withGold.medal = .gold
@@ -156,7 +156,7 @@ struct RaceResultTests {
         let first = try #require(RaceEnd([won], before: GhostScore(ghost: 0, you: 2))), back = try #require(RaceEnd([won], before: GhostScore(ghost: 3, you: 1)))
         #expect(first.moment == nil && GhostWords.lines(first, .running) == ["You beat your ghost by 0:12.", "Ghost 0, you 3."])
         #expect(back.moment == .youWin && back.score == GhostScore(ghost: 3, you: 2))
-        #expect(Self.page(back).words == ["YOU BEAT IT", "by 0:12", "40 m in front of it", "Last time, 12 December", "Ghost 3, you 2"])
+        #expect(Self.page(back).words == ["You pipped it at the post", "By 0:12, 40 m in front of last time", "by 0:12", "40 m in front of it", "Last time, 12 December", "Ghost 3, you 2"])
         #expect(RaceEnd([], before: GhostScore()) == nil)
     }
 
@@ -170,15 +170,44 @@ struct RaceResultTests {
     func words() throws {
         func page(_ result: RaceResult) throws -> GhostPage { Self.page(try #require(RaceEnd([result], before: GhostScore(ghost: 2, you: 1)))) }
         let lost = RaceResult(ghost: Self.past("a", 300), gapSeconds: -41, gapMetres: -180, raceSeconds: 1_541)
-        #expect(try page(lost).words == ["YOUR GHOST WINS", "by 0:41", "180 m in front of you", "Last time, 12 December", "Ghost 3, you 1"])
-        let thrashed = RaceResult(ghost: Self.past("a", 300), gapSeconds: -281, gapMetres: -820, raceSeconds: 1_781)
-        #expect(try page(thrashed).title == "YOUR GHOST THRASHED YOU" && page(thrashed).by == "by 4:41")
+        #expect(try page(lost).words == ["Your ghost had your number", "By 0:41, 180 m in front of you", "by 0:41", "180 m in front of you", "Last time, 12 December", "Ghost 3, you 1"])
         let stop = RaceResult.Stop(metres: 3_204, activeSeconds: 900, target: .metres(5_000), share: 0.64)
         let short = try page(RaceResult(ghost: Self.five, gapSeconds: 14, gapMetres: 50, raceSeconds: 900, stop: stop))
-        #expect(short.title == "YOUR GHOST WINS" && short.by == "You stopped at 3.2 km" && short.gap == "50 m in front of it. It ran on to 5 km.")
-        #expect(short.whose == "The pace you set, 5:00 /km" && short.briefGap == "50 m in front. It ran on to 5 km.")
+        #expect(short.title == "You stopped at 3.2 km" && short.line == "Your ghost ran on, 50 m behind you")
+        #expect(short.by == "Your ghost ran on" && short.briefGap == "You were 50 m in front" && short.whose == "The pace you set, 5:00 /km")
         let still = try page(RaceResult(ghost: Self.five, gapSeconds: -3, gapMetres: -9, raceSeconds: 900, change: .pace(from: 285, to: 300)))
         #expect(still.also == "Ghost slowed by 15 s /km, and it still won." && still.score == "Ghost 2, you 1")
+    }
+
+    @Test("The more of the time it was won by, the louder it is told", arguments: [
+        (0.009, "Your ghost pipped you", "You pipped it at the post"), (0.01, "Your ghost had your number", "You had its number"),
+        (0.05, "Your ghost made it look easy", "You made it look easy"), (0.1, "Your ghost was long gone", "You ghosted your ghost"),
+        (0.2, "It left you in the dust", "You left it in the dust"),
+    ])
+    func louder(_ share: Double, _ lost: String, _ won: String) throws {
+        func title(_ side: Double, _ activity: ActivityType, _ medal: Medal? = nil) throws -> String {
+            var ghost = Self.past("a", 300)
+            ghost.medal = medal
+            let result = RaceResult(ghost: ghost, gapSeconds: side * share * 1_000, gapMetres: side * 90, raceSeconds: 1_000)
+            return GhostWords.title(try #require(RaceEnd([result], before: GhostScore(ghost: 1))), activity)
+        }
+        #expect(try title(-1, .running) == lost && title(1, .cycling) == won)
+        // Nobody leaves dust on the water.
+        let isFar = share == 0.2
+        #expect(try title(-1, .rowing) == (isFar ? "It left you in its wake" : lost) && title(1, .swimming) == (isFar ? "You left it in your wake" : won))
+        // At 36 points there is room for 28 letters.
+        for medal in [nil, Medal.gold, .silver, .bronze] {
+            #expect(try title(-1, .rowing, medal).count <= 28 && title(1, .rowing, medal).count <= 28)
+        }
+    }
+
+    @Test("A row that was stopped says when, by the clock on the same page, and that the ghost went on")
+    func stoppedRow() throws {
+        let stop = RaceResult.Stop(metres: 865, activeSeconds: 343.7, target: .seconds(600), share: 0.573)
+        let end = try #require(RaceEnd([RaceResult(ghost: Self.past("a", 300), gapSeconds: -90, gapMetres: -322, raceSeconds: 344, stop: stop)], before: GhostScore()))
+        let page = GhostPage(end, activity: .rowing, ran: nil, now: Self.start, calendar: Self.utc)
+        #expect(page.title == "You stopped at 5:43" && page.line == "Your ghost rowed on, 322 m ahead" && page.score == "Ghost 1, you 0")
+        #expect(GhostWords.stoppedShort(stop, .rowing) == "You stopped at 5:43 of 10:00")
     }
 
     @Test("Where you stopped, the finish says who won and how far you were to go, in one line", arguments: stops)

@@ -118,7 +118,7 @@ struct PhoneKineticsForgeView: View {
 
     var actionTitle: String {
         switch forge.phase {
-        case .counting, .ready: "Forge your effort"
+        case .counting, .ready: "Cash in your effort"
         case .forging: "Forging…"
         case .done: doneTitle
         }

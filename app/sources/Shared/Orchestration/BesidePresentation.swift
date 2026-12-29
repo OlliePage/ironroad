@@ -33,6 +33,7 @@ extension RunNumbers {
         let ahead = race.levels.first { !$0.isReached }.map { RunWorth.Next(level: $0.level, metres: $0.atMetres - metres) }
         let reached = race.levels.last(where: \.isReached).map { (level: $0.level, atMetres: $0.atMetres) }
         next = Self.level(next: ahead, reached: reached, at: metres, planned: race.plannedMetres, kind.activity)
+        (skills, levelsUp) = ([], nil)
         self.beats = beats.map { String($0) }
         zones = beats == nil ? [] : Self.zones(zoneSeconds, now: zone)
         splits = []
