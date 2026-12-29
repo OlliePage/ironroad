@@ -53,26 +53,14 @@ final class TrainRunTests: XCTestCase {
         see("train.run.setup")
     }
 
-    /// Whoever won the race comes first, where there was one to win.
-    private func goOnFromTheRace(within seconds: TimeInterval = 5) {
-        guard element("train.run.party").waitForExistence(timeout: seconds) else { return }
-        sleep(5)
-        tap("train.run.party.go-on")
-    }
-
-    /// From the finish to TRAIN: the winner of the race, the pour, the forge from its first blow, the chest.
+    /// From the finish to TRAIN: who won the race over the pour, the forge from its first blow, the chest.
     /// With `racesAgain` it leaves for the same race.
     private func collect(racesAgain: Bool = false) {
         tap("train.finish.save")
         if racesAgain {
             // Finish was pressed on the way, so the ghost ran on and won.
-            see("train.run.party")
-            sleep(7)
-            photograph("05c The ghost wins")
-            XCTAssertEqual(element("train.run.party.title").label, "YOUR GHOST WINS")
-            tap("train.run.party.again")
-        } else {
-            goOnFromTheRace()
+            see("train.run.race.title")
+            XCTAssertTrue(element("train.run.race.title").label.hasPrefix("You stopped at "), element("train.run.race.title").label)
         }
         XCTAssertTrue(app.buttons["train.run.forge"].waitForExistence(timeout: 40), "The XP did not end on the forge")
         XCTAssertEqual(element("train.finish.caption").label, "XP")
@@ -87,14 +75,17 @@ final class TrainRunTests: XCTestCase {
         tap("phone.forge.skip")
         XCTAssertTrue(app.buttons["train.finish.chest"].waitForExistence(timeout: 10), "No chest after the forge")
         photograph("08 Forged")
-        tap("train.finish.chest")
-        // Its server is not there, so the chest stays shut and the page lets go.
-        tap("train.finish.done")
         if racesAgain {
+            // The chest is kept in the Log.
+            tap("train.run.race.again")
             see("train.run.setup")
             XCTAssertTrue(element("train.target.figure").label.hasPrefix("5 "), "The next race is not as far")
             photograph("09 The same race")
             tap("train.run.close")
+        } else {
+            tap("train.finish.chest")
+            // Its server is not there, so the chest stays shut and the page lets go.
+            tap("train.finish.done")
         }
         see("train.page")
         XCTAssertFalse(element("train.run.done").exists)
@@ -110,6 +101,8 @@ final class TrainRunTests: XCTestCase {
         photograph("02 How far")
         tap("train.run.start")
         see("train.run.looking")
+        // It opens as whoever was here last left it.
+        if element("train.run.show-road").waitForExistence(timeout: 10) { tap("train.run.show-road") }
         see("train.run.distance")
         let aKilometre = expectation(for: NSPredicate { [app] _, _ in
             (Double(app?.descendants(matching: .any).matching(identifier: "train.run.distance").firstMatch.label ?? "") ?? 0) > 1.2
@@ -184,7 +177,6 @@ final class TrainRunTests: XCTestCase {
         see("train.run.medal-gap.silver")
         tap("train.run.finish")
         tap("train.finish.save")
-        goOnFromTheRace()
         see("train.medal.climb")
         sleep(3)
         photograph("25 On the steps")
@@ -603,8 +595,6 @@ final class TrainRunTests: XCTestCase {
         XCTAssertFalse(app.textFields["train.run.typed"].exists, "The machine said how far, and it asks")
         photograph("treadmill-3 finish")
         tap("train.finish.save")
-        // It is raced from START, and a belt at 10 km/h is slower than the pace it is set against.
-        goOnFromTheRace(within: 30)
         let paid = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'XP'"), object: element("train.finish.caption"))
         XCTAssertEqual(XCTWaiter.wait(for: [paid], timeout: 90), .completed, "It was not paid")
         photograph("treadmill-4 paid")

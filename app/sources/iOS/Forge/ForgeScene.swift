@@ -190,14 +190,24 @@ private struct Painter {
                 paintHammer(world, angle: hammer.angle + hammer.speed * ghost * 0.42, alpha: hammer.alpha * 0.17 * (1 - ghost / 7))
             }
         }
+        // What it stands on is dark close under it.
+        if hammer.angle < 14 {
+            let near = 1 - hammer.angle / 14
+            glow(art.shadow, world, 1, hammerFoot + 3, 54, 11, 0.95 * near * hammer.alpha, adds: false)
+        }
         paintHammer(world, angle: hammer.angle, alpha: hammer.alpha)
+    }
+
+    /// Where the head comes down: on top of the metal, or on the bare anvil.
+    private var hammerFoot: Double {
+        let metal = forge.metal
+        return metal.alpha > 0 ? mix(3, [-24, -12, -8][metal.stage], metal.size) - metal.squash.value * 8 : 3
     }
 
     /// The hand is off the right of the screen, and everything turns about it.
     private func paintHammer(_ world: GraphicsContext, angle: Double, alpha: Double) {
         guard alpha > 0.003 else { return }
-        let metal = forge.metal, grip = 268.0
-        let top = metal.alpha > 0 ? mix(6, [-24, -7, 1][metal.stage], metal.size) - metal.squash.value * 8 : 4
+        let grip = 268.0, top = hammerFoot
         var place = world
         place.opacity *= alpha
         place.translateBy(x: grip + forge.hammer.x - angle * 0.55, y: top + 18 - angle * 1.55)
@@ -206,15 +216,13 @@ private struct Painter {
         place.scaleBy(x: 0.2222 / 0.6, y: 0.2222 / 0.6)
         let rect = CGRect(x: -204, y: -411, width: 893, height: 517)
         let lit = min(1, max(0, forge.light * 1.1 + forge.flash)) * min(1, max(0, 1 - angle / 75))
-        // The striking face shows as the hammer lifts, and is gone when it lands.
-        let turned = min(1, max(0, angle / 30))
-        if turned > 0.02 {
-            var face = place
-            face.scaleBy(x: 1, y: turned)
-            draw(art.face, face, rect)
-            draw(art.darkFace, face, rect, (1 - lit) * 0.8)
-            draw(art.hotFace, face, rect, lit * 0.26, adds: true)
-        }
+        // The striking face shows as the hammer lifts. A sliver of it stays when it lands: without
+        // its lower edge the head ends in a straight cut, as if it had gone into the anvil.
+        var face = place
+        face.scaleBy(x: 1, y: min(1, max(0.13, angle / 30)))
+        draw(art.face, face, rect)
+        draw(art.darkFace, face, rect, (1 - lit) * 0.8)
+        draw(art.hotFace, face, rect, lit * 0.26, adds: true)
         draw(art.hammer, place, rect)
         draw(art.darkHammer, place, rect, (1 - lit) * 0.62)
         draw(art.hotHammer, place, rect, lit * 0.95, adds: true)

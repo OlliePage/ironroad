@@ -208,7 +208,7 @@ final class WrittenRace: RunSource {
     private func begin(at start: Date, against ghost: Ghost?, medals: [MedalGhost]) {
         (started, last, stood) = (start, start, 0)
         var made = RunBody(runID: UUID(), activity: runs.activity, isIndoor: isOnMachine, plannedMetres: runs.target.metres, plannedSeconds: runs.target.seconds,
-                           startedAt: start, distanceSource: isOnMachine ? .machine : .gps)
+                           startedAt: start, distanceSource: isOnMachine ? .machine : .gps, figures: RunBoards.figures(runs.activity))
         let levels: [Skill: Int] = isRide ? [.endurance: 61, .quads: 55, .glutes: 51] : [.endurance: 61, .calves: 49]
         made.race = RaceState(activity: runs.activity, plannedMetres: runs.target.metres, ghost: ghost, medals: medals,
                               levels: isRide ? levels : levels.merging([.calves: calves]) { $1 })
@@ -266,8 +266,9 @@ final class WrittenRace: RunSource {
         let metres = body.metres ?? 0, level = isRide ? Self.rideLevel : runLevels.endurance
         // 25,377 XP at 4.18 km, and 11,353 at 1.87.
         let worth: Double = isRide ? 1.0823 : isTimed ? 6.0453 : 6.071
+        let share = metres / RunBoards.metres(runs.activity), awards = RunBoards.awards(runs.activity).map { ($0.skill, $0.xp * share) }
         return RunReading(body: body, now: now, signal: .good, heart: HeartRateReading(beats: beats, at: now), heartZone: 4,
-                          worth: RunWorth(total: metres * worth, bySkill: [:], next: metres < level ? .init(level: 62, metres: level - metres) : nil))
+                          worth: RunWorth(total: metres * worth, bySkill: Dictionary(uniqueKeysWithValues: awards), next: metres < level ? .init(level: 62, metres: level - metres) : nil))
     }
 
     private func hold(at now: Date) {

@@ -152,7 +152,7 @@ public struct JourneyFrame: Sendable, Equatable {
     /// From the middle of a runner to the far side of the coin over its head on a wide road, and a little over.
     private static let coinRoom = 30.0
 
-    static func middle(_ width: Double) -> Double { width * (width < narrowestWide ? 0.5 : 0.434) }
+    public static func middle(_ width: Double) -> Double { width * (width < narrowestWide ? 0.5 : 0.434) }
 
     /// Points to the right of the middle that everybody is drawn. A boat is long, and on the wrist a boat or a bicycle leaves room for whoever is behind.
     public static func aside(_ kit: JourneyKit, width: Double, height: Double) -> Double {

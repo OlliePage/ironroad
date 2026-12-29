@@ -11,7 +11,7 @@ struct TrainAlsoOnTheRoad: View {
         let offer = runs.medals, kind = runs.medalKind ?? .running
         VStack(alignment: .leading, spacing: spacing) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(RaceWords.alsoOnTheRoad).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
+                Text(RaceWords.alsoOnTheWay(runs.activity)).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
                 Spacer(minLength: 0)
                 if let offer, !offer.holders.isEmpty {
                     IronroadStyle.wordsText(RaceWords.medalsAt(offer, kind: kind), size: 20).font(IronroadStyle.gameFont(size: 20))

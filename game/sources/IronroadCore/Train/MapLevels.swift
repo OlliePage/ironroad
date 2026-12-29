@@ -48,7 +48,9 @@ public struct MapLevels: Equatable, Sendable {
         let pace = metres >= enough ? body.clock.activeSeconds(at: time) / metres : usual
         let begun = min(max(from, metres), to)
         let before = begun > 0 ? RunPreview.xp(body, metres: begun, seconds: begun * pace) : [:]
-        let after = RunPreview.xp(body, metres: to, seconds: to * pace)
+        // What is done stays as it was done, and the rest goes at the pace of the last half minute, as on the line (`RunPreview`).
+        let rest = metres >= enough ? body.pace.pace.map { $0 / 1_000 } ?? pace : pace
+        let after = RunPreview.xp(body, metres: to, seconds: begun * pace + (to - begun) * rest)
         for row in body.figures?.totalsBefore ?? [] {
             guard let skill = Skill(rawValue: row.skill), let end = after[skill] else { continue }
             let own = total(row, skill), first = own + (before[skill] ?? 0), last = own + end

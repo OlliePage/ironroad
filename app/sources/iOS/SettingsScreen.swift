@@ -118,7 +118,7 @@ struct SettingsScreen: View {
         if decayPauseStore == nil { missing.insert(.decay) }
         if fadingSpeedStore == nil || skillModel == nil { missing.insert(.fadingSpeed) }
         if skillModel == nil || syncStatus == nil { missing.insert(.diagnostics) }
-        return SettingsList(missing: missing, showsLockScreenPanel: lockScreenPanel?.isOffered == true,
+        return SettingsList(missing: missing, showsVibration: UIDevice.current.userInterfaceIdiom == .phone, showsLockScreenPanel: lockScreenPanel?.isOffered == true,
                             showsPadHeart: nearbyHeart?.isOffered == true)
     }
 
@@ -201,6 +201,7 @@ struct SettingsScreen: View {
             CelebrationSoundsRow(settings: settings)
             // Draws its own line above itself, and nothing at all without a Watch.
             if let watchGrantKeeper { SettingsWatchChangesRow(keeper: watchGrantKeeper) }
+        case .vibration: VibrationRow()
         case .lockScreenPanel: if let lockScreenPanel { SettingsLockScreenPanelRow(panel: lockScreenPanel) }
         case .padHeart: if let nearbyHeart { SettingsNearbyHeartRow(heart: nearbyHeart) }
         case .welcome:
