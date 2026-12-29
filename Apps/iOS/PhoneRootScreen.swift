@@ -2306,7 +2306,7 @@ struct PhoneRootScreen: View {
     /// The traveller as they are now, for whatever draws them live.
     private var travellerLooks: TravellerLooks {
         var worn = bagStore.worn
-        if let weapon = equipmentModel.equippedWeapon { worn[.weapon] = weapon.item.id }
+        if let weapon = equipmentModel.equippedWeapon { worn[.weapon] = ItemID(rawValue: weapon.item.id.rawValue) }
         return TravellerLooks(
             channels: AvatarChannels(levels: liveSkillLevels), equipped: worn.values.sorted { $0.rawValue < $1.rawValue })
     }
