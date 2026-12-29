@@ -84,6 +84,8 @@ struct DevForwardingRoundTripTests {
             sweepBatchLimit: WorkoutEnergyXPDeadlinePolicy.default.scanBatchLimit, authenticator: WebhookAuthenticator(expectedHeader: Self.devKey),
             workoutImport: dev.workoutImport, projection: devStores.projection, scoringProcessor: dev.scoringProcessor, workoutHistory: devStores.workoutHistory)
 
+        // All the test needs of the dev server once it is running: the composition stays on this task.
+        let devRunner = dev.runner
         try await Application(router: dev.router).test(.router) { client in
             let hevy = Hevy(), wire = Wire(), secret = "Bearer live-round-trip-secret-32-characters"
             let live = try await ServerComposition.build(
@@ -101,7 +103,7 @@ struct DevForwardingRoundTripTests {
             for id in ["down", "bench-day"] {
                 _ = await live.ingest.receive(authorizationHeader: secret, body: Data(#"{"workoutId":"\#(id)"}"#.utf8))
                 await live.runner.drain()
-                await dev.runner.drain()
+                await devRunner.drain()
             }
             #expect(await hevy.calls == ["down", "bench-day"])
             // Complete in all three, so that nothing copied is never a workout that failed.
