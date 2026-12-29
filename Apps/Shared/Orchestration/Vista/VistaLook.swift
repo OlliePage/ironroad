@@ -18,7 +18,7 @@ struct VistaLook: Sendable, Equatable {
     let skyExponent: Float
     let haze: Haze
 
-    /// Laid out as the shaders read it: four groups of four numbers.
+    /// Laid out as the shaders read it: groups of four numbers.
     struct Haze: Sendable, Equatable {
         /// Linear red, green and blue, and how much it hides at its thickest.
         var colour: SIMD4<Float>
@@ -28,6 +28,9 @@ struct VistaLook: Sendable, Equatable {
         /// The way the wind blows, level, along x and z; its speed in metres a
         /// second; and nothing.
         var wind: SIMD4<Float>
+        /// The way to the sun, and how strongly it edges things: 0 for not at
+        /// all, as by night, under cloud and in rain.
+        var sun: SIMD4<Float>
     }
 
     /// A clear midday sun as the tone curve expects it. Real sunlight is thirty
@@ -36,6 +39,12 @@ struct VistaLook: Sendable, Equatable {
     private static let middaySkyPerMille: Float = 500
     /// Every land's soil and growth, roughly: what light picks up off the ground.
     private static let earth = WorldTint(92, 88, 62)
+    /// How far the edge of the world on the sun's side is turned to the sun's
+    /// own colour, 0 to 1. It warms what faces the sun even in the shade.
+    static let warmSide: Float = 0.75
+    /// The bright edge of leaves and stones towards a clear sun; 0 is none.
+    /// `vista_finish` adds it, and it costs a few sums for each pixel.
+    static let edgeLight: Float = 0.80
 
     init(light: WorldLighting, air: WorldAir) {
         keyDirection = SIMD3(Float(light.toward.x), Float(light.toward.y), Float(light.toward.z)) / 1_000_000
@@ -54,14 +63,20 @@ struct VistaLook: Sendable, Equatable {
                 Float(air.rainPerMille) / 1000, 0),
             wind: SIMD4(
                 Float(air.windToward.xE6) / 1_000_000, Float(air.windToward.zE6) / 1_000_000,
-                Float(air.windMMPerSecond) / 1000, 0))
+                Float(air.windMMPerSecond) / 1000, 0),
+            sun: SIMD4(
+                -keyDirection, castsShadows && light.rig != "night" && air.rainPerMille == 0
+                    ? Self.edgeLight * min(1, Float(light.keyPerMille) / 1000) : 0))
     }
 
-    /// The sky's colour at a height, from 1 overhead through 0 at the edge of
-    /// the world to −1 underfoot.
-    func sky(at height: Double) -> WorldTint {
-        let part = Int((min(1, abs(height)) * 1000).rounded())
-        return horizon.mixed(with: height >= 0 ? zenith : bounce, perMille: part)
+    /// The sky's colour along a unit vector: overhead, at the edge of the world,
+    /// where it is warm on the sun's side, or underfoot.
+    func sky(toward way: SIMD3<Float>) -> WorldTint {
+        let level = SIMD2(-keyDirection.x, -keyDirection.z)
+        let length = max((level * level).sum().squareRoot(), 0.001)
+        let side = max(0, (SIMD2(way.x, way.z) * level).sum() / length)
+        let warm = horizon.mixed(with: keyColour, perMille: Int((side * side * Self.warmSide * 1000).rounded()))
+        return warm.mixed(with: way.y >= 0 ? zenith : bounce, perMille: Int((min(1, abs(way.y)) * 1000).rounded()))
     }
 }
 

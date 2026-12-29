@@ -8,7 +8,7 @@ import zipfile
 import numpy as np
 import pytest
 
-from ironroad_props import bake, cards, land, png, props, stretch, usd, view
+from ironroad_props import bake, cards, land, light, png, props, raster, stretch, usd, view
 
 ALL = props.PROPS + props.GROWTH
 SHAPES = {prop.name: prop.build() for prop in ALL}
@@ -58,21 +58,51 @@ def test_a_picture_comes_back_as_it_went(tmp_path):
     assert (png.read(path) == picture).all()
 
 
-@pytest.mark.parametrize("kind", cards.KINDS)
-def test_a_plant_is_a_few_cards_seen_from_every_side(kind):
+@pytest.mark.parametrize("kind", ("grass", "flower"))
+def test_what_grows_by_the_thousand_is_solid_blades(kind):
     plant = cards.plant(kind, 0)
-    assert plant.triangles == 12 and 0.95 < plant.height <= 1.0
-    # Every face has its other side, and both are lit from above.
-    middles = np.round(plant.points.mean(axis=1), 6)
-    ways = np.cross(plant.points[:, 1] - plant.points[:, 0], plant.points[:, 2] - plant.points[:, 0])
-    for i in range(12):
-        twin = [j for j in range(12) if (middles[j] == middles[i]).all() and ways[j] @ ways[i] < 0]
-        assert len(twin) == 1
-    assert (plant.normals[..., 1] > 0.8).all()
-    # Part of a card is there and most of its edge is not.
+    assert plant.triangles <= 20 and 0.9 < plant.height <= 1.05
+    # Lit from above, and nothing in it for the phone to look at and throw away.
+    assert (plant.normals[..., 1] > 0).all() and plant.mask is None
+
+
+def test_a_shrub_is_two_cards_seen_from_every_side():
+    plant = cards.plant("shrub", 0)
+    assert plant.triangles <= 8 and 0.9 < plant.height <= 1.0
+    # Lit from above on both sides, which one drawing serves.
+    assert (plant.normals[..., 1] > 0.8).all() and "doubleSided = 1" in usd.text(plant, "a.jpg", "b.jpg")
+    # A card is cut close: about half of what the phone has to look at is there.
     there = plant.mask >= 128
-    assert 0.06 < there.mean() < 0.6 and not there[0].any()
+    face, _, _ = raster.draw(plant.uv * len(there), np.zeros(plant.uv.shape[:2]), *there.shape)
+    assert there[face >= 0].mean() > 0.4
+    assert not there[face < 0].any() or there[face < 0].mean() < 0.01
     assert "opacityThreshold" in usd.text(plant, "a.jpg", "b.jpg") and "opacity" not in usd.text(plant, "a.jpg")
+
+
+def test_an_outline_holds_all_that_is_painted():
+    y, x = np.mgrid[0:64, 0:64] + 0.5
+    there = np.hypot(x - 32, y - 40) < 18
+    ring = cards.hull(there)
+    assert len(ring) <= 5 and (ring >= 0).all() and (ring <= 64).all()
+    for a, b in zip(ring, np.roll(ring, -1, axis=0)):
+        side = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])
+        assert (side[there] > -1e-6).all()
+
+
+def test_the_light_is_the_apps_own():
+    day = light.day()
+    # From the left, a little beyond the traveller, and low.
+    assert day.to_sun[0] > 0.6 and day.to_sun[2] > 0 and 0.4 < day.to_sun[1] < 0.75
+    up = np.array([[0.0, 1.0, 0.0]])
+    level = day.fill(up)[0]
+    # The sky is cool, the sun is warm, and the sun is several times the stronger.
+    assert level[2] > level[0] and day.sun[0] > day.sun[2] and (day.sun * day.to_sun[1]).sum() > 3 * level.sum()
+    # The edge of the sky is warm on the sun's side only.
+    near, far = day.sky(np.array([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]]))
+    assert near[0] / near[2] > 1.5 * far[0] / far[2]
+    # The curve starts at nothing, never falls, and ends at white.
+    seen = day.curve(np.linspace(0, day.curve.white, 200))
+    assert abs(seen[0]) < 1e-3 and (np.diff(seen) >= -1e-9).all() and abs(seen[-1] - 1) < 1e-6
 
 
 def test_growth_keeps_to_the_apps_rules():
@@ -86,7 +116,8 @@ def test_growth_keeps_to_the_apps_rules():
 def test_the_land_is_neither_one_flat_green_nor_one_flat_brown():
     at = np.random.default_rng(3).uniform(0, 12, (4000, 2))
     green, brown = np.tile((0.15, 0.11, 0.03), (4000, 1)), np.tile((0.43, 0.23, 0.11), (4000, 1))
-    grown = land.land(at, green, brown, np.zeros(4000), np.full(4000, 3.0))
-    road = land.land(at, green, brown, np.ones(4000), np.zeros(4000))
+    left, sun = np.tile((1.0, 0.0), (4000, 1)), light.day().to_sun
+    grown = land.land(at, green, brown, np.zeros(4000), np.full(4000, 3.0), left, sun)
+    road = land.land(at, green, brown, np.ones(4000), np.zeros(4000), left, sun)
     assert grown[:, 1].std() / grown[:, 1].mean() > 0.3 and road[:, 1].std() / road[:, 1].mean() > 0.1
     assert road[:, 0].mean() > 1.5 * grown[:, 0].mean()

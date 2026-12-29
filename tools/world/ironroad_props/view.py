@@ -4,26 +4,22 @@ the phone's own renderer has the last word (visual standard, `VS-06`).
 
 The camera, the light and the ground are the scene's own (`WorldSceneComposer`,
 `WorldSceneLook.swift`, `VistaShaders.metal`): 10.2 m behind the traveller,
-8.25 m up, 40 degrees tall, the sun over the left shoulder.
+8.25 m up, 40 degrees tall. The sun, the sky and the curve are read out of the
+app's source each time (`light.py`), so there is no second set to keep.
 """
 from __future__ import annotations
 
 import numpy as np
 
-from . import paint, raster
+from . import light, paint, raster
 from .bake import Model
 from .shape import turn, unit
 
 EYE, AIM = np.array([0, 8.25, -10.2]), np.array([0, 1.1, 0.0])
 OPENING = (367, 609)                      # points, on the 402 pt phone
 PICTURE = 851 / 402                       # the approved picture's pixels to a point
-TO_SUN = unit(np.array([0.985 * 0.7071, 0.7071, -0.174 * 0.7071]))
-# Measured from the traveller's shadow on the road in the approved picture: the
-# shade keeps 22, 31 and 52 hundredths of the red, green and blue the sun gives,
-# so a level white stone is white. `BOUNCE` is what a lit road sends back up.
-SKY = np.array([0.22, 0.31, 0.52])
-SUN = (1 - SKY) / 0.7071
-BOUNCE = np.array([0.26, 0.17, 0.10])
+DAY = light.day()
+TO_SUN = DAY.to_sun
 
 
 class Placed:
@@ -71,8 +67,10 @@ class Level:
 
 
 def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTURE, fine: int = 2,
-            land: tuple[int, int, int] = (0xAF845D, 0x6B5D34, 0x4A4327), bends: bool = True, terrain=None) -> np.ndarray:
-    """`window` is left, top, width and height in points of the opening."""
+            land: tuple[int, int, int] = (0xAF845D, 0x6B5D34, 0x4A4327), bends: bool = True, terrain=None,
+            count: dict | None = None) -> np.ndarray:
+    """`window` is left, top, width and height in points of the opening. `count`
+    is given how many see-through cards lie over each pixel, drawn or not."""
     terrain = terrain or Level(*land, bends)
     left, top, wide, high = window
     dots = scale * fine
@@ -121,7 +119,12 @@ def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTUR
 
     def lit(colour, p, out):
         sun = np.clip(out @ TO_SUN, 0, None) * sunlit(p, out)
-        return colour * (sun[:, None] * SUN + (0.5 + 0.5 * out[:, 1:2]) * SKY + (0.5 - 0.5 * out[:, 1:2]) * BOUNCE)
+        return colour * (sun[:, None] * DAY.sun + DAY.fill(out))
+
+    def edge(colour, p, out):
+        """`vista_edge`."""
+        turned = 1 - np.clip((out * unit(EYE - p)).sum(axis=1), 0, 1)
+        return colour * (1.0, 0.78, 0.46) * (turned ** 3 * np.clip(0.25 + out @ TO_SUN, 0, 1) * DAY.edge)[:, None]
 
     image = lit(terrain.colour(foot), foot, terrain.normal(foot))
     if len(points):
@@ -138,10 +141,13 @@ def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTUR
         sheet[holes] = np.arange(len(holes))
         flat, far = seen(points)
 
-        def held(which, weights):
+        layers = np.zeros(H * W, np.int32)
+
+        def held(which, weights, pixel):
             """Every pixel under the mask's half is thrown away, as on the phone."""
             stays = np.ones(len(which), bool)
             ask = np.flatnonzero(sheet[kind[which]] >= 0)
+            np.add(layers, np.bincount(pixel[ask], minlength=H * W), out=layers, casting="unsafe")
             some = which[ask]
             w = weights[ask] / far[some]
             w /= w.sum(axis=1, keepdims=True)
@@ -152,7 +158,8 @@ def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTUR
             return stays
 
         face, weight, _ = raster.draw(flat, far, H, W, held if holes else None)
-        # Only faces turned to the eye are drawn, as on the phone.
+        if count is not None:
+            count["layers"] = layers.reshape(H, W)
         hit = np.flatnonzero(face.reshape(-1) >= 0)
         f, w = face.reshape(-1)[hit], weight.reshape(-1, 3)[hit].astype(float)
         deep = seen(points)[1][f]
@@ -173,14 +180,14 @@ def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTUR
                     at = np.clip(cell + (dx, dy), 0, len(skin) - 1)
                     share = np.abs(1 - dx - part[:, 0]) * np.abs(1 - dy - part[:, 1])
                     colour[mine] += skin[at[:, 1], at[:, 0]] * share[:, None]
-        shown = lit(colour, p, out)
+        shown = lit(colour, p, out) + edge(colour, p, out)
         # What is under the ground is hidden by it.
         above = p[:, 1] >= terrain.height(p)
         image[hit[above]] = np.where(glow[:, None], colour, shown)[above]
     image = image.reshape(H, W, 3)
     image = image[:H // fine * fine, :W // fine * fine]
     image = image.reshape(H // fine, fine, W // fine, fine, 3).mean(axis=(1, 3))
-    return np.round(np.clip(paint.screen(image), 0, 1) * 255).astype(np.uint8)
+    return np.round(np.clip(paint.screen(DAY.curve(image)), 0, 1) * 255).astype(np.uint8)
 
 
 def drawn_faces(points: np.ndarray, normals: np.ndarray) -> np.ndarray:
