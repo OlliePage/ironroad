@@ -1801,16 +1801,18 @@
       "id": "wd-props-2d",
       "area": "world",
       "title": "Drawn 2D world props",
-      "status": "open",
+      "status": "out",
       "size": "L",
-      "summary": "The rendering amendment for the world: are props drawn 2D over the 3D-authored character, or modelled? Creatures moved to fi-creature-art (two drawings over a blockout, decision 36). Must now also sort each prop class between the drawn, scripted and generated-mesh routes (ch-mesh-inputs). Ollie's look decision; runs before any prop authoring.",
+      "summary": "Not planned. The world's props are modelled in 3D and not drawn: the small ones that repeat by script (wd-stage-props), the large single ones from a generated mesh (wd-hero-meshes). Claude decided this in the night of 28 to 29 December 2026, under Ollie's words \"you can decide and ship\". Ollie did not choose it, and question 42 of 22 December, drawn or modelled, was never answered. The props themselves are still to be made, on those two cards. Creatures stay drawn (fi-creature-art).",
       "depends": [
         "ch-art-contract"
       ],
       "evidence": [
-        "docs/product/2026-09-03-fights-monsters-and-loot.md"
+        "docs/product/2026-09-03-fights-monsters-and-loot.md",
+        "docs/product/2026-12-22-questions-for-ollie.md (question 42)",
+        "https://github.com/OlliePage/ironroad/pull/673"
       ],
-      "updated": "2026-09-07"
+      "updated": "2026-12-29"
     },
     {
       "id": "wd-shortcuts",
@@ -3160,17 +3162,19 @@
       "id": "sh-prologue",
       "area": "shell",
       "title": "The prologue",
-      "status": "designed",
+      "status": "out",
       "size": "M",
-      "summary": "A scripted prologue on install day teaches the game; every string passes the vocabulary scan as strictly as any other surface. Decision 7.",
+      "summary": "Not planned. Asked on 28 December 2026 whether the longer, scripted prologue of the old plan is still wanted beside the welcome of four picture screens, Ollie chose \"No, the welcome is enough\". This replaces the prologue of decision 7. The welcome is sh-welcome-frames.",
       "depends": [
         "sh-onboarding",
         "qa-vocabulary-scan"
       ],
       "evidence": [
-        "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session"
+        "docs/product/2026-09-06-grill-session-decisions.md#7-everyone-starts-at-level-1-with-a-prologue-and-one-backfilled-session",
+        "docs/product/2026-12-28-owner-answers-train.md (answer 13, which comes with pull request 588)",
+        "https://github.com/OlliePage/ironroad/pull/588"
       ],
-      "updated": "2026-09-06"
+      "updated": "2026-12-29"
     },
     {
       "id": "sh-watch-live-cardio",
@@ -6518,9 +6522,9 @@
       "id": "pr-personal-record-bonus",
       "area": "progression",
       "title": "Personal-record XP bonus",
-      "status": "paused",
+      "status": "out",
       "size": "L",
-      "summary": "E7: supported Hevy API has no documented PR marker; baseline complete history independently, detect versioned records and calibrate an exercise XP bump.",
+      "summary": "Not planned. Asked on 28 December 2026 whether a personal best should pay extra XP beside its rosette, Ollie chose \"Rosette only\". This replaces the XP bump that Ollie asked for on 10 September. The rosette is in the app (pr-personal-best-presentation), and XP stays tied to the work done.",
       "depends": [
         "pr-xp-pacing-calibration",
         "it-progression-contracts",
@@ -6530,11 +6534,11 @@
       "evidence": [
         "docs/product/2026-09-10-personal-record-xp-bonus.md",
         "docs/superpowers/plans/2026-09-10-equipment-led-progression.md",
-        "https://github.com/OlliePage/ironroad/pull/328 (brief only; no code yet)"
+        "https://github.com/OlliePage/ironroad/pull/328 (brief only; no code yet)",
+        "docs/product/2026-12-28-owner-answers-train.md (answer 11, which comes with pull request 588)",
+        "https://github.com/OlliePage/ironroad/pull/588"
       ],
-      "updated": "2026-10-15",
-      "branch": "claude/pr-new-best-rosette",
-      "pauseReason": "Lifetime estimated1RM evidence merged328; owner now approved exact rosette in AD-044, so appearance approval is no longer pending. Separate pr-personal-best-presentation child integrates asset with flagOFF and pending native RED/account/sheen fixes plus full Log/cold-entry qualification, held on29GiB internal capacity. No extraXP, physical release or deployment."
+      "updated": "2026-12-29"
     },
     {
       "id": "pr-kinetics-conversion-contract",
@@ -11254,10 +11258,12 @@
       "depends": [
         "ch-held-lift-source-preservation"
       ],
-      "evidence": [],
-      "updated": "2026-12-22",
-      "branch": "codex/clean-front-rack-correction-20261015",
-      "pauseReason": "Four directed front-rack artwork edits failed independent high-forward elbow and shoulder-support review. Exact five images and prompts4478428bytes hash-preserved in external Scratch/ch-clean-front-rack-correction/attempts, artifact-receipt.json; no adoption. Next reliable pose reference or joint/support blockout, then technical review before owner verdict. Source worktree is clean; welcome artwork and physical devices stay deferred."
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/634"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/ch-exercise-picture-coverage",
+      "pauseReason": "The two drawings made for this card were among the ten that Ollie turned down on 28 December 2026: \"The ones we have today are miles better.\" Those are never used. But the app has no picture of these two lifts, and Ollie said so straight after: \"Although I can see we don't have any hang cleans or cleans, for example.\" So the card stays. New pictures of both, put together from drawings the app already has, are in pull request 634. Next: set this live with the release that carries them."
     },
     {
       "id": "ch-traveller-source-preflight",
@@ -12209,17 +12215,15 @@
       "id": "ch-lift-mechanics-controlled",
       "area": "character",
       "title": "Correct held lift poses with final controlled geometry",
-      "status": "paused",
+      "status": "out",
       "size": "M",
-      "summary": "Redraw eight lifts that are already in the app with small faults: Seated Wrist Curl, Seated Wrist Extension, Calf Extension, Clean Pull, Front Lever Hold, Front Lever Raise, Clean and Jerk, and Hang Snatch. The faults are listed in docs/art/2026-12-22-approved-eight-lift-art.json. Measured poses, front levers first.",
+      "summary": "Not planned. Eight lifts that the app already has pictures for were drawn again to mend small faults. Ollie turned the new drawings down on 28 December 2026: \"The ones we have today are miles better.\" The app keeps the pictures it has. The new ones stay unused on the branch codex/lift-mechanics-controlled-20261025.",
       "depends": [
         "ch-held-lift-technical-review",
         "ch-held-lift-source-preservation"
       ],
       "evidence": [],
-      "updated": "2026-12-28",
-      "branch": "codex/lift-mechanics-controlled-20261025",
-      "pauseReason": "Ten redrawn lifts have passed the drawing checks and wait for Ollie's choice: these eight, and Clean and Hang Clean for ch-clean-front-rack-correction. They reached GitHub on this branch on 28 December 2026, in design/reviews/2026-10-25-lift-mechanics-controlled/gallery.md. The eight went into the app with their small faults on 22 December (AD-047), so this is an improvement, not a gap. Next: Ollie looks at the ten, then the chosen ones go into the app."
+      "updated": "2026-12-29"
     },
     {
       "id": "ch-approved-lift-art-8",
