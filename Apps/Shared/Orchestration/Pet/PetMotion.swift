@@ -52,6 +52,8 @@ struct PetMotion: Sendable {
     private var before = PetShape()
     private var since = 1e9
     private var gladFor = 0.0
+    /// How much of the stretch its body is in, from 0 to 1.
+    private var stretched = 0.0
 
     /// On its feet, and free to go on.
     var isUp: Bool { posture == .standing && since >= PetPosture.risingSeconds }
@@ -62,6 +64,8 @@ struct PetMotion: Sendable {
     private static let fullStepsFrom = 0.6
     /// How long it is pleased to be up.
     private static let gladSeconds = 4.0
+    /// How long it stretches each hind leg.
+    private static let stretchSeconds = 1.7
     /// The part of the trot that a paw is in the air.
     private static let air = 1 - PetRig.grounded
 
@@ -71,7 +75,7 @@ struct PetMotion: Sendable {
 
     mutating func advance(_ moment: Moment, rig: PetRig) -> PetPose {
         let place = moment.place, seconds = max(moment.seconds, 0)
-        let wanted = PetPosture(camp: moment.camp)
+        let wanted = PetPosture(camp: moment.camp, rig.manner)
         if let last {
             go((SIMD3<Double>(place.position) - SIMD3<Double>(last.position)).long, seconds: seconds, place, rig)
             rest(wanted, seconds: seconds, place, rig)
@@ -83,20 +87,22 @@ struct PetMotion: Sendable {
         // Slower lying down.
         breaths += seconds * (posture == .lying ? 0.22 : 0.42)
         gladFor = max(0, gladFor - seconds)
+        let isStretching = stretching(rig).map { $0.part < 0.72 } ?? false
+        stretched += ((isStretching ? 1 : 0) - stretched) * (1 - exp(-6 * seconds))
 
         let now = feet.indices.map { paw($0, place, rig) }
-        prints = zip(feet, now).map { Print(at: $1.at, isDown: $0.step == nil) }
+        prints = feet.indices.map { Print(at: now[$0].at, isDown: feet[$0].step == nil && drawnOut($0, rig).y == 0) }
         let resting = shape
         return rig.pose(lively(rig), paws: zip(rig.legs, now).map { leg, paw in
             let moved = resting.paw(leg.corner)
-            return PetRig.Paw(at: place.local(paw.at) + moved.at, heel: paw.heel + moved.heel, hang: paw.hang)
+            return PetRig.Paw(at: place.local(paw.at) + moved.at, heel: paw.heel + moved.heel, hang: paw.hang + moved.hang)
         })
     }
 
     private mutating func stand(at place: VistaLie, _ posture: PetPosture, _ rig: PetRig) {
         self.posture = posture
         shape = posture.shape(rig)
-        (since, pace, stood, isGoing, gladFor) = (1e9, 0, 0, false, 0)
+        (since, pace, stood, isGoing, gladFor, stretched) = (1e9, 0, 0, false, 0, 0)
         feet = rig.legs.map { Foot(spot: place.point($0.paw)) }
     }
 
@@ -109,9 +115,15 @@ struct PetMotion: Sendable {
         guard seconds > 0 else { return }
         pace += (metres / seconds - pace) * (1 - exp(-12 * seconds))
         stood = metres > 0 ? 0 : stood + seconds
-        let wasGoing = isGoing
+        let wasGoing = isGoing, out = feet.indices.map { drawnOut($0, rig) }
         isGoing = pace > 0.05 && stood < 0.1
-        if isGoing, !wasGoing { setOff(rig) }
+        if isGoing, !wasGoing {
+            // A walk cuts a stretch short: that paw goes on from where it is.
+            for (index, out) in out.enumerated() where out != .zero {
+                feet[index] = Foot(spot: feet[index].spot + place.way * out.x + SIMD3<Double>(place.up) * out.y, step: 0)
+            }
+            setOff(rig)
+        }
         turns += metres / (rig.stride * reach)
         for index in feet.indices {
             if isGoing {
@@ -184,11 +196,12 @@ struct PetMotion: Sendable {
     /// Where a paw is now, and how it is turned.
     private func paw(_ index: Int, _ place: VistaLie, _ rig: PetRig) -> PetRig.Paw {
         let foot = feet[index]
-        // The heel lifts as the body goes on past it, and the toes reach out ahead.
-        func heel(_ spot: SIMD3<Double>) -> Double {
-            -26 * (place.local(spot).z - rig.legs[index].paw.z) / rig.halfStep
+        func heel(_ spot: SIMD3<Double>) -> Double { rig.heel(place.local(spot).z - rig.legs[index].paw.z) }
+        guard let step = foot.step else {
+            let out = drawnOut(index, rig)
+            let spot: SIMD3<Double> = foot.spot + place.way * out.x + SIMD3<Double>(place.up) * out.y
+            return PetRig.Paw(at: spot, heel: heel(spot))
         }
-        guard let step = foot.step else { return PetRig.Paw(at: foot.spot, heel: heel(foot.spot)) }
         let way = landing(index, place, rig) - foot.spot
         // A short step is a low one.
         let size = min(1, 0.35 + way.long / (2 * rig.halfStep))
@@ -214,6 +227,25 @@ struct PetMotion: Sendable {
         shape = before.towards(posture.shape(rig), PetPosture.eased(min(1, since / long)))
     }
 
+    /// Which hind leg it is stretching, and how far through that it is, from 0 to 1.
+    private func stretching(_ rig: PetRig) -> (isLeft: Bool, part: Double)? {
+        guard rig.manner.stretches, posture == .standing, !isGoing else { return nil }
+        let turn = (since - PetPosture.risingSeconds) / Self.stretchSeconds
+        return turn >= 0 && turn < 2 ? (turn < 1, turn - turn.rounded(.down)) : nil
+    }
+
+    /// How far a paw is from its place while that leg is stretched, along the
+    /// road and up. It is lifted out behind, stays there, and is lifted back.
+    private func drawnOut(_ index: Int, _ rig: PetRig) -> SIMD2<Double> {
+        let corner = rig.legs[index].corner
+        guard !corner.isFront, let now = stretching(rig), now.isLeft == corner.isLeft else { return .zero }
+        let (out, back) = (min(1, now.part / 0.22), max(0, (now.part - 0.78) / 0.22))
+        let lift = sin(.pi * (back > 0 ? back : out))
+        let isMoving = out < 1 || back > 0
+        return SIMD2(
+            -0.40 * rig.height * (PetPosture.eased(out) - PetPosture.eased(back)), isMoving ? 0.06 * rig.height * lift : 0)
+    }
+
     /// The shape it is in, and what never stops: breath, tail and head.
     private func lively(_ rig: PetRig) -> PetShape {
         var drawn = shape
@@ -232,6 +264,17 @@ struct PetMotion: Sendable {
         drawn.head.y += turned + lying * (8 * glance - 10) - 8 * going
         drawn.head.x -= 6 * still * (1 - lying)
         drawn.head.z += 3 * sin(clock * 0.6) * still
+        if rig.manner.isHoofed {
+            // Down on its knees first, and up with its hind legs first.
+            let long = posture == .standing ? PetPosture.risingSeconds : PetPosture.settlingSeconds
+            drawn.trunk.x += 12 * sin(.pi * min(1, since / long))
+        }
+        // The back is hollowed, and the neck goes up and out.
+        drawn.hips += SIMD3(0, -0.03, 0.08) * (rig.height * stretched)
+        drawn.trunk += SIMD3(5, -4, -7) * stretched
+        drawn.neck -= 12 * stretched
+        drawn.head.x -= 8 * stretched
+        drawn.head.y *= 1 - 0.7 * stretched
         // A tail says how it feels.
         let glad = min(1, gladFor / 1.5)
         let swish: Double = still * (1 - glad) * 5 * sin(clock * 1.7)
@@ -241,14 +284,15 @@ struct PetMotion: Sendable {
     }
 }
 
-/// How a pet rests. It does as the traveller does (§2.11).
+/// How a pet rests. It does as the traveller does (§2.11), but no animal with
+/// hooves sits: it lies down as soon as they do.
 enum PetPosture: Sendable, Equatable, CaseIterable {
     case standing, sitting, lying
 
-    init(camp: CampState) {
+    init(camp: CampState, _ manner: PetManner) {
         self = switch camp {
         case .standing, .restless: .standing
-        case .seated: .sitting
+        case .seated: manner.isHoofed ? .lying : .sitting
         case .unpacked, .fire, .camped: .lying
         }
     }
@@ -291,10 +335,17 @@ enum PetPosture: Sendable, Equatable, CaseIterable {
             shape.neck = 16
             shape.head = SIMD3(6, 0, 0)
             shape.tail = SIMD2(7, 26)
-            shape.front = SIMD3(0.02 * high, 0, 0.17 * high)
-            // Each hock is under its hip: further ahead lifts the knee over the back.
-            shape.hind = SIMD3(0.05 * high, 0, 0.23 * high)
-            shape.heels = SIMD2(-40, -70)
+            // Each hock is under its hip or behind it: further ahead, the knee is over the back.
+            if rig.manner.isHoofed {
+                shape.hangs = SIMD2(90, -60)
+                shape.heels = SIMD2(0, -15)
+                shape.front.z = rig.ahead(.frontLeft, hang: 90, ankle: 0.05 * high)
+                shape.hind.z = rig.ahead(.hindLeft, heel: -15, hang: -60, ankle: -0.18 * high)
+            } else {
+                shape.heels = SIMD2(-40, -70)
+                shape.front = SIMD3(0.02 * high, 0, 0.17 * high)
+                shape.hind = SIMD3(0.05 * high, 0, rig.ahead(.hindLeft, heel: -70, ankle: -0.10 * high))
+            }
         }
         return shape
     }
@@ -345,7 +396,8 @@ extension VistaLie {
 extension VistaWorld {
     /// Where the pet is while the traveller is at a place on the road (§8.8): it
     /// goes the way they went, 0.90 m behind and 0.35 m to their left. So it stops
-    /// when they stop, and goes round a bend and over a rise after them.
+    /// when they stop, and goes round a bend and over a rise after them. Every paw
+    /// is well inside the 1.2 m of road on that side, and clear of what stands at a stop.
     nonisolated func pet(behindMM alongMM: Int) throws -> VistaLie? {
         let trailing = alongMM - 900
         guard let road = try lie(alongMM: max(0, trailing)) else { return nil }

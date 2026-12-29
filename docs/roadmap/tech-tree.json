@@ -4519,10 +4519,11 @@
         "qa-live-render-budget",
         "qa-content-complete",
         "fi-former-self",
-        "fi-former-self-art"
+        "fi-former-self-art",
+        "ch-pet-deer"
       ],
       "evidence": [],
-      "updated": "2026-12-28"
+      "updated": "2026-12-29"
     },
     {
       "id": "go-friends",
@@ -6001,6 +6002,20 @@
       "updated": "2026-10-15",
       "branch": "codex/avatar-body-source",
       "pauseReason": "Accepted rounded-v4 source and author inputs are preserved in merged PR401. Production channels/identity, mixed growth and poses, garments/materials, motion and live game-camera qualification remain open; original historical runtime PR52 is retired, not implemented."
+    },
+    {
+      "id": "ch-pet-deer",
+      "area": "character",
+      "title": "A deer and a tortoise walk the road",
+      "status": "active",
+      "size": "M",
+      "summary": "Two more pets by script on the same four-legged rig: a young roe deer for Flexibility, which stretches when it gets up, then a tortoise for Conditioning. Each goes in only once somebody other than its maker has looked at it in the approved road picture.",
+      "session": "claude/ch-pet-deer — The deer for Flexibility: its model, how a hoofed animal lies down, and its stretch",
+      "depends": [
+        "ch-pet-rig"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "ch-watch-portrait",

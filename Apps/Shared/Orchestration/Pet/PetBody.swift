@@ -5,9 +5,9 @@ struct PetBody: Sendable {
     let rig: PetRig
     let parts: [TravellerFigureMesh.Part]
 
-    init(_ data: Data) throws {
+    init(_ data: Data, manner: PetManner = PetManner()) throws {
         let model = try TravellerModel(data)
-        rig = try PetRig(model)
+        rig = try PetRig(model, manner: manner)
         // Which way each corner faces is taken over the whole coat, or a line
         // would show wherever one colour or one side of the picture meets another.
         var facing: [SIMD3<Float>: SIMD3<Float>] = [:]

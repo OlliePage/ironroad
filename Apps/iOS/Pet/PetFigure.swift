@@ -28,7 +28,8 @@ final class PetFigure {
     }
 
     convenience init(file: URL) async throws {
-        try self.init(await Task.detached(priority: .userInitiated) { try PetBody(Data(contentsOf: file)) }.value)
+        let manner = PetModels.manners[file.deletingPathExtension().lastPathComponent] ?? PetManner()
+        try self.init(await Task.detached(priority: .userInitiated) { try PetBody(Data(contentsOf: file), manner: manner) }.value)
     }
 
     init(_ pet: PetBody) throws {

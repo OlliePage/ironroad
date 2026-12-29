@@ -21,7 +21,7 @@ struct PetRig: Sendable {
         let joints: [Int]
         /// Where the paw touches the ground at rest.
         let paw: SIMD3<Double>
-        /// How far ahead of that the middle of its steps is: under the shoulder or hip.
+        /// How far ahead of that the middle of its steps is.
         let middle: Double
     }
 
@@ -38,14 +38,18 @@ struct PetRig: Sendable {
     let brisket: Double
     /// How far a paw may be before or behind the middle of its steps, and still reach the ground.
     let halfStep: Double
+    let manner: PetManner
 
     private let numbers: [String: Int]
 
     enum Fault: Error, Equatable { case missing(String), cannotStep }
 
-    init(_ model: TravellerModel) throws { try self.init(joints: model.joints, sockets: model.sockets) }
+    init(_ model: TravellerModel, manner: PetManner = PetManner()) throws {
+        try self.init(joints: model.joints, sockets: model.sockets, manner: manner)
+    }
 
-    init(joints: [TravellerModel.Joint], sockets: [TravellerModel.Socket]) throws {
+    init(joints: [TravellerModel.Joint], sockets: [TravellerModel.Socket], manner: PetManner = PetManner()) throws {
+        self.manner = manner
         let numbers = Dictionary(joints.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { first, _ in first })
         func number(_ name: String) throws -> Int {
             guard let number = numbers[name] else { throw Fault.missing(name) }
@@ -56,32 +60,45 @@ struct PetRig: Sendable {
             return socket.rest
         }
         for name in ["pet_root", "pet_hips", "pet_spine", "pet_chest", "pet_neck", "pet_head", "pet_tail_1"] { _ = try number(name) }
-        legs = try Corner.allCases.map { corner -> Leg in
+        let still = try Corner.allCases.map { corner -> Leg in
             let bones = try ["upper", "lower", "paw", "toe"].map { try number("pet_\($0)_\(corner.rawValue)") }
-            return Leg(
-                corner: corner, joints: bones, paw: try place("pet_tip_\(corner.rawValue)"),
-                middle: joints[bones[0]].rest.z - joints[bones[2]].rest.z)
+            return Leg(corner: corner, joints: bones, paw: try place("pet_tip_\(corner.rawValue)"), middle: 0)
         }
         self.joints = joints
         self.numbers = numbers
         let hips = try number("pet_hips"), hind = try number("pet_upper_HL"), front = try number("pet_upper_FL")
-        height = joints[hips].rest.y
+        let high = joints[hips].rest.y
+        height = high
         trunk = joints[front].rest.z - joints[hind].rest.z
         withers = joints[front].rest.y - height
         let (under, breast) = (try place("pet_belly"), try place("pet_brisket"))
         belly = height - under.y
         brisket = joints[front].rest.y - breast.y
 
-        // As far as the shortest leg goes with a little bend left in it. A body
-        // on the move is carried a little lower than one that stands.
-        let low = 0.02 * height
-        let reach = legs.map { leg -> Double in
+        // How far each paw goes ahead of its place and behind it with a little
+        // bend left in the leg. A body is lowest on its longest steps.
+        func furthest(_ leg: Leg, _ way: Double) -> Double {
             let (a, b, c) = (joints[leg.joints[0]].rest, joints[leg.joints[1]].rest, joints[leg.joints[2]].rest)
-            let long = 0.985 * ((b - a).long + (c - b).long), high = a.y - c.y - low
-            return max(0, long * long - high * high).squareRoot()
-        }.min() ?? 0
-        halfStep = min(0.5 * height, 0.95 * reach)
-        guard halfStep > 0.15 * height, trunk > 0 else { throw Fault.cannotStep }
+            let long = 0.985 * ((b - a).long + (c - b).long), low = SIMD3<Double>(0, 0.04 * high, 0)
+            let part = 0.005 * high * way
+            let over = (1...120).first { count in
+                let ahead = Double(count) * part
+                let paw = Paw(at: leg.paw + SIMD3(0, 0, ahead), heel: Self.heel(ahead, high))
+                return (Self.ankle(leg, paw, joints) - a + low).long > long
+            }
+            return Double((over ?? 121) - 1) * part
+        }
+        let ends = still.map { (back: furthest($0, -1), front: furthest($0, 1)) }
+        let half = min(0.5 * high, 0.95 * (ends.map { ($0.front - $0.back) / 2 }.min() ?? 0))
+        guard half > 0.15 * high, trunk > 0 else { throw Fault.cannotStep }
+        halfStep = half
+        // It steps evenly about its shoulder or hip, or as nearly as the leg allows.
+        legs = zip(still, ends).map { leg, ends in
+            let under = joints[leg.joints[0]].rest.z - joints[leg.joints[2]].rest.z
+            return Leg(
+                corner: leg.corner, joints: leg.joints, paw: leg.paw,
+                middle: max(ends.back + half, min(ends.front - half, under)))
+        }
     }
 
     func number(of joint: String) -> Int? { numbers[joint] }
@@ -91,6 +108,29 @@ struct PetRig: Sendable {
     /// How far four steps take it. A paw stays where it is put down while the
     /// body goes over it, from half a step before the middle to half a step behind.
     var stride: Double { 2 * halfStep / Self.grounded }
+
+    /// How far the heel is up when the paw is this far ahead of its place: it
+    /// lifts as the body goes on past, and the toes reach out ahead.
+    func heel(_ ahead: Double) -> Double { Self.heel(ahead, height) }
+
+    private static func heel(_ ahead: Double, _ height: Double) -> Double { -65 * ahead / height }
+
+    /// Where the wrist or hock is over a paw put like this.
+    private static func ankle(_ leg: Leg, _ paw: Paw, _ joints: [TravellerModel.Joint]) -> SIMD3<Double> {
+        let (toe, ankle) = (joints[leg.joints[3]].rest, joints[leg.joints[2]].rest)
+        let across = SIMD3<Double>(1, 0, 0)
+        let toes = TravellerTurn(about: across, degrees: paw.hang).turning(leg.paw - toe)
+        let foot = TravellerTurn(about: across, degrees: paw.hang + paw.heel).turning(toe - ankle)
+        return paw.at - toes - foot
+    }
+
+    /// How far from its place a paw turned like this goes, for its wrist or hock
+    /// to be so far ahead of where its shoulder or hip rests.
+    func ahead(_ corner: Corner, heel: Double = 0, hang: Double = 0, ankle: Double) -> Double {
+        guard let leg = legs.first(where: { $0.corner == corner }) else { return 0 }
+        let there = Self.ankle(leg, Paw(at: leg.paw, heel: heel, hang: hang), joints)
+        return joints[leg.joints[0]].rest.z + ankle - there.z
+    }
 
     // MARK: Posing
 
@@ -154,11 +194,9 @@ struct PetRig: Sendable {
     private func bend(_ leg: Leg, to paw: Paw, under body: TravellerStance, _ turns: inout [TravellerTurn]) {
         let (a, b, c) = (joints[leg.joints[0]].rest, joints[leg.joints[1]].rest, joints[leg.joints[2]].rest)
         let (upper, lower) = ((b - a).long, (c - b).long)
-        let toe = joints[leg.joints[3]].rest
         let hanging = TravellerTurn(about: SIMD3(1, 0, 0), degrees: paw.hang)
         let heel = TravellerTurn(about: SIMD3(1, 0, 0), degrees: paw.hang + paw.heel)
-        let ankle = paw.at - hanging.turning(leg.paw - toe) - heel.turning(toe - c)
-        let way = ankle - body.places[leg.joints[0]]
+        let way = Self.ankle(leg, paw, joints) - body.places[leg.joints[0]]
         // No leg is quite straight, and none folds into itself.
         let long = min(max(way.long, abs(upper - lower) + 0.02 * upper), 0.999 * (upper + lower))
         let turn = TravellerTurn(from: c - a, to: way)
@@ -177,6 +215,15 @@ struct PetRig: Sendable {
         turns[leg.joints[2]] = (shin.inverse * heel).tidied
         turns[leg.joints[3]] = (heel.inverse * hanging).tidied
     }
+}
+
+/// What one kind of animal does and another does not.
+struct PetManner: Sendable, Equatable {
+    /// It goes on hooves: it never sits, it kneels before it lies down, and its
+    /// forelegs are folded under it.
+    var isHoofed = false
+    /// It stretches when it has got up, one hind leg after the other.
+    var stretches = false
 }
 
 /// How a pet holds itself: a turn for each joint, and how far the hips are from
@@ -205,6 +252,8 @@ struct PetShape: Sendable, Equatable {
     /// How far its heels are lifted, front and hind. Down on the ground behind
     /// the toes is about seventy degrees below nought.
     var heels = SIMD2<Double>.zero
+    /// How far its toes hang, front and hind. A hoof folded under is at ninety.
+    var hangs = SIMD2<Double>.zero
 
     func towards(_ other: PetShape, _ part: Double) -> PetShape {
         PetShape(
@@ -212,13 +261,14 @@ struct PetShape: Sendable, Equatable {
             roll: roll + (other.roll - roll) * part, neck: neck + (other.neck - neck) * part,
             head: head + (other.head - head) * part, tail: tail + (other.tail - tail) * part,
             front: front + (other.front - front) * part, hind: hind + (other.hind - hind) * part,
-            heels: heels + (other.heels - heels) * part)
+            heels: heels + (other.heels - heels) * part, hangs: hangs + (other.hangs - hangs) * part)
     }
 
     func paw(_ corner: PetRig.Corner) -> PetRig.Paw {
         let moved = corner.isFront ? front : hind
         return PetRig.Paw(
-            at: SIMD3(corner.isLeft ? moved.x : -moved.x, moved.y, moved.z), heel: corner.isFront ? heels.x : heels.y)
+            at: SIMD3(corner.isLeft ? moved.x : -moved.x, moved.y, moved.z),
+            heel: corner.isFront ? heels.x : heels.y, hang: corner.isFront ? hangs.x : hangs.y)
     }
 }
 

@@ -7,7 +7,7 @@ import numpy as np
 
 from ironroad_props import paint
 
-from .body import Flesh, mirrored
+from .body import Flesh, lie, mirrored
 
 NAME = "fox"
 
@@ -89,27 +89,13 @@ def ruffle(at: np.ndarray) -> np.ndarray:
     x, y, z = np.abs(at[:, 0]), at[:, 1], at[:, 2]
     long = 0.4 * paint.step(0.25, 0.36, y) + 0.6 * paint.step(-0.26, -0.36, z) + 0.5 * paint.step(0.10, 0.17, z) * paint.step(0.575, 0.50, y)
     long *= 1 - paint.step(0.555, 0.585, y) * paint.step(0.19, 0.23, z)
-    return 0.013 * long * paint.clouds(_lie(at) * 26, 21, 2, 0.6)
-
-
-def _lie(at: np.ndarray) -> np.ndarray:
-    """Where a point is in its own hair: along the lock, and across it. Hair lies
-    back along the body and the brush, and down the legs."""
-    near, best = np.full(len(at), np.inf), np.zeros((len(at), 3))
-    for one in FLESH:
-        d = one.far(at)
-        way = np.asarray(one.end, float) - np.asarray(one.start, float)
-        way /= max(np.linalg.norm(way), 1e-9)
-        lies = at - (at @ way)[:, None] * way * 0.80
-        best = np.where((d < near)[:, None], lies, best)
-        near = np.minimum(near, d)
-    return best
+    return 0.013 * long * paint.clouds(lie(at, FLESH) * 26, 21, 2, 0.6)
 
 
 def coat(spot: paint.Spot) -> tuple[np.ndarray, np.ndarray]:
     at, up = spot.at, spot.up
     x, y, z = np.abs(at[:, 0]), at[:, 1], at[:, 2]
-    lies = _lie(at)
+    lies = lie(at, FLESH)
     locks = paint.clouds(lies * 62, 11, 2, 0.6)
     hairs = paint.clouds(lies * 190, 12, 2, 0.6)
     wander = paint.clouds(at * 22, 13, 2)

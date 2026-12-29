@@ -11,9 +11,9 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from . import fox, glb, look, make
+from . import deer, fox, glb, look, make
 
-PETS = {page.NAME: page for page in (fox,)}
+PETS = {page.NAME: page for page in (fox, deer)}
 ASSETS = Path(__file__).resolve().parents[3] / "assets" / "pets"
 
 
@@ -28,7 +28,7 @@ def main() -> None:
     two.add_argument("name", choices=list(PETS))
     args = parser.parse_args()
     if args.job == "sheet":
-        args.out.write_bytes(look.sheet(make.build(PETS[args.name]), PETS[args.name].LIKE))
+        args.out.write_bytes(look.sheet(make.build(PETS[args.name]), PETS[args.name]))
         return
     args.out.mkdir(parents=True, exist_ok=True)
     for name in args.names or PETS:
