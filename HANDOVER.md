@@ -2624,10 +2624,20 @@ entrance, and a pile still lying on the old road is lost. The pile's card says s
 beforehand. `GET /journey` lists the finished regions in `archive`, and describes
 the new one in `region`. The rows are in `journey_region`
 (`SQLiteJourneyRegions.swift`) and never replay.
-Still needed before the switch goes on: the 3D road has to draw a region other
-than the Lowlands (`VistaView` in `PhoneRootScreen.swift` is given `.lowlands`),
-and a new region has no painted chart, so its stops stand on bare paper. The
-finished regions are sent but shown nowhere.
+Each says what it kept of the player's (`lost`): every pile left there, and what
+rotted before a pile was picked up. The chart turns over to that page
+(`FinishedRegionsView`) once there is a finished region.
+
+**The 3D road draws the region it is sent (`wd-any-region-road`, 2026-12-29).**
+`GET /journey/region` hands on the document in `journey_region.document_json`, or
+`WorldRegion.lowlands`' own, and `regionDocument` on `GET /journey` names it by
+seed, generator version and SHA-256. The phone keeps the newest under
+`Ironroad/Regions/` (`RegionDocumentFiles`), reads it back with
+`WorldRegion(document:)`, and lays the road from that in the Lowlands as anywhere
+(`VistaDoor`). A document that would be drawn differently from how it was made is
+refused, so a change to the road sampler needs a new generator version.
+Still needed before the switch goes on: a new region has no painted chart, so its
+stops stand on bare paper.
 
 **Deliberately absent.** Cardio sessions contribute nothing until cardio XP
 exists — `workout_set_xp` today holds only lifting sets. Shortcuts (a leg

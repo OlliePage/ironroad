@@ -10,7 +10,7 @@ struct JourneyShortcutsTests {
     private typealias Shortcut = JourneyRegionPayload.Shortcut
 
     private static func shortcut(_ id: String, _ fromLeg: Int, _ toLeg: Int, cost: Int, isOpen: Bool = true) -> Shortcut {
-        Shortcut(id: id, fromLeg: fromLeg, toLeg: toLeg, cost: cost, skill: .back, level: 60, isOpen: isOpen)
+        Shortcut(id: id, fromLeg: fromLeg, toLeg: toLeg, cost: cost, skill: .back, level: 60, bestLevel: isOpen ? 60 : 54)
     }
 
     /// At 4 Move Points a leg: three legs for 5, and two for 4.
@@ -46,13 +46,15 @@ struct JourneyShortcutsTests {
         #expect(JourneyRoute(from: 3, to: 9, on: road, taking: ["rope"]) == nil, "it starts behind the walk")
     }
 
-    @Test("A gate opens at its level, and says how it is crossed and what opens it")
+    @Test("A gate opens at its level, and says how it is crossed, what opens it and what is missing")
     func gates() {
         let region = JourneyRegionPayload(
             index: 1, name: "The Moor", width: 1, height: 1, stops: [],
             shortcuts: [Self.shortcut("rope", 2, 5, cost: 5, isOpen: false)])
-        #expect(region.opened(by: [.back: 60]).shortcuts?.first?.isOpen == true)
-        #expect(region.opened(by: [.back: 59, .core: 99]).shortcuts?.first?.isOpen == false)
+        func gate(_ levels: [Skill: Int]) -> Shortcut? { region.opened(by: levels).shortcuts?.first }
+        #expect(gate([.back: 60])?.isOpen == true && gate([.back: 60])?.shortfall == nil)
+        #expect(gate([.back: 59, .core: 99])?.shortfall == "Back 60, you have 59")
+        #expect(gate([:])?.shortfall == "Back 60, you have 1", "nothing trained yet")
         #expect(region.shortcuts?.first?.gate == "Haul · Back 60")
         for skill in Skill.allCases {
             #expect(WorldRegistry.gateVerbs[skill.rawValue] != nil, "\(skill)")

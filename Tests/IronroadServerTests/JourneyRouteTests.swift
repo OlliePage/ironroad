@@ -36,6 +36,8 @@ struct JourneyRouteTests {
             return stateResult
         }
 
+        func regionDocument(for user: UserID) async throws -> String { #"{"id":"region of \#(user.rawValue)"}"# }
+
         func spend(
             regionID: String, fromLeg: Int?, toLeg: Int, by shortcuts: [String], ordinal: Int64, at date: Date,
             for user: UserID
@@ -92,6 +94,26 @@ struct JourneyRouteTests {
         }
         let calls = await store.stateCalls
         #expect(calls == [.owner])
+    }
+
+    @Test("GET /journey/region hands on the stored document as it is, to a reader only")
+    func readsTheRegion() async throws {
+        try await makeApplication(journey: RecordingJourneyStore()).test(.router) { client in
+            try await client.execute(
+                uri: "/journey/region", method: .get, headers: [.authorization: Self.readKey]
+            ) { response in
+                #expect(response.status == .ok && response.headers[.contentType] == "application/json")
+                #expect(String(buffer: response.body) == #"{"id":"region of \#(UserID.owner.rawValue)"}"#)
+            }
+            try await client.execute(uri: "/journey/region", method: .get) { response in
+                #expect(response.status == .unauthorized)
+            }
+        }
+        try await makeApplication(journey: nil).test(.router) { client in
+            try await client.execute(
+                uri: "/journey/region", method: .get, headers: [.authorization: Self.readKey]
+            ) { #expect($0.status == .serviceUnavailable) }
+        }
     }
 
     @Test("GET /journey puts lastSpendOrdinal and movePointsPerLeg on the wire, the phone's two spend inputs")

@@ -381,20 +381,7 @@ struct PhoneRootScreen: View {
                                             flee: { fight.flee() }
                                         )
                                     } else if #available(iOS 27.0, *), VistaReview.isRequested {
-                                        VistaView(
-                                            region: .lowlands,
-                                            music: worldMusic.mix,
-                                            stop: journey.displayedLeg,
-                                            purse: journey.state.map { VistaPurse($0, sentFor: journey.sentFor) },
-                                            isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
-                                            onTapRoad: { touched in
-                                                guard journey.phase == .idle, fight.phase == .idle,
-                                                      let node = WorldMapRegion.lowlands.node(atLegIndex: touched ?? journey.displayedLeg + 1)
-                                                else { return }
-                                                Task { await journey.tap(node) }
-                                            },
-                                            onOpen: { journey.hasArrived = $0 }
-                                        )
+                                        vista
                                     } else {
                                         WorldMapView(
                                             region: journey.region,
@@ -1609,7 +1596,8 @@ struct PhoneRootScreen: View {
                 PhoneParchmentMapScreen(
                     region: journey.region, avatarLegIndex: journey.displayedLeg,
                     bossDefeated: journey.state?.bossDefeated, furthestLeg: journey.state?.furthestLeg,
-                    checkpointLeg: journey.state?.respawnLeg
+                    checkpointLeg: journey.state?.respawnLeg,
+                    finished: FinishedRegionsPresentation(archive: journey.state?.archive ?? [])
                 )
             } else {
                 PhoneClosedWorldView()
@@ -1930,6 +1918,38 @@ struct PhoneRootScreen: View {
     /// The walk's own overlays: the confirmation, a refusal or failure, and
     /// an arrival's notice. Nothing while idle or walking, or while stopped on
     /// an encounter, which the fight's overlay shows.
+    @available(iOS 27.0, *)
+    private var vista: some View {
+        VistaDoor(document: journey.state?.regionDocument, read: journey.land, askAgain: journey.refresh) { land in
+            vista(on: land)
+        }
+    }
+
+    @available(iOS 27.0, *)
+    private func vista(on land: WorldRegion) -> some View {
+        VistaView(
+            region: land, music: worldMusic.mix, stop: journey.displayedLeg,
+            purse: journey.state.map { VistaPurse($0, sentFor: journey.sentFor) },
+            stops: VistaStops(
+                bossDefeated: journey.state?.bossDefeated == true, pile: journey.pile?.leg,
+                openGates: Set(journey.region.shortcuts.filter(\.isOpen).map(\.id))),
+            dress: VistaReview.dress(levels: liveSkillLevels, worn: liveWornItems.compactMapValues { $0 }),
+            isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
+            onTapRoad: { touched in
+                guard journey.phase == .idle, fight.phase == .idle else { return }
+                let (region, here) = (journey.region, journey.displayedLeg)
+                // Whatever lives where they stand may be fought again, unless a mark was meant.
+                if touched == nil,
+                   let speciesID = region.node(atLegIndex: here)?.speciesToFight(bossDefeated: journey.state?.bossDefeated) {
+                    Task { await fight.beginEncounter(speciesID: speciesID, leg: here) }
+                } else if let node = region.node(atLegIndex: touched ?? here + 1) {
+                    Task { await journey.tap(node) }
+                }
+            },
+            onOpen: { journey.hasArrived = $0 }
+        )
+    }
+
     @ViewBuilder
     private var journeyOverlay: some View {
         switch journey.phase {

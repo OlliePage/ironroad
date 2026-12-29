@@ -1135,7 +1135,11 @@ Layout (`ironroad_world.layout.chart(region) → positions, content_size`):
 3. **Jitter**: `x += draw("chart_jitter", −40, 40, node_ordinal)` so the route
    reads as drawn, not plotted; the seed makes it stable.
 4. **Shortcuts** are drawn as chords between their endpoints, locked or
-   unlocked per §2.10, with the gate glyph and copy at the lower end.
+   unlocked per §2.10, with the gate glyph and copy at the lower end. *Amended
+   2026-12-29 (`wd-shortcuts`): the chord bows to the left, and the gate stands
+   half way along it. A straight one would lie on the road, and at the lower end
+   the names of the landmarks are in the way. A locked one is faint; its gate
+   says what it wants and what the player has ("Haul · Back 60", "you have 54").*
 5. **Reveal.** The player's node is the node the position fold of §8.3 last
    placed them at. The chart shows (a) every node ever reached, plus every node
    ever revealed that is still reachable from the player's node without crossing
@@ -1238,7 +1242,9 @@ The world is a projection over the ledger and the spend log (invariant 14):
 - **Unlocks** derive from the ledger's peak-level projection (§2.2).
 - **A walk's row names the stops its shortcuts went round** (`wd-shortcuts`), so
   the log alone still says what it came to. A walk rolls once for each stop it
-  comes to, on the road leg that ends there: a shortcut has no roll of its own.
+  comes to, under the id of the road leg that ends there. A shortcut rolls at the
+  rate of the band it crosses, which like a road leg's is the band of the stop it
+  leaves. Country it goes round is neither rolled for nor counted as walked.
 - **Foreclosure** derives from the spend log (§3.2).
 - **A region ends when its boss falls** (`wd-region-lifecycle`, 29 December
   2026). The win is a checkpoint like a campfire, and also closes the region: the

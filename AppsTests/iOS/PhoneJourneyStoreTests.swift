@@ -134,6 +134,20 @@ struct PhoneJourneyStoreTests {
         #expect(journey.pileWarning == JourneyPileCopy.lostWithTheRoad(boss: boss))
     }
 
+    @Test("The region under the 3D road is fetched for whoever is signed in, once")
+    func theLandIsFetchedOnce() async throws {
+        let stub = FightServerStub()
+        await stub.reply("GET", "/journey/region", status: 200, body: Data(WorldRegion.lowlands.document.canonicalBytes))
+        let phone = SignedIn()
+        phone.name = "land-\(UUID().uuidString)"
+        defer { PlayerTraces().clear(phone.name) }
+        for _ in 0..<2 {
+            // The second is another run of the app on the same phone.
+            #expect(try await store(stub, for: phone).land(WorldRegion.lowlands.documentKey) == .lowlands)
+        }
+        #expect(await stub.requests("GET", "/journey/region").count == 1)
+    }
+
     @Test("What one player dropped is not the next one's to pick up, though the card was open when they signed in")
     func aPileIsOnePlayers() async throws {
         let stub = FightServerStub()

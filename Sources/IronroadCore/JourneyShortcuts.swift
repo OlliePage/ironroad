@@ -97,9 +97,20 @@ public struct JourneyRoute: Sendable, Equatable {
 
     public var skippedLegs: [Int] { shortcuts.flatMap(\.skippedLegs) }
 
+    /// From one stop to the next it comes to: a leg of the road, or a short cut.
+    public struct Step: Sendable, Equatable {
+        public let from: Int
+        public let to: Int
+    }
+
+    public var steps: [Step] { Self.steps(from: fromLeg, to: toLeg, goingRound: skippedLegs) }
+
     /// Every stop it comes to, in order.
-    public var arrivals: [Int] {
-        let skipped = Set(skippedLegs)
-        return Journey.arrivals(from: fromLeg, to: toLeg).filter { !skipped.contains($0) }
+    public var arrivals: [Int] { steps.map(\.to) }
+
+    /// The steps of a walk from the log, which keeps what it went round.
+    public static func steps(from fromLeg: Int, to toLeg: Int, goingRound skippedLegs: [Int]) -> [Step] {
+        let stops = Journey.arrivals(from: fromLeg, to: toLeg).filter { !skippedLegs.contains($0) }
+        return zip([fromLeg] + stops, stops).map { Step(from: $0, to: $1) }
     }
 }

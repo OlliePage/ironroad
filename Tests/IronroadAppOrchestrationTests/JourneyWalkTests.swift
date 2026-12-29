@@ -596,7 +596,8 @@ struct JourneyWalkTests {
             balance: 40, position: 0, regionID: opened.id, spendable: 40 / opened.movePointsPerLeg,
             lastSpendOrdinal: 7, movePointsPerLeg: opened.movePointsPerLeg, bossDefeated: false, region: opened.payload,
             furthestLeg: 0, archive: [JourneyArchivedRegionPayload(
-                index: 0, regionID: "lowlands", name: nil, bossSpeciesID: "anvil", endedAt: Self.dropped)]
+                index: 0, regionID: "lowlands", name: nil, bossSpeciesID: "anvil", endedAt: Self.dropped, legs: 11, lost: [])],
+            regionDocument: made.documentKey
         )
     }
 
@@ -640,6 +641,7 @@ struct JourneyWalkTests {
         guard case .walked(let after, _) = outcome else { Issue.record("expected a walk, got \(outcome)"); return }
         #expect(after.position == 1 && after.region == journey.region)
         #expect(after.archive == journey.archive && after.furthestLeg == 1)
+        #expect(after.regionDocument == journey.regionDocument)
     }
 
     @Test("A knock-out says what it cost: where the traveller wakes, how far back, and the price of the way up again")
@@ -676,7 +678,7 @@ struct JourneyWalkTests {
                 speciesID: kind == "boss" ? "moss_witch" : nil)
         }
         let shortcut = JourneyRegionPayload.Shortcut(
-            id: "beam", fromLeg: 2, toLeg: 5, cost: 5, skill: .core, level: 60, isOpen: isOpen)
+            id: "beam", fromLeg: 2, toLeg: 5, cost: 5, skill: .core, level: 60, bestLevel: isOpen ? 60 : 54)
         let journey = JourneyStatePayload(
             balance: balance, position: 1, regionID: "moor", spendable: balance / 4, lastSpendOrdinal: 3,
             movePointsPerLeg: 4, bossDefeated: false,
@@ -704,7 +706,7 @@ struct JourneyWalkTests {
             tapped: try #require(road.node(atLegIndex: 5)), state: journey, region: road
         ) else { Issue.record("sixteen Move Points reach the event by the road"); return }
         #expect(plan.cost == 16)
-        #expect(JourneyWalkCopy.confirmLines(plan) == ["4 legs · 16 Move Points", "Locked short cut: Balance · Core 60"])
+        #expect(JourneyWalkCopy.confirmLines(plan) == ["4 legs · 16 Move Points", "Locked short cut: Core 60, you have 54"])
         #expect(JourneySpendOrdinal.request(for: plan, state: journey, pending: nil)?.shortcuts == nil)
     }
 
@@ -715,6 +717,16 @@ struct JourneyWalkTests {
             tapped: try #require(road.node(atLegIndex: 5)), state: journey, region: road
         ) else { Issue.record("eight Move Points are one too few"); return }
         #expect(plan.cost == 9 && affordable == 2)
+    }
+
+    @Test("A knock-out counts the way back by a short cut that is open", arguments: [true, false])
+    func wokenBeforeAShortcut(isOpen: Bool) throws {
+        let (_, road) = try journeyWithAShortcut(balance: 9, isOpen: isOpen)
+        let woken = JourneyStatePayload(
+            balance: 0, position: 2, regionID: "moor", spendable: 0, respawnLeg: 2, movePointsPerLeg: 4)
+        #expect(JourneyWalkCopy.wakes(fellOn: 6, state: woken, region: road) == (isOpen
+            ? "You wake at Stop 2. That is 2 legs back: 9 Move Points to walk again."
+            : "You wake at Stop 2. That is 4 legs back: 16 Move Points to walk again."))
     }
 
     @Test("A short cut counts as one leg of what the player can see, locked or open", arguments: [true, false])
@@ -734,7 +746,8 @@ struct JourneyWalkTests {
         let gates = Skill.allCases.enumerated().flatMap { index, skill in
             [true, false].map { isOpen in
                 JourneyRegionPayload.Shortcut(
-                    id: "\(skill)", fromLeg: index * 2, toLeg: index * 2 + 2, cost: 1, skill: skill, level: 60, isOpen: isOpen)
+                    id: "\(skill)", fromLeg: index * 2, toLeg: index * 2 + 2, cost: 1, skill: skill, level: 60,
+                    bestLevel: isOpen ? 60 : 54)
             }
         }
         let gated = JourneyWalkPlan(fromLeg: 0, destination: WorldMapNode(
@@ -757,7 +770,8 @@ struct JourneyWalkTests {
             #expect(FightSurfaceStyle.violations(in: sample).isEmpty, "\(sample)")
         }
         // A gate is a requirement, so it may name its skill.
-        for sample in JourneyWalkCopy.confirmLines(gated) {
+        let chart = ParchmentMapProjection(region: region, avatarLegIndex: 0)
+        for sample in JourneyWalkCopy.confirmLines(gated) + gates.map(chart.detail(for:)) + gates.flatMap(chart.words(at:)) {
             #expect(DisplayCopyPolicy.violations(in: sample).isEmpty, "\(sample)")
             #expect(FightSurfaceStyle.violations(lockLabel: sample).isEmpty, "\(sample)")
         }

@@ -38,6 +38,19 @@ static void vista_finish(realitykit::surface_parameters params, half3 base, half
     params.surface().set_metallic(0);
 }
 
+// Leaves and grass in the wind. The foot of a thing stays where it is and its top
+// goes a hand's breadth at most, each a little after the one upwind of it.
+[[stitchable]] void vista_sway(realitykit::geometry_parameters params, constant VistaHaze &air) {
+    float3 foot = (params.uniforms().model_to_world() * float4(0, 0, 0, 1)).xyz;
+    float height = max(params.geometry().world_position().y - foot.y, 0.0);
+    float strength = saturate(air.wind.z / 9.0);
+    float late = params.uniforms().time() * (1.1 + strength) - dot(foot.xz, air.wind.xy) * 0.6
+        + vista_hash(floor(foot.xz * 4.0)) * 1.5;
+    float lean = 0.35 + 0.5 * sin(late) + 0.15 * sin(late * 2.7 + 1.0);
+    float reach = (0.02 + 0.12 * strength) * height / (height + 1.2) * lean;
+    params.geometry().set_world_position_offset(float3(air.wind.x, 0, air.wind.y) * reach);
+}
+
 // The land and the road through it, coloured corner by corner. The fourth
 // number of the colour is how much of the road shows.
 [[stitchable]] void vista_land(realitykit::surface_parameters params, constant VistaHaze &air) {

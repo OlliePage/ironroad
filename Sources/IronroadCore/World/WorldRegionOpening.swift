@@ -111,7 +111,7 @@ public struct OpenedRegion: Sendable, Equatable {
         )
 
         // A leg crosses the band of the stop it leaves (§4.3, step 13). A walk
-        // that comes to a stop by a short cut rolls as the road there does.
+        // that comes to a stop by a short cut rolls under the road leg's id.
         let country = try bands.map { band -> (until: Int, Journey.Wilds.Country) in
             guard let until = band["to_depth"]?.intValue, let biome = band["biome"]?.stringValue,
                   let rate = WorldRegistry.biomeRates.first(where: { $0.biome == biome })?.encounterPerMille

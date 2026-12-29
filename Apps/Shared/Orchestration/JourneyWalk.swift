@@ -359,7 +359,8 @@ public enum JourneySpender {
                 recentGathers: state.recentGathers, lastSpendOrdinal: request.ordinal,
                 movePointsPerLeg: state.movePointsPerLeg, bossDefeated: response.bossDefeated ?? state.bossDefeated,
                 region: state.region,
-                furthestLeg: state.furthestLeg.map { max($0, response.position) }, archive: state.archive
+                furthestLeg: state.furthestLeg.map { max($0, response.position) }, archive: state.archive,
+                regionDocument: state.regionDocument
             )
             return .walked(after, JourneyArrivalSteps.steps(
                 for: response.arrivals, region: region, bossDefeated: after.bossDefeated
@@ -433,10 +434,12 @@ public enum JourneyWalkCopy {
     public static let alreadyClaimed = "Nothing left here: you took it on an earlier visit."
     public static let notLoaded = "Still finding your place on the road. Try again in a moment."
     public static let refused = "That walk can't be taken from here. Nothing was spent."
+    public static let roadNotRead = "The road could not be read from the server."
 
     public static let staticCopy = [
         walk, notNow, carryOn, tryAgain, dismiss, cannotWalkYet, olderServer, landedEarlier, movedOn,
-        unreachable, writeKey, failed, rested, clueScroll, merchant, alreadyClaimed, notLoaded, refused
+        unreachable, writeKey, failed, rested, clueScroll, merchant, alreadyClaimed, notLoaded, refused,
+        roadNotRead
     ]
 
     public static func confirmTitle(destination: String) -> String {

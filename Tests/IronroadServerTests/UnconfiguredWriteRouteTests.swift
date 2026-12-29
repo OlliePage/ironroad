@@ -92,6 +92,10 @@ private struct NeverCalledJourneyStore: JourneyStore {
         Issue.record("journey.spend should not be reached with an unconfigured write key")
         return .unknownRegion
     }
+    func regionDocument(for user: UserID) async throws -> String {
+        Issue.record("journey.regionDocument should not be reached with an unconfigured write key")
+        return "{}"
+    }
 }
 
 private struct NeverCalledDerivedAwardStore: DerivedAwardStore {

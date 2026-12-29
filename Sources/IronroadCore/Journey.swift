@@ -245,6 +245,11 @@ public enum Journey {
             legCountry[leg] ?? Country(biome: biome, encounterPerMille: encounterPerMille)
         }
 
+        /// The country between a stop and the one walked to next. A road leg
+        /// crosses the band of the stop it leaves, and so does a short cut: what
+        /// it goes round is not walked through.
+        public func country(from stop: Int) -> Country { country(onLeg: stop + 1) }
+
         /// Lowland moor at tier 1 (D13). The seed is the FNV-1a 64 of
         /// "lowlands", written out because nothing may ever recompute it.
         public static let lowlands = Wilds(
@@ -428,13 +433,16 @@ public enum Journey {
     /// end of it. Every other leg does, the one to a campfire too, because the
     /// roll is the road's and not the stop's. A leg walked again after a
     /// knock-out is walked under a new ordinal, so it rolls afresh.
+    ///
+    /// `stop` is where the leg was walked from, when that was by a short cut: it
+    /// rolls once, for what lives in the country it crosses.
     public static func wildEncounter(
-        regionID: String, leg: Int, ordinal: Int64, constants: Constants = .default
+        regionID: String, leg: Int, from stop: Int? = nil, ordinal: Int64, constants: Constants = .default
     ) -> SpeciesID? {
         guard let wilds = constants.regionWilds[regionID], let legID = wilds.legIDs[leg],
               let kind = constants.nodeKind(regionID: regionID, leg: leg), kind != .den, kind != .boss
         else { return nil }
-        let country = wilds.country(onLeg: leg)
+        let country = wilds.country(from: stop ?? leg - 1)
         return WildEncounter.roll(
             regionSeed: wilds.seed, legID: legID, spendOrdinal: ordinal,
             biome: country.biome, regionTier: wilds.tier, ratePerMille: country.encounterPerMille

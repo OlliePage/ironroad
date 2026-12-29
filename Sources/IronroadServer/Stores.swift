@@ -592,6 +592,10 @@ public enum JourneySpendResult: Sendable, Equatable {
 public protocol JourneyStore: Sendable {
     func state(for user: UserID) async throws -> JourneyStatePayload
 
+    /// The region the player is in, as the world contract writes one down
+    /// (Appendix B): the text whose hash is `state`'s `regionDocument.sha256`.
+    func regionDocument(for user: UserID) async throws -> String
+
     /// `fromLeg` is the leg the client priced the walk from, or nil from one
     /// that does not say. `shortcuts` are the ids of the short cuts it takes.
     func spend(

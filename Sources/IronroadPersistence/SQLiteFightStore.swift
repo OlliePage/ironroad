@@ -110,7 +110,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
     /// the traveller already stands at its end.
     private func legToRecord(_ db: Database, claimed: Int?, in regionID: String, for user: UserID) throws -> Int {
         if let claimed, let walk = try journeyLastWalk(db, for: user), walk.regionID == regionID,
-           walk.arrivals.contains(claimed) {
+           walk.steps.contains(where: { $0.to == claimed }) {
             return claimed
         }
         return try journey.standing(db, in: regionID, for: user).position

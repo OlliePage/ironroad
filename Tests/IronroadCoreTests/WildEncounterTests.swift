@@ -81,6 +81,20 @@ struct WildEncounterTests {
         #expect(met(constants) == [])
     }
 
+    /// `wd-shortcuts`: the end of a short cut may lie in other country.
+    @Test("A short cut rolls for the country it crosses, not for the end of the road it goes round")
+    func aShortcutRollsWhereItIs() {
+        var constants = Journey.Constants.default
+        constants.regionWilds["lowlands"]?.encounterPerMille = 0
+        constants.regionWilds["lowlands"]?.legCountry = [
+            4: Journey.Wilds.Country(biome: "lowland_moor", encounterPerMille: 1_000)]
+        func met(from stop: Int?) -> SpeciesID? {
+            Journey.wildEncounter(regionID: "lowlands", leg: 4, from: stop, ordinal: 1, constants: constants)
+        }
+        #expect(met(from: nil) != nil && met(from: 3) == met(from: nil))
+        #expect(met(from: 1) == nil)
+    }
+
     private static let malformed: [Journey.Wilds] = {
         func spoiled(_ change: (inout Journey.Wilds) -> Void) -> Journey.Wilds {
             var wilds = Journey.Wilds.lowlands

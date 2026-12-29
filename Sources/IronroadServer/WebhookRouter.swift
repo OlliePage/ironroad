@@ -2545,6 +2545,19 @@ public enum WebhookRouter {
             }
         }
 
+        players.get("/journey/region", .read) { _, _, caller -> Response in
+            guard let journey else { return journeyUnavailable() }
+            do {
+                return Response(
+                    status: .ok, headers: [.contentType: "application/json"],
+                    body: .init(byteBuffer: ByteBuffer(string: try await journey.regionDocument(for: caller.user)))
+                )
+            } catch {
+                logger.error("Could not read the journey's region", metadata: ["error": .string(String(describing: error))])
+                return journeyUnavailable()
+            }
+        }
+
         players.post("/journey/spend", .appWrite) { request, _, caller -> Response in
             guard let journey else { return journeyUnavailable() }
             do {

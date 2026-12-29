@@ -1653,6 +1653,22 @@
       "updated": "2026-12-23"
     },
     {
+      "id": "wd-any-region-road",
+      "area": "world",
+      "title": "Any region's road",
+      "status": "active",
+      "size": "M",
+      "summary": "The 3D road draws the region a player is in from its own stored document, the Lowlands included, and a page in the chart's look lists the regions they have finished and what they lost there.",
+      "session": "claude/wd-any-region-road — the server gives the region's document, the 3D road draws from it, and a page shows the finished regions",
+      "depends": [
+        "wd-region-lifecycle",
+        "wd-composer",
+        "wd-journey-view"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "wd-shell",
       "area": "world",
       "title": "World map shell",
@@ -1835,7 +1851,7 @@
       "title": "Skill-gated shortcuts",
       "status": "active",
       "size": "M",
-      "summary": "A specific level opens a specific route, permanently and in every region; the gate may name the skill (Haul · Back 60) since decision 1. Built: a region a beaten boss opens has a short cut on nearly every road, the server charges for it and refuses a locked one, and the phone's walk card prices it or says what opens it. Hidden with the regions themselves. Left: the phone has to draw the way and its gate on the chart.",
+      "summary": "A specific level opens a specific route, permanently and in every region; the gate may name the skill (Haul · Back 60) since decision 1. Built: a region a beaten boss opens has a short cut on nearly every road, the server charges for it and refuses a locked one, and the phone's walk card prices it or says what is missing. The parchment chart draws it with its gate, and on the 3D road the gate stands open or locked. Hidden with the regions themselves. The 3D road has no picture of the walk through a gate yet: the traveller is shown on the main road.",
       "depends": [
         "wd-generator-swift",
         "wd-region-tiers"
@@ -4364,10 +4380,11 @@
         "qa-live-render-budget",
         "qa-content-complete",
         "fi-former-self",
-        "fi-former-self-art"
+        "fi-former-self-art",
+        "wd-any-region-road"
       ],
       "evidence": [],
-      "updated": "2026-12-28"
+      "updated": "2026-12-29"
     },
     {
       "id": "go-friends",
@@ -5319,7 +5336,7 @@
       "id": "wd-scene-motion",
       "area": "world",
       "title": "Living scene motion and asset lifecycle",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "VS-06: stream and release scene assets; light, wind, water, embers and weather animate without hiding the hero or next route steps. Test foreground occlusion, camera bounds and background/resume. Presentation clocks and randomness never write generation or gameplay state.",
       "depends": [
@@ -5330,8 +5347,9 @@
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-09-08",
-      "releaseRequired": true
+      "updated": "2026-12-28",
+      "releaseRequired": true,
+      "session": "claude/wd-scene-motion — wind, water, embers and weather, things seen through as they pass, and meshes let go when they are out of sight"
     },
     {
       "id": "fi-bestiary-max-hit",

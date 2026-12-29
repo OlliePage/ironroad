@@ -54,6 +54,16 @@ struct VistaStepTests {
         #expect(try marks(at: 3, paid).filter { $0.key > 3 } == [4: .pending, 5: .pending, 6: .affordable])
     }
 
+    /// `wd-shortcuts`: at 4 Move Points a leg, three legs for 5.
+    @Test("An open short cut lights the stop at its end, though not those it goes round", arguments: [54, 60])
+    func byAShortcut(best: Int) throws {
+        let gate = JourneyRegionPayload.Shortcut(
+            id: "rope", fromLeg: 2, toLeg: 5, cost: 5, skill: .back, level: 60, bestLevel: best)
+        let purse = VistaPurse(stop: 2, balance: 6, price: 4, reach: 1, shortcuts: [gate])
+        #expect(try marks(at: 2, purse).filter { $0.key > 2 }
+            == [3: .affordable, 4: .beyond, 5: best == 60 ? .affordable : .beyond])
+    }
+
     @Test("Every lit mark can be walked to, and there is none past the boss")
     func ends() throws {
         let last = try route().lastStop
