@@ -8,6 +8,11 @@ build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
 
 
+def setUpModule():
+    if build.HOME.exists():
+        build.Queue().give_way()
+
+
 class QueueCase(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -30,7 +35,7 @@ class QueueCase(unittest.TestCase):
         self.commit({'Sources/A.swift': 'struct A {\n    func old() {}\n}\n', build.PROJECT + 'project.pbxproj': 'A.swift\n', build.TREE: self.tree('Work'),
                      build.RELEASES: self.releases('Older.')})
         self.git('push', '-q', 'origin', 'base')
-        self.queue.settings = {'repository': str(self.work), 'remote': 'origin', 'base': 'base', 'worktree': str(self.folder / 'joining')}
+        self.queue.settings = {**build.SETTINGS, 'repository': str(self.work), 'remote': 'origin', 'base': 'base', 'worktree': str(self.folder / 'joining')}
 
     def git(self, *arguments):
         return build.git(self.work, *arguments)
@@ -56,7 +61,7 @@ class QueueCase(unittest.TestCase):
         for name, text in files.items():
             (self.work / name).parent.mkdir(parents=True, exist_ok=True)
             (self.work / name).write_text(text)
-        self.git('add', '-A'), self.git('commit', '-q', '-m', 'work')
+        self.git('add', '-A'), self.git('commit', '-q', '--allow-empty', '-m', 'work')
         return self.git('rev-parse', 'HEAD')
 
     def branch(self, name, files, **tests):
@@ -106,9 +111,9 @@ class JoiningTests(QueueCase):
     def test_a_card_that_two_changed_is_its_own_branchs(self):
         def told(state, branch):
             return json.dumps({'meta': {'asOf': '2026-12-28'}, 'nodes': [{'id': 'sh-two', 'state': state, 'branch': branch}]}, indent=2)
-        joined = build.tree(told('Work', 'master'), told('Paused', 'master'), told('Tested', 'claude/two'), 'claude/two', build.merge_tool(ROOT))
+        joined = build.tree(told('Work', 'master'), told('Paused', 'master'), told('Tested', 'claude/two'), 'claude/two', build.merge_tool(ROOT, 'HEAD'))
         self.assertEqual(joined['nodes'][0]['state'], 'Tested')
-        joined = build.tree(told('Work', 'master'), told('Paused', 'master'), told('Tested', 'claude/two'), 'claude/three', build.merge_tool(ROOT))
+        joined = build.tree(told('Work', 'master'), told('Paused', 'master'), told('Tested', 'claude/two'), 'claude/three', build.merge_tool(ROOT, 'HEAD'))
         self.assertEqual(joined['nodes'][0]['state'], 'Paused')
 
     def test_steps_of_the_database_stand_in_the_order_of_their_numbers(self):
@@ -143,16 +148,94 @@ class JoiningTests(QueueCase):
         self.assertEqual(len(build.make(self.queue)['joined']), 2)
         self.assertEqual(self.done('claude/old')['state'], 'in the base')
 
+    def onto(self, name, others, files, **tests):
+        """A branch that joins others as they are, settles what clashes by its own files, and is handed in."""
+        self.git('checkout', '-q', '-B', name, 'base'), self.commit({f'Sources/{name[7:]}.swift': name})
+        for other in others:
+            build.git(self.work, 'merge', '-q', '--no-edit', other, check=False)
+            self.commit(files)
+        self.git('push', '-qf', 'origin', name), build.submit(self.queue, self.work, tests)
+
+    def test_one_comes_after_those_it_stands_on_and_waits_with_them(self):
+        def names(entries):
+            return [entry['branch'] for entry in entries]
+        self.branch('claude/one', {'Sources/A.swift': 'struct A { var one = 1 }\n'})
+        self.branch('claude/two', {'Sources/Two.swift': '2\n'})
+        self.onto('claude/older', ['claude/two'], {'Sources/Older.swift': 'older\n'})
+        self.git('checkout', '-q', 'claude/two')
+        self.commit({'Sources/A.swift': 'struct A { var two = 2 }\n'}), self.git('push', '-q', 'origin', 'claude/two'), build.submit(self.queue, self.work, {})
+        # Handed in first, and still after the two that it holds.
+        early = self.queue.home / 'waiting' / self.queue.name('claude/both')
+        self.onto('claude/both', ['claude/one'], {'Sources/A.swift': 'struct A { var one = 1 }\n'})
+        self.queue.write(early, {**self.queue.read(early), 'since': '2026-01-01'})
+
+        joined, clashes, waits, commit = build.attempt(self.queue)
+        self.assertEqual(names(joined), ['claude/one', 'claude/both'])
+        self.assertEqual([(clash[0]['branch'], clash[2]) for clash in clashes], [('claude/two', ['claude/one', 'claude/both'])])
+        # It holds an older part of one that is left out.
+        self.assertEqual([(entry['branch'], others) for entry, others in waits], [('claude/older', ['claude/two'])])
+        self.assertEqual(len(self.queue.waiting()), 4)
+
+        # Held, and carried by the one that is named; or held for a reason, and then whoever stands on it waits too.
+        self.queue.settings['hold'] = {'claude/one': 'claude/both', 'claude/two': 'for the lead'}
+        joined, clashes, waits, commit = build.attempt(self.queue)
+        self.assertEqual((names(joined), clashes, [entry['branch'] for entry, _ in waits]), (['claude/both'], [], ['claude/older']))
+        self.queue.settings['hold'] = {}
+
+        # One that has settled the clash brings it in whole.
+        self.onto('claude/both', ['claude/one', 'claude/two'], {'Sources/A.swift': 'struct A { var one = 1, two = 2 }\n'})
+        joined, clashes, waits, commit = build.attempt(self.queue)
+        self.assertEqual((sorted(names(joined)), clashes), (['claude/both', 'claude/one', 'claude/two'], []))
+        batch = build.make(self.queue)
+        self.assertEqual(self.git('show', f'{batch["commit"]}:Sources/A.swift'), 'struct A { var one = 1, two = 2 }')
+        self.assertEqual(names(self.queue.waiting()), ['claude/older'])
+
+    def test_what_passed_goes_first_into_the_next_until_the_base_has_it(self):
+        self.branch('claude/one', {'Sources/One.swift': '1\n'}, package=['OneTests'])
+        first = build.make(self.queue)
+        self.branch('claude/two', {'Sources/Two.swift': '2\n'})
+        with self.assertRaisesRegex(build.Stop, 'claude/batch-1 is not over'):
+            build.make(self.queue)
+        self.assertEqual([entry['branch'] for entry in build.attempt(self.queue)[0]], ['claude/one', 'claude/two'])
+        build.result(self.queue, 1, self.print('Build complete!')), build.result(self.queue, 1, self.print('Test run with 1 test passed ✔ Test run with 1 test'), True)
+        # The base is another branch by then, which was handed in too.
+        self.branch('claude/night', {'Sources/Night.swift': '3\n'})
+        self.queue.settings['base'] = 'claude/night'
+        batch = build.make(self.queue)
+        self.assertEqual(([entry['branch'] for entry in batch['joined']], batch['tests']['package'], self.queue.waiting()), (['claude/one', 'claude/two'], [], []))
+        self.assertEqual(self.git('show', f'{batch["commit"]}:Sources/Night.swift'), '3')
+        with self.assertRaisesRegex(build.Stop, 'what the next batch stands on'):
+            build.submit(self.queue, self.work, {})
+        self.assertNotEqual(first['base'], batch['base'])
+
+    def test_what_both_count_is_added_up_and_a_side_that_was_chosen_is_taken(self):
+        routes, shared = list(build.COUNTS)[0], 'Sources/Root.swift'
+        self.git('checkout', '-q', 'base'), self.commit({routes: '#expect(routes.count == 112)\n', shared: 'a\nb\nc\n'}), self.git('push', '-q', 'origin', 'base')
+        self.branch('claude/one', {routes: '#expect(routes.count == 113)\n', shared: 'a\none\nc\n'})
+        self.branch('claude/two', {routes: '#expect(routes.count == 113)\n', shared: 'a\ntwo\nc\nd\n'})
+        self.branch('claude/three', {routes: '#expect(routes.count == 116)\n'})
+        self.queue.settings['sides'] = [[shared, 'claude/two', 'claude/one']]
+        batch = build.make(self.queue)
+        self.assertEqual(self.git('show', f'{batch["commit"]}:{routes}'), '#expect(routes.count == 118)')
+        self.assertEqual(self.git('show', f'{batch["commit"]}:{shared}'), 'a\none\nc\nd')
+
 
 class ResultTests(QueueCase):
     well = '** TEST BUILD SUCCEEDED **\n'
+
+    def make(self):
+        """A batch on a base that is known to compile by itself."""
+        batch = build.make(self.queue)
+        (self.queue.home / 'bases').mkdir(exist_ok=True)
+        self.queue.write(self.queue.home / 'bases' / f'{batch["base"]}.json', {'errors': []})
+        return batch
 
     def three(self):
         self.branch('claude/one', {'Sources/One.swift': 'struct One {\n    var a: Itn\n}\n'}, package=['OneTests'])
         self.branch('claude/two', {'Sources/A.swift': 'struct A {\n    func new() {}\n}\n'}, package=['TwoTests'])
         self.branch('claude/three', {'Sources/Three.swift': 'func three() { A().old() }\n', 'Tests/ThreeTests.swift': '@Suite("Of three")\nstruct ThreeTests {\n}\n'},
                     package=['ThreeTests'])
-        return build.make(self.queue)
+        return self.make()
 
     def test_an_error_goes_to_its_branch_and_the_rest_is_compiled_again(self):
         self.three()
@@ -182,7 +265,7 @@ class ResultTests(QueueCase):
         self.branch('claude/wild', {'Sources/Store.swift': 'func open(speciesID: Int, onLeg leg: Int?,\n          at date: Int) {}\n'})
         for name in ('One', 'Two', 'Three', 'Four'):
             self.branch(f'claude/{name}', {f'Sources/{name}.swift': f'func open{name}(at date: Int, for user: Int, seed: Int, rules: Int) {{}}\nenum {name} {{ case open }}\n'})
-        build.make(self.queue)
+        self.make()
         batch = build.result(self.queue, 1, [Path(__file__).with_name('batch-1-package.log')])
         self.assertEqual([(error['file'], error['line'], error['with']) for error in self.done('claude/wild')['errors']], [(test, 808, [])])
         self.assertEqual([entry['branch'] for entry in batch['joined']], ['claude/One', 'claude/Two', 'claude/Three', 'claude/Four'])
@@ -190,7 +273,7 @@ class ResultTests(QueueCase):
     def test_an_error_that_could_be_anybodys_sends_nobody_away(self):
         for name in ('One', 'Two', 'Three', 'Four'):
             self.branch(f'claude/{name}', {f'Sources/{name}.swift': f'enum {name} {{ case open }}\n'})
-        build.make(self.queue)
+        self.make()
         batch = build.result(self.queue, 1, self.print("/x/Sources/A.swift:2:5: error: no exact matches in call\n  `- note: 'open(at:for:)' declared here\n"))
         self.assertTrue(batch['state'].startswith('stuck: not sure whose of claude/One, claude/Two, claude/Three, claude/Four: Sources/A.swift:2'))
         self.assertIsNone(self.done('claude/One'))
@@ -229,7 +312,7 @@ class ResultTests(QueueCase):
         self.git('checkout', '-q', 'base'), self.commit({'Tests/OldTests.swift': old, 'Sources/Caption.swift': 'Text(plain)\n'}), self.git('push', '-q', 'origin', 'base')
         self.branch('claude/one', {'Sources/One.swift': '1\n'}, package=['OldTests'])
         self.branch('claude/two', {'Tests/OldTests.swift': old.replace('(b)', '(b == 2)'), 'Sources/Two.swift': '\n    Text(two)\n        .bold()\n'}, package=['TwoTests'])
-        build.make(self.queue), build.result(self.queue, 1, self.print(self.well))
+        self.make(), build.result(self.queue, 1, self.print(self.well))
         end = '✘ Test run with 2 tests failed after 1 second with 1 issue.\n✔ Suite TwoTests passed\n'
 
         def clock(line):
@@ -245,16 +328,51 @@ class ResultTests(QueueCase):
         batch = build.result(self.queue, 1, self.print(clock(4) + clock(3) + scan(plain) + end), True, known)
         self.assertRegex(batch['state'], r"^stuck: nobody's, .*OldTests\.swift:3 .*\(asked for by claude/one\)$")
         self.assertEqual((len(batch['joined']), len(batch['excused']), self.done('claude/one')['state']), (2, 2, 'compiles'))
-        # Read again with that one on the list too, by its name.
+        # Read again with that one on the list too, by its name. What a test throws is told at its @Test.
         batches = self.queue.home / 'batches/1.json'
         stuck = batches.read_text()
-        self.assertEqual(build.result(self.queue, 1, self.print(clock(4) + clock(3) + scan(plain) + end), True, ['OldTests/clock # the clock'])['state'], 'passed')
+        self.assertEqual(build.result(self.queue, 1, self.print(clock(4) + clock(3) + clock(2) + scan(plain) + end), True, ['OldTests/clock # the clock'])['state'], 'passed')
         self.assertEqual(self.done('claude/two')['state'], 'passed')
         # What a branch wrote is its own, whatever is on the list, and so is a line that a check of the code names.
         batches.write_text(stuck)
         batch = build.result(self.queue, 1, self.print(clock(5) + scan(plain, two) + end), True, ['OldTests/clock # the clock'])
         self.assertEqual([(error['file'], error['line']) for error in self.done('claude/two')['errors']], [('Tests/OldTests.swift', 5), ('Sources/Two.swift', 2)])
         self.assertEqual([entry['branch'] for entry in batch['joined']], ['claude/one'])
+
+    def test_an_error_of_the_base_itself_is_nobodys(self):
+        base = self.three()['base']
+        (self.queue.home / 'bases' / f'{base}.json').unlink()
+        old = self.print("/x/Sources/A.swift:1:1: error: cannot find 'Gone' in scope\n", 'old.log')
+        with self.assertRaisesRegex(build.BaseUnknown, 'by itself first'):
+            build.result(self.queue, 1, old)
+        build.base_told(self.queue, base, old)
+        batch = build.result(self.queue, 1, old)
+        self.assertRegex(batch['state'], '^stuck: base is broken by itself')
+        self.assertEqual((len(batch['joined']), self.done('claude/two')), (3, None))
+        build.drop(self.queue, 1, [])
+        with self.assertRaisesRegex(build.Stop, 'no branch is at fault'):
+            build.make(self.queue)
+        # The base compiles after all, so it is somebody's.
+        build.base_told(self.queue, base, self.print(self.well, 'old.log'))
+        self.assertEqual(len(build.make(self.queue)['joined']), 3)
+        with self.assertRaises(build.Stop):
+            build.base_told(self.queue, base, self.print('CompileSwift normal\n', 'old.log'))
+
+    def test_two_compiles_one_sweep_and_twenty_five_minutes_are_all_that_a_batch_has(self):
+        def names(entries):
+            return [entry['branch'] for entry in entries]
+        self.three()
+        build.result(self.queue, 1, self.print("/x/Sources/One.swift:2:12: error: cannot find type 'Itn' in scope\n"), minutes=9)
+        build.result(self.queue, 1, self.print(self.well), minutes=5)
+        # Whatever passed beside the one that failed has passed, and is the first of the next batch.
+        batch = build.result(self.queue, 1, self.print('✘ Test "Three" recorded an issue at ThreeTests.swift:3:9: Expectation failed: 1 == 2\n✔ Test TwoTests\n'), True, minutes=8)
+        self.assertEqual((batch['state'], batch['name'], batch['seconds'], self.done('claude/two')['state'], self.done('claude/three')['state']), ('passed', 'claude/batch-1-3', 22 * 60, 'passed', 'failed'))
+        self.assertIn(batch['commit'], self.git('ls-remote', 'origin', 'refs/heads/claude/batch-1-3'))
+        self.branch('claude/four', {'Sources/Four.swift': '4\n'}, package=['FourTests'])
+        self.assertEqual(names(self.make()['joined']), ['claude/two', 'claude/four'])
+        # A compile that took them all leaves nothing for the tests, which are said and wait.
+        batch = build.result(self.queue, 2, self.print(self.well), minutes=26)
+        self.assertEqual((batch['state'], self.done('claude/four')['untested'], names(self.queue.waiting())), ('out of time', ['FourTests'], ['claude/four']))
 
     def test_a_list_of_what_is_known_gives_its_reasons(self):
         for text in ('OldTests.swift:4\n', 'OldTests.swift:4 #\n'):
@@ -278,7 +396,7 @@ class RunningTests(QueueCase):
     def setUp(self):
         super().setUp()
         self.release = self.folder / 'RELEASE-PID'
-        self.queue.settings = {**build.SETTINGS, **self.queue.settings, 'building': str(self.folder / 'building'), 'scratch': str(self.folder / 'scratch'), 'products': str(self.folder / 'products'),
+        self.queue.settings = {**self.queue.settings, 'building': str(self.folder / 'building'), 'scratch': str(self.folder / 'scratch'), 'products': str(self.folder / 'products'),
                                'turn': None, 'free gigabytes': 0}
         self.compiles(self.compiler)
 
