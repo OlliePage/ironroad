@@ -1,6 +1,6 @@
 # Ironroad privacy policy
 
-**Last changed:** 28 December 2026 · **Draft, not published yet**
+**Last changed:** 29 December 2026 · **Draft, not published yet**
 
 Ironroad is a game that turns your training into experience points (XP). I run it as a hobby, for myself and
 friends I invite. I decide how your information is used and I am responsible for it. The law calls that the
@@ -87,7 +87,8 @@ could give me a rough idea of how long and how well you slept.
 
 **Switching off** stops Ironroad reading that from Health and sending anything new from it. What has already
 counted stays on my server until you [delete it](#your-rights) or ask me to. That can include something you have
-since deleted in Apple Health or Hevy, or removed in the app.
+since deleted in Apple Health or Hevy. It can also include a workout you deleted in an older version of the app, which
+only hid it. Settings says how many of those there are, and deletes them when you say so.
 
 **From you:** the name you go by, the weight you type in, the workouts you log in Ironroad, the sessions you plan and the choices you make
 in the game. A workout you log is kept as you sent it: its name, times, exercises and sets, with the weights,
@@ -179,21 +180,23 @@ You can ask me, free of charge, to:
 
 Write to me at the address at the top. I will answer within one month.
 
-You can also delete one kind of information yourself, in Settings on your iPhone or iPad: your weigh-ins, all of
-them or one that was wrong; the workouts that came from Apple Health; your mindful minutes; your Energy readings;
-or everything that came from Hevy, once you have switched it off. Ironroad first tells you how much would go, from
-when to when, and what your XP and levels would become. It deletes nothing until you say yes, and it cannot be
-undone.
+You can also delete one workout yourself, in the Log on your iPhone or iPad, wherever it came from. Or you can delete one
+kind of information, in Settings: your weigh-ins, all of them or one that was wrong; the workouts that came from Apple
+Health; your mindful minutes; your Energy readings; or everything that came from Hevy, once you have switched it off.
+Ironroad first tells you what would go, and what your XP and levels would become. It deletes nothing until you say yes,
+and it cannot be undone.
 
 What stays, so that you know:
 
-- Your XP is worked out again without what you deleted. Loot you had already opened stays, and so does a note that
-  a workout once cost Energy.
-- I keep the id number and end time of each thing you delete, and whether it was a run, a ride or something else, so
+- Your XP is worked out again without what you deleted. A workout deleted by itself also takes back what it won: its
+  Kinetics, its loot and a pet. If some of that loot is no longer in your bag, its price is taken from your purse, and I
+  keep a note of what was charged. When you delete one kind of information, loot you had already opened stays. Either
+  way a note stays that the workout once cost Energy.
+- I keep the id number and end time of each thing you delete, and whether it was a lift, a run or something else, so
   that your devices or Hevy cannot have it counted again. The list of your workouts keeps the id number, the end time
   and the word "Workout", with no name and nothing you did.
-- Workouts, runs and routines you recorded or made in Ironroad are not part of these. Remove one in the app, or
-  write to me. If an older version of the app sent a workout in the last 30 days, my server may not know yet whether
+- Workouts and runs you recorded in Ironroad are not one of those kinds. Delete each in the Log, or write to me. A routine
+  you delete in the app is kept so that it can be brought back: write to me to have it gone. If an older version of the app sent a workout in the last 30 days, my server may not know yet whether
   Ironroad recorded it. It then stays, Ironroad tells you so, and you can delete it a month later.
 - After you delete Energy readings, your iPhone goes on sending new ones, because each workout's XP depends on one.
 - Apple Health and Hevy keep their own copies. Only you can delete those.
@@ -226,8 +229,8 @@ phone than does.
 
 **Not built yet, but promised above.** Settle these before anyone joins:
 
-1. **Correcting or deleting one kind of information** is built (`pl-data-deletion`) and waits for a release of the
-   server and the app. Until then only the whole record can be deleted. A message from Hevy that could not be read
+1. **Correcting or deleting one kind of information, or one workout,** is built (`pl-data-deletion`,
+   `pl-delete-one-workout`) and waits for a release of the server and the app. Until then only the whole record can be deleted. A message from Hevy that could not be read
    is a file on the server that this does not reach; look for the player's by hand.
 2. **Copying or deleting a whole record** is a command the owner runs (`docs/operations/account-data.md`). Both
    have been on the server since v38 and were tried on a copy of the real data, the erase as a dry run only.
