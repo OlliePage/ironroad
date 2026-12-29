@@ -51,14 +51,14 @@ class UpdateRoutingTests(unittest.TestCase):
     def test_upload_entrypoint_uses_qualified_uploader_and_propagates_failure(self):
         with patch.object(upload, 'main', return_value=0) as run:
             self.assertEqual(tf.main(['upload']), 0)
-            run.assert_called_once_with(tf, None, timeout=1800, after_server=False, skip_app_check=None)
+            run.assert_called_once_with(tf, None, timeout=1800, after_server=False, skip_app_check=None, for_friends=False)
         with patch.object(upload, 'main', side_effect=upload.UploadError('processing failed')):
             self.assertNotEqual(tf.main(['upload']), 0)
 
     def test_waiting_for_the_server_and_leaving_the_app_check_out_reach_the_uploader(self):
         with patch.object(upload, 'main', return_value=0) as run:
             self.assertEqual(tf.main(['upload', '--after-server', '--skip-app-check', 'no simulators']), 0)
-            run.assert_called_once_with(tf, None, timeout=1800, after_server=True, skip_app_check='no simulators')
+            run.assert_called_once_with(tf, None, timeout=1800, after_server=True, skip_app_check='no simulators', for_friends=False)
             for wrong in (['prepare', '--after-server'], ['check-auth', '--skip-app-check', 'x'], ['upload', '--skip-app-check', ' ']):
                 self.assertEqual(tf.main(wrong), 1)
             run.assert_called_once()
