@@ -42,6 +42,9 @@ public struct ActivityEvidence: Sendable, Equatable {
     /// Flexibility minutes already credited on this local day, so a second
     /// session continues decision 8's daily curve instead of restarting it.
     public var flexibilityMinutesEarlierToday: Double
+    /// The time set before START, whatever it came to. Nil with none, with a
+    /// distance set in its place, and from an app that does not say.
+    public var plannedSeconds: Double?
 
     public init(
         activity: ActivityType,
@@ -53,8 +56,10 @@ public struct ActivityEvidence: Sendable, Equatable {
         heartRateSegments: [CardioXP.HeartRateSegment]? = nil,
         heartRateReference: CardioXP.HeartRateReference? = nil,
         attestedHeartRateBaseXP: Double? = nil,
-        flexibilityMinutesEarlierToday: Double = 0
+        flexibilityMinutesEarlierToday: Double = 0,
+        plannedSeconds: Double? = nil
     ) {
+        self.plannedSeconds = plannedSeconds
         self.activity = activity
         self.source = source
         self.activeSeconds = activeSeconds
@@ -151,7 +156,7 @@ public enum ActivityScoring {
             }
             return ActivityScore(
                 method: .performanceDistance, baseXP: baseXP,
-                skillShares: shares(baseXP, entry: entry, activeSeconds: active, rules: rules),
+                skillShares: shares(baseXP, entry: entry, activeSeconds: active, planned: evidence.plannedSeconds, rules: rules),
                 explanation: .scoredFromDistance, speedFactor: factor
             )
         }
@@ -175,7 +180,7 @@ public enum ActivityScoring {
             }
             return ActivityScore(
                 method: .performancePower, baseXP: baseXP,
-                skillShares: shares(baseXP, entry: entry, activeSeconds: active, rules: rules),
+                skillShares: shares(baseXP, entry: entry, activeSeconds: active, planned: evidence.plannedSeconds, rules: rules),
                 explanation: .scoredFromPower, speedFactor: nil
             )
         }
@@ -201,7 +206,7 @@ public enum ActivityScoring {
             let seconds = evidence.activeSeconds ?? segments.reduce(0) { $0 + $1.duration }
             return ActivityScore(
                 method: .heartRateFallback, baseXP: baseXP,
-                skillShares: shares(baseXP, entry: entry, activeSeconds: seconds, rules: rules),
+                skillShares: shares(baseXP, entry: entry, activeSeconds: seconds, planned: evidence.plannedSeconds, rules: rules),
                 explanation: .scoredFromHeartRate, speedFactor: nil
             )
         }
@@ -227,7 +232,7 @@ public enum ActivityScoring {
             }
             return ActivityScore(
                 method: .heartRateFallback, baseXP: attested,
-                skillShares: shares(attested, entry: entry, activeSeconds: seconds, rules: rules),
+                skillShares: shares(attested, entry: entry, activeSeconds: seconds, planned: evidence.plannedSeconds, rules: rules),
                 explanation: .scoredFromHeartRate, speedFactor: nil
             )
         }
@@ -242,7 +247,7 @@ public enum ActivityScoring {
             }
             return ActivityScore(
                 method: .durationEstimate, baseXP: baseXP,
-                skillShares: shares(baseXP, entry: entry, activeSeconds: seconds, rules: rules),
+                skillShares: shares(baseXP, entry: entry, activeSeconds: seconds, planned: evidence.plannedSeconds, rules: rules),
                 explanation: .estimatedFromDuration, speedFactor: nil
             )
         }
@@ -331,11 +336,14 @@ public enum ActivityScoring {
     /// Decision D3's cardio skill takes all of the base XP; decision 17's
     /// muscles, and running's other cardio skill, take `muscleShare` each,
     /// or the same total by weight.
-    private static func shares(_ baseXP: Double, entry: Entry, activeSeconds: Double, rules: Rules) -> [Skill: Double] {
+    private static func shares(_ baseXP: Double, entry: Entry, activeSeconds: Double, planned: Double?, rules: Rules) -> [Skill: Double] {
+        // Finished a little after the time that was set, it is still the workout that was set.
+        // The XP goes by what was really done.
+        let length = planned.map { activeSeconds > $0 && activeSeconds <= $0 + rules.lateFinishSeconds ? $0 : activeSeconds } ?? activeSeconds
         let chosen: Skill = switch entry.skillRule {
         case .alwaysEndurance: .endurance
         case .alwaysConditioning: .conditioning
-        case .durationDependent: activeSeconds <= rules.conditioningMaxContinuousSeconds ? .conditioning : .endurance
+        case .durationDependent: length <= rules.conditioningMaxContinuousSeconds ? .conditioning : .endurance
         }
         var result: [Skill: Double] = [chosen: baseXP]
         if entry.creditsOppositeCardioSkill {

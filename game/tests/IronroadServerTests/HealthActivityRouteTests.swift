@@ -138,6 +138,20 @@ struct HealthActivityRouteTests {
         #expect(records.count == 1 && records.first?.planID == kept)
     }
 
+    @Test("An outing says beside its summary what time was set for it. A distance, nonsense and nothing at all are no time",
+          arguments: [("600.0 s", 600), ("5000.0 m", nil), ("soon", nil), (nil, nil)] as [(String?, Double?)])
+    func setTime(header: String?, kept: Double?) async throws {
+        let store = RecordingHealthActivityStore()
+        try await makeApplication(healthActivities: store, activityScoringEnabled: true).test(.router) { client in
+            var headers: HTTPFields = [.authorization: Self.writeKey, .contentType: "application/json"]
+            headers[.init(ActivityTrackSubmission.targetHeader)!] = header
+            try await client.execute(uri: "/activities/health", method: .post, headers: headers,
+                                     body: ByteBuffer(data: try APIJSONCoding.encode(Self.validSubmission))) { #expect($0.status == .ok) }
+        }
+        let records = await store.records
+        #expect(records.count == 1 && records.first?.plannedSeconds == kept)
+    }
+
     @Test("Whether Ironroad recorded it is what the app says, and an older app says nothing")
     func whoRecordedIt() async throws {
         let store = RecordingHealthActivityStore()

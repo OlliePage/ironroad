@@ -172,7 +172,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
             // pays nothing and is not a session of its own.
             let activities = try Row.fetchAll(db, sql: """
                 SELECT a.activity_id, a.activity_type, a.occurred_at, a.method,
-                       r.active_seconds, r.elapsed_seconds, r.distance_metres, r.average_watts, r.heart_rate_base_xp,
+                       r.active_seconds, r.elapsed_seconds, r.distance_metres, r.average_watts, r.heart_rate_base_xp, r.planned_seconds,
                        (SELECT p.plan_id FROM activity_record p
                         WHERE p.user_id = a.user_id AND p.activity_id = a.activity_id AND p.link_state <> 'pending'
                           AND p.plan_id IS NOT NULL ORDER BY p.recorded_at, p.record_id LIMIT 1) AS plan_id
@@ -194,7 +194,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 let activity = XPForecastPastActivity(
                     activity: type, activeSeconds: row["active_seconds"], elapsedSeconds: row["elapsed_seconds"],
                     distanceMetres: row["distance_metres"], averageWatts: row["average_watts"],
-                    heartRateBaseXP: row["heart_rate_base_xp"], method: method)
+                    heartRateBaseXP: row["heart_rate_base_xp"], method: method, plannedSeconds: row["planned_seconds"])
                 sessions.append(XPForecastPastSession(
                     id: XPForecastPastSession.activityID(row["activity_id"]), title: activity.title,
                     occurredAt: Date(timeIntervalSince1970: row["occurred_at"]), content: .activity(activity), planID: row["plan_id"]))
