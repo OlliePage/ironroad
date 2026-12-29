@@ -5,6 +5,7 @@
       "date": "2026-12-29",
       "label": "Version 63",
       "notes": [
+        "Making a folder in Train: Cancel now works wherever you tap it, not only on the word.",
         "Go for a walk and you now walk on the road, not run slowly, and your ghost walks beside you.",
         "Hold a routine in Train and drag it into a folder, or drop it on New folder to make one.",
         "Keep one of Push, Pull or Legs and the other two now stay too, until you delete them.",

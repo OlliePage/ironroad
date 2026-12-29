@@ -321,7 +321,7 @@ enum HouseComma {
     /// quarter size: one pixel of descent and two of drop stay inside the
     /// line's four. An image's size does not follow the font's.
     static func text(size: CGFloat) -> Text {
-        Text(image(size: size))
+        Text(glyph(size: size))
             .font(IronroadStyle.houseFont(size: size / 4))
             .baselineOffset(-CGFloat(pixelsBelowBaseline) * size / pixelsPerEm)
     }
@@ -332,7 +332,7 @@ enum HouseComma {
     /// the face's own glyphs.
     static let oversample = 8
 
-    static func image(size: CGFloat) -> Image {
+    static func glyph(size: CGFloat) -> Image {
         let scale = pixelsPerEm * CGFloat(oversample) / size
         return Image(decorative: cgImage, scale: scale).renderingMode(.template)
     }

@@ -10027,6 +10027,19 @@
       "updated": "2026-09-28"
     },
     {
+      "id": "sh-small-faults-64",
+      "area": "shell",
+      "title": "Cancel works to its edge",
+      "status": "active",
+      "size": "S",
+      "summary": "The Cancel button beside a new folder's name takes a tap anywhere on it, and the check of drawn commas no longer flags two lines that have none.",
+      "session": "claude/tr-two-small-faults — Fixing the dead edge and the false alarms",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "A small fix that Ollie asked for on 29 December 2026; the game's release does not wait for it."
+    },
+    {
       "id": "sh-log-lifts",
       "area": "shell",
       "title": "Lifts in the Log tab",
