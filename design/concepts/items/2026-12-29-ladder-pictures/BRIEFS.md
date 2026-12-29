@@ -131,5 +131,7 @@ a yes.** One no and the plain box stays, whatever the rest is like.
 3. **It is known at bag size** without its name, and is not taken for its neighbour.
 4. **It belongs:** the same outline, smoothness, muted colour and light as the pictures beside it.
 5. **It is as good as the best of today's** beside it, not only good enough. "Nearly" is a no.
-6. **It is cut out cleanly:** no cream rim, no shadow, no hole left filled.
+6. **It is cut out cleanly:** no cream rim, no shadow, no hole left filled. **The rim is as thin and as near to
+   black as today's**: these pictures come with a wide dark red one, so the cut trims it. Their edge is also a little smoother
+   than the older weapons', so both are compared at the size the bag draws.
 7. **Its file still says** that an image model made it.
