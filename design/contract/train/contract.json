@@ -14301,7 +14301,7 @@
     {
      "id": "last-time",
      "kind": "words",
-     "text": "Under \"18 sets, about 57 min\" and \"≈ 42,646 XP\" it says \"Last time 42,646 XP\" in muted letters."
+     "text": "Under \"18 sets, about 57 min\" and \"42,646 XP\" it says \"Last time 42,646 XP\" in muted letters. The XP has no \"≈\", as on RoutineInTrain."
     },
     {
      "id": "band",

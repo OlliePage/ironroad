@@ -80,7 +80,7 @@ struct PhoneClueScrollWords: View {
 
             // `untrained_skills` names a count of these, not one skill.
             if let skills = scroll.skills, !skills.isEmpty {
-                Text(skills.joined(separator: ", "))
+                IronroadStyle.wordsText(skills.joined(separator: ", "), size: fills ? 18 : 16)
                     .font(IronroadStyle.gameFont(size: fills ? 18 : 16))
                     .foregroundStyle(LevelUpNotice.ink.opacity(0.75))
                     .fixedSize(horizontal: false, vertical: true)

@@ -1,5 +1,6 @@
 import Foundation
 import IronroadCore
+import SwiftUI
 import Testing
 
 @testable import Ironroad
@@ -619,6 +620,21 @@ struct LiveRunTests {
     }
 
     // MARK: - The finish
+
+    @Test("Nothing beside the clock moves as 9:59 becomes 10:00, nor the heart as 99 becomes 100")
+    func nothingMovesWithALongerFigure() {
+        func page(_ seconds: Double, beats: Double) -> RunNumbers {
+            let now = Self.start.addingTimeInterval(seconds)
+            return RunNumbers(RunReading(body: RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: nil, plannedSeconds: 900,
+                                                       startedAt: Self.start, distanceSource: .gps),
+                                         now: now, signal: .good, heart: HeartRateReading(beats: beats, at: now)))
+        }
+        func size(_ view: some View) -> CGSize { UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: 370, height: 1_000)) }
+        let before = page(599, beats: 99), after = page(600, beats: 100)
+        #expect(before.clock == "9:59" && after.clock == "10:00" && before.beats == "99" && after.beats == "100")
+        #expect(size(RunLead(page: before).frame(width: 200)).height == size(RunLead(page: after).frame(width: 200)).height)
+        #expect(size(TrainRunPaused.heart(before)) == size(TrainRunPaused.heart(after)))
+    }
 
     @Test("Two minutes reading the finish, and Keep going, are a pause")
     func keepGoing() async {

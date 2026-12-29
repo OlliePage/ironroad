@@ -232,6 +232,17 @@ struct TrainShellTests {
         }
     }
 
+    /// The way back is 48 high to a finger, and pushed all of the week's list 13 lower than TRAIN's.
+    @Test("The line over the routines is as high with a way back, as the week has it, as without one", arguments: [390, 744] as [CGFloat])
+    func oneHeightForBothWaysIn(width: CGFloat) {
+        let layout = ShellLayout.make(size: CGSize(width: width, height: 874), inFight: false)
+        func height(back: (() -> Void)?) -> CGFloat {
+            UIHostingController(rootView: ChooserHeader(words: "ADD TO MONDAY 28", make: {}, back: back).environment(\.shellLayout, layout))
+                .sizeThatFits(in: CGSize(width: width, height: 2_000)).height
+        }
+        #expect(height(back: {}) == layout.chooserLine && height(back: nil) == layout.chooserLine)
+    }
+
     @Test("A routine's page opened with no signal is filled in when the signal is back")
     func routinePageAfterSignal() async throws {
         var isOffline = false

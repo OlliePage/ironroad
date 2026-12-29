@@ -95,7 +95,7 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
     // The six rows of "When medals are missing", then no distance set.
 
     @Test func offerWithMedalsHere() throws {
-        let offer = try #require(Medals(boardRuns, kind: .running).offer(planned: 6_000))
+        let offer = try #require(Medals(boardRuns, kind: .running).offer(for: .metres(6_000)))
         #expect(offer.distance == 6_000 && offer.best.id == "23-July" && !offer.isElsewhere && offer.prompt == nil)
         #expect(offer.holders.count == 3)
     }
@@ -103,45 +103,71 @@ private func names(_ holders: [MedalHolder]) -> [String] { holders.map { "\($0.m
     @Test(arguments: [(2, 1), (3, 2)])
     func offerWithTwoOrThreeHere(_ runs: Int, medals: Int) throws {
         let here = (0..<runs).map { effort("\($0)", day: $0, km: 6, seconds: 2_000 + Double($0)) }
-        #expect(try #require(Medals(here, kind: .running).offer(planned: 6_000)).holders.count == medals)
+        #expect(try #require(Medals(here, kind: .running).offer(for: .metres(6_000))).holders.count == medals)
     }
 
     @Test func offerFromTheNearestDistance() throws {
         let runs = [effort("lone", day: 9, km: 6, seconds: 1_900)]
             + [4.0, 8.0, 12.0].flatMap { km in (0..<2).map { effort("\(Int(km))-\($0)", day: $0, km: km, seconds: km * 340 + Double($0)) } }
-        let offer = try #require(Medals(runs, kind: .running).offer(planned: 6_000))
+        let offer = try #require(Medals(runs, kind: .running).offer(for: .metres(6_000)))
         #expect(offer.distance == 4_000 && offer.isElsewhere && offer.best.id == "4-0" && offer.prompt == nil)
-        #expect(try #require(Medals(runs, kind: .running).offer(planned: 11_000)).distance == 12_000)
+        #expect(try #require(Medals(runs, kind: .running).offer(for: .metres(11_000))).distance == 12_000)
     }
 
     /// The medals look elsewhere then, and "Your best" does not.
     @Test func theBestAtADistanceNeedsOnlyOneRun() throws {
         let medals = Medals([effort("lone", day: 9, km: 6, seconds: 1_900), effort("a", day: 1, km: 4, seconds: 1_300), effort("b", day: 2, km: 4, seconds: 1_310)],
                             kind: .running)
-        let here = try #require(medals.best(planned: 6_000)), near = try #require(medals.best(planned: 8_000))
+        let here = try #require(medals.best(for: .metres(6_000))), near = try #require(medals.best(for: .metres(8_000)))
         #expect(here.distance == 6_000 && here.effort.id == "lone" && near.distance == 6_000)
-        #expect(medals.best(planned: nil)?.effort.id == "a" && medals.best(planned: 4_000)?.effort.id == "a")
-        #expect(Medals([], kind: .running).best(planned: 6_000) == nil)
+        #expect(medals.best(for: .none)?.effort.id == "a" && medals.best(for: .metres(4_000))?.effort.id == "a")
+        #expect(Medals([], kind: .running).best(for: .metres(6_000)) == nil)
     }
 
     @Test func offerWithOneHereAndNoMedals() throws {
         let runs = [effort("a", day: 1, km: 6, seconds: 2_000), effort("b", day: 2, km: 10, seconds: 3_500)]
-        let offer = try #require(Medals(runs, kind: .running).offer(planned: 6_000))
+        let offer = try #require(Medals(runs, kind: .running).offer(for: .metres(6_000)))
         #expect(offer.best.id == "a" && offer.holders.isEmpty && !offer.isElsewhere && offer.prompt == .again(metres: 6_000))
     }
 
     @Test func offerWithNoneHereAndNoMedals() throws {
-        let offer = try #require(Medals([effort("b", day: 2, km: 10, seconds: 3_500)], kind: .running).offer(planned: 6_000))
+        let offer = try #require(Medals([effort("b", day: 2, km: 10, seconds: 3_500)], kind: .running).offer(for: .metres(6_000)))
         #expect(offer.best.id == "b" && offer.isElsewhere && offer.prompt == .anyTwice)
-        #expect(Medals([], kind: .running).offer(planned: 6_000) == nil)
+        #expect(Medals([], kind: .running).offer(for: .metres(6_000)) == nil)
     }
 
     @Test func offerWithNoDistanceSetIsTheOneDoneMost() throws {
         // Nine runs belong to 6 km, and ten to 10 km with its two of 10.4.
-        #expect(try #require(Medals(boardRuns, kind: .running).offer(planned: nil)).distance == 10_000)
+        #expect(try #require(Medals(boardRuns, kind: .running).offer(for: .none)).distance == 10_000)
         let level = [effort("a", day: 1, km: 5, seconds: 1_700), effort("b", day: 2, km: 5, seconds: 1_710),
                      effort("c", day: 3, km: 3, seconds: 1_000), effort("d", day: 4, km: 3, seconds: 1_010)]
-        #expect(try #require(Medals(level, kind: .running).offer(planned: nil)).distance == 3_000)
+        #expect(try #require(Medals(level, kind: .running).offer(for: .none)).distance == 3_000)
+    }
+
+    /// AD-069. Ten kilometres is run most often here, and goes with no time but its own.
+    @Test(arguments: [(15.0, 5_000.0, "5-1"), (30, 5_000, "5-1"), (41, 5_000, "5-1"), (42, 10_000, "10-0"), (60, 10_000, "10-0")])
+    func aTimeIsRacedAtTheDistanceWhoseBestIsNearest(_ minutes: Double, distance: Double, best id: String) throws {
+        let runs = [1_640.0, 1_595].enumerated().map { effort("5-\($0)", day: $0, km: 5, seconds: $1) }
+            + [3_390.0, 3_410, 3_420, 3_570].enumerated().map { effort("10-\($0)", day: 10 + $0, km: 10, seconds: $1) }
+        let medals = Medals(runs, kind: .running), target = WorkoutTarget.seconds(minutes * 60)
+        let offer = try #require(medals.offer(for: target)), best = try #require(medals.best(for: target))
+        #expect(offer.distance == distance && offer.best.id == id && offer.holders.first?.effort.id == id && !offer.isElsewhere)
+        #expect(best.distance == distance && best.effort.id == id)
+    }
+
+    /// One run is a best and no medal yet, so the medals come from elsewhere and say so, as they do for a distance.
+    @Test func aTimeWhoseBestHasNoMedal() throws {
+        let medals = Medals([effort("lone", day: 9, km: 5, seconds: 1_595), effort("a", day: 1, km: 10, seconds: 3_390), effort("b", day: 2, km: 10, seconds: 3_410)],
+                            kind: .running)
+        let offer = try #require(medals.offer(for: .seconds(900)))
+        #expect(medals.best(for: .seconds(900))?.effort.id == "lone" && offer.distance == 10_000 && offer.isElsewhere)
+    }
+
+    @Test func aTimeWithNoBestYet() {
+        let none = Medals([], kind: .running)
+        #expect(none.distance(for: .seconds(1_800), usualPace: 360) == 5_000 && none.distance(for: .seconds(900), usualPace: 360) == 2_500)
+        #expect(none.distance(for: .seconds(1_800)) == 1_000 && none.distance(for: .seconds(120), usualPace: 360) == 1_000)
+        #expect(none.offer(for: .seconds(1_800), usualPace: 360) == nil && none.best(for: .seconds(1_800), usualPace: 360) == nil)
     }
 }
 

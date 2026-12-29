@@ -259,11 +259,11 @@ private func recorded(_ kind: GhostKind = .lastTime) -> Ghost {
         #expect(best.name == name && best.detail == day)
     }
 
-    @Test("A pace says how far it goes in the time set, and your best is then the one you run most")
+    @Test("A pace says how far it goes in the time set, and your best is the one that takes nearest to it")
     func aPaceForATime() {
         #expect(offers(Self.runs, target: .seconds(900))[4].detail == "2.7 km in 15 min")
         #expect(offers(Self.runs, target: .metres(5_000))[4].detail == "27:30 for 5 km")
-        #expect(offers(Self.runs, target: .seconds(900))[2] == offers(Self.runs, target: .none)[2])
+        #expect([900, 1_800, 3_600].map { offers(Self.runs, target: .seconds($0))[2].name } == ["Your best 4 km", "Your best 5 km", "Your best 6 km"])
     }
 
     @Test func withoutARunOnlyWhatCanBeRacedIsThere() {

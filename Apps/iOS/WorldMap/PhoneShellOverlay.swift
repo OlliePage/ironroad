@@ -502,11 +502,11 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                         .allowsHitTesting(false)
                 }
 
-                // TRAIN is full from its title to the figures, so its boards draw it nearer the title,
-                // and on an iPhone the title nearer the frame.
+                // TRAIN is full from its title to the figures, so its boards draw it nearer the title.
+                // On an iPhone the title is the first line of its list, as the list has its own for a day of the week.
                 let isTrain = displayed == .train, isTrainOnPhone = isTrain && layout.style == .phone
                 let isLeftOut = displayed.flatMap(title)?.isLeftOut == true
-                VStack(spacing: isLeftOut ? 0 : isTrainOnPhone ? 9 : isTrain ? 4 : 8) {
+                VStack(spacing: isLeftOut ? 0 : isTrainOnPhone ? layout.chooserGap : isTrain ? 4 : 8) {
                     HStack {
                         let custom = displayed.flatMap(title)
                         let words = PhoneShellTitleWords(title: custom, name: displayed?.title.uppercased() ?? "", layout: layout)
@@ -543,7 +543,7 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
                         if let displayed { trailing(displayed) }
                     }
                     .padding(.trailing, layout.titleTrailingInset(on: displayed))
-                    .frame(height: isLeftOut ? 0 : isTrainOnPhone ? 36 : layout.titleHeight)
+                    .frame(height: isLeftOut ? 0 : isTrainOnPhone ? layout.chooserLine : layout.titleHeight)
                     .modifier(PhoneTitleTurn(crossed: crossing.count, crossing: crossing))
                     content(displayed, crossing)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

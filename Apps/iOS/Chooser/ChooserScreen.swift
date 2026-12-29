@@ -12,14 +12,18 @@ struct ChooserScreen<Exercises: View>: View {
     let actions: ChooserActions
     @ViewBuilder let exercises: Exercises
 
+    @Environment(\.shellLayout) private var shellLayout
     @FocusState private var isSearching: Bool
+    @State private var places = ChooserPlaces()
+    /// Room under the last row, where the list has to stand so low as it opens that there would be none.
+    @State private var foot: CGFloat = 0
 
     private var showsExercises: Bool { list?.wrappedValue == .exercises }
     /// An iPhone's keyboard takes half the page, so until it has gone what is left is the rows'.
-    private var isTyping: Bool { isSearching && !look.isTight }
+    private var isTyping: Bool { isSearching && !look.isBeside }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: shellLayout.chooserGap) {
             if look.hasHeader { ChooserHeader(words: model.topLine, isBusy: look.isBusy, make: showsExercises ? nil : actions.make, back: actions.back) }
             if let list, !isTyping { ChooserSwitch(list: list) }
             if showsExercises {
@@ -29,7 +33,7 @@ struct ChooserScreen<Exercises: View>: View {
                 ChooserSearch(search: $search, look: look, focus: $isSearching, refresh: actions.refresh)
                 if let words = look.updateWords { ChooserUpdateLine(words: words) }
                 rows
-                if !isTyping { ChooserButton(model: model, isBusy: look.isBusy, height: look.isTight ? 60 : 56, press: actions.press) }
+                if !isTyping { ChooserButton(model: model, isBusy: look.isBusy, height: look.isBeside ? 60 : 56, press: actions.press) }
             }
         }
         // Its button stands under the rows, so they end at it.
@@ -51,27 +55,74 @@ struct ChooserScreen<Exercises: View>: View {
                     ForEach(model.groups) { group in
                         let isOpen = !search.isEmpty || actions.isOpen(group.id)
                         // What stands above the folders has no heading to fold.
-                        if !group.title.isEmpty { ChooserHeading(group: group, isOpen: isOpen) { actions.toggle(group.id) } }
+                        if !group.title.isEmpty {
+                            ChooserHeading(group: group, isOpen: isOpen) { actions.toggle(group.id) }.modifier(ChooserPlace(spot: .heading(group.id), places: places))
+                        }
                         if let empty = group.empty {
                             XPForecastNoPastSessions(message: empty)
                         } else if isOpen || group.title.isEmpty {
                             ForEach(group.rows) { row in
                                 ChooserRow(row: row, isTight: look.isTight, tick: { choose { actions.tick(row.id) } }, open: { choose { actions.open(row) } })
-                                    .id(row.id)
+                                    .modifier(ChooserPlace(spot: .row(row.id), places: places))
                             }
                         }
                     }
                 }
-                .padding(.bottom, 12)
+                .padding(.bottom, 12 + foot)
+                .coordinateSpace(.named(ChooserPlaces.space))
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { places.length = $0 }
+                .id(ChooserSpot.top)
             }
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { places.window = $0 }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.immediately)
             // The planned one is in sight from the first, and nothing moves under a finger after.
             .task(id: model.opensAt) {
-                guard let pick = model.opensAt else { return }
-                reader.scrollTo(pick, anchor: .center)
+                guard let pick = model.opensAt.map(ChooserSpot.row) else { return }
+                await places.wait(for: pick)
+                guard !Task.isCancelled else { return }
+                let head = ChooserOpening.head(for: pick, among: places.spots, window: places.window)
+                let short = ChooserOpening.short(of: head, among: places.spots, window: places.window, length: places.length - foot)
+                if short != foot {
+                    foot = short
+                    // The room has to be there before the list can stand on it.
+                    try? await Task.sleep(for: .milliseconds(30))
+                }
+                reader.scrollTo(head ?? .top, anchor: .top)
             }
         }
+    }
+}
+
+/// What the list can be opened at.
+private enum ChooserSpot: Hashable { case top, heading(String), row(ChooserPick) }
+
+/// Where each heading and row stands from the list's top. It is not the view's own state, or every one of them would draw the list again.
+@MainActor
+private final class ChooserPlaces {
+    nonisolated static let space = "chooser.rows"
+    var spots: [ChooserSpot: ClosedRange<CGFloat>] = [:]
+    /// What is in sight of the list at a time, and the whole of it.
+    var window: CGFloat = 0, length: CGFloat = 0
+
+    /// The rows come a moment before their places do. One in a folder that is shut has none.
+    func wait(for spot: ChooserSpot) async {
+        for _ in 0..<25 where spots[spot] == nil || window == 0 { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+}
+
+private struct ChooserPlace: ViewModifier {
+    let spot: ChooserSpot
+    let places: ChooserPlaces
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
+                let frame = proxy.frame(in: .named(ChooserPlaces.space))
+                return frame.minY...frame.maxY
+            } action: { places.spots[spot] = $0 }
+            .onDisappear { places.spots[spot] = nil }
+            .id(spot)
     }
 }
 
@@ -83,6 +134,8 @@ struct ChooserHeader: View {
     let make: (() -> Void)?
     var back: (() -> Void)?
 
+    @Environment(\.shellLayout) private var shellLayout
+
     var body: some View {
         HStack(spacing: 4) {
             if let back { RoutineBackButton(action: back, identifier: "chooser.back").disabled(isBusy) }
@@ -92,7 +145,8 @@ struct ChooserHeader: View {
             Spacer(minLength: 8)
             if let make { NewRoutineButton(make: make) }
         }
-        .frame(minHeight: 40)
+        // The way back is touched above and below it as well.
+        .frame(height: shellLayout.chooserLine)
     }
 }
 
@@ -221,7 +275,9 @@ struct ChooserLook {
     var isBusy = false
     var updateWords: String?
     var notice: Notice?
-    /// The column of an iPad.
+    /// The column of an iPad, beside what is ticked.
+    var isBeside = false
+    /// A column so narrow that its rows are closer.
     var isTight = false
 }
 

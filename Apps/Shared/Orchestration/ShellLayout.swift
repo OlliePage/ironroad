@@ -84,6 +84,11 @@ struct ShellLayout: Equatable, Sendable {
         return CGRect(x: panel.minX + Self.outerMargin, y: top, width: panel.width, height: max(0, panel.maxY - top))
     }
 
+    /// The first line of the list a workout is chosen from, and what stands between its parts. On an iPhone that line is the
+    /// shell's title in TRAIN and the list's own for a day of the week, and both are drawn by these: the list under it is one list.
+    var chooserLine: CGFloat { style == .phone ? 36 : 40 }
+    var chooserGap: CGFloat { style == .phone ? 8 : 10 }
+
     /// Whether a page's own switch, such as WORKOUTS, LIFTS and COLLECTIONS,
     /// fits beside the title. Where it does not, the page gives it a line of its own.
     var titleHoldsSwitch: Bool { style == .pad && panel.width >= 1_000 }

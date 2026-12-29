@@ -36,6 +36,9 @@ struct ChooserRow: View {
     let tick: () -> Void
     let open: () -> Void
 
+    /// Whether a column `width` wide has no room for the rows as an iPhone has them.
+    static func isTight(in width: CGFloat) -> Bool { width < 380 }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 8)
         HStack(spacing: 0) {

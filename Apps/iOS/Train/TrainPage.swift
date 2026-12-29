@@ -22,6 +22,8 @@ struct TrainPage: View {
 
     /// As wide as an iPad's page has to be for the list and the workout beside it.
     private static let twoColumns: CGFloat = 760
+    /// The list beside it: how wide its rows are, and what its frame takes round them (`PadTrainPage`).
+    private static let listWidth: CGFloat = 392, listFrame: CGFloat = 26
 
     private var isPad: Bool { shellLayout.style == .pad }
 
@@ -109,20 +111,23 @@ struct TrainPage: View {
     private func page(_ home: TrainHomePayload, in size: CGSize) -> some View {
         let model = model
         if isPad, size.width >= Self.twoColumns {
-            PadTrainPage(store: store, place: place, home: home, model: model, begun: begun, snapshots: skills.snapshots, listWidth: min(392, (size.width * 0.46).rounded(.down)),
+            let width = min(Self.listWidth + Self.listFrame, (size.width * 0.46).rounded(.down))
+            PadTrainPage(store: store, place: place, home: home, model: model, begun: begun, snapshots: skills.snapshots, listWidth: width,
                          showsExercise: records && place.list == .exercises && store.workout == nil, open: { place.open($0, store) }) {
-                chooser(home, model, isTight: true)
+                chooser(home, model, beside: width - Self.listFrame)
             }
         } else if place.lookedAtID != nil {
             // The window was made narrow with it open.
             HevyVersionBesideList(store: store, place: place).padding(.bottom, isPad ? 0 : place.footInset(store))
         } else {
-            chooser(home, model, isTight: false).padding(.bottom, isPad ? 0 : place.footInset(store))
+            chooser(home, model).padding(.bottom, isPad ? 0 : place.footInset(store))
         }
     }
 
-    private func chooser(_ home: TrainHomePayload, _ model: ChooserModel?, isTight: Bool) -> some View {
-        TrainChooser(store: store, place: place, forecast: forecast, model: model, isTight: isTight, hasHeader: isPad, records: records, stretches: stretches,
+    /// `beside` is how wide the column is that it has beside the page of what is ticked. Nil where it is the whole page.
+    private func chooser(_ home: TrainHomePayload, _ model: ChooserModel?, beside: CGFloat? = nil) -> some View {
+        TrainChooser(store: store, place: place, forecast: forecast, model: model, isBeside: beside != nil,
+                     isTight: beside.map { ChooserRow.isTight(in: $0) } ?? false, hasHeader: isPad, records: records, stretches: stretches,
                      // Beside the page's own title where that has the room.
                      make: store.canMakeRoutines && !shellLayout.titleHoldsSwitch ? { place.makeRoutine(store) } : nil,
                      startEmpty: startEmpty(home), refresh: { Task { await refresh() } }, press: press)

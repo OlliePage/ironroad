@@ -87,7 +87,6 @@ struct PlanExerciseHost: ViewModifier {
                 }
                 if isPhone, let open = place.plan.exercise {
                     PlanExercisePage(store: store, plan: place.plan, open: open, desk: place.train.run, isPhone: true)
-                        .padding(.top, 2)
                         .background { IronroadStyle.background.ignoresSafeArea() }
                         .contentShape(Rectangle())
                         .transition(.move(edge: .trailing))
