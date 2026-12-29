@@ -5647,7 +5647,7 @@
       "status": "active",
       "size": "M",
       "summary": "A release try costs half an hour, so no test may fail by chance. Plans, finds, results and notices now come in an order a player would expect, and tests fix their own dice and clocks.",
-      "session": "claude/qa-steady-tests — Orders in the app and tests that chance or the clock decided",
+      "session": "claude/qa-steady-tests — Written and handed in for batch 5; nothing has run yet",
       "depends": [
         "qa-swift-suite"
       ],

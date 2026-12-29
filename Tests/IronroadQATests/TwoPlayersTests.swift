@@ -571,11 +571,14 @@ struct TwoPlayersTests {
             let running = Task { try await service.run() }
             defer { running.cancel() }
             var told = 0
+            let began = ContinuousClock.now
             for _ in 0..<1_000 where told < 2 {
                 try await Task.sleep(for: .milliseconds(50))
                 told = try await server.database.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM bonus_weekend_notice") } ?? 0
             }
             #expect(told == 2)
+            // A round is a minute long, so this was the first.
+            #expect(ContinuousClock.now - began < .seconds(60))
         }
     }
 
