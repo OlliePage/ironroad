@@ -41,12 +41,17 @@ enum TravellerZone: String, Sendable, CaseIterable {
 
     /// The one a point of the resting body is in. The arms rest held out to the
     /// sides, so where a point rests is enough to say (§2.5).
-    static func at(_ point: SIMD3<Double>, among zones: some Collection<TravellerZone>) -> TravellerZone? {
+    /// - Parameter hem: How low what is worn on the body comes. What is worn
+    ///   about the hips reaches up beneath it, so that no skin shows between.
+    static func at(
+        _ point: SIMD3<Double>, among zones: some Collection<TravellerZone>, beneath hem: Double? = nil
+    ) -> TravellerZone? {
         let aside = abs(point.x)
         let isLeg = aside < 0.25
+        let waist = (hem ?? 0) + 0.02
         let found: [(TravellerZone, Bool)] = [
-            (.hands, aside > 0.5), (.feet, isLeg && point.y < 0.27), (.legs, isLeg && point.y < 1.08),
-            (.loins, isLeg && point.y < 1.03 && point.y > 0.8 + 0.6 * aside),
+            (.hands, aside > 0.5), (.feet, isLeg && point.y < 0.27), (.legs, isLeg && point.y < max(1.08, waist)),
+            (.loins, isLeg && point.y < max(1.03, waist) && point.y > 0.8 + 0.6 * aside),
         ]
         return found.first { $0.1 && zones.contains($0.0) }?.0
     }

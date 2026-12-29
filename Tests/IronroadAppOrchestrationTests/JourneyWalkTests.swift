@@ -867,7 +867,7 @@ struct JourneyWalkTests {
         #expect(try decide("cave", ["mill"]) == .notRevealed && decide("ford", ["elsewhere"]) == .notRevealed)
         guard case .walk(let plan) = try decide("garden", ["cave"]) else { Issue.record("the cave's way is open"); return }
         #expect(plan.cost == 4 && plan.toLeg == 5 && plan.destination.name == "The Garden")
-        #expect(JourneyWalkCopy.confirmLines(plan) == ["2 legs · 4 Move Points", "The other way closes for good."])
+        #expect(JourneyWalkCopy.confirmLines(plan) == ["2 legs · 4 Move Points", "The way not taken closes for good."])
         #expect(JourneySpendOrdinal.request(for: plan, state: journey, pending: nil)
             == JourneySpendRequest(regionID: "forked_road", fromLeg: 3, toLeg: 5, ordinal: 2, ways: ["cave"]))
         // Up to the fork there is one road.

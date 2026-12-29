@@ -22,7 +22,7 @@ public enum HevyConnectionCopy {
 
     /// On Home, in the latest workout's place, for a player who has none yet.
     public static let reading = "READING YOUR HEVY"
-    public static let readingWhy = "Your last session counts if it is under two weeks old."
+    public static let readingWhy = "What you did last counts if it is under two weeks old."
     public static let silent = "HEVY ISN'T ANSWERING"
 
     public static let keyRefused = "Hevy did not take that key. Copy the whole key and paste it again."
