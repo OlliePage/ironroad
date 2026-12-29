@@ -11844,16 +11844,18 @@
       "id": "pl-tidy-root",
       "area": "platform",
       "title": "A tidy top folder",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The top folder holds what the tools need there and the front page's own files. Notes, the handover, the spec, the setup guide and the research live under docs.",
-      "session": "claude/pl-tidy-root — Tidying the top folder",
       "depends": [
         "pl-share-source"
       ],
-      "evidence": [],
+      "evidence": [
+        "tools/art/tests/test_validate_art.py"
+      ],
       "updated": "2026-12-29",
-      "releaseExemption": "Ollie asked for it on 29 December 2026, once the repository was public; the iPhone game does not wait for it."
+      "releaseExemption": "Ollie asked for it on 29 December 2026, once the repository was public; the iPhone game does not wait for it.",
+      "branch": "claude/pl-tidy-root"
     },
     {
       "id": "pl-grant-item",
