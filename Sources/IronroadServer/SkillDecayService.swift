@@ -66,13 +66,20 @@ public struct SkillDecayService: Service {
         now: @escaping @Sendable () -> Date = Date.init,
         logger: Logger = Logger(label: "ironroad.skill-decay")
     ) {
+        // Written out by itself: inside the call below the compiler cannot work out its type.
+        let keepXPLogs: KeepXPLogs?
+        if let xpLogs {
+            keepXPLogs = { await xpLogs.keepAndCompare($0, at: $1, for: $2, logger: logger) }
+        } else {
+            keepXPLogs = nil
+        }
         self.init(
             interval: policy.scanInterval,
             evaluationHourUTC: policy.evaluationHourUTC,
             players: players,
             evaluate: { try await store.evaluate(at: $0, for: $1) },
             evaluateDigest: { _ = try await digest?.evaluate(at: $0, for: $1) },
-            keepXPLogs: xpLogs.map { logs in { await logs.keepAndCompare($0, at: $1, for: $2, logger: logger) } },
+            keepXPLogs: keepXPLogs,
             now: now,
             sleep: { try await Task.sleep(for: $0) },
             logger: logger
