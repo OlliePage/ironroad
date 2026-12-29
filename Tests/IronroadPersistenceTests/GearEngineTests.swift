@@ -92,6 +92,14 @@ private struct Player {
         }
     }
 
+    /// Puts one of the better barbells in the hand, whatever level it asks for.
+    func hold(_ barbell: ItemID) async throws {
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at) VALUES ('owner', ?, 1, 'weapon', 0)",
+                           arguments: [barbell.rawValue])
+        }
+    }
+
     func undress() async throws {
         try await database.writer.write { try $0.execute(sql: "UPDATE bag_item SET worn_slot = NULL") }
     }
@@ -295,6 +303,44 @@ struct GearEngineTests {
         let rows = try await off.rows(sql)
         #expect(!rows.isEmpty)
         #expect(try await on.rows(sql) == rows)
+    }
+
+    // MARK: A better barbell
+
+    @Test("A better barbell in the hand pays in every barbell lift, and an edit keeps what the workout arrived with")
+    func betterBarbell() async throws {
+        let bare = try await Player(backLevel: 75), held = try await Player(backLevel: 75)
+        try await held.hold("lodestone_barbell")
+        try await bare.finish(workout("w"))
+        try await held.finish(workout("w"))
+        expectRatio(1.35, try await held.xp("w"), over: try await bare.xp("w"))
+        #expect(try await held.saved("w").json.contains(Barbells.exerciseTag))
+        #expect(try await held.effort("w") == bare.effort("w"), "gear never changes Energy, loot or the road")
+        #expect(try await held.database.writer.read { try readGearUses(in: $0, for: .owner) } == ["lodestone_barbell": 1],
+                "it wears by one, and the Ironbound does not")
+
+        // Put down before the edit, and it still counts; picked up after a workout, and it does not.
+        try await held.undress()
+        try await held.edit(workout("w", [Lift(sets: 5)]))
+        try await bare.hold("lodestone_barbell")
+        try await bare.edit(workout("w", [Lift(sets: 5)]))
+        expectRatio(1.35, try await held.xp("w"), over: try await bare.xp("w"))
+    }
+
+    @Test("It counts for nothing in another lift, below its level, or while gear does not count")
+    func whereABarbellDoesNothing() async throws {
+        func compare(backLevel: Int, _ lift: String, ladder: OutfitLadder?) async throws {
+            let bare = try await Player(backLevel: backLevel), held = try await Player(backLevel: backLevel)
+            try await held.hold("lodestone_barbell")
+            let session = workout("w", [Lift(template: lift)])
+            try await bare.finish(session, ladder: ladder)
+            try await held.finish(session, ladder: ladder)
+            expectRatio(1, try await held.xp("w"), over: try await bare.xp("w"))
+            #expect(try await held.database.writer.read { try readGearUses(in: $0, for: .owner) }.isEmpty)
+        }
+        try await compare(backLevel: 75, "squat", ladder: outfits)
+        try await compare(backLevel: 74, "bench", ladder: outfits)
+        try await compare(backLevel: 75, "bench", ladder: nil)
     }
 
     @Test("Workouts from before the switch keep their XP and never gain a find, edited or replayed")

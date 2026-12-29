@@ -180,7 +180,7 @@ struct PhoneBestiaryDetail: View {
                             Text(quantity).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.muted)
                         }
                         if let rate = drop.rate {
-                            Text(rate).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
+                            IronroadStyle.numberText(rate, size: 15).foregroundStyle(IronroadStyle.cream)
                                 .frame(minWidth: 40, alignment: .trailing)
                         }
                     }

@@ -22,7 +22,14 @@ public struct GatherTable: Sendable, Equatable {
 /// **Assumption** (Decision 3, per the plan): all four tables, every
 /// quantity and weight. The items themselves are existing catalogue
 /// content — nothing new is authored here.
+///
+/// A roll takes its numbers in the order of the entries, so a new one goes at
+/// the end, where it changes nothing an arrival would have found before it.
 public enum GatherTables {
+    /// Any gathering may turn up what somebody left behind: about one in six
+    /// leaves a piece of junk.
+    private static let junk = WildFinds.junk.map { DropEntry(itemID: $0, minimum: 1, maximum: 1, perMille: 18) }
+
     public static let all: [String: GatherTable] = {
         var tables: [String: GatherTable] = [:]
         for table in [orchard, spring, herbPatch, warren] {
@@ -36,8 +43,9 @@ public enum GatherTables {
         entries: [
             DropEntry(itemID: "bread", minimum: 1, maximum: 3, perMille: 600),
             DropEntry(itemID: "pie", minimum: 1, maximum: 1, perMille: 250),
-            DropEntry(itemID: "stew", minimum: 1, maximum: 1, perMille: 150)
-        ]
+            DropEntry(itemID: "stew", minimum: 1, maximum: 1, perMille: 150),
+            DropEntry(itemID: "mug_of_raw_eggs", minimum: 1, maximum: 1, perMille: 333)
+        ] + junk
     )
 
     public static let spring = GatherTable(
@@ -45,8 +53,9 @@ public enum GatherTables {
         entries: [
             DropEntry(itemID: "stoneskin_draught", minimum: 1, maximum: 1, perMille: 450),
             DropEntry(itemID: "hawkeye_tonic", minimum: 1, maximum: 1, perMille: 350),
-            DropEntry(itemID: "stew", minimum: 1, maximum: 1, perMille: 200)
-        ]
+            DropEntry(itemID: "stew", minimum: 1, maximum: 1, perMille: 200),
+            DropEntry(itemID: "kipper", minimum: 1, maximum: 1, perMille: 333)
+        ] + junk
     )
 
     public static let herbPatch = GatherTable(
@@ -54,8 +63,9 @@ public enum GatherTables {
         entries: [
             DropEntry(itemID: "strength_draught", minimum: 1, maximum: 1, perMille: 500),
             DropEntry(itemID: "hawkeye_tonic", minimum: 1, maximum: 1, perMille: 300),
-            DropEntry(itemID: "bread", minimum: 1, maximum: 2, perMille: 200)
-        ]
+            DropEntry(itemID: "bread", minimum: 1, maximum: 2, perMille: 200),
+            DropEntry(itemID: "bowl_of_porridge", minimum: 1, maximum: 1, perMille: 333)
+        ] + junk
     )
 
     public static let warren = GatherTable(
@@ -64,7 +74,7 @@ public enum GatherTables {
             DropEntry(itemID: "stew", minimum: 1, maximum: 2, perMille: 600),
             DropEntry(itemID: "pie", minimum: 1, maximum: 1, perMille: 250),
             DropEntry(itemID: "tattered_cape", minimum: 1, maximum: 1, perMille: 150)
-        ]
+        ] + junk
     )
 
     public static func table(_ id: String) -> GatherTable? {

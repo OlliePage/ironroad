@@ -145,7 +145,8 @@ you edit them the same way.
   250 for common, 500 for uncommon and 1000 for rare. Blank means that nobody has decided a price: the item is
   never bought, sold or stocked, and a lost fight counts it as the dearest priced item of its sort whose
   `sell_price` is no higher. Git cannot join two versions of the content file, so the prices are also kept in
-  `docs/superpowers/plans/2026-12-22-next-features/prices.sql`, which puts them back and says how.
+  `docs/superpowers/plans/2026-12-22-next-features/prices.sql`, which puts them back and says how. The equipment
+  ladder's 37 items, prices included, are put back by `tools/content/rows/equipment_ladder.py`.
 - **`item_move`** — a weapon's two attacks, one row each. `item_id` names the weapon and `position` 1 is
   the cheap first attack, 2 the dear second attack. Each has a `name`, a `power` from 1 to 99, a
   `damage_type` (the same for both), a `stamina_cost` (1 for the first, 2 for the second) and a
@@ -310,6 +311,21 @@ matches — useful when adding a movement or narrowing/widening one's rules, to 
 commit it. This is also the one check that runs only locally, against a captured Hevy exercise library, not
 your live Hevy account — it does not happen again when you publish, so it is worth running whenever a
 change touches a movement.
+
+## What is still missing, and whose every file is
+
+```
+python3 tools/content/inventory.py
+```
+
+This compiles nothing and takes about two seconds. It goes through every item, creature, place, exercise, skill, pet,
+visitor and diary, and says which have no words, numbers, way of being had, or picture, by the roadmap card that
+brings it. It also goes through every picture, sound and font the apps carry and says by what right. The answer is
+kept in `docs/operations/content-inventory.md`; after a change run it with `--write` and commit the table.
+
+`--check` refuses something missing that `tools/content/inventory-gaps.json` does not list, something listed that
+has since arrived, and a file that `tools/content/rights.json` does not account for. So a new picture needs an
+entry there first: what it is, who made it and with what, and where that is written down.
 
 ## Build storage
 

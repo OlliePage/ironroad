@@ -102,6 +102,7 @@ public struct SQLiteLampStore: LampStore {
                     occurredAt: date, muscleMemoryRules: .default, to: db, for: user
                 )
             }
+            try giveSkillCapes(levelsBySkill: [request.skill: outcome.levelAfter], at: date, in: db, for: user)
             return .recorded(LampSpendResponse(
                 requestID: request.requestID, itemID: request.itemID, skill: request.skill,
                 quantity: request.quantity, xpByLamp: outcome.lamps.map(\.xp),

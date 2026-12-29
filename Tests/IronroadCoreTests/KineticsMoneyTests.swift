@@ -116,6 +116,16 @@ struct KineticsMoneyTests {
         #expect(resolution.dropped.contains(ItemStack(itemID: "bread", quantity: 4)))
     }
 
+    @Test("Nothing is dearer than a cape given at level 99, though nobody can buy one")
+    func capesAreDearest() {
+        for cape in SkillCapes.itemIDs {
+            #expect(KineticsPrices.sell(cape) == nil)
+            let resolution = DeathResolver.resolve(
+                bag: [ItemStack(itemID: "fellrunners_spear", quantity: 3), ItemStack(itemID: cape, quantity: 1)], protectItem: false)
+            #expect(resolution.kept.contains(ItemStack(itemID: cape, quantity: 1)), "\(cape)")
+        }
+    }
+
     @Test("An unpriced item is worth at least as much as any priced one of its kind that used to sell for no more")
     func borrowedValues() {
         for item in ItemCatalog.all where KineticsPrices.sell(item.id) == nil {

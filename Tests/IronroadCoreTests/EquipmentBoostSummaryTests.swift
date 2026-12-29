@@ -30,6 +30,17 @@ struct EquipmentBoostSummaryTests {
         #expect(EquipmentBoostSummary.rows(equippedItems: [], liftingXPMultiplier: nil).isEmpty)
     }
 
+    @Test("A better barbell says every skill it raises, on one row, and never a boost for a bare hand")
+    func betterBarbells() {
+        func row(_ id: ItemID) -> [String] { EquipmentBoostSummary.rows(equippedItems: [], barbell: id).map(\.text) }
+        #expect(row("blued_steel_barbell") == ["Chest and Quads +10% on barbell lifts"])
+        #expect(row("star_iron_barbell") == ["Chest, Quads and Back +20% on barbell lifts"])
+        #expect(row("lodestone_barbell") == ["Every lifting skill +35% on barbell lifts"])
+        #expect(row("wood_axe").isEmpty && EquipmentBoostSummary.rows(equippedItems: []).isEmpty)
+        #expect(EquipmentBoostSummary.chestLine("blued_steel_barbell")
+            == "Blued-Steel Barbell: +10% Chest and Quads XP from barbell lifts. Requires Chest level 25 to equip.")
+    }
+
     @Test("An opened chest says what an outfit piece adds and asks for, and nothing about anything else")
     func chestLine() {
         #expect(EquipmentBoostSummary.chestLine("ironbound_headguard")

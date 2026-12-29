@@ -1634,9 +1634,9 @@
       "id": "it-equipment-ladder",
       "area": "items",
       "title": "The equipment ladder",
-      "status": "designed",
+      "status": "active",
       "size": "L",
-      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear). The four lifting outfits, Leather, Ironbound, Plate and Blackiron, are built in it-lifting-outfits with 13 new items, and their pieces ask for any lifting level instead of Endurance or Flexibility. Next to wear only lists items that name a skill, so it still needs teaching about them. Every outfit piece can be found at any level (23 Dec): finds weaker than the player's own grade come from every lower grade evenly.",
+      "summary": "A full tier ladder on the five heavy slots (torso, legs, head, hands, feet) and a smaller set of distinctive pieces on the six light ones, sixty to seventy items authored one tier per region; per-skill wear requirements stay, judged by best-ever level (EP5 and EP13 replaced that part of decision 32). Reforging is cut. Decision 32. Ollie 24 Sep: first cut is the 38 no-new-rules concept items plus the Blued-Steel, Star-Iron and Lodestone Barbells; mixing (it-mixing) is built first; prayer armour may require Prayer; gear for a Health-tracked skill drops only from its own kind of workout; level-99 capes are awarded at 99; chalk makes heavy weapons hit harder; newcomers accept the wait for a first wearable; the legendary rate stays at 1 in 15,000. Ollie approved the Armoury draft's numbers on 14 October. Four of the 38 are live (Stack-Pin Dirk, Plate Flail, Braemar Hammer, Fellrunner's Spear). The four lifting outfits, Leather, Ironbound, Plate and Blackiron, are built in it-lifting-outfits with 13 new items, and their pieces ask for any lifting level instead of Endurance or Flexibility. Next to wear only lists items that name a skill, so it still needs teaching about them. Every outfit piece can be found at any level (23 Dec): finds weaker than the player's own grade come from every lower grade evenly. Built on 29 December: the 37 pieces that need no new fight rules, by their rules and numbers, from creatures, bosses and gathering; the three barbells; worn robes, running gear and capes counting in a fight; and capes given to whoever stands at 99. Only the Blued-Steel Barbell and the capes can be had today, since the World is closed and undrawn pieces drop from no workout: they wait in it-ladder-pictures. Left for later: chalk, and the garment models.",
       "depends": [
         "it-catalogue",
         "wd-region-tiers",
@@ -1649,9 +1649,11 @@
       ],
       "evidence": [
         "docs/analysis/2026-12-23-economy-rehearsal.md",
-        "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut"
+        "docs/product/2026-09-06-grill-session-decisions.md#32-the-equipment-catalogue-expands-reforging-is-cut",
+        "docs/superpowers/specs/2026-12-29-equipment-ladder-design.md"
       ],
-      "updated": "2026-12-23"
+      "updated": "2026-12-29",
+      "session": "claude/it-equipment-ladder — adding the pieces that need no new fight rules, to the shop, the wilds, the bosses and workouts"
     },
     {
       "id": "wd-any-region-road",
@@ -4385,7 +4387,8 @@
         "qa-content-complete",
         "fi-former-self",
         "fi-former-self-art",
-        "wd-any-region-road"
+        "wd-any-region-road",
+        "it-ladder-pictures"
       ],
       "evidence": [],
       "updated": "2026-12-29"
@@ -5507,7 +5510,7 @@
       "id": "qa-content-complete",
       "area": "quality",
       "title": "Shippable content inventory and rights",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Inventory required biomes/stages, 18 creatures, nine of them bosses (two frames each), gear/cosmetic/pet assets, cards/icons, sound/music and player text. Tie every shipped id to an asset and provenance/licence; no missing/placeholder content. Reconcile approved scope, including font redistribution before a friend receives a build.",
       "depends": [
@@ -5525,7 +5528,8 @@
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
       "updated": "2026-12-28",
-      "releaseRequired": true
+      "releaseRequired": true,
+      "session": "claude/qa-content-complete — A check of every item, creature, place, exercise and skill for words, numbers, source and picture, and of every shipped file for its right"
     },
     {
       "id": "pl-workout-history-scoping",
@@ -7659,6 +7663,20 @@
         "docs/product/2026-09-23-item-concepts-and-drop-table.md"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "it-ladder-pictures",
+      "area": "items",
+      "title": "The ladder's pictures and last finds",
+      "status": "open",
+      "size": "L",
+      "summary": "Split off from it-equipment-ladder on 29 December 2026, because it cannot be finished without drawings. 32 pieces of the ladder are in the game by their rules and wear the plain box: eight weapons, seven pieces of armour, two looks, six foods and draughts, and nine kinds of junk. The 14 older weapons and pieces of armour that only fights leave want theirs too, and a garment model each for the World. No workout leaves an undrawn piece. When its picture is in, give it a gear_drop row at Ollie's rate for a full-size workout (common 1 in 150, uncommon 1 in 400, rare 1 in 1,000, epic 1 in 4,000, legendary 1 in 15,000), which is the only way to the Star-Iron Barbell (1 in 1,000), the Lodestone Barbell (1 in 4,000) and the Gilded Laurel (1 in 15,000). When the World opens, the item log can show the ladder's places before they are found. The end-grade prices are still blank, and a cape arrives without a moment of its own.",
+      "depends": [
+        "it-equipment-ladder",
+        "it-cosmetics"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "it-armoury-raster-pass",

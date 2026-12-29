@@ -11,8 +11,8 @@ public struct DeathResolution: Sendable, Equatable {
 }
 
 /// On a knock-out the character keeps its most valuable units, valued in
-/// Kinetics (`KineticsPrices.pileValue`), and drops the rest where it fell,
-/// worn or carried. Units are the atom: five stews are five units.
+/// Kinetics (`KineticsPrices.pileValue`), and drops the rest where it fell, worn
+/// or carried. Units are the atom: five stews are five units.
 public enum DeathResolver {
     public static func resolve(
         bag: [ItemStack],
@@ -37,8 +37,8 @@ public enum DeathResolver {
     }
 
     /// How many units of each item fall in the first `count` when every unit
-    /// is ordered by value, dearest first, and then by item id, so ties
-    /// are deterministic.
+    /// is ordered by value, dearest first, and then by item id, so ties are
+    /// deterministic.
     static func mostValuableUnits(in bag: [ItemStack], count: Int) -> [ItemID: Int] {
         var units: [(itemID: ItemID, value: KineticsPrices.PileValue)] = []
         for stack in bag {

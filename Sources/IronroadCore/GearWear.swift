@@ -43,7 +43,7 @@ public enum GearWear {
     /// looks never wears out.
     public static func use(of itemID: ItemID) -> Use? {
         if OutfitLadder.live.itemIDs.contains(itemID) || SkillGearRules.live.itemIDs.contains(itemID)
-            || EquipmentItemID(rawValue: itemID.rawValue) != nil { return .workout }
+            || Barbells.itemIDs.contains(itemID) || EquipmentItemID(rawValue: itemID.rawValue) != nil { return .workout }
         guard let item = ItemCatalog.item(itemID), KineticsPrices.isGear(item.kind) else { return nil }
         return .fight
     }

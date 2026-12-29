@@ -228,16 +228,16 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
     /// took for good. Nil when nothing did.
     public let lostForGood: [ItemStack]?
     public let bag: BagPayload
-    /// The gear this fight wore to 0, now off the body. Nil when none broke.
-    public let broken: [ItemID]?
     /// Where a former self that has just won stands next, on the way back from
     /// the campfire the player wakes at. Absent for every other fight.
     public let formerSelfLeg: Int?
+    /// The gear this fight wore to 0, now off the body. Nil when none broke.
+    public let broken: [ItemID]?
 
     public init(
         fightID: Int64, outcome: FightOutcome, turns: Int, fingerprint: String,
         kept: [ItemStack], dropped: [ItemStack], lostForGood: [ItemStack]? = nil, bag: BagPayload,
-        broken: [ItemID]? = nil, formerSelfLeg: Int? = nil
+        formerSelfLeg: Int? = nil, broken: [ItemID]? = nil
     ) {
         self.fightID = fightID
         self.outcome = outcome
@@ -247,8 +247,8 @@ public struct FightResultPayload: Codable, Sendable, Equatable {
         self.dropped = dropped
         self.lostForGood = lostForGood
         self.bag = bag
-        self.broken = broken
         self.formerSelfLeg = formerSelfLeg
+        self.broken = broken
     }
 }
 
@@ -407,6 +407,9 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
     /// The armour it may leave besides (`FightGearOdds`), beside `dropTable`.
     /// Nil from an older server and where armour does not count for XP.
     public let gear: [GearChancePayload]?
+    /// Everything else a win may leave (`WildFinds`), known when `gear` is.
+    /// Nil from an older server.
+    public let finds: [WildFind]?
     /// The registry's offensive scaling stat under the old `maxHit` key. It is
     /// not a damage figure and nothing reads it: the server writes it, and
     /// each move's `power`, only because phone builds from before 2026-09-23
@@ -416,7 +419,7 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case name, kind, tier, lean, weakness, resistances, accuracy, defence, hitPoints
-        case escapeThreshold, ceiling, moves, dropsSeen, dropTable, gear
+        case escapeThreshold, ceiling, moves, dropsSeen, dropTable, gear, finds
         case retiredMaxHit = "maxHit"
     }
 
@@ -424,13 +427,13 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
         name: String, kind: String, tier: Int, lean: Lean, weakness: DamageType,
         resistances: [DamageType], accuracy: Int, defence: Int, hitPoints: Int,
         escapeThreshold: Int, ceiling: MaxHitCeiling?, moves: [BestiaryMovePayload],
-        dropsSeen: [ItemID], dropTable: DropTable?, gear: [GearChancePayload]? = nil
+        dropsSeen: [ItemID], dropTable: DropTable?, gear: [GearChancePayload]? = nil, finds: [WildFind]? = nil
     ) {
         self.init(
             name: name, kind: kind, tier: tier, lean: lean, weakness: weakness,
             resistances: resistances, accuracy: accuracy, defence: defence, hitPoints: hitPoints,
             escapeThreshold: escapeThreshold, ceiling: ceiling, moves: moves,
-            dropsSeen: dropsSeen, dropTable: dropTable, gear: gear, retiredMaxHit: nil
+            dropsSeen: dropsSeen, dropTable: dropTable, gear: gear, finds: finds, retiredMaxHit: nil
         )
     }
 
@@ -438,7 +441,7 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
         name: String, kind: String, tier: Int, lean: Lean, weakness: DamageType,
         resistances: [DamageType], accuracy: Int, defence: Int, hitPoints: Int,
         escapeThreshold: Int, ceiling: MaxHitCeiling?, moves: [BestiaryMovePayload],
-        dropsSeen: [ItemID], dropTable: DropTable?, gear: [GearChancePayload]?, retiredMaxHit: Int?
+        dropsSeen: [ItemID], dropTable: DropTable?, gear: [GearChancePayload]?, finds: [WildFind]?, retiredMaxHit: Int?
     ) {
         self.name = name
         self.kind = kind
@@ -455,6 +458,7 @@ public struct SpeciesCardPayload: Codable, Sendable, Equatable {
         self.dropsSeen = dropsSeen
         self.dropTable = dropTable
         self.gear = gear
+        self.finds = finds
         self.retiredMaxHit = retiredMaxHit
     }
 }
@@ -617,6 +621,7 @@ public enum Compendium {
                 },
                 dropsSeen: state == .encountered ? [] : counts.dropsSeen,
                 dropTable: dropTable, gear: gear,
+                finds: isKnown && outfits != nil ? WildFinds.finds(from: species) : nil,
                 retiredMaxHit: species.maxHit
             )
             payloads.append(SpeciesRecordPayload(

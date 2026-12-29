@@ -76,7 +76,7 @@ struct GearDropsTests {
         }
         let approved: [ItemID: Double] = [
             "whey_shake": 1.0 / 15, "whey_lump": 1.0 / 15, "creatine_salts": 1.0 / 40,
-            "stack_pin_dirk": 1.0 / 150, "plate_flail": 1.0 / 400, "braemar_hammer": 1.0 / 1_000, "fellrunners_spear": 1.0 / 4_000,
+            "stack_pin_dirk": 1.0 / 150, "plate_flail": 1.0 / 400, "blued_steel_barbell": 1.0 / 400, "braemar_hammer": 1.0 / 1_000, "fellrunners_spear": 1.0 / 4_000,
             "bonus_xp_potion": 0.10, "lamp_lesser": 0.20, "lamp_standard": 0.08, "lamp_greater": 0.03, "lamp_radiant": 0.005
         ]
         for (item, chance) in approved {

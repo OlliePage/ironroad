@@ -338,14 +338,18 @@ public enum WebhookRouter {
                 if let equipment {
                     let state = try await equipment.state(for: caller.user)
                     var worn: BagPayload?
+                    var barbell: ItemID?
                     if outfits != nil, let bag {
-                        worn = try await withWornBoost(bag.bag(for: caller.user), for: caller.user)
+                        let held = try await withWornBoost(bag.bag(for: caller.user), for: caller.user)
+                        barbell = Barbells.held(worn: held.wornBySlot, levelsBySkill: try await wearLevels(for: caller.user))
+                        worn = held
                     }
                     activeEffects = EquipmentCatalog.activeEffects(
                         for: skill,
                         equippedItemIDs: state.equippedItemIDs,
                         liftingXPMultiplier: worn?.liftingXPMultiplier,
-                        skillGear: worn?.skillGear
+                        skillGear: worn?.skillGear,
+                        barbell: barbell
                     )
                 } else {
                     activeEffects = []

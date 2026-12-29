@@ -355,6 +355,12 @@ public enum DisplayCopyRegistry {
             strings += EquipmentCatalog.activeEffects(for: skill, equippedItemIDs: [], skillGear: raised).flatMap { [$0.title, $0.detail] }
         }
         strings += SkillGearCopy.guide() + GearWearCopy.samples()
+        for barbell in Barbells.all.map(\.itemID) {
+            strings += EquipmentBoostSummary.rows(equippedItems: [], barbell: barbell).map(\.text)
+            for skill in Skill.lifting {
+                strings += EquipmentCatalog.activeEffects(for: skill, equippedItemIDs: [], barbell: barbell).flatMap { [$0.title, $0.detail] }
+            }
+        }
         strings += ItemCatalog.all.filter { $0.slot != nil }.flatMap {
             EquipmentBoostSummary.facts($0, liftingXPMultiplier: OutfitLadder.live.multiplier(for: $0.id), skillGear: .live)
         }

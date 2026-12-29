@@ -16,6 +16,13 @@ public enum ItemCatalog {
     /// 24 September 2026, for the prayer outfits and the holy books.
     static let armourRequirementSkills: [Skill] = [.endurance, .flexibility, .prayer]
 
+    /// The same for one piece. A cape for a skill asks for that skill, so one
+    /// of them asks for Chest (`SkillCapes`).
+    static func armourRequirementSkills(for id: ItemID) -> [Skill] {
+        guard let skill = SkillCapes.skill(of: id), !armourRequirementSkills.contains(skill) else { return armourRequirementSkills }
+        return armourRequirementSkills + [skill]
+    }
+
     // Rationale the old Swift list carried, now that its values are rows:
     // - Lamps and ledger-side potions sell for 0: a lamp is XP, not coins, so
     //   a zero price keeps it out of the bag's sell-price ordering on death.

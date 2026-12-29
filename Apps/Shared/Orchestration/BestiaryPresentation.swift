@@ -139,7 +139,8 @@ public struct BestiaryPresentation: Sendable, Equatable {
         /// Stands in for the rows when there are none: "?" before the first
         /// win, "None yet" after it, "None" for a creature that drops nothing.
         public let note: String?
-        /// Beside armour that a win over the same creature may not leave again.
+        /// Beside what a win over the same creature may not leave again: its
+        /// armour and its finds.
         public let gearNote: String?
 
         init(_ card: SpeciesCardPayload, state: RevealState, isBoss: Bool) {
@@ -147,10 +148,14 @@ public struct BestiaryPresentation: Sendable, Equatable {
             var rows = table.compactMap { Drop($0.itemID, entry: $0, isSeen: card.dropsSeen.contains($0.itemID)) }
             // A find that has since left the table stays: no state takes away
             // what the one before it showed.
-            for itemID in card.dropsSeen where !table.contains(where: { $0.itemID == itemID }) {
+            // One with a rate of its own is a row further down.
+            let finds = card.finds ?? []
+            let rated = Set(table.map(\.itemID) + finds.filter { $0.itemIDs.count == 1 }.flatMap(\.itemIDs))
+            for itemID in card.dropsSeen where !rated.contains(itemID) {
                 if let find = Drop(itemID, entry: nil, isSeen: true) { rows.append(find) }
             }
-            let gear = (card.gear ?? []).compactMap { Drop($0, seen: card.dropsSeen) }
+            var gear = (card.gear ?? []).compactMap { Drop($0, seen: card.dropsSeen) }
+            gear += finds.compactMap { Drop($0, seen: card.dropsSeen) }
             rows += gear
             // A boss is only ever beaten once.
             gearNote = gear.isEmpty || isBoss ? nil : BestiaryPresentation.gearNote
@@ -183,7 +188,7 @@ public struct BestiaryPresentation: Sendable, Equatable {
         public let name: String
         /// "1", or "1 to 3". Nil until everything is known, as `rate` is.
         public let quantity: String?
-        /// "2.5%".
+        /// "2.5%", or "1 in 60" for a find.
         public let rate: String?
         /// False for a drop still to come.
         public let isSeen: Bool
@@ -211,6 +216,17 @@ public struct BestiaryPresentation: Sendable, Equatable {
             isSeen = gear.itemIDs.contains(where: seen.contains)
         }
 
+        /// The item, or "Odds and ends" for the junk, which is one roll for any
+        /// of them. Nil when this build knows none.
+        init?(_ find: WildFind, seen: [ItemID]) {
+            guard let first = find.itemIDs.first(where: { ItemCatalog.item($0) != nil }) else { return nil }
+            itemID = first
+            name = find.itemIDs.count == 1 ? ItemCatalog.name(of: first) : "Odds and ends"
+            quantity = "1"
+            rate = "1 in \(CountFormat.whole(find.oneIn))"
+            isSeen = find.itemIDs.contains(where: seen.contains)
+        }
+
         private static func percentage(perMille: Int) -> String {
             let tenths = perMille % 10
             return tenths == 0 ? "\(perMille / 10)%" : "\(perMille / 10).\(tenths)%"
@@ -226,8 +242,8 @@ public struct BestiaryPresentation: Sendable, Equatable {
     public let lands: [BiomeNotePayload]
     public static let landsTitle = "Lands you have walked"
     public static let movesTitle = "Moves"
-    /// `FightGearOdds` is rolled once for each creature a walk meets.
-    static let gearNote = "Armour falls only from the first one you beat on each journey."
+    /// `FightGearOdds` and `WildFinds` are rolled once for each creature a walk meets.
+    static let gearNote = "Armour, and anything marked 1 in so many, falls only from the first one you beat on each journey."
     /// The score between the player and who they were, then one line for each
     /// meeting, the latest first: the losses and the ones walked past as well
     /// as the wins. Empty until the first, and the book then says nothing of
@@ -256,6 +272,9 @@ public struct BestiaryPresentation: Sendable, Equatable {
         let known = state == .killedRepeatedly
         if let gear = card.gear {
             guard known, gear.allSatisfy({ (1...1_000).contains($0.perMille) }) else { return false }
+        }
+        if let finds = card.finds {
+            guard known, finds.allSatisfy({ $0.oneIn >= 1 && !$0.itemIDs.isEmpty }) else { return false }
         }
         return state != .undiscovered
             && (state >= .killed || card.dropsSeen.isEmpty)
