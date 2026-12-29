@@ -746,7 +746,7 @@ No consecutive-day streaks. A streak mechanic is an anti-rest-day mechanic, and 
 > names the exact changes and open calibration decisions. The rules below
 > remain the historical/live implementation until a versioned replacement ships.
 
-Every logged session rolls a loot table. The roll's quality scales with session XP, which is the mechanic that makes the whole thing safe: a junk session rolls a junk table, so there's no way to farm drops by logging fifteen trivial workouts a day. Under decision 27 every real session clears the 1,250 XP cap, so the odds are effectively flat; re-basing the cap is open.
+Every logged session rolls a loot table. The roll's quality scales with session XP, which is the mechanic that makes the whole thing safe: a junk session rolls a junk table, so there's no way to farm drops by logging fifteen trivial workouts a day. Ten quiet minutes reach the cap on their own, so all of a London day's mindful sittings share one set of finds (29 December 2026): a later sitting draws only for what the day's total adds beyond what was already drawn for, up to the cap. Under decision 27 every real session clears the 1,250 XP cap, so the odds are effectively flat; re-basing the cap is open.
 
 ### What drops
 

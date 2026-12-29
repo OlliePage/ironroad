@@ -26,18 +26,19 @@ Everybody here misses about one session in six.
    For Prayer it fits better: about three years of daily sittings, where ten minutes a day takes about four to reach 99.
 3. **Ten quiet minutes find as much as an hour of lifting.** Finds stop growing at 1,250 XP before bonuses, which is nine
    minutes of sitting or six of running. Someone who sits every day gets about 95 lamps a year; someone who lifts three times
-   a week about 40. Three sittings of ten minutes find three times as much as one of thirty. Lifting outfits are apart from
-   this.
+   a week about 40. Lifting outfits are apart from this. Three sittings of ten minutes used to find three times as much as
+   one of thirty; `it-finds-by-the-day` ended that, and the program follows it. Outings are as they were: five runs of six
+   minutes still find five times as much as one of thirty.
 4. **The whole shop is cheap.** One of each of the 35 things it would sell costs 420 Kinetics. A hard lifter forges about
    2,100 in their first 100 workouts. The shop is shut, so nobody has met this yet.
 
-## Proposed, and not changed
+## Proposed
 
 | | Proposal | What it would do |
 |---|---|---|
 | 1 | Pay Endurance about half as much, in a new scoring version, so that nothing already earned moves | Four runs a week reach 99 in about 70 weeks |
 | 2 | Make each Fellrunner and Tidewalker piece 1 in 100 | All five in about 230 sessions, a little over a year of four runs a week |
-| 3 | Let the sittings of a day share the finds of one | Splitting a sitting into short ones would stop paying more. Someone who sits once a day would notice nothing |
+| 3 | Let the sittings of a day share the finds of one. **Done on 29 December (`it-finds-by-the-day`)** | Splitting a sitting into short ones stops paying more. Someone who sits once a day notices nothing |
 | 4 | Raise the prices before the shop opens, or give Kinetics more to buy | Ollie set 2, 4 and 8 and "four times" on 22 December, so this is Ollie's to say |
 
-If 1 is not wanted, 2 still is: without it the outfits are for people who are already 99.
+Only 3 has been changed. If 1 is not wanted, 2 still is: without it the outfits are for people who are already 99.

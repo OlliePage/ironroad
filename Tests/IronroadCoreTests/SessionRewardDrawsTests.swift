@@ -125,6 +125,32 @@ struct SessionRewardDrawsTests {
         }
     }
 
+    @Test("A day's second sitting draws for what the first left, and a replay judges its saved rolls the same")
+    func laterSitting() {
+        let short = 5 * 136.0, long = 10 * 136.0
+        #expect(PrayerCredit.undrawnShare(ofSittingXP: long, afterDrawing: 0) == 1)
+        #expect(PrayerCredit.undrawnShare(ofSittingXP: short, afterDrawing: long) == 0)
+        let share = PrayerCredit.undrawnShare(ofSittingXP: short, afterDrawing: short)
+        #expect(abs(short * share - (1_250 - short)) < 1e-9, "the day stops growing at a full-size session")
+
+        let lamp: ItemID = "lamp_lesser"
+        func finds(_ roll: Double, share: Double) -> SessionRewardDraws {
+            SessionRewardDraws.draw(baseXPBySkill: [.prayer: short], share: share, occurredAt: at, clueScrollRules: .default,
+                                    dropRoll: { roll }, gearRoll: { _ in roll })
+        }
+        // 680 XP of 6,250 alone, 570 of 6,250 after another 680.
+        for (roll, alone, later) in [(0.09, true, true), (0.10, true, false), (0.11, false, false)] {
+            #expect(finds(roll, share: 1).sessionDrops.contains { $0.itemID == lamp } == alone, "\(roll) alone")
+            let second = finds(roll, share: share)
+            #expect(second.sessionDrops.contains { $0.itemID == lamp } == later, "\(roll) later")
+            #expect(second.unitRolls[7] == roll, "which fragment it is decides no chance")
+            #expect(SessionDropTable.default.roll(baseWorkoutXP: short, unitRolls: Array(second.unitRolls[0..<8])) == second.sessionDrops)
+        }
+        let nothingLeft = finds(0, share: 0)
+        #expect(nothingLeft.sessionDrops.isEmpty && nothingLeft.clueScrollRoll == nil && !nothingLeft.gearRolls.contains(where: \.won))
+        #expect(nothingLeft.petRolls == [.prayer: 0], "a pet goes by all the XP the skill has had")
+    }
+
     @Test("Adding, removing or reordering a gear entry moves no other field and no other item's roll")
     func gearTableChangesMoveNothingElse() {
         func run(_ table: GearDropTable) -> SessionRewardDraws {

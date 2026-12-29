@@ -34,6 +34,8 @@ public enum CareerYears {
         var outings: [Outing] = []
         var sittingDays: [Int] = []
         var sittingMinutes = 10.0
+        /// How many of them on each of those days, an hour apart.
+        var sittingsADay = 1
         var fading = SkillDecay.Speed.initial
 
         func fadingAt(_ speed: SkillDecay.Speed) -> Life {
@@ -108,8 +110,8 @@ public enum CareerYears {
     }
 
     public static func career(_ life: Life, years: Int, seed: Int, without: Without? = nil) throws -> Career {
-        guard years > 0, seed >= 0, !life.lifts.isEmpty || life.liftDays.isEmpty else {
-            throw CalibrationError.invalid("A life needs a year, a seed and something to lift on its lifting days")
+        guard years > 0, seed >= 0, !life.lifts.isEmpty || life.liftDays.isEmpty, (1...5).contains(life.sittingsADay) else {
+            throw CalibrationError.invalid("A life needs a year, a seed, something to lift on its lifting days and its sittings done by noon")
         }
         var player = try LivedPlayer(life, years: years, seed: seed, without: without)
         var attendance = SeededStream(seed: UInt64(seed), name: "career-weeks")
@@ -188,13 +190,20 @@ private struct LivedPlayer {
     // MARK: Sessions
 
     mutating func sit(week: Int, day: Int) throws {
-        let date = moment(week: week, day: day, hour: 7), before = fold.currentTotals
-        let base = [Skill.prayer: try PrayerCredit.awardXP(sessionMinutes: life.sittingMinutes, dayMinutesBefore: 0, constants: version.cardio)]
-        // A sitting takes no bonus weekend and no comeback, and ends no break.
-        try fold.append(.derivedAward(DerivedAwardEntry(
-            id: "sitting-\(week)-\(day)", occurredAt: date, scoringVersion: version.id, xpBySkill: base,
-            source: "healthkit.mindful-minutes", worn: worn(for: .prayer, activity: nil, totals: before))))
-        try settle(base, activity: nil, at: date, before: before)
+        var drawnXP = 0.0
+        for sitting in 0..<life.sittingsADay {
+            let date = moment(week: week, day: day, hour: 7 + Double(sitting)), before = fold.currentTotals
+            let xp = try PrayerCredit.awardXP(sessionMinutes: life.sittingMinutes, dayMinutesBefore: Double(sitting) * life.sittingMinutes,
+                                              constants: version.cardio)
+            guard xp > 0 else { return }
+            // A sitting takes no bonus weekend and no comeback, and ends no break.
+            try fold.append(.derivedAward(DerivedAwardEntry(
+                id: "sitting-\(week)-\(day)-\(sitting)", occurredAt: date, scoringVersion: version.id, xpBySkill: [.prayer: xp],
+                source: "healthkit.mindful-minutes", worn: worn(for: .prayer, activity: nil, totals: before))))
+            try settle([.prayer: xp], activity: nil, share: PrayerCredit.undrawnShare(ofSittingXP: xp, afterDrawing: drawnXP),
+                       at: date, before: before)
+            drawnXP += xp
+        }
     }
 
     mutating func goOut(_ outing: CareerYears.Outing, week: Int) throws {
@@ -265,7 +274,7 @@ private struct LivedPlayer {
     /// Everything a recorded session brings besides its XP. `visitor` gives the
     /// lamp somebody at the door pays.
     private mutating func settle(
-        _ base: [Skill: Double], activity: ActivityType?, at date: Date, before: [Skill: SkillTotals],
+        _ base: [Skill: Double], activity: ActivityType?, share: Double = 1, at date: Date, before: [Skill: SkillTotals],
         lifting: ClueScrollSession = .init(scoredSetCountBySkill: [:], volumeBySkill: [:]),
         visitor: (inout LivedPlayer) throws -> LampGrade? = { _ in nil }
     ) throws {
@@ -278,7 +287,7 @@ private struct LivedPlayer {
         // Copies, because both rolls are taken inside one call.
         var rolls = luck, gearRolls = gearLuck
         let draws = SessionRewardDraws.draw(
-            baseXPBySkill: base, activity: activity, occurredAt: date, clueScrollRules: .default, mixingEnabled: true,
+            baseXPBySkill: base, activity: activity, share: share, occurredAt: date, clueScrollRules: .default, mixingEnabled: true,
             dropRoll: { rolls.nextUnit() }, gearRoll: { _ in gearRolls.nextUnit() })
         (luck, gearLuck) = (rolls, gearRolls)
 

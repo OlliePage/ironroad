@@ -27,10 +27,13 @@ public struct SessionRewardDraws: Sendable, Equatable {
     /// persisted as exactly nine `session_drop_roll` rows.
     public let gearRolls: [GearDropRoll]
 
-    /// `activity` is nil for a workout and a mindful sitting.
+    /// `activity` is nil for a workout and a mindful sitting. `share` is the
+    /// part of the chest's and the scroll's draw that is still to be had: 1 for
+    /// everything but a later sitting of a day (`PrayerCredit.undrawnShare`).
     public static func draw(
         baseXPBySkill: [Skill: Double],
         activity: ActivityType? = nil,
+        share: Double = 1,
         occurredAt: Date,
         clueScrollRules: ClueScrollRules,
         mixingEnabled: Bool = false,
@@ -39,13 +42,14 @@ public struct SessionRewardDraws: Sendable, Equatable {
     ) -> SessionRewardDraws {
         let everyWorkout: GearDropTable = mixingEnabled ? .builtInWithIngredients : .builtIn
         let itsOwn = GearDropTable.builtInSkillGear.found(inSessionEarning: baseXPBySkill, activity: activity)
-        return draw(baseXPBySkill: baseXPBySkill, occurredAt: occurredAt, clueScrollRules: clueScrollRules, dropRoll: dropRoll,
+        return draw(baseXPBySkill: baseXPBySkill, share: share, occurredAt: occurredAt, clueScrollRules: clueScrollRules, dropRoll: dropRoll,
                     gearTable: GearDropTable(entries: everyWorkout.entries + itsOwn.entries), gearRoll: gearRoll)
     }
 
     /// The table is a parameter only so a test can show that changing it moves nothing else.
     static func draw(
         baseXPBySkill: [Skill: Double],
+        share: Double = 1,
         occurredAt: Date,
         clueScrollRules: ClueScrollRules,
         dropRoll: () -> Double,
@@ -69,15 +73,25 @@ public struct SessionRewardDraws: Sendable, Equatable {
             petRolls[skill] = dropRoll()
         }
         let entryCount = SessionDropTable.default.entries.count
+        // The roll is raised, not the chance lowered: a replay judges the saved
+        // roll against the session's own XP, and must find the same.
+        func shared(_ roll: Double) -> Double {
+            guard share < 1 else { return roll }
+            return share > 0 ? min(roll / share, 1.0.nextDown) : 1.0.nextDown
+        }
         var unitRolls: [Double] = []
-        for _ in 0..<(entryCount + 2) { unitRolls.append(dropRoll()) }
+        for index in 0..<(entryCount + 2) {
+            let roll = dropRoll()
+            // The one that picks which fragment decides no chance.
+            unitRolls.append(index == entryCount ? roll : shared(roll))
+        }
         let sessionDrops = SessionDropTable.default.roll(
             baseWorkoutXP: baseWorkoutXP, unitRolls: Array(unitRolls[0..<(entryCount + 1)])
         )
         let clueScrollChance = clueScrollRules.chance(baseWorkoutXP: baseWorkoutXP)
         let clueScrollUnitRoll = unitRolls[entryCount + 1]
         let gearRolls = gearTable.roll(
-            baseWorkoutXP: baseWorkoutXP, unitRolls: gearTable.entries.map { gearRoll($0.itemID) }
+            baseWorkoutXP: baseWorkoutXP, unitRolls: gearTable.entries.map { shared(gearRoll($0.itemID)) }
         )
         return SessionRewardDraws(
             baseWorkoutXP: baseWorkoutXP, equipmentDrops: equipmentDrops, petRolls: petRolls,
