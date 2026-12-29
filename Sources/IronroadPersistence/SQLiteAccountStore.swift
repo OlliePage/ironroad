@@ -74,6 +74,15 @@ public struct SQLiteAccountStore: Sendable {
     }
 }
 
+/// A session from before the player joined is paid what it was worth and no
+/// bonus on top: they were not playing when the bonus was running. The owner
+/// was, long before they had an account.
+func endedBeforeJoining(_ date: Date, in db: Database, for user: UserID) throws -> Bool {
+    guard user != .owner, try db.tableExists("account") else { return false }
+    return try Double.fetchOne(db, sql: "SELECT joined_at FROM account WHERE user_id = ?", arguments: [user.rawValue])
+        .map { date.timeIntervalSince1970 < $0 } ?? false
+}
+
 /// v86. It puts nobody in the tables, the owner included: see `prepareOwner`.
 func migrateAccounts(in db: Database) throws {
     try db.execute(sql: """

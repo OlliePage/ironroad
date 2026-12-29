@@ -59,6 +59,16 @@ struct PhoneHevyConnectionStoreTests {
         #expect(hevy.state == .refused, "a page opened with no signal keeps what it knew")
     }
 
+    @Test("The welcome asks again about a Hevy that did not answer, or its page would be passed over, and no more once it knows")
+    func welcomeAsksAgain() async throws {
+        let wire = Wire([try says(.notConnected)]), hevy = store(wire), mass = MassModelFixture()
+        defer { mass.close() }
+        let friends = FriendsStore(.init(client: { nil }, scope: { "new" }))
+        for _ in 0..<2 { await FirstRunServices.askAgain(hevy: hevy, bodyMass: mass.model, friends: friends) }
+        #expect(hevy.state == .notConnected)
+        #expect(await wire.requests.count == 1)
+    }
+
     @Test("A key is sent once, with the player's own keys, and the newest workout comes back")
     func connects() async throws {
         let newest = HevyConnectionPayload.Newest(title: "Full Body", endedAt: Self.day)

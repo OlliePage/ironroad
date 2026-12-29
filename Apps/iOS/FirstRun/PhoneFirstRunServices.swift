@@ -46,6 +46,9 @@ struct FirstRunServices {
     /// Asks iOS itself: until the app has, it takes every player for undecided.
     var areAlertsUndecided: () async -> Bool = { true }
     var session: () -> FirstRunSession?
+    /// Asks the server for whatever it has not said of the player yet. A page
+    /// that hangs on it is passed over while nobody knows, for good.
+    var askAgain: @MainActor () async -> Void = {}
 }
 
 extension FirstRunServices {
@@ -63,6 +66,7 @@ extension FirstRunServices {
                 .max { $0.occurredAt < $1.occurredAt }
                 .flatMap(FirstRunSession.init(outcome:))
         }
+        let askAgain: @MainActor () async -> Void = { await Self.askAgain(hevy: hevy, bodyMass: bodyMass, friends: friends) }
         return FirstRunServices(
             facts: {
                 let session = newestSession()
@@ -89,6 +93,8 @@ extension FirstRunServices {
                     // then only the later of the two is listened to.
                     if bodyMass.snapshot == nil, bodyMass.readError == nil { await bodyMass.refresh() }
                     _ = await (everybody, theirHevy)
+                    // What did not answer has until its page is reached.
+                    Task { await askAgain() }
                 }
                 return result
             },
@@ -118,7 +124,15 @@ extension FirstRunServices {
             },
             turnOnAlerts: { await notifications.requestPermissionFromUser() },
             areAlertsUndecided: { await SystemPhoneNotificationCenter().authorizationState() == .notDetermined },
-            session: newestSession)
+            session: newestSession,
+            askAgain: askAgain)
+    }
+
+    /// One after another, as nothing waits for it. What is known is not asked for.
+    static func askAgain(hevy: PhoneHevyConnectionStore, bodyMass: PhoneBodyMassStore, friends: FriendsStore) async {
+        if hevy.payload == nil { await hevy.refresh() }
+        if bodyMass.snapshot == nil, bodyMass.readError != .neverGiven { await bodyMass.refresh() }
+        if friends.friends == nil { await friends.refresh() }
     }
 
     /// A reading the server has not had yet is kept and sent again by the

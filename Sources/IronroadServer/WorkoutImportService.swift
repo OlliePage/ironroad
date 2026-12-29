@@ -89,14 +89,22 @@ public actor WorkoutImportService: Service {
 
     public func run() async throws {
         let interval = Duration.seconds(constants.intervalSeconds)
+        let soon = Duration.seconds(min(constants.firstLookPauseSeconds, constants.intervalSeconds))
+        let firstLookPasses = constants.firstLookPasses
         let sleep = self.sleep
         do {
             try await cancelWhenGracefulShutdown {
                 try await withTaskCancellationHandler {
+                    var firstLooks = 0
                     while true {
                         try Task.checkCancellation()
+                        var wait = interval
                         do {
                             try await self.runOnce()
+                            if firstLooks < firstLookPasses, try await self.isStillOnFirstLook() {
+                                firstLooks += 1
+                                wait = soon
+                            }
                         } catch is CancellationError {
                             throw CancellationError()
                         } catch {
@@ -104,7 +112,7 @@ public actor WorkoutImportService: Service {
                             // upstream bodies and credentials never reach it.
                             self.logger.warning("Workout discovery will retry")
                         }
-                        try await sleep(interval)
+                        try await sleep(wait)
                     }
                 } onCancel: {
                     Task { await self.stop() }
@@ -113,6 +121,10 @@ public actor WorkoutImportService: Service {
         } catch is CancellationError {
             stop()
         }
+    }
+
+    private func isStillOnFirstLook() async throws -> Bool {
+        try await store.state(for: user).map { $0.bootstrapCompletedAt == nil } ?? false
     }
 
     private func checkOwnership() throws {

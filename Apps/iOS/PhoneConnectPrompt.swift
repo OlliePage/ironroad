@@ -33,6 +33,30 @@ struct PhoneConnectPrompt: View {
     }
 }
 
+/// Home, for a player the server holds no weight for. The welcome asks for it,
+/// but passes the question over when the server does not answer at that moment,
+/// and until it is given every lift waits without a word.
+struct PhoneWeightPrompt: View {
+    @Environment(\.openBodyWeight) private var openBodyWeight
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text(FirstRunCopy.weightLine)
+                .font(IronroadStyle.gameFont(size: 18))
+                .foregroundStyle(IronroadStyle.cream)
+            Text(FirstRunCopy.weightWhy)
+                .font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.muted)
+                .multilineTextAlignment(.center)
+            Button(WorkoutLogCopy.giveYourWeight) { openBodyWeight() }
+                .buttonStyle(CelebrationButtonStyle(kind: .primary))
+                .accessibilityIdentifier("phone.weight-prompt.action")
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .background(IronroadStyle.inset, in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
 private struct OpenConnectionKey: EnvironmentKey {
     static let defaultValue: @MainActor @Sendable () -> Void = {}
 }
