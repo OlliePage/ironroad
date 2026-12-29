@@ -54,8 +54,8 @@ final class TrainRunTests: XCTestCase {
     }
 
     /// Whoever won the race comes first, where there was one to win.
-    private func goOnFromTheRace() {
-        guard element("train.run.party").waitForExistence(timeout: 5) else { return }
+    private func goOnFromTheRace(within seconds: TimeInterval = 5) {
+        guard element("train.run.party").waitForExistence(timeout: seconds) else { return }
         sleep(5)
         tap("train.run.party.go-on")
     }
@@ -584,9 +584,9 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(element("train.run.finish").waitForNonExistence(timeout: 10), "The row is still there")
     }
 
-    /// A belt at 10 km/h. Run as the two before it.
+    /// A belt at 10 km/h, joined from START's own question. Run as the two before it.
     func testATreadmillRunIsKeptAndPaid() async throws {
-        try startRow(on: "treadmill", "running.indoor")
+        try startRow(on: "treadmill", "running.indoor", joinsAtStart: true)
         reach(0.05)
         photograph("treadmill-1 on the road")
         tap("train.run.pause")
@@ -603,6 +603,8 @@ final class TrainRunTests: XCTestCase {
         XCTAssertFalse(app.textFields["train.run.typed"].exists, "The machine said how far, and it asks")
         photograph("treadmill-3 finish")
         tap("train.finish.save")
+        // It is raced from START, and a belt at 10 km/h is slower than the pace it is set against.
+        goOnFromTheRace(within: 30)
         let paid = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'XP'"), object: element("train.finish.caption"))
         XCTAssertEqual(XCTWaiter.wait(for: [paid], timeout: 90), .completed, "It was not paid")
         photograph("treadmill-4 paid")
@@ -610,7 +612,8 @@ final class TrainRunTests: XCTestCase {
 
     /// From the list of ten to the road or the river, on a machine that is joined.
     @discardableResult
-    private func startRow(on script: String, _ exercise: String = "rowing.indoor", beforeStart: () -> Void = {}) throws -> PracticeServer {
+    private func startRow(on script: String, _ exercise: String = "rowing.indoor", joinsAtStart: Bool = false,
+                          beforeStart: () -> Void = {}) throws -> PracticeServer {
         let server = try PracticeServer()
         app = XCUIApplication()
         app.launchArguments = ["--ironroad-home-first"]
@@ -622,14 +625,23 @@ final class TrainRunTests: XCTestCase {
         tap("phone.navigation.train")
         tap("chooser.exercises")
         tap("train.exercises.\(exercise)")
-        tap("train.run.machine")
-        let machine = app.buttons["train.machines.row"].firstMatch
-        XCTAssertTrue(machine.waitForExistence(timeout: 20), "No machine is in the list")
-        photograph("row-0 machines")
-        machine.tap()
-        XCTAssertTrue(element("train.panel.machines").waitForNonExistence(timeout: 20), "The list is still open")
-        beforeStart()
-        tap("train.run.start")
+        if joinsAtStart {
+            let near = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'is near'"), object: element("train.run.machine.state"))
+            XCTAssertEqual(XCTWaiter.wait(for: [near], timeout: 20), .completed, "The page has found no machine")
+            tap("train.run.start")
+            see("train.start.without")
+            photograph("row-0 START asks")
+            tap("train.start.join")
+        } else {
+            tap("train.run.machine")
+            let machine = app.buttons["train.machines.row"].firstMatch
+            XCTAssertTrue(machine.waitForExistence(timeout: 20), "No machine is in the list")
+            photograph("row-0 machines")
+            machine.tap()
+            XCTAssertTrue(element("train.panel.machines").waitForNonExistence(timeout: 20), "The list is still open")
+            beforeStart()
+            tap("train.run.start")
+        }
         allow(location: false)
         if XCUIApplication(bundleIdentifier: "com.apple.Preferences").wait(for: .runningForeground, timeout: 5) { app.activate() }
         XCTAssertTrue(element("train.run.distance").waitForExistence(timeout: 30), "The machine's distance is not there")

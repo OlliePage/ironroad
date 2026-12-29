@@ -7,7 +7,7 @@
       "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json": "dd0376d9559eba53a43779ddab931053abfdd5d7365b9096b0829e556e7c0b47",
       "qa/fixtures/exercise-templates.json": "e14790da248eb2aca8ffd3a26ab30d63a6e5ce16a2b1984d68069e2b3097cc2f",
       "qa/fixtures/full-body-a.json": "947b119ad9e9f6b9092a47aada3574e345b129b96754bad0fe13b5f959639095",
-      "qa/fixtures/oli-and-chris.json": "787c167032a699900ea4f94b5229323e1e321e465af7a895720760bce1282758"
+      "qa/fixtures/full-body-b.json": "787c167032a699900ea4f94b5229323e1e321e465af7a895720760bce1282758"
     },
     "manifestContentSHA256": "86d154fcc9bd5889abb750e3e30e146937624124ddc94ba517f9c96a88e88b1f",
     "manifestSHA256": "b7813483dd8daf29390aceb3fc8fa3ce29e0090ab00bba4cc65c2704bd2adfe4",
@@ -144,7 +144,7 @@
       "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json": "dd0376d9559eba53a43779ddab931053abfdd5d7365b9096b0829e556e7c0b47",
       "qa/fixtures/exercise-templates.json": "e14790da248eb2aca8ffd3a26ab30d63a6e5ce16a2b1984d68069e2b3097cc2f",
       "qa/fixtures/full-body-a.json": "947b119ad9e9f6b9092a47aada3574e345b129b96754bad0fe13b5f959639095",
-      "qa/fixtures/oli-and-chris.json": "787c167032a699900ea4f94b5229323e1e321e465af7a895720760bce1282758"
+      "qa/fixtures/full-body-b.json": "787c167032a699900ea4f94b5229323e1e321e465af7a895720760bce1282758"
     },
     "manifestContentSHA256": "86d154fcc9bd5889abb750e3e30e146937624124ddc94ba517f9c96a88e88b1f",
     "manifestSHA256": "b7813483dd8daf29390aceb3fc8fa3ce29e0090ab00bba4cc65c2704bd2adfe4",

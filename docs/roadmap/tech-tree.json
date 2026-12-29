@@ -331,7 +331,7 @@
         "Tests/IronroadServerTests/WorkoutReconciliationTests.swift",
         "docs/operations/2026-09-09-real-workout-push-proof.md",
         "docs/operations/2026-09-13-legacy-deployment-retirement.md",
-        "ironroad-app-spec.md#architecture",
+        "docs/ironroad-app-spec.md#architecture",
         "master 288b5e2 (PR #21)"
       ],
       "updated": "2026-12-22"
@@ -347,7 +347,7 @@
         "in-xp-engine"
       ],
       "evidence": [
-        "HANDOVER.md#hevy-api",
+        "docs/handover.md#hevy-api",
         "Tests/HevyKitTests/CustomTemplateScoringTests.swift",
         "https://github.com/OlliePage/ironroad/pull/429",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
@@ -496,14 +496,14 @@
       ],
       "evidence": [
         "Fly release v34 (image from 9e26b651), 12 Oct 2026, contains this work",
-        "HANDOVER.md#still-outside-mvp",
+        "docs/handover.md#still-outside-mvp",
         "Sources/IronroadCore/SkillDecay.swift",
         "Sources/IronroadServer/SkillDecayService.swift",
         "Tests/IronroadCoreTests/SkillDecayTests.swift",
         "Tests/IronroadServerTests/SkillDecayServiceTests.swift",
         "docs/operations/2026-10-11-energy-rules-v2-release.md",
         "docs/product/2026-09-06-grill-session-decisions.md#30-prayer-and-flexibility-decay-steeply",
-        "ironroad-app-spec.md#atrophy"
+        "docs/ironroad-app-spec.md#atrophy"
       ],
       "updated": "2026-10-14"
     },
@@ -521,7 +521,7 @@
         "Sources/IronroadCore/MuscleMemory.swift",
         "Tests/IronroadCoreTests/MuscleMemoryTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteMuscleMemoryTests.swift",
-        "ironroad-app-spec.md#atrophy"
+        "docs/ironroad-app-spec.md#atrophy"
       ],
       "updated": "2026-12-27"
     },
@@ -536,12 +536,12 @@
         "pr-skills"
       ],
       "evidence": [
-        "HANDOVER.md#still-open",
+        "docs/handover.md#still-open",
         "design/reviews/2026-10-03-app-audit/after/bonus-weekend/capture-manifest.json",
         "docs/operations/2026-10-15-bonus-weekends-implementation.md",
         "https://github.com/OlliePage/ironroad/commit/16bfb5d546b7645cb8a3c395adca2f1e978ae7eb",
         "https://github.com/OlliePage/ironroad/pull/330",
-        "ironroad-app-spec.md#bonus-xp-events",
+        "docs/ironroad-app-spec.md#bonus-xp-events",
         "teardown 2026-10-15: kept resources — Controller retains accepted bonus worktree and external Scratch for combined integration/release, with original failed-link diagnostics held at least14 days after resolution. Owner current backlog controller; next action archive unique receipts and verify active users before scoped build/worktree cleanup. Production activation remains off."
       ],
       "updated": "2026-12-27"
@@ -577,10 +577,10 @@
       ],
       "evidence": [
         "AppsTests/iOS/CardioAwardStoreTests.swift",
-        "HANDOVER.md#cardio-from-apple-health",
+        "docs/handover.md#cardio-from-apple-health",
         "README.md#derived-awards",
         "Tests/IronroadCoreTests/CardioWorkoutScoringTests.swift",
-        "ironroad-app-spec.md#cardio-xp-myzone-bands",
+        "docs/ironroad-app-spec.md#cardio-xp-myzone-bands",
         "production award derived-bb0a6491-0246-4b4d-b015-ade0a42362a8 (Interval effort, 14 Sept 2026 indoor cycle, iPhone build 0.1.0 (1426))"
       ],
       "updated": "2026-09-15"
@@ -596,7 +596,7 @@
         "pr-derived-awards"
       ],
       "evidence": [
-        "HANDOVER.md#still-open",
+        "docs/handover.md#still-open",
         "Sources/IronroadCore/PrayerCredit.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#29-prayer-and-flexibility-get-the-full-level-multiplier-prayer-stays-at-136",
         "docs/superpowers/specs/2026-09-15-prayer-xp-design.md",
@@ -620,7 +620,7 @@
         "Tests/IronroadCoreTests/StrengthStandardsTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteStrengthStandardsStoreTests.swift",
         "docs/superpowers/plans/2026-09-05-strength-standards.md",
-        "ironroad-app-spec.md#strength-standards"
+        "docs/ironroad-app-spec.md#strength-standards"
       ],
       "updated": "2026-12-27"
     },
@@ -633,7 +633,7 @@
       "summary": "Deliberately skipped: the spec marks it optional and gives no steps-to-energy conversion, so building it means inventing the one number that decides whether it stays inside its cap.",
       "depends": [],
       "evidence": [
-        "HANDOVER.md#still-outside-mvp"
+        "docs/handover.md#still-outside-mvp"
       ],
       "updated": "2026-09-03"
     },
@@ -657,7 +657,7 @@
         "docs/analysis/2026-12-23-economy-rehearsal.md",
         "docs/operations/2026-12-23-outfits-release.md",
         "docs/operations/comeback-bonus.md",
-        "ironroad-app-spec.md",
+        "docs/ironroad-app-spec.md",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
@@ -676,7 +676,7 @@
         "Tests/IronroadCoreTests/JourneyTests.swift",
         "Tests/IronroadCoreTests/ProjectionTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#27-the-earn-rate-is-recalibrated-to-a-five-year-max",
-        "ironroad-app-spec.md#level-scaled-set-xp"
+        "docs/ironroad-app-spec.md#level-scaled-set-xp"
       ],
       "updated": "2026-12-27"
     },
@@ -691,14 +691,14 @@
         "pr-decay"
       ],
       "evidence": [
-        "HANDOVER.md#still-outside-mvp",
+        "docs/handover.md#still-outside-mvp",
         "Sources/IronroadCore/SkillDecay.swift",
         "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "design/reviews/2026-10-14-live-proof/README.md",
         "design/reviews/2026-10-14-live-proof/settings-pause/pause-on.jpg",
         "docs/superpowers/specs/2026-09-15-decay-pause-design.md",
         "https://github.com/OlliePage/ironroad/pull/105",
-        "ironroad-app-spec.md#atrophy"
+        "docs/ironroad-app-spec.md#atrophy"
       ],
       "updated": "2026-10-14"
     },
@@ -719,7 +719,7 @@
         "design/reviews/2026-10-14-live-proof/README.md",
         "design/reviews/2026-10-14-live-proof/body-mass/weigh-in-recorded.jpg",
         "docs/product/2026-09-06-grill-session-decisions.md#35-body-mass-enters-as-a-7-day-rolling-average",
-        "ironroad-app-spec.md#weigh-ins",
+        "docs/ironroad-app-spec.md#weigh-ins",
         "teardown 2026-09-28: build output and worktree removed (ignored-file check clean)"
       ],
       "updated": "2026-10-14"
@@ -821,7 +821,7 @@
       ],
       "evidence": [
         "Apps/iOS/HealthKitSleepClient.swift",
-        "HANDOVER.md#the-mvp-workstreams"
+        "docs/handover.md#the-mvp-workstreams"
       ],
       "updated": "2026-12-27"
     },
@@ -1108,7 +1108,7 @@
       "summary": "Lifting has no trustworthy start event, so no Live Activity for it. Cardio's live surface is sh-watch-live-cardio (decision 25).",
       "depends": [],
       "evidence": [
-        "HANDOVER.md#production-and-remaining-setup"
+        "docs/handover.md#production-and-remaining-setup"
       ],
       "updated": "2026-09-06"
     },
@@ -1149,7 +1149,7 @@
       "evidence": [
         "docs/operations/2026-09-16-weekly-decay-digest.md",
         "docs/roadmap/2026-09-09-active-work-audit.md",
-        "ironroad-app-spec.md#notifications",
+        "docs/ironroad-app-spec.md#notifications",
         "docs/operations/2026-12-27-decay-warnings-on.md"
       ],
       "updated": "2026-12-27"
@@ -1353,7 +1353,7 @@
         "Apps/iOS/Fight/FightBagScreen.swift",
         "Apps/iOS/PhoneRootScreen.swift",
         "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md",
-        "research/art/ironroad-art-brief.md"
+        "docs/research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-12-27",
       "switchedOffBy": "The world, its fights and its shop stay hidden until the 3D world is finished."
@@ -1370,7 +1370,7 @@
       ],
       "evidence": [
         "Tests/IronroadPersistenceTests/SQLiteSessionDropTests.swift",
-        "ironroad-app-spec.md#drops",
+        "docs/ironroad-app-spec.md#drops",
         "master 288b5e2 (PR #21)"
       ],
       "updated": "2026-12-27"
@@ -1397,7 +1397,7 @@
         "design/reviews/2026-10-14-live-proof/lamp-ritual/lamp-chooser.jpg",
         "design/reviews/2026-10-14-live-proof/lamp-ritual/lamp-stacks.jpg",
         "docs/superpowers/plans/2026-09-23-it-lamps.md",
-        "ironroad-app-spec.md#lamp-grades"
+        "docs/ironroad-app-spec.md#lamp-grades"
       ],
       "updated": "2026-12-22"
     },
@@ -1420,7 +1420,7 @@
         "docs/operations/2026-09-28-item-log-review.md",
         "docs/product/2026-09-22-collections-achievements-and-quests.md",
         "https://github.com/OlliePage/ironroad/pull/238",
-        "ironroad-app-spec.md#collection-log",
+        "docs/ironroad-app-spec.md#collection-log",
         "teardown 2026-09-28: kept resources — Coordinator retains external checkout and shared qualification output through Flee and Watch verification; accepted build outputs eligible for review after 48 hours, failed-test evidence retained 14 days, reports 90 days. No cleanup performed."
       ],
       "updated": "2026-10-14"
@@ -1441,7 +1441,7 @@
         "design/research/Pets concept.png",
         "docs/operations/2026-09-23-health-results-release.md",
         "docs/superpowers/plans/2026-09-23-it-pets.md",
-        "ironroad-app-spec.md#screens"
+        "docs/ironroad-app-spec.md#screens"
       ],
       "updated": "2026-09-27"
     },
@@ -1461,7 +1461,7 @@
         "Tests/IronroadPersistenceTests/SQLiteClueScrollTests.swift",
         "design/reviews/2026-10-14-live-proof/README.md",
         "design/reviews/2026-10-14-live-proof/inventory-rig/clue-scroll.jpg",
-        "ironroad-app-spec.md#screens",
+        "docs/ironroad-app-spec.md#screens",
         "master 2d8a42e (PR #22)"
       ],
       "updated": "2026-12-22"
@@ -1488,7 +1488,7 @@
         "design/reviews/2026-09-22-diaries/README.md",
         "design/reviews/2026-10-03-app-audit/after/PC6/strength-diaries/manifest.json",
         "docs/operations/2026-10-10-calculation-receipts-release.md",
-        "ironroad-app-spec.md#diaries"
+        "docs/ironroad-app-spec.md#diaries"
       ],
       "updated": "2026-12-22"
     },
@@ -1540,7 +1540,7 @@
         "it-barbell"
       ],
       "evidence": [
-        "HANDOVER.md#skill-pets-on-the-server",
+        "docs/handover.md#skill-pets-on-the-server",
         "Sources/IronroadCore/SkillPetPayloads.swift",
         "Sources/IronroadCore/SkillPets.swift",
         "Sources/IronroadPersistence/SQLiteSkillPetStore.swift",
@@ -1569,7 +1569,7 @@
         "Tests/IronroadPersistenceTests/SQLiteItemDrinkStoreTests.swift",
         "docs/analysis/2026-12-23-economy-rehearsal.md",
         "docs/operations/2026-12-23-outfits-release.md",
-        "ironroad-app-spec.md#what-drops",
+        "docs/ironroad-app-spec.md#what-drops",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-23"
@@ -1587,7 +1587,7 @@
       "evidence": [
         "docs/operations/2026-12-29-night-1-note.md",
         "docs/superpowers/plans/2026-12-22-next-features/whetstone.md",
-        "ironroad-app-spec.md#the-whetstone-is-the-late-game-carrot",
+        "docs/ironroad-app-spec.md#the-whetstone-is-the-late-game-carrot",
         "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-29"
@@ -1622,8 +1622,8 @@
       ],
       "evidence": [
         "docs/operations/2026-12-29-night-1-note.md",
-        "ironroad-app-spec.md#rewards",
-        "ironroad-app-spec.md#what-drops",
+        "docs/ironroad-app-spec.md#rewards",
+        "docs/ironroad-app-spec.md#what-drops",
         "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-29"
@@ -1645,7 +1645,7 @@
         "design/reviews/2026-10-14-live-proof/inventory-rig/clue-scroll.jpg",
         "docs/product/2026-09-14-clue-scrolls-in-the-bag.md",
         "docs/superpowers/plans/2026-09-23-it-quests-ui.md",
-        "ironroad-app-spec.md#screens"
+        "docs/ironroad-app-spec.md#screens"
       ],
       "updated": "2026-10-14"
     },
@@ -2727,7 +2727,7 @@
       "evidence": [
         "docs/operations/2026-12-29-night-1-note.md",
         "docs/product/2026-09-06-grill-session-decisions.md#37-the-character-has-two-rendering-treatments",
-        "research/art/ironroad-art-brief.md",
+        "docs/research/art/ironroad-art-brief.md",
         "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-29",
@@ -2747,7 +2747,7 @@
       "evidence": [
         "docs/operations/2026-12-29-night-1-note.md",
         "docs/product/2026-09-06-grill-session-decisions.md#37-the-character-has-two-rendering-treatments",
-        "research/art/ironroad-art-brief.md",
+        "docs/research/art/ironroad-art-brief.md",
         "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-29",
@@ -2964,7 +2964,7 @@
         "Tests/IronroadAppOrchestrationTests/FightSessionTests.swift",
         "Tests/iOSUITests/IronroadUISmokeTests.swift",
         "docs/superpowers/plans/2026-09-04-fight-hand-and-screen.md",
-        "research/art/ironroad-art-brief.md"
+        "docs/research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-12-27",
       "switchedOffBy": "The world, its fights and its shop stay hidden until the 3D world is finished."
@@ -3236,7 +3236,7 @@
         "docs/operations/2026-12-23-outfits-release.md",
         "docs/product/2026-09-03-fights-monsters-and-loot.md",
         "docs/product/2026-09-06-grill-session-decisions.md#31-the-five-prayers-change-kind-and-timing-never-magnitude",
-        "research/art/ironroad-art-brief.md",
+        "docs/research/art/ironroad-art-brief.md",
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-27",
@@ -3278,7 +3278,7 @@
       ],
       "evidence": [
         "docs/product/2026-09-06-grill-session-decisions.md#36-fights-use-shunt-forward-motion-creatures-are-two-drawings-each",
-        "research/art/ironroad-art-brief.md"
+        "docs/research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-12-22"
     },
@@ -3315,6 +3315,23 @@
         "https://github.com/OlliePage/ironroad/pull/48"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-folder-drag",
+      "area": "shell",
+      "title": "Drag a routine into a folder",
+      "status": "branch",
+      "size": "M",
+      "summary": "Hold a routine on the list and drop it on a folder; the ready-made Push, Pull and Legs stay until deleted; a stretch says each side before it starts.",
+      "depends": [
+        "pl-v60-last-mends"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadTrainRoutineTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Asked for by Ollie on 29 December 2026 for version 61; the release to players does not wait for it.",
+      "branch": "claude/pl-folder-drag"
     },
     {
       "id": "sh-iphone",
@@ -3375,7 +3392,7 @@
       ],
       "evidence": [
         "Apps/Shared/ConnectionSettings.swift",
-        "HANDOVER.md#production-and-remaining-setup"
+        "docs/handover.md#production-and-remaining-setup"
       ],
       "updated": "2026-12-27"
     },
@@ -3398,7 +3415,7 @@
         "design/reviews/2026-10-14-live-proof/README.md",
         "design/reviews/2026-10-14-live-proof/log-workouts/workouts-list.jpg",
         "docs/superpowers/plans/2026-09-23-sh-workout-log.md",
-        "ironroad-app-spec.md#screens"
+        "docs/ironroad-app-spec.md#screens"
       ],
       "updated": "2026-10-14"
     },
@@ -3416,7 +3433,7 @@
       ],
       "evidence": [
         "AppsTests/iOS/PhoneFirstRunTests.swift",
-        "HANDOVER.md#still-open",
+        "docs/handover.md#still-open",
         "docs/operations/2026-12-29-night-2-note.md",
         "docs/superpowers/specs/2026-10-04-welcome-frames-design.md",
         "teardown 2026-12-29: freed 0.0 GB; worktree removed"
@@ -3460,7 +3477,7 @@
       "evidence": [
         "design/reviews/2026-09-13-watch-complications/README.md",
         "docs/operations/evidence/2026-09-13-watch-complication-install.json",
-        "ironroad-app-spec.md#screens"
+        "docs/ironroad-app-spec.md#screens"
       ],
       "updated": "2026-09-13"
     },
@@ -3479,7 +3496,7 @@
         "docs/operations/2026-09-30-widget-avatar-persistence.md",
         "docs/product/2026-09-28-iphone-skills-widget.md",
         "https://github.com/OlliePage/ironroad/pull/244",
-        "ironroad-app-spec.md#build-order",
+        "docs/ironroad-app-spec.md#build-order",
         "teardown 2026-09-28: kept resources — Retain this reusable worktree and external native proof for signed widget device acceptance; no teardown authorised in this continuation."
       ],
       "updated": "2026-10-14"
@@ -3628,6 +3645,28 @@
         "README.md#running-the-webhook-receiver"
       ],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "pl-share-source",
+      "area": "platform",
+      "title": "The source can be shared with friends",
+      "status": "done",
+      "size": "S",
+      "summary": "The repository has a licence that lets friends change and share it and not sell it, the test workouts carry nobody's name, and master is protected once GitHub's plan allows it.",
+      "depends": [
+        "pl-one-version"
+      ],
+      "evidence": [
+        ".github/CODEOWNERS",
+        "LICENSE.md",
+        "PR #762 merged; waits for master to be protected, which needs a paid GitHub plan",
+        "Public since 29 December 2026; ruleset Protect master is active",
+        "README.md",
+        "docs/setup.md",
+        "teardown 2026-12-29: kept resources — a cloud session with no SSD; nothing was built"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for it on 29 December 2026 for friends who want the source; the iPhone game does not wait for it."
     },
     {
       "id": "pl-sign-in-every-device",
@@ -3828,6 +3867,23 @@
       "releaseExemption": "Tests only: players receive nothing from it."
     },
     {
+      "id": "pl-v60-last-mends",
+      "area": "platform",
+      "title": "Version 60's last five tests",
+      "status": "branch",
+      "size": "S",
+      "summary": "The journey through the closed fight guards first. The scan of whose rows are read knows the XP logs' shared condition. Three tests of Hevy's list no longer lose patience on a busy Mac.",
+      "depends": [
+        "fi-fights-souls"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadJourneyTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Tests only: players receive nothing from it.",
+      "branch": "claude/pl-v60-last-mends"
+    },
+    {
       "id": "pl-notification-scoping",
       "area": "platform",
       "title": "Scope the five notification stores",
@@ -3839,11 +3895,29 @@
         "nt-outbox"
       ],
       "evidence": [
-        "HANDOVER.md#multi-user-seams",
+        "docs/handover.md#multi-user-seams",
         "In the source of Fly v37 (c58f89f, 15 Oct 2026)",
         "Tests/IronroadPersistenceTests/MultiUserScopingTests.swift"
       ],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "pl-one-version",
+      "area": "platform",
+      "title": "One version number everywhere",
+      "status": "merged",
+      "size": "S",
+      "summary": "TestFlight, Settings, What's new and every session say the same release number: 60, then 60.1 for an app-only release. The upload script works it out.",
+      "depends": [
+        "pl-testflight-upload"
+      ],
+      "evidence": [
+        "PR #761 merged 09c237b6f",
+        "scripts/tests/test_release_version.py",
+        "teardown 2026-12-29: kept resources — made in a cloud session with no SSD; its one build folder, on the M4 Mac mini, was deleted by hand on 29 December 2026"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for one version number on 29 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "pl-one-xp-figure",
@@ -3881,7 +3955,7 @@
         "pl-accounts-rest"
       ],
       "evidence": [
-        "HANDOVER.md#multi-user-seams",
+        "docs/handover.md#multi-user-seams",
         "docs/superpowers/specs/2026-12-22-sign-in-design.md"
       ],
       "updated": "2026-12-28"
@@ -4356,7 +4430,7 @@
       "summary": "HANDOVER.md, lessons-learned, the worktree rules, Fable plans / Sonnet implements / Opus QAs, implementers report and never edit a contract.",
       "depends": [],
       "evidence": [
-        "HANDOVER.md",
+        "docs/handover.md",
         "docs/lessons-learned.md"
       ],
       "updated": "2026-12-27"
@@ -5086,7 +5160,7 @@
       "summary": "How a Linux session with no Swift on the host and a restrictive egress policy gets the Dockerfile's pinned toolchain and runs ./scripts/test.sh: the Docker daemon by hand, the image from Google's mirror, apt over HTTPS, the SQLite headers.",
       "depends": [],
       "evidence": [
-        "HANDOVER.md"
+        "docs/handover.md"
       ],
       "updated": "2026-12-27"
     },
@@ -5189,7 +5263,7 @@
         "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadCoreTests/DisplayCopyPolicyTests.swift",
         "docs/product/2026-09-06-grill-session-decisions.md#1-the-no-instruction-rule-is-split-in-two",
-        "research/art/ironroad-art-brief.md"
+        "docs/research/art/ironroad-art-brief.md"
       ],
       "updated": "2026-12-27"
     },
@@ -5220,10 +5294,10 @@
         "qa-grill-round-three"
       ],
       "evidence": [
-        "HANDOVER.md",
+        "docs/handover.md",
         "README.md",
         "docs/product/2026-09-06-ironroad-pitch.md",
-        "ironroad-app-spec.md"
+        "docs/ironroad-app-spec.md"
       ],
       "updated": "2026-12-27"
     },
@@ -5238,7 +5312,7 @@
         "qa-branch-merge"
       ],
       "evidence": [
-        "HANDOVER.md"
+        "docs/handover.md"
       ],
       "updated": "2026-12-27"
     },
@@ -6241,7 +6315,7 @@
         "sh-watch-connection-settings"
       ],
       "evidence": [
-        "HANDOVER.md",
+        "docs/handover.md",
         "README.md",
         "design/concepts/watch/README.md",
         "design/reviews/2026-09-09-watch-native-master/physical-device-acceptance.json",
@@ -6702,7 +6776,7 @@
         "docs/operations/2026-09-16-weekly-decay-digest.md",
         "docs/superpowers/specs/2026-09-23-decay-warning-ux-design.md",
         "https://github.com/OlliePage/ironroad/pull/127",
-        "ironroad-app-spec.md",
+        "docs/ironroad-app-spec.md",
         "docs/operations/2026-12-27-decay-warnings-on.md"
       ],
       "updated": "2026-12-27"
@@ -7481,7 +7555,7 @@
         "design/reviews/2026-10-14-live-proof/README.md",
         "design/reviews/2026-10-14-live-proof/skill-detail/core-plank.jpg",
         "docs/superpowers/specs/2026-09-14-timed-holds-design.md",
-        "ironroad-app-spec.md",
+        "docs/ironroad-app-spec.md",
         "master 8955829a (PR #99)"
       ],
       "updated": "2026-10-14"
@@ -7498,7 +7572,7 @@
       ],
       "evidence": [
         "AppsTests/iOS/CardioAwardStoreTests.swift",
-        "HANDOVER.md#cardio-from-apple-health",
+        "docs/handover.md#cardio-from-apple-health",
         "Tests/IronroadCoreTests/CardioWorkoutScoringTests.swift",
         "https://github.com/OlliePage/ironroad/pull/95"
       ],
@@ -7704,7 +7778,7 @@
         "Tests/IronroadCoreTests/HeadlineNumbersTests.swift",
         "docs/product/2026-09-13-watch-complications.md",
         "docs/superpowers/plans/2026-09-23-sh-complication-skill-picker.md",
-        "ironroad-app-spec.md#screens"
+        "docs/ironroad-app-spec.md#screens"
       ],
       "updated": "2026-12-27"
     },
@@ -7974,6 +8048,24 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "Build repair for already-merged work; the deliverables it unblocks (pr-pause, pr-flex-prayer) carry the release path."
+    },
+    {
+      "id": "pl-public-tidy",
+      "area": "platform",
+      "title": "Nothing personal left lying about",
+      "status": "done",
+      "size": "S",
+      "summary": "The current files no longer say where Ollie trains, the tool that made a private copy for friends is gone, and merged branches are deleted.",
+      "depends": [
+        "pl-tidy-root"
+      ],
+      "evidence": [
+        "PR #775 merged; 406 merged branches deleted",
+        "docs/research/2026-12-27-gym-machines.md",
+        "teardown 2026-12-29: kept resources — a cloud session with no SSD; nothing was built"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for it on 29 December 2026, once the repository was public; the iPhone game does not wait for it."
     },
     {
       "id": "pl-device-updater-watch-delivery",
@@ -8613,7 +8705,7 @@
       ],
       "evidence": [
         "Fly v23 (2 Oct 2026) switched activity scoring on; Fly v37 (15 Oct 2026) still ran it: ACTIVITY_SCORING_ENABLED = \"true\" in fly.toml",
-        "HANDOVER.md",
+        "docs/handover.md",
         "Tests/IronroadPersistenceTests/ActivityIdentityTests.swift",
         "Tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift",
@@ -8897,7 +8989,7 @@
         "qa-python-toolchain"
       ],
       "evidence": [
-        "HANDOVER.md",
+        "docs/handover.md",
         "master e1f20af (PR #146)",
         "scripts/test-python.sh"
       ],
@@ -9228,6 +9320,23 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-linux-compile",
+      "area": "quality",
+      "title": "The package tests compile on Linux again",
+      "status": "branch",
+      "size": "S",
+      "summary": "One line in ActivityTrackTests was too much for the Linux compiler, so nobody on Linux could run the tests.",
+      "depends": [
+        "pl-share-source"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/ActivityTrackTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A test that did not compile on Linux; the iPhone game does not wait for it.",
+      "branch": "claude/qa-linux-compile"
+    },
+    {
       "id": "qa-xcode27-test-compile",
       "area": "quality",
       "title": "Test suite compiles on Xcode 27",
@@ -9240,7 +9349,7 @@
       "evidence": [
         "/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/testflight/runs/20261014T083830Z-bdb11c94/upload-state.json",
         "Apps/Shared/Orchestration/SkillLiftsPresentation.swift",
-        "HANDOVER.md",
+        "docs/handover.md",
         "TestFlight build 3598 (Apple 847c2a59), 14 Oct 2026, contains this work",
         "Tests/IronroadAppOrchestrationTests/SkillLiftsPresentationTests.swift",
         "Tests/IronroadPersistenceTests/SQLiteActivityAwardTests.swift",
@@ -11282,7 +11391,7 @@
       "depends": [],
       "evidence": [
         "Tests/IronroadCoreTests/NoAccessibilityScanTests.swift",
-        "migrate_accessibility/README.md",
+        "docs/migrate-accessibility/README.md",
         "teardown 2026-10-04: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
         "teardown 2026-10-04: kept resources — teardown held: worktree reported in use; retried after the TestFlight upload",
         "teardown 2026-10-04: kept resources — TestFlight build 3573 carries it; teardown held because Xcode's shared DTService still has the old worktree open; retry later"
@@ -11784,6 +11893,24 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-tidy-root",
+      "area": "platform",
+      "title": "A tidy top folder",
+      "status": "done",
+      "size": "S",
+      "summary": "The top folder holds what the tools need there and the front page's own files. Notes, the handover, the spec, the setup guide and the research live under docs.",
+      "depends": [
+        "pl-share-source"
+      ],
+      "evidence": [
+        "PR #774 merged",
+        "tools/art/tests/test_validate_art.py",
+        "teardown 2026-12-29: kept resources — a cloud session with no SSD; nothing was built"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for it on 29 December 2026, once the repository was public; the iPhone game does not wait for it."
+    },
+    {
       "id": "pl-grant-item",
       "area": "platform",
       "title": "Operator item grant",
@@ -12106,7 +12233,7 @@
       "summary": "Inline simple toggles, centred pouch, remove Found equipment list and redundant Home receipt copy",
       "depends": [],
       "evidence": [
-        "QA-NOTES.md",
+        "docs/qa/2026-10-07-testflight-tidy-ups.md",
         "https://github.com/OlliePage/ironroad/pull/351",
         "teardown 2026-10-07: kept resources — Retain reviewed native captures, test bundles and worktree for PR351 release qualification; owner this chat, review retention after release. Temporary simulator already removed."
       ],
@@ -13050,15 +13177,17 @@
       "id": "qa-train-compare",
       "area": "quality",
       "title": "Train's joined screens compared",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Every screen of the joined release beside its drawing, by somebody who built none of it, and what differs mended.",
-      "session": "claude/qa-train-agreed-2 — every screen still without a passing verdict, and what differs mended",
       "depends": [
         "pl-release-1228"
       ],
-      "evidence": [],
-      "updated": "2026-12-28"
+      "evidence": [
+        "design/contract/train/verdicts"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/qa-train-last-screens"
     },
     {
       "id": "qa-train-compare-wrist",
@@ -13234,7 +13363,7 @@
         "sh-energy-truth-core"
       ],
       "evidence": [
-        "QA-NOTES.md",
+        "docs/qa/2026-10-07-testflight-tidy-ups.md",
         "https://github.com/OlliePage/ironroad/commit/8dfcfc6a1d9589a889ed762fd88c1b8a2c438823",
         "teardown 2026-10-15: freed 0.0 GB; worktree removed"
       ],
@@ -13326,7 +13455,7 @@
         "ch-approved-lift-art-12"
       ],
       "evidence": [
-        "QA-NOTES.md",
+        "docs/qa/2026-10-07-testflight-tidy-ups.md",
         "TestFlight build 3606, released with PR 423 (4c040638, 1 November 2026)",
         "https://github.com/OlliePage/ironroad/pull/422",
         "teardown 2026-12-22: kept resources — status corrected from a cloud session; any build output is on the SSD Mac, which this session cannot see"
@@ -14842,19 +14971,18 @@
       "id": "pl-friends-copy",
       "area": "platform",
       "title": "A clean copy of Ironroad for friends",
-      "status": "active",
+      "status": "out",
       "size": "S",
-      "summary": "One command writes a snapshot of the repository that friends can be given: the code, its tests and the design records, with a front-page README, a setup guide an agent can follow and one script that swaps in their own names. It leaves out the working history, release receipts, reviews and anything tied to one person's machine.",
+      "summary": "Dropped on 29 December 2026: the repository itself is public, so friends fork it and need no copy. One command writes a snapshot of the repository that friends can be given: the code, its tests and the design records, with a front-page README, a setup guide an agent can follow and one script that swaps in their own names. It leaves out the working history, release receipts, reviews and anything tied to one person's machine.",
       "depends": [
         "pl-fly"
       ],
       "evidence": [
-        "tools/share/README.md"
+        "docs/setup.md"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "A copy of the source for friends to run themselves; the installable friend build is pl-friend-build.",
-      "branch": "claude/pl-friends-copy",
-      "session": "claude/pl-friends-copy — the last two trial runs, as far as they go without a build, and one command for the rest"
+      "branch": "claude/pl-friends-copy"
     },
     {
       "id": "pl-account-usage",
@@ -15481,6 +15609,24 @@
       ],
       "updated": "2026-12-29",
       "releaseExemption": "Part of an addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-steps",
+      "area": "shell",
+      "title": "The iPhone measures a treadmill run from your steps",
+      "status": "merged",
+      "size": "S",
+      "summary": "A treadmill run or walk with no machine joined is measured by the iPhone's own step counter, raced, and put right at the finish.",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "depends": [
+        "sh-train-machines-look"
+      ],
+      "evidence": [
+        "AppsTests/iOS/StepDistanceSourceTests.swift",
+        "Tests/IronroadAppOrchestrationTests/RunPresentationTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/765"
+      ],
+      "updated": "2026-12-29"
     },
     {
       "id": "sh-train-watch-reasons",
@@ -16124,18 +16270,19 @@
       "id": "sh-train-machines-look",
       "area": "shell",
       "title": "Train looks for gym machines by itself",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
-      "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. Nothing is joined without a tap.",
+      "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. START then asks: join and start, or start without it. Nothing is joined without a tap.",
       "depends": [
         "sh-train-treadmill"
       ],
       "evidence": [
-        "AppsTests/iOS/MachineSessionTests.swift"
+        "AppsTests/iOS/MachineSessionTests.swift",
+        "Tests/iOSUITests/TrainRunTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/760"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-machines-look"
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-treadmill-bike",
@@ -16160,6 +16307,23 @@
       ],
       "updated": "2026-12-29",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-walk-figure",
+      "area": "shell",
+      "title": "A walk has its own figure",
+      "status": "branch",
+      "size": "S",
+      "summary": "On a walk the traveller and the ghost walk upright with twelve drawings of their own, in place of the runner slowed down.",
+      "depends": [
+        "sh-train-machines"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/JourneyFrameTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for it on 29 December 2026; the game can go out with a walk that uses the runner.",
+      "branch": "claude/sh-train-walk-figure"
     },
     {
       "id": "sh-train-map",

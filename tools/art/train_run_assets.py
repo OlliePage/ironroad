@@ -2,7 +2,8 @@
 
     python3 tools/art/train_run_assets.py
 
-Needs Pillow. It is not part of the test gate. Run train_medals.py first when a medal or the steps change.
+Needs Pillow. It is not part of the test gate. Run train_medals.py first when a medal or the steps change,
+and train_walk_strip.py when the walk does.
 """
 from pathlib import Path
 
@@ -15,6 +16,7 @@ PICTURES = {
     "TrainRunFireworks": "fireworks", "TrainRunStone": "stone", "TrainMedalGold": "medal-gold", "TrainMedalSilver": "medal-silver",
     "TrainMedalBronze": "medal-bronze", "TrainCoinGold": "coin-gold", "TrainCoinSilver": "coin-silver",
     "TrainCoinBronze": "coin-bronze", "TrainMedalSteps": "steps", "TrainRowStroke": "rower", "TrainRowRiver": "river", "TrainRideTurn": "cyclist",
+    "TrainWalkStride": "walker",
 }
 INFO = """  "info": {
     "author": "xcode",

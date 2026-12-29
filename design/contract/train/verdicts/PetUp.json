@@ -1,0 +1,36 @@
+{
+ "board": "b3a3fad1c35302bc1e2a6644d441d0c76333ed703795bcda261390f707688fba",
+ "source": "7f1e69072a868e0b9abebd582352829eac2049a630ef6a6849c4dfbaa823acc4",
+ "photo": "10b9dd52dafbc88f05c61e8b40ac93b5c07269e0765aeef2c8803d526f4fb553",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "after-the-levels": {
+   "verdict": "match",
+   "note": "Held by \"wonPetsAreNamedOneByOneAfterAllElse\" (WorkoutPourPlanTests.swift). 2.6 s: Read in the code at Sources/IronroadCore/Train/WorkoutPourPlan.swift:48; not seen moving.",
+   "asked": "The pet's banner drops once every skill is full and every level has had its banner, never before. The squares have stopped. It stays 2.6 seconds and takes none of the others' time; then the finished page comes."
+  },
+  "banner-words": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. The sentence is on one line. Held by \"The banner of a won pet says each of its two sentences on one line\" (WorkoutPourScreenTests.swift).",
+   "asked": "'Chest pet found' in blue, 28 points, and beneath it 'It's in your Log, under Collections.' in dark text, 21 points, on one line."
+  },
+  "banner-look": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The same parchment, edge and place as a level's banner. At its left the skill's drawn icon, 66 points, with the small orange pet of the Pets page at its foot, 36 points, its squares whole."
+  },
+  "one-large-feel": {
+   "verdict": "match",
+   "note": "Held by \"A won pet has its banner after the last level, and is felt once\" (WorkoutPourScreenTests.swift). Read in the code at Apps/iOS/Train/WorkoutPourScreen.swift:216; not seen moving.",
+   "asked": "The large feel comes once, with the first pet. A level still has the medium one. A tap that goes to the end gives the large feel there instead, once."
+  },
+  "two-pets": {
+   "verdict": "match",
+   "note": "Held by \"wonPetsAreNamedOneByOneAfterAllElse\" (WorkoutPourPlanTests.swift).",
+   "asked": "Two pets have a banner each, one after another, in the order of the Stats page."
+  }
+ }
+}

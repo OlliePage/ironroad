@@ -59,12 +59,26 @@ struct MachineListPanel: View {
         } else if session.rows.isEmpty {
             line(session.hasFoundNothing ? MachineCopy.nothingYet(session.wanted) : MachineCopy.looking, IronroadStyle.cream, id: "train.machines.looking")
         } else {
-            ScrollView {
-                VStack(spacing: 8) { ForEach(session.rows) { row($0) } }
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: isCard ? .infinity : 280)
+            MachineRows(session: session).frame(maxHeight: isCard ? .infinity : 280)
         }
+    }
+
+    private func line(_ words: String, _ colour: Color, id: String) -> some View {
+        IronroadStyle.wordsText(words, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(colour)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier(id)
+    }
+}
+
+/// Those nearby. A tap joins one.
+struct MachineRows: View {
+    let session: MachineSession
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) { ForEach(session.rows) { row($0) } }
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func row(_ machine: NearbyMachines.Row) -> some View {
@@ -95,12 +109,6 @@ struct MachineListPanel: View {
         .disabled(session.isHeld)
         .accessibilityIdentifier("train.machines.row")
     }
-
-    private func line(_ words: String, _ colour: Color, id: String) -> some View {
-        IronroadStyle.wordsText(words, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(colour)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier(id)
-    }
 }
 
 /// On the page before START: the machine, or the way to one, and whose metres
@@ -110,6 +118,8 @@ struct TrainMachineLine: View {
     /// The sort that this exercise is done on.
     let kind: MachineKind
     let isPad: Bool
+    /// The list itself is open over it.
+    var isListOpen = false
     let open: () -> Void
 
     var body: some View {
@@ -117,27 +127,36 @@ struct TrainMachineLine: View {
             Button(action: open) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 0) {
-                        IronroadStyle.wordsText(title, size: isPad ? 28 : 25).font(IronroadStyle.gameFont(size: isPad ? 28 : 25))
-                            .foregroundStyle(session.isJoined ? IronroadStyle.figure : IronroadStyle.cream).lineLimit(1)
+                        IronroadStyle.wordsText(title, size: titleSize).font(IronroadStyle.gameFont(size: titleSize))
+                            .foregroundStyle(session.isHeld && !session.isJoined ? IronroadStyle.cream : IronroadStyle.figure).lineLimit(1)
                         IronroadStyle.wordsText(detail.words, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(detail.colour)
                             .fixedSize(horizontal: false, vertical: true)
                             .multilineTextAlignment(.leading)
                             .accessibilityIdentifier("train.run.machine.state")
                     }
                     Spacer(minLength: 0)
-                    TrainChevron().stroke(IronroadStyle.muted, lineWidth: 3).frame(width: 16, height: 8).rotationEffect(.degrees(-90))
+                    TrainChevron().stroke(session.isHeld ? IronroadStyle.muted : IronroadStyle.figure, lineWidth: 3)
+                        .frame(width: 16, height: 8).rotationEffect(.degrees(-90))
                 }
                 .padding(.horizontal, 14).padding(.vertical, 6)
-                .frame(minHeight: 58)
-                .background {
-                    let shape = RoundedRectangle(cornerRadius: 10)
-                    shape.fill(Color(hex: 0x1C170F)).overlay { shape.strokeBorder(session.isJoined ? IronroadStyle.figure : TrainPalette.edge) }
-                }
+                .frame(minHeight: session.isHeld ? 58 : 76)
+                .background { plate }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("train.run.machine")
             if let offer = session.offer { question(offer) }
+        }
+    }
+
+    private var titleSize: CGFloat { isPad ? session.isHeld ? 28 : 34 : session.isHeld ? 25 : 30 }
+
+    /// With none joined it is larger and has a gold edge, to be found at a glance (Ollie, 29 December 2026: "eye-catching as a call to action").
+    private var plate: some View {
+        let shape = RoundedRectangle(cornerRadius: 10)
+        return shape.fill(Color(hex: 0x1C170F)).overlay {
+            shape.strokeBorder(session.isJoined ? IronroadStyle.figure : session.isHeld ? TrainPalette.edge : TrainPalette.gold,
+                               lineWidth: session.isHeld ? 1 : 2)
         }
     }
 
@@ -148,10 +167,17 @@ struct TrainMachineLine: View {
 
     private var detail: (words: String, colour: Color) {
         switch session.state {
-        case .joining: (MachineCopy.joining, IronroadStyle.muted)
+        case .joining: (MachineCopy.joining, IronroadStyle.cream)
         case .joined: (MachineCopy.joined, IronroadStyle.progress)
         case .reconnecting: (MachineCopy.reconnecting, IronroadStyle.lagging)
-        case .idle, .looking, .blocked: session.noteWords.map { ($0, IronroadStyle.lagging) } ?? (MachineCopy.joinDetail(kind), IronroadStyle.muted)
+        case .idle, .looking, .blocked:
+            if let note = session.noteWords {
+                (note, IronroadStyle.lagging)
+            } else if !isListOpen, let near = session.nearWords {
+                (near, IronroadStyle.cream)
+            } else {
+                (MachineCopy.joinDetail(kind), IronroadStyle.muted)
+            }
         }
     }
 

@@ -143,7 +143,7 @@ passes is crossed off here with its build and date.
 - [x] Every sentence quoted on the page was read in the app's own words (`WorkoutLogCopy`, `RunCopy`, `RaceWords`, `SettingsCopy`).
 - [ ] What has worked in ordinary use already: calls made with the Watch's own key since Server v42, saves, and any trial records sent. Read-only, by whoever
       may read the live server. Not done on 28 December: the builders did not touch it that night.
-- [ ] With slices 14 and 15: the club is David Lloyd in Bristol. Name on the second page the best treadmill, bike and rower to try first, by make.
+- [ ] With slices 14 and 15: name on the second page the best treadmill, bike and rower to try first, by make.
 - [x] `qa-train-replay` claimed, draft pull request open, this plan corrected.
 
 ### Task 2: Replay a record
@@ -230,18 +230,18 @@ fails the same way, change the adapter, run every recording, one pull request.
 - [ ] Every line of the hands-on table is passed, or carries its reason and a node. Update `HANDOVER.md`, `sh-train-in-ironroad`'s summary, and the
       privacy audit's list of permissions against what the finished app asks for. Check that decisions 16 and 25 in
       `docs/product/2026-09-06-grill-session-decisions.md` say what slices 6, 11 and 13 made true.
-- [ ] `project.yml` line 20: `MARKETING_VERSION: 1.0.0`; run `scripts/regenerate-project.sh`. An archive that passes `scripts/prepare_testflight.py`
-      must read 1.0.0 in all six bundles. The build number carries on: `next_number` in `scripts/testflight_upload.py` counts across versions.
+- [ ] Nothing to do for the version: it is the release's own number ("One version number" in `AGENTS.md`), and "1.0" here means Train
+      finished.
 - [ ] Do the steps in "The contract for this slice": every screen of slices 1 to 16 looked at once more on the build that becomes 1.0, with
       `gate --slice 16 --photos <photos>`, and no line left `differs`.
-- [ ] One review, the programme's short check, merge, release server then app, live check, `shipped.py`, teardown. Then tell Ollie it is 1.0, and
+- [ ] One review, the programme's short check, merge, release server then app, live check, `shipped.py`, teardown. Then tell Ollie that Train is finished, and
       what is not in it.
 
 ## Server, storage and release notes
 
 - No migration or route; pinned counts stay. Two server rules change (Task 6): which parts a second player has, and who may read the player's
   own figures. Apps since slice 1 show TRAIN for any part that is on, so the server may go out first. The way back is the same rule put back, and any `parts` switch turned off.
-- Release lines: one for each mend a player would notice, dated its own day. For 1.0: "Version 1.0: lift, run, row and ride, all recorded in
+- Release lines: one for each mend a player would notice, dated its own day. For 1.0: "Train is finished: lift, run, row and ride, all recorded in
   Ironroad."
 
 ## Left for later

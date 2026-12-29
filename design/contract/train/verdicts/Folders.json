@@ -1,0 +1,51 @@
+{
+ "board": "8c23d992b8b04ade52d9f9579b418e18cc19719ca3564f06a123b1de26644dee",
+ "source": "0f32dcdff4ad6f9241fdebeea9163efa95bf77265e1927145c364e8f4e2a3d9d",
+ "photo": "022ecd42d051ce49931b3199f083b40e947a63b546184e92930261464bc7928a",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "heading": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"MOVE TO A FOLDER\" stands in small letters over the routine's name, beside the back arrow."
+  },
+  "rows": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Each folder is one full-width row with a drawn folder, its name in cream and how many it holds, \"7 routines\" or \"1 routine\", in muted letters."
+  },
+  "where": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"No folder\" is the last of them. It has the gold border and a tick, because the routine is there now."
+  },
+  "new-folder": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "A dashed \"+ New folder\" the width of the rows follows."
+  },
+  "no-button": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "There is no button at the foot and nothing to confirm."
+  },
+  "moves": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/iOS/Train/RoutineFolderPicker.swift:47; not seen moving. Held by \"A folder with nothing in it is not listed\" (KeptRoutineLibraryTests.swift).",
+   "asked": "Pressing a folder moves the routine at once and goes back to its page. A folder with nothing left in it goes from the list."
+  },
+  "makes": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/iOS/Train/RoutineFolderPicker.swift:104; not seen moving.",
+   "asked": "\"+ New folder\" asks for a name in place and moves the routine into it."
+  },
+  "stays": {
+   "verdict": "match",
+   "note": "Held by \"Moved here: it stays where the player put it\" (KeptRoutineLibraryTests.swift).",
+   "asked": "Where the player has put it is where it stays: moving it in Hevy later does not move it here."
+  }
+ }
+}

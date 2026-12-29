@@ -5,7 +5,7 @@ import UIKit
 
 /// The run recorder as this app has it. Without Apple's live workouts, which come
 /// with iOS 26, there is none. An iPad measures no distance and never asks where
-/// it is: its run is a clock, and the distance is typed at the end.
+/// it is, or to count steps: its run is a clock, and the distance is typed at the end.
 @MainActor
 enum RunRecording {
     /// For Apple opening the app again after a crash, before any page is up.
@@ -17,6 +17,9 @@ enum RunRecording {
 
     /// An iPad is propped up beside a treadmill, not carried.
     static var measures: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+
+    /// It is carried, and may count the steps of whoever carries it.
+    static var countsSteps: Bool { measures && StepDistanceSource.isAllowed }
 
     static func make(settings: ConnectionSettings, cardio: CardioAwardStore, inbox: PhoneOutcomeInbox, heart: WatchFirstHeart,
                      askForAlerts: @escaping () async -> Void) -> LiveRun? {
@@ -35,6 +38,7 @@ enum RunRecording {
                     machine.record(besideRoute: file)
                     return machine
                 }
+                if kind.countsSteps, countsSteps { return StepDistanceSource() }
                 return kind.isMeasured && measures ? GPSDistanceSource(routeFile: file, activity: kind.activity) : nil
             },
             rejoin: { machine.resume($0, for: $1) },
@@ -43,6 +47,7 @@ enum RunRecording {
             prepare: { kind in
                 await recorder.ask(for: kind)
                 if kind.isMeasured, measures { await GPSDistanceSource.ask() }
+                if kind.countsSteps, measures, !machine.isHeld(for: kind.machine) { await StepDistanceSource.ask() }
             },
             timeAlert: LocalRestAlert(request: TimeAlert.request, category: TimeAlert.category), askForAlerts: askForAlerts, timeIsUp: { ring() }, passed: { tap(for: $0) },
             claim: { inbox.claimResult(workoutID: $0) }, release: { inbox.releaseClaim(workoutID: $0) },

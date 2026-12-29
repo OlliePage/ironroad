@@ -18,7 +18,7 @@ public enum CalibrationExecution {
         let manifestHash = SHA256.hexDigest(Array(manifestData))
         let sourceFileHashes = try sourceHashes(root: repositoryRoot)
         let fixtureHashes = try fileHashes(paths: manifest.fixturePaths, root: repositoryRoot)
-        let adaptation = try ["full-body-a", "oli-and-chris", "2026-09-04-verified-workout", "2026-09-09-deleted-test-workout"].map {
+        let adaptation = try ["full-body-a", "full-body-b", "2026-09-04-verified-workout", "2026-09-09-deleted-test-workout"].map {
             try CalibrationFixtures.load(named: $0, repositoryRoot: repositoryRoot).report
         }
         let parent = output.deletingLastPathComponent()

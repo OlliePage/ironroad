@@ -23,7 +23,7 @@ struct PlanChooser: View {
                         press: { Task { close(await store.addPicked(to: day)) } },
                         refresh: { Task { await store.loadLibrary(for: day, refresh: true) } },
                         isOpen: store.folderFolding.isExpanded, toggle: store.toggleFolder,
-                        make: make, back: { close(nil) })) {
+                        make: make, back: { close(nil) }, folders: ChooserFolders(live))) {
             PlanExercises(plan: plan, day: day, live: model.takesLifts ? live : nil)
         }
             // TRAIN reads the same routines for today, so they are read again on the way back.

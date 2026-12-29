@@ -1,4 +1,6 @@
-# Ironroad, for every agent that works here (AGENTS.md mirrors CLAUDE.md; keep them identical)
+# Ironroad, for every agent that works here
+
+This is the only copy. Claude Code reads it through `.claude/CLAUDE.md`; other tools read it here.
 
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight
@@ -17,13 +19,22 @@
 > actions, traits or focus; no layouts that change with larger text (Dynamic
 > Type); and no Reduce Motion or Reduce Transparency variants. Keep
 > `.accessibilityIdentifier`: UI tests use it and VoiceOver never reads it.
-> Existing accessibility code is being moved into `migrate_accessibility/` for
+> Existing accessibility code is being moved into `docs/migrate-accessibility/` for
 > the other app. Never add new accessibility work, never restore what was
 > removed, and remove any you find on a branch you own. A scan test enforces
 > this once the removal lands.
 
-Read `HANDOVER.md` first: how to work, what is settled, what is open. This file adds
+Read `docs/handover.md` first: how to work, what is settled, what is open. This file adds
 the one rule that binds all of it together.
+
+## The top folder
+
+Ollie, 29 December 2026, once the repository was public: "I'm embarrassed to show anyone this." The top folder
+holds only what a tool needs to find there (`Package.swift`, `project.yml`, `fly.toml` and the like), the front
+page's own files (`README.md`, `LICENSE.md`, `NOTICE.md`) and this one. **Never add a note, plan, record or hand-over
+to it.** Those go under `docs/`, in lower case with hyphens, and with the date in front if they belong to a day.
+Folders that hold Swift have a capital, as Apple's tools expect: `Apps`, `AppsTests`, `Sources`, `Tests`. Every
+other folder is lower case.
 
 ## Workspace layout
 
@@ -136,8 +147,8 @@ is off by decision, because this is a hobby project on a private repo and Action
 money; the hooks and `./scripts/test.sh` are the gates, and they are free. If you must work
 around the guard for one session, `export IRONROAD_ROADMAP_GUARD=off` and say why in the PR.
 
-Everything under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, this file and
-`AGENTS.md` is exempt, so tending the roadmap itself never needs a claim.
+Everything under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, and this
+file is exempt, so tending the roadmap itself never needs a claim.
 
 ## Releases take 20 minutes at most
 
@@ -165,6 +176,20 @@ asked whether to delete the old screen tests and the rule against it: "yes".
   fault it would find. Judge each one; never prune to a number. What protects Ollie's
   history (scoring, saving, migrations, two players kept apart) stays.
 
+## One version number
+
+Ollie, 29 December 2026: one number everywhere, and "just 60". The version is the release number that
+Fly gives the server. TestFlight, Settings and What's new all show it.
+
+- **Say "version 60" to Ollie and in every note.** Never "Server v60", "0.60" or "app 0.2.0". Give the
+  build number only when somebody needs to find that exact build.
+- **Set it in one place:** the `"label"` of the day's entry in `Apps/Shared/releases.json`, as
+  `"Version 60"`. Take the number from `fly releases -a ironroad`: the newest one, plus one. Fly also uses
+  a number up on a settings change or a failed deploy, so numbers can be skipped.
+- **Never type an app version.** `scripts/release_version.py` takes it from that label. When TestFlight
+  already has 60, an app sent with the same server is 60.1, then 60.2. It never goes down, so there is no 1.0.
+- Release pages, notes and roadmap cards from before this rule keep the words they had.
+
 ## Release log (What's new)
 
 `Apps/Shared/releases.json` is what players read in Settings → What's new on iPhone and
@@ -177,14 +202,14 @@ moves, and anything still behind an off flag (the PR that turns the flag on adds
 line). Never rewrite a past entry except to fix a mistake in it.
 
 **After release** (the receipt step), move what it carried to live, so the public page is true:
-`python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --label "Server vN, TestFlight build N"`.
+`python3 tools/roadmap/shipped.py --app-commit <sha> --server-commit <sha> --label "Version N, TestFlight build N"`.
 Give the commit each half runs now, even if only one was released. Look at `--dry-run` first:
 name anything still hidden with `--switched-off ID "why"`, and anything players have that it
 leaves out with `--also ID`.
 
 **At release** (the receipt step, before `make update`): compare the PRs merged since the
 previous release receipt against `releases.json` and add any lines that are missing. When
-the release includes a Fly deploy, set that day's entry's `"label"` to `"Server vN"`.
+the release includes a Fly deploy, set that day's entry's `"label"` to `"Version N"` before the apps are built.
 
 `./scripts/test.sh` validates the file's shape and content (version, non-empty, dates
 unique and newest-first, notes short and PR/node-reference-free). `make update` warns,

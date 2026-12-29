@@ -9,6 +9,22 @@ public enum OwnRoutineSaving: Sendable, Equatable { case saved(RoutineDocument),
 /// What became of moving a routine. Nil is in no folder.
 public enum RoutineMoving: Sendable, Equatable { case moved(RoutineFolder?), noRoutine, noFolder, badTitle }
 
+/// The ready-made routines that are still as they came.
+public struct StartersLeft: Sendable, Equatable {
+    public let routines: [StarterRoutine]
+    /// They are for a player with no routines. For one who made any of them
+    /// their own, the others stay until they are deleted.
+    public let stay: Bool
+
+    public init(routines: [StarterRoutine], stay: Bool) {
+        self.routines = routines
+        self.stay = stay
+    }
+
+    /// What the list offers beside the player's own.
+    public func offered(besideNone hasNone: Bool) -> [StarterRoutine] { hasNone || stay ? routines : [] }
+}
+
 /// The routines a player keeps in Ironroad: those they made or changed there,
 /// and Hevy's as they were last taken. Hevy is never told of any of it.
 public protocol OwnRoutineStore: Sendable {
@@ -23,8 +39,8 @@ public protocol OwnRoutineStore: Sendable {
     func delete(id: String, andHevys: Bool, at: Date, for user: UserID) async throws -> Bool
     /// Undoes exactly that. Nil when there is no such routine.
     func restore(id: String, for user: UserID) async throws -> OwnRoutineSaving?
-    /// The ready-made routines this player does not want to see.
-    func removedStarters(for user: UserID) async throws -> Set<String>
+    /// The ready-made routines that this player has neither made their own nor deleted.
+    func starters(for user: UserID) async throws -> StartersLeft
 
     /// Hevy's routines as they were last taken, the folders, and where the
     /// player put things. Empty until Hevy has been read.

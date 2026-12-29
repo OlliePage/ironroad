@@ -6,6 +6,7 @@ public enum ExercisePageCopy {
     /// "Your iPhone measures the distance.", or who does where it cannot.
     public static func measuring(_ kind: WorkoutRecordingKind, on device: String, measures: Bool) -> String {
         if measures, kind.isMeasured { return "Your \(device) measures the distance." }
+        if measures, kind.countsSteps { return "Keep your \(device) on you. It measures the distance by your steps." }
         // A gym's bike is paid by its watts, so they are worth a look before getting off.
         let asked = kind.isIndoor && kind.activity == .cycling ? "distance and watts" : "distance"
         return "Your \(device) times the \(RunCopy.outing(kind.activity)). Enter the \(asked) when you finish."

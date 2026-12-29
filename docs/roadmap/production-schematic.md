@@ -8,8 +8,8 @@
 This document names the areas a production-ready Ironroad is made of, so that every
 piece of work any session does can be filed under exactly one of them, and so that the
 tech tree can show how the pieces build up to the one goal. It does not replace the
-binding documents: `ironroad-app-spec.md` on mechanics, the product designs under
-`docs/product/`, the two contracts, and `HANDOVER.md` on how to work. Where this
+binding documents: `docs/ironroad-app-spec.md` on mechanics, the product designs under
+`docs/product/`, the two contracts, and `docs/handover.md` on how to work. Where this
 document and one of those disagree, that one wins and this one is corrected.
 
 ## 1. The goal
@@ -91,7 +91,7 @@ Manual device/setup tasks are `blocked` until their named operator action resume
 ## 4. The contract, and what enforces it
 
 This section binds every agent that works here, local or cloud, Claude or otherwise. It is
-stated in `CLAUDE.md` and `AGENTS.md`, and it is enforced by machines, not by memory.
+stated in `AGENTS.md`, and it is enforced by machines, not by memory.
 
 ### The rules
 
@@ -124,8 +124,7 @@ stated in `CLAUDE.md` and `AGENTS.md`, and it is enforced by machines, not by me
 | `.github/workflows/roadmap.yml` (manual dispatch only; hosted Actions is off by decision because this hobby project pays GitHub nothing) | Reference for the same checks, run as `roadmap_guard.py ci`. Not a gate: nothing runs it on GitHub. | None. |
 | Branch protection making a check required | A raw `git push origin HEAD:master` from a shell that bypasses the hooks. | Out by decision: it needs GitHub Pro on a private repo. A raw push around the hooks is a fleet-rule breach, not a hole worth paying to close. |
 
-Paths under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, plus `CLAUDE.md`,
-`AGENTS.md` and `.gitignore`, are exempt: tending the roadmap never needs a claim.
+Paths under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, plus `AGENTS.md` and `.gitignore`, are exempt: tending the roadmap never needs a claim.
 
 ### Publishing
 
@@ -156,7 +155,7 @@ stays off. Details, installation and tests are in
 Pages follows master, with branch claims/releases copied there promptly. The live preview
 is the Claude artifact at `meta.artifactUrl`: after every `claim.py` write, the session
 republishes the `docs/roadmap/tech-tree.html` that write built to that URL with the Artifact tool. This is the one
-step no hook can perform, because only a Claude session holds the tool; `CLAUDE.md` rule 4 and
+step no hook can perform, because only a Claude session holds the tool; `AGENTS.md` rule 4 and
 the SessionStart message both name it, and the 2026-09-05 session that forgot it is why they do.
 
 ## 5. Decisions that gate work, as of 2026-09-06 (after three grill rounds)

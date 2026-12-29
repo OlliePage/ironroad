@@ -384,7 +384,94 @@ struct MachineSessionTests {
 
     // MARK: - The list
 
-    @Test("There is no radio until the list opens, and one used before comes first however far away")
+    @Test("The page looks by itself and joins nothing, and what it has found is in the list from the first")
+    func thePageLooks() {
+        let gym = Gym(.running)
+        _ = gym.open()
+        #expect(gym.link.asked.isEmpty)
+        gym.session.look(for: .running)
+        #expect(gym.link.asked == [.startRadio] && gym.session.nearWords == MachineCopy.lookingNear)
+        gym.link.onInput?(.ready)
+        gym.link.hear(Self.machine, "Machine 7", isConcept2: false, signal: -70)
+        #expect(gym.session.nearWords == MachineCopy.near("Machine 7") && !gym.session.isHeld)
+        gym.session.open(for: .running)
+        #expect(gym.session.rows.map(\.id) == [Self.machine])
+        gym.session.close()
+        #expect(gym.session.nearWords == MachineCopy.near("Machine 7"))
+        gym.session.stopLooking()
+        #expect(gym.session.state == .idle && gym.link.asked.last == .stopLooking)
+    }
+
+    /// The page before START, with nothing behind it but a count of the starts.
+    @MainActor @Observable
+    final class Page: RunSource {
+        let machine: MachineSession?
+        private(set) var starts = 0
+        let stage: RunStage? = nil, result: PhoneClaimedResult? = nil, actions = RunActions()
+
+        init(_ machine: MachineSession) { self.machine = machine }
+
+        func refusals(for kind: WorkoutRecordingKind) -> [String] { [] }
+        func reading(at now: Date) -> RunReading? { nil }
+        func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async { starts += 1 }
+        func answer(_ answer: ActivityAnswer) {}
+    }
+
+    @Test("START asks with a machine near, and starts at once with none near, with one joined, and without it")
+    func startAsks() async {
+        let gym = Gym(.running), kept = RunAim.kept(in: .standard)
+        defer { kept.keep(in: .standard) }
+        _ = gym.open()
+        let page = Page(gym.session), desk = RunDesk()
+        (desk.source, desk.offersMachines) = (page, true)
+        desk.setUp(Self.treadmill)
+        gym.session.look(for: .running)
+        gym.link.onInput?(.ready)
+        desk.press()
+        await gym.settle()
+        #expect(page.starts == 1 && !desk.asksMachine)
+
+        gym.link.hear(Self.machine, "Machine 7", isConcept2: false, signal: -70)
+        desk.press()
+        await gym.settle()
+        #expect(page.starts == 1 && desk.asksMachine && !gym.session.isHeld)
+        // However long the player thinks about it, it is still there to be joined.
+        gym.now = gym.now.addingTimeInterval(130)
+        gym.link.hear(Self.machine, "Machine 7", isConcept2: false, signal: -70)
+        gym.session.tick()
+        #expect(gym.session.isOneNear)
+        // It says nothing: that is told, and nothing has begun.
+        gym.session.pick(Self.machine)
+        gym.link.onInput?(.failed(Self.machine, .noAnswer))
+        #expect(gym.session.noteWords == MachineCopy.noAnswer && desk.asksMachine && page.starts == 1)
+
+        gym.session.pick(Self.machine)
+        gym.link.onInput?(.linked(Self.machine))
+        gym.say()
+        #expect(gym.session.isRight)
+        desk.putQuestionAway()
+        desk.press()
+        await gym.settle()
+        #expect(page.starts == 2 && !desk.asksMachine)
+    }
+
+    @Test("It stops when the player carries on without one, and after two minutes with nothing pressed", arguments: [true, false])
+    func thePageStops(isLetGo: Bool) {
+        let gym = Gym(.cycling)
+        _ = gym.open()
+        gym.session.look(for: .cycling)
+        gym.link.onInput?(.ready)
+        gym.now = gym.now.addingTimeInterval(119)
+        gym.session.tick()
+        #expect(gym.session.state != .idle)
+        if isLetGo { gym.session.letGo() } else {
+            gym.now = gym.now.addingTimeInterval(2)
+            gym.session.tick()
+        }
+        #expect(gym.session.state == .idle && gym.session.nearWords == nil)
+    }
+
+    @Test("There is no radio until a page or the list opens, and one used before comes first however far away")
     func list() async {
         let gym = Gym(), run = gym.open()
         await run.load()

@@ -16,6 +16,7 @@ struct WorkoutKindTests {
             ["Open water swim", "Pool swim"], ["Outdoor row", "Rowing machine"],
         ])
         #expect(all.map { $0.map(\.isMeasured) } == [[true, false], [true, false], [true, false], [false, false], [true, false]])
+        #expect(all.map { $0.map(\.countsSteps) } == [[false, true], [false, true], [false, false], [false, false], [false, false]])
         #expect(all.map { $0.map(\.hasRoad) } == [[true, true], [true, true], [true, true], [false, false], [true, true]])
     }
 

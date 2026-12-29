@@ -126,8 +126,10 @@ display and cannot guarantee exactly-once delivery. A receipt says “accepted b
 Apple”, not “seen by the user”. Existing notification permissions and Focus apply.
 
 The app version appears at the bottom of Settings on both devices. For example,
-`0.2.0 (3700)` is the marketing version and build number. The following line is
-the first twelve characters of the exact source commit. The numeric build is
+`Version 60` is the release, the same number that TestFlight and What's new show
+(`scripts/release_version.py`). The line under it, `Build 3700 · 721a950f7c1e`, is the
+build number and the first twelve characters of the exact source commit. For
+`make update-local` the build number is
 the full Git history's commit count for that revision, so repeated attempts at
 the same merged revision use the same number. `make update-local-check` compares that
 number with current merged master. Documentation-only master commits also get
@@ -139,7 +141,7 @@ build. It builds the tip captured at the start of the run; changes merged during
 the build arrive on the next update.
 
 Before building, `make update-local` checks `Apps/Shared/releases.json` — the "What's new" log
-Settings shows on both apps (see `CLAUDE.md`, "Release log (What's new)") — against the
+Settings shows on both apps (see `AGENTS.md`, "Release log (What's new)") — against the
 revision it is about to build. It logs the newest release date the build will ship, and,
 if any commit under `Apps/` or `Sources/` landed since the log was last touched, a
 non-blocking warning naming how many. This never stops the update; it is a nudge to check

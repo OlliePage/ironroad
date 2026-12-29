@@ -10,11 +10,7 @@ struct RoutineFolderPicker: View {
     let close: () -> Void
 
     @State private var isNaming = false
-    @State private var name = ""
     @State private var isMoving = false
-    @FocusState private var isTyping: Bool
-
-    private var typed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         VStack(spacing: 12) {
@@ -27,7 +23,11 @@ struct RoutineFolderPicker: View {
                     }
                     row(WorkoutLogCopy.noFolder, count: shelf.loose, isHere: shelf.folderID == nil) { move(.none) }
                         .accessibilityIdentifier("train.folder.none")
-                    if isNaming { field } else { new }
+                    if isNaming { NewFolderField { move(.new($0)) } } else {
+                        Button { isNaming = true } label: { NewFolderRow().frame(height: 60).contentShape(Rectangle()) }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("train.folder.new")
+                    }
                 }
                 .padding(.bottom, 20)
             }
@@ -50,49 +50,72 @@ struct RoutineFolderPicker: View {
     }
 
     private func row(_ title: String, count: Int, isHere: Bool, press: @escaping () -> Void) -> some View {
+        Button { isHere ? close() : press() } label: { RoutineFolderRow(title: title, count: count, isLit: isHere, isTicked: isHere).contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+    }
+}
+
+/// A folder and how many routines it holds.
+struct RoutineFolderRow: View {
+    let title: String
+    let count: Int?
+    let isLit: Bool
+    var isTicked = false
+    /// Off over the list, where every folder has the same height.
+    var isTall = true
+
+    var body: some View {
         let shape = RoundedRectangle(cornerRadius: 10)
-        return Button { isHere ? close() : press() } label: {
-            HStack(spacing: 12) {
-                TrainFolder().stroke(Color(hex: 0xC8A060), lineWidth: 2.5).frame(width: 24, height: 18)
-                IronroadStyle.wordsText(title, size: 23)
-                    .foregroundStyle(IronroadStyle.cream)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        HStack(spacing: 12) {
+            TrainFolder().stroke(Color(hex: 0xC8A060), lineWidth: 2.5).frame(width: 24, height: 18)
+            IronroadStyle.wordsText(title, size: 23)
+                .foregroundStyle(IronroadStyle.cream)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: isTall)
+                .lineLimit(isTall ? nil : 1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let count {
                 Text(XPForecastFolderFolding.summary(routineCount: count, tickedCount: 0))
                     .font(IronroadStyle.gameFont(size: 18))
                     .foregroundStyle(IronroadStyle.muted)
                     .fixedSize()
-                if isHere { TrainCheck().stroke(IronroadStyle.figure, lineWidth: 3.5).frame(width: 15, height: 11) }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .frame(minHeight: 60)
-            .background(isHere ? Color(hex: 0x3A2F1A) : TrainPalette.card, in: shape)
-            .overlay { shape.strokeBorder(isHere ? IronroadStyle.figure : TrainPalette.edge, lineWidth: isHere ? 2 : 1) }
-            .contentShape(Rectangle())
+            if isTicked { TrainCheck().stroke(IronroadStyle.figure, lineWidth: 3.5).frame(width: 15, height: 11) }
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 14)
+        .padding(.vertical, isTall ? 8 : 0)
+        .frame(minHeight: isTall ? 60 : 0, maxHeight: isTall ? nil : .infinity)
+        .background(isLit ? Color(hex: 0x3A2F1A) : TrainPalette.card, in: shape)
+        .overlay { shape.strokeBorder(isLit ? IronroadStyle.figure : TrainPalette.edge, lineWidth: isLit ? 2 : 1) }
     }
+}
 
-    private var new: some View {
-        Button {
-            isNaming = true
-            isTyping = true
-        } label: {
-            HStack(spacing: 12) {
-                TrainPlus().stroke(IronroadStyle.figure, lineWidth: 3).frame(width: 13, height: 13)
-                Text(WorkoutLogCopy.newFolder).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
-            }
-            .frame(maxWidth: .infinity, minHeight: 60)
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(TrainPalette.quietEdge, style: StrokeStyle(lineWidth: 2, dash: [7, 5])) }
-            .contentShape(Rectangle())
+/// "+ New folder".
+struct NewFolderRow: View {
+    var isLit = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 10)
+        HStack(spacing: 12) {
+            TrainPlus().stroke(IronroadStyle.figure, lineWidth: 3).frame(width: 13, height: 13)
+            Text(WorkoutLogCopy.newFolder).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("train.folder.new")
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(isLit ? Color(hex: 0x3A2F1A) : .clear, in: shape)
+        .overlay { shape.strokeBorder(isLit ? IronroadStyle.figure : TrainPalette.quietEdge, style: StrokeStyle(lineWidth: 2, dash: isLit ? [] : [7, 5])) }
     }
+}
 
-    private var field: some View {
+/// The name of a new folder, and the button that puts the routine in it.
+struct NewFolderField: View {
+    let move: (String) -> Void
+
+    @State private var name = ""
+    @FocusState private var isTyping: Bool
+
+    private var typed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
         HStack(spacing: 10) {
             TextField("", text: $name, prompt: Text(WorkoutLogCopy.nameTheFolder).foregroundStyle(IronroadStyle.muted))
                 .font(IronroadStyle.gameFont(size: 23))
@@ -101,11 +124,11 @@ struct RoutineFolderPicker: View {
                 .autocorrectionDisabled()
                 .submitLabel(.done)
                 .focused($isTyping)
-                .onSubmit { if !typed.isEmpty { move(.new(typed)) } }
+                .onSubmit { if !typed.isEmpty { move(typed) } }
                 .onChange(of: name) { _, text in name = String(text.prefix(RoutineDocument.titleLength.upperBound)) }
                 .frame(minHeight: 46)
                 .accessibilityIdentifier("train.folder.name")
-            Button(WorkoutLogCopy.moveIn) { move(.new(typed)) }
+            Button(WorkoutLogCopy.moveIn) { move(typed) }
                 .buttonStyle(TrainStartButtonStyle(height: 46, text: 21))
                 .frame(width: 92)
                 .disabled(typed.isEmpty)

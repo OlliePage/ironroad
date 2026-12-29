@@ -145,8 +145,8 @@ struct SettingsScreen: View {
 
                     VStack(alignment: .leading, spacing: 5) {
                         Text("IRONROAD").font(IronroadStyle.gameFont(size: 17))
-                        Text(AppBuildInfo.current.versionLabel).font(IronroadStyle.font(.body, size: 16))
-                        Text("Build \(AppBuildInfo.current.sourceLabel)").font(IronroadStyle.font(.body, size: 14))
+                        Text(AppBuildInfo.current.releaseLabel).font(IronroadStyle.font(.body, size: 16))
+                        Text(AppBuildInfo.current.buildLabel).font(IronroadStyle.font(.body, size: 14))
                         IronroadStyle.wordsText(SettingsCopy.fontCredit, size: 14)
                     }
                     .foregroundStyle(IronroadStyle.muted)

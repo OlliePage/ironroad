@@ -11,7 +11,7 @@ dated body-mass rules, Energy, decay, muscle memory and replay behavior also sta
 unchanged. Historical workouts retain their stamped formula; future tuning must
 follow the existing versioning and deliberate-rescore contract.
 
-The formulas remain defined by the [spec](../../ironroad-app-spec.md#level-scaled-set-xp)
+The formulas remain defined by the [spec](../ironroad-app-spec.md#level-scaled-set-xp)
 and [grill decisions](../product/2026-09-06-grill-session-decisions.md#27-the-earn-rate-is-recalibrated-to-a-five-year-max).
 Their older timing examples are historical estimates awaiting later calibration,
 not slice acceptance targets. The [S2 work order](../superpowers/plans/2026-09-07-strength-term-and-body-mass.md#calibration-calculate-before-promising)

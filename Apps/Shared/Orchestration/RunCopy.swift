@@ -22,6 +22,8 @@ public enum RunCopy {
     /// "5,000 m".
     public static func metres(_ metres: Double) -> String { "\(XPFormat.whole(metres)) m" }
     public static func locationIsOff(on device: String) -> String { "Location is off for Ironroad, so this \(device) can't measure how far you go." }
+    /// Apple's own name for the switch in Settings.
+    public static func motionIsOff(on device: String) -> String { "Motion & Fitness is off for Ironroad, so this \(device) can't count your steps." }
     public static let healthIsOff = "Apple Health is off for Ironroad, so this won't be in Health."
 
     // On the wrist.
@@ -55,7 +57,7 @@ public enum RunCopy {
         }
     }
     public static let pause = "Pause", resume = "RESUME", finishGold = "FINISH", finish = "Finish"
-    public static let lookingForYou = "Looking for you", noPace = "–"
+    public static let lookingForYou = "Looking for you", countingSteps = "Counting steps", noPace = "–"
     public static func paused(_ clock: String) -> String { "Paused \(clock)" }
     /// "of 15 min", beside the clock of a run that was set by time.
     public static func of(_ time: String) -> String { "of \(time)" }
@@ -77,7 +79,7 @@ public enum RunCopy {
     public static func waiting(level: Int) -> String { "\(level) waiting" }
 
     // The finish.
-    public static let xpWaiting = WorkoutLogCopy.xpWaiting, lastTime = "Last time", howFarDidYouGo = "How far did you go?"
+    public static let xpWaiting = WorkoutLogCopy.xpWaiting, lastTime = "Last time", howFarDidYouGo = "How far did you go?", bySteps = "By your steps. Is it right?"
     /// What a bike's own screen shows at the end, if it shows it.
     public static let averageWatts = "Average watts, if shown", wattsHead = "W"
     public static func ahead(_ metres: Int) -> String { metres == 0 ? "0 m" : (metres > 0 ? "+" : "−") + "\(XPFormat.whole(metres)) m" }
@@ -157,9 +159,9 @@ public enum RunCopy {
     static var all: [String] {
         // Apart from the sum below, which is long enough for the compiler to give up on.
         let own: [String] = [run, walk, rowingMachine, trainNow, noTarget, noDistance, about(minutes(1_740)), about("2.6 km"), kilometres(6), kilometres(5.5), metres(5_000),
-            metresHead, minutesHead, rowPace, strokes, of(minutes(900)), done(minutes(900)), keepGoing, locationIsOff(on: "iPhone"), healthIsOff,
-            kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, noPace, paused("0:48"), xp("25,377"),
-            next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, ahead(58), ahead(-1_200), ahead(0),
+            metresHead, minutesHead, rowPace, strokes, of(minutes(900)), done(minutes(900)), keepGoing, locationIsOff(on: "iPhone"), motionIsOff(on: "iPhone"), healthIsOff,
+            kilometresHead, time, pausedHead, pace, average, pause, resume, finishGold, finish, lookingForYou, countingSteps, noPace, paused("0:48"), xp("25,377"),
+            next(level: 62, metres: 820), next(level: 62, metres: 1_240), waiting(level: 62), xpWaiting, lastTime, howFarDidYouGo, bySteps, ahead(58), ahead(-1_200), ahead(0),
             bothTimes(.running, active: "33:48", all: "35:48"), bothTimes(.walking, active: "33:48", all: "35:48"), discard(.running), discard(.walking), discard(.rowing), discard(.cycling), discard(.swimming), bothTimes(.rowing, active: "33:48", all: "35:48"),
             StoppedShort(.running, target: .metres(5_000), metres: 3_200, activeSeconds: 1_100).map(stopped) ?? "",
             StoppedShort(.rowing, target: .seconds(1_800), metres: 3_200, activeSeconds: 1_100).map(stopped) ?? "",

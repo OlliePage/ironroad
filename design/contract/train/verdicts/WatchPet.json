@@ -1,0 +1,21 @@
+{
+ "board": "00d34b4370164e7b1d0f9244192ca7158ffc4f933105b947ef2b9206b932b895",
+ "source": "a6ecc2fc3bfbf65d04c21008354b5ed1969b0c3ba2bada949988dbbfda66626a",
+ "photo": "88bb53a352a35c9d21a4c4b3ab7cf55c88f8be56a5a464ff045a185373233790",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "line": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "'Chest pet found' in yellow, 17 points, straight under the XP. Two pets are two lines."
+  },
+  "no-art": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "No picture of the pet and no card."
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "board": "03c26fdec38c05f136feec990c6929ef747a5bc7c5cadaf34799525f72d52eeb",
+ "source": null,
+ "photo": "215072ec339295eec5d9b05110066c3cb84dfefd7e3c2fd3fc4f4f5b18bc7a93",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "card": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The same question and answers in a sheet 520 wide in the middle of the foot, with a bronze edge at its top and sides."
+  },
+  "held": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The held row fills the rest of the page, dark."
+  }
+ }
+}

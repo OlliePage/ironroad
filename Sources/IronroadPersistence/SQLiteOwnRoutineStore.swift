@@ -89,6 +89,10 @@ public struct SQLiteOwnRoutineStore: OwnRoutineStore {
             }
             guard let starter = StarterRoutines.routine(id: id) else { return false }
             let at = date.timeIntervalSince1970
+            // Made the player's own on another device meanwhile, it is that one which goes.
+            try db.execute(sql: "UPDATE train_routine SET deleted_at = ? WHERE user_id = ? AND source_routine_id = ? AND deleted_at IS NULL",
+                           arguments: [at, user.rawValue, id])
+            if db.changesCount > 0 { return true }
             try db.execute(sql: """
                 INSERT INTO train_routine (user_id, routine_id, revision, body_json, created_at, updated_at, deleted_at)
                 VALUES (?, ?, 0, ?, ?, ?, ?)
@@ -114,10 +118,13 @@ public struct SQLiteOwnRoutineStore: OwnRoutineStore {
         }
     }
 
-    public func removedStarters(for user: UserID) async throws -> Set<String> {
+    public func starters(for user: UserID) async throws -> StartersLeft {
         try await database.writer.read { db in
-            try String.fetchSet(db, sql: "SELECT routine_id FROM train_routine WHERE user_id = ? AND deleted_at IS NOT NULL",
-                                arguments: [user.rawValue]).filter(StarterRoutines.isStarter)
+            let rows = try Row.fetchAll(db, sql: "SELECT routine_id, source_routine_id FROM train_routine WHERE user_id = ?", arguments: [user.rawValue])
+            // One made the player's own does not come back when that is deleted.
+            let own = Set(rows.compactMap { $0["source_routine_id"] as String? }.filter(StarterRoutines.isStarter))
+            let gone = own.union(rows.map { $0["routine_id"] as String })
+            return StartersLeft(routines: StarterRoutines.all.filter { !gone.contains($0.id) }, stay: !own.isEmpty)
         }
     }
 

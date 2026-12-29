@@ -367,9 +367,9 @@ class PipelineTests(unittest.TestCase):
         self.digests = []
         patch.object(up, 'tree_digest', side_effect=lambda *args, **kwargs: self.digests.append(args) or ORIGINAL_DIGEST(*args, **kwargs)).start()
 
-    def prepare(self, run, number, *, execute, gate, resume, for_friends=False):
+    def prepare(self, run, number, *, execute, gate, resume, choose_version, for_friends=False):
         import threading
-        self.prepared_for_friends = for_friends
+        self.prepared_for_friends, self.choose_version = for_friends, choose_version
         (run/'source').mkdir(exist_ok=True)
         gate(run/'source', 'a'*40, threading.Event())
         self.calls.append('archive')
@@ -410,6 +410,17 @@ class PipelineTests(unittest.TestCase):
         self.calls.clear()
         up.upload_run(self.run,self.tf,self.api,self.auth,resume=True,execute=self.execute)
         self.assertEqual(self.calls,[])
+
+    def test_the_version_follows_whats_new_and_what_apple_already_has(self):
+        up.upload_run(self.run,self.tf,self.api,self.auth,execute=self.execute)
+        with patch.object(up, 'release_number', return_value=60):
+            self.assertEqual(self.choose_version(self.run/'source'), '60')
+            self.api.builds = lambda *a: ([], build(version='60')[1])
+            self.assertEqual(self.choose_version(self.run/'source'), '60.1')
+            # Sent from here a moment ago, and not in Apple's list yet.
+            (self.root/'other').mkdir()
+            (self.root/'other/upload-state.json').write_text(json.dumps({'uploadAttempted': True, 'version': '60.1'}))
+            self.assertEqual(self.choose_version(self.run/'source'), '60.2')
 
     def test_a_build_for_friends_stays_one_and_is_given_to_nobody(self):
         audiences = []

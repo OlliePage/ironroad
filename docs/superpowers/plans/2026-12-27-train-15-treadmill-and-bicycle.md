@@ -138,8 +138,8 @@ rides); `scripts/prepare_testflight.py` if it checks those words; the two privac
   joining a bike, which is slice 14b and Task 5.
 - **15b, the treadmill and the link of a bike,** is cut from 15c (`sh-train-treadmill-bike`, pull request 574), not before it.
   - `MachineSession` holds one machine for one sort of exercise (`isHeld(for:)`); `WorkoutRecordingKind.machine` says which. A PM5 is never in a treadmill's list.
-  - **Which to try first at the gym:** no ordinary treadmill at David Lloyd in Bristol is known to share its distance. Try whichever has a touchscreen, idle and
-    then moving, and note its badge. Of the bikes try a Wattbike first: they are at all three clubs, and send watts and turns but, as far as is known, no distance.
+  - **Which to try first at the gym:** no ordinary treadmill there is known to share its distance. Try whichever has a touchscreen, idle and
+    then moving, and note its badge. Of the bikes try a Wattbike first: they are there, and send watts and turns but, as far as is known, no distance.
   - So a bike with no distance is **not** let go of. It is kept for its watts, by which the ride is paid, the road has nobody to race on it, and the distance is typed.
     A rower or a treadmill with none is let go of after 5 s of movement, as planned.
   - Drawn for it, as they had no board: `MachineList`, `MachineNone`, `MachineJoined`, `MachineWho`, `PadMachineList` and `PadMachineWho`. Each opens
@@ -161,7 +161,7 @@ rides); `scripts/prepare_testflight.py` if it checks those words; the two privac
 - [ ] Correct every name to what slices 6, 7 and 14 built: `FitnessMachineParser`'s table, `MachineOdometer`, `MachineSession`,
   `JourneyKit`, `PaceUnit`, `RunBody`, `RunPreview.nextLevel`, `RunDistanceFilter`, `GhostChoices`, the history item, the iPad
   pages, and slice 11b's panel if it is in.
-- [ ] The gym is David Lloyd in Bristol. Read `docs/research/2026-12-27-david-lloyd-bristol-machines.md`, which the programme
+- [ ] Read `docs/research/2026-12-27-gym-machines.md`, which the programme
   names, and write in Task 5 which treadmill and which bike to try first. If none there is known to share its distance, tell Ollie
   then, not on the day.
 - [ ] Is there a public recording of a treadmill's `2ACD` or a bike's `2AD2` packets with a licence we may use (the

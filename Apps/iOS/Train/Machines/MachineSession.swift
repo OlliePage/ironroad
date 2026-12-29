@@ -37,6 +37,8 @@ final class MachineSession {
     @ObservationIgnored private var beatsNow: HeartRateReading?
     @ObservationIgnored private var cadenceNow: (perMinute: Double, at: Date)?
     @ObservationIgnored private var isListOpen = false
+    /// The page before START is in sight, and looks without being asked.
+    @ObservationIgnored private var isPageOpen = false
     @ObservationIgnored private var startedAt: Date?
     @ObservationIgnored private var voice: AsyncStream<DistanceReading>.Continuation?
     /// Who is told of the watts and the turns.
@@ -47,6 +49,8 @@ final class MachineSession {
     @ObservationIgnored private let followsTime: Bool
 
     private static let sayEvery = 0.45
+    /// A page left open does not look for ever.
+    private static let pagePatience = 120.0
 
     init(link: any MachineLink, known: KnownMachines, log: MachineRawLogFile? = nil, followsTime: Bool = true, now: @escaping () -> Date = Date.init) {
         self.link = link
@@ -71,6 +75,9 @@ final class MachineSession {
 
     var blockedBy: MachineBlock? { if case .blocked(let block) = state { block } else { nil } }
 
+    /// One is near and none is joined, so START asks first (`MachineStartQuestion`).
+    var isOneNear: Bool { if case .looking = state { !rows.isEmpty } else { false } }
+
     func isPicking(_ id: UUID) -> Bool { machine == id }
 
     var noteWords: String? { note.map(MachineCopy.words) }
@@ -84,12 +91,33 @@ final class MachineSession {
 
     // MARK: - The list
 
+    /// The page of something done on a machine has come into sight. It looks by itself (Ollie, 29 December 2026), and joins nothing.
+    func look(for kind: MachineKind) {
+        guard startedAt == nil else { return }
+        isPageOpen = true
+        if !isHeld { begin(kind) }
+    }
+
+    /// The page is out of sight.
+    func stopLooking() {
+        isPageOpen = false
+        guard startedAt == nil, !isListOpen else { return }
+        send(.close)
+    }
+
     /// Opens the list. One that is joined already is let go of first, because it
     /// answers nobody while it is.
     func open(for kind: MachineKind) {
         guard startedAt == nil else { return }
         if isHeld { release() }
-        (wanted, link.kind, isListOpen) = (kind, kind, true)
+        (isListOpen, note) = (true, nil)
+        begin(kind)
+    }
+
+    /// What the page has found already is in the list from the first.
+    private func begin(_ kind: MachineKind) {
+        if case .looking = state, wanted == kind { return }
+        (wanted, link.kind) = (kind, kind)
         (note, hasFoundNothing, rows, nearby) = (nil, false, [], NearbyMachines())
         send(.open)
     }
@@ -97,8 +125,24 @@ final class MachineSession {
     /// One that is being joined goes on being joined, and the page says so.
     func close() {
         isListOpen = false
-        guard startedAt == nil else { return }
+        guard startedAt == nil, !isPageOpen else { return }
         send(.close)
+    }
+
+    /// What the page says of those nearby, while it looks.
+    var nearWords: String? {
+        switch state {
+        case .looking: return foundWords ?? (hasFoundNothing ? nil : MachineCopy.lookingNear)
+        case .blocked(.bluetoothOff): return MachineCopy.words(.bluetoothOff)
+        case .blocked, .idle, .joining, .joined, .reconnecting: return nil
+        }
+    }
+
+    /// Those in the list. Nil with none.
+    var foundWords: String? {
+        guard let first = rows.first else { return nil }
+        let name = [first.title, first.digits].compactMap { $0 }.joined(separator: " ")
+        return first.isKnown ? MachineCopy.nearAgain(name) : rows.count == 1 ? MachineCopy.near(name) : MachineCopy.near(rows.count)
     }
 
     func pick(_ id: UUID) {
@@ -114,7 +158,7 @@ final class MachineSession {
     /// until it is saved or discarded (`stop`).
     func letGo() {
         guard startedAt == nil else { return }
-        (isListOpen, note) = (false, nil)
+        (isListOpen, isPageOpen, note) = (false, false, nil)
         release()
     }
 
@@ -183,7 +227,7 @@ final class MachineSession {
             release()
         } else {
             forget()
-            if !isListOpen { send(.close) }
+            if !isListOpen, !isPageOpen { send(.close) }
         }
     }
 
@@ -195,7 +239,8 @@ final class MachineSession {
     }
 
     private func list() {
-        rows = nearby.rows(known: known.ids(for: wanted), now: clock())
+        let near = nearby.rows(known: known.ids(for: wanted), now: clock())
+        if near != rows { rows = near }
         if !rows.isEmpty { hasFoundNothing = false }
     }
 
@@ -222,7 +267,9 @@ final class MachineSession {
         send(.tick)
         if case .looking(let since) = state {
             list()
-            hasFoundNothing = rows.isEmpty && abs(now.timeIntervalSince(since)) >= MachineLinkRules.patienceSeconds
+            let waited = abs(now.timeIntervalSince(since))
+            hasFoundNothing = rows.isEmpty && waited >= MachineLinkRules.patienceSeconds
+            if waited >= Self.pagePatience { stopLooking() }
         }
         guard startedAt != nil, let odometer else { return }
         if odometer.sharesNoDistance(at: now) { goWithoutDistance() } else if odometer.isStale(at: now) { sayLost() }
@@ -276,7 +323,7 @@ final class MachineSession {
     private func refuse() {
         if startedAt == nil { release() } else { giveUp() }
         note = .otherKind
-        if isListOpen { send(.open) }
+        if isListOpen || isPageOpen { send(.open) }
     }
 
     private func sayLost() {
@@ -307,7 +354,7 @@ extension MachineSession: RaceDistanceSource {
     /// Counting begins with what the machine said last, or with what it says first
     /// from now on.
     func start(from metres: Double, at: Date) async {
-        (startedAt, isListOpen) = (at, false)
+        (startedAt, isListOpen, isPageOpen) = (at, false, false)
         // Taken up again, it is not joined yet.
         if odometer?.hasNoTotal == true { goWithoutDistance() } else if odometer != nil { sayLost() }
         if odometer == nil, let reading, let readingAt, isOurs || abs(at.timeIntervalSince(readingAt)) < 3 {

@@ -34,6 +34,8 @@ protocol RunSource: AnyObject, Observable {
     var problem: String? { get }
     /// Whether this device can be carried along, to say how far.
     var measures: Bool { get }
+    /// Whether it may count the steps of whoever carries it.
+    var countsSteps: Bool { get }
     /// What was done of this before, and whoever of it can be raced.
     func runsToRace(_ activity: ActivityType) -> RunsToRace?
     /// What joins a gym machine. Nil where nothing can.
@@ -65,6 +67,9 @@ extension RunSource {
     var settles: String { "" }
     var routeFile: URL? { nil }
     var measures: Bool { true }
+    var countsSteps: Bool { false }
+    /// Whether this device by itself can say how far, once it is started.
+    func canMeasure(_ kind: WorkoutRecordingKind) -> Bool { kind.isMeasured && measures || kind.countsSteps && countsSteps }
     var race: RaceActions { RaceActions() }
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { nil }
     var machine: MachineSession? { nil }
@@ -118,6 +123,8 @@ final class RunDesk {
     @ObservationIgnored let map = RunMap()
     /// Those to race, by what is done. They are read again at every set-up.
     @ObservationIgnored private var toRace: [ActivityType: RunsToRace] = [:]
+    /// START was pressed with a machine near and none joined, and the page asks which it is to be (`MachineStartQuestion`).
+    private(set) var asksMachine = false
     @ObservationIgnored private var isStarting = false
     /// What was set before has been read. Until then `aim` is nobody's choice, and may not be kept.
     @ObservationIgnored private var hasRead = false
@@ -163,7 +170,7 @@ final class RunDesk {
     /// or at what is planned for today. A race to be run again is as far as it was.
     func choose(_ kind: WorkoutRecordingKind, plan: TrainPlannedToday? = nil) {
         openLast()
-        isStretching = false
+        (isStretching, asksMachine) = (false, false)
         aim.kind = kind
         self.plan = plan
         let again = runs(for: kind)?.rematch.flatMap { $0.kind == kind ? $0.target : nil }
@@ -180,7 +187,7 @@ final class RunDesk {
     /// The same beside the list.
     func chooseStretches() {
         openLast()
-        isStretching = true
+        (isStretching, asksMachine) = (true, false)
         source?.machine?.letGo()
     }
 
@@ -192,9 +199,9 @@ final class RunDesk {
 
     /// Only what is drawn on its way can be raced, and only by what measures it: what goes along, or a machine that is joined.
     var hasGhosts: Bool {
-        guard runs != nil else { return false }
-        if let kind = aim.kind.machine { return machine?.isHeld(for: kind) == true && aim.kind.hasRoad }
-        return source?.measures == true && aim.kind.isMeasured && aim.kind.hasRoad
+        guard runs != nil, aim.kind.hasRoad else { return false }
+        if let kind = aim.kind.machine, machine?.isHeld(for: kind) == true { return true }
+        return source?.canMeasure(aim.kind) == true
     }
     var runs: RunsToRace? { runs(for: aim.kind) }
 
@@ -234,13 +241,27 @@ final class RunDesk {
     }
 
     func close() {
-        isSettingUp = false
+        (isSettingUp, asksMachine) = (false, false)
         source?.machine?.letGo()
+    }
+
+    /// START. With a machine near it asks first. With none, or one joined already, it starts.
+    func press() {
+        guard !isStretching, let machine, let kind = aim.kind.machine, machine.isOneNear else { return start() }
+        // It goes on looking for as long as it asks.
+        machine.open(for: kind)
+        asksMachine = true
+    }
+
+    /// Back to the page. One that is being joined goes on being joined.
+    func putQuestionAway() {
+        asksMachine = false
+        machine?.close()
     }
 
     func start() {
         guard let source, !isStarting else { return }
-        isStarting = true
+        (isStarting, asksMachine) = (true, false)
         if !isStretching { aim.keep(in: defaults) }
         Task {
             if isStretching {
@@ -253,6 +274,8 @@ final class RunDesk {
             // Where it could not start, the page stays and says why.
             if source.stage != nil {
                 runs?.forgetRematch()
+                // Beside TRAIN's list the page stays where it is, under the workout.
+                source.machine?.stopLooking()
                 isSettingUp = false
             }
         }

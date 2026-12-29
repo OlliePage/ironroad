@@ -29,6 +29,8 @@ struct ExercisePage: View {
     /// Something is being saved, and the button waits.
     var isBusy = false
     let press: () -> Void
+    /// START's own question, with a machine near. Nil where nothing starts here.
+    var question: Question?
     /// Takes it out of the week, for one that is planned.
     var remove: (() -> Void)?
     let back: () -> Void
@@ -41,15 +43,25 @@ struct ExercisePage: View {
         case words(String)
     }
 
+    struct Question {
+        let isOpen: Bool, start: () -> Void, putAway: () -> Void
+    }
+
     @State private var showsHistory = false
     @State private var isFindingMachine = false
     @Environment(\.workoutInstant) private var still
+    @Environment(\.scenePhase) private var scenePhase
 
     private var ghosts: RunsToRace? { hasGhosts ? runs : nil }
     /// On an iPhone the six rows, the pace under one of them and the medals all stand over START
     /// without scrolling. That takes every gap here: 778 points on an iPhone 17 Pro, 4 of them spare.
     /// A machine's line takes more than there is, so under one they scroll instead (board `MachineJoined`).
     private var isClose: Bool { ghosts != nil && machine == nil && !isPad }
+    /// It has to be carried for that, so it is said beside whoever is raced as well.
+    private var countsSteps: Bool {
+        guard let machine = aim.kind.machine else { return false }
+        return measures == true && aim.kind.countsSteps && self.machine?.isHeld(for: machine) != true
+    }
     private var own: [RunHistoryItem] { runs.map { ExercisePageCopy.own(aim.kind, in: $0.runs) } ?? [] }
     /// The last time is all there is to go by before there are two.
     private var about: String? { aim.about(GhostChoices.usual(own) ?? own.first?.secondsPerKilometre) }
@@ -60,7 +72,7 @@ struct ExercisePage: View {
                 heading
                 TrainTargetPicker(aim: $aim, about: about, isPad: isPad, isClose: isClose)
                 if let machine, let kind = aim.kind.machine {
-                    TrainMachineLine(session: machine, kind: kind, isPad: isPad) { isFindingMachine = true }
+                    TrainMachineLine(session: machine, kind: kind, isPad: isPad, isListOpen: isFindingMachine) { isFindingMachine = true }
                         .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { isFindingMachine ? PanelAnchors(button: $0) : nil }
                 }
             }
@@ -95,12 +107,25 @@ struct ExercisePage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlayPreferenceValue(PanelAnchorKey.self) { anchors in machines(anchors?.button) }
         .overlay {
+            if let question, let machine {
+                FinishSheet(isOpen: question.isOpen, width: isPad ? 520 : nil, putAway: question.putAway) {
+                    // Beside the list it ends at its own panel's edge, with no foot of the screen under it.
+                    MachineStartQuestion(session: machine, start: question.start).padding(.bottom, isBeside ? 12 : 0)
+                }
+            }
+        }
+        .overlay {
             if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
         }
         .onAppear { if history != nil { showsHistory = true } }
         .onChange(of: machine != nil, initial: true) { if findsMachine, $1 { isFindingMachine = true } }
         .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
         .task(id: runs?.activity) { await runs?.refresh() }
+        // It looks for as long as the page is in sight. Apple's own question over it does not count as out of sight.
+        .onChange(of: scenePhase == .background || machine == nil ? nil : aim.kind.machine, initial: true) { _, kind in
+            if let kind { machine?.look(for: kind) } else { machine?.stopLooking() }
+        }
+        .onDisappear { machine?.stopLooking() }
         .onChange(of: isFindingMachine) { _, isOpen in
             if isOpen, let kind = aim.kind.machine { machine?.open(for: kind) } else { machine?.close() }
         }
@@ -187,11 +212,13 @@ struct ExercisePage: View {
                     line(ExercisePageCopy.lastTime(last, kind: aim.kind, now: still ?? .now, calendar: .current), IronroadStyle.muted)
                         .accessibilityIdentifier("train.run.last-time")
                 }
-                if let measures { line(ExercisePageCopy.measuring(aim.kind, on: DeviceWords.kind, measures: measures), IronroadStyle.cream) }
+            }
+            if ghosts == nil || countsSteps, let measures {
+                line(ExercisePageCopy.measuring(aim.kind, on: DeviceWords.kind, measures: measures), IronroadStyle.cream)
             }
             ForEach(refusals, id: \.self) { line($0, IronroadStyle.muted, size: isPad ? 22 : 17) }
         }
-        .padding(.top, ghosts != nil && refusals.isEmpty ? 0 : 12)
+        .padding(.top, ghosts != nil && refusals.isEmpty && !countsSteps ? 0 : 12)
     }
 
     private func line(_ words: String, _ colour: Color, size: CGFloat? = nil) -> some View {
@@ -208,8 +235,9 @@ extension ExercisePage {
     /// To do now, from what is open on TRAIN.
     init(desk: RunDesk, source: any RunSource, isPad: Bool, isBeside: Bool = false) {
         self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts, machine: desk.machine,
-                  refusals: source.refusals(for: desk.aim.kind), measures: source.measures, isPad: isPad, isBeside: isBeside,
-                  history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.start, back: desk.close)
+                  refusals: source.refusals(for: desk.aim.kind), measures: source.canMeasure(desk.aim.kind), isPad: isPad, isBeside: isBeside,
+                  history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.press,
+                  question: .init(isOpen: desk.asksMachine, start: desk.start, putAway: desk.putQuestionAway), back: desk.close)
     }
 }
 

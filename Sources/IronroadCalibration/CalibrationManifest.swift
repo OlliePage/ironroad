@@ -129,7 +129,7 @@ public struct CalibrationManifest: Codable, Sendable {
         try require(!schedules.isEmpty && Set(schedules.map(\.id)).count == schedules.count && schedules.allSatisfy {
             ["generalist", "specialist", "mixed"].contains($0.id) && $0.intervalDays.isFinite && $0.intervalDays >= 1
         }, "Invalid schedules")
-        try require(schedules.allSatisfy { $0.id == "mixed" ? $0.fixtures == ["full-body-a", "oli-and-chris"] : $0.fixtures.isEmpty }, "Invalid schedule fixture sequence")
+        try require(schedules.allSatisfy { $0.id == "mixed" ? $0.fixtures == ["full-body-a", "full-body-b"] : $0.fixtures.isEmpty }, "Invalid schedule fixture sequence")
         try require(eligibility == "current" && equipDelayWorkouts == 0 && qualityBasis == "gear-adjusted-before-energy-mm", "Unsupported primary equipment policy")
         try require(energyMultiplier == 1 && inheritedScoringVersion == 2 && kineticsXPPerCoin == 4000, "E0 preserves v2, neutral Energy and the fixed Kinetics rate")
         try require(Set(omittedSources) == Set(["lamps", "potions", "events", "whetstones", "combat", "personal-record-career-bonuses"]), "Primary reward-source exclusions must be explicit")
@@ -152,7 +152,7 @@ public struct CalibrationManifest: Codable, Sendable {
             $0.hasPrefix("qa/") && !$0.split(separator: "/").contains("..")
         }, "Fixture paths must be unique local qa paths")
         try require(Set(fixturePaths) == Set([
-            "qa/fixtures/full-body-a.json", "qa/fixtures/oli-and-chris.json", "qa/fixtures/exercise-templates.json",
+            "qa/fixtures/full-body-a.json", "qa/fixtures/full-body-b.json", "qa/fixtures/exercise-templates.json",
             "qa/calibration/fixtures/2026-09-04-verified-workout.json", "qa/calibration/fixtures/2026-09-09-deleted-test-workout.json"
         ]), "Every consumed fixture must be declared and hashed")
         let factor = pow(tierFactors.max() ?? 1, Double(slotCount))
