@@ -147,7 +147,7 @@ public struct ServerStores: Sendable {
     public let trainExercises: (any TrainExerciseStore)?
     /// `GET` and `PUT /workout-sources`. Nil serves both as 503, and Hevy is on.
     public let workoutSources: (any WorkoutSourceStore)?
-    /// `/friends`. Its routes also need `ServerSettings.friendsEnabled`.
+    /// Everybody who plays (`/friends`). Nil serves both its routes as 503.
     public let friends: (any FriendStore)?
     public let signIns: (any SignInStore)?
     /// `POST /account/delete`, and finishing what one began. Without it nobody

@@ -1820,9 +1820,7 @@ selected snapshot.
    every Watch key, and the snapshot may have brought back the key of a lost Watch.
    Each iPhone asks for a new one by itself, once its Watch has been refused. It also
    switches off notifications on every device until Ironroad is next opened there, so
-   open it once on each after the restore. It also ends every friendship, because the
-   snapshot has brought back any that ended since, so players invite each other
-   again. Do not promote the Machine if the command
+   open it once on each after the restore. Do not promote the Machine if the command
    fails. A server older than the sign-in commands does
    not have it, and has no routes to sign in with either.
 

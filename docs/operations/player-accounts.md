@@ -99,7 +99,3 @@ A backup brings back people who had left. Before a restored server goes back int
 service, everyone has to be signed out and unlinked, and then matched to their
 record again, you first. The steps are in
 [section 7 of the runbook](production-runbook.md#bad-data-or-sqlite-corruption-is-proven).
-
-Unlinking everyone also ends every friendship and every invitation to be friends.
-The backup cannot say which have ended since it was made, and would show somebody's
-levels to a person they had removed. Players invite each other again.

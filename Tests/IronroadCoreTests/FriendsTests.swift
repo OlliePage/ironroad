@@ -5,9 +5,9 @@ import Testing
 
 @Suite("Friends")
 struct FriendsTests {
-    @Test("A name is trimmed, and may be 1 to 40 characters on one line", arguments: [
+    @Test("A name is trimmed, and may be 1 to 40 characters on one line. An email address is not one", arguments: [
         ("Rowan", "Rowan"), ("  Rowan \n", "Rowan"), ("Rowan & Sandy", "Rowan & Sandy"), ("👩🏽‍🚀", "👩🏽‍🚀"), ("Zoë", "Zoë"), ("ر", "ر"),
-        ("", nil), (" \n\t ", nil), ("Row\nan", nil), ("Row\u{2028}an", nil), ("Row\u{0}an", nil),
+        ("", nil), (" \n\t ", nil), ("Row\nan", nil), ("Row\u{2028}an", nil), ("Row\u{0}an", nil), ("rowan@example.com", nil), ("@rowan", nil),
         (String(repeating: "é", count: 40), String(repeating: "é", count: 40)), (String(repeating: "x", count: 41), nil)
     ] as [(String, String?)])
     func names(typed: String, kept: String?) {
@@ -21,29 +21,6 @@ struct FriendsTests {
         #expect(family.unicodeScalars.count == 7)
         #expect(FriendName.kept(String(repeating: family, count: 5)) != nil)
         #expect(FriendName.kept(String(repeating: family, count: 6)) == nil)
-    }
-
-    @Test("A code is read in any case, with any spaces or dashes in it", arguments: [
-        "K7QF2MXD", "k7qf2mxd", "K7QF-2MXD", " k7qf 2mxd\n", "K7QF\u{2013}2MXD", "K7QF \u{2014} 2MXD", "K-7-Q-F-2-M-X-D"
-    ])
-    func codes(typed: String) throws {
-        let code = try #require(FriendCode(typed: typed))
-        #expect(code.text == "K7QF2MXD")
-        #expect(code.grouped == "K7QF-2MXD")
-    }
-
-    @Test("Anything else is no code", arguments: ["", "K7QF2MX", "K7QF2MXDD", "K7QF2MX0", "K7QF2MXO", "K7QF2MXI", "K7QF2MXA", "K7QF_2MXD", "Ｋ7QF2MXD"])
-    func notCodes(typed: String) {
-        #expect(FriendCode(typed: typed) == nil)
-    }
-
-    @Test("A code that is made is eight characters nobody can confuse, and can be typed back")
-    func madeCodes() {
-        let codes = (0..<500).map { _ in FriendCode.random() }
-        #expect(codes.allSatisfy { FriendCode(typed: $0.grouped.lowercased()) == $0 })
-        #expect(Set(codes.map(\.text)).count == codes.count)
-        #expect(Set(FriendCode.alphabet).isDisjoint(with: "AEIOU01L"))
-        #expect(Set(FriendCode.alphabet).count == 28)
     }
 
     @Test("A player's levels are all fifteen, in the grid's order, and add up to the total")

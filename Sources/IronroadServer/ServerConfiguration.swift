@@ -191,12 +191,6 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// told they are signed out.
     public let watchKeysEnabled: Bool
 
-    /// `IRONROAD_FRIENDS`: whether players may be friends and see each other's
-    /// levels (`sh-friends`). Unset means **off**, until the privacy policy says
-    /// so and every player has agreed to it. Off hides everything and deletes
-    /// nothing.
-    public let friendsEnabled: Bool
-
     /// `IRONROAD_PUBLIC_URL`: this server's address, letter for letter as the
     /// app has it (`ServerWorld`). Never nil when sign-in is on.
     public let publicURL: String?
@@ -348,7 +342,6 @@ public struct ServerConfiguration: Sendable, Equatable {
         ownersReadKey: String?,
         signIn: SignInMode,
         watchKeysEnabled: Bool = true,
-        friendsEnabled: Bool = false,
         publicURL: String?,
         appleRemovalKey: AppleRemoval.Key? = nil,
         contentPublishAPIKey: String? = nil,
@@ -404,7 +397,6 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.ownersReadKey = ownersReadKey
         self.signIn = signIn
         self.watchKeysEnabled = watchKeysEnabled
-        self.friendsEnabled = friendsEnabled
         self.publicURL = publicURL
         self.appleRemovalKey = appleRemovalKey
         self.contentPublishAPIKey = contentPublishAPIKey
@@ -672,13 +664,6 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "true", "1": watchKeysEnabled = true
         case "false", "0": watchKeysEnabled = false
         default: throw ConfigurationError.invalid(variable: "WATCH_KEYS_ENABLED", reason: "Use true, false, 1 or 0.")
-        }
-
-        let friendsEnabled: Bool
-        switch environment["IRONROAD_FRIENDS"]?.lowercased() ?? "false" {
-        case "true", "1": friendsEnabled = true
-        case "false", "0": friendsEnabled = false
-        default: throw ConfigurationError.invalid(variable: "IRONROAD_FRIENDS", reason: "Use true, false, 1 or 0.")
         }
 
         let decayDigestEnabled: Bool
@@ -1064,7 +1049,6 @@ public struct ServerConfiguration: Sendable, Equatable {
             ownersReadKey: ownersReadKey,
             signIn: signIn,
             watchKeysEnabled: watchKeysEnabled,
-            friendsEnabled: friendsEnabled,
             publicURL: publicURL,
             appleRemovalKey: appleRemovalKey,
             contentPublishAPIKey: contentPublishKey,
