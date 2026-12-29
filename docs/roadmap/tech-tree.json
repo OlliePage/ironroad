@@ -9116,7 +9116,7 @@
       "id": "pl-rehearsal-no-copy",
       "area": "platform",
       "title": "A release rehearsal that copies nobody's data to a Mac",
-      "status": "branch",
+      "status": "done",
       "size": "M",
       "summary": "The rehearsal before a server release runs on Fly, on a volume made from the snapshot. Only counts and yes or no come back. Built beside the old way, which stays until Ollie changes over.",
       "depends": [
@@ -9130,8 +9130,7 @@
         "tools/scripts/tests/test_rehearsal_room.py",
         "tools/scripts/tests/test_rehearse_on_fly.py"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/pl-rehearsal-docker-copy"
+      "updated": "2026-12-29"
     },
     {
       "id": "pl-release-0925",
