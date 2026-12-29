@@ -3,156 +3,207 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>One gym visit with Train</title>
-<meta name="claude:search" content="A checklist to follow on an iPhone during one visit to a gym, trying the Train part of the Ironroad game: a short run, lifting with the iPhone locked, the Watch by itself, and an iPad. Each line says what to do and what should happen, with a tick that is remembered, and a button copies the result.">
+<title>Ten things at the gym</title>
+<meta name="claude:search" content="A checklist to follow on an iPhone during one visit to a gym, trying the Train part of the Ironroad game: a gym bike and a treadmill joined over Bluetooth, the Watch as a second screen, lifting with the iPhone locked, the map and the finish. Ten steps in large type on a dark page, each with what to do, what should happen, and a button for worked or did not, which is remembered. Another button copies the answers.">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f7f1e4,#17130d);--ink:light-dark(#241f16,#fff8e8);--quiet:light-dark(#5f5542,#bdb29a);--head:light-dark(#3a2a12,#3a3226);--gold:#ffe03f;--line:light-dark(#d9ccb0,#4a4030);--done:light-dark(#1d7a42,#6fdc95)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#17130d;--card:#231d14;--quiet:#2a251a;--edge:#6d5a38;--ink:#fff8e8;--soft:#d2c6ab;--gold:#ffe03f;--good:#6fdc95;--bad:#ff9d5c}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;overflow-x:clip}
-header{background:var(--head);color:#fff8e8;padding:28px 0 24px}
-header p{color:#e6dabf;margin:0}
-h1{font-size:34px;line-height:1.05;margin:0 0 12px;color:var(--gold)}
-.in{max-width:680px;margin:0 auto;padding:0 18px}
-h2{font-size:23px;line-height:1.15;margin:34px 0 2px}
-h2+p{margin:0 0 6px;color:var(--quiet)}
-ul{list-style:none;margin:0;padding:0}
-li{border-bottom:1px solid var(--line)}
-label{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;padding:14px 0;cursor:pointer}
-input[type=checkbox]{width:28px;height:28px;margin:0;accent-color:var(--done)}
-b{display:block;font-weight:600}
-label span span{display:block;color:var(--quiet);margin-top:3px}
-input:checked+span b{color:var(--done)}
-textarea{width:100%;min-height:110px;font:inherit;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit}
-button{width:100%;min-height:52px;margin-top:12px;border:0;border-radius:26px;background:var(--gold);color:#241f16;font:inherit;font-weight:700}
-:focus-visible{outline:3px solid var(--done);outline-offset:2px}
-footer{color:var(--quiet);padding:26px 0 44px}
-.note{padding:14px 0 0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.4 -apple-system,system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:22px 16px 130px}
+h1{font-size:36px;line-height:1.05;margin:0 0 10px;color:var(--gold)}
+h2{font-size:22px;line-height:1.2;margin:40px 0 0;color:var(--gold)}
+h2+p{margin:2px 0 0;color:var(--soft);font-size:18px}
+h3{font-size:26px;line-height:1.15;margin:0 0 10px}
+p{margin:0 0 12px}
+.small{color:var(--soft);font-size:18px}
+#stuck{margin-top:18px;padding:16px;border:2px solid var(--bad);border-radius:14px;scroll-margin-top:14px}
+#stuck p{margin:0}
+#stuck p+p{margin-top:8px}
+#stuck b{color:var(--bad)}
+article{margin-top:14px;padding:18px 16px 16px;background:var(--card);border:2px solid var(--edge);border-radius:14px;scroll-margin-top:14px}
+article[data-answer=yes]{border-color:var(--good)}
+article[data-answer=no]{border-color:var(--bad)}
+.new{display:inline-block;margin:0 0 8px;padding:3px 10px;border-radius:8px;background:var(--gold);color:#241f16;font-size:17px;font-weight:700}
+.should{padding-left:14px;border-left:4px solid var(--good)}
+.should::before{content:"What should happen";display:block;color:var(--good);font-size:17px;font-weight:700}
+.answers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:16px}
+button{min-height:66px;border:2px solid var(--edge);border-radius:14px;background:var(--quiet);color:var(--ink);font:700 21px/1.1 -apple-system,system-ui,sans-serif;touch-action:manipulation}
+[data-answer=yes] .yes{background:var(--good);border-color:var(--good);color:#10251a}
+[data-answer=no] .no{background:var(--bad);border-color:var(--bad);color:#2b1405}
+textarea{display:block;width:100%;min-height:84px;margin-top:10px;padding:12px;border:2px solid var(--edge);border-radius:12px;background:var(--bg);color:var(--ink);font:20px/1.35 -apple-system,system-ui,sans-serif}
+textarea::placeholder{color:var(--soft)}
+article textarea{display:none}
+article[data-answer=no] textarea{display:block}
+.gold{width:100%;background:var(--gold);border-color:var(--gold);color:#241f16}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:2px solid var(--edge)}
+nav div{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px;max-width:560px;margin:0 auto;padding:10px 16px 24px}
+nav button{min-height:58px}
+nav .help{color:var(--bad);font-size:19px}
+body:has(textarea:focus) nav{display:none}
 </style>
 </head>
 <body>
-<header><div class="in">
-<h1>One gym visit with Train</h1>
-<p>About an hour and a half. Only what needs your legs, your hands and a real gym is here. Tick a line if it happened as it says. If it didn't, leave it, take a picture of the screen and carry on.</p>
-</div></header>
-<main class="in">
+<main>
+<h1>Ten things at the gym</h1>
+<p class="small">For version 57. On the iPhone, Settings, What's new must have Server v57 at the top. If not, update the iPhone and the Watch first.</p>
+<p>Tap Worked or Did not after each. This iPhone remembers it. Short of time? Do the four marked <b>Never tried</b>.</p>
 
-<section>
+<div id="stuck">
+<p><b>If the app gives up:</b> open it again. Every set you logged is still on the iPhone: tap the bar at the foot of the screen. A run or a ride opens by itself.</p>
+<p class="small">Gave up twice? Log the rest in Hevy and get on with your training.</p>
+</div>
+
 <h2>Before you leave</h2>
-<p>5 minutes, on your Wi-Fi</p>
-<ul>
-<li><label><input type="checkbox" id="home-update"><span><b>Update Ironroad on your iPhone, Watch and iPad, and open it on each.</b><span>Charge the iPhone and the Watch. Take your earphones.</span></span></label></li>
-<li><label><input type="checkbox" id="home-watch"><span><b>On the Watch, open Train and start the routine you will lift. Then Discard it.</b><span>From now on that routine starts with no signal. If Apple asks about Health, alerts or your location, on any of them, say yes.</span></span></label></li>
-</ul>
-</section>
+<p>Three minutes, at home</p>
+<article id="bluetooth">
+<h3>1. Say yes to Bluetooth</h3>
+<p>Press Train, then Exercises. Press Treadmill beside Run, then Join a machine. If Apple asks, allow Bluetooth.</p>
+<p class="should">It says Looking. You have no treadmill at home, so press Carry on without a machine and go back.</p>
+</article>
+<article id="wake">
+<h3>2. The Watch wakes up</h3>
+<p>Put your Watch on. Start a routine on the iPhone and wait ten seconds. If Apple asks about Health, say yes.</p>
+<p class="should">The Watch opens Ironroad by itself, and the iPhone shows your heart rate. Then press Finish and Discard.</p>
+</article>
 
-<section>
-<h2>1. A run, with the iPhone in your pocket</h2>
-<p>15 minutes, outdoors. A walk will do</p>
-<ul>
-<li><label><input type="checkbox" id="run-locked"><span><b>In Train press Exercises, then Outdoors beside Run. Choose 2 km and Set a pace, then START. Lock the iPhone, play music and put it away.</b><span>Each time you look, the locked screen has a new distance, pace and time.</span></span></label></li>
-<li><label><input type="checkbox" id="run-still"><span><b>Stand still for one minute.</b><span>The distance stands still too.</span></span></label></li>
-<li><label><input type="checkbox" id="run-pass"><span><b>Speed up until you pass your ghost.</b><span>The locked screen lights once and says "You're in front". Your music carries on.</span></span></label></li>
-<li><label><input type="checkbox" id="run-road"><span><b>Unlock it and look at the road while you run.</b><span>One look tells you how far off the ghost is, even in bright daylight.</span></span></label></li>
-<li><label><input type="checkbox" id="run-save"><span><b>Finish, then SAVE WORKOUT.</b><span>The distance is right, and its XP arrives. If you know how far it really was, write both below.</span></span></label></li>
-</ul>
-</section>
+<h2>Warming up</h2>
+<p>Five minutes on a gym bike</p>
+<article id="bike">
+<p class="new">Never tried</p>
+<h3>3. The bike joins</h3>
+<p>Start pedalling. In Train press Exercises, Gym bike, then Join a machine. Tap your bike, then START.</p>
+<p class="should">It says Joined. As you pedal, the distance goes up by itself.</p>
+<p class="small">Bike not in the list? Tap Did not here, press Carry on without a machine, and ride.</p>
+</article>
+<article id="wrist">
+<p class="new">Never tried</p>
+<h3>4. The Watch rides along</h3>
+<p>Look at your wrist while you pedal.</p>
+<p class="should">You ride a bicycle down a road there. The distance is the same as on the iPhone, and your heart rate is beside it.</p>
+<p class="small">If the bike did not join, there is only your heart rate and the time.</p>
+<p>Warm? Press FINISH, then SAVE WORKOUT.</p>
+</article>
 
-<section>
-<h2>2. Lifting, with the iPhone on the bench</h2>
-<p>40 minutes. Leave the Watch in your bag until the last line</p>
-<ul>
-<li><label><input type="checkbox" id="lift-alert"><span><b>Start your routine and log one set. Lock the iPhone and rest, with music on.</b><span>Your rest and next set are on the locked screen. One alert comes at zero, never two.</span></span></label></li>
-<li><label><input type="checkbox" id="lift-face"><span><b>Press Log set on the locked screen, holding the iPhone up to your face.</b><span>The set is logged, and the panel goes on to the next.</span></span></label></li>
-<li><label><input type="checkbox" id="lift-flat"><span><b>Next set: press Log set with the iPhone flat on the bench, where it can't see you.</b><span>Logged just the same, without asking for your face or your code.</span></span></label></li>
-<li><label><input type="checkbox" id="lift-more"><span><b>Next set: press +1 and then Log set, as fast as you can.</b><span>It is logged with the higher number.</span></span></label></li>
-<li><label><input type="checkbox" id="lift-twice"><span><b>Next set: press Log set twice, fast.</b><span>One set is logged, not two.</span></span></label></li>
-<li><label><input type="checkbox" id="lift-swiped"><span><b>Swipe Ironroad away, lock the iPhone and log a set from the locked screen. Then open Ironroad.</b><span>Every set is still there, with the one you just logged.</span></span></label></li>
-<li><label><input type="checkbox" id="lift-bar"><span><b>Change the weight of a barbell lift with a sweaty thumb. Hold + down for a moment.</b><span>You can stop it where you want, and the plates drawn are the plates on your bar.</span></span></label></li>
-<li><label><input type="checkbox" id="lift-hold"><span><b>Do a plank with the iPhone on the floor.</b><span>Five seconds is long enough to get down, and you can read the ring from there.</span></span></label></li>
-<li><label><input type="checkbox" id="lift-same"><span><b>Press Finish and remember the XP. Then SAVE WORKOUT.</b><span>What you are paid is the number you saw.</span></span></label></li>
-<li><label><input type="checkbox" id="lift-watch"><span><b>Put your Watch on. Start the routine again on the iPhone, log a set, lock the iPhone and rest.</b><span>Your heart rate shows on the iPhone before you lock it. At the end of rest you feel one tap on your wrist, not two. Then Finish and Discard, if it was only a try.</span></span></label></li>
-</ul>
-</section>
+<h2>The first lift</h2>
+<article id="locked">
+<h3>5. One press, one set</h3>
+<p>Start your routine and log your first set. Lock the iPhone. After your second set, press Log set on the locked screen.</p>
+<p class="should">One set is logged, not two, and the next one is up.</p>
+</article>
 
-<section>
-<h2>3. The iPad, if you brought it</h2>
-<p>5 minutes</p>
-<ul>
-<li><label><input type="checkbox" id="pad-road"><span><b>Start a routine, stand the iPad up, log a set and walk away.</b><span>From across the room you can tell by the light how much rest is left.</span></span></label></li>
-<li><label><input type="checkbox" id="pad-lock"><span><b>Lock it during the next rest and log a set from there.</b><span>The same panel as on the iPhone, and it works. Then Finish and Discard, if it was only a try.</span></span></label></li>
-</ul>
-</section>
+<h2>Resting</h2>
+<article id="rest">
+<h3>6. One tap when rest ends</h3>
+<p>Leave the iPhone locked on the bench and rest. Look at your wrist.</p>
+<p class="should">Your rest counts down there, with the next exercise. At the end you feel one tap, not two.</p>
+</article>
 
-<section>
-<h2>4. The Watch by itself</h2>
-<p>10 minutes. Read parts 4 and 5 first, because the iPhone is off for both. Off, not just in Aeroplane Mode</p>
-<ul>
-<li><label><input type="checkbox" id="watch-sets"><span><b>On the Watch open Train, tap the same routine and do two sets. Turn the crown for the reps.</b><span>The crown is easy with damp hands, and your set is there each time you raise your wrist.</span></span></label></li>
-<li><label><input type="checkbox" id="watch-rest"><span><b>Rest with your arm down.</b><span>One tap on the wrist at the end of rest. While you rest, your heart rate is on the page.</span></span></label></li>
-<li><label><input type="checkbox" id="watch-save"><span><b>Finish, then Save workout.</b><span>Its XP comes. With no signal it says "Saved on this Watch" instead, and the XP comes later.</span></span></label></li>
-</ul>
-</section>
+<h2>On the treadmill</h2>
+<p>Ten minutes. Finish and save your lifting first, because Ironroad keeps one workout at a time.</p>
+<article id="treadmill">
+<p class="new">Never tried</p>
+<h3>7. The treadmill joins</h3>
+<p>Start the belt at a slow walk. In Train press Exercises, Treadmill, then Join a machine, and tap yours. Under Also on the road, switch your medals on. Then START.</p>
+<p class="should">It says Joined. The distance goes up with the treadmill's own.</p>
+<p class="small">Treadmill not in the list? Tap Did not, press Carry on without a machine, and leave out number 8.</p>
+</article>
+<article id="map">
+<p class="new">Never tried</p>
+<h3>8. Your medals on the map</h3>
+<p>At the top right are three small buttons. Press the middle one, the folded map.</p>
+<p class="should">The road turns red behind you. Your medals run on it too, each where that run was by now.</p>
+</article>
 
-<section>
-<h2>5. Home, with the Watch alone</h2>
-<p>15 minutes. The iPhone stays off, in your bag. Tick these when you are home</p>
-<ul>
-<li><label><input type="checkbox" id="home-run"><span><b>On the Watch press RUN, choose Outdoors and Set a pace, then START. Raise your wrist now and then.</b><span>The distance is up to date as your wrist comes up, and you can read the gap to your ghost as you run.</span></span></label></li>
-<li><label><input type="checkbox" id="home-pass"><span><b>Pass your ghost.</b><span>You feel one tap.</span></span></label></li>
-<li><label><input type="checkbox" id="home-pause"><span><b>Press the Watch's two side buttons together. Wait, then press them again.</b><span>It pauses, and then goes on.</span></span></label></li>
-<li><label><input type="checkbox" id="home-save"><span><b>Finish, then Save workout.</b><span>Its XP, or "Saved on this Watch" until there is signal.</span></span></label></li>
-</ul>
-</section>
+<h2>The finish</h2>
+<article id="finish">
+<h3>9. The right distance, then your XP</h3>
+<p>Take a picture of the treadmill's screen before it clears. Then press FINISH and SAVE WORKOUT.</p>
+<p class="should">Ironroad and the treadmill say the same distance. Your XP pours into your skills.</p>
+<p class="small">With no signal it says Saved on this iPhone, and the XP comes later.</p>
+</article>
 
-<section>
-<h2>When you are home</h2>
-<p>5 minutes</p>
-<ul>
-<li><label><input type="checkbox" id="end-once"><span><b>Switch everything on and open Ironroad on each, the Watch first.</b><span>Each workout is in the Log once, with the same XP everywhere. Apple's Fitness app has each one once too.</span></span></label></li>
-<li><label><input type="checkbox" id="end-send"><span><b>On the iPhone: Settings, Workout diagnostics, Send trial record. Save both files and add them to our chat.</b><span>One is the iPhone's and one is the Watch's. If the Watch's isn't there, keep the Watch close, wait a minute and look again. They say when you logged each set, rested and ran. They never say what you lifted, your heart rate or where you were, so tell me about those below.</span></span></label></li>
-</ul>
-</section>
+<h2>At home</h2>
+<article id="once">
+<h3>10. Everything once</h3>
+<p>Open the Log on the iPhone. Then open Ironroad on the Watch and look at its History.</p>
+<p class="should">Your ride, your lifting and your run are there once each, with the same XP on both.</p>
+</article>
 
-<section>
-<h2><label for="said" style="display:block;padding:0">What annoyed you?</label></h2>
-<p>Even if it worked</p>
-<textarea id="said"></textarea>
-<button id="copy" type="button">Copy it all for our chat</button>
-<p class="note" id="copied" role="status"></p>
-</section>
-
-<footer>Saving is real: it moves your XP. Not out yet, so not here: gym machines that tell Ironroad the distance, and the map.</footer>
+<h2 id="send">Send it to our chat</h2>
+<textarea id="said" placeholder="Anything that annoyed you?"></textarea>
+<p style="margin-top:14px"><button id="copy" class="gold" type="button">Copy the answers</button></p>
+<p id="copied" role="status"></p>
+<p>Then on the iPhone: Settings, Workout diagnostics, Send trial record. Add its files and your picture of the treadmill.</p>
+<p class="small">The files hold when you pressed what, and what the machines sent. They never say what you lifted.</p>
 </main>
+
+<nav><div><button id="next" class="gold" type="button">Next</button><button id="help" class="help" type="button">App gave up?</button></div></nav>
+
 <script>
 {
-const key = 'train-gym-visit-1', ticks = [...document.querySelectorAll('input')], said = document.getElementById('said');
-let kept = {};
-try { kept = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
-ticks.forEach(tick => { tick.checked = !!kept[tick.id]; });
-said.value = kept.said || '';
-const keep = () => {
-  const now = { said: said.value };
-  ticks.forEach(tick => { if (tick.checked) now[tick.id] = true; });
-  try { localStorage.setItem(key, JSON.stringify(now)); } catch {}
+const key = 'train-gym-visit-57', $ = id => document.getElementById(id), steps = [...document.querySelectorAll('article')];
+let kept = {}, remembers = true;
+try { kept = JSON.parse(localStorage.getItem(key)) || {}; } catch { remembers = false; }
+kept.answers ??= {}; kept.words ??= {};
+const keep = () => { try { localStorage.setItem(key, JSON.stringify(kept)); } catch { remembers = false; } };
+const go = spot => spot.scrollIntoView({ block: 'start' });
+const name = step => step.querySelector('h3').textContent;
+
+// The first one with no answer after the one that was answered last, or before it.
+const next = () => {
+  const at = steps.findIndex(step => step.id === kept.last) + 1;
+  return [...steps.slice(at), ...steps.slice(0, at)].find(step => !kept.answers[step.id]);
 };
-document.addEventListener('input', keep);
-document.getElementById('copy').addEventListener('click', async () => {
-  const lines = [...document.querySelectorAll('section')].flatMap(section => {
-    const steps = [...section.querySelectorAll('li')];
-    return steps.length ? ['', section.querySelector('h2').textContent, ...steps.map(step =>
-      (step.querySelector('input').checked ? 'Yes: ' : 'No, or not tried: ') + step.querySelector('b').textContent)] : [];
+const show = () => {
+  steps.forEach(step => { step.dataset.answer = kept.answers[step.id] || ''; });
+  const step = next();
+  $('next').textContent = step ? 'Next: number ' + (steps.indexOf(step) + 1) : 'All done';
+};
+
+steps.forEach(step => {
+  const row = document.createElement('div'), words = document.createElement('textarea');
+  row.className = 'answers';
+  for (const [answer, label] of [['no', 'Did not'], ['yes', 'Worked']]) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = answer; button.textContent = label;
+    button.addEventListener('click', () => {
+      // A second tap on the same one takes it back.
+      if (kept.answers[step.id] === answer) delete kept.answers[step.id]; else { kept.answers[step.id] = answer; kept.last = step.id; }
+      keep(); show(); warn();
+    });
+    row.append(button);
+  }
+  words.id = step.id + '-words'; words.placeholder = 'What happened instead?'; words.value = kept.words[step.id] || '';
+  words.addEventListener('input', () => { kept.words[step.id] = words.value; keep(); });
+  step.append(row, words);
+});
+$('said').value = kept.said || '';
+$('said').addEventListener('input', () => { kept.said = $('said').value; keep(); });
+
+const warn = () => { if (!remembers) $('copied').textContent = 'This page cannot remember here. Copy the answers before you close it.'; };
+$('next').addEventListener('click', () => go(next() || $('send')));
+$('help').addEventListener('click', () => go($('stuck')));
+$('copy').addEventListener('click', async () => {
+  const lines = steps.map(step => {
+    const answer = { yes: 'Worked', no: 'Did not' }[kept.answers[step.id]] || 'Not tried', words = (kept.words[step.id] || '').trim();
+    return name(step) + ': ' + answer + (answer === 'Did not' && words ? '. ' + words : '');
   });
-  const text = ['One gym visit with Train', ...lines, '', 'What annoyed me: ' + (said.value.trim() || 'nothing written')].join('\n');
-  const word = document.getElementById('copied');
+  const text = ['Ten things at the gym, version 57', '', ...lines, '', 'What annoyed me: ' + ($('said').value.trim() || 'nothing written')].join('\n');
   try {
     await navigator.clipboard.writeText(text);
-    word.textContent = 'Copied. Paste it into our chat.';
+    $('copied').textContent = 'Copied. Paste it into our chat.';
   } catch {
-    word.textContent = 'It could not be copied here. A picture of each part of this page will do.';
+    $('copied').textContent = 'It could not be copied. Press and hold the words below to copy them.';
+    let all = $('all');
+    if (!all) { all = document.createElement('textarea'); all.id = 'all'; all.rows = 14; all.readOnly = true; $('copied').after(all); }
+    all.value = text;
   }
 });
+show(); warn();
+// Opened again between two sets, it stands where it was left.
+if (kept.last) go(next() || $('send'));
 }
 </script>
 </body>
