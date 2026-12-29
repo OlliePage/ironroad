@@ -3,10 +3,11 @@
   "releases": [
     {
       "date": "2026-12-29",
-      "label": "Version 65",
+      "label": "Version 66",
       "notes": [
         "Setting up a workout now says if your Watch is connected, and a workout tells you if it drops out.",
         "Row or ride with your iPhone and your Watch now shows the race too, with your heart rate over it.",
+        "New players now start at level 1, and nothing fades in their first week.",
         "On a run, row or ride each skill now has its own bar, filling as you earn its XP.",
         "The progress bar now shows every level ahead of you at your pace, all the way to the finish.",
         "The finish now shows each skill's level before and after, with how many levels you went up.",

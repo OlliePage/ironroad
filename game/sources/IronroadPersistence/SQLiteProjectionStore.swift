@@ -119,7 +119,7 @@ func projectionState(before entry: ProjectionEntry, at date: Date, in db: Databa
     let totals = try readTotals(in: db, for: user)
     try WorkoutScoring.validate(totals: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0) }))
     let (stream, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
-    let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: date)
+    let pauses = SkillDecay.effectiveIntervals(try skillPauseIntervals(in: db, for: user), rules: .default, now: date)
     return try Projection.replay(stream: stream.filter { $0.precedes(entry) }, versions: ScoringVersion.registry,
                                  evaluateDecayThrough: date, decayPauses: pauses, decaySpeeds: try decaySpeeds(in: db, for: user))
 }
@@ -199,7 +199,7 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
         }
     }
     let (entries, context) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver, energyHistoryOwner: energyHistoryOwner)
-    let pauses = SkillDecay.effectiveIntervals(try rawPauseIntervals(in: db, for: user), rules: .default, now: now)
+    let pauses = SkillDecay.effectiveIntervals(try skillPauseIntervals(in: db, for: user), rules: .default, now: now)
     let state = try Projection.replay(stream: entries, versions: ScoringVersion.registry, evaluateDecayThrough: now,
                                       decayPauses: pauses, decaySpeeds: try decaySpeeds(in: db, for: user))
     let ids = context.occurredAtByWorkoutID.filter { anchor == nil || $0.value >= anchor! }.keys.sorted()

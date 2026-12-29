@@ -139,7 +139,7 @@ extension SQLiteJourneyStore {
         do {
             let (entries, _) = try readProjectionStream(from: db, for: user, bodyMassResolver: bodyMassResolver)
             guard entries.contains(where: { $0.occurredAt <= day }) else { return nil }
-            let pauses = try rawPauseIntervals(in: db, for: user)
+            let pauses = try skillPauseIntervals(in: db, for: user)
             let speeds = try decaySpeeds(in: db, for: user)
             func standing(at date: Date) throws -> [Skill: Int] {
                 try Projection.replay(

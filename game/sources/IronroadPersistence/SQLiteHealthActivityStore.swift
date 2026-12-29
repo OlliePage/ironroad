@@ -81,6 +81,10 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
             // Another device's copy, which has an id of its own.
             let session = EndedSession(kind: record.activity.rawValue, endedAt: record.windowEnd.timeIntervalSince1970)
             if try isLeft(by: session) { return .duplicate(Self.leftOut(submission, record: record)) }
+            // After the repeats, so what was paid before this rule stays paid.
+            if submission.isRecordedHere != true, try isFromBeforeJoiningDay(record.windowEnd, in: db, for: user) {
+                return .duplicate(Self.leftOut(submission, record: record, because: .beforeJoining))
+            }
             guard try !anotherPlayerSent(healthSample: record.sourceWorkoutID, than: user, in: db) else { return .conflict }
             let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
             let resolution = try resolveActivity(
@@ -129,12 +133,14 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         }
     }
 
-    /// What the phone is told of an outing the player deleted from this server.
-    /// It is a repeat worth nothing, so the phone does not send it again.
-    private static func leftOut(_ submission: HealthActivitySubmission, record: ActivityRecord) -> HealthActivityReceiptPayload {
+    /// What the phone is told of an outing the player deleted from this server,
+    /// or did before they joined. It is a repeat worth nothing, so the phone does
+    /// not send it again.
+    private static func leftOut(_ submission: HealthActivitySubmission, record: ActivityRecord,
+                                because reason: ActivityReceiptCopy = .deletedByPlayer) -> HealthActivityReceiptPayload {
         HealthActivityReceiptPayload(
             submissionID: submission.submissionID, activityID: ActivityAwards.activityID(foundingRecordID: record.recordID),
-            linkState: .founding, method: submission.method, explanation: ActivityReceiptCopy.deletedByPlayer.message,
+            linkState: .founding, method: submission.method, explanation: reason.message,
             baseXP: [], duplicate: true)
     }
 

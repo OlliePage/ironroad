@@ -91,6 +91,11 @@ The **economy rule** is withdrawn. The app may shape training. The world may sta
 
 ## 7. Everyone starts at level 1, with a prologue and one backfilled session
 
+> **Changed on 29 December 2026 (Ollie): "Level 1, nothing".** Only training from the day a player joins counts, from
+> Apple Health or Hevy, so the one backfilled session below is gone. The first friend to join was at Endurance 11 within
+> minutes and already fading. What they had been paid stays, and nobody's skills begin to fade sooner than a week after
+> they join. Older lifts in Hevy still count towards records. The rule is `trainingCountsFrom` in `SQLiteAccountStore.swift`.
+
 **Decided.** No full history import. The most recent Hevy workout is backfilled if within the last fourteen days, and a scripted prologue teaches the game on the day of install.
 
 **Why the dead zone had to be filled.** Without backfill the app is empty on install until the next real session, which for a three-a-week trainee averages two and a half days — exactly where new-app churn is highest, and the design has removed every conventional way of filling it.
