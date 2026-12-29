@@ -894,7 +894,9 @@ struct PhoneRootScreen: View {
         }
         .modifier(workoutLifecycle)
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
-                                    openConnection: openConnection(to:saying:)))
+                                    openConnection: openConnection(to:saying:),
+                                    asksAboutHealth: cardioStore.asksAboutHealth && settings.writeConfiguration != nil,
+                                    healthWasAsked: { await cardioStore.healthWasAsked() }))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
         .onChange(of: showsTrain, initial: true) { _, shows in
             keyboard?.showsTrain = shows
