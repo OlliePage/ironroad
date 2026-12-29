@@ -3294,7 +3294,7 @@
         "docs/superpowers/specs/2026-12-22-sign-in-design.md"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/sign-in-every-device"
+      "branch": "claude/v56-code-above-keyboard"
     },
     {
       "id": "pl-runbook",
