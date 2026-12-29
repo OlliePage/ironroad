@@ -115,11 +115,14 @@ struct ChooserScreen<Exercises: View>: View {
         } else if let naming {
             VStack(alignment: .trailing, spacing: 12) {
                 NewFolderField { put(naming, .new($0)) }
-                Button(WorkoutLogCopy.cancel) { self.naming = nil }
-                    .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
-                    .buttonStyle(.plain)
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("chooser.shelf.cancel")
+                Button { self.naming = nil } label: {
+                    Text(WorkoutLogCopy.cancel)
+                        .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("chooser.shelf.cancel")
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }

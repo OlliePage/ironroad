@@ -5,6 +5,7 @@
       "date": "2026-12-29",
       "label": "Version 63",
       "notes": [
+        "Making a folder in Train: Cancel now works wherever you tap it, not only on the word.",
         "A device that isn't signed in now says so, and the message goes once you sign in with Apple.",
         "Press a ticked routine in Train again and its tick now comes off.",
         "Go for a walk and you now walk on the road, not run slowly, and your ghost walks beside you.",
