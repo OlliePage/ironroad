@@ -106,10 +106,13 @@ public struct DiaryTaskPayload: Codable, Sendable, Equatable, Identifiable {
     /// What would tick this task, for the sheet its row opens; nil once it
     /// is ticked, and from a server that predates it.
     public let guide: DiaryGuidePayload?
+    /// What its tick is worth, 0 for merely turning up. Nil from a server that
+    /// predates achievement points.
+    public let points: Int?
 
     public init(id: String, text: String, detail: String?, completedAt: Date?, evidence: String?,
                 progress: DiaryProgressPayload?, strike: DiaryStrikePayload?,
-                advancingTemplateIDs: [String]? = nil, guide: DiaryGuidePayload? = nil) {
+                advancingTemplateIDs: [String]? = nil, guide: DiaryGuidePayload? = nil, points: Int? = nil) {
         self.id = id
         self.text = text
         self.detail = detail
@@ -119,6 +122,7 @@ public struct DiaryTaskPayload: Codable, Sendable, Equatable, Identifiable {
         self.strike = strike
         self.advancingTemplateIDs = advancingTemplateIDs
         self.guide = guide
+        self.points = points
     }
 
     public var isComplete: Bool { completedAt != nil }

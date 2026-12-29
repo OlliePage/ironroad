@@ -21,7 +21,7 @@ public struct DiaryCelebrationChecklistRow: Identifiable, Sendable, Equatable {
     public let tier: DiaryTier
     public let taskText: String
     public var state: State
-    /// What the tick is worth; nil from a server without achievement points.
+    /// What the tick is worth; nil for nothing, and from a server without achievement points.
     public let points: Int?
     /// Present once the row is current or done: "4 of 6 medium · 2 more for
     /// the Standard Lamp", or "Medium tier complete".
@@ -264,10 +264,11 @@ public enum DiaryCelebrationPlan {
     private static func row(for notice: DiaryNoticePayload, book: DiariesPayload, state: DiaryCelebrationChecklistRow.State,
                             laterTicks: Int) -> DiaryCelebrationChecklistRow {
         let diaryName = book.diaries.first { $0.id == notice.diary }?.name ?? notice.diary.rawValue.capitalized
-        let taskText = task(id: notice.taskID, in: book)?.text ?? notice.message
+        let task = Self.task(id: notice.taskID, in: book)
+        let taskText = task?.text ?? notice.message
         let progress = progressLine(diary: notice.diary, tier: notice.tier, book: book, laterTicks: laterTicks)
         return .init(id: notice.taskID, diaryName: diaryName, tier: notice.tier, taskText: taskText,
-                     state: state, points: book.score == nil ? nil : AchievementScore.points(for: notice.tier),
+                     state: state, points: task?.points.flatMap { $0 > 0 ? $0 : nil },
                      progressLine: progress)
     }
 

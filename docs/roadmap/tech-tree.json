@@ -7601,7 +7601,7 @@
       "title": "Achievements",
       "status": "active",
       "size": "M",
-      "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, which now hold the five strength standards, and, once fights are live, fight tasks, each tiered Easy to Elite. The checklist itself is live, with a total, a tag for a reward that is waiting and the last three tasks finished. Each task is worth points, 5 to 50 by its tier, towards a score and six ranks; a rank once reached stays, and points pay nothing else (decided by Claude on Ollie's word, 28 December 2026, for Ollie to overrule). The Cycling and Prayer diaries are built and wait to be published. Left: fight tasks. Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
+      "summary": "One permanent checklist answering 'which challenges have I beaten?', the counterpart of OSRS combat achievements: the diaries, which now hold the five strength standards, and, once fights are live, fight tasks, each tiered Easy to Elite. The checklist itself is live, with a total, a tag for a reward that is waiting and the last three tasks finished. Each task is worth points, 5 to 50 by its tier and nothing for merely turning up, towards a score and six ranks; the rank falls with the score, and points pay nothing else (decided by Claude on Ollie's word, 28 December 2026, for Ollie to overrule). The Cycling and Prayer diaries are built and wait to be published. Left: fight tasks. Lifetime-count milestones may appear here as tasks that read sh-skill-records' counts; the count itself stays a stat.",
       "depends": [
         "it-diaries",
         "pr-strength-standards",

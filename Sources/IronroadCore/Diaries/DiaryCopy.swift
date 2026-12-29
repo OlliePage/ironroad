@@ -193,8 +193,12 @@ public enum DiaryCopy {
 
     public static let noRank = "No rank yet"
     public static let highestRank = "The highest rank"
+    public static let backToNoRank = "Back to no rank"
     /// Over a new rank on the celebration, in place of the diary's name.
     public static let newRank = "NEW RANK"
+
+    /// The rank a fallen score still reaches: "Back to Dustfoot".
+    public static func backTo(_ name: String) -> String { "Back to \(name)" }
 
     /// "65 to Hillbreaker".
     public static func toRank(_ name: String, points: Int) -> String { "\(DiaryFormat.count(Double(points))) to \(name)" }
@@ -365,8 +369,8 @@ public enum DiaryCopy {
         strings += DiaryTier.allCases.flatMap { tier in
             [4, 6].map { checklistRowProgress(tier: tier, completed: $0, total: 6, lampName: "Standard Lamp") }
         }
-        strings += AchievementScore.ranks.flatMap { [$0.name, toRank($0.name, points: 1_065), rankNotice($0.name)] }
-        strings += [score(1_135), noRank, highestRank, newRank,
+        strings += AchievementScore.ranks.flatMap { [$0.name, backTo($0.name), toRank($0.name, points: 1_065), rankNotice($0.name)] }
+        strings += [score(1_135), noRank, highestRank, backToNoRank, newRank,
                     checklistRowLabel(diaryName: "Barbell", tier: .medium, points: 10)]
         strings += [collapsedNotice(count: 12), severalDiariesAdvanced, screenTitle, rewardWaitingTag, lastFinishedHeading,
                     boardTab, achievementsTab, claim, claimed,

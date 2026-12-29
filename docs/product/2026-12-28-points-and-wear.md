@@ -12,10 +12,13 @@
 
 Points come out switched on. Wear stays off with the closed world: nothing may wear while no campfire can mend.
 
-The ranks are named Greenboot (100 points), Dustfoot (250), Packbearer (600), Hillbreaker (1,200), Roadwright (2,000) and
-Legend of the Road (3,000). Claude chose the names, and they need no new drawing. A new name needs only a server release.
+The ranks are named Greenboot (95 points), Dustfoot (240), Packbearer (570), Hillbreaker (1,140), Roadwright (1,900) and
+Legend of the Road (2,860). Claude chose the names, and they need no new drawing. A new name needs only a server release.
 A new rank is shown once. If the app closes first, it is shown at the next opening. A player who had already ticked enough sees
 their rank the first time they open the app with points in it.
+
+**A rank can be lost.** It is read from the score and nothing else. Delete a ticked workout and the score falls, and the rank
+falls with it. The page then says so: "Back to Dustfoot", 560 points, 10 to Packbearer. A rank won back is not announced again.
 
 The rest of this page is the proposal as it was put, with its options and figures. Ollie had said yes to both ideas
 ([answers 12 and 14](2026-12-28-owner-answers-train.md)): each achievement is worth points towards a score, and gear loses
@@ -55,7 +58,32 @@ So points can fill a real gap: something for each task, on the day it is done.
 |---|---:|---:|---:|---:|---:|
 | Points for one task | 5 | 10 | 25 | 50 | |
 | Tasks today | 39 | 47 | 43 | 38 | 167 |
-| Points to be had | 195 | 470 | 1,075 | 1,900 | 3,640 |
+| Tasks worth nothing | 16 | 2 | 0 | 0 | 18 |
+| Points to be had | 115 | 440 | 1,062 | 1,850 | 3,467 |
+
+**Nothing for turning up** (29 December 2026). At first every task paid by its tier. Some tasks only ask the player to turn up, and
+those now pay nothing. They stay in the diary, and still count towards the lamp of their tier.
+
+| Task | Points before | Now |
+|---|---|---|
+| Doing a lift once ("Log a working set of the barbell back squat", "Log a pull-up or a chin-up"): 9 tasks | 5 | 0 |
+| Doing an activity once ("Go for a hike", "Log some yoga", "Log a ride", "Log yoga, Pilates and stretching"): 5 tasks | 5 or 10 | 0 |
+| "Log five different barbell lifts", and the four like it | 5 or 10 | 0 |
+| The same thing two or four weeks in a row: 3 tasks | 5 or 10 | 0 |
+| The same thing for six weeks in a row or more: 10 tasks | 10, 25 or 50 | 5, 12 or 25 |
+
+The muscle-up keeps its 25 points: doing it once is the feat. The counts include the Cycling and Prayer diaries, which wait to be
+published. The ranks keep their proportions of the new total:
+
+| Rank | Mark before | Mark now |
+|---|---:|---:|
+| Greenboot | 100 | 95 |
+| Dustfoot | 250 | 240 |
+| Packbearer | 600 | 570 |
+| Hillbreaker | 1,200 | 1,140 |
+| Roadwright | 2,000 | 1,900 |
+| Legend of the Road | 3,000 | 2,860 |
+| Every task ticked | 3,640 | 3,467 |
 
 Everything already ticked counts from the first day. New diaries, and fight tasks one day, add to the total.
 
@@ -67,8 +95,8 @@ on Thursday, and run 5 km in 29:30 on Saturday. Those are three Medium tasks, 30
 | Option | What the player sees | After that week |
 |---|---|---|
 | **1. Just a score** | A number on the Achievements page, and "+10 points" beside each new tick | "230 points" |
-| **2. A score and a rank** (recommended) | The same, and six ranks, at 100, 250, 600, 1,200, 2,000 and 3,000 points. A new rank gets its own moment after the workout | "230 points", first rank, 20 to go to the second |
-| **3. A score that opens keepsakes** | The same, and a chest at each of those marks with something to wear, for looks only | "230 points", 20 to go to the next chest |
+| **2. A score and a rank** (recommended) | The same, and six ranks, at the marks above. A new rank gets its own moment after the workout | "230 points", first rank, 10 to go to the second |
+| **3. A score that opens keepsakes** | The same, and a chest at each of those marks with something to wear, for looks only | "230 points", 10 to go to the next chest |
 
 If nothing ticks the week after, the score stays at 230. Many weeks will be like that, because these are lasting feats.
 
@@ -80,9 +108,7 @@ names and the look of the ranks were to come to Ollie first; since "decide and s
 ### What points can never do
 
 - **Pay twice.** They never become XP, levels, lamps, Kinetics, finds or strength in a fight. The lamp stays the only pay.
-- **Punish rest.** They do not fade, and there are no points for training on a given day.
-- **Take a rank back.** The score is always the sum of the ticks, so it falls if a ticked workout is deleted or a task is
-  unticked. A rank once reached stays.
+- **Fade.** A tick is for a thing done, so weeks off cost nothing. There are no points for training on a given day.
 - **Replace Power level**, which still leads every main screen.
 
 ---
