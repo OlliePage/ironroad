@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 65, TestFlight build 3667",
-      "commit": "1a693cac5",
+      "label": "Version 68, TestFlight build 3669",
+      "commit": "2f1e06019 / e34aff4b2",
       "date": "2026-12-29"
     }
   },
@@ -3548,7 +3548,7 @@
       "id": "sh-race-heading-comma",
       "area": "shell",
       "title": "A race's heading draws its comma",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "You stopped at 4,150 m could read as 4.150 in a race's heading. The comma is drawn there, and the Vibration switch uses the same label as the other settings.",
       "depends": [
@@ -3601,7 +3601,7 @@
       "id": "sh-friends-own-name",
       "area": "shell",
       "title": "Your own name on the Total level page",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Your row on the Total level page shows the name you chose, still lit, instead of You. Reported by Ollie on 29 December 2026.",
       "depends": [
@@ -5342,17 +5342,17 @@
       "id": "qa-watch-key-guard",
       "area": "quality",
       "title": "The guard on deleted keys covers the Watch's key",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "The test that lists every place a shared key may be deleted now knows the key an iPad and a Watch share.",
       "depends": [
         "sh-train-ipad-watch-direct"
       ],
       "evidence": [
+        "docs/operations/2026-12-29-version-68-release.md",
         "game/tests/IronroadCoreTests/PhoneKeepsPlayersApartTests.swift"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/version-67-release"
+      "updated": "2026-12-29"
     },
     {
       "id": "qa-watch-resend-test",
@@ -15874,7 +15874,7 @@
       "id": "sh-train-ipad-watch-direct",
       "area": "shell",
       "title": "An iPad and a Watch with no iPhone",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "With your iPhone at home, the Watch joins a workout on your iPad by itself: your heart on the iPad, the race on the wrist.",
       "depends": [
@@ -16610,6 +16610,7 @@
         "docs/operations/2026-12-29-version-61-release.md",
         "docs/operations/2026-12-29-version-62-release.md",
         "docs/operations/2026-12-29-version-63-release.md",
+        "docs/operations/2026-12-29-version-68-release.md",
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md",
         "teardown 2026-12-29: kept resources — Photographs and logs of the comparing are still used; the main worktree is in use by the release",
         "teardown 2026-12-29: kept resources — Waits for a real machine",
@@ -16652,6 +16653,7 @@
         "app/tests/iOSUITests/TrainRunTests.swift",
         "docs/operations/2026-12-29-version-62-release.md",
         "docs/operations/2026-12-29-version-63-release.md",
+        "docs/operations/2026-12-29-version-68-release.md",
         "https://github.com/OlliePage/ironroad/pull/760",
         "teardown 2026-12-29: kept resources — never tried on a real machine",
         "teardown 2026-12-29: kept resources — never tried on a real machine"
@@ -16677,6 +16679,7 @@
         "docs/operations/2026-12-29-version-61-release.md",
         "docs/operations/2026-12-29-version-62-release.md",
         "docs/operations/2026-12-29-version-63-release.md",
+        "docs/operations/2026-12-29-version-68-release.md",
         "docs/superpowers/plans/2026-12-27-train-15-treadmill-and-bicycle.md",
         "teardown 2026-12-29: kept resources — Photographs and logs of the comparing are still used; the main worktree is in use by the release",
         "teardown 2026-12-29: kept resources — Waits for a real machine",
@@ -17232,7 +17235,7 @@
       "id": "sh-train-watch-second-screen",
       "area": "shell",
       "title": "The Watch as a second screen in a row",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "While the iPhone shows a row or a ride, the Watch shows your heart over the whole river, the big moments, and the river by night with the wrist down.",
       "depends": [
