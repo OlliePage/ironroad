@@ -241,12 +241,12 @@ final class SettingsForm {
     /// first on the page.
     var endedWorld: ServerWorld? { settings.configuration == nil ? signedInWorld : nil }
 
-    /// Developer settings offers the world in its picker, unless the player is
-    /// signed in there already.
-    var worldToSignInTo: ServerWorld? { selectedWorld == signedInWorld ? nil : selectedWorld }
+    /// Where Apple's button leads, unless the player is signed in there already.
+    /// That is Ironroad itself until Developer settings picks the test world.
+    var worldToSignInTo: ServerWorld? { selectedWorld == signedInWorld ? endedWorld : selectedWorld }
 
     /// Only the test world lets the owner join again as somebody new.
-    var worldToJoinAsNew: ServerWorld? { worldToSignInTo == .dev ? .dev : nil }
+    var worldToJoinAsNew: ServerWorld? { selectedWorld == .dev && signedInWorld != .dev ? .dev : nil }
 
     enum Answer: Equatable { case connected(canWrite: Bool), refused, asksToReplace }
 
@@ -285,7 +285,10 @@ final class SettingsForm {
             say(failure: ConnectionCopy.bundledConnectionUnreadable)
             return .refused
         }
-        return apply(code)
+        let answer = apply(code)
+        // Its question or its reason stands under Developer settings.
+        if answer == .refused || answer == .asksToReplace { showsDeveloperSettings = true }
+        return answer
     }
 
     func say(failure message: String) {
@@ -314,6 +317,7 @@ final class SettingsForm {
         chosen = page
         if words.contains("sample") { samples = PadSettingsSamples() }
         // Harmless words where a key would be: a picture must never hold a real one.
+        if words.contains("typed") || words.contains("refused") || words.contains("replace") { showsDeveloperSettings = true }
         if words.contains("typed") { setupCode = "IRONROAD1-half-typed" }
         if words.contains("refused") { say(failure: "That does not look like a setup code. One starts with IRONROAD1.") }
         if words.contains("replace") { pendingReplacement = .init(code: "", configurationVersion: -1, canWrite: true) }
