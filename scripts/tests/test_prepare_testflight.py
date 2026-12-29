@@ -451,7 +451,7 @@ class PreparationTests(unittest.TestCase):
                 (self.run / 'export-audit/Payload/Ironroad.app').mkdir(parents=True)
             return ''
         receipt = tf.prepare(self.run, '3000', execute, lambda *a, **kwargs: audits.append(kwargs) or {}, for_friends=True)
-        self.assertEqual(audits, [dict(for_friends=True), dict(distribution=True, for_friends=True)])
+        self.assertEqual(audits, [{'for_friends': True, 'expected_version': '60'}, {'distribution': True, 'for_friends': True, 'expected_version': '60'}])
         self.assertIs(receipt['forFriends'], True)
         self.assertIs(receipt['uploadPerformed'], False)
         options = plistlib.loads((self.run / 'ExportOptions.plist').read_bytes())
