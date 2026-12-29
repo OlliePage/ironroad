@@ -1,0 +1,51 @@
+{
+ "board": "847aea13aeebf33446d6fd58b7542b12e6f91803f98d4ed27b05b81ed4e2d7ca",
+ "source": "435b395ca11fa63ba1f09bc2151724a14b22fd735ff81db2523e0b005a6173bb",
+ "photo": "1d7c9eb23c2b977d6b2b56afe2fd6137dbc516034ce3024bc386ef198ffea144",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "top": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Its picture is older than Routines and Exercises: the list's top is as on PadTrainRoutines, with the switch."
+  },
+  "says": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Under the search the list says \"2 added, 1 updated, 1 newer in Hevy\". Deload has \"New\", and Reintro \"Planned for today\" and \"Newer in Hevy\", in gold."
+  },
+  "folded": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Opus 5.5 is folded to one line with \"8 routines\" in muted letters. No folder is open with \"3 routines · 1 ticked\" in gold."
+  },
+  "card": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The card at the left has Reintro's name whole, \"18 sets, about 57 min\" with \"Last time 42,646 XP\", the drawn skills at the right and its six exercises in two columns."
+  },
+  "band": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Inside the card, between the facts and the exercises, is the gold-bordered band with a round arrow, \"Newer in Hevy\" and \"LOOK\"."
+  },
+  "foot": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The card has no foot. \"Move to a folder\" and \"Delete routine\" are on the routine's own page, one press on › away."
+  },
+  "in-reach": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "IN REACH TODAY and its stone tiles stay under the card, which grows and does not cover them."
+  },
+  "look": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/iOS/Train/RoutinePage.swift:760, Apps/iOS/Pad/PadTrainPage.swift:40, Apps/iOS/Pad/PadTrainPage.swift:55; not seen moving.",
+   "asked": "LOOK opens Hevy's newer version on the left, where the card is. The list and START stay on the right, and ticking another routine brings that one's card back."
+  }
+ }
+}

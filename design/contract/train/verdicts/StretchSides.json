@@ -1,0 +1,36 @@
+{
+ "board": "b3f23a22a6a2af647f312e252b7883daedbe0499afd154eb28d9c48703b73210",
+ "source": null,
+ "photo": "434ea80ff6e3853e365e8fa068620bba9ca898ccdf03df8a21419e2e0faed682",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "empty-ring": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. Held by \"Five seconds to get into place, 45 held\" (StretchSessionTests.swift).",
+   "asked": "The ring is dark all the way round, with '3' at its foot counting down from 5 and 'Get into place' under it."
+  },
+  "paid-flash": {
+   "verdict": "match",
+   "note": "Held by \"Getting into place counts down, says what the last hold paid\" (StretchPresentationTests.swift). Read in the code at Apps/Shared/Orchestration/StretchPresentation.swift:143, Apps/iOS/Train/StretchScreen.swift:200; not seen moving.",
+   "asked": "For the first second and a half after a hold '+130 XP' is there in place of 'Get into place', in yellow, coming up large and fading."
+  },
+  "other-side": {
+   "verdict": "match",
+   "note": "Read in the code at Sources/IronroadCore/Train/StretchSession.swift:54, Apps/iOS/Train/StretchScreen.swift:162; not seen moving.",
+   "asked": "The figure of the shoulder and the chest stretch is turned about for the other side. The seated one, both legs out, is not."
+  },
+  "one-button": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. Read in the code at Apps/iOS/Train/StretchScreen.swift:237; not seen moving.",
+   "asked": "'Skip' is the only button until the ring begins to fill, and has the whole width. HOLD LONGER comes up at its right then."
+  },
+  "not-paid": {
+   "verdict": "match",
+   "note": "Held by \"Getting into place counts down, says what the last hold paid\" (StretchPresentationTests.swift).",
+   "asked": "The XP and the figure on the tile stand still while getting into place."
+  }
+ }
+}

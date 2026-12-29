@@ -1,0 +1,26 @@
+{
+ "board": "f609980949e135cc8cdb4c4ccba26b4bc6e00a7b6c561c14e402942197d87000",
+ "source": null,
+ "photo": "b4fcc95121fee2062f8cce34f85f350ad1e705955127de9f7949eaa5a1b77657",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "still": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The ring, the time left and the tile stand as they were. 'Paused 0:48' in gold is where the XP was, and 'Pause' is gone."
+  },
+  "buttons": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "RESUME in gold at the left and plain 'Finish' at the right, as on a paused run."
+  },
+  "back-into-place": {
+   "verdict": "match",
+   "note": "Held by \"After a pause there are five seconds to get back into place\" (StretchSessionTests.swift).",
+   "asked": "RESUME gives five seconds to get into place, and then the same hold goes on from the time it had left."
+  }
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "board": "1780749f43307bcad973c57541c28882393a7cd8208efc25ec5a21666c78ffbb",
+ "source": "47bce5862491bbe2555aa23c8040dc5db5888a187d0e4b1ac30b6afad61042a2",
+ "photo": "4c8b089fed2962a33909e095fc8b774298d5b052853114e1f4179cf4152ed719",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "in-frame": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The week stands in the app's frame under HOME, with Back and \"PLAN YOUR WEEK\" in gold. Nothing slides up over the app."
+  },
+  "days": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. Monday shows 28.",
+   "asked": "Seven days stand side by side, each with its name, a picture or a +, and its date. MON 28 has the gold border and the drawn back; the six others have a +."
+  },
+  "day": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Under them \"MONDAY 28\" is in gold with \"≈ 13,010\" in a dashed box at the right."
+  },
+  "card": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The added routine is one card: its picture, \"Day 5: Pull (Size)\", \"4 of 8 estimated\" in orange, \"≈ 13,010\" in a dashed box, then \"XP breakdown ›\" in gold at the left and \"Remove\" in red at the right."
+  },
+  "another": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "A dashed \"+ Add another\" the width of the card follows it."
+  },
+  "week-foot": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. The card stands where the drawing has it; the drawing cuts it at the same bar.",
+   "asked": "THIS WEEK comes last, with the sword, \"Power 40\", \"≈ 13,010\" and the coin with \"+3\"."
+  },
+  "back-here": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/iOS/Pad/PlanPlace.swift:168, Apps/iOS/XPForecast/XPForecastPlanScreen.swift:116; not seen moving.",
+   "asked": "It is where \"Add to Monday\" leads, with Monday still open and the new card on it. \"+ Add another\" opens PlanRoutines for the same day."
+  }
+ }
+}

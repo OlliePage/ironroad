@@ -1,0 +1,51 @@
+{
+ "board": "af24204e6aa3c393b09413eb94ca69028e9ebb64c62696a0694fd07c789c1e2c",
+ "source": "4b1479d381ab8adc82fd0dc09480b7252284436490247310df92c59d7dae1f10",
+ "photo": "bbefddcb390e93a6f2bab16cf37822a13aea80930a57b05d95d6be4bb7add1b7",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "heading": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"HEVY'S VERSION\" stands in small letters over the routine's name, so it cannot be taken for the player's own."
+  },
+  "facts": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The sets, the minutes and the XP are those of Hevy's version: \"19 sets, about 60 min\" and \"44,120 XP\", without \"≈\"."
+  },
+  "differs": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "What differs has a gold border: Goblet Squat with \"4 sets\" and \"yours has 3\", and Bicep Curl with \"3 sets\" and \"not in yours\". What is the same has the plain dark border."
+  },
+  "only-yours": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "What Hevy's version lacks comes last and dimmed: Plank, \"Only in yours\"."
+  },
+  "two-buttons": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Two buttons of the same size and the same look, brown with a gold border and 60 high, stay at the foot: \"Keep mine\" at the left and \"Use Hevy's\" at the right. There is no third."
+  },
+  "no-changes": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Nothing can be changed here: no handles, no sets to open and no \"+ Add exercises\"."
+  },
+  "keep": {
+   "verdict": "match",
+   "note": "Held by \"Keeping the player's own is not asked again\" (SQLiteRoutineLibraryTests.swift).",
+   "asked": "Keep mine goes back to the routine with the band gone. It is not asked again until Hevy's version changes again."
+  },
+  "use": {
+   "verdict": "match",
+   "note": "Held by \"Taking Hevy's version, and undoing that\" (SQLiteRoutineLibraryTests.swift).",
+   "asked": "Use Hevy's puts Hevy's exercises in the routine and has Undo for six seconds. From then on the routine follows Hevy again."
+  }
+ }
+}

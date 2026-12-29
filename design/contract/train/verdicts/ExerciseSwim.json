@@ -1,0 +1,46 @@
+{
+ "board": "487b8f014a53ae1f0bd195ee49c952639c4a0284d6d60c7d987b58a36c085d7a",
+ "source": "787e6a3b01030a4d44ebf10a383fb25700bb1bb03f0649f054c03d8865bb0f5d",
+ "photo": "9679856e4bfb9de2d9b33f188544cd174b8be0dd1f71244081825abb45a28e44",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "heading": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "\"TRAIN NOW\" stands over \"Pool swim\" in gold, and the switch says Distance, Time and No target with Time chosen."
+  },
+  "number": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The number is \"20 min\", and under it \"About 850 m at your usual pace\". A swim is told in metres and never in kilometres."
+  },
+  "picture": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The app's own swimmer stands large in a bordered box where a run has its ghosts, sharp at the edge of every pixel."
+  },
+  "last-time": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Under the picture is \"Last time, 21 December: 1,200 m in 28 min\"."
+  },
+  "how": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "Then \"Your iPhone times the swim. Enter the distance when you finish.\" There is nobody to race."
+  },
+  "start": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "START stays at the foot."
+  },
+  "asks": {
+   "verdict": "match",
+   "note": "Held by \"A swim is asked for its metres\" (RunPresentationTests.swift), \"With no distance Save waits and no XP is shown\" (RunPresentationTests.swift).",
+   "asked": "It keeps the time and asks for the distance at the end. A distance that was not entered is never made up."
+  }
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "board": "30f5c23a2c73acd61ca98976fbc8789fd4a5ed4adc9678e892a9e599c1662682",
+ "source": null,
+ "photo": "494ad84c5b8d77dac4e6a61f751f44edae77a3b1570f7d2d138d3bd10c0d9097",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "guided-title": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The top reads 'STRETCH' and '4 of 8', and the exercise's name has 'Left side' under it."
+  },
+  "ring": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The ring is 280 across and 14 thick, green over dark green, about 62% filled with 0:17 of 0:45 left. The figure inside it is about 171 across, on whole pixels."
+  },
+  "flexibility": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "Under the ring are Flexibility's drawn icon and '+81', what this hold has paid so far. The tile below has the same icon."
+  },
+  "tile-bar-clear": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "The level tile reads '41' and '893 to go' for Flexibility. Its green bar lies along the tile's bottom edge and never touches the picture above it."
+  },
+  "guided-next": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. Held by \"Paused it stands as it was, and after the last hold comes Finish\" (StretchPresentationTests.swift), \"Five seconds to get into place, 45 held\" (StretchSessionTests.swift).",
+   "asked": "Below the ring a card reads 'Then', 'Right side' and '0:45', and the next hold follows by itself. On the last one it reads 'Finish'."
+  },
+  "buttons": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. Held by \"Skip keeps the seconds held\" (StretchSessionTests.swift), \"HOLD LONGER gives 15 seconds\" (StretchSessionTests.swift).",
+   "asked": "At the foot are two equal buttons 60 high: plain 'Skip', which keeps the seconds held and goes to the next, and gold 'HOLD LONGER', which gives 15 seconds more."
+  },
+  "pause": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph.",
+   "asked": "A small plain 'Pause' stands at the top right, beside '4 of 8'. It is not on the agreed board Stretch: without it there was no way to stop."
+  },
+  "after-a-lock": {
+   "verdict": "match",
+   "note": "Held by \"Looked at an hour later it is over\" (StretchSessionTests.swift).",
+   "asked": "With the app away or closed the holds go on by the clock, and the right one is there on the way back."
+  }
+ }
+}

@@ -1,0 +1,26 @@
+{
+ "board": "1136fecba853623f9cdb39f2398ce7a58dc01be1422af22961b58e57dcde37fd",
+ "source": "b8f1d1ee14b3768dd5b9ce9639d36c92da295f117b7cc469920f0bdc9cbe442e",
+ "photo": "5bbf57d0fc11a77f9def7a860bd736b6516ebec4a7ea01606000080304196ff3",
+ "commit": "400714e3a",
+ "builtBy": "the Train builders",
+ "checkedBy": "the last-screens checker, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "green-row": {
+   "verdict": "match",
+   "note": "Seen on the 400714e3a photograph. The picture is the drawn size and clear of the border now.",
+   "asked": "Bench Press is a green row 84 high and 258 wide, with a 48 point picture, its name at 19 points in cream and 'Finished' under it."
+  },
+  "tick-under-figure": {
+   "verdict": "match",
+   "note": "Matched on the 106771ee1 photograph; looked at again on 400714e3a.",
+   "asked": "The tick stands under '7,188', at the same right edge, so a name has as much room as in the rows to come."
+  },
+  "long-name": {
+   "verdict": "match",
+   "note": "Read in the code at Apps/iOS/Pad/PadTrainWorkout.swift:70; not seen moving.",
+   "asked": "A long name wraps inside the row and is whole."
+  }
+ }
+}
