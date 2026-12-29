@@ -252,6 +252,23 @@ public enum RandomEventVisitors {
     }
 }
 
+extension RandomEventVisitor {
+    /// What the visitor says when the challenge was not met, before the
+    /// farewell. It won and enjoys it (Ollie, 29 December 2026: "it can
+    /// celebrate at the end and cheer"). About the challenge and the lamp it
+    /// keeps, never about the player's body, and no comfort in it.
+    public var failureLine: String {
+        switch id {
+        case .floatingLlama: "Stillness beat you! I keep the lamp, and I never even landed."
+        case .roadwarden: "Ha! The road won, and my lamp goes on down it with me."
+        case .stoker: "Ha! My furnace burned longer than you did. I keep the lamp!"
+        case .quarryman: "Ha! My wall still stands, and the lamp goes home in my barrow."
+        case .ironbelly: "Ha! I did not move, and neither did my lamp."
+        case .willow: "The wind never beat me, and neither did you. I keep the lamp!"
+        }
+    }
+}
+
 // MARK: - Ladders
 
 /// Level to physical quantity: anchors joined by straight lines, clamped at

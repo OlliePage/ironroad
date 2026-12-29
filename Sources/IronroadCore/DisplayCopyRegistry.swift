@@ -155,7 +155,7 @@ public enum DisplayCopyRegistry {
             randomEventStrings()
         }
         registerLocked(context: "randomEventVisitors") {
-            RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine, $0.farewellLine] }
+            RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine, $0.farewellLine, $0.failureLine] }
                 + [RandomEventVisitors.stretchLine, RandomEventArrivalContentV1.actionTitle]
         }
         registerLocked(context: "gatherTables") {

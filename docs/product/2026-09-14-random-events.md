@@ -135,7 +135,10 @@ lamp with a chance of its own cosmetic. Nothing is ticked by hand.
    below) moves from failed to met. The farewell is short, in the visitor's own
    voice, and said once
    — `RandomEventVisitor.farewellLine`, the arrival line's counterpart,
-   e.g. "The roadwarden moves on. Till next time." A visit past `departsAt`
+   e.g. "The roadwarden moves on. Till next time." Before it the visitor
+   crows, one line each in `RandomEventVisitor.failureLine`: "Ha! The road won,
+   and my lamp goes on down it with me." It is about the challenge and the lamp
+   it keeps, never about the player's body or weight. A visit past `departsAt`
    with no completion is exposed wherever a visit is exposed: the departure
    rule (`RandomEventRecord.hasDeparted(at:)` on the generator's own model,
    mirrored as `RandomEventPayload.hasDeparted(at:)` on the wire shape the
