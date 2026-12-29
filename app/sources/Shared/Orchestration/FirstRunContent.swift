@@ -1,11 +1,18 @@
 import Foundation
 import IronroadCore
 
-/// The bench-press screen: each tap is a set, and three sets take Chest from
-/// level 1 to 17, which is what a real first session does.
+/// The bench-press screen: each tap presses the bar once, which is a set, and three
+/// sets take Chest from level 1 to 17, which is what a real first session does.
 public struct FirstRunLift: Sendable, Equatable {
     public static let sets = 3
     public private(set) var setsDone = 0
+    /// Presses that were tapped for and are not finished. A quick thumb is ahead of the bar.
+    public private(set) var waiting = 0
+
+    /// One press: how far down the bar is, as a drawing from 0 at the top to 5 on the chest, and for how many
+    /// milliseconds. It goes down slowly, rests on the chest, and goes up faster.
+    public static let press: [(drawing: Int, milliseconds: Int)] =
+        [(1, 70), (2, 70), (3, 70), (4, 75), (5, 190), (4, 55), (3, 50), (2, 50), (1, 55)]
 
     public init() {}
 
@@ -22,7 +29,16 @@ public struct FirstRunLift: Sendable, Equatable {
     }
 
     /// A tap after the last set starts over.
-    public mutating func lift() { setsDone = isDone ? 0 : setsDone + 1 }
+    public mutating func tap() {
+        if isDone { self = .init() } else { waiting = min(waiting + 1, Self.sets - setsDone) }
+    }
+
+    /// The bar is at the top again, and the set counts.
+    public mutating func finishPress() {
+        guard waiting > 0 else { return }
+        waiting -= 1
+        setsDone += 1
+    }
 }
 
 /// The weight a new player gives. The buttons reach every weight the server
