@@ -176,9 +176,8 @@ Merge first, then from `master`, in a branch of its own. The teardown of each ca
 for id in sh-one-routine-screen sh-diary-outings-one-player sh-plan-exercises sh-plan-one-lift \
   sh-train-watch-row-ride sh-train-medals-everywhere sh-train-medals-fit sh-train-watch-medals \
   sh-train-needs-distance sh-train-history-lines sh-train-map sh-train-map-painter sh-train-map-mends \
-  sh-train-map-layout sh-train-set-pace-road sh-train-beside-link sh-train-pad-finished sh-train-treadmill \
-  pr-xp-forecast-wait-ends pl-release-notes-next pl-train-next qa-train-canvas-rest qa-train-compare-wrist \
-  qa-train-second-player; do
+  sh-train-set-pace-road sh-train-pad-finished sh-train-treadmill pr-xp-forecast-wait-ends pl-release-notes-next \
+  pl-train-next qa-train-canvas-rest qa-train-compare-wrist qa-train-second-player; do
   python3 tools/roadmap/claim.py $id --release merged --evidence docs/operations/2026-12-29-train-next-note.md
 done
 ```
