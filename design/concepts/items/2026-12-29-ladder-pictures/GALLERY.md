@@ -71,6 +71,18 @@ picture out, holds it against the check in [BRIEFS.md](BRIEFS.md) once more and 
 **Before you delete a try:** a stack goes as a whole, so leave the Star-Iron Barbell's stack until its picture is saved. What you
 delete here also goes from your other devices.
 
-## Still to make
+## Not drawn yet: waiting for Ollie
 
-Every piece in [words-to-come.json](words-to-come.json); the words for each are ready there.
+At 02:35 a step in Image Playground was broken off with "user interrupt". Whether somebody pressed stop is not known, so no agent
+opens the app again until Ollie says so. **Ollie: may an agent go on drawing in Image Playground? These seven are left.** Until
+they are drawn, they keep the plain box. Their words are ready in [words-to-come.json](words-to-come.json).
+
+| Piece | What it will show |
+|---|---|
+| Reeve's Hammer | A long hammer with a flat face on one side and a beak on the other |
+| Hart Spear | A spear with two antler tines below the point |
+| Abbot's Blade | A slim pale sword with a green bronze guard |
+| Ash King's Brand | A great sword with glowing cracks down the blade |
+| Chain Hauberk | A mail shirt |
+| Chain Coif | A mail hood |
+| Chain Leggings | Mail leggings on a leather belt |
