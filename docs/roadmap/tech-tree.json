@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 62, TestFlight build 3659",
-      "commit": "df9a30cef",
+      "label": "Version 63, TestFlight build 3661",
+      "commit": "69e0effd0 / 2155e07bc",
       "date": "2026-12-29"
     }
   },
@@ -5086,16 +5086,16 @@
       "id": "pl-v63",
       "area": "quality",
       "title": "Version 63",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Release version 63: the repository in its five folders, and the last Train screens.",
       "depends": [],
       "evidence": [
+        "docs/operations/2026-12-29-version-63-release.md",
         "docs/operations/production-runbook.md",
         "docs/product/2026-10-03-app-audit-register.json"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/pl-v63-paths"
+      "updated": "2026-12-29"
     },
     {
       "id": "qa-roadmap-pages",
@@ -14051,15 +14051,16 @@
       "id": "qa-train-screens-rest",
       "area": "quality",
       "title": "The last Train screens, mended and seen again",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "The lines of the Train drawings that were still open: a finish that hid its fifth skill, and new photographs of the screens mended since.",
       "depends": [],
       "evidence": [
-        "design/contract/train/README.md"
+        "design/contract/train/README.md",
+        "docs/operations/2026-12-29-version-63-release.md",
+        "teardown 2026-12-29: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-29",
-      "branch": "claude/qa-train-screens-rest"
+      "updated": "2026-12-29"
     },
     {
       "id": "qa-train-second-player",
@@ -16301,6 +16302,7 @@
         "docs/operations/2026-12-29-train-next-note.md",
         "docs/operations/2026-12-29-version-61-release.md",
         "docs/operations/2026-12-29-version-62-release.md",
+        "docs/operations/2026-12-29-version-63-release.md",
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md",
         "teardown 2026-12-29: kept resources — Photographs and logs of the comparing are still used; the main worktree is in use by the release",
         "teardown 2026-12-29: kept resources — Waits for a real machine",
@@ -16342,7 +16344,9 @@
         "app/tests/iOS/MachineSessionTests.swift",
         "app/tests/iOSUITests/TrainRunTests.swift",
         "docs/operations/2026-12-29-version-62-release.md",
+        "docs/operations/2026-12-29-version-63-release.md",
         "https://github.com/OlliePage/ironroad/pull/760",
+        "teardown 2026-12-29: kept resources — never tried on a real machine",
         "teardown 2026-12-29: kept resources — never tried on a real machine"
       ],
       "updated": "2026-12-29",
@@ -16365,6 +16369,7 @@
         "docs/operations/2026-12-29-train-next-note.md",
         "docs/operations/2026-12-29-version-61-release.md",
         "docs/operations/2026-12-29-version-62-release.md",
+        "docs/operations/2026-12-29-version-63-release.md",
         "docs/superpowers/plans/2026-12-27-train-15-treadmill-and-bicycle.md",
         "teardown 2026-12-29: kept resources — Photographs and logs of the comparing are still used; the main worktree is in use by the release",
         "teardown 2026-12-29: kept resources — Waits for a real machine",
