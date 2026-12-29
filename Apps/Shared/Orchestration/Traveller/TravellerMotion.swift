@@ -18,15 +18,21 @@ struct TravellerMotion: Sendable {
         var wind = SIMD2<Double>.zero
     }
 
-    private(set) var movement = CampState.standing.idleClip
+    private(set) var movement: String
     private(set) var frame = 0.0
     /// Movements to do once each, in order, on the way from one camp to another.
     private var ahead: [String] = []
-    private var camp = CampState.standing
+    private var camp: CampState
     private var cape = TravellerCape()
     private var last: TravellerPose?
     /// The pose the last movement stopped in, and how long ago.
     private var leaving: (pose: TravellerPose, since: Double)?
+
+    /// In this camp for some while already, so that nobody sees it made.
+    init(in camp: CampState = .standing) {
+        self.camp = camp
+        movement = camp.idleClip
+    }
 
     /// Whether they are on their feet, and so free to walk on. Getting up from
     /// camp takes a moment, and the road waits for it.

@@ -225,7 +225,7 @@ struct TravellerWardrobe: Sendable {
     }
 
     /// Only the corners these triangles use, numbered afresh.
-    private static func part(
+    static func part(
         _ piece: TravellerModel.Piece, owner: String, _ material: TravellerModel.Material,
         positions: [SIMD3<Float>], normals: [SIMD3<Float>], triangles: [UInt32]
     ) -> TravellerFigureMesh.Part {

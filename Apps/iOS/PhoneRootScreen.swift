@@ -1919,6 +1919,7 @@ struct PhoneRootScreen: View {
             purse: journey.state.map { VistaPurse($0, sentFor: journey.sentFor) },
             stops: VistaStops(bossDefeated: journey.state?.bossDefeated == true, pile: journey.pile?.leg),
             dress: VistaReview.dress(levels: liveSkillLevels, worn: liveWornItems.compactMapValues { $0 }),
+            camp: CampState(idleDays: idleDays), pet: petStore.collection?.active,
             isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
             onTapRoad: { touched in
                 guard journey.phase == .idle, fight.phase == .idle else { return }
