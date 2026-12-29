@@ -2310,7 +2310,8 @@
       "summary": "The seventeen registry clips authored in Blender and imported rest-relative; heavy and light walks tuned to the root-motion distances.",
       "depends": [
         "ch-body-script",
-        "ch-visual-standard"
+        "ch-visual-standard",
+        "ch-walk-arms"
       ],
       "evidence": [
         "docs/superpowers/plans/2026-09-04-production-avatar-punch-card.md",
@@ -2323,7 +2324,7 @@
         "design/authoring/2026-09-08-hero-motion/demo.json",
         "docs/roadmap/2026-09-09-active-work-audit.md"
       ],
-      "updated": "2026-09-09",
+      "updated": "2026-12-29",
       "branch": "codex/avatar-body-source",
       "pauseReason": "Four source clips and selected pose checks are saved in draft PR #52. Resume the remaining 17-clip contract, foot contact, camp endpoints and production-body integration."
     },
@@ -2477,12 +2478,28 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "ch-walk-arms",
+      "area": "character",
+      "title": "The walk's arms and upper body answer the legs",
+      "status": "paused",
+      "size": "S",
+      "summary": "The arms swing against the legs with a little elbow, the hips and the chest turn against each other, the head stays level, and an arm with a weapon in it holds it nearly upright. The legs' swing is lower, which takes away the fold at the groin. The arms have no final angle: the ones that look right cross the brigandine, and the ones that pass tear the chest.",
+      "depends": [
+        "ch-walk-planted-feet",
+        "ch-chest-corner-weights"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "branch": "claude/ch-walk-arms",
+      "pauseReason": "The work is on claude/ch-walk-arms, marked UNFINISHED. No angle was chosen on 29 December 2026. Next: ch-chest-corner-weights, then the angle, a new clips.glb and live-traveller.json, and the tests, which have never run."
+    },
+    {
       "id": "ch-walk-planted-feet",
       "area": "character",
       "title": "The walk's feet stay on the road",
       "status": "active",
       "size": "S",
-      "summary": "Each standing foot kept its place on the road for 20 cm of the 64 it passes, so the feet slid. The three walks are authored again: a planted foot, a roll over the toe, a swing, and hips that come down to let the leg reach. The hips' movement is an amendment to the character contract that waits for Ollie's yes. The rest of ch-animation stays paused.",
+      "summary": "Each standing foot kept its place on the road for 20 cm of the 64 it passes, so the feet slid. The three walks are authored again: a planted foot, a roll over the toe, a swing, and hips that come down to let the leg reach. The hips' movement is section 13.29 of the character contract, decided by Claude on 29 December 2026. The skin still folds at the groin; ch-walk-arms holds the cure. The rest of ch-animation stays paused.",
       "session": "claude/ch-walk-planted-feet — authoring the three walks again so that a standing foot stays where it is",
       "depends": [
         "ch-realitykit"
@@ -5264,6 +5281,21 @@
         "design/concepts/branding/2026-09-08/validation.md"
       ],
       "updated": "2026-12-28"
+    },
+    {
+      "id": "ch-chest-corner-weights",
+      "area": "character",
+      "title": "Shoulders that let the arms hang",
+      "status": "designed",
+      "size": "M",
+      "summary": "When an arm comes down from the modelling pose, the top corner of the chest goes with it: the bare chest tears at the shoulder and comes through the brigandine by up to 79 mm, where 50 is allowed. On the left, 156 vertices of the chest follow the upper arm, by up to their whole weight; the right should mirror them. They need new skin weights, so that nothing crosses by more than 50 mm in any build with the arms at a natural angle and the other 14 clips are unchanged. On the same card: idle_stand's arms come down from 45 degrees, so that they do not rise when the traveller stops.",
+      "depends": [
+        "ch-walk-planted-feet"
+      ],
+      "evidence": [
+        "docs/character/2026-12-29-chest-corner-weights.md"
+      ],
+      "updated": "2026-12-29"
     },
     {
       "id": "wd-movement-markers",

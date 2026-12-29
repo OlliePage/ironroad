@@ -2081,10 +2081,10 @@ at the groin, as it did by up to 0.11 m.
 
 The arms hung in the rest pose, 45° from the sides, and nothing above the hips
 moved. Now the hips turn 3° and the chest 4° against them, the head takes the
-turn back and stays level, and the arms swing against the legs. The upper arms
-come down 12° and the forearms another 23°: the 1.0.0 body's skin ties the corners
-of the chest to the upper arm, and past that they come away with it. A body with
-better shoulders can let the arms hang closer. An arm with a weapon in it does not
+turn back and stays level, and the arms swing against the legs. **The arms'
+angle is not decided.** The 12° for the upper arms and 23° for the forearms in the
+code break T-ANM-07, because the skin of the chest's top corners follows the upper
+arm: see [the measurements](2026-12-29-chest-corner-weights.md). An arm with a weapon in it does not
 swing: it holds the weapon nearly upright (§8.3). The joints, the frame counts, the
 markers and the distance of each cycle stay as they were. `idle_stand` still holds
 the arms at 45°, so they come down as the traveller sets off and go up as they stop.
