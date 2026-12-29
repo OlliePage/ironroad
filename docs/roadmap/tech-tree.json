@@ -3581,7 +3581,7 @@
       "status": "active",
       "size": "M",
       "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
-      "session": "claude/b3-b — The sweep's failures in friends' lifts, their own Hevy, the friends' page and the two-player tests, mended for version 58",
+      "session": "claude/b3-m — Group m: reads the heaviest package suites that never ran on version 58 and mends what no longer holds",
       "depends": [
         "pl-train-next"
       ],
@@ -4616,6 +4616,7 @@
         "sh-friends",
         "sh-leaderboard",
         "pl-privacy-policy",
+        "sh-policy-link",
         "pl-data-deletion",
         "pl-friend-build",
         "qa-two-user-isolation",
@@ -6965,6 +6966,20 @@
       ],
       "updated": "2026-12-29",
       "branch": "claude/pl-train-next"
+    },
+    {
+      "id": "sh-policy-link",
+      "area": "shell",
+      "title": "The way to the whole privacy policy",
+      "status": "active",
+      "size": "S",
+      "summary": "The app's Privacy page, on iPhone and iPad and in the welcome one tap from Apple's button, gets a link to the whole policy on the web. The address comes from IronroadPrivacyPolicy in project.yml. While that is blank there is no row, so nobody meets a dead link.",
+      "session": "claude/sh-policy-link — the link on the Privacy page",
+      "depends": [
+        "pl-privacy-policy"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "sh-watch-progression-items",
@@ -14355,10 +14370,11 @@
         "pl-train-tonight"
       ],
       "evidence": [
+        "Apps/Shared/Orchestration/ServerRefusedKey.swift",
         "docs/operations/2026-12-29-train-next-note.md"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-v57-two-tests"
+      "branch": "claude/pl-v57-closed-door"
     },
     {
       "id": "pl-train-release-route",

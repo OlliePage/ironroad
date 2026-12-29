@@ -19,7 +19,7 @@ the origin. Every joint rests square to the world.
 And six named points: `pet_tip_FL`, `_FR`, `_HL`, `_HR` under the toes, `pet_belly` and
 `pet_brisket` at the lowest of the trunk between the hind legs and between the front legs.
 
-What one animal does and another does not (hooves, a shell, the stretch) is in `PetModels.manners`, by file.
+What one animal does and another does not (hooves, a shell, the stretch, a pace of its own) is in `PetModels.manners`, by file.
 
 There are no clips. `PetRig` reads the lengths and `PetMotion` moves them, so a pet with other
 proportions needs a new file and no new code. A pet that has not four legs (a golem, an owl) needs
@@ -27,10 +27,21 @@ its own way of going first.
 
 ## How it moves
 
-- It goes the traveller's way, 0.90 m behind along the road and 0.35 m to their left, so it stops
-  when they stop. That is always on the road, which is clear for 1.2 m to each side of its middle,
-  and for 0.6 m at a stop. Its steps come from the ground it covers itself: a paw is put down at a
-  place in the world and stays there until it is lifted.
+- It goes the traveller's way, behind them along the road and 0.35 m to the left of its middle.
+  Nothing may stand between the camera and the traveller, so it is as far back as it takes for the
+  whole of it to be lower in the picture than their feet, and never nearer than the 0.90 m of §8.8
+  (`PetTrail.swift`). A taller pet is further back, and so is any pet on a road that falls. That holds
+  whichever way the road bends, so a pet never has to change sides. Along the Lowlands the tortoise is
+  1.4 to 1.7 m back, the fox 1.6 to 2.1 m and the deer 1.8 to 2.4 m. The least road to be seen between
+  a pet and the traveller is the deer's, 14 points at the hearth.
+- The road is level for 1.2 m to each side of its middle. At a stop things stand nearer than that, a
+  camp's fire 0.2 m from the middle on the left and its bedroll 0.3 m on the right, so there a pet goes
+  in between them, 0.05 m to the right of the middle.
+- Its steps come from the ground it covers itself: a paw is put down at a place in the world and stays
+  there until it is lifted.
+- The tortoise takes one stride and a half a second and no more, 0.73 m/s. On a walk it falls behind,
+  2 m at most, and when the traveller stops it comes on and is in its place about three seconds later.
+  It never runs. Where a long walk is cut short in the dark, it has caught up when the picture comes back.
 - It sits when the traveller sits (4 idle days), and lies down from the day the pack comes off (7).
   An animal with hooves or a shell never sits: it lies down on the fourth day. One with hooves goes
   on its knees first, and folds its forelegs under it. One with a shell sets it down, and draws in

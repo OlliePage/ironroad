@@ -135,7 +135,7 @@ struct WorldRunScreen: View {
             VistaView(
                 region: .lowlands, music: WorldMusicMix(region: .lowlands), stop: run.stop,
                 purse: VistaPurse(stop: run.stop, balance: 20, price: 1, reach: 20), stops: VistaStops(), looks: looks,
-                idleDays: 0, pet: PetModels.approved.keys.min { $0.rawValue < $1.rawValue }, isActive: run.isInFront,
+                idleDays: 0, pet: .endurance, isActive: run.isInFront,
                 stage: stage, onTapRoad: { _ in }, onOpen: { _ in }
             )
             .id(run.part)

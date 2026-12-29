@@ -79,9 +79,8 @@ struct TravellerMaterials {
             material = try card(rim)
         case .opposite(let rim, let inShadow):
             material = try card(rim)
-            said.y = inShadow ? 1 : 0
+            (said.y, said.w) = (inShadow ? 1 : 0, treatment.turned)
         }
-        said.w = treatment.turned
         material.baseColor = CustomMaterial.BaseColor(
             PhysicallyBasedMaterial.BaseColor(tint: UIColor(source.colour), texture: surface.picture.map { MaterialParameters.Texture($0) }))
         material.roughness = .init(floatLiteral: source.roughness)

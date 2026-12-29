@@ -21,7 +21,7 @@ struct TravellerSurface {
 static TravellerSurface traveller_surface(realitykit::surface_parameters params) {
     constexpr sampler pictures(address::repeat, filter::linear, mip_filter::linear);
     // As `TravellerMaterials` says it: the stuff, how wet, whether a picture is
-    // laid over it, and how much dust.
+    // laid over it, and how much dust, or in a fight how far round it is turned.
     float4 said = params.uniforms().custom_parameter();
     float2 uv = params.geometry().uv0();
     TravellerSurface surface;
