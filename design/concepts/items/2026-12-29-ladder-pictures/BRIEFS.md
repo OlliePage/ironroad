@@ -31,6 +31,10 @@ neighbours in the bag, and what must stay off it. The 14 older pieces have no wo
 | crimson | `e58a7a` `b0402f` `76241a` `561910` | heather | `c7a2de` `9368b3` `5f3f7c` `4a2f62` |
 | earthenware | `d9a37a` `a86b43` `6e4226` `55311b` | ember | `ffb54a` `e2571c` `8f2a0c` |
 
+**What Image Playground taught us:** it paints the word "dark" nearly black, and that disappears in our dark bag. Ask for "worn
+grey iron" and "mid-brown leather", and keep "dark" for the outline and thin lines. It draws hands where the words name one. It
+counts sides badly.
+
 ## Order
 
 1. **The two barbells**, because they are the only weapons on this list that a workout can leave. Then the other six.

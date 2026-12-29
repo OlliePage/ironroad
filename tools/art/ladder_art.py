@@ -29,12 +29,18 @@ ORIGINALS = HERE / "originals"
 RIM = 3                     # pixels of edge kept, where the piece is 614 long: today's have 1 to 4
 INK = np.array([22, 14, 9]) # the middle of today's edges
 LONG = 614                  # the longer side of a piece in the 768 picture, as the bag's others
+ALL = "every patch of cream"  # for a piece with nothing cream-coloured of its own
 # A point near each hole that the background shows through, in a picture 980 across, and how uneven the cream may be.
 PIECES = {
     "star_iron_barbell": ([(186, 892)], 30),
     "lodestone_barbell": ([(155, 893)], 30),
     "chalked_hatchet": ([], 30),
     "sandbag_cosh": ([(270, 845)], 75),
+    "skipping_rope_lash": ([(490, 480)], 30),
+    "hex_bar_halberd": ([(705, 245)], 30),
+    "larch_caber": ([], 30),
+    "wheelwrights_axle": (ALL, 50),
+    "linen_vest": ([], 30),
 }
 
 
@@ -62,11 +68,12 @@ def thin(piece):
     colour, solid = np.asarray(wide)[..., :3].astype(float), np.asarray(wide)[..., 3] > 127
     first = solid & ~grow(solid, -round(3 * scale))
     red = np.median(colour[first], axis=0)
-    edge, front, depth = np.zeros_like(solid), ~solid, 0
+    edge, front, depth, sizes_of_steps = np.zeros_like(solid), ~solid, 0, []
     like = solid & (np.abs(colour - red).max(axis=2) < 26)
     while depth < round(13 * scale):    # walk in from outside, over the edge's own colour and no further
         step = grow(front, 1) & like & ~edge
-        if not step.any():
+        sizes_of_steps.append(int(step.sum()))
+        if sizes_of_steps[-1] < sizes_of_steps[0] * .45:        # most of the edge is behind us: the rest is the piece
             break
         edge |= step
         front = edge | ~solid
@@ -87,6 +94,10 @@ def cut(picture, holes, uneven):
     picture = picture.convert("RGB").resize((980, 980), Image.Resampling.LANCZOS)
     visitor_art.NEAR = uneven
     px, points = picture.load(), []
+    if holes is ALL:
+        seen = np.asarray(picture).astype(int)
+        cream = grow(np.abs(seen - seen[6, 6]).max(axis=2) < uneven * .7, -1)
+        holes, points = [], [(int(x), int(y)) for y, x in np.argwhere(cream)[::3]]
     for x, y in holes:
         near = [(a, b) for a in range(x - 40, x + 41) for b in range(y - 40, y + 41) if visitor_art.far(px[a, b], px[6, 6]) < uneven * .7]
         if not near:

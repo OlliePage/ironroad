@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 01:57
+item-id: skipping_rope_lash
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one heavy skipping rope made into a whip, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the rope and its handles. One thick braided cord of light tan brown leather, with clear light and shade on every twist, makes one single large oval loop in the middle, crossing itself once at the top. The cord runs from the left handle, round the loop and into the right handle, and has no other end. The two handles are turned brown wood with a tarnished brass cap, one at the lower left and one at the upper right. Exactly two handles and one cord. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.

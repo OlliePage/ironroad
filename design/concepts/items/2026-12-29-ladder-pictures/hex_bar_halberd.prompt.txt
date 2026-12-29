@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 01:58
+item-id: hex_bar_halberd
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one long polearm, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the whole weapon. It lies on a diagonal, the grip at the lower left and the head at the upper right. The head is one large open honeycomb cell made of thick flat grey worn iron bar: a regular hexagon outline with exactly six equal straight sides, and its big empty middle is a hexagon too, with the cream background showing through. One flat side of the hexagon faces the pole, and the pole is fixed to the middle of that side. On the opposite flat side sits one short iron spike. On the side at the lower right sits one broad curved steel axe blade. A long straight mid-brown wooden pole with two narrow iron bands. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.

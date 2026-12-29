@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 02:00
+item-id: wheelwrights_axle
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one enormous weapon made from a cart axle with a wheel at each end, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the whole weapon. It lies on a diagonal from the lower left to the upper right. A thick straight worn grey iron axle joins exactly two heavy wooden spoked cartwheels with worn grey iron tyres. The wheel at the lower left is nearer and larger, the wheel at the upper right is farther away and smaller, and both are seen at the same slant. One plain band of tarnished old gold wraps the middle of the axle. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.

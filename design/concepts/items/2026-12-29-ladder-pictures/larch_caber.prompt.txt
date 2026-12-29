@@ -1,0 +1,6 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-29 01:59
+item-id: larch_caber
+status: waits in Image Playground's gallery for somebody to save it with Share; not in the repository and not in the app
+prompt: Painted fantasy role-playing game inventory icon of one long heavy tree trunk used as a club, floating on plain flat light cream with no cast shadow, with a bold even very dark brown outline around the whole trunk. It lies on a diagonal, the thin end at the lower left and the thick end at the upper right. A straight, smoothly tapered trunk of pale stripped wood with no bark and no branches, a few dark knots, and a flat sawn thick end that shows growth rings. One wide worn grey iron hoop is bound round the thick end. A grip of wound rope covers the thin end. Clean mildly stylised painting with calm smooth material fields, only 3 to 4 broad light and shade groups, soft light from the upper left, matte worn materials. No sparkle, no glow, no lettering, no numbers, no floor, no border.
