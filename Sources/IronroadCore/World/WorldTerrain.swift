@@ -51,22 +51,47 @@ public struct WorldTerrain: Sendable {
     /// The ground at `(x, z)`. `noise` remembers what it has drawn, so pass
     /// the same one for every point of a region.
     public func ground(x: Int, z: Int, noise: WorldStreams) -> Ground {
+        let made = column(x: x, z: z, noise: noise)
+        let land = Double(made.sampleY) + Double(made.baseMM) + made.swellMM * made.ramp
+        if let water = made.water, water >= land { return Ground(heightMM: WorldMath.mm(water), isWater: true) }
+        return Ground(heightMM: WorldMath.mm(land), isWater: false)
+    }
+
+    /// What the ground at one point is made of, before it is added up. The
+    /// contract's ground is `ground`; a drawn scene adds the same parts up to
+    /// meet the road's edge without a step (`WorldSurface`).
+    struct Column {
+        let leg: Int
+        /// The nearest road sample: how far along its leg, and its height.
+        let sMM: Int
+        let sampleY: Int
+        /// How far from the nearest sample to here along the road, and across
+        /// it, positive to the traveller's left.
+        let along: Double
+        let across: Double
+        let baseMM: Int
+        /// How far the land itself rises or falls here, once it is clear of
+        /// the road, and how much of that shows this near to it (§6.3).
+        let swellMM: Double
+        let ramp: Double
+        /// The water's height, on the side of the road that has any.
+        let water: Double?
+    }
+
+    func column(x: Int, z: Int, noise: WorldStreams) -> Column {
         let (leg, sample, distance) = nearestRoad(x: x, z: z)
         let numbers = legs[leg].numbers(atS: sample.sMM)
         let ramp = min(max((distance - 1200.0) / 2800.0, 0.0), 1.0)
         let n = WorldNoise.noise2(noise, Double(x) / 18_000.0, Double(z) / 18_000.0)
-        let road = Double(sample.position.y)
-        let land = road + Double(numbers.baseMM) + Double(numbers.amplitudeMM) * (2.0 * n - 1.0) * ramp
-
-        if let waterMM = numbers.waterMM {
-            // Positive to the traveller's left.
-            let u = Double(x - sample.position.x) * sample.tangent.z - Double(z - sample.position.z) * sample.tangent.x
-            let water = road + Double(waterMM)
-            if numbers.waterSide == "both" || (numbers.waterSide == "right" && u < 0), water >= land {
-                return Ground(heightMM: WorldMath.mm(water), isWater: true)
-            }
-        }
-        return Ground(heightMM: WorldMath.mm(land), isWater: false)
+        let (dx, dz) = (Double(x - sample.position.x), Double(z - sample.position.z))
+        // Positive to the traveller's left.
+        let u = dx * sample.tangent.z - dz * sample.tangent.x
+        let isWaterSide = numbers.waterSide == "both" || (numbers.waterSide == "right" && u < 0)
+        return Column(
+            leg: leg, sMM: sample.sMM, sampleY: sample.position.y,
+            along: dx * sample.tangent.x + dz * sample.tangent.z, across: u,
+            baseMM: numbers.baseMM, swellMM: Double(numbers.amplitudeMM) * (2.0 * n - 1.0), ramp: ramp,
+            water: isWaterSide ? numbers.waterMM.map { Double(sample.position.y) + Double($0) } : nil)
     }
 
     /// Of two samples equally near, the first: legs in order, then the entry
@@ -166,13 +191,15 @@ struct WorldLegGround: Sendable {
         return (nearest.before, nearest.after, (past + 40_000) * 1000 / 80_000)
     }
 
+    /// The two lands here and how far the second has taken over, in a
+    /// thousandth. Away from any boundary both are the leg's own.
+    func lands(atS s: Int) -> (before: WorldBiome, after: WorldBiome, perMille: Int) {
+        if let shortcutTo { return (biome, shortcutTo, s * 1000 / arcMM) }
+        return blend(atS: s) ?? (biome, biome, 0)
+    }
+
     func numbers(atS s: Int) -> WorldGroundNumbers {
-        var (before, after, perMille) = (biome, biome, 0)
-        if let shortcutTo {
-            (after, perMille) = (shortcutTo, s * 1000 / arcMM)
-        } else if let blend = blend(atS: s) {
-            (before, after, perMille) = blend
-        }
+        let (before, after, perMille) = lands(atS: s)
         func mix(_ a: Int, _ b: Int) -> Int { a + WorldMath.floorDiv((b - a) * perMille, 1000) }
         return WorldGroundNumbers(
             biome: biome.id, amplitudeMM: mix(before.amplitudeMM, after.amplitudeMM),
