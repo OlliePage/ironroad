@@ -8573,6 +8573,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-picture-credentials",
+      "area": "quality",
+      "title": "Pictures made by AI say so in the file",
+      "status": "active",
+      "size": "S",
+      "summary": "The visitors' pictures from Apple Image Playground carry the press industry's standard label for a picture made by AI, the tools that make them keep it, and Apple's terms are written down with their clause and date.",
+      "session": "claude/qa-picture-credentials — labels, Apple's terms, and the inventory's words",
+      "depends": [
+        "it-visitors-three-pictures"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "qa-ui-suite-green-sep28",
       "area": "quality",
       "title": "iPhone UI suite green again after Challenges tab",
