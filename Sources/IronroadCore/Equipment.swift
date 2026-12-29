@@ -212,7 +212,8 @@ public enum EquipmentCatalog {
     public static func activeEffects(
         for skill: Skill,
         equippedItemIDs: Set<EquipmentItemID>,
-        liftingXPMultiplier: Double? = nil
+        liftingXPMultiplier: Double? = nil,
+        skillGear: [SkillGearBoost]? = nil
     ) -> [SkillActiveEffectPayload] {
         let items = equippedItemIDs.flatMap { itemID in
             let item = item(itemID)
@@ -230,7 +231,14 @@ public enum EquipmentCatalog {
             }
         }
         .sorted { $0.id < $1.id }
-        guard let liftingXPMultiplier, liftingXPMultiplier > 1, skill.isLifting else { return items }
+        let raised = (skillGear ?? []).filter { $0.skill == skill.rawValue }.compactMap { boost -> SkillActiveEffectPayload? in
+            guard let detail = SkillGearCopy.skillEffect(boost) else { return nil }
+            return SkillActiveEffectPayload(
+                id: "equipment:skill_gear:\(skill.rawValue)" + (boost.activity.map { ":\($0)" } ?? ""),
+                title: SkillGearCopy.title(skill), detail: detail,
+                sourceKind: "equipment", effectKind: "skill_xp_multiplier", expiresAt: nil)
+        }
+        guard let liftingXPMultiplier, liftingXPMultiplier > 1, skill.isLifting else { return items + raised }
         return items + [SkillActiveEffectPayload(
             id: "equipment:lifting_outfit:\(skill.rawValue)",
             title: "Lifting outfit",
