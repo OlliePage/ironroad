@@ -21,8 +21,11 @@ struct RunFinishSizes {
     let typed: CGFloat
     let figure: CGFloat, figureLine: CGFloat, figureCaption: CGFloat, figureGap: CGFloat
     let both: CGFloat
-    let total: CGFloat, totalLine: CGFloat, totalTop: CGFloat, caption: CGFloat, captionTop: CGFloat, skillsTop: CGFloat
-    let rows: FinishSizes
+    let total: CGFloat, totalLine: CGFloat
+    var totalTop: CGFloat
+    let caption: CGFloat, captionTop: CGFloat
+    var skillsTop: CGFloat
+    var rows: FinishSizes
     let save: CGFloat, saveText: CGFloat, keep: CGFloat, keepText: CGFloat, button: CGFloat
     let side: CGFloat, buttonSide: CGFloat, foot: CGFloat
     let card: CGFloat, cardTitle: CGFloat, cardWords: CGFloat, coin: CGFloat
@@ -50,6 +53,13 @@ struct RunFinishSizes {
         save: 72, saveText: 30, keep: 62, keepText: 26, button: 72,
         side: 36, buttonSide: 36, foot: 40, card: 78, cardTitle: 30, cardWords: 20, coin: 54,
         chest: 96, chestAlone: 134, chestDrop: 8, chestEdge: 6)
+
+    /// Under the lines that say whose medal was taken, five skills are still in sight over the chest.
+    static let close: RunFinishSizes = {
+        var sizes = phone
+        (sizes.totalTop, sizes.skillsTop, sizes.rows.smallRow) = (16, 6, 34)
+        return sizes
+    }()
 
     /// Only the small rows' sizes are used: a run has more skills than the tall ones have room for.
     private static func rows(row: CGFloat, gap: CGFloat, icon: CGFloat, name: CGFloat, nameWidth: CGFloat, bar: CGFloat, gain: CGFloat) -> FinishSizes {
@@ -129,7 +139,7 @@ struct TrainRunFinish: View {
                 chestPage
             } else {
                 GeometryReader { proxy in
-                    if isPad, proxy.size.width >= PadTrainRun.widest { wide(proxy.size) } else { column(isPad ? .pad : .phone) }
+                    if isPad, proxy.size.width >= PadTrainRun.widest { wide(proxy.size) } else { column(isPad ? .pad : stands.isEmpty ? .phone : .close) }
                 }
                 // An iPad's pages are measured from the edges of its window, as its boards are.
                 .ignoresSafeArea(edges: isPad ? .all : [])

@@ -120,8 +120,8 @@ struct XPForecastProgressBar: View {
     }
 }
 
-/// ‹  This week · 5–11 Oct  (house)  ›. The house returns to today and
-/// dims when already there.
+/// ‹  This week · 5–11 Oct  (house)  ›. The house returns to today. There
+/// already, it is not shown on iPhone, where the title then stands in the middle.
 struct XPForecastPeriodNavigator: View {
     let label: String
     let isCurrent: Bool
@@ -132,6 +132,8 @@ struct XPForecastPeriodNavigator: View {
     var identifier = "phone.forecast.period"
     var labelSize: CGFloat = 16
     var spacing: CGFloat = 8
+    /// On iPad ‹ and › stand close to the title. The house only dims there, or › would move from under the finger.
+    var keepsHome = false
 
     var body: some View {
         HStack(spacing: spacing) {
@@ -142,21 +144,25 @@ struct XPForecastPeriodNavigator: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
-            Button(action: home) {
-                Image(systemName: "house")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color(hex: 0xE2C27A))
-                    .frame(width: 28, height: 28)
-                    .overlay { Circle().stroke(IronroadStyle.phoneBronze, lineWidth: 1) }
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .opacity(isCurrent ? 0.35 : 1)
-            .disabled(isCurrent)
-            .accessibilityIdentifier("\(identifier).today")
+            if keepsHome || !isCurrent { house }
             pageButton("›", enabled: true, action: forward).accessibilityIdentifier("\(identifier).next")
         }
+    }
+
+    private var house: some View {
+        Button(action: home) {
+            Image(systemName: "house")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color(hex: 0xE2C27A))
+                .frame(width: 28, height: 28)
+                .overlay { Circle().stroke(IronroadStyle.phoneBronze, lineWidth: 1) }
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(isCurrent ? 0.35 : 1)
+        .disabled(isCurrent)
+        .accessibilityIdentifier("\(identifier).today")
     }
 
     private func pageButton(_ glyph: String, enabled: Bool, action: @escaping () -> Void) -> some View {

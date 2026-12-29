@@ -19,6 +19,8 @@ struct ExercisesList: View {
 
     static let rowHeight: CGFloat = 66
     private static let words: CGFloat = 23
+    /// Round a picture in its square. With any more, an iPad would draw it at half the size of the board's.
+    private static let air: CGFloat = 1
 
     var body: some View {
         VStack(spacing: 8) {
@@ -27,7 +29,7 @@ struct ExercisesList: View {
             }
             if let stretch {
                 alone(StretchCopy.stretch, id: "train.exercises.stretch", isChosen: isStretching, open: stretch) {
-                    TrainExerciseArt(templateID: Stretch.hamstring.pictureTemplateID, staysInside: true).padding(2)
+                    TrainExerciseArt(templateID: Stretch.hamstring.pictureTemplateID, staysInside: true).padding(Self.air)
                 }
             }
             if let openAll { alone(WorkoutLogCopy.allExercises, id: "train.exercises.all", open: openAll) { ListMark() } }
@@ -80,7 +82,7 @@ struct ExercisesList: View {
     }
 
     private func picture(_ kind: WorkoutRecordingKind) -> some View {
-        ExerciseWell { TrainExerciseArt(templateID: kind.pictureTemplateID, staysInside: true).padding(2) }
+        ExerciseWell { TrainExerciseArt(templateID: kind.pictureTemplateID, staysInside: true).padding(Self.air) }
     }
 }
 
