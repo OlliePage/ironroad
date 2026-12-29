@@ -8,8 +8,9 @@
  "checkedOn": "2026-12-29",
  "results": {
   "three-things": {
-   "verdict": "differs",
-   "note": "The medal, \"Silver\" and \"6 km, up from bronze\" as drawn, and under them two orange lines: \"Your silver of 8 December / is bronze now, by 0:30\". The medal spec says the Watch has room for them; Ollie has not said so of this screen: Apps/watchOS/Train/WatchMedalScreen.swift:11.",
+   "verdict": "agreed",
+   "note": "The medal, \"Silver\" and \"6 km, up from bronze\" as drawn, and under them two orange lines on the run that lost its place: \"Your silver of 8 December / is bronze now, by 0:30\".",
+   "ollieSaid": "29 December 2026, shown the drawing (A) and the app with the two orange lines (B) side by side, and asked which: \"B\"",
    "asked": "There are three things and no more, top to bottom: the medal, \"Silver\", and \"6 km, up from bronze\". No XP, no podium and no runner."
   },
   "name-biggest": {

@@ -105,3 +105,11 @@ asked. A skill that fades from 49 and then earns enough to have reached 50 had i
 - `/skills` sends `bestHeldLevel` only to an app that asks (`X-Ironroad-Bests-Held`). Until the first answer that has it, the app names
   the older figure, as it did before: hiding a lost level would be worse.
 - A result keeps what it said when it was made.
+
+## The Watch says whose medal lost its place (29 December 2026)
+
+Ollie was shown the Watch's medal page as drawn (A) and as built (B). B has two orange lines under the medal: "Your silver of 8 December is
+bronze now, by 0:30". Asked which: **"B"**. The lines stay.
+
+When first asked in words, Ollie said: "I don't know what you mean by your question. You have to show me." A question about a screen comes with
+the two pictures, side by side.
