@@ -1,7 +1,7 @@
 # Folders by hand, and gym machines at START: version 61, 29 December 2026
 
 **Version 61's server has been live since 08:42:31 on 29 December 2026.** It runs the image built and rehearsed from `cbfab9e5c`.
-**APP_LINE**
+**Its app is build 3658**, made from master `f73dfedb6`. It was still being tested when this was written, and nobody could install it yet.
 Between the two commits nothing changed that the server is built from. The M4 Mac mini sent both.
 
 ## What is new
@@ -30,7 +30,6 @@ without a review.
 - **After the deploy** the check passed. The server runs the rehearsed image, `sha256:0d41b24ffc0cef9e467e9354a60e2c47c1bfc00cb4f68e4c6dc5fef72b92406b`. `/health` answers 200,
   `/auth/apple/challenge` 200, and `/skills` without a sign-in 401.
 - **Before the merge, on the M5:** the three pieces compiled together; the drag was tried by hand on a simulated iPhone and by a journey on iPhone and iPad.
-APP_CHECKS
 
 **Not checked:**
 
