@@ -16060,16 +16060,18 @@
       "id": "sh-train-machines-look",
       "area": "shell",
       "title": "Train looks for gym machines by itself",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. Nothing is joined without a tap.",
-      "session": "claude/sh-train-machines-look — Making the page look for machines by itself",
       "depends": [
         "sh-train-treadmill"
       ],
-      "evidence": [],
+      "evidence": [
+        "AppsTests/iOS/MachineSessionTests.swift"
+      ],
       "updated": "2026-12-29",
-      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-machines-look"
     },
     {
       "id": "sh-train-treadmill-bike",
