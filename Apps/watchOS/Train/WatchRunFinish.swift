@@ -150,11 +150,11 @@ struct WatchRunFinish: View {
         return VStack(alignment: .leading, spacing: 0) {
             IronroadStyle.numberText(figure.words, size: scale(isDistance ? 32 : 28)).font(IronroadStyle.gameFont(size: scale(isDistance ? 32 : 28)))
                 .foregroundStyle(colour)
+                .lineLimit(1).minimumScaleFactor(0.6)
             // Under how far it went, or how long, that this was not all of what was set.
-            Text(short.map(RunCopy.ofTarget) ?? figure.caption).font(IronroadStyle.gameFont(size: scale(14)))
+            WatchTrainLine(words: short.map(RunCopy.ofTarget) ?? figure.caption, sizes: [14, 12, 10], scale: scale)
                 .foregroundStyle(short == nil ? WatchTrainColour.quiet : WatchTrainColour.amber)
         }
-        .lineLimit(1).minimumScaleFactor(0.6)
     }
 
     // MARK: - After Save

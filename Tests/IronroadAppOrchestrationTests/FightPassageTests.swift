@@ -123,7 +123,7 @@ struct FightPassageTests {
             }
             // Nobody is kept waiting for long: the hand is back in well under two seconds.
             if !played.after.isOver {
-                let opens = try #require(played.passage.cues.first(where: \.takesPlays)).at
+                let opens = try #require(played.passage.cues.first { $0.takesPlays }).at
                 #expect(opens < 1.9, "\(played.events)")
             }
         }

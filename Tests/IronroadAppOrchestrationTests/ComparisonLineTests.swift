@@ -6,7 +6,7 @@ import Testing
 /// Ollie, 29 December 2026: an app that shows only the wins "hides the fact of losing, which is just a true infraction".
 @Suite("What the Log says beside last time")
 struct ComparisonLineTests {
-    private func says(_ comparison: WorkoutComparison?) -> [String] { ComparisonLine.lines(comparison).map(\.words) }
+    private func says(_ comparison: WorkoutComparison?) -> [String] { ComparisonLine.lines(comparison).map(\.besideWords) }
     private func tones(_ comparison: WorkoutComparison) -> [[ComparisonLine.Tone]] { ComparisonLine.lines(comparison).map { $0.parts.map(\.tone) } }
 
     @Test("Worse is said in the same words and the same place as better")
@@ -30,7 +30,7 @@ struct ComparisonLineTests {
     func theDay() throws {
         let now = Date(timeIntervalSince1970: 1_798_394_400)
         let line = try #require(ComparisonLine.lines(.init(gain: -571, lastEndedAt: now.addingTimeInterval(-7 * 86_400)), now: now).first)
-        #expect(line.words.hasPrefix("571 XP less than last time, ") && line.words.contains("20"))
+        #expect(line.besideWords.hasPrefix("571 XP less than last time, ") && line.besideWords.contains("20"))
     }
 
     @Test("A set that fell short has both figures, and what was left out its count")
