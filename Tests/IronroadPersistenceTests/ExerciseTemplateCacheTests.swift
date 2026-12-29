@@ -148,6 +148,9 @@ struct ExerciseTemplateCacheTests {
 
     /// A cache loaded once at 1,000 with "Version n", then read past its TTL
     /// with whatever `hevyIsDown` says at the time.
+    /// The app waits five seconds for Hevy. On a busy Mac they can pass before a refresh that answers at once has had its turn.
+    private static let nobodyLosesPatience: @Sendable (Duration) async throws -> Void = { _ in try await Task.sleep(for: .seconds(3_600)) }
+
     private func staleCache(
         hevyIsDown: HevySwitch, calls: CacheCallCounter, refreshFailure: any Error = HevyError.badRequest(status: 503, body: "down")
     ) async throws -> SQLiteExerciseTemplateCache {
@@ -156,6 +159,7 @@ struct ExerciseTemplateCacheTests {
             database: try IronroadDatabase.inMemory(),
             timeToLive: 300,
             now: { clock.value },
+            sleep: Self.nobodyLosesPatience,
             refresh: {
                 let call = await calls.incrementAndValue()
                 for _ in 0..<20 { await Task.yield() }
@@ -404,6 +408,7 @@ struct ExerciseTemplateCacheTests {
         let hevy = Gate()
         let cache = SQLiteExerciseTemplateCache(
             database: database, timeToLive: 300, now: { Date(timeIntervalSince1970: 1_301) },
+            sleep: Self.nobodyLosesPatience,
             refresh: {
                 try await hevy.wait()
                 return [self.template("t1", title: "Version 2")]

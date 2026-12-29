@@ -3846,6 +3846,23 @@
       "releaseExemption": "Tests only: players receive nothing from it."
     },
     {
+      "id": "pl-v60-last-mends",
+      "area": "platform",
+      "title": "Version 60's last five tests",
+      "status": "branch",
+      "size": "S",
+      "summary": "The journey through the closed fight guards first. The scan of whose rows are read knows the XP logs' shared condition. Three tests of Hevy's list no longer lose patience on a busy Mac.",
+      "depends": [
+        "fi-fights-souls"
+      ],
+      "evidence": [
+        "Tests/iOSUITests/IronroadJourneyTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Tests only: players receive nothing from it.",
+      "branch": "claude/pl-v60-last-mends"
+    },
+    {
       "id": "pl-notification-scoping",
       "area": "platform",
       "title": "Scope the five notification stores",
