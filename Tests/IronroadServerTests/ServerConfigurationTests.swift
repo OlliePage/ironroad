@@ -61,11 +61,11 @@ struct ServerConfigurationTests {
 
     /// Ollie, 27 December 2026: "Let's try and deliver a slice at a time". An
     /// unknown name here would stop the live server starting.
-    @Test("The live server has Train's lifts, runs, Lock Screen, Watch and Watch runs on, and nothing unbuilt")
+    @Test("The live server has Train's lifts, runs, Lock Screen, Watch, Watch runs and machines on, and nothing unbuilt")
     func productionRunsTrainsFinishedParts() throws {
         let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
         #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).trainParts
-            == [.lift, .run, .lockScreen, .watch, .watchRun])
+            == [.lift, .run, .lockScreen, .watch, .watchRun, .machines])
     }
 
     /// New workouts are scored under version 9, which outfits bring. Version 8

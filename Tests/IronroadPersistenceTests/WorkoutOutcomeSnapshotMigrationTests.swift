@@ -47,8 +47,8 @@ struct WorkoutOutcomeSnapshotMigrationTests {
         // is asserted directly, below, rather than folded into the
         // byte-for-byte comparison every other column still gets.
         let columnsAddedAfterV35: [String: Set<String>] = [
-            // v80-push-disabled-reason (NULL on a row that predates it).
-            "device_push_registration": ["time_zone", "disabled_reason"],
+            // v80-push-disabled-reason and v102-sign-in-devices (NULL on a row that predates them).
+            "device_push_registration": ["time_zone", "disabled_reason", "sign_in_id"],
             "game_event_skill_award": ["muscle_memory_bonus_xp"],
             "push_delivery": ["silent_sent"],
             // v73-energy-rules-v2 (effort audit columns, NULL on old debits).
