@@ -115,7 +115,7 @@ final class HomePlace {
             if let day = pages.planning {
                 if plan.openedOn != day { plan.open(on: day) }
                 plan.dayPage = pages.planPage
-            } else {
+            } else if plan.isOpen {
                 plan.close()
             }
             self.set(pages.home)

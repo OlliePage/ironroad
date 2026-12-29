@@ -392,7 +392,8 @@ from the result to Stats and the server seen receipt. A workout that wins someth
 leads to its chest first, so only a run without one presses that result's stored View
 levels action. The correction's, after the workout is deleted, is pressed in every run.
 [The QA rig](qa-rig.md) describes the whole run; the test's name is older than the
-screens it drives.
+screens it drives. One command does it all:
+`python3 tools/qa/check_train.py journeys testRealWorkoutSkipAndStoredLevelActionReachStats`. By hand:
 
 1. Use a **dedicated disposable iPhone Simulator with no personal Ironroad
    profile**, and build from a checkout without `Secrets/worlds.json` (the built

@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Decline Crunch (Weighted), Hevy template B2398CD1
+status: in the app (AD-056)
+prompt: The decline crunch, hugging the plate of the weighted Russian twist.

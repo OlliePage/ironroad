@@ -32,6 +32,8 @@ struct LampRitualCopyTests {
         #expect(replay == "Quads is now level 28")
         #expect(!replay.contains("!"))
         #expect(LampRitualCopy.resultHeadline(skill: .flexibility, levelBefore: 1, levelAfter: 1, duplicate: true) == "Flexibility")
+        #expect(LampRitualCopy.resultHeadline(skill: .quads, levelBefore: 27, levelAfter: 28, duplicate: false, isRegained: true)
+            == "Quads back to level 28")
         #expect(LampRitualCopy.gain(1_234) == "+1,234 XP")
         #expect(LampRitualCopy.rubAnother(left: 2) == "Use another lamp (2 left)")
     }
@@ -42,6 +44,9 @@ struct LampRitualCopyTests {
         #expect(LampRitualCopy.watchCardDetail(crossing) == "+\(XPFormat.whole(crossing.xp)) XP · level up!")
         #expect(LampRitualCopy.watchReached(skill: .quads, xp: 412, levelBefore: 27, levelAfter: 28) == "Quads reached level 28")
         #expect(LampRitualCopy.watchReached(skill: .quads, xp: 412, levelBefore: 27, levelAfter: 27) == "Quads +412 XP")
+        #expect(LampRitualCopy.watchCardDetail(crossing, best: 30) == "+\(XPFormat.whole(crossing.xp)) XP · back to 28")
+        #expect(LampRitualCopy.watchCardDetail(crossing, best: 27) == LampRitualCopy.watchCardDetail(crossing))
+        #expect(LampRitualCopy.watchReached(skill: .quads, xp: 412, levelBefore: 27, levelAfter: 28, best: 28) == "Quads back to level 28")
     }
 
     @Test("Chips never offer more lamps than are held")

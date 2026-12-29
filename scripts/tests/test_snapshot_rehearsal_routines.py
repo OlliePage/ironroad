@@ -139,6 +139,18 @@ class RoutinesInTheBootCheck(bootcheck.BootCheckCase):
         self.step("bootcheck")
         self.assertEqual(len(self.host.booted), 4)
 
+    def test_a_settings_release_is_compared_with_the_settings_of_today(self):
+        new = bootcheck.NEW_DIGEST
+        self.host.registry[bootcheck.TODAY_TAG] = new
+        rehearsal.State("test").update(
+            image_ref={"tag": f"rehearsed-{bootcheck.TODAY}", "digest": new},
+            image_digest_ref=f"registry.fly.io/ironroad@{new}",
+            settings_commit=bootcheck.TODAY,
+        )
+        self.assertIn("3 routines and 1 saved plans compared", self.step("bootcheck"))
+        files = [Path(start[start.index("--env-file") + 1]) for start in self.host.started()]
+        self.assertEqual(["IRONROAD_OLD_SWITCH=true" in file.read_text() for file in files], [False, False, True, True])
+
     def test_servers_that_leave_out_hevys_routines_prove_nothing(self):
         # On 28 December both listed one of 35, and so agreed.
         with closing(sqlite3.connect(self.download)) as connection, connection:

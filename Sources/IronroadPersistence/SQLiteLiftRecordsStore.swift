@@ -16,9 +16,14 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     /// weight for all sets, so that a weigh-in never makes a record.
     private let bodyMass: ProjectionBodyMassResolver
     private let now: @Sendable () -> Date
+    /// Whether the server reads the owner's Hevy. Every other player has the
+    /// Hevy they connected themselves, or none.
+    private let hasHevy: Bool
 
     public init(database: IronroadDatabase, liftingConstants: LiftingXP.Constants = .default,
-                bodyMass: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }, now: @escaping @Sendable () -> Date = { Date() }) {
+                bodyMass: @escaping ProjectionBodyMassResolver = { _, _, _ in nil }, now: @escaping @Sendable () -> Date = { Date() },
+                hasHevy: Bool = true) {
+        self.hasHevy = hasHevy
         self.bodyMass = bodyMass
         self.now = now
         self.database = database
@@ -30,8 +35,8 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             (
                 try Self.readTemplates(from: db, for: user),
                 try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user),
-                try Self.readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user),
-                try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user),
+                try readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user),
+                try readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user),
                 try bodyMass(db, now(), user)
             )
         }
@@ -48,7 +53,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             (
                 try Self.readTemplates(from: db, for: user),
                 try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user),
-                try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
+                try readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
             )
         }
         return LiftRecords.liftSessions(
@@ -73,7 +78,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             let templates = try Self.readTemplates(from: db, for: user)
             let observations = try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user)
             return LiftRecords.workoutCounts(workoutID: workoutID, templates: templates, observations: observations,
-                history: try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user),
+                history: try readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user),
                 epleyRepetitionDivisor: epleyRepetitionDivisor)
         }
     }
@@ -81,7 +86,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     public func newBests(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutNewBestPayload]] {
         guard !workoutIDs.isEmpty, historyEnabled else { return [:] }
         return try await database.writer.read { db in
-            let history = try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
+            let history = try readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
             guard history.state == .complete else { return [:] }
             let all = LiftRecords.newBests(templates: try Self.readTemplates(from: db, for: user),
                 observations: try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user),
@@ -94,7 +99,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     public func workoutRecords(workoutIDs: [String], historyEnabled: Bool, for user: UserID) async throws -> [String: [WorkoutRecordPayload]] {
         guard !workoutIDs.isEmpty, historyEnabled else { return [:] }
         return try await database.writer.read { db in
-            let history = try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
+            let history = try readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
             guard history.state == .complete else { return [:] }
             let templates = try Self.readTemplates(from: db, for: user)
             let observations = try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user)
@@ -115,7 +120,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     public func recordMarks(templateIDs: Set<String>, historyEnabled: Bool, for user: UserID) async throws -> [String: LiftRecordMarks] {
         guard !templateIDs.isEmpty, historyEnabled else { return [:] }
         return try await database.writer.read { db in
-            let history = try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
+            let history = try readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
             guard history.state == .complete else { return [:] }
             return LiftRecords.marks(templateIDs: templateIDs, templates: try Self.readTemplates(from: db, for: user),
                 observations: try Self.readObservations(historyEnabled: historyEnabled, from: db, for: user), history: history,
@@ -126,7 +131,7 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
     public func pastSets(templateIDs: Set<String>, historyEnabled: Bool, for user: UserID) async throws -> [String: [LiftSessionPayload]] {
         guard !templateIDs.isEmpty, historyEnabled else { return [:] }
         let observations = try await database.writer.read { db -> [LiftObservation] in
-            guard try Self.readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user).state == .complete else { return [] }
+            guard try readPersonalBestHistoryStatus(historyEnabled: historyEnabled, from: db, for: user).state == .complete else { return [] }
             return try Self.readObservations(of: templateIDs, historyEnabled: historyEnabled, from: db, for: user)
         }
         return Dictionary(grouping: observations.filter { $0.setType != "warmup" }) { $0.templateID ?? "" }.mapValues { sets in
@@ -138,27 +143,39 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
         }
     }
 
-    private static func readPersonalBestHistoryStatus(historyEnabled: Bool, from db: Database, for user: UserID) throws -> LiftHistoryStatusPayload {
+    private func readPersonalBestHistoryStatus(historyEnabled: Bool, from db: Database, for user: UserID) throws -> LiftHistoryStatusPayload {
         let status = try readHistoryStatus(historyEnabled: historyEnabled, from: db, for: user)
-        guard status.state == .complete else { return status }
+        let hevy = try hevyState(of: user, in: db)
+        guard historyEnabled, hevy != .none else { return status }
         let row = try Row.fetchOne(db, sql: "SELECT scan_completed_at, failure_code FROM lift_history_import WHERE user_id = ?", arguments: [user.rawValue])
+        guard row != nil || hevy == .refused else { return status }
         let completed: Double? = row?["scan_completed_at"]
-        let failure: String? = row?["failure_code"]
-        let state: LiftHistoryState = failure != nil ? .failed : (completed == nil ? .counting : .complete)
+        // A player's own readers stop when their key is refused, and may stop
+        // before the count has written down why.
+        let failure: String? = hevy == .refused ? "unauthorised" : row?["failure_code"]
+        // Hevy has stopped answering this key, perhaps for good, and records
+        // must not wait for it. A whole history counted before still stands, and
+        // so does none at all; only a first count cut short is known to lack some.
+        let isRefused = failure == "unauthorised" && (status.state == .complete || status.workoutsCounted == 0)
+        guard status.state == .complete || isRefused else { return status }
+        let state: LiftHistoryState = isRefused ? .complete : failure != nil ? .failed : (completed == nil ? .counting : .complete)
         return .init(state: state, workoutsCounted: status.workoutsCounted, countedFrom: status.countedFrom)
     }
 
     /// The exercises are everyone's, but one somebody made up is theirs alone:
-    /// any other player gets those only from workouts of their own. The owner
-    /// gets all of them, since they came from the owner's Hevy account until each
-    /// player has one (`pl-hevy-per-user`). An exercise that does not say whether
-    /// it was made up counts as if it was.
+    /// any other player gets those only from a Hevy account or workouts of their
+    /// own. The owner gets every one that came from no other player's Hevy, since
+    /// it then came from the owner's. An exercise that does not say whether it was
+    /// made up counts as if it was.
     static let isVisibleTemplate = """
-        (? OR is_custom = 0
+        ((? AND id NOT IN (SELECT template_id FROM hevy_custom_exercise)) OR is_custom = 0
+            OR id IN (SELECT template_id FROM hevy_custom_exercise WHERE user_id = ?)
             OR id IN (SELECT template_id FROM workout_exercise WHERE user_id = ?)
             OR id IN (SELECT template_id FROM lift_history_exercise WHERE user_id = ?))
         """
-    static func visibleTemplateArguments(for user: UserID) -> StatementArguments { [user == .owner, user.rawValue, user.rawValue] }
+    static func visibleTemplateArguments(for user: UserID) -> StatementArguments {
+        [user == .owner, user.rawValue, user.rawValue, user.rawValue]
+    }
 
     private static func readTemplates(from db: Database, for user: UserID) throws -> [LiftTemplate] {
         let rows = try Row.fetchAll(db, sql: """
@@ -227,7 +244,18 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
         }
     }
 
-    private static func readHistoryStatus(
+    private enum Hevy { case none, refused, read }
+
+    /// Older history only ever comes from the player's own Hevy. Without one,
+    /// what is here is all there is, and their records wait for nothing.
+    private func hevyState(of user: UserID, in db: Database) throws -> Hevy {
+        guard user != .owner else { return hasHevy ? .read : .none }
+        let state = try String.fetchOne(db, sql: "SELECT state FROM hevy_connection WHERE user_id = ?", arguments: [user.rawValue])
+        guard let state else { return .none }
+        return state == HevyConnection.State.refused.rawValue ? .refused : .read
+    }
+
+    private func readHistoryStatus(
         historyEnabled: Bool, from db: Database, for user: UserID
     ) throws -> LiftHistoryStatusPayload {
         guard historyEnabled else {
@@ -240,6 +268,9 @@ public struct SQLiteLiftRecordsStore: LiftRecordsStore {
             db, sql: "SELECT MIN(ended_at) FROM lift_history_workout WHERE user_id = ?", arguments: [user.rawValue]
         ).map(Date.init(timeIntervalSince1970:))
 
+        guard try hevyState(of: user, in: db) != .none else {
+            return LiftHistoryStatusPayload(state: .complete, workoutsCounted: workoutsCounted, countedFrom: countedFrom)
+        }
         guard let row = try Row.fetchOne(
             db, sql: "SELECT completed_at, failure_code FROM lift_history_import WHERE user_id = ?", arguments: [user.rawValue]
         ) else {

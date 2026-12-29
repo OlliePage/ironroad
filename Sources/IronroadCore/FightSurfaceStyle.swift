@@ -69,6 +69,9 @@ public enum FightSurfaceStyle {
                 }
             }
         }
+        for text in [FormerSelf.name, FormerSelf.kind, FormerSelf.tell] {
+            strings.append(("species \(FormerSelf.speciesID.rawValue)", text))
+        }
         for prayer in PrayerRegistry.everyVersion {
             strings.append(("prayer \(prayer.id.rawValue)", prayer.name))
         }

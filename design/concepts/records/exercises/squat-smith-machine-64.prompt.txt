@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-28
+subject: Squat (Smith Machine), Hevy template DDCC3821
+status: in the app (AD-056)
+prompt: The man and bar of the barbell squat, in the frame of the Smith machine shrug.

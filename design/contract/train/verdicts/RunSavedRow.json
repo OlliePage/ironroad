@@ -1,11 +1,11 @@
 {
  "board": "0faafec071ae9e813ea336a9c128e95d7164b79f1ba7a7b0d4738dac0247ff3e",
  "source": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
- "photo": "8ebff4f5c73641533c4645f0e2c0c39dfa385e900e266d030dec6fa055e3ad80",
- "commit": "eea754530",
+ "photo": "31609510f710bbe1262374abf0b9005534223e77c9252d15766e5f536e73a94f",
+ "commit": "c34e4e720",
  "builtBy": "the builder of rowing, and the finish and Save builder",
  "checkedBy": "a comparing agent, who built none of it",
- "checkedOn": "2026-12-28",
+ "checkedOn": "2026-12-29",
  "results": {
   "rest-as-before": {
    "verdict": "match",
@@ -18,8 +18,8 @@
    "asked": "The caption under the total now reads 'XP' and no longer 'XP waiting'."
   },
   "levels": {
-   "verdict": "differs",
-   "note": "Picture: Core 45 is green, and Endurance 61 and Hamstrings 49 are gold, as drawn. Back 57 is gold, because the photograph's player had 57 before the row and not the board's 56. Only that example was off: b9e529769 has mended it since. To be photographed again.",
+   "verdict": "match",
+   "note": "Picture: Back 57 and Core 45 are green; Endurance 61, its bar almost full, and Hamstrings 49 are gold.",
    "asked": "Back 57 and Core 45 are green #4CE887 because they rose; Endurance 61 stays gold with its bar almost full, and Hamstrings 49 stays gold."
   },
   "gains-gold": {
@@ -28,8 +28,8 @@
    "asked": "All the gains have turned from muted to gold."
   },
   "chest": {
-   "verdict": "differs",
-   "note": "Picture: a card \"Next Kinetic, 1,500 / 4,000 XP\" stands beside a smaller chest, over FORGE YOUR EFFORT; drawn is the chest alone, over OPEN THE CHEST. The board is older than the forge at a run's finish. For Ollie, with PadRunDone and RunSavedRun.",
+   "verdict": "match",
+   "note": "Picture: the Kinetics card stands beside the chest over FORGE YOUR EFFORT, and OPEN THE CHEST comes after the forge. The approved spec's words, and the lead's decision of 28 December 2026: docs/superpowers/specs/2026-12-28-medal-ghosts-design.md, line 142, \"The order is now medal, XP, forge, chest.\"",
    "asked": "SAVE WORKOUT, Keep going and Discard have gone. In their place stand the drawn wooden chest, about 76 wide, and one button beneath, OPEN THE CHEST, which opens the chest page the game already has. With no chest to open there is only 'Done'."
   },
   "pour-same": {

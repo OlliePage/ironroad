@@ -163,6 +163,9 @@ extension WorldRegistry {
         WorldStageSocket(stage: "stage_gather", socket: "yield_mark", xMM: -600, yMM: 0, zMM: 800, yawDeg: 180),
     ]
 
+    /// §2.9: how a gate of each skill is crossed.
+    public static let gateVerbs: [String: String] = ["quads": "Climb", "calves": "Climb", "back": "Haul", "biceps": "Haul", "chest": "Force", "triceps": "Force", "shoulders": "Hoist", "glutes": "Leap", "hamstrings": "Leap", "core": "Balance", "forearms": "Grip", "endurance": "Cross", "conditioning": "Dash", "flexibility": "Squeeze", "prayer": "Walk on water"]
+
     /// §2.8.
     public static let bosses: [WorldBoss] = [
         WorldBoss(
@@ -203,7 +206,38 @@ extension WorldRegistry {
         ),
     ]
 
-    /// Appendix A's per-biome rates, pending generator 1.1.0 (§4.10).
+    /// §10: the contract version each generator version stamps on what it makes.
+    public static let contractVersions: [String: String] = ["1.0.0": "1.0.0", "1.1.0": "1.1.0"]
+
+    /// §4.10: the species registry as a den's draw reads it, in its order.
+    public static let species: [WorldSpecies] = [
+        WorldSpecies(id: "anvil", tier: 1, biomes: [], isBoss: true),
+        WorldSpecies(id: "warden", tier: 1, biomes: [], isBoss: true),
+        WorldSpecies(id: "ash_king", tier: 2, biomes: [], isBoss: true),
+        WorldSpecies(id: "cairn_wight", tier: 2, biomes: [], isBoss: true),
+        WorldSpecies(id: "reeve", tier: 3, biomes: [], isBoss: true),
+        WorldSpecies(id: "pale_hart", tier: 3, biomes: [], isBoss: true),
+        WorldSpecies(id: "moss_witch", tier: 1, biomes: [], isBoss: true),
+        WorldSpecies(id: "quarry_king", tier: 2, biomes: [], isBoss: true),
+        WorldSpecies(id: "drowned_abbot", tier: 3, biomes: [], isBoss: true),
+        WorldSpecies(id: "moor_bandit", tier: 1, biomes: ["lowland_moor", "shingle_coast"], isBoss: false),
+        WorldSpecies(id: "bog_zombie", tier: 1, biomes: ["flooded_causeway", "shingle_coast"], isBoss: false),
+        WorldSpecies(id: "grove_sprite", tier: 1, biomes: ["still_grove", "pine_scarp"], isBoss: false),
+        WorldSpecies(id: "quarry_ghoul", tier: 2, biomes: ["basalt_quarry", "pine_scarp"], isBoss: false),
+        WorldSpecies(id: "dark_wizard", tier: 2, biomes: ["forge_road", "high_fell", "still_grove"], isBoss: false),
+        WorldSpecies(id: "fell_wolf", tier: 2, biomes: ["pine_scarp", "high_fell", "lowland_moor"], isBoss: false),
+        WorldSpecies(id: "iron_golem", tier: 3, biomes: ["forge_road", "basalt_quarry"], isBoss: false),
+        WorldSpecies(id: "drowned_knight", tier: 3, biomes: ["flooded_causeway", "shingle_coast"], isBoss: false),
+        WorldSpecies(id: "hart_stalker", tier: 3, biomes: ["still_grove", "high_fell"], isBoss: false),
+    ]
+
+    /// §10: how many of them each generator version shipped with.
+    static let speciesCounts: [String: Int] = ["1.1.0": 18]
+
+    /// §9.2: a gather node's tail, by its own table.
+    public static let gatherNames: [String: String] = ["orchard": "Orchard", "spring": "Spring", "herb_patch": "Herb Patch", "warren": "Warren"]
+
+    /// Appendix A's per-biome rates, from generator 1.1.0 (§4.10).
     public static let biomeRates: [WorldBiomeRates] = [
         WorldBiomeRates(biome: "lowland_moor", encounterPerMille: 100, gatherTables: ["warren", "herb_patch"]),
         WorldBiomeRates(biome: "basalt_quarry", encounterPerMille: 100, gatherTables: ["spring"]),
@@ -224,6 +258,7 @@ extension WorldRegistry {
         "merchant": ["Pedlar", "Stall", "Cart"],
         "treasure": ["Cache", "Hoard"],
         "event": ["Cairn", "Sign"],
+        "den": ["Den", "Lair", "Haunt"],
     ]
 
     /// §4.4 step 16, indexed by `theta + 60` for `theta` in -60...60.

@@ -7,6 +7,7 @@ struct PadLevelCards: View {
     let rows: [WorkoutOutcomeSkillProgression]
     let width: CGFloat
     let boosted: Set<Skill>
+    var bests: [Skill: Int] = [:]
 
     var body: some View {
         let grid = LevelCardGrid.make(count: rows.count, width: width)
@@ -81,7 +82,7 @@ struct PadLevelCards: View {
     }
 
     private func gained(_ row: WorkoutOutcomeSkillProgression, size: CGFloat) -> some View {
-        Text(PhoneWorkoutOutcomeScreen.levelsGained(row))
+        Text(PhoneWorkoutOutcomeScreen.levelsGained(row, best: bests[row.skill]))
             .font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.levelUp)
             .lineLimit(1).fixedSize()
     }
@@ -165,6 +166,7 @@ struct PadSkillChanges {
 struct PadDetails: View {
     let title: String?
     let bonuses: [SessionBonus]
+    var workoutID: String? = nil
     let facts: PadSkillChanges
     let width: CGFloat
 
@@ -177,6 +179,7 @@ struct PadDetails: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(bonuses) { PhoneBonusWeekendReceiptLine(bonus: $0, nameSize: PadPanes.Size.caption) }
+            if let workoutID { PhoneWhetstonePayments(workoutID: workoutID, nameSize: PadPanes.Size.caption) }
             if facts.showsRows || facts.wallet != nil {
                 if let title { PadMomentLabel(title) }
                 Group {

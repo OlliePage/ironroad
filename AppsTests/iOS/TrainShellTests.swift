@@ -137,7 +137,7 @@ struct TrainShellTests {
                     try windowPicture(shell.host.window).pngData()?.write(to: URL(fileURLWithPath: "\(folder)/finish-\(width)\(asks ? "-discard" : "").png"))
                 }
                 let text = try PageReading(shell.host.window).text.lowercased()
-                for word in asks ? ["discard 16 sets", "brought back", "keep them"] : ["arms and a bit", "16 sets", "xp waiting", "shoulders 54", "keep going"] {
+                for word in asks ? ["discard 16 sets", "goes with them", "keep them"] : ["arms and a bit", "16 sets", "xp waiting", "shoulders 54", "keep going"] {
                     #expect(text.contains(word), "\(width): \(word) in \(text)")
                 }
             }
@@ -214,7 +214,7 @@ struct TrainShellTests {
         }
     }
 
-    /// Measured on the boards `TrainHome` and `PadTrainHome`, at the widths they draw.
+    /// As the drawings have them, at the widths they draw.
     @Test("The tiles of the levels in reach are as high as the boards draw them")
     func boardHeights() throws {
         let home = TrainFixture.home, pushA = try #require(home.suggested)

@@ -20,6 +20,9 @@ public struct WorkoutPourPlan: Equatable, Sendable {
         public let pouring: Skill?
         public let banner: LevelUpNotificationPreview?
         public let bannerElapsed: TimeInterval
+        /// The won pet being named, once all else has poured.
+        public let pet: Skill?
+        public let petElapsed: TimeInterval
         public let isFinished: Bool
     }
 
@@ -27,6 +30,7 @@ public struct WorkoutPourPlan: Equatable, Sendable {
         /// A row goes from one share of its way to another.
         case fill(row: Int, from: Double, to: Double)
         case banner(LevelUpNotificationPreview)
+        case pet(Skill)
     }
 
     private struct TimedStep: Equatable, Sendable {
@@ -40,6 +44,8 @@ public struct WorkoutPourPlan: Equatable, Sendable {
     private static let bannerTime: TimeInterval = 2
     /// What the rows and banners may take together, so that the whole is about 8 seconds.
     private static let longest: TimeInterval = 7.7
+    /// How long each won pet stays. It comes so seldom that it is never hurried, and takes none of the others' time.
+    public static let petTime: TimeInterval = 2.6
 
     public let duration: TimeInterval
     /// How long each banner stays, its way in and out included.
@@ -54,7 +60,8 @@ public struct WorkoutPourPlan: Equatable, Sendable {
     /// - Parameters:
     ///   - order: the rows as the finish shows them. An awarded skill it does not name follows.
     ///   - extraXP: what the runs, rides and rows inside the workout were paid by themselves.
-    public init(_ outcome: WorkoutOutcomePayload, order: [Skill], extraXP: Double = 0) {
+    ///   - pets: the won pets to name at the end, by a screen that shows them.
+    public init(_ outcome: WorkoutOutcomePayload, order: [Skill], extraXP: Double = 0, pets: [Skill] = []) {
         var seen: Set<Skill> = []
         let awards = (order + Skill.allCases).filter { seen.insert($0).inserted }
             .compactMap { skill in outcome.skillAwards.first { $0.skill == skill } }
@@ -79,6 +86,7 @@ public struct WorkoutPourPlan: Equatable, Sendable {
             if turn < 1 { add(.fill(row: row, from: turn, to: 1), for: rowTime * (1 - turn)) }
         }
         for notice in others { add(.banner(notice), for: bannerTime) }
+        for pet in pets { add(.pet(pet), for: Self.petTime) }
 
         self.awards = awards
         self.levelUps = levelUps
@@ -92,10 +100,11 @@ public struct WorkoutPourPlan: Equatable, Sendable {
     public func frame(at elapsed: TimeInterval) -> Frame {
         guard elapsed < duration else {
             return Frame(total: totalXP + extraXP, rows: awards.map { Self.row($0, at: 1) }, pouring: nil,
-                         banner: nil, bannerElapsed: 0, isFinished: true)
+                         banner: nil, bannerElapsed: 0, pet: nil, petElapsed: 0, isFinished: true)
         }
         var shares = [Double](repeating: 0, count: awards.count)
         var pouring: Skill?, banner: LevelUpNotificationPreview?, bannerElapsed: TimeInterval = 0
+        var pet: Skill?, petElapsed: TimeInterval = 0
         for timed in steps where timed.start <= elapsed {
             let isNow = elapsed < timed.end
             switch timed.step {
@@ -104,19 +113,21 @@ public struct WorkoutPourPlan: Equatable, Sendable {
                 if isNow { pouring = awards[row].skill }
             case .banner(let notice):
                 if isNow { (banner, bannerElapsed) = (notice, elapsed - timed.start) }
+            case .pet(let skill):
+                if isNow { (pet, petElapsed) = (skill, elapsed - timed.start) }
             }
         }
         let rows = zip(awards, shares).map(Self.row)
         return Frame(total: max(0, totalXP - rows.reduce(0) { $0 + $1.xp }), rows: rows, pouring: pouring,
-                     banner: banner, bannerElapsed: bannerElapsed, isFinished: false)
+                     banner: banner, bannerElapsed: bannerElapsed, pet: pet, petElapsed: petElapsed, isFinished: false)
     }
 
-    /// How much more than last time, in the whole numbers the player reads.
-    /// Nil when it was no more: nothing is ever said about falling short.
-    public static func moreThanLastTime(total: Double, last: Double?) -> Int? {
+    /// How much more than last time, in the whole numbers the player reads, or
+    /// how much less, below zero. Nil only where there was no last time.
+    public static func gainOnLastTime(total: Double, last: Double?) -> Int? {
         guard let last else { return nil }
         let more = total.rounded(.toNearestOrEven) - last.rounded(.toNearestOrEven)
-        return more >= 1 && more < 1e15 ? Int(more) : nil
+        return abs(more) < 1e15 ? Int(more) : nil
     }
 
     /// Where the total did not rise, the bar stands still and only the figure counts up.

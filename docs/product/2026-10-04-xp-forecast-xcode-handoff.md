@@ -76,7 +76,7 @@ from source on Linux), so it lists every new file. `project.yml` adds the
    to the Watch simulator (bundle `uk.co.ollie.ironroad.watch`). A tap should
    open the Today card. If a tap cannot be driven from a UI test, add a
    debug-only launch argument that sets `PhoneForecastNudgeRouter.shared.pending`
-   (or `WatchForecastNudgeSelection.shared.receive()`) and capture from that.
+   (or `WatchNoticePageSelection.shared.receive(.forecastToday)`) and capture from that.
 8. **Live Hevy check, if a key is available on the Mac.** Read one page of
    `GET https://api.hevyapp.com/v1/routines` and `/v1/routine_folders`, and
    confirm `HevyRoutineTests` fixtures match the real shape (lenient numbers,
@@ -126,6 +126,7 @@ others; `plan-01` exists in the `start` demo):
   nudges, which cannot see it.
 - Nudges ride the existing Level ups notification switch. The preference
   payload rejects a seventh key, so a new switch would break installed phones.
-- One day-specific nudge per day; a slipped session only counts within its
-  own Monday-to-Sunday week.
+- One day-specific nudge per day. A missed session is told the next morning, a
+  Sunday's too ([No soft landings](2026-12-28-no-soft-landings.md), 29 December
+  2026; until then one was not told across weeks).
 - The Watch Today card opens from a nudge tap only.

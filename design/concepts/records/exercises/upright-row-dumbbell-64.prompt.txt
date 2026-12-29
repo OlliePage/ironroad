@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Upright Row (Dumbbell), Hevy template 797F0782
+status: in the app (AD-056)
+prompt: The man of the upright row, holding the two dumbbells of the standing dumbbell press.

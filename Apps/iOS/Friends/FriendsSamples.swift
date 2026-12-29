@@ -1,0 +1,67 @@
+import Foundation
+import IronroadCore
+
+extension FriendsStore {
+    /// The app's own, over the server that is connected.
+    static func live(settings: ConnectionSettings) -> FriendsStore {
+        #if DEBUG
+        if let samples = FriendsSamples.asked { return samples.store }
+        #endif
+        return FriendsStore(.init(
+            client: {
+                settings.configuration.map {
+                    SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey)
+                }
+            },
+            scope: { settings.accountScope }))
+    }
+}
+
+#if DEBUG
+/// Made-up players for `--ironroad-open=skills/friends`, so a picture or a
+/// screen test needs no server. More words: `player` opens one of them, `name`
+/// asks the player's own name, `passed` has somebody who went past them, `alone`
+/// has nobody else, `failed` has no signal.
+struct FriendsSamples {
+    let words: Set<String>
+
+    static let asked: FriendsSamples? = {
+        let prefix = "--ironroad-open=skills/"
+        let words = ProcessInfo.processInfo.arguments.first { $0.hasPrefix(prefix) }?.dropFirst(prefix.count).split(separator: "/").map(String.init) ?? []
+        return words.contains("friends") ? FriendsSamples(words: Set(words)) : nil
+    }()
+
+    @MainActor func open(_ place: FriendsPlace) {
+        place.open(in: nil)
+        if words.contains("player") { place.choose(0) }
+    }
+
+    @MainActor var store: FriendsStore {
+        let scope = "samples", defaults = UserDefaults(suiteName: "ironroad-friends-samples")!
+        let last = try? JSONEncoder().encode(FriendsOrder(ahead: [], behind: ["Morgan", "Robin"]))
+        defaults.set(words.contains("passed") ? last : nil, forKey: FriendsStore.orderKey(scope))
+        let server = client
+        return FriendsStore(.init(client: { server }, scope: { scope }, defaults: defaults))
+    }
+
+    private var client: SkillsAPIClient {
+        SkillsAPIClient(baseURL: URL(string: "https://ironroad.invalid")!, readKey: "sample", appWriteKey: "sample", transport: { [words] request in
+            if words.contains("failed") { throw URLError(.notConnectedToInternet) }
+            let body = try request.httpMethod == "PUT" ? request.httpBody ?? Data() : APIJSONCoding.encode(Self.payload(words))
+            return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+    }
+
+    private static func payload(_ words: Set<String>) -> FriendsPayload {
+        func levels(_ levels: [Int]) -> FriendLevels { FriendLevels(levelsBySkill: Dictionary(uniqueKeysWithValues: zip(Skill.allCases, levels))) }
+        let others = [
+            FriendPayload(name: "Morgan", levels: levels([62, 71, 58, 55, 52, 49, 74, 66, 70, 41, 63, 55, 47, 28, 21])),
+            FriendPayload(name: "Robin", levels: levels([48, 55, 44, 41, 40, 39, 60, 52, 57, 38, 49, 71, 58, 31, 12])),
+            FriendPayload(name: "Alex from work", levels: levels([51, 49, 47, 44, 43, 40, 52, 48, 50, 33, 45, 40, 36, 19, 1])),
+            FriendPayload(name: FriendName.none, levels: levels([]))
+        ]
+        return FriendsPayload(name: words.contains("name") ? nil : "Sam", suggestedName: words.contains("name") ? "Sam" : nil,
+                              you: levels([69, 81, 74, 64, 54, 64, 73, 72, 76, 1, 72, 1, 1, 1, 1]), friends: words.contains("alone") ? [] : others)
+    }
+}
+#endif

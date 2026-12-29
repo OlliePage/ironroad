@@ -14,6 +14,8 @@ struct TrainChooser: View {
     var hasHeader = false
     /// The ten exercises can be recorded on this device, and on this server.
     let records: Bool
+    /// So can the guided stretches.
+    let stretches: Bool
     let make: (() -> Void)?
     /// An empty workout, for a player with nothing to choose from.
     let startEmpty: (() -> Void)?
@@ -21,7 +23,7 @@ struct TrainChooser: View {
     let press: (ChooserModel) -> Void
 
     /// There is one workout at a time, so none of the others is offered while one is going.
-    private var hasExercises: Bool { store.workout == nil && (records || !store.exerciseList.exercises.isEmpty) }
+    private var hasExercises: Bool { store.workout == nil && (records || stretches || !store.exerciseList.exercises.isEmpty) }
 
     var body: some View {
         if let model {
@@ -32,7 +34,7 @@ struct TrainChooser: View {
                     ScrollView {
                         VStack(spacing: 12) {
                             if let startEmpty { EmptyWorkoutCard(sizes: .phone, start: startEmpty) }
-                            NoRoutines()
+                            NoRoutines(isHevys: store.home?.fetchedAt != nil)
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -58,10 +60,13 @@ struct TrainChooser: View {
     private var exercises: some View {
         VStack(spacing: 10) {
             ScrollView {
-                ExercisesList(chosen: isTight ? place.run.aim.kind : nil, isPlanned: { model?.planned($0) != nil }, records: records, open: { kind in
-                    let target = model?.planned(kind)
-                    if isTight { place.run.choose(kind, target: target) } else { place.run.setUp(kind, target: target) }
+                ExercisesList(chosen: isTight && !place.run.isStretching ? place.run.aim.kind : nil, isPlanned: { model?.planned($0) != nil },
+                              isStretching: isTight && place.run.isStretching, records: records, open: { kind in
+                    let plan = model?.planned(kind)
+                    if isTight { place.run.choose(kind, plan: plan) } else { place.run.setUp(kind, plan: plan) }
                 },
+                              // Beside the list only where the page of an exercise is there too.
+                              stretch: stretches ? { if isTight, records { place.run.chooseStretches() } else { place.run.setUpStretches() } } : nil,
                               openAll: store.exerciseList.exercises.isEmpty ? nil : { place.isEveryExerciseOpen = true })
                     .padding(.bottom, isTight ? 0 : 20)
             }
@@ -83,10 +88,12 @@ struct TrainChooser: View {
 
 /// The player has none at all, which is not the same as none that a search found.
 private struct NoRoutines: View {
+    /// They have given Ironroad a Hevy, which has none either.
+    let isHevys: Bool
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 8)
         HStack(spacing: 12) {
-            HevyMark()
+            if isHevys { HevyMark() }
             Text(WorkoutLogCopy.noRoutines)
                 .font(IronroadStyle.gameFont(size: 20))
                 .foregroundStyle(IronroadStyle.cream)

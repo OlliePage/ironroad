@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Spider Curl (Barbell), Hevy template 2348AB72
+status: in the app (AD-056)
+prompt: The man and bench of the dumbbell spider curl, his arms hanging straight as in the dumbbell lunge, holding the bar of the barbell overhead press.

@@ -404,9 +404,17 @@ existing prohibition on injury-risk claims.
 
 A boss that has killed the user says so: *"The Anvil has killed you twice."*
 
-There is no permadeath and no hardcore mode. Unrecoverable loss in a training
-app means the user deletes it rather than faces it, which is the same reasoning
-the spec used when it put a floor under atrophy.
+> **Corrected 2026-12-29.** This section used to end by ruling out any loss that
+> could not be recovered, because the user would delete the app "rather than
+> face it". Ollie: "I don't like how you're making these soft parenting
+> decisions for me... this whole soft parenting thing where you win participation
+> trophies and you can never lose is just so pathetic."
+> So things can be lost for good. Knocked out again before the pile is fetched,
+> the traveller loses that pile for ever, and the page says so before the fight.
+> XP, levels and everything named above are still never touched.
+
+There is no permadeath and no hardcore mode: the character lives on, with every
+level it has earned.
 
 ### Loot recovery
 
@@ -431,14 +439,18 @@ closes the distance faster. One more set, a longer run, an extra session in the
 week — all of it is literally ground covered. The incentive the mechanic is
 designed to create arrives without any clock running.
 
-**The pile rots on elapsed days.** Every few days it sheds an item, **lowest
-value first**, so the stakes escalate as the pile shrinks toward the item the
-user actually cares about. Losing the best item immediately would read as
-arbitrary; losing it on the twelfth day is a story.
+**One pile at a time.** A second knock-out before the first pile is fetched takes
+that pile for good (2026-12-29). The encounter card names what is in it and says
+that it goes if the traveller falls.
+
+**The pile rots on elapsed days.** Every few days it sheds an item, **the dearest
+first** (corrected 2026-12-29; it was the lowest value first, so that nobody lost
+the best thing at once). What is worth fetching is what goes, so the walk back
+starts today.
 
 Illustratively: a pile forty Move Points away shedding one item every three
-days. A hard week recovers it having lost two things. A slack fortnight recovers
-almost nothing.
+days. A hard week recovers it having lost its two best things. A slack fortnight
+recovers almost nothing.
 
 The existing **pause toggle** — injury, illness or planned deload, capped at four
 weeks a year — suspends rot exactly as it suspends decay. This is not a
@@ -480,7 +492,7 @@ accident.
 
 | Node | What happens |
 |---|---|
-| Campfire | **Set the respawn point**, and repair degraded gear for Move Points |
+| Campfire | **Set the respawn point**, show the food carried, and repair worn gear for Kinetics |
 | Merchant | Sell unwanted loot for Move Points; buy gear |
 | Treasure | A guaranteed drop |
 | Event | A clue scroll or a lamp |
@@ -497,11 +509,18 @@ back a death throws you.
 cooldown in the real world — elapsed rest and sleep restore it — and the world
 does not get to write recovery. An earlier draft of the table above said a
 campfire restores Energy and upgrades equipment; both are withdrawn. What it
-does instead is repair degraded gear, priced in Move Points, which are the
-game's one currency now that coins are gone. Repair therefore competes directly
-with walking: every point spent mending is a point not spent on the road, which
-is the trade that makes a campfire a decision rather than a free service. This
-depends on gear degrading in the first place, which nothing yet describes.
+does instead is repair worn gear.
+
+**Repair is paid in Kinetics** (29 December 2026). The first draft said Move
+Points, from before Kinetics became the one currency. Gear wears to 0 and comes
+off the body, and only Kinetics repair it
+([points and wear](2026-12-28-points-and-wear.md)). It can be repaired on its
+own page in the inventory from the first day, so a campfire is a second place
+for the same repair at the same price: no discount, and nothing free.
+
+A campfire gives back no hit points either, because there are none to give:
+every fight starts with all of them. Food is eaten in a fight, so the page at a
+campfire counts what is carried and heals nobody.
 
 The map therefore makes rest strategically valuable without awarding a single
 point of XP for it, and without any surface mentioning recovery. That is the
@@ -630,7 +649,11 @@ These must survive implementation.
    **Amended 2026-09-03** by the same document: shown as the enemy's card beside
    the character's own statistics, the carried weapon's type against the
    weakness, and Run's lock state.
-10. There is no permadeath and no unrecoverable loss of any kind.
+10. There is no permadeath. **Corrected 2026-12-29:** this said "and no
+    unrecoverable loss of any kind". Things can be lost for good: a pile rots,
+    the dearest first, and a second knock-out takes the pile not yet fetched.
+    Ollie's words stand under "Death" above. Nothing invariant 7 names is ever
+    lost.
 11. Move Points never expire, are never capped, and have movement as their only
     sink.
 12. Coins come from selling loot, never from training directly.
@@ -741,7 +764,11 @@ and must be configurable rather than inlined.
   collection log entry, pet and strength standard is byte-identical to the
   instant before.
 - The dropped pile is reachable without committing to the boss again.
-- A pile sheds its lowest-value item first, on the configured interval, and a
+- A second knock-out before the pile is fetched takes it for good, and the
+  encounter card says so first, naming what is in it. A thing is in the bag, on
+  the body, in the pile or gone, and never in two of them, whatever is sent
+  twice or arrives late.
+- A pile sheds its dearest item first, on the configured interval, and a
   pile reclaimed before the first interval is complete.
 - With the pause toggle active, rot does not advance, and the annual budget it
   consumes is the same budget decay pause uses.

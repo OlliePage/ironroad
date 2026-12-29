@@ -17,12 +17,14 @@ struct ItemCatalogFixtureTests {
         "plate_helm", "plate_cuirass", "plate_greaves"
     ]
 
-    /// The seven diary rewards given plainer names on 22 Dec 2026. Only the
-    /// name moved, so every other field of theirs is still held to the copy.
+    /// The seven diary rewards given plainer names on 22 Dec 2026, and the three
+    /// visitors' keepsakes that took their givers' new names on 28 Dec 2026. Only
+    /// the name moved, so every other field of theirs is still held to the copy.
     static let renamedSinceFreeze = [
         "knurled_tabard": "Barbell Vest", "twinbell_bracers": "Twin Bell Gloves", "chalked_cape": "Chalk Cape",
         "mile_eaters_leggings": "Marathon Leggings", "summit_hood": "Mountain Hood",
-        "tidewater_amulet": "Sea Glass Necklace", "lotus_band": "Lotus Ring"
+        "tidewater_amulet": "Sea Glass Necklace", "lotus_band": "Lotus Ring",
+        "quarryman_ring": "Waller's Ring", "ironbelly_sash": "Gatepost Sash", "willow_wreath": "Withy Wreath"
     ]
 
     private static func frozenRows(_ copy: String) throws -> [[String: Any]] {

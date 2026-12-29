@@ -79,6 +79,12 @@ public struct MaxHitCeiling: Codable, Sendable, Equatable {
         self.hits = hits
         self.condition = condition
     }
+
+    /// The same figures, true only where `condition` holds.
+    func conditional(_ condition: String?) -> MaxHitCeiling {
+        MaxHitCeiling(rulesVersion: rulesVersion, maximum: maximum, withoutCritical: withoutCritical,
+                      hits: hits, condition: condition)
+    }
 }
 
 /// Takes no stream and no fight, so it can neither draw nor see which move is
@@ -151,7 +157,7 @@ public enum MaxHit {
     }
 
     public static func ceiling(of move: EnemyMove, species: Species, rules: CombatRules = .default) -> MaxHitCeiling {
-        ceiling(power: move.power, attackerMaxHit: species.maxHit, attackerAccuracy: species.accuracy, rules: rules)
+        ceiling(power: move.power, attackerMaxHit: move.maxHit ?? species.maxHit, attackerAccuracy: species.accuracy, rules: rules)
     }
 
     /// The creature's: the highest of its moves'. A creature with no moves

@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: Elliptical Trainer, Hevy template 3303376C
+status: in the app (AD-056)
+prompt: The walking man on two pedals, with the wheel of the gym bike, a console and a handle.

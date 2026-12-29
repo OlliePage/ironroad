@@ -6,7 +6,7 @@ import IronroadCore
 /// tests, and for photographs. Every XP figure is worked out by the app's own scorer.
 @MainActor
 final class WatchTrainPractice {
-    enum Answer { case pending, noSignal, alreadyInLog, refusedKey }
+    enum Answer { case pending, needsWeight, noSignal, alreadyInLog, refusedKey }
 
     /// 18:04 on the day the boards are drawn for.
     static let instant = Date(timeIntervalSince1970: 1_798_394_640)
@@ -155,10 +155,11 @@ final class WatchTrainPractice {
                 return try reply(409, APIJSONCoding.encode(AlreadyInLogPayload(
                     error: .init(code: "already_in_log", message: "Already in your Log."), workoutID: "push-a", title: workout.title,
                     startedAt: workout.startedAt, endedAt: workout.endedAt.addingTimeInterval(-60))))
-            case .alreadyInLog, .pending:
+            case .alreadyInLog, .pending, .needsWeight:
                 sent.append(workout)
                 return try reply(200, APIJSONCoding.encode(LoggedWorkoutReceipt(
-                    schemaVersion: 1, workoutID: LoggedWorkouts.workoutID(for: workout.id), state: .pending, duplicate: false, resultID: nil)))
+                    schemaVersion: 1, workoutID: LoggedWorkouts.workoutID(for: workout.id), state: .pending, duplicate: false, resultID: nil,
+                    needsWeight: answer == .needsWeight ? true : nil)))
             }
         }
         if path == ["train"] { return try reply(200, APIJSONCoding.encode(home)) }

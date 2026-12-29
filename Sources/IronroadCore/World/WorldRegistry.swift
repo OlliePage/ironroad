@@ -2,8 +2,6 @@
 /// read them. The values live in `WorldRegistry+Data.swift`, generated from
 /// the Python reference's `contract.py`.
 public enum WorldRegistry {
-    public static let contractVersion = "1.0.0"
-
     /// §4.4 step 16's integer sine, × 10⁹, for `theta` in degrees, −60...60.
     static func sinE9(_ theta: Int) -> Int64 { sinE9Table[theta + 60] }
     static func cosE9(_ theta: Int) -> Int64 { cosE9Table[theta + 60] }
@@ -11,6 +9,18 @@ public enum WorldRegistry {
     static func skillIndex(_ id: String) -> Int {
         guard let index = skillIDs.firstIndex(of: id) else { preconditionFailure("unknown skill \(id)") }
         return index
+    }
+
+    /// §4.10: the lesser species living in `biome` at `tier` or below, in
+    /// registry order, of those the generator version shipped with.
+    static func eligibleSpecies(biome: String, tier: Int, generator: String) -> [WorldSpecies] {
+        species.prefix(speciesCounts[generator] ?? 0).filter { !$0.isBoss && $0.tier <= tier && $0.biomes.contains(biome) }
+    }
+
+    /// §4.10 step 14b: the gather tables a biome's draw indexes.
+    static func gatherTables(biome id: String) -> [String] {
+        guard let rates = biomeRates.first(where: { $0.biome == id }) else { preconditionFailure("unknown biome \(id)") }
+        return rates.gatherTables
     }
 
     static func biome(_ id: String) -> WorldBiome {
@@ -104,7 +114,16 @@ public struct WorldBoss: Sendable, Equatable {
     public let art: String
 }
 
-/// Appendix A's per-biome rates, pending generator 1.1.0 (§4.10). Generator
+/// §4.10: the world's read of the species registry, which a den's draw
+/// indexes. `SpeciesRegistryTests` holds the two together (W-BOSS-04).
+public struct WorldSpecies: Sendable, Equatable {
+    public let id: String
+    public let tier: Int
+    public let biomes: [String]
+    public let isBoss: Bool
+}
+
+/// Appendix A's per-biome rates, from generator 1.1.0 (§4.10). Generator
 /// 1.0.0 reads none of them.
 public struct WorldBiomeRates: Sendable, Equatable {
     public let biome: String
@@ -134,15 +153,45 @@ public struct WorldGenParams: Sendable, Equatable {
     public var affinityGain = 1000
     public var campGapMax = 5
     public var campFirstMax = 3
+    /// Appendix A's second table; nil for generator 1.0.0, which neither
+    /// reads nor records it.
+    public var stops: Stops?
 
-    public init() {}
+    /// From generator 1.1.0 (§4.10): dens, gathers, and how near a boss the
+    /// last campfire may stand.
+    public struct Stops: Sendable, Equatable {
+        /// Road legs.
+        public var bossCampGapMin = 3
+        public var denMin = 1
+        public var denMax = 2
+        public var gatherMin = 1
+        public var gatherMax = 2
 
-    public static let `default` = WorldGenParams()
+        public init() {}
+    }
+
+    /// The Appendix A defaults of one generator version, holding exactly the
+    /// parameters that version records.
+    public init(generator version: String) {
+        if version != "1.0.0" { stops = Stops() }
+    }
+
+    public static let `default` = WorldGenParams(generator: WorldGenerator.version)
+
+    /// The region's tier, which its boss's is (§4.5 step 21).
+    var tier: Int { min(3, 1 + WorldMath.floorDiv(regionIndex, 3)) }
 
     /// The params as their document keys, which are also a region spec's
     /// `params` override keys (§11.2).
     var documentFields: [(String, WorldJSON)] {
-        [
+        let later: [(String, WorldJSON)] = stops.map {
+            [
+                ("boss_camp_gap_min", .int($0.bossCampGapMin)), ("den_min", .int($0.denMin)),
+                ("den_max", .int($0.denMax)), ("gather_min", .int($0.gatherMin)),
+                ("gather_max", .int($0.gatherMax)),
+            ]
+        } ?? []
+        return later + [
             ("region_index", .int(regionIndex)), ("legs_min", .int(legsMin)), ("legs_max", .int(legsMax)),
             ("forks_max", .int(forksMax)), ("shortcuts_max", .int(shortcutsMax)),
             ("leg_cost_min", .int(legCostMin)), ("leg_cost_max", .int(legCostMax)),
@@ -171,6 +220,11 @@ public struct WorldGenParams: Sendable, Equatable {
             case ("affinity_gain", .int(let v)): affinityGain = v
             case ("camp_gap_max", .int(let v)): campGapMax = v
             case ("camp_first_max", .int(let v)): campFirstMax = v
+            case ("boss_camp_gap_min", .int(let v)) where stops != nil: stops?.bossCampGapMin = v
+            case ("den_min", .int(let v)) where stops != nil: stops?.denMin = v
+            case ("den_max", .int(let v)) where stops != nil: stops?.denMax = v
+            case ("gather_min", .int(let v)) where stops != nil: stops?.gatherMin = v
+            case ("gather_max", .int(let v)) where stops != nil: stops?.gatherMax = v
             case ("gate_ladder", .array(let items)): gateLadder = try items.map(Self.int)
             case ("gate_weights", .array(let items)): gateWeights = try items.map(Self.int)
             default: throw WorldSpecError.badParam(key)

@@ -24,7 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     bake_parser.add_argument("--force", action="store_true", help="Rebake even if the bake id already exists")
     bake_parser.add_argument(
         "--jobs", type=int, default=os.cpu_count() or 1,
-        help="Worker processes to render (clip, yaw) units in parallel (default: os.cpu_count())",
+        help="Worker processes to render a few frames each in parallel (default: os.cpu_count())",
     )
 
     args = parser.parse_args(argv)

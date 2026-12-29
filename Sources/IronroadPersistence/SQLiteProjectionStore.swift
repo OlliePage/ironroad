@@ -282,6 +282,7 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
     try reconcileKinetics(in: db, for: user)
     let after = try readTotals(in: db, for: user)
     try WorkoutScoring.validate(totals: Dictionary(uniqueKeysWithValues: after.map { ($0.skill, $0) }))
+    try giveSkillCapes(levelsBySkill: Dictionary(uniqueKeysWithValues: after.map { ($0.skill, $0.level) }), at: now, in: db, for: user)
     var changed: [Skill: (before: Int, after: Int)] = [:]
     let beforeBySkill = Dictionary(uniqueKeysWithValues: before.map { ($0.skill, $0.level) })
     for row in after where beforeBySkill[row.skill] != row.level {
@@ -372,8 +373,9 @@ func readProjectionStream(from db: Database, for user: UserID,
         entries.append(.grant(.init(id: id, occurredAt: grantDates[id]!, xpBySkill: grantAmounts[id]!,
                                     isEnergyFloor: ownedFloors.contains(id) || pendingFloor == id)))
     }
-    let derived = try Row.fetchAll(db, sql: "SELECT award_id, source, skill, xp, occurred_at, scoring_version FROM derived_award WHERE user_id = ? AND NOT EXISTS (SELECT 1 FROM workout_log log WHERE log.user_id = derived_award.user_id AND log.workout_id = derived_award.award_id AND log.deleted_at IS NOT NULL)", arguments: [user.rawValue])
+    let derived = try Row.fetchAll(db, sql: "SELECT award_id, source, skill, xp, occurred_at, scoring_version, received_at FROM derived_award WHERE user_id = ? AND NOT EXISTS (SELECT 1 FROM workout_log log WHERE log.user_id = derived_award.user_id AND log.workout_id = derived_award.award_id AND log.deleted_at IS NOT NULL)", arguments: [user.rawValue])
     var derivedIDs: Set<String> = []
+    var wornGear = try WornGearHistory(in: db, for: user)
     for row in derived {
         let id: String = row["award_id"]
         derivedIDs.insert(id)
@@ -381,10 +383,11 @@ func readProjectionStream(from db: Database, for user: UserID,
         let date = Date(timeIntervalSince1970: row["occurred_at"])
         entries.append(.derivedAward(.init(id: id, occurredAt: date, scoringVersion: row["scoring_version"],
                                           xpBySkill: [try storedSkill(row["skill"]): row["xp"]], source: row["source"],
-                                          trainingMultiplier: try readBonusWeekendFactor(workoutID: id, in: db, for: user))))
+                                          trainingMultiplier: try readBonusWeekendFactor(workoutID: id, in: db, for: user),
+                                          worn: try wornGear.worn(at: Date(timeIntervalSince1970: row["received_at"])))))
         context.occurredAtByWorkoutID[id] = date
     }
-    for entry in try readActivityEntries(in: db, for: user) {
+    for entry in try readActivityEntries(wornGear: &wornGear, in: db, for: user) {
         derivedIDs.insert(entry.id)
         context.derivedAwardIDs.insert(entry.id)
         context.activityAwardIDs.insert(entry.id)

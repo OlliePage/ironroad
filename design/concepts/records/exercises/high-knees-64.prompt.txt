@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-29
+subject: High Knees, Hevy template 150E076B
+status: in the app (AD-056)
+prompt: The man of the step up without the box.

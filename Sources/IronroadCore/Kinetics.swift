@@ -6,6 +6,8 @@ public enum Kinetics {
     public static let xpPerCoin = 4_000
     public static let unitsPerXP: Int64 = 1_000
     public static let unitsPerCoin: Int64 = 4_000_000
+    /// Prices and spending are whole thousandths of a Kinetic.
+    public static let thousandthsPerCoin: Int64 = 1_000
     public enum Error: Swift.Error { case invalidXP, overflow, invalidReceipt }
 
     /// Round once per workout, never once per skill. Integer carry avoids drift.
@@ -15,26 +17,63 @@ public enum Kinetics {
         return Int64(units)
     }
 
-    public static func forge(xp: Double, bankedUnits: Int64) throws -> KineticsForgeReceipt {
+    /// What is carried towards the next Kinetic, as every page writes it: rounded as all XP
+    /// is, so that it agrees with the XP beside it, and never the whole of one not made yet.
+    public static func wholeXP(carried xp: Double) -> Int {
+        Int(min(Double(xpPerCoin - 1), max(0, xp).rounded(.toNearestOrEven)))
+    }
+
+    /// `bankedUnits` is everything ever forged and still standing, spent or
+    /// not: a purchase must never reach it, or the next workout could not forge.
+    /// `ledgerThousandths` is what sales added less what purchases took, and
+    /// moves only the balance the receipt reports.
+    public static func forge(xp: Double, bankedUnits: Int64, ledgerThousandths: Int64 = 0) throws -> KineticsForgeReceipt {
         guard bankedUnits >= 0 else { throw Error.invalidXP }
         let earned = try units(forXP: xp)
         let (total, overflow) = bankedUnits.addingReportingOverflow(earned)
         guard !overflow else { throw Error.overflow }
-        return KineticsForgeReceipt(eligibleUnits: earned,
-            forged: total / unitsPerCoin - bankedUnits / unitsPerCoin,
+        let forged = total / unitsPerCoin - bankedUnits / unitsPerCoin
+        // Installed apps, and the table, refuse a balance below what was forged.
+        let left = wallet(bankedUnits: total, ledgerThousandths: ledgerThousandths).balance
+        return KineticsForgeReceipt(eligibleUnits: earned, forged: forged,
             remainderBefore: bankedUnits % unitsPerCoin,
-            remainderAfter: total % unitsPerCoin, balanceAfter: total / unitsPerCoin)
+            remainderAfter: total % unitsPerCoin, balanceAfter: max(forged, left))
+    }
+
+    /// What is left to spend. Below zero once a correction takes back coins
+    /// that were already spent; nothing can be bought until it is made up.
+    public static func balanceThousandths(bankedUnits: Int64, ledgerThousandths: Int64) -> Int64 {
+        bankedUnits / unitsPerCoin * thousandthsPerCoin + ledgerThousandths
+    }
+
+    /// The balance as a player sees it: never below zero, because installed
+    /// phones and Watches refuse the whole skills page over a negative wallet.
+    public static func wallet(bankedUnits: Int64, ledgerThousandths: Int64) -> KineticsWallet {
+        let left = max(0, balanceThousandths(bankedUnits: bankedUnits, ledgerThousandths: ledgerThousandths))
+        return KineticsWallet(balance: left / thousandthsPerCoin, remainderUnits: bankedUnits % unitsPerCoin,
+                              thousandths: left % thousandthsPerCoin == 0 ? nil : left)
     }
 }
 
 public struct KineticsWallet: Codable, Sendable, Equatable {
+    /// Whole Kinetics left to spend, rounded down.
     public let balance: Int64
+    /// How far the next one is towards being forged.
     public let remainderUnits: Int64
+    /// The whole balance in thousandths, sent only when it is not a whole
+    /// number of Kinetics: selling a loaf leaves a quarter.
+    public let thousandths: Int64?
+    public var balanceThousandths: Int64 {
+        let (whole, overflowed) = balance.multipliedReportingOverflow(by: Kinetics.thousandthsPerCoin)
+        return thousandths ?? (overflowed ? .max : whole)
+    }
     public var progressXP: Double { Double(remainderUnits) / Double(Kinetics.unitsPerXP) }
+    public var wholeXP: Int { Kinetics.wholeXP(carried: progressXP) }
     public var progress: Double { Double(remainderUnits) / Double(Kinetics.unitsPerCoin) }
-    public init(balance: Int64, remainderUnits: Int64) {
+    public init(balance: Int64, remainderUnits: Int64, thousandths: Int64? = nil) {
         self.balance = balance
         self.remainderUnits = remainderUnits
+        self.thousandths = thousandths
     }
 }
 

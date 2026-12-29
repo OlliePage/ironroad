@@ -98,8 +98,8 @@ struct CustomTemplateScoringTests {
                 id: "mine", title: "Bench Press (Barbell)", type: "weight_reps", primaryMuscleGroup: .chest,
                 isCustom: isCustom)])
         }
-        #expect(tagged(isCustom: true) == ["barbell": []])
-        #expect(tagged(isCustom: false) == ["barbell": ["mine"]])
+        #expect(tagged(isCustom: true) == ["barbell": [], "any_barbell": []])
+        #expect(tagged(isCustom: false) == ["barbell": ["mine"], "any_barbell": ["mine"]])
     }
 }
 

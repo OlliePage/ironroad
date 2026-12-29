@@ -42,6 +42,9 @@ public struct ScoringVersion: Sendable, Equatable {
     /// What lifting skills are paid once outfits carry part of the climb. Nil
     /// for every version before v9.
     public let gearLed: GearLedLifting?
+    /// The Prayer and Endurance gear that counts. Nil for every version before
+    /// v9.
+    public let skillGear: SkillGearRules?
 
     /// Option B (decision 40, EP15): a lifting skill is paid a share of its
     /// usual XP and takes a smaller level bonus, because worn outfits multiply
@@ -68,7 +71,8 @@ public struct ScoringVersion: Sendable, Equatable {
         cardio: CardioXP.Constants,
         activity: ActivityScoring.Rules? = nil,
         neglect: NeglectBonus.Rules? = nil,
-        gearLed: GearLedLifting? = nil
+        gearLed: GearLedLifting? = nil,
+        skillGear: SkillGearRules? = nil
     ) {
         self.id = id
         self.lifting = lifting
@@ -81,6 +85,7 @@ public struct ScoringVersion: Sendable, Equatable {
         self.activity = activity
         self.neglect = neglect
         self.gearLed = gearLed
+        self.skillGear = skillGear
     }
 
     /// Today's shipped constants, exactly. Coefficient 0 and no skill in
@@ -295,15 +300,20 @@ public struct ScoringVersion: Sendable, Equatable {
         activity: v7.activity, neglect: .default
     )
 
-    /// v8 with lifting skills paid as option B sets out. New workouts and
-    /// activities take it on a server that counts outfits, which is every
-    /// server unless `IRONROAD_GEAR_ENGINE` turns that off; `current` stays the
-    /// version a phone scores under.
+    /// v8 with lifting skills paid as option B sets out. New workouts,
+    /// activities and mindful sittings take it on a server that counts outfits,
+    /// which is every server unless `IRONROAD_GEAR_ENGINE` turns that off;
+    /// `current` stays the version a phone scores under.
+    ///
+    /// `skillGear` joined it on 28 December 2026, after the first sessions were
+    /// stamped 9. That changes none of them: no such piece could be owned, so
+    /// none was worn.
     public static let v9 = ScoringVersion(
         id: 9, lifting: v8.lifting, levelMultiplierCoefficient: v8.levelMultiplierCoefficient,
         strengthExponent: v8.strengthExponent, skillsTakingLevelMultiplier: v8.skillsTakingLevelMultiplier,
         muscleMemory: v8.muscleMemory, decay: v8.decay, cardio: v8.cardio, activity: v8.activity,
-        neglect: v8.neglect, gearLed: .init(liftingShare: 0.25, levelMultiplierCoefficient: 4)
+        neglect: v8.neglect, gearLed: .init(liftingShare: 0.25, levelMultiplierCoefficient: 4),
+        skillGear: .v1
     )
 
     public static let registry: [Int: ScoringVersion] = [

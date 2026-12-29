@@ -97,6 +97,21 @@ struct NotificationInstallationTests {
             .pendingAction == .none)
     }
 
+    @Test("For a different player the device takes a new name, and registers the token it has")
+    func renews() async throws {
+        let storage = MemoryInstallationStorage()
+        let token = Data([1, 2])
+        let installation = NotificationInstallation(platform: .ios, storage: storage)
+        _ = try await installation.setNotificationsDesired(true)
+        _ = try await installation.recordAPNSToken(token)
+        let before = try await installation.markRegistered(token: token, revision: 3)
+        let after = try await installation.renew()
+        #expect(after.installationID != before.installationID)
+        #expect(after.registeredRevision == nil && after.lastReportedTimeZoneIdentifier == nil)
+        #expect(after.pendingAction == .register(token: token, expectedRevision: nil))
+        #expect(try await NotificationInstallation(platform: .ios, storage: storage).snapshot() == after)
+    }
+
     @Test("markRegistered and markDisabled always reset the last-reported time zone")
     func registrationChangesResetLastReportedTimeZone() async throws {
         // A new server-side row (created by `markRegistered`) always starts

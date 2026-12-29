@@ -1,0 +1,52 @@
+{
+ "skills": {
+  "line": "Skills: the total level under the fifteen skills has a chevron, and opens the list.",
+  "verdict": "match",
+  "note": "The whole line is the button, a finger high."
+ },
+ "list": {
+  "line": "The list: Back; \"Total level\"; a row for each player with their place, name and total level.",
+  "verdict": "match",
+  "note": "The names, sizes and heights are the drawing's: rows of 54 with 6 between."
+ },
+ "own-row": {
+  "line": "The player's own row says \"You\", is lit, and has no chevron.",
+  "verdict": "match",
+  "note": "FriendsPresentationTests has it."
+ },
+ "equal": {
+  "line": "Equal totals share a place.",
+  "verdict": "match",
+  "note": "The next place is left out, and the player is first among equals. FriendsPresentationTests has it."
+ },
+ "no-name": {
+  "line": "Somebody with no name yet is \"New player\".",
+  "verdict": "match",
+  "note": "The server sends that word."
+ },
+ "passed": {
+  "line": "Under the heading, only when it is so: \"Morgan passed you\" since the list was last opened.",
+  "verdict": "match",
+  "note": "Once, to that player alone. Two are named, and more are \"and 2 others\". FriendsStoreTests has it."
+ },
+ "levels": {
+  "line": "A player's levels: the same Back; their name; the fifteen skills, each with one number and no progress; their total level. Nothing else.",
+  "verdict": "match",
+  "note": "The server sends a name and levels and nothing more. FriendRoutesTests has it."
+ },
+ "name": {
+  "line": "Your name: what others will see, the name, SAVE and \"Not now\". It comes before the list, for whoever has no name.",
+  "verdict": "match",
+  "note": "The words are the drawing's. \"Not now\" holds until the app is started again."
+ },
+ "ipad": {
+  "line": "On an iPad the list and the levels stand side by side, and a narrow window shows the iPhone's page.",
+  "verdict": "match",
+  "note": "Somebody is always chosen, so the right side is never empty."
+ },
+ "elsewhere": {
+  "line": "The name is also in the welcome and in Settings, Your name.",
+  "verdict": "match",
+  "note": "Settings has the same form, without \"Not now\"."
+ }
+}

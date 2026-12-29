@@ -124,7 +124,8 @@ public struct SQLiteAccountCommands: Sendable {
     }
 
     /// - Parameter unlinking: For a restored backup, which may have brought back
-    ///   people who had left. Nobody can sign in again until they are linked.
+    ///   people who had left. Nobody can sign in again until they are linked,
+    ///   and the server reads nobody's Hevy until they give their key again.
     public func signOutEveryone(unlinking: Bool, at date: Date) throws -> String {
         try write { db in
             // By themselves, because one made with a shared key has no sign-in
@@ -146,6 +147,9 @@ public struct SQLiteAccountCommands: Sendable {
                     \(db.changesCount == 1 ? "request" : "requests") cleared. Everyone has to sign in again and be given their own \
                     record with account-link, the owner first.
                     """
+                // A backup brings back a key that its player had taken away.
+                try db.execute(sql: "DELETE FROM hevy_connection")
+                text += db.changesCount == 1 ? " 1 player's Hevy key was deleted." : " \(db.changesCount) players' Hevy keys were deleted."
             }
             return text + (watchKeys == 1 ? " 1 Watch key was ended." : " \(watchKeys) Watch keys were ended.") + Self.sharedKeys
         }
@@ -159,10 +163,13 @@ public struct SQLiteAccountCommands: Sendable {
             let account = try account(user, in: db)
             guard !account.isClosed else { throw Refusal.alreadyClosed(user.rawValue) }
             try SQLiteSignInStore.endAll(for: user, because: .closed, at: date, in: db)
+            try SQLiteHevyConnectionStore.delete(for: user, in: db)
+            let hadHevyKey = db.changesCount > 0
             try db.execute(sql: "UPDATE account SET apple_subject = NULL, closed_at = ? WHERE user_id = ?",
                            arguments: [date.timeIntervalSince1970, user.rawValue])
             return """
-                \(account.name) is closed: they are signed out and their Apple Account no longer opens anything. Their record is \
+                \(account.name) is closed: they are signed out and their Apple Account no longer opens anything.\
+                \(hadHevyKey ? " Their Hevy key was deleted." : "") Their record is \
                 still here. account-link opens it again, and account-erase deletes it.
                 """
         }

@@ -8,6 +8,9 @@ import ServiceLifecycle
 ///
 /// A key that has run out is refused without this. It is for the phones nobody
 /// opens again.
+///
+/// It also finishes erasing the accounts whose players asked for that
+/// (section 8), which a restart may have cut short.
 public struct AccountUpkeepService: Service {
     typealias Upkeep = @Sendable (_ now: Date) async throws -> AccountUpkeep
 
@@ -16,8 +19,21 @@ public struct AccountUpkeepService: Service {
     private let sleep: @Sendable (Duration) async throws -> Void
     private let logger: Logger
 
-    public init(store: any SignInStore, now: @escaping @Sendable () -> Date, logger: Logger) {
-        self.init(upkeep: { try await store.upkeep(at: $0) }, now: now, sleep: { try await Task.sleep(for: $0) }, logger: logger)
+    public init(
+        store: any SignInStore, deletions: (any AccountDeletionStore)? = nil,
+        now: @escaping @Sendable () -> Date, logger: Logger
+    ) {
+        self.init(upkeep: Self.upkeep(of: store, deletions: deletions), now: now, sleep: { try await Task.sleep(for: $0) }, logger: logger)
+    }
+
+    static func upkeep(of store: any SignInStore, deletions: (any AccountDeletionStore)?) -> Upkeep {
+        { date in
+            var done = try await store.upkeep(at: date)
+            // Last, because it throws if any of them is left, and then the whole
+            // pass is made again in an hour.
+            done.accountsErased = try await deletions?.eraseRequested(at: date) ?? 0
+            return done
+        }
     }
 
     /// Lets a test say what time it is.
@@ -48,7 +64,8 @@ public struct AccountUpkeepService: Service {
                             if done != AccountUpkeep(signInsEnded: 0, requestsForgotten: 0) {
                                 logger.info("Tidied up accounts", metadata: [
                                     "signInsEnded": .stringConvertible(done.signInsEnded),
-                                    "requestsForgotten": .stringConvertible(done.requestsForgotten)
+                                    "requestsForgotten": .stringConvertible(done.requestsForgotten),
+                                    "accountsErased": .stringConvertible(done.accountsErased)
                                 ])
                             }
                         } catch is CancellationError {

@@ -239,6 +239,9 @@ final class PhoneOutcomeInbox: ObservableObject {
     @Published private(set) var receiptSyncMessage: String?
     @Published private(set) var canonicalRevision = 0
     @Published private(set) var pendingForgeIDs: Set<String> = []
+    /// Results whose won pet nobody has felt here yet. In memory only: one still
+    /// unseen after a relaunch is read again as a new one.
+    private var owedPetIDs: Set<String> = []
     @Published private(set) var launchRule: PhoneOutcomeLaunchRule = .none
     @Published var presentedDetail: PhoneOutcomeDetail? {
         didSet {
@@ -446,6 +449,7 @@ final class PhoneOutcomeInbox: ObservableObject {
             && lhs.skillAwards == rhs.skillAwards && lhs.progression == rhs.progression
             && lhs.reward == rhs.reward && lhs.presentation == rhs.presentation
             && lhs.kinetics == rhs.kinetics && lhs.petWins == rhs.petWins
+            && lhs.brokenGear == rhs.brokenGear
     }
 
     func connectionDidChange(_ identity: PhoneOutcomeConnectionIdentity) {
@@ -467,6 +471,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         if scopeChanged {
             renderedEventIDs = pendingReceiptIDs
             canonicalByID = [:]
+            owedPetIDs = []
             checkedElsewhereIDs = []
             resumeFromHistory()
         }
@@ -680,12 +685,16 @@ final class PhoneOutcomeInbox: ObservableObject {
         if outcome.seenAt == nil, forges(outcome), previous.map({ !forges($0) }) ?? !renderedEventIDs.contains(outcome.id) {
             setForge(outcome.id, waits: true)
         }
+        if outcome.seenAt == nil, !Self.petWins(outcome).isEmpty,
+           previous.map({ Self.petWins($0).isEmpty }) ?? !renderedEventIDs.contains(outcome.id) {
+            owedPetIDs.insert(outcome.id)
+        }
         envelopeStore.discard(eventID: outcome.id)
         // Seen, and not by this device: nothing here may celebrate it again. When
         // this device showed it, the id is here already and its forge plays on,
         // as a pour does that has begun.
         if outcome.seenAt != nil, renderedEventIDs.insert(outcome.id).inserted {
-            if claimedResult?.outcome.id != outcome.id { setForge(outcome.id, waits: false) }
+            if claimedResult?.outcome.id != outcome.id { owesNothing(outcome.id) }
             queuedBanners.removeAll { $0.id == outcome.id }
         }
         if let index = queuedBanners.firstIndex(where: { $0.id == outcome.id }) {
@@ -745,7 +754,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         publishPage()
         guard let held else { return }
         // Opened somewhere by now, so nothing of it is owed here any more.
-        if held.seenAt != nil { setForge(held.id, waits: false) }
+        if held.seenAt != nil { owesNothing(held.id) }
         // Its whole page was the finish, so the bell does not count it as news.
         if renderedEventIDs.contains(held.id) { markRead(held.id) }
         // One already shown raises none.
@@ -787,6 +796,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         switch (lhs, rhs) {
         case (.outcome(let old), .outcome(let new)):
             old.schemaVersion != new.schemaVersion || old.progression != new.progression || old.kinetics != new.kinetics
+                || old.petWins != new.petWins
         case (.correction(let old), .correction(let new)):
             old.cause != new.cause || old.sourceWorkoutID != new.sourceWorkoutID
                 || old.occurredAt != new.occurredAt || old.finalizedAt != new.finalizedAt
@@ -802,6 +812,25 @@ final class PhoneOutcomeInbox: ObservableObject {
     func finishForge(_ eventID: String, identity: PhoneOutcomePresentationIdentity) {
         guard isCurrent(identity) else { return }
         setForge(eventID, waits: false)
+    }
+
+    /// The pour is over, and it names the pets as well. A forge names none: the
+    /// result that comes after it does.
+    func finishPour(_ eventID: String, identity: PhoneOutcomePresentationIdentity) {
+        guard isCurrent(identity) else { return }
+        owesNothing(eventID)
+    }
+
+    /// True once for a result that won a pet: whatever shows the pet first asks,
+    /// and gives the feel of it.
+    func celebratesPets(of eventID: String) -> Bool { owedPetIDs.remove(eventID) != nil }
+
+    private static func petWins(_ item: ProgressionInboxItem) -> [Skill] { item.workoutOutcome?.petWins ?? [] }
+
+    /// Played here to its end, or opened on another device.
+    private func owesNothing(_ eventID: String) {
+        setForge(eventID, waits: false)
+        owedPetIDs.remove(eventID)
     }
 
     /// Whether it has something of its own to play the first time it is shown:
@@ -1163,7 +1192,7 @@ final class PhoneOutcomeInbox: ObservableObject {
             guard item.seenAt != nil else { continue } // Deleted, not opened: leave it.
             accept(item, automaticallyPresent: false)
             // A page already open here is left to finish, and so is a pour.
-            if presentedDetail?.id != id, claimedResult?.outcome.id != id { setForge(id, waits: false) }
+            if presentedDetail?.id != id, claimedResult?.outcome.id != id { owesNothing(id) }
             markRead(id)
         }
     }

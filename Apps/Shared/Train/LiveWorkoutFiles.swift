@@ -54,7 +54,8 @@ struct UnreadableWorkout: Equatable, Identifiable {
 /// Train on this device's disk: the workout in progress, the finished ones not
 /// sent yet, and what START and the page need with no signal. A folder for each
 /// player, each file written whole or not at all. It is synchronous, so that a
-/// set is on disk before it is on screen.
+/// set is on disk before it is on screen. No backup has any of it, but for a
+/// copy of each finished workout that nobody has sent.
 @MainActor
 struct LiveWorkoutFiles {
     enum Problem: Error {
@@ -92,10 +93,11 @@ struct LiveWorkoutFiles {
 
     // MARK: - Finished, and not sent yet
 
-    /// The oldest first. A file this app cannot make sense of stays where it
-    /// is, for the app that wrote it, and is named.
+    /// The oldest first. A file this app cannot make sense of, a finished run's
+    /// included, stays where it is, for the app that wrote it, and is named.
     func unsent(scope: String) throws -> (workouts: [UnsentWorkout], unreadable: [UnreadableWorkout]) {
         struct Version: Decodable { let schemaVersion: Int }
+        putBack(scope)
         let names: [String]
         do {
             names = try FileManager.default.contentsOfDirectory(atPath: folder(scope).path)
@@ -114,17 +116,28 @@ struct LiveWorkoutFiles {
                 unreadable.append(.init(file: name, isFromANewerApp: (version ?? 0) > UnsentWorkout.currentSchemaVersion))
             }
         }
+        for name in names.sorted() where name.hasPrefix("run-") {
+            guard let data = try read(name, scope) else { continue }
+            switch LiveWorkoutDraft.read(data) {
+            case .run: break
+            case .leftAlone: unreadable.append(.init(file: name, isFromANewerApp: true))
+            case .draft, .damaged: unreadable.append(.init(file: name, isFromANewerApp: false))
+            }
+        }
         return (workouts.sorted { ($0.startedAt, $0.id) < ($1.startedAt, $1.id) }, unreadable)
     }
 
     func write(_ unsent: UnsentWorkout, scope: String) throws {
-        try write(JSONEncoder().encode(unsent), "unsent-\(unsent.id).json", scope)
+        let data = try JSONEncoder().encode(unsent), name = "unsent-\(unsent.id).json"
+        try write(data, name, scope)
+        backUp(data, name, scope)
     }
 
-    func removeUnsent(id: String, scope: String) throws { try remove("unsent-\(id).json", scope) }
+    func removeUnsent(id: String, scope: String) throws { try removeBoth("unsent-\(id).json", scope) }
 
     /// Kept beside where it was, as a damaged draft is.
     func moveAsideUnsent(_ unreadable: UnreadableWorkout, scope: String) throws {
+        try remove(at: copy(unreadable.file, scope))
         try FileManager.default.moveItem(at: url(unreadable.file, scope), to: url("damaged-" + unreadable.file, scope))
     }
 
@@ -148,8 +161,9 @@ struct LiveWorkoutFiles {
 
     // MARK: - Runs that are finished, and not sent yet
 
-    /// The oldest first. One this app cannot read stays where it is.
+    /// The oldest first. One this app cannot read is among the `unreadable`.
     func unsentRuns(scope: String) throws -> [RunDraft] {
+        putBack(scope)
         let names: [String]
         do {
             names = try FileManager.default.contentsOfDirectory(atPath: folder(scope).path)
@@ -164,14 +178,60 @@ struct LiveWorkoutFiles {
         }.sorted { $0.body.clock.startedAt < $1.body.clock.startedAt }
     }
 
-    func writeUnsent(_ run: RunDraft, scope: String) throws { try write(run.data(), Self.name(run.body.runID), scope) }
+    func writeUnsent(_ run: RunDraft, scope: String) throws {
+        let name = Self.name(run.body.runID)
+        try write(run.data(), name, scope)
+        switch run.body.save {
+        case .running, .finished, .saving: break // Another iPhone would give Apple Health a second one.
+        case .healthAnswered, .submissionWritten: if let data = try? run.withoutHealth.data() { backUp(data, name, scope) }
+        case .accepted, .trackSent, .done: try? remove(at: copy(name, scope))
+        }
+    }
 
-    func removeUnsentRun(_ runID: UUID, scope: String) throws { try remove(Self.name(runID), scope) }
+    func removeUnsentRun(_ runID: UUID, scope: String) throws { try removeBoth(Self.name(runID), scope) }
 
     private static func name(_ runID: UUID) -> String { "run-\(runID.uuidString.lowercased()).json" }
 
     /// Where a run's route is kept while Apple Health does not have it.
     func routeFile(_ runID: UUID, scope: String) -> URL { url("route-\(runID.uuidString.lowercased()).jsonl", scope) }
+
+    // MARK: - The copy a backup has
+
+    // Without one, a new iPhone filled from a backup would not know of a
+    // workout that was still to be sent. One that was sent since the backup is
+    // sent again, and the server knows it by its ID and pays it once.
+
+    private static let copied = "copy-"
+
+    private func copy(_ name: String, _ scope: String) -> URL {
+        directory.appendingPathComponent(PlayerTraces.toSend, isDirectory: true)
+            .appendingPathComponent(folder(scope).lastPathComponent, isDirectory: true).appendingPathComponent(Self.copied + name)
+    }
+
+    /// The workout is safe without it, so a copy that fails is no error.
+    private func backUp(_ data: Data, _ name: String, _ scope: String) {
+        let url = copy(name, scope)
+        try? Self.makeFolder(url.deletingLastPathComponent())
+        try? Self.write(data, to: url)
+    }
+
+    /// On an iPhone filled from a backup the copies are all there is. Everywhere
+    /// else each stands beside what it was made of, and nothing happens.
+    private func putBack(_ scope: String) {
+        let copies = copy("", scope).deletingLastPathComponent()
+        for file in (try? FileManager.default.contentsOfDirectory(atPath: copies.path)) ?? [] where file.hasPrefix(Self.copied) {
+            let name = String(file.dropFirst(Self.copied.count))
+            guard !FileManager.default.fileExists(atPath: url(name, scope).path),
+                  let data = try? Data(contentsOf: copies.appendingPathComponent(file)) else { continue }
+            try? write(data, name, scope)
+        }
+    }
+
+    /// The copy goes first: left behind, it would be put back.
+    private func removeBoth(_ name: String, _ scope: String) throws {
+        try remove(at: copy(name, scope))
+        try remove(name, scope)
+    }
 
     // MARK: - Sent, and not in Apple Health yet
 
@@ -244,17 +304,38 @@ struct LiveWorkoutFiles {
 
     private func write(_ data: Data, _ name: String, _ scope: String) throws {
         var folder = folder(scope)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [
-            .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
-        ])
-        // A workout put back from an old backup would be sent a second time.
+        try Self.makeFolder(folder)
+        // Health's figures are in here, and a workout in hand is this device's own.
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try folder.setResourceValues(values)
-        try data.write(to: url(name, scope), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try Self.write(data, to: url(name, scope))
     }
 
-    private func remove(_ name: String, _ scope: String) throws {
-        do { try FileManager.default.removeItem(at: url(name, scope)) } catch CocoaError.fileNoSuchFile {}
+    private static func makeFolder(_ folder: URL) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [
+            .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication,
+        ])
+    }
+
+    private static func write(_ data: Data, to url: URL) throws {
+        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    private func remove(_ name: String, _ scope: String) throws { try remove(at: url(name, scope)) }
+
+    private func remove(at url: URL) throws {
+        do { try FileManager.default.removeItem(at: url) } catch CocoaError.fileNoSuchFile {}
+    }
+}
+
+private extension RunDraft {
+    /// As a backup may have it: with no heart rate and no body weight. Neither
+    /// is sent, and the player's figures are asked for again.
+    var withoutHealth: RunDraft {
+        var body = body
+        body.zones = HeartZoneClock()
+        body.figures = nil
+        return RunDraft(deviceID: deviceID, revision: revision, updatedAt: updatedAt, body: body)
     }
 }

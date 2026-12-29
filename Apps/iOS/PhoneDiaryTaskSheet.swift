@@ -2,8 +2,8 @@ import IronroadCore
 import SwiftUI
 
 /// The half-height sheet an open diary task opens (TestFlight
-/// AKSrT0o4n0Z_iKlVtxNlBf0): how far along the task is, then a set or outing
-/// that would earn it, stepped like a planned set in the XP forecast, and the
+/// AKSrT0o4n0Z_iKlVtxNlBf0): how far along the task is and how far short the
+/// best so far falls, then a set or outing that would earn it, stepped like a planned set in the XP forecast, and the
 /// exercises that count. Every step still earns the task (`DiaryExample`).
 struct PhoneDiaryTaskSheet: View {
     let sheet: DiaryTaskSheet
@@ -66,6 +66,11 @@ struct DiaryTaskDetail: View {
                 }
             }
             if let progressText = sheet.progressText { line(progressText, IronroadStyle.muted) }
+            if let shortfall = sheet.shortfall {
+                IronroadStyle.wordsText(look.isStone ? shortfall.figuresHeld : shortfall, size: look.text)
+                    .foregroundStyle(IronroadStyle.lagging).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("notice-board.diary-sheet.short")
+            }
             if let countedLine = sheet.countedLine { line(countedLine, IronroadStyle.muted) }
         }
     }

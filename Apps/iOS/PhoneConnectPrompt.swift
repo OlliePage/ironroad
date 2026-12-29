@@ -37,6 +37,10 @@ private struct OpenConnectionKey: EnvironmentKey {
     static let defaultValue: @MainActor @Sendable () -> Void = {}
 }
 
+private struct OpenBodyWeightKey: EnvironmentKey {
+    static let defaultValue: @MainActor @Sendable () -> Void = {}
+}
+
 private struct SignInHasEndedKey: EnvironmentKey {
     static let defaultValue = false
 }
@@ -52,5 +56,11 @@ extension EnvironmentValues {
     var openConnection: @MainActor @Sendable () -> Void {
         get { self[OpenConnectionKey.self] }
         set { self[OpenConnectionKey.self] = newValue }
+    }
+
+    /// Set by `PhoneRootScreen` to open Settings at Body weight.
+    var openBodyWeight: @MainActor @Sendable () -> Void {
+        get { self[OpenBodyWeightKey.self] }
+        set { self[OpenBodyWeightKey.self] = newValue }
     }
 }

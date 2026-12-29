@@ -224,7 +224,7 @@ public struct WorkoutPourPlan: Equatable, Sendable {
     public let duration: TimeInterval; public let levelUps: [LevelUpNotificationPreview]
     public init(_ outcome: WorkoutOutcomePayload, order: [Skill], extraXP: Double = 0)      // the extra lines' XP, added up
     public func frame(at elapsed: TimeInterval) -> Frame
-    public static func moreThanLastTime(total: Double, last: Double?) -> Int?
+    public static func gainOnLastTime(total: Double, last: Double?) -> Int?      // below zero when it was less
 }
 public enum FinishTile: Equatable, Sendable {
     case best(name: String, kilograms: Double), bests(count: Int), kinetics(Int64), setsBeaten(Int)
@@ -325,9 +325,10 @@ struct WorkoutPourScreen: View {
   its caption, the rows, the extra lines, the tiles, the chest, one button. The page scrolls when it must; the button does not.
   The banner hangs over the total and never over the row being filled.
 - With `summary.hasDistance` the pour starts when the detail has been read, or 2 seconds after the result without it; then the extra
-  lines and the whole total appear when it comes, and the caption is "XP" alone. `moreThanLastTime` compares whole with whole.
-- Captions: "XP waiting" before Save, "XP" while pouring, then "XP" or "XP, 879 more than last time". The finished level is
-  green.
+  lines and the whole total appear when it comes, and the caption is "XP" alone. `gainOnLastTime` compares whole with whole.
+- Captions: "XP waiting" before Save, "XP" while pouring, then "XP" or "XP, 879 more than last time". One that paid less says so in
+  the same place and size, in amber: "XP, 571 less than last time"
+  (`docs/product/2026-12-28-no-soft-landings.md`). The finished level is green.
 - Tiles: "104 kg" with "best one-rep max" beneath and the name under that on up to two lines; "2 new bests"; "3 Kinetics" with
   "struck"; "4 sets" with "beat last time". The tile row's height is kept from the start, so a detail that answers late moves
   nothing.

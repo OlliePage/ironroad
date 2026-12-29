@@ -42,4 +42,29 @@ struct CelebrationHapticsTests {
         #expect(CelebrationSize.forLamp(.greater) == .medium)
         #expect(CelebrationSize.forLamp(.radiant) == .large)
     }
+
+    @Test("Of all the levels, only 99 is large")
+    func levels() {
+        #expect([2, 60, 98].allSatisfy { CelebrationSize.forLevel($0) == .medium })
+        #expect(CelebrationSize.forLevel(99) == .large)
+    }
+
+    @Test("A rubbed lamp is as large as the lamp, or as the level it gave", arguments: [
+        (LampGrade.lesser, 40, 40, CelebrationSize.small), (.lesser, 40, 41, .medium), (.lesser, 98, 99, .large),
+        (.greater, 40, 40, .medium), (.greater, 40, 43, .medium), (.greater, 98, 99, .large),
+        (.radiant, 40, 40, .large), (.radiant, 40, 41, .large),
+    ])
+    func rubs(grade: LampGrade, before: Int, after: Int, size: CelebrationSize) {
+        #expect(CelebrationSize.forRub(rub(grade.itemID.rawValue, before: before, after: after)) == size)
+    }
+
+    @Test("Something that is not a lamp has no size as one")
+    func notALamp() {
+        #expect(CelebrationSize.forRub(rub("wood_axe", before: 98, after: 99)) == nil)
+    }
+
+    private func rub(_ itemID: String, before: Int, after: Int) -> LampSpendResponse {
+        .init(requestID: "rub", itemID: itemID, skill: .chest, quantity: 1, xpByLamp: [12],
+              levelBefore: before, levelAfter: after, bag: .init(stacks: [], worn: [], coins: 0), duplicate: false)
+    }
 }

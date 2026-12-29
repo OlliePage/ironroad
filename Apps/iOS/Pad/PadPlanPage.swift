@@ -59,7 +59,6 @@ struct PadPlanPage: View {
         .onChange(of: showsRoutine) { if showsRoutine { isSearching = false } }
         .padPageKeys(openDestination == .home && !plan.showsReveal) { keys }
         .containerIdentifier("pad.plan")
-        .xpForecastReveal(store: store, plan: plan, isReady: plan.isOnPad, finish: close)
         .task { await arrive() }
         .onChange(of: store.week?.asOf) { plan.forgetMissingSession(in: store.week) }
     }
@@ -68,6 +67,8 @@ struct PadPlanPage: View {
 
     private func arrive() async {
         let isNew = plan.arriveOnPad(scope: store.connection?.scope)
+        // Ticked for a week that was left, perhaps for another day.
+        if isNew { store.ticked = [] }
         #if DEBUG
         store.pickedRoutineIDs.formUnion(plan.ticksOnArrival)
         #endif
@@ -103,8 +104,8 @@ struct PadPlanPage: View {
             } else {
                 Spacer(minLength: 0)
             }
-            PadPlanButton(title: "Save", enabled: plan.canSave(in: store)) {
-                if store.showsRevealOnSave { showReveal() } else { close() }
+            PadPlanButton(title: "Save", enabled: plan.canPlayForecast(in: store)) {
+                if store.showsFirstForecast { showReveal() } else { close() }
             }
             .frame(width: layout.saveWidth)
             .accessibilityIdentifier("phone.forecast.plan.save")

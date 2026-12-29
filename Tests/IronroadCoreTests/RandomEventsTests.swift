@@ -359,7 +359,7 @@ struct RandomEventGenerationTests {
         #expect(grouped.filter { $0.templateID == .effortsAcrossGroup }.allSatisfy { $0.params.skills == RandomEventLiftingGroup.lower.skills })
     }
 
-    @Test("Without a body mass the Quarryman never asks for a strength goal, and Core or forearms never receive one")
+    @Test("Without a body mass the Drystone Waller never asks for a strength goal, and Core or forearms never receive one")
     func strengthGoalGates() {
         let noMass = sample(200, context: context(trained: Set(Skill.lifting), bodyMass: nil, paths: [.serverTrace]))
         #expect(!noMass.isEmpty)
@@ -778,9 +778,13 @@ struct RandomEventCopyTests {
         }
     }
 
-    @Test("Visitor names, arrival lines, farewell lines and the stretch line are clean at the strict tier")
+    @Test("Visitor names, arrival lines, farewell lines, what a visitor crows and the stretch line are clean at the strict tier")
     func visitorCopyPasses() {
-        let strings = RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine, $0.farewellLine] } + [RandomEventVisitors.stretchLine]
+        for visitor in RandomEventVisitors.all {
+            #expect(visitor.failureLine.contains("lamp"), "\(visitor.id) must say who keeps the lamp")
+            #expect(visitor.failureLine.count <= 70, "\(visitor.id)")
+        }
+        let strings = RandomEventVisitors.all.flatMap { [$0.name, $0.arrivalLine, $0.farewellLine, $0.failureLine] } + [RandomEventVisitors.stretchLine]
         for text in strings {
             let violations = DisplayCopyPolicy.violations(in: text, tier: .instruction)
             #expect(violations.isEmpty, "\"\(text)\" contains \(violations)")
@@ -811,7 +815,7 @@ struct RandomEventCopyTests {
         // The category and its action travel together, like every other pair.
         for action in [WorkoutOutcomeActionIdentifier.viewLevels, .openLoot] {
             let mismatched = WorkoutOutcomePresentationPayload(contentVersion: 1, category: .visitorArrival,
-                categoryIdentifier: .visitorArrival, title: "The Quarryman", body: "A line.",
+                categoryIdentifier: .visitorArrival, title: "The Drystone Waller", body: "A line.",
                 iconToken: .adventureLog, actionIdentifier: action, actionTitle: "View", route: .workoutOutcome)
             #expect(throws: WorkoutOutcomeContentError.inconsistentPresentation) { try mismatched.validated() }
         }
@@ -826,5 +830,81 @@ struct RandomEventCopyTests {
         #expect(DisplayCopyPolicy.Contexts.tier(for: "randomEventVisitors") == .instruction)
         let registeredConditions = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "randomEvents" }.map(\.text)
         #expect(registeredConditions.count == RandomEventTemplateID.allCases.count)
+    }
+}
+
+// MARK: - The visitors who ask for minutes
+
+@Suite("Health visitors: names, minutes and what the phone and server say")
+struct RandomEventHealthVisitorTests {
+    @Test("Every text is built from the visitor's one name, and reads as it always did")
+    func namesInTexts() {
+        let texts = RandomEventVisitors.all.flatMap { [$0.arrivalLine, $0.farewellLine] }
+        for line in ["A llama drifts down beside you, a little above the ground.", "The llama drifts off into the mist. Till next time.",
+                     "A roadwarden falls into step with you and eyes the horizon.", "The roadwarden moves on. Till next time.",
+                     "A stoker looks up from the furnace and hands you the shovel.", "The stoker banks the furnace and moves on. Till next time.",
+                     "A withy bends low over the path, though there is no wind.", "The withy straightens and moves on. Till next time."] {
+            #expect(texts.contains(line), "\(line)")
+        }
+        #expect(RandomEventCopy.called(.floatingLlama) == "the llama")
+        // A person's name reads the same in every place.
+        #expect(RandomEventVisitorNames.called("Bram Ashby") == "Bram Ashby")
+        #expect(RandomEventVisitorNames.unmet("Bram Ashby") == "Bram Ashby")
+        #expect(RandomEventVisitorNames.unmet("The Old Ostler") == "an ostler")
+    }
+
+    @Test("An outing counts for the one skill it paid most, and a timer set for whole minutes gives them all")
+    func minutes() {
+        #expect(RandomEventOuting.mainSkill(paying: [.endurance: 900, .conditioning: 200, .calves: 2_000]) == .endurance)
+        #expect(RandomEventOuting.mainSkill(paying: [.conditioning: 900, .endurance: 200]) == .conditioning)
+        #expect(RandomEventOuting.mainSkill(paying: [.core: 500, .flexibility: 500]) == .flexibility)
+        #expect(RandomEventOuting.mainSkill(paying: [.chest: 500, .endurance: 0]) == nil)
+        let params = RandomEventParameters(skill: .prayer, target: 20)
+        func judge(_ seconds: Double) -> RandomEventJudgement {
+            RandomEventJudge.evaluate(templateID: .mindfulSitting, params: params, outing: .init(skill: .prayer, seconds: seconds))
+        }
+        #expect(judge(1_199.6) == .init(progress: 20, satisfied: true))
+        #expect(judge(1_199.4) == .init(progress: 19, satisfied: false))
+    }
+
+    @Test("The tally counts the visits that are over, and says what each one asked and reached")
+    func tally() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func visit(_ id: Int64, _ visitorID: RandomEventVisitorID, leftDaysAgo: Double, isMet: Bool = false, reached: Int?) -> RandomEventPastVisit? {
+            let departsAt = now.addingTimeInterval(-leftDaysAgo * 86_400)
+            return RandomEventPastVisit(.init(id: id, visitorID: visitorID, templateID: .distanceOuting,
+                params: .init(skill: .endurance, target: 5_000), conditionText: "Cover 5 km in one outing", pitch: .atLevel,
+                targetLevel: 20, lampGrade: .greater, cosmeticAlreadyOwned: false, arrivedAt: departsAt.addingTimeInterval(-1_209_600),
+                departsAt: departsAt, completedAt: isMet ? departsAt.addingTimeInterval(-60) : nil, reward: [],
+                rewardWorkoutID: nil, progress: reached), at: now)
+        }
+        #expect(visit(5, .roadwarden, leftDaysAgo: -1, reached: 0) == nil)
+        let visits = [visit(4, .stoker, leftDaysAgo: 0, reached: nil), visit(3, .roadwarden, leftDaysAgo: 20, reached: 600),
+                      visit(2, .stoker, leftDaysAgo: 40, reached: 12), visit(1, .roadwarden, leftDaysAgo: 60, isMet: true, reached: 5_400)]
+        let records = RandomEventVisitorRecord.all(in: visits.compactMap { $0 })
+        let sent = RandomEventsPayload(enabled: true, active: nil, completed: [], records: records)
+        let read = try #require(try APIJSONCoding.decode(RandomEventsPayload.self, from: APIJSONCoding.encode(sent)).records)
+        #expect(read.map(\.visitorID) == [.stoker, .roadwarden])
+        #expect(read.map(\.met) == [0, 1] && read.map(\.failed) == [2, 1])
+        #expect(read.last?.visits.map(\.id) == [3, 1] && read.last?.visits.map(\.reached) == [600, 5_400])
+        #expect(read.first?.visits.first?.reached == nil && read.first?.visits.first?.endedAt == now)
+        #expect(read.last?.visits.last?.endedAt == now.addingTimeInterval(-60 * 86_400 - 60))
+    }
+
+    @Test("A server without them says what it said before, and a phone's answer for the Roadwarden is the same bytes")
+    func theWire() throws {
+        let quiet = RandomEventsPayload(enabled: true, active: nil, completed: [])
+        let object = try #require(JSONSerialization.jsonObject(with: APIJSONCoding.encode(quiet)) as? [String: Any])
+        #expect(object["healthVisitors"] == nil && object["records"] == nil && quiet.records == nil)
+        #expect(!quiet.offers(.stoker) && !quiet.shows(.stoker) && quiet.shows(.roadwarden))
+        let on = RandomEventsPayload(enabled: false, active: nil, completed: [], healthVisitors: [.stoker: true, .willow: false])
+        let read = try APIJSONCoding.decode(RandomEventsPayload.self, from: APIJSONCoding.encode(on))
+        #expect(read.shows(.stoker) && read.offers(.willow) && !read.shows(.willow) && !read.offers(.floatingLlama))
+        #expect(!read.shows(.roadwarden))
+
+        #expect(String(decoding: try APIJSONCoding.encode(RandomEventCapabilityRequest(roadwardenHealth: true)), as: UTF8.self)
+            == #"{"roadwardenHealth":true}"#)
+        let answers: [RandomEventVisitorID: Bool] = [.stoker: false, .floatingLlama: true]
+        #expect(RandomEventCapabilityRequest(answers).answers == answers)
     }
 }

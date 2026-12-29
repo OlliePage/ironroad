@@ -1,4 +1,5 @@
 import Foundation
+import HevyKit
 import Logging
 
 /// Hands a copy of a scored workout to the dev server, so a second world
@@ -41,6 +42,9 @@ public struct DevServerConfiguration: Sendable, Equatable {
     /// `QADevRoutes.Constants.pathPrefix`, which is configurable there, so it
     /// is configurable here rather than assumed.
     public let devPathPrefix: String
+    /// The dev server's own, which nobody has moved. Not this server's
+    /// `HEVY_WEBHOOK_PATH`, which can be moved without it.
+    static let webhookPath = "/webhooks/hevy"
 
     public init(baseURL: URL, devKey: String, devPathPrefix: String = "/dev") {
         self.baseURL = baseURL
@@ -49,27 +53,126 @@ public struct DevServerConfiguration: Sendable, Equatable {
     }
 
     /// Reads the pair from the environment, returning nil unless both are
-    /// present and the URL is HTTPS. A dev server reached over plain
-    /// HTTP would carry a workout and a credential in clear text.
+    /// present and the address is a complete HTTPS one. A dev server reached
+    /// over plain HTTP would carry a workout and a credential in clear text.
     public static func fromEnvironment(
         _ environment: [String: String]
     ) -> DevServerConfiguration? {
-        guard let rawURL = environment["DEV_SERVER_URL"]?
-            .trimmingCharacters(in: .whitespacesAndNewlines),
-            !rawURL.isEmpty,
-            let key = environment["DEV_SERVER_KEY"]?
-                .trimmingCharacters(in: .whitespacesAndNewlines),
-            !key.isEmpty,
-            let url = URL(string: rawURL),
-            url.scheme?.lowercased() == "https",
-            url.host?.isEmpty == false
+        let value = { (name: String) in environment[name]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
+        let key = value("DEV_SERVER_KEY"), prefix = value("DEV_SERVER_PREFIX")
+        guard let url = ServerConfiguration.httpsAddress(value("DEV_SERVER_URL")),
+              // Nothing but an address: what stands before an `@` or after a `?` is where keys get pasted by mistake.
+              url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,
+              !key.isEmpty, !key.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
         else { return nil }
-        let prefix = environment["DEV_SERVER_PREFIX"]?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return DevServerConfiguration(
-            baseURL: url,
-            devKey: key,
-            devPathPrefix: prefix.map { $0.isEmpty ? "/dev" : $0 } ?? "/dev"
-        )
+        return DevServerConfiguration(baseURL: url, devKey: key, devPathPrefix: prefix.isEmpty ? "/dev" : prefix)
+    }
+
+    /// What the server starts with. Log-only, never a boot refusal, like
+    /// `ServerConfiguration.healthHeartbeatURL`: half a pair, or a mangled
+    /// one, forwards nothing and says so once, without either value.
+    public static func atBoot(
+        _ environment: [String: String] = ProcessInfo.processInfo.environment,
+        logger: Logger
+    ) -> DevServerConfiguration? {
+        let isAsked = ["DEV_SERVER_URL", "DEV_SERVER_KEY"].contains {
+            environment[$0]?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        }
+        guard isAsked else { return nil }
+        guard let configuration = fromEnvironment(environment) else {
+            logger.warning("DEV_SERVER_URL must be a complete https address and DEV_SERVER_KEY must be set with it, so no workout is copied to the dev server")
+            return nil
+        }
+        logger.info("Each of the owner's workouts from Hevy is copied to the dev server once it is scored")
+        return configuration
+    }
+}
+
+/// A dev server and the way to reach it. Only `ironroad-server` makes one, so
+/// the dev server itself never forwards.
+public struct DevServer: Sendable {
+    public let configuration: DevServerConfiguration
+    public let transport: DevServerClient.Transport
+
+    public init(configuration: DevServerConfiguration, transport: @escaping DevServerClient.Transport) {
+        self.configuration = configuration
+        self.transport = transport
+    }
+}
+
+/// The workouts that are being scored, as Hevy sent them, so that a forward
+/// needs no second call to Hevy. There is none of this without a dev server.
+///
+/// It wraps only the fetch that scoring uses. The two importers read Hevy as
+/// well, to find out what there is, and hand each new ID to the same ingest,
+/// which fetches it once more to score it: that is the body which counts. A
+/// changed workout is scored again through the same fetch, but not through the
+/// ingest, so nothing would ever take it: only what `begin` named is kept.
+actor WorkoutHandOff {
+    typealias Fetch = @Sendable (String) async throws -> HevyWorkout
+
+    /// The body is not here: a ledger row was repaired after a crash, the
+    /// workout was left out of scoring, or there were too many.
+    struct NotHeld: Error {}
+
+    /// One is held for the moment between its score and its forward. They only
+    /// add up while the ledger cannot say that a workout is done.
+    static let limit = 16
+
+    private var scoring: Set<String> = []
+    /// The oldest first.
+    private var held: [(id: String, workout: HevyWorkout)] = []
+
+    var count: Int { held.count }
+
+    nonisolated func keeping(_ fetch: @escaping Fetch) -> Fetch {
+        { workoutID in
+            let workout = try await fetch(workoutID)
+            await self.keep(workout, for: workoutID)
+            return workout
+        }
+    }
+
+    func begin(_ workoutID: String) {
+        drop(workoutID)
+        scoring.insert(workoutID)
+    }
+
+    func end(_ workoutID: String) { scoring.remove(workoutID) }
+
+    func drop(_ workoutID: String) {
+        scoring.remove(workoutID)
+        held.removeAll { $0.id == workoutID }
+    }
+
+    /// Once: whoever takes it has the only one.
+    func take(_ workoutID: String) throws -> HevyWorkout {
+        guard let index = held.firstIndex(where: { $0.id == workoutID }) else { throw NotHeld() }
+        return held.remove(at: index).workout
+    }
+
+    private func keep(_ workout: HevyWorkout, for workoutID: String) {
+        guard scoring.contains(workoutID) else { return }
+        // A second try at scoring fetches again, and scores the newer.
+        held.removeAll { $0.id == workoutID }
+        held.append((workoutID, workout))
+        if held.count > Self.limit { held.removeFirst() }
+    }
+}
+
+/// Keeps a workout for its forward only if it was scored.
+struct HandingOffProcessor: WorkoutProcessor {
+    let processor: any WorkoutProcessor
+    let handOff: WorkoutHandOff
+
+    func process(workoutID: String) async throws {
+        await handOff.begin(workoutID)
+        do {
+            try await processor.process(workoutID: workoutID)
+        } catch {
+            await handOff.drop(workoutID)
+            throw error
+        }
+        await handOff.end(workoutID)
     }
 }

@@ -6,17 +6,18 @@ import IronroadCore
 /// diary tables (`docs/superpowers/specs/2026-09-23-content-pipeline-and-live-diaries-design.md`,
 /// section 1), the four exercise attribution tables added on 12 Oct 2026, and
 /// the three item tables (`item`, `item_move`, `gear_drop`) added on 14 Oct 2026,
-/// and `rest_fact` added on 28 Dec 2026. This is the only place that knows the file's SQL
+/// and `rest_fact` and the items' prices added on 28 Dec 2026. This is the only place that knows the file's SQL
 /// shape — everything else in the pipeline works with `ContentDocument`.
 public enum ContentFile {
     public static let defaultPath = "content/ironroad-content.sqlite"
 
     /// The file's own `PRAGMA user_version`: 1 had the diary and attribution
-    /// tables, 2 adds items, 3 adds mixing recipes, 4 adds the five item
-    /// columns in `itemColumns` and 5 adds rest facts. Separate from
+    /// tables, 2 adds items, 3 adds mixing recipes, 4 adds the first five
+    /// columns in `itemColumns`, 5 adds rest facts and 6 adds
+    /// `sell_thousandths`. Separate from
     /// `ContentDocument.currentSchemaVersion`, which is the shape a publish
     /// carries and stays 1 until items are published.
-    public static let fileVersion = 5
+    public static let fileVersion = 6
 
     /// Creates a fresh file at `url` holding the empty tables and the
     /// current `fileVersion`. Deletes and replaces anything already at
@@ -205,13 +206,15 @@ public enum ContentFile {
     }
 
     /// What each item used to need in Swift, as cells: the skills it hits
-    /// with, its place in the item log, its description and its rarity.
+    /// with, its place in the item log, its description and its rarity. Then
+    /// what the shop pays for it, in thousandths of a Kinetic.
     private static let itemColumns = [
         (name: "damage_skills", type: "TEXT"),
         (name: "log_group", type: "TEXT"),
         (name: "log_when_found", type: "INTEGER NOT NULL DEFAULT 0"),
         (name: "examine", type: "TEXT"),
-        (name: "rarity", type: "TEXT")
+        (name: "rarity", type: "TEXT"),
+        (name: "sell_thousandths", type: "INTEGER")
     ]
 
     /// Adds whichever of `itemColumns` the table lacks, and names them. A file
@@ -341,14 +344,15 @@ public enum ContentFile {
                         INSERT INTO item
                             (id, position, name, kind, slot, requirement_skill, requirement_level, set_id,
                              defence, heals, potion, potion_percent, sell_price, ledger_side, two_handed,
-                             sold_in_shop, asset_name, damage_skills, log_group, log_when_found, examine, rarity)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                             sold_in_shop, asset_name, damage_skills, log_group, log_when_found, examine, rarity,
+                             sell_thousandths)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                     arguments: [row.id, row.position, row.name, row.kind, row.slot, row.requirementSkill,
                                 row.requirementLevel, row.setID, row.defence, row.heals, row.potion,
                                 row.potionPercent, row.sellPrice, row.ledgerSide, row.twoHanded,
                                 row.soldInShop, row.assetName, row.damageSkills, row.logGroup,
-                                row.logWhenFound, row.examine, row.rarity])
+                                row.logWhenFound, row.examine, row.rarity, row.sellThousandths])
             }
             for row in document.itemMoves {
                 try db.execute(
@@ -579,13 +583,16 @@ public enum ContentFile {
                 record(examineProblem)
                 let (rarity, rarityProblem) = textCell(row, "rarity", table: "item", id: id)
                 record(rarityProblem)
+                let (sellThousandths, sellThousandthsProblem) = intCell(row, "sell_thousandths", table: "item", id: id)
+                record(sellThousandthsProblem)
                 return ItemRow(
                     id: id, position: position, name: requiredText(row, "name"), kind: requiredText(row, "kind"),
                     slot: slot, requirementSkill: requirementSkill, requirementLevel: requirementLevel, setID: setID,
                     defence: defence, heals: heals, potion: potion, potionPercent: potionPercent,
                     sellPrice: sellPrice, ledgerSide: ledgerSide, twoHanded: twoHanded, soldInShop: soldInShop,
                     assetName: requiredText(row, "asset_name"), damageSkills: damageSkills, logGroup: logGroup,
-                    logWhenFound: logWhenFound, examine: examine, rarity: rarity)
+                    logWhenFound: logWhenFound, examine: examine, rarity: rarity,
+                    sellThousandths: sellThousandths.map(Int64.init))
             }
             let itemMoves = try Row.fetchAll(db, sql: "SELECT * FROM item_move ORDER BY item_id, position")
                 .map { row -> ItemMoveRow in

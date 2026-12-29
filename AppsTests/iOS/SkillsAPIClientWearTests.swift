@@ -69,6 +69,18 @@ struct SkillsAPIClientWearTests {
         #expect(received == bag)
     }
 
+    @Test("A repair decodes the bag, and a refused one carries the server's sentence")
+    func repair() async throws {
+        let request = GearRepairRequest(transactionID: GearRepairRequest.newTransactionID(), itemID: "leather_hood", thousandths: 3_000)
+        let bag = BagPayload(stacks: [.init(itemID: "leather_hood", quantity: 1)], worn: [], coins: 0)
+        let body = String(decoding: try APIJSONCoding.encode(bag), as: UTF8.self)
+        #expect(try await client(status: 200, body: body).repair(request) == bag)
+        let poor = client(status: 409, body: errorBody(code: "gear_not_enough_kinetics", message: "You do not have enough Kinetics."))
+        await #expect(throws: WearRefusal(code: "gear_not_enough_kinetics", message: "You do not have enough Kinetics.")) {
+            _ = try await poor.repair(request)
+        }
+    }
+
     @Test("A 500 stays a server error")
     func serverError() async throws {
         let wear = client(status: 500, body: errorBody(code: "boom", message: "No."))

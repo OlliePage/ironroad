@@ -51,7 +51,8 @@ its own branch and node, `sh-train-log-badge`, and never holds the lift back: TR
   set is added later.
 - **Rest that ends while the phone is locked** (Ollie, "A"): one ordinary local alert, cancelled if they are already back. It sits
   behind `RestAlerting`, because slice 11a gives the alert to its Lock Screen panel whenever it can. Never both.
-- A figure on screen never falls because of the scorer. `shownXP` holds; the finish shows the true total. Undo, Remove set, a
+- Overruled on 28 December 2026 (`docs/product/2026-12-28-no-soft-landings.md`): the figure falls when the workout pays less.
+  As first built: a figure on screen never falls because of the scorer. `shownXP` holds; the finish shows the true total. Undo, Remove set, a
   changed type or weight on a logged row are the player taking something back, so they set `shownXP` to the true total.
 - Rep target: the routine's reps, else the BOTTOM of its range (`HevyRoutineSet.plannedRepetitions`), else last time's set of the
   same sort, else 8.

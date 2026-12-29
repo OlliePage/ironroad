@@ -181,6 +181,69 @@ struct PhoneBagStoreTests {
         #expect(store.lastSmallCelebration == nil)
     }
 
+    // MARK: Repairs
+
+    private final class Forge: @unchecked Sendable {
+        enum Answer { case done, doneButLost, refused }
+        var answers: [Answer] = []
+        private(set) var sent: [GearRepairRequest] = []
+        private var isRepaired = false
+
+        var bag: BagPayload {
+            BagPayload(stacks: [.init(itemID: "leather_hood", quantity: 1)], worn: [], coins: 0,
+                       gear: isRepaired ? nil : GearPayload(kineticsThousandths: 5_000, pieces: [
+                           .init(itemID: "leather_hood", left: 0, repairThousandths: 3_000)]))
+        }
+
+        func repair(_ request: GearRepairRequest) throws -> BagPayload {
+            sent.append(request)
+            switch answers.removeFirst() {
+            case .refused: throw WearRefusal(code: "gear_not_enough_kinetics", message: "You do not have enough Kinetics.")
+            case .doneButLost: throw SkillsAPIError.transport
+            case .done:
+                isRepaired = true
+                return bag
+            }
+        }
+    }
+
+    private func repairingStore(_ forge: Forge) -> (PhoneBagStore, URL) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://bag.example.test"
+        settings.readKey = "account-a"
+        settings.appWriteKey = "write-a"
+        let cache = ReadSnapshotCache<BagPayload>(kind: "bag-repair-test", rootURL: root) { _ = try BagInventoryProjection.rows($0) }
+        return (PhoneBagStore(settings: settings, cache: cache, fetchBag: { _, _ in forge.bag },
+                              repairItem: { _, _, _, request in try forge.repair(request) }), root)
+    }
+
+    @Test func aRefusedRepairSaysWhyAndLeavesThePieceBroken() async throws {
+        let forge = Forge()
+        forge.answers = [.refused, .done]
+        let (store, root) = repairingStore(forge)
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        #expect(store.gear?.condition(of: "leather_hood")?.left == 0)
+        #expect(await store.repair("leather_hood", for: 3_000) == "You do not have enough Kinetics.")
+        #expect(!store.isUpdating && store.gear?.condition(of: "leather_hood")?.left == 0)
+        #expect(await store.repair("leather_hood", for: 3_000) == nil)
+        #expect(store.gear == nil)
+        #expect(Set(forge.sent.map(\.transactionID)).count == 2, "A refusal ends that repair, so the next is a new one.")
+    }
+
+    @Test func aRepairWhoseAnswerWasLostIsSentAgainAsTheSameOne() async throws {
+        let forge = Forge()
+        forge.answers = [.doneButLost, .done]
+        let (store, root) = repairingStore(forge)
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        #expect(await store.repair("leather_hood", for: 3_000) == GearWearCopy.unconfirmed)
+        #expect(await store.repair("leather_hood", for: 3_000) == nil)
+        #expect(store.gear == nil && forge.sent.count == 2)
+        #expect(forge.sent.first == forge.sent.last, "The server charges one id once.")
+    }
+
     @Test func anOldRefusalIsClearedWhenTheNextWearStarts() async throws {
         let gate = Gate()
         let calls = Calls()

@@ -272,7 +272,7 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         XCTAssertEqual(Set(Mirror(reflecting: award).children.compactMap(\.label)),
                        ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion", "startedAt", "localDay", "creditedMinutes"])
         for text in [HealthAwardCopy.credited(.mindfulSession), HealthAwardCopy.credited(.mobilitySession), HealthAwardCopy.mindfulRecord] {
-            XCTAssertTrue(["Your server gets", "ID", "start and finish times", "minutes", "XP"].allSatisfy(text.contains), text)
+            XCTAssertTrue(["Ironroad's server gets", "ID", "start and finish times", "minutes", "XP"].allSatisfy(text.contains), text)
         }
 
         let session = WorkoutSummaryPayload(id: id, title: "Mindful minutes", startedAt: nil, endedAt: ended, exerciseCount: 0,
@@ -878,7 +878,11 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     func testSavedReadIdentityClearsRenderedStatsBeforeReplacementReturns() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
-        let host = try WorkoutViewHost(root(fixture).environment(\.scenePhase, .active))
+        // With Apple Health on the device, its question for the new account would cover the page read here.
+        let cardio = CardioAwardStore(settings: fixture.reads.settings,
+            persistence: CardioAwardPersistence(rootOverride: fixture.reads.directory.appendingPathComponent("cardio")),
+            healthKit: NoEventHealth())
+        let host = try WorkoutViewHost(root(fixture, cardioStore: cardio).environment(\.scenePhase, .active))
         defer { host.close() }
         try await settle()
         try await fixture.clock.waitForSleeps(1)
@@ -914,7 +918,8 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         _ fixture: WorkoutRefreshFixture,
         notifications: PhoneNotificationCoordinator? = nil,
         runsLiveRefreshes: Bool = true,
-        initialDestination: ShellDestination = .skills
+        initialDestination: ShellDestination = .skills,
+        cardioStore: CardioAwardStore? = nil
     ) -> PhoneRootScreen {
         PhoneRootScreen(
             viewModel: fixture.coordinator.skills,
@@ -926,7 +931,8 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             lampSpends: PhoneLampSpendBook(settings: fixture.reads.settings),
             runsLiveRefreshes: runsLiveRefreshes,
             workoutCoordinator: fixture.coordinator,
-            initialDestination: initialDestination
+            initialDestination: initialDestination,
+            cardioStore: cardioStore
         )
     }
 
@@ -1045,6 +1051,8 @@ final class WorkoutViewHost {
     private let previousKeyWindow: UIWindow?
 
     init<Content: View>(_ content: Content) throws {
+        // The whole app hosted here is on keys that were never saved, so it would open on the welcome.
+        PhoneFirstRunHost.markCompleted(.standard)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
         window = UIWindow(windowScene: scene)
@@ -1058,6 +1066,8 @@ final class WorkoutViewHost {
         window.isHidden = true
         window.rootViewController = nil
         previousKeyWindow?.makeKeyAndVisible()
+        // A release opens the app as a new install does on this same simulator, once these are over.
+        UserDefaults.standard.removeObject(forKey: FirstRunLaunchPolicy.completedKey)
     }
 
     func scrollMainContentToBottom() throws {

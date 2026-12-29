@@ -6,11 +6,10 @@ import SwiftUI
 struct XPForecastPlanScreen: View {
     @Bindable var store: XPForecastPhoneStore
     let initialDay: Date
-    /// Until then the list of routines, and the first forecast, wait.
+    /// Until then the list of routines waits.
     @State private var hasOpened = false
     @Environment(ShellPlace.self) private var place
     @Environment(LiveWorkoutStore.self) private var live: LiveWorkoutStore?
-    @Environment(\.dismiss) private var dismiss
 
     private var plan: PlanPlace { place.plan }
 
@@ -28,20 +27,20 @@ struct XPForecastPlanScreen: View {
             hasOpened = true
             if isNew { await store.showPlan(on: initialDay) }
         }
-        .xpForecastReveal(store: store, plan: plan, isReady: hasOpened) { dismiss() }
     }
 
     /// The list, in the week's place until something is added or the player goes back.
     @ViewBuilder
     private func chooser(for day: Date) -> some View {
         if let page = plan.routinePage {
-            XPForecastRoutineScreen(store: store, page: page, day: day, back: { plan.routinePage = nil }) { plan.take(page, in: store) }
+            XPForecastRoutineScreen(store: store, page: page, day: day, back: { plan.routinePage = nil }) {
+                Task { await plan.add(page.pick, to: day, in: store) }
+            }
         } else {
             PlanChooser(store: store, plan: plan, day: day,
                         make: live.flatMap { live in live.canMakeRoutines ? { place.train.makeRoutine(live, for: day) } : nil },
                         open: { plan.open($0, for: day, live: live, train: place.train) },
                         close: { plan.closePicker(notAdded: $0, in: store) })
-                .padding(.top, 8)
                 .padding(.bottom, PhoneShellOverlayLayout.resourceOverlap + 6)
                 .navigationBarBackButtonHidden(true)
                 .toolbar(.hidden, for: .navigationBar)
@@ -84,8 +83,11 @@ struct XPForecastPlanScreen: View {
 
         if tile.state == .done, let actual = tile.actual {
             XPForecastStateView(title: actual.titles.joined(separator: " · "), message: XPForecastPlanText.done)
+            if !tile.missed.isEmpty { XPForecastMissedCard(titles: tile.missed) }
+        } else if tile.state == .missed {
+            XPForecastMissedCard(titles: tile.missed)
         } else if tile.sessions.isEmpty {
-            XPForecastEmptyDay(canPlan: tile.canPlan) { plan.pick(for: tile.day.start) }
+            XPForecastEmptyDay(canPlan: tile.canPlan) { plan.pick(for: tile.day.start, in: store) }
         } else {
             if let actual = tile.actual {
                 XPForecastEarnedRow(actual: actual)
@@ -99,7 +101,7 @@ struct XPForecastPlanScreen: View {
     }
 
     private func addAnother(to tile: XPForecastWeekModel.Tile) -> some View {
-        Button { plan.pick(for: tile.day.start) } label: {
+        Button { plan.pick(for: tile.day.start, in: store) } label: {
             Label("Add another", systemImage: "plus")
                 .font(IronroadStyle.gameFont(size: 19))
                 .foregroundStyle(IronroadStyle.figure)
@@ -133,7 +135,6 @@ struct XPForecastPlanScreen: View {
                 Spacer(minLength: 4)
                 XPForecastSessionEstimate(session: session, size: 15)
             }
-            XPForecastTopSkillBar(session: session)
             HStack(spacing: 14) {
                 XPForecastChangeExercise(store: store, plan: plan, planID: session.planID, tile: tile, size: 14)
                 Button { plan.dayPage = .session(planID: session.planID) } label: {
@@ -161,20 +162,14 @@ struct XPForecastPlanScreen: View {
         }
     }
 
+    @ViewBuilder
     private var footer: some View {
-        VStack(spacing: 10) {
-            if let week = store.week {
-                Button { plan.dayPage = .compare } label: {
-                    XPForecastPlanTotals(week: week, isThisWeek: store.weekOffset == 0)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("phone.forecast.plan.compare")
+        if let week = store.week {
+            Button { plan.dayPage = .compare } label: {
+                XPForecastPlanTotals(week: week, isThisWeek: store.weekOffset == 0)
             }
-            XPForecastSecondaryButton(title: "Save") {
-                if store.showsRevealOnSave { plan.showReveal() } else { dismiss() }
-            }
-            .disabled(!plan.canSave(in: store))
-            .accessibilityIdentifier("phone.forecast.plan.save")
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.forecast.plan.compare")
         }
     }
 }
@@ -242,24 +237,15 @@ extension XPForecastPhoneStore {
         }
     }
 
-    /// The first Save with a plan plays the forecast out; every other closes.
-    var showsRevealOnSave: Bool { !hasSeenReveal && !plans.isEmpty }
+    /// The first time a week with a plan is left, its forecast plays (`FirstForecast`).
+    var showsFirstForecast: Bool { !hasSeenReveal && !plans.isEmpty }
 }
 
 enum XPForecastPlanText {
     static let done = "Done. This day shows what was earned."
 
     static func meta(_ coverage: XPForecastCoveragePayload) -> String {
-        meta(exerciseCount: coverage.exerciseCount, coverage: coverage)
-    }
-
-    static func meta(exerciseCount count: Int, coverage: XPForecastCoveragePayload?) -> String {
-        var parts = ["\(count) exercise\(count == 1 ? "" : "s")"]
-        if let coverage, !coverage.isComplete {
-            parts.append(coverage.estimatedExerciseCount == 0 ? "not estimated"
-                         : "\(coverage.notEstimatedExerciseCount) not estimated")
-        }
-        return parts.joined(separator: " · ")
+        XPForecastText.exercises(coverage.exerciseCount, coverage: coverage)
     }
 }
 
@@ -268,7 +254,10 @@ struct XPForecastDayFigure: View {
     let tile: XPForecastWeekModel.Tile
 
     var body: some View {
-        if tile.sessions.isEmpty && tile.actual == nil {
+        if tile.state == .missed {
+            Text(XPForecastMissed.word.uppercased())
+                .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.lagging).lineLimit(1)
+        } else if tile.sessions.isEmpty && tile.actual == nil {
             Text(tile.canPlan ? "NOTHING PLANNED" : "REST DAY")
                 .font(IronroadStyle.font(.body, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
         } else if tile.state == .done {
@@ -276,6 +265,19 @@ struct XPForecastDayFigure: View {
         } else if tile.actual != nil || tile.sessions.contains(where: { $0.coverage.estimatedExerciseCount > 0 }) {
             XPForecastEstimateBadge(xp: tile.xp)
         }
+    }
+}
+
+/// A day gone by and what it missed, on the planning pages of iPhone and iPad.
+struct XPForecastMissedCard: View {
+    let titles: [String]
+
+    var body: some View {
+        XPForecastMissedRows(titles: titles)
+            .padding(14)
+            .frame(maxWidth: .infinity)
+            .background(XPForecastMissed.fill, in: RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(XPForecastMissed.edge, lineWidth: 2) }
     }
 }
 
@@ -415,9 +417,11 @@ struct XPForecastPlanTotals: View {
                     .font(IronroadStyle.font(.body, size: isLarge ? 15 : 13)).tracking(isLarge ? 1 : 1.6)
                     .foregroundStyle(IronroadStyle.muted)
                 HStack(spacing: 4) {
-                    Text("Power \(week.powerBeforePlan) ›").font(IronroadStyle.gameFont(size: figureSize)).foregroundStyle(IronroadStyle.cream)
-                    Text("\(week.plan.end.power)").font(IronroadStyle.gameFont(size: figureSize))
-                        .foregroundStyle(week.plan.end.power > week.powerBeforePlan ? IronroadStyle.progress : IronroadStyle.cream)
+                    let power = week.powerBeforePlan, end = week.plan.end.power
+                    Text(end == power ? "Power \(power)" : "Power \(power) ›").font(IronroadStyle.gameFont(size: figureSize)).foregroundStyle(IronroadStyle.cream)
+                    if end != power {
+                        Text("\(end)").font(IronroadStyle.gameFont(size: figureSize)).foregroundStyle(end > power ? IronroadStyle.progress : IronroadStyle.cream)
+                    }
                 }
             }
             Spacer(minLength: 4)
@@ -449,38 +453,49 @@ struct XPForecastPlanTotals: View {
     private var figureSize: CGFloat { isLarge ? 20 : 18 }
 }
 
-extension View {
-    /// The first forecast, played over everything after the first Save.
-    func xpForecastReveal(store: XPForecastPhoneStore, plan: PlanPlace, isReady: Bool,
-                          finish: @escaping () -> Void) -> some View {
-        modifier(XPForecastRevealCover(store: store, plan: plan, showsReveal: Binding(
-            get: { isReady && plan.showsReveal }, set: { plan.showsReveal = $0 }), finish: finish))
-    }
-}
-
-private struct XPForecastRevealCover: ViewModifier {
+/// The first forecast, over everything, once the first week planned is left: by Back, a swipe or another
+/// tab. On iPad Save plays it over the week itself. It stands on Home, which is there whichever way was taken.
+struct FirstForecast: ViewModifier {
     let store: XPForecastPhoneStore
     @Bindable var plan: PlanPlace
-    @Binding var showsReveal: Bool
-    let finish: () -> Void
+    /// The week being planned is the page in front.
+    let isPlanning: Bool
+    @Environment(\.shellLayout) private var layout
 
     func body(content: Content) -> some View {
         content
-        .fullScreenCover(isPresented: $showsReveal) {
-            if let week = store.week {
-                XPForecastRevealScreen(payload: week, calendar: store.calendar, step: $plan.revealStep) {
-                    store.hasSeenReveal = true
-                    showsReveal = false
-                    finish()
-                }
-            } else {
-                XPForecastPrimaryButton(title: "Continue") {
-                    showsReveal = false
-                    finish()
-                }
-                .padding(20)
+            .onChange(of: isPlanning) { plan.weekIsInFront(isPlanning, in: store) }
+            .onChange(of: plan.isForecastDue(in: store)) { _, isDue in
+                guard isDue else { return }
+                var transaction = Transaction()
+                // An iPad's is a card over the dimmed page, so it does not slide up from the bottom.
+                transaction.disablesAnimations = layout.style == .pad
+                withTransaction(transaction) { plan.playForecast() }
             }
-        }
+            .modifier(ForecastReveal(store: store, plan: plan, isPlanning: isPlanning,
+                                     showsReveal: Binding(get: { plan.showsReveal && store.week != nil }, set: { plan.showsReveal = $0 })))
+    }
+}
+
+/// The week played over the whole screen, once.
+private struct ForecastReveal: ViewModifier {
+    let store: XPForecastPhoneStore
+    @Bindable var plan: PlanPlace
+    let isPlanning: Bool
+    @Binding var showsReveal: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(isPresented: $showsReveal) {
+                if let week = store.week {
+                    XPForecastRevealScreen(payload: week, calendar: store.calendar, step: $plan.revealStep) {
+                        store.hasSeenReveal = true
+                        plan.showsReveal = false
+                        // Save leaves the week as well.
+                        if isPlanning { plan.close() }
+                    }
+                }
+            }
     }
 }
 

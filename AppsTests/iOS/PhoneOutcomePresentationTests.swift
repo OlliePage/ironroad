@@ -626,6 +626,8 @@ private final class PhoneOutcomeTestHost {
     private let previousKeyWindow: UIWindow?
 
     init<Content: View>(_ content: Content) throws {
+        // As in `WorkoutViewHost`: the app hosted here would open on the welcome.
+        PhoneFirstRunHost.markCompleted(.standard)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
         window = UIWindow(windowScene: scene)
@@ -639,6 +641,8 @@ private final class PhoneOutcomeTestHost {
         window.isHidden = true
         window.rootViewController = nil
         previousKeyWindow?.makeKeyAndVisible()
+        // A release opens the app as a new install does on this same simulator, once these are over.
+        UserDefaults.standard.removeObject(forKey: FirstRunLaunchPolicy.completedKey)
     }
 
     func renderedText(test: XCTestCase, name: String) throws -> String {

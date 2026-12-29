@@ -4,23 +4,17 @@
 /// and throws if any fails.
 ///
 /// This is a port of `tools/world/ironroad_world/generate.py`, and its output
-/// must match that reference byte for byte (W-DET-02): the three golden
-/// regions under `assets/world/regions/1.0.0/` and the wider sweep in
-/// `assets/world/parity/1.0.0/` are the proof. Where the reference resolved
+/// must match that reference byte for byte (W-DET-02): for each generator
+/// version, the three golden regions under `assets/world/regions/<version>/`
+/// and the wider sweep in `assets/world/parity/<version>/` are the proof. Where the reference resolved
 /// an ambiguity in the contract (branch legs take no wiggle draw, a later
 /// road segment drops its duplicate joint sample), this follows the reference.
 public enum WorldGenerator {
-    public static let version = "1.0.0"
+    /// What a new region is made with. 1.1.0 adds dens, gathers and the
+    /// boss's campfire gap (§4.10).
+    public static let version = "1.1.0"
     /// Every generator version this build can replay (§8.3).
-    public static let supportedVersions: Set<String> = [version]
-
-    /// §8.3: replay dispatches on the recorded generator version.
-    public static func generate(
-        version: String, seed: UInt64, levels: [Int], params: WorldGenParams = .default
-    ) throws -> WorldRegion {
-        guard supportedVersions.contains(version) else { throw WorldGenerationError.unsupportedVersion(version) }
-        return try generate(seed: seed, levels: levels, params: params)
-    }
+    public static let supportedVersions = Set(WorldRegistry.contractVersions.keys)
 
     /// Attempts per generation input: the first under `seed`, then seven
     /// reseeds (§4.8 step 25, amended 2026-09-22).
@@ -35,12 +29,22 @@ public enum WorldGenerator {
     /// `reseed(seed, k)`; the first attempt that passes is the region, and the
     /// last refusal is thrown if none does. A region that passes first time is
     /// exactly what it was before the amendment.
-    public static func generate(seed: UInt64, levels: [Int], params: WorldGenParams = .default) throws -> WorldRegion {
+    ///
+    /// Replay passes the recorded generator version (§8.3). `params` are that
+    /// version's own, and its defaults when absent.
+    public static func generate(
+        version: String = version, seed: UInt64, levels: [Int], params: WorldGenParams? = nil
+    ) throws -> WorldRegion {
+        guard supportedVersions.contains(version) else { throw WorldGenerationError.unsupportedVersion(version) }
+        let params = params ?? WorldGenParams(generator: version)
+        guard (params.stops == nil) == (version == "1.0.0") else {
+            throw WorldGenerationError.paramsOfAnotherVersion(version)
+        }
         guard levels.count == WorldRegistry.skillIDs.count else { throw WorldGenerationError.levelCount(levels.count) }
         var refusal: Error?
         for k in 0..<attempts {
             do {
-                return try attempt(seed: k == 0 ? seed : reseed(seed, k), levels: levels, params: params)
+                return try attempt(version: version, seed: k == 0 ? seed : reseed(seed, k), levels: levels, params: params)
             } catch WorldGenerationError.checksFailed(let region, let failures) {
                 refusal = WorldGenerationError.checksFailed(region: region, failures: failures)
             }
@@ -48,12 +52,13 @@ public enum WorldGenerator {
         throw refusal!
     }
 
-    static func attempt(seed: UInt64, levels: [Int], params: WorldGenParams) throws -> WorldRegion {
-        var run = Run(streams: WorldStreams(seed: seed), params: params, levels: levels)
+    static func attempt(version: String, seed: UInt64, levels: [Int], params: WorldGenParams) throws -> WorldRegion {
+        var run = Run(version: version, streams: WorldStreams(seed: seed), params: params, levels: levels)
         try run.buildSkeleton()
         try run.campfireGaps()
         try run.placeKinds()
         let bands = try run.assignBiomes()
+        if let counts = params.stops { try run.placeDensAndGathers(counts, bands: bands) }
         try run.assignCosts()
         try run.mainPathGeometry()
         run.branchGeometry()
@@ -93,10 +98,30 @@ public enum WorldGenerator {
             "air": max(150, uOf("flexibility")),
         ]
     }
+
+    /// A road through stops that are already chosen, one after another in one
+    /// land: how a region made by hand gets ground to stand on. The generator's
+    /// own steps lay it (§4.4 steps 16 and 17), so it bends and climbs as any
+    /// other. It has no costs, forks, chart or music, and is never stored.
+    static func road(
+        id: String, name: String, seed: UInt64, biome: String, boss: String, legMetres: Int,
+        stops: [(id: String, kind: String, name: String)]
+    ) throws -> WorldRegion {
+        var run = Run(streams: WorldStreams(seed: seed), params: .default, levels: WorldRegistry.skillIDs.map { _ in 1 })
+        try run.layRoad(through: stops, legMetres: legMetres)
+        run.region.id = id
+        run.region.name = name
+        run.region.seed = Run.hex(seed)
+        run.region.biomeBands = [.init(fromDepth: 0, toDepth: stops.count, biome: biome)]
+        run.region.boss = (boss, stops[stops.count - 1].id)
+        return run.region
+    }
 }
 
 public enum WorldGenerationError: Error {
     case unsupportedVersion(String)
+    /// The parameters are not the ones this generator version records.
+    case paramsOfAnotherVersion(String)
     /// `levels` must hold one level per skill, in `WorldRegistry.skillIDs` order.
     case levelCount(Int)
     case noBoss(regionIndex: Int)
@@ -118,12 +143,12 @@ private struct Run {
     /// Accepted forks `(a, b, sign, k)` in acceptance order.
     var forks: [(a: Int, b: Int, sign: Int, k: Int)] = []
 
-    init(streams: WorldStreams, params: WorldGenParams, levels: [Int]) {
+    init(version: String = WorldGenerator.version, streams: WorldStreams, params: WorldGenParams, levels: [Int]) {
         self.streams = streams
         self.params = params
         self.levels = levels
         region = WorldRegion(
-            contract: WorldRegistry.contractVersion, generator: WorldGenerator.version,
+            contract: WorldRegistry.contractVersions[version]!, generator: version,
             levels: levels, params: params, nodes: [], legs: [])
     }
 
@@ -201,6 +226,11 @@ private struct Run {
 
     /// Step 5: along every path, the `camp_gap_max`-th leg without a campfire
     /// ends at one — or, if that node is the boss, the node before it.
+    ///
+    /// From generator 1.1.0, step 5′ (§4.10): a campfire due deeper than
+    /// `legCount − bossCampGapMin` goes to that depth instead, and the count
+    /// goes on from there. Every road leg joins one depth to the next, so a
+    /// path's node at depth `d` is `path[d]`.
     mutating func campfireGaps() throws {
         for path in try region.paths() {
             var legsSince = 0
@@ -209,7 +239,10 @@ private struct Run {
                 if region.nodes[index].kind == "campfire" { legsSince = 0; continue }
                 legsSince += 1
                 if legsSince == params.campGapMax {
-                    if i == path.count - 1 {
+                    if let deepest = params.stops.map({ legCount - $0.bossCampGapMin }), i > deepest {
+                        region.nodes[region.nodeIndex(path[deepest])].kind = "campfire"
+                        legsSince = i - deepest
+                    } else if i == path.count - 1 {
                         region.nodes[region.nodeIndex(path[i - 1])].kind = "campfire"
                     } else {
                         region.nodes[index].kind = "campfire"
@@ -305,6 +338,43 @@ private struct Run {
         return bands
     }
 
+    // MARK: §4.10 steps 14a–14b, from generator 1.1.0
+
+    /// Dens and gathers take turns, so a road with one place left for a gather
+    /// keeps it. Each takes a stop still plain: any but the entrance, a fork or
+    /// a rejoin, the first and the last of the road included, which steps 10
+    /// and 11 never fill and no shortcut passes by.
+    mutating func placeDensAndGathers(_ counts: WorldGenParams.Stops, bands: [(from: Int, to: Int, biome: Int)]) throws {
+        let joins = Set(forks.flatMap { [$0.a, $0.b] })
+        let stops = region.nodes.indices.filter {
+            let n = region.nodes[$0]
+            return n.kind == "waypoint" && n.depth >= 1 && !joins.contains(n.depth)
+        }
+        let biomes = region.nodes.map { WorldRegistry.biomes[band(forDepth: $0.depth, bands).biome].id }
+        func livesAt(_ index: Int) -> [WorldSpecies] {
+            WorldRegistry.eligibleSpecies(biome: biomes[index], tier: params.tier, generator: region.generator)
+        }
+
+        let denCount = try draw("n_den", counts.denMin, counts.denMax)
+        let gatherCount = try draw("n_gather", counts.gatherMin, counts.gatherMax)
+        for i in 0..<max(denCount, gatherCount) {
+            let homes = stops.filter { region.nodes[$0].kind == "waypoint" && !livesAt($0).isEmpty }
+            if i < denCount, !homes.isEmpty {
+                let index = homes[try draw("place_den", 0, homes.count - 1, i)]
+                let eligible = livesAt(index)
+                region.nodes[index].kind = "den"
+                region.nodes[index].speciesID = eligible[try draw("den_species", 0, eligible.count - 1, i)].id
+            }
+            let plain = stops.filter { region.nodes[$0].kind == "waypoint" }
+            if i < gatherCount, !plain.isEmpty {
+                let index = plain[try draw("place_gather", 0, plain.count - 1, i)]
+                let tables = WorldRegistry.gatherTables(biome: biomes[index])
+                region.nodes[index].kind = "gather"
+                region.nodes[index].gatherTableID = tables[try draw("gather_table", 0, tables.count - 1, i)]
+            }
+        }
+    }
+
     // MARK: §4.4 steps 15–18
 
     mutating func assignCosts() throws {
@@ -329,6 +399,24 @@ private struct Run {
             let climb = try draw("climb", -grade, grade, j)
             region.nodes[to].road = WorldPoint(step.x, from.y + climb, step.z)
         }
+    }
+
+    /// Steps 16 and 17 for a road whose stops are given.
+    mutating func layRoad(through stops: [(id: String, kind: String, name: String)], legMetres: Int) throws {
+        region.nodes = stops.enumerated().map { depth, stop in
+            var node = Self.node(depth, depth: depth, lane: 0)
+            (node.id, node.kind, node.name) = (stop.id, stop.kind, stop.name)
+            return node
+        }
+        legCount = stops.count - 1
+        region.legs = (0..<legCount).map { index in
+            let (from, to) = (stops[index].id, stops[index + 1].id)
+            var leg = Self.leg(index, from: from, to: to)
+            (leg.id, leg.lengthM) = ("\(from)_\(to)", legMetres)
+            return leg
+        }
+        try mainPathGeometry()
+        try roadLegGeometry()
     }
 
     /// Step 18: a branch node sits 20 m to one side of its main-path twin.
@@ -467,7 +555,11 @@ private struct Run {
                 newID = boss.name.hasPrefix("The") ? "the_\(boss.id)" : boss.id
             } else {
                 let biome = WorldRegistry.biomes[band(forDepth: node.depth, bands).biome]
-                let tails = node.kind == "waypoint" ? biome.tails : WorldRegistry.kindTails[node.kind]!
+                let tails = switch node.kind {
+                case "waypoint": biome.tails
+                case "gather": [WorldRegistry.gatherNames[node.gatherTableID!]!]
+                default: WorldRegistry.kindTails[node.kind]!
+                }
                 let head = biome.heads[try draw("name_head", 0, biome.heads.count - 1, node.ordinal)]
                 let tail = tails[try draw("name_tail", 0, tails.count - 1, node.ordinal)]
                 region.nodes[index].name = "\(head) \(tail)"
@@ -533,8 +625,12 @@ private struct Run {
             region.nodes[index].position = (laneX[node.lane]! + jitter, 95 + (maxDepth - node.depth) * 130)
         }
 
-        let hex = String(seed, radix: 16)
-        region.seed = String(repeating: "0", count: 16 - hex.count) + hex
+        region.seed = Self.hex(seed)
         region.id = "region_" + region.seed
+    }
+
+    static func hex(_ seed: UInt64) -> String {
+        let hex = String(seed, radix: 16)
+        return String(repeating: "0", count: 16 - hex.count) + hex
     }
 }

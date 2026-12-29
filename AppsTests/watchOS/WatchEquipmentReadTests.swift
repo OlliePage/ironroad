@@ -596,9 +596,10 @@ struct WatchWornPiecesTests {
         #expect(WatchBagItemFacts(itemID: "creatine_shake", spare: 1, isWorn: false, mixingAvailable: true).drink
             == ItemDrinking.fact(for: "creatine_shake"))
         #expect(WatchBagItemFacts(itemID: "leather_hood", spare: 2, isWorn: true).holdingText == "Equipped · 2 more in inventory")
+        #expect(hood.examine == ItemExamine.text(for: "leather_hood"))
         // The words for an item with none of its own say where it is, which is wrong of one that is only worn.
-        #expect(hood.examine == nil)
-        #expect(WatchBagItemFacts(itemID: "leather_hood", spare: 2, isWorn: true).examine == "Stored in your inventory.")
+        #expect(WatchBagItemFacts(itemID: "coins", spare: 0, isWorn: true).examine == nil)
+        #expect(WatchBagItemFacts(itemID: "coins", spare: 2, isWorn: true).examine == "Stored in your inventory.")
         #expect(WatchBagItemFacts(itemID: "roadwarden_boots", spare: 0, isWorn: true).examine == ItemExamine.text(for: "roadwarden_boots"))
     }
 

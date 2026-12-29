@@ -1,6 +1,6 @@
 import XCTest
 
-/// The iPhone's screen tests: eight journeys, each through several screens as a
+/// The iPhone's screen tests: nine journeys, each through several screens as a
 /// player would go, on the app's own demo data. What a page says, its sizes and
 /// its rarer states belong to the fast tests in AppsTests and Tests.
 /// Three more run on the practice server: an app closed before its result came, rests on the road, and holds.
@@ -18,29 +18,43 @@ final class IronroadJourneyTests: XCTestCase {
 
     // MARK: - The journeys
 
+    /// A first launch as a new player has it: no launch argument, on a simulator that has nothing of Ironroad's.
+    /// `scripts/app_check.py` makes its own one so. By hand, on a simulator that may lose its connection:
+    /// `xcrun simctl uninstall <udid> uk.co.ollie.ironroad`, `xcrun simctl keychain <udid> reset`, then
+    /// `TEST_RUNNER_NEW_PHONE=1 xcodebuild test ...`. It asks no server for anything: only Apple's button or a code would.
+    func testANewInstallOpensOnTheWelcome() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["NEW_PHONE"] != nil, "Only on a simulator that was made as new")
+        open()
+        see("phone.firstRun.gate", 30)
+        walkTheOpening()
+        see("phone.firstRun.apple")
+        tap("phone.firstRun.privacy")
+        see("phone.firstRun.privacy.page")
+        tap("phone.firstRun.primary")
+        see("phone.firstRun.apple")
+        check(!element("phone.home.screen").exists && !button("phone.navigation.settings").exists, "The game shows behind the welcome")
+        tap("phone.firstRun.setup-code")
+        gone("phone.firstRun.apple")
+        // Developer settings stand open already, for the code.
+        bring("phone.settings.setup-code", on: Self.connection)
+
+        // The welcome was that once.
+        open()
+        see("phone.home.screen", 30)
+        check(!element("phone.firstRun.gate").exists, "The welcome came a second time")
+    }
+
     /// The welcome, a first connection by Apple and by a setup code, and a weight
     /// the server will not take. A release runs this one: nothing in it needs a server.
     func testFirstSignInAndSetUp() {
         open("--ironroad-first-run")
-        for (step, act) in [
-            ("gate", {}),
-            ("levelUp", { [self] in
-                for _ in 0..<3 { tap("phone.firstRun.lift") }
-                see("phone.firstRun.levelUp.parchment")
-            }),
-            ("loot", {}),
-            ("rest", { [self] in
-                tap("phone.firstRun.sleep")
-                read("phone.firstRun.energy", "== '100'")
-            })
-        ] as [(String, () -> Void)] {
-            see("phone.firstRun.\(step)")
-            act()
-            tap("phone.firstRun.primary")
-        }
+        walkTheOpening()
         tap("phone.firstRun.apple")
         see("phone.firstRun.waiting")
+        see("phone.firstRun.setup-code")
         tap("phone.firstRun.let-in")
+        see("phone.firstRun.name")
+        tap("phone.firstRun.primary")
         see("phone.firstRun.weight")
         let weight = words("phone.firstRun.kilograms")
         tap("phone.firstRun.weight.heavier")
@@ -84,6 +98,7 @@ final class IronroadJourneyTests: XCTestCase {
         check(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard came up")
         check(still.map { element($0).frame } == frames, "The keyboard moved the panel or a tab")
         check(element("phone.settings.setup-code").frame.maxY <= app.keyboards.firstMatch.frame.minY, "The keyboard hides the code")
+        photograph("05-settings-connection-keyboard")
         // A code that is none leaves the page open and says so.
         type("not a setup code\n", into: "phone.settings.setup-code")
         bring("phone.settings.setup-code.message", on: Self.connection)
@@ -110,6 +125,20 @@ final class IronroadJourneyTests: XCTestCase {
         bring("phone.settings.sign-out", on: Self.connection)
         tap("phone.settings.sign-out")
         tap("phone.settings.sign-out.confirm")
+        gone("phone.settings.signed-in")
+        // In once more, and the account is deleted for good.
+        bring("phone.settings.sign-in", on: Self.connection)
+        tap("phone.settings.sign-in")
+        bring("phone.settings.sign-in.words", on: Self.connection)
+        bring("phone.settings.sign-in", on: Self.connection)
+        tap("phone.settings.sign-in")
+        see("phone.home.screen")
+        openConnection()
+        bring("phone.settings.delete-account", on: Self.connection)
+        tap("phone.settings.delete-account")
+        bring("phone.settings.delete-account.confirm", on: Self.connection)
+        tap("phone.settings.delete-account.confirm")
+        see("phone.settings.account-deleted")
         gone("phone.settings.signed-in")
         // A good code still connects, and opens Home.
         bring("phone.settings.developer-disclosure", on: Self.connection)
@@ -209,14 +238,16 @@ final class IronroadJourneyTests: XCTestCase {
         open("--ironroad-home-first")
         see("phone.home.screen", 20)
         XCTAssertFalse(button("phone.outcome.banner.open").waitForExistence(timeout: 8) || app.buttons["Close"].exists, "It was shown again at the next opening")
+        XCTAssertTrue(app.homeSays(shown), "Home does not have its \(shown) XP")
         openTheLog()
         theLogSays(shown)
         photograph("practice-log-after-pour")
+        let level = try app.totalLevel()
         tap("phone.navigation.train")
 
         // Hevy's own copy of it is paid nothing and is not in the Log.
         try await server.sendHevysCopy()
-        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+        try await server.check(ironroad: 1, hevy: 0, shown: shown, level: level)
         tap("phone.navigation.adventure-log")
         let logged = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'phone.workout.row.ironroad-'"))
         let row = logged.firstMatch
@@ -243,6 +274,56 @@ final class IronroadJourneyTests: XCTestCase {
             XCTAssertEqual(isOff.evaluate(with: hevy), !off, "The server did not keep the switch")
             flip("phone.settings.hevy.toggle", on: "phone.settings.cardio.screen", until: isOff.evaluate(with: hevy) == off)
         }
+    }
+
+    /// An iPhone that is updated in the middle of everything: connected by the app of the release before, with one
+    /// workout saved while there was no signal and another under way.
+    /// `tools/qa/check_train.py journeys testAnUpdateInTheMiddle --before <that release's Ironroad.app>`.
+    func testAnUpdateInTheMiddle() async throws {
+        continueAfterFailure = false
+        let server = try PracticeServer()
+        try await server.installTheAppBefore()
+        open("--ironroad-home-first")
+        try server.connect(app)
+        tap("phone.navigation.train")
+        see("chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
+        startWorkout()
+        log(8, rows: 1)
+        allowAlerts()
+        keepToTheSets()
+        log(6, rows: 2)
+        tap("train.finish")
+        see("train.finish.save")
+        let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
+        try await server.stop()
+        tap("train.finish.save")
+        see("train.finish.saved", 15)
+        tap("train.finish.done")
+        see("chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
+        tap("chooser.press")
+        see("train.workout", 20)
+        log(8, rows: 1)
+        photograph("update-1 before")
+        app.terminate()
+
+        // The new app is still connected and has both. What was under way goes on.
+        try await server.updateTheApp()
+        open("--ironroad-home-first")
+        tap("train.bar")
+        if element("train.rest-road").waitForExistence(timeout: 4) { tap("train.road.back") }
+        rows(are: 1)
+        log(6, rows: 2)
+        photograph("update-2 after")
+        // What waited is sent by itself, and paid what the app before it had shown.
+        app.terminate()
+        try await server.start()
+        open("--ironroad-home-first")
+        see("phone.home.screen", 20)
+        XCTAssertTrue(app.homeSays(shown), "What was saved before the update is not on Home")
+        try await server.check(ironroad: 1, shown: shown)
+        photograph("update-3 paid")
     }
 
     /// Rests on the real app and a real server, with short ones:
@@ -526,7 +607,9 @@ final class IronroadJourneyTests: XCTestCase {
         tap("chooser.row.past.activity:activity-health-5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b")
         tap("chooser.press")
         see("phone.forecast.plan.repeats")
+        // It is in the week already. The first way out plays what it will bring.
         tap("phone.panel.back")
+        tap("phone.forecast.reveal.continue", until: !element("phone.forecast.reveal.continue").exists)
         see("phone.home.forecast.session.plan-swim")
 
         open(forecast + ["--ironroad-xp-forecast-demo=mid", "--ironroad-xp-forecast-changed-routine=plan-03"])
@@ -557,6 +640,11 @@ final class IronroadJourneyTests: XCTestCase {
         tapInView("phone.forecast.plan.compare")
         see("phone.forecast.compare")
         tap("phone.panel.back")
+        see("phone.forecast.plan.day.12")
+        // Another tab is a way out too. The plan is still there after, and Back plays nothing a second time.
+        tap("phone.navigation.skills")
+        tap("phone.forecast.reveal.continue", until: !element("phone.forecast.reveal.continue").exists)
+        tap("phone.navigation.home")
         see("phone.forecast.plan.day.12")
         tap("phone.panel.back")
         tapInView("phone.home.forecast.month")
@@ -695,7 +783,7 @@ final class IronroadJourneyTests: XCTestCase {
         check(held("bag:creatine_shake").waitForExistence(timeout: 5), "Mixing made nothing")
         choose("examine", for: "bag:wood_axe")
         see("event.bag-item")
-        tap(app.buttons["Done"].firstMatch, "Done")
+        tap("phone.panel.back")
         // Taken off, it is in the bag again.
         tap("phone.navigation.worn-equipment")
         see("phone.equipment.screen")
@@ -716,6 +804,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("event.continue")
         if !diaryCameFirst { closeTheDiary() }
         see("event.board")
+        photograph("12-after-diary")
         tap("phone.navigation.skills")
         see("phone.skills.screen")
         tap("phone.navigation.quests")
@@ -776,6 +865,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.navigation.settings")
         see(Self.settings)
         for (row, page) in [("body-mass", "phone.body-mass.screen"), ("notifications", "phone.settings.notifications.screen"),
+                            ("privacy", "phone.settings.privacy.screen"),
                             ("workout-diagnostics", "phone.settings.diagnostics.screen"), ("whats-new", "phone.settings.whats-new.screen")] {
             bring("phone.settings.\(row)", on: Self.settings)
             tap("phone.settings.\(row)")
@@ -783,6 +873,7 @@ final class IronroadJourneyTests: XCTestCase {
             tap("phone.panel.back")
             gone(page)
         }
+        photograph("03-settings-lower")
         // A tab tapped again closes its page, and the world is under it.
         tap("phone.navigation.settings")
         gone("phone.shell.overlay")
@@ -825,9 +916,33 @@ final class IronroadJourneyTests: XCTestCase {
     // MARK: - Steps
 
     private static let settings = "phone.settings.screen", connection = "phone.settings.connection.screen"
-    /// Built by tools/connection/setup_code.py, for the test world, with made-up keys;
-    /// the same one that SetupCodeTests pins.
-    private static let setupCode = "IRONROAD1.eyJhIjoiYXBwa2V5MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCIsIm4iOiJub3RpZmtleTAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwIiwiciI6InJlYWRrZXkwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCJ1IjoiaHR0cHM6Ly9pcm9ucm9hZC1kZXYuZmx5LmRldiIsInYiOjF9"
+    /// As tools/connection/setup_code.py builds one, for the test world, with made-up
+    /// keys. The address stands here as itself, so that a friend's copy can rename it.
+    private static let setupCode = "IRONROAD1." + Data(#"""
+        {"a":"appkey0000000000000000000000000000000000000000000","n":"notifkey00000000000000000000000000000000000000",\#
+        "r":"readkey000000000000000000000000000000000000000000","u":"https://ironroad-dev.fly.dev","v":1}
+        """#.utf8).base64EncodedString()
+        .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+
+    /// The four opening screens of the welcome, each with what it asks for.
+    private func walkTheOpening() {
+        for (step, act) in [
+            ("gate", {}),
+            ("levelUp", { [self] in
+                for _ in 0..<3 { tap("phone.firstRun.lift") }
+                see("phone.firstRun.levelUp.parchment")
+            }),
+            ("loot", {}),
+            ("rest", { [self] in
+                tap("phone.firstRun.sleep")
+                read("phone.firstRun.energy", "== '100'")
+            })
+        ] as [(String, () -> Void)] {
+            see("phone.firstRun.\(step)")
+            act()
+            tap("phone.firstRun.primary")
+        }
+    }
 
     private func open(_ arguments: String...) { open(arguments) }
 

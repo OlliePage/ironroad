@@ -126,7 +126,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
 // Controlled current-v2 receipts, with explicit known level thresholds. These
 // fixtures do not stand in for the configured real-workout acceptance.
 func phoneLevelUpFixture(multiple: Bool = false, noLevel: Bool = false,
-                         id: String = phoneEventID(201), chestLevel: Int? = nil) throws -> WorkoutOutcomePayload {
+                         id: String = phoneEventID(201), chestLevel: Int? = nil, petWins: [Skill] = []) throws -> WorkoutOutcomePayload {
     let date = Date(timeIntervalSince1970: 1_788_954_000)
     let finalChestLevel = chestLevel ?? (noLevel ? 1 : multiple ? 4 : 2)
     let rows = Skill.allCases.map { skill in
@@ -150,7 +150,7 @@ func phoneLevelUpFixture(multiple: Bool = false, noLevel: Bool = false,
             title: noLevel ? "Workout complete!" : multiple ? "4 levels gained!" : "Level up!", body: "Stored workout result.",
             iconToken: .skill(.chest), actionIdentifier: noLevel ? .viewWorkout : .viewLevels,
             actionTitle: noLevel ? "View workout" : "View levels", route: .workoutOutcome),
-        seenAt: nil, progression: .init(asOf: date, skills: rows)).validated()
+        seenAt: nil, progression: .init(asOf: date, skills: rows), petWins: petWins).validated()
 }
 
 /// Deterministic inbox receipts with recorded transitions, including jumps.

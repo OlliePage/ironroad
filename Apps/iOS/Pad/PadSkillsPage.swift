@@ -15,6 +15,7 @@ struct PadSkillsPage: View {
     let isOpen: Bool
     let isPowerCardOpen: Bool
     let showPowerCard: () -> Void
+    let showFriends: () -> Void
     let refreshSkills: @MainActor () async -> Void
 
     @Environment(\.scenePhase) private var scenePhase
@@ -95,7 +96,7 @@ struct PadSkillsPage: View {
     private func gridColumn(_ layout: SkillsPageLayout) -> some View {
         PadSkillsGrid(grid: grid, layout: layout, chosen: isConnected ? open.skill : nil,
                       isPowerCardOpen: isPowerCardOpen, choose: { choose($0, byKey: false) },
-                      showPowerCard: showPowerCard, refresh: refreshEverything)
+                      showPowerCard: showPowerCard, showFriends: showFriends, refresh: refreshEverything)
     }
 
     @ViewBuilder
@@ -275,6 +276,7 @@ struct PadSkillsGrid: View {
     let isPowerCardOpen: Bool
     let choose: (Skill) -> Void
     let showPowerCard: () -> Void
+    let showFriends: () -> Void
     let refresh: @MainActor () async -> Void
 
     static func height(in layout: SkillsPageLayout) -> CGFloat {
@@ -300,12 +302,8 @@ struct PadSkillsGrid: View {
                     }
                 }
                 .padding(.bottom, SkillsPageLayout.tileGap)
-                FadingHeadline(now: "Total level: \(grid.totalLevel)",
-                               lost: grid.levelsToWinBack > 0 ? "\(grid.levelsToWinBack) to win back" : nil,
-                               size: layout.room == .roomy ? 18 : 16)
-                    .frame(maxWidth: .infinity).frame(height: layout.totalHeight)
-                    .background(Color.black.opacity(0.24))
-                    .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
+                TotalLevelLine(grid: grid, size: layout.room == .roomy ? 18 : 16, height: layout.totalHeight, open: showFriends)
+                    .padHover()
                     .accessibilityIdentifier("pad.skills.total-level")
             }
         }
@@ -376,7 +374,7 @@ private struct PadSkillTile: View {
                     FadingDayStrip(day: day, size: 16).padding(1)
                 } else {
                     SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
-                                     height: snapshot.isDecaying ? 4 : 3, showsTrack: snapshot.isDecaying)
+                                     height: snapshot.isDecaying ? 4 : 3, track: SkillProgressBar.tileTrack)
                         .padding(.horizontal, snapshot.isDecaying ? 6 : 2).padding(.bottom, snapshot.isDecaying ? 4 : 1)
                 }
             }

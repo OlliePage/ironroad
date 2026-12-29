@@ -1,0 +1,7 @@
+origin: generated
+tool: Apple Image Playground on macOS 27 (built in, free), style "Any Style", no reference picture
+date: 2026-12-28
+subject: it-random-events-ui, first picture of the visitor called the Quarryman today
+status: chosen by the lead on 28 December 2026, after Ollie saw it and said "you can decide and ship", and exported into the app; copied from the app's window at 1024 x 1024 and trimmed to 980 x 980, so not a production master
+prompt: Hand-painted 2D fantasy role-playing game illustration, full body portrait. A sturdy drystone waller from the northern fells in late middle age, weathered kind face, short iron-grey beard, flat wool cap, rolled linen sleeves, thick leather apron over a slate-blue wool tunic, heavy brown boots. Standing with one hand resting on the handle of a wooden wheelbarrow loaded with rough grey stones, the other hand holding a small walling hammer at the side. Behind: a pale stone quarry face and a half-built drystone wall at golden dusk, blue-grey mountains far away. Big deliberate colour shapes, 3 to 4 shade bands, warm brown outlines, matte materials, warm low sunlight from the left, muted olive, ochre, slate and rust palette. Whole figure in frame from cap to boots. No text, no border.
+change: Replace the black rubber tyre with an old plain wooden cart wheel with a thin iron rim. Give the man a slight friendly smile. Keep everything else exactly the same.
