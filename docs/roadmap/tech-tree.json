@@ -8036,18 +8036,19 @@
       "id": "pl-public-tidy",
       "area": "platform",
       "title": "Nothing personal left lying about",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "The current files no longer say where Ollie trains, the tool that made a private copy for friends is gone, and merged branches are deleted.",
       "depends": [
         "pl-tidy-root"
       ],
       "evidence": [
-        "docs/research/2026-12-27-gym-machines.md"
+        "PR #775 merged; 406 merged branches deleted",
+        "docs/research/2026-12-27-gym-machines.md",
+        "teardown 2026-12-29: kept resources — a cloud session with no SSD; nothing was built"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "Ollie asked for it on 29 December 2026, once the repository was public; the iPhone game does not wait for it.",
-      "branch": "claude/pl-public-tidy"
+      "releaseExemption": "Ollie asked for it on 29 December 2026, once the repository was public; the iPhone game does not wait for it."
     },
     {
       "id": "pl-device-updater-watch-delivery",
