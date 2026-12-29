@@ -59,29 +59,45 @@ struct TrainExerciseArt: View {
 struct TrainStartButtonStyle: ButtonStyle {
     let height: CGFloat
     let text: CGFloat
+    /// Something else on the page comes first and is the filled one.
+    var standsBack = false
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: 8)
         configuration.label
             .font(IronroadStyle.gameFont(size: text))
             .tracking(0.5)
-            .foregroundStyle(IronroadStyle.figure)
+            .foregroundStyle(standsBack ? IronroadStyle.cream : IronroadStyle.figure)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
             .background {
-                ZStack {
-                    Color(hex: 0x77502B)
-                    VStack(spacing: 0) {
-                        Color(hex: 0xA57343).frame(height: 4)
-                        Spacer(minLength: 0)
-                        Color(hex: 0x4A3019).frame(height: 5)
-                    }
+                if standsBack {
+                    shape.fill(TrainPalette.quiet).overlay { shape.strokeBorder(TrainPalette.quietEdge) }
+                } else {
+                    TrainFilledPlate(corner: 8)
                 }
-                .clipShape(shape)
-                .shadow(color: .black.opacity(0.67), radius: 7, y: 4)
             }
-            .overlay { shape.strokeBorder(IronroadStyle.figure, lineWidth: 2) }
             .offset(y: configuration.isPressed ? 2 : 0)
             .contentShape(shape)
+    }
+}
+
+/// What the one filled button on a page is made of.
+struct TrainFilledPlate: View {
+    let corner: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: corner)
+        ZStack {
+            Color(hex: 0x77502B)
+            VStack(spacing: 0) {
+                Color(hex: 0xA57343).frame(height: 4)
+                Spacer(minLength: 0)
+                Color(hex: 0x4A3019).frame(height: 5)
+            }
+        }
+        .clipShape(shape)
+        .shadow(color: .black.opacity(0.67), radius: 7, y: 4)
+        .overlay { shape.strokeBorder(IronroadStyle.figure, lineWidth: 2) }
     }
 }
 

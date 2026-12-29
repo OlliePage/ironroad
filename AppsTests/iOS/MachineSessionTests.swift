@@ -402,6 +402,28 @@ struct MachineSessionTests {
         #expect(gym.session.state == .idle && gym.link.asked.last == .stopLooking)
     }
 
+    @Test("Joining is the page's filled button until one is joined, and START has it back with none near")
+    func whatComesFirst() {
+        let gym = Gym(.running)
+        _ = gym.open()
+        gym.session.look(for: .running)
+        gym.link.onInput?(.ready)
+        #expect(gym.session.comesFirst)
+        gym.now = gym.now.addingTimeInterval(11)
+        gym.session.tick()
+        #expect(!gym.session.comesFirst)
+        // The belt is started, and calls out.
+        gym.link.hear(Self.machine, "Machine 7", isConcept2: false, signal: -70)
+        gym.session.tick()
+        #expect(gym.session.comesFirst)
+        gym.session.pick(Self.machine)
+        #expect(gym.session.comesFirst)
+        gym.link.onInput?(.linked(Self.machine))
+        #expect(!gym.session.comesFirst)
+        gym.session.letGo()
+        #expect(!gym.session.comesFirst)
+    }
+
     @Test("It stops when the player carries on without one, and after two minutes with nothing pressed", arguments: [true, false])
     func thePageStops(isLetGo: Bool) {
         let gym = Gym(.cycling)

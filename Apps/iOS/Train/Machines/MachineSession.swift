@@ -75,6 +75,16 @@ final class MachineSession {
 
     var blockedBy: MachineBlock? { if case .blocked(let block) = state { block } else { nil } }
 
+    /// To join one is the next thing to do, so that is the page's filled button and START stands back.
+    /// START has it again with one joined, with none near, and when the player goes on without.
+    var comesFirst: Bool {
+        switch state {
+        case .looking: !hasFoundNothing && note == nil
+        case .joining: true
+        case .idle, .joined, .reconnecting, .blocked: false
+        }
+    }
+
     func isPicking(_ id: UUID) -> Bool { machine == id }
 
     var noteWords: String? { note.map(MachineCopy.words) }

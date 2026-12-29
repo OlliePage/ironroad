@@ -71,7 +71,9 @@ of `SetsDumbbell`. Whoever compares those two screens next answers both lines wi
 
 `radio` of `MachineList` was changed on 29 December 2026. It had Bluetooth left alone until the list was opened. Asked "Should Train look for a
 machine by itself when you open its page?", Ollie said "yes". The row on the page then says what is near, which no board shows: `PhotoMachineNear`
-opens it in the app. `page-behind` still holds, because the row has its old words while the list is open over it.
+opens it in the app. `page-behind` still holds, because the row has its old words while the list is open over it. `calls` was added the same day, when Ollie saw that row and said "It should be more sort of
+eye-catching as a call to action": it is the filled button of the page, and START stands back until there is nothing to join. The boards of slice 15
+still draw it dark. `PhotoMachineNear`, `PhotoMachineFar` and `PhotoPadMachineNear` show it.
 
 With no distance Save is dim and there is no XP until the player has said how far, as `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk` says (Ollie,
 28 December 2026: "Ask for a distance first"). A ride on a gym bike alone is saved either way, as `neither-needed` of `RideDoneAsk` says (Ollie, later that day: "Save

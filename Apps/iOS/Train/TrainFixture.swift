@@ -150,13 +150,18 @@ enum TrainFixture {
         case machineWhoBike = "PhotoMachineWhoBike"
         /// `MachineList` before its list is opened, with a treadmill near.
         case machineNear = "PhotoMachineNear"
+        /// The same with none near, ten seconds on.
+        case machineFar = "PhotoMachineFar"
+        /// `PadExercises` with a treadmill run chosen and a treadmill near: START is in the list there.
+        case padMachineNear = "PhotoPadMachineNear"
 
         var board: Board {
             switch self {
             case .choiceFoot: .choice
             case .ridePickNoRides: .ridePick
             case .machineWhoBike: .rideClock
-            case .machineNear: .machineList
+            case .machineNear, .machineFar: .machineList
+            case .padMachineNear: .padExercises
             }
         }
     }
@@ -259,7 +264,7 @@ enum TrainFixture {
             place.run.history = [.pickHistory: .newest, .pickFast: .fastest, .pickNear: .nearest, .medalHistory: .fastest][board]
             if board.isOnMap { place.run.view = .map }
             place.run.isChoosing = board == .runDoneDiscard
-            place.run.findsMachine = board.machineScript != nil && photograph != .machineNear
+            place.run.findsMachine = board.machineScript != nil && photograph == nil
             if board.setsUpRun {
                 var aim = RunAim()
                 if board.machineScript != nil { aim.kind = .init(activity: .running, isIndoor: true) }
@@ -285,6 +290,7 @@ enum TrainFixture {
             place.list = .exercises
             var aim = RunAim()
             (aim.choice, aim.target) = (.time, .seconds(900))
+            if photograph == .padMachineNear { aim.kind = .init(activity: .running, isIndoor: true) }
             place.run.show(aim, isChoosing: false, isAlone: false)
         case .stretchList: place.list = .exercises
         case .stretchReady: place.run.setUpStretches()
@@ -595,7 +601,7 @@ enum TrainFixture {
             card("shoulders", "Shoulders, Arms and a Bit of Core", source: "ironroad", sets: 12, minutes: 29,
                  skills: [.shoulders, .biceps, .core], templates: ["7B8D84E8", "422B08F1", "7E3BC8B6"]),
         ]
-        let running: Set<TrainPart> = board?.machineScript == nil ? [.lift, .run] : [.lift, .run, .machines]
+        let running: Set<TrainPart> = board?.machineScript == nil && photograph != .padMachineNear ? [.lift, .run] : [.lift, .run, .machines]
         // With `--ironroad-train-run` as well, `--ironroad-train-stretch` can be played by hand.
         let stretches = board?.isStretch == true || arguments.contains("--ironroad-train-stretch")
         return TrainHomePayload(

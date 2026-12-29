@@ -84,7 +84,7 @@ struct ExercisePage: View {
                 Spacer().frame(height: 24)
             } else {
                 Button(button, action: press)
-                    .buttonStyle(TrainStartButtonStyle(height: isPad ? 72 : 60, text: isPad ? 30 : 24))
+                    .buttonStyle(TrainStartButtonStyle(height: isPad ? 72 : 60, text: isPad ? 30 : 24, standsBack: machine?.comesFirst == true))
                     .opacity(isBusy ? 0.45 : 1)
                     .disabled(isBusy)
                     .modifier(ExerciseColumn(isPad: isPad))

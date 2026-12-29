@@ -31,7 +31,10 @@ final class RunProof: RunSource {
     /// The level that its words name on the way. A run that goes by itself has it on its road, its strip and its map as well.
     private static let level = LevelAhead(skill: .endurance, level: 62, atMetres: 5_000)
 
-    init(speed: Double) { self.speed = speed }
+    init(speed: Double) {
+        self.speed = speed
+        if TrainFixture.photograph == .padMachineNear { machine = Self.machine(.treadmill, isPicked: false) }
+    }
 
     func refusals(for kind: WorkoutRecordingKind) -> [String] { refused }
 
@@ -312,7 +315,7 @@ extension TrainFixture.Board {
     /// What stands beside a page that has its machine, or its list, open.
     var machineScript: ScriptedMachineLink.Script? {
         switch self {
-        case .machineList, .padMachineList: .treadmill
+        case .machineList, .padMachineList: TrainFixture.photograph == .machineFar ? .nothing : .treadmill
         case .machineNone: .lfSilent
         case .machineJoined: .heldTreadmill
         default: nil
