@@ -43,7 +43,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
             let comebackGap = try readOpenComebackGap(in: db, for: user)
             return XPForecastInputs(
                 stream: stream,
-                rawDecayPauses: try rawPauseIntervals(in: db, for: user),
+                rawDecayPauses: try skillPauseIntervals(in: db, for: user),
                 decaySpeeds: try decaySpeeds(in: db, for: user),
                 kineticsWallet: try kineticsWallet(in: db, for: user),
                 bodyMassKilograms: try resolver(db, date, user),

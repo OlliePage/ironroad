@@ -60,7 +60,7 @@ func hevySwitch(in db: Database, for user: UserID) throws -> HevySwitch {
     HevySwitch(try Row.fetchAll(db, sql: "SELECT changed_at, is_on FROM hevy_source_change WHERE user_id = ?",
                                 arguments: [user.rawValue]).map {
         HevySwitch.Change(at: Date(timeIntervalSince1970: $0["changed_at"]), isOn: $0["is_on"])
-    })
+    }, countsFrom: try trainingCountsFrom(in: db, for: user))
 }
 
 func migrateWorkoutSources(in db: Database) throws {
