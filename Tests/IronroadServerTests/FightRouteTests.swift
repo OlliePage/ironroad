@@ -91,6 +91,11 @@ struct FightRouteTests {
         func records(for user: UserID) async throws -> [SpeciesRecordCounts] {
             recordCounts
         }
+
+        static let beatenFormerSelf = FormerSelfRecordPayload(
+            totalLevel: 512, totalLevelNow: 553, beatenAt: Date(timeIntervalSince1970: 1_809_172_800))
+
+        func formerSelves(for user: UserID) async throws -> [FormerSelfRecordPayload] { [Self.beatenFormerSelf] }
     }
 
     /// Every player weighs `kilograms`, as the seven-day average reports it.
@@ -330,6 +335,7 @@ struct FightRouteTests {
                 let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
                 #expect(compendium.encounteredCount == 1)
                 #expect(compendium.records.first { $0.speciesID == "anvil" }?.revealState == .killedRepeatedly)
+                #expect(compendium.formerSelves == [RecordingFightStore.beatenFormerSelf])
             }
         }
     }
