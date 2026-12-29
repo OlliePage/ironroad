@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to
 > implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** waiting for Ollie's approval. Nothing here is built.
+**Status:** approved by Ollie on 29 December 2026, with all three recommendations below. Being built, Task 1 first.
 
 **Goal:** a gym bike that shares nothing with an app still gives a race against your last ride, moved by how hard your heart is working.
 
@@ -29,7 +29,9 @@ already are. A fitter you has to work as hard as before to draw level, and a les
 **What it does not do.** It pays no XP of its own and changes no XP rule. It wins no medal, goes on no distance record, and shows no
 kilometres, because it has none.
 
-### Three things for Ollie to decide
+### Three things that Ollie decided
+
+**Yes to all three** (Ollie, 29 December 2026), the first with every reading kept in place of one in ten seconds, which he asked for.
 
 1. **May the iPhone keep heart rate from these workouts?** It keeps none today, and the ghost cannot exist without it. *Recommended: yes, on
    the iPhone alone, every reading for the whole ride, never sent to the server and never in a backup.* The privacy policy changes to say so.
@@ -123,7 +125,7 @@ Changed: `RunBody.swift`, `RunBody+Race.swift`, `BesideRace.swift`, `GhostWords.
   it does for a heart race. On 29 December 2026 they were in `BesideRace`, `RaceResult`, `RunBody+Race`, `RaceFinish`, `RunSender`,
   `RunsToRace`, `RunPresentation`, `WatchRun`, `WatchRunPresentation`, `WatchRunRoadPage`, `InkedMapView`, `InkedMapCorner`,
   `TrainRunNumbers`, `TrainRunRace` and `PadTrainRow`.
-- [ ] Write Ollie's three answers here. With no to the first, stop.
+- [x] Ollie's three answers: yes to all, above.
 
 ### Task 1: The rule and the trace
 
@@ -157,8 +159,8 @@ earned. A trace is raced again only if `heard` is 0.8 or more and it lasts five 
   than 0.23 m/s.
 - [ ] Failing `HeartTraceTests`: 150 for 1,800 s is 12,566 m and 155 is 13,228 m, to the metre. `aPauseEarnsNothing`: 170 beats, then a
   pause of 120 s with beats falling to 95, earns nothing in it. A gap of 120 s between 150 and 160 is the straight line. 70 s with nothing
-  after the last reading earns 60 s. `heard`, the active time within 10 s
-  of a reading, is 0.833 with 300 s of 1,800 missing. Readings that arrive late or out of order land at the time they were measured, and one heard
+  after the last reading earns 60 s. `heard`, the active time with a
+  reading no more than 10 s old, is 0.839 with 300 s of 1,800 missing. Readings that arrive late or out of order land at the time they were measured, and one heard
   twice counts once. A jump from 130 to 160 in 5 s is in the road at those 5 s. Encode, decode, carry on.
 - [ ] Failing `GhostTests`: a ghost with a step of 1 is right at 0.5, 1 and 1.5 s and at its end; every test of a ten-second ghost still passes; one
   kept by an older app decodes with a step of 10.
@@ -203,13 +205,13 @@ no gap. Both can come later.
 ### Task 4: The finish
 
 `HeartRaceResult` works both roads out again from the two traces, at the end of your ride. It is hard, as `RaceResult` is: a tie is the ghost's, and
-so is a ride stopped before the time that was set. With decision 2 a tie is anything under 0.03 of the race's time.
+so is a ride stopped before the time that was set. By decision 2 a tie is anything under 0.03 of the race's time.
 The words, in the manner of `GhostWords`: "You worked harder. You won by 1:35." / "Your ghost worked harder. It won by 1:35." / "You were 0:38 in
 front. Under 0:54 is a tie, and a tie is the ghost's." Below them, average heart rate then and now, amber where it is less. The winner's page, the
 ghost's party and the thrashing are those of every other race, with seconds where they have metres. RACE IT AGAIN stands there too.
 The result stays on the iPhone, beside the trace, with a score of its own for heart races.
 
-- [ ] Failing `HeartRaceResultTests`: 153 against 150 for 1,800 s is 57 s and your win; 152 is 38 s and the ghost's; without decision 2, 152 wins and 150
+- [ ] Failing `HeartRaceResultTests`: 153 against 150 for 1,800 s is 57 s and your win; 152 is 38 s and the ghost's; 150
   against 150 is the ghost's. Stopped at 1,500 of 1,800 s is the ghost's, however hard. `theFinishIsTheRoad`: over 200 made-up pairs the gap at the
   finish is within 1 s of the last one on the road.
 - [ ] Implement, pass, commit.
