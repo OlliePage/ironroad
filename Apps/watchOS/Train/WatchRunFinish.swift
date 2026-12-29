@@ -20,7 +20,7 @@ struct WatchRunFinish: View {
             if run.hasPoured, let card = run.kinetics {
                 WatchKineticScreen(card: card) { leave(outcome) }
             } else {
-                WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: Self.skills), since: run.resultAt ?? .now, time: run.time) {
+                WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: Self.skills, pets: outcome.petWins), since: run.resultAt ?? .now, time: run.time) {
                     if !run.poured() { leave(outcome) }
                 }
             }
