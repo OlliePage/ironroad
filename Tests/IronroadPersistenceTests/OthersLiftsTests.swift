@@ -108,7 +108,7 @@ struct OthersLiftsTests {
         try await world.weigh(Self.friend, kilograms: 64)
         let theirs = try await world.keep(1, for: Self.friend)
         let queue = try #require(await server.othersLifts?.queue(for: Self.friend))
-        #expect(await queue.submitLogged(workoutID: theirs) == .scored)
+        #expect(await queue.ingest.submitLogged(workoutID: theirs) == .scored)
         await server.runner.drain()
         #expect(AccountDataFixture.differences(before, try world.rows(of: .owner)) == [])
 
@@ -130,7 +130,7 @@ struct OthersLiftsTests {
             if besideAFriend {
                 try await world.weigh(Self.friend, kilograms: 64)
                 let theirs = try await world.keep(1, for: Self.friend)
-                #expect(await server.othersLifts?.queue(for: Self.friend)?.submitLogged(workoutID: theirs) == .scored)
+                #expect(await server.othersLifts?.queue(for: Self.friend)?.ingest.submitLogged(workoutID: theirs) == .scored)
             }
             let mine = try await world.keep(1, for: .owner)
             #expect(await server.ingest.submitLogged(workoutID: mine) == .scored)
@@ -152,7 +152,7 @@ struct OthersLiftsTests {
     func noWeightYet() async throws {
         let world = try World(), server = try await world.start(), lifts = try #require(server.othersLifts)
         let theirs = try await world.keep(1, for: Self.friend)
-        #expect(await lifts.queue(for: Self.friend)?.submitLogged(workoutID: theirs) == .pending)
+        #expect(await lifts.queue(for: Self.friend)?.ingest.submitLogged(workoutID: theirs) == .pending)
         #expect(try await lifts.retry() == [], "It waits, and has not failed")
         #expect(try await world.paid(theirs, for: Self.friend) == nil)
         #expect(try await world.stores.monitoring.measure(at: Self.now, for: Self.friend).failedIngests == 0)
@@ -162,7 +162,7 @@ struct OthersLiftsTests {
         #expect(try await world.paid(theirs, for: Self.friend)?.kilograms == 64)
         let after = try world.rows(of: Self.friend)
         #expect(try await lifts.retry() == [])
-        #expect(await lifts.queue(for: Self.friend)?.submitLogged(workoutID: theirs) == .scored)
+        #expect(await lifts.queue(for: Self.friend)?.ingest.submitLogged(workoutID: theirs) == .scored)
         #expect(AccountDataFixture.differences(after, try world.rows(of: Self.friend)) == [])
     }
 
@@ -204,14 +204,14 @@ struct OthersLiftsTests {
             func claimFailedWorkoutIDs() async throws -> [String] { throw Broken() }
             func status(workoutID: String) async throws -> IngestStatus? { throw Broken() }
         }
-        let good = InMemoryIngestLedger(), second = try UserID("second")
+        let good = InMemoryIngestLedger(), second = try UserID("second"), stores = try World().stores
         for workoutID in ["ironroad-1", "hevy-1"] {
             #expect(await good.claim(workoutID: workoutID, staleAfter: 60))
             await good.markFailed(workoutID: workoutID, error: "no weight")
         }
         let lifts = OthersLifts(servers: .owner, everybody: EveryPlayer(.owner, open: { [.owner, Self.friend, second] }), workouts: nil,
                                 runner: ImmediateBackgroundRunner(), logger: Logger(label: "test.others-lifts") { _ in SwiftLogNoOpLogHandler() }) { user in
-            Self.queue(user == second ? good : Ledger())
+            Self.queue(user == second ? good : Ledger(), stores)
         }
         #expect(try await lifts.retry() == ["ironroad-1"])
         #expect(await good.recoverableWorkoutIDs() == ["hevy-1"])
@@ -220,20 +220,26 @@ struct OthersLiftsTests {
 
     @Test("Each player has one queue, and the server's own player has none here")
     func oneQueueEach() async throws {
-        let made = Made(), other = try UserID("another")
+        let made = Made(), other = try UserID("another"), stores = try World().stores
         let lifts = OthersLifts(servers: .owner, everybody: EveryPlayer(.owner), workouts: nil, runner: ImmediateBackgroundRunner(),
                                 logger: Logger(label: "test.others-lifts")) { user in
             made.note(user)
-            return Self.queue(InMemoryIngestLedger())
+            return Self.queue(InMemoryIngestLedger(), stores)
         }
         for user in [Self.friend, other, Self.friend, .owner] { _ = await lifts.queue(for: user) }
         #expect(made.all == [Self.friend, other])
-        #expect(await lifts.queue(for: .owner) == nil)
+        #expect(await lifts.queue(for: .owner)?.ingest == nil)
     }
 
-    private static func queue(_ ledger: any IngestLedger) -> WebhookIngestService {
-        WebhookIngestService(authenticator: WebhookAuthenticator(expectedHeader: "hook"), ledger: ledger, processor: Idle(),
-                             archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
+    private static func queue(_ ledger: any IngestLedger, _ stores: SQLiteStoreSet) -> HevyScoring {
+        HevyScoring(
+            processor: ScoringWorkoutProcessor(
+                fetchWorkout: { _ in throw NoHevy() }, templates: stores.exerciseTemplates, scoreStore: stores.workoutScores,
+                configuration: BodyweightConfiguration(bodyMassKilograms: 80)),
+            ingest: WebhookIngestService(
+                authenticator: WebhookAuthenticator(expectedHeader: "hook"), ledger: ledger, processor: Idle(),
+                archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner()),
+            runner: DetachedBackgroundRunner())
     }
 
     private struct Idle: WorkoutProcessor { func process(workoutID: String) async throws {} }

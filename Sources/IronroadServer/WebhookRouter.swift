@@ -182,6 +182,8 @@ public enum WebhookRouter {
         train: TrainService? = nil,
         activityTracks: (any ActivityTrackStore)? = nil,
         workoutSources: (any WorkoutSourceStore)? = nil,
+        // Players' own Hevy keys. Nil takes none, and says so.
+        hevyConnections: HevyConnections? = nil,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -246,13 +248,19 @@ public enum WebhookRouter {
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
         registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
         registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
-        registerWorkoutSourceRoutes(on: players, sources: workoutSources, now: now, logger: logger)
+        registerWorkoutSourceRoutes(on: players, sources: workoutSources, connections: hevyConnections, now: now, logger: logger)
+        HevyConnectionRoutes(connections: hevyConnections, logger: logger).mount(on: players)
 
         // What `GET /sync` says, which the operator's summary repeats.
         @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {
             let payload: WorkoutSyncPayload
             if let workoutImport {
-                payload = try await workoutImport.status(configured: workoutImportConfigured, for: user)
+                // The server's own Hevy is the owner's. Anybody else has the one
+                // they connected, or none.
+                var hevy = HevyConnectionPayload.State.server
+                if user != .owner { hevy = try await hevyConnections?.status(for: user).known ?? .notConnected }
+                let status = try await workoutImport.status(configured: workoutImportConfigured && hevy != .notConnected, for: user)
+                payload = hevy == .refused ? status.failing(with: .sourceUnavailable) : status
             } else {
                 payload = WorkoutSyncPayload(configured: false)
             }
@@ -337,14 +345,15 @@ public enum WebhookRouter {
                 var activeEffects: [SkillActiveEffectPayload]
                 if let equipment {
                     let state = try await equipment.state(for: caller.user)
-                    var outfitBoost: Double?
+                    var worn: BagPayload?
                     if outfits != nil, let bag {
-                        outfitBoost = try await withWornBoost(bag.bag(for: caller.user), for: caller.user).liftingXPMultiplier
+                        worn = try await withWornBoost(bag.bag(for: caller.user), for: caller.user)
                     }
                     activeEffects = EquipmentCatalog.activeEffects(
                         for: skill,
                         equippedItemIDs: state.equippedItemIDs,
-                        liftingXPMultiplier: outfitBoost
+                        liftingXPMultiplier: worn?.liftingXPMultiplier,
+                        skillGear: worn?.skillGear
                     )
                 } else {
                     activeEffects = []
@@ -2026,12 +2035,13 @@ public enum WebhookRouter {
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.peakLevel) })
         }
 
-        // A bag reply with what its worn outfit adds to lifting XP, so the app
-        // repeats what this server pays instead of working it out.
+        // A bag reply with what is worn adds to lifting, Prayer and Endurance
+        // XP, so the app repeats what this server pays instead of working it out.
         @Sendable func withWornBoost(_ bag: BagPayload, for user: UserID) async throws -> BagPayload {
             guard let outfits else { return bag }
-            let pieces = outfits.wornPieces(bag.wornBySlot, levelsBySkill: try await wearLevels(for: user))
-            return bag.withLiftingXPMultiplier(pieces.liftingXPMultiplier)
+            let worn = bag.wornBySlot, levels = try await wearLevels(for: user)
+            return bag.withLiftingXPMultiplier(outfits.wornPieces(worn, levelsBySkill: levels).liftingXPMultiplier)
+                .withSkillGear(ScoringVersion.v9.skillGear?.boosts(worn: worn, levelsBySkill: levels))
         }
         @Sendable func withPieceBoost(_ find: EquipmentDiscoveryPayload) -> EquipmentDiscoveryPayload {
             find.withLiftingXPMultiplier(outfits?.multiplier(for: find.item.id))
@@ -2752,7 +2762,9 @@ public enum WebhookRouter {
                 }
                 switch try await derivedAwards.record(
                     award, source: source, receivedAt: receivedAt,
-                    scoringVersion: ScoringVersion.current.id, for: user
+                    // Where gear counts, a sitting counts under v9, as a new
+                    // workout does. The two pay a bare sitting the same.
+                    scoringVersion: (outfits == nil ? ScoringVersion.current : .v9).id, for: user
                 ) {
                 case .recorded(let totals, let xp):
                     // A mindful sitting is the Prayer diary's evidence. The

@@ -2,11 +2,14 @@ import Foundation
 import HevyKit
 import IronroadCore
 import Logging
+import ServiceLifecycle
 
 /// What scores one player's workouts, and the queue that feeds it.
 struct HevyScoring: Sendable {
     let processor: ScoringWorkoutProcessor
     let ingest: WebhookIngestService
+    /// Where the queue does what nobody waits for.
+    let runner: DetachedBackgroundRunner
 }
 
 /// The stores that are tied to one player. The rest are given the player with
@@ -36,8 +39,14 @@ struct HevyAssembly: Sendable {
     let now: @Sendable () -> Date
     let logger: Logger
 
+    /// A player with a Hevy of their own sees the exercises that has.
+    func templates(reading hevy: HevyConnections?) -> PlayerExerciseTemplates {
+        guard let hevy else { return stores.playerTemplates }
+        return stores.playerTemplates.reading { try await hevy.templates(for: $0) }
+    }
+
     func scoring(
-        for player: UserID, with own: PlayerHevyStores, templates: any ExerciseTemplateProviding, runner: any BackgroundRunner,
+        for player: UserID, with own: PlayerHevyStores, templates: any ExerciseTemplateProviding, runner: DetachedBackgroundRunner,
         fetchWorkout: @escaping WorkoutImportService.FetchWorkout, copyingTo devServer: DevServer? = nil
     ) -> HevyScoring {
         let (stores, settings, ownPlayer, now) = (self.stores, self.settings, self.ownPlayer, self.now)
@@ -119,10 +128,104 @@ struct HevyAssembly: Sendable {
             logger: logger,
             now: now
         )
-        return HevyScoring(processor: processor, ingest: ingest)
+        return HevyScoring(processor: processor, ingest: ingest, runner: runner)
     }
 
     func retry(_ scoring: HevyScoring) -> FailedWorkoutRetryService {
         FailedWorkoutRetryService(ingest: scoring.ingest, interval: settings.failedIngestRetryInterval, logger: logger)
+    }
+
+    func workoutImport(
+        for player: UserID, store: any WorkoutImportStore, scoring: HevyScoring,
+        fetchWorkouts: @escaping WorkoutImportService.FetchPage, fetchWorkout: @escaping WorkoutImportService.FetchWorkout
+    ) -> WorkoutImportService {
+        WorkoutImportService(
+            store: store, user: player, fetchPage: fetchWorkouts,
+            fetchWorkout: fetchWorkout,
+            submit: { await scoring.ingest.submitDiscoveredWorkout(workoutID: $0) },
+            constants: WorkoutImportConstants(intervalSeconds:
+                settings.workoutImportIntervalSeconds > 0
+                    ? TimeInterval(settings.workoutImportIntervalSeconds)
+                    : WorkoutImportConstants.default.intervalSeconds),
+            now: now, meter: meter, logger: logger
+        )
+    }
+
+    func liftHistoryImport(
+        for player: UserID, store: any LiftHistoryImportStore,
+        fetchWorkouts: @escaping WorkoutImportService.FetchPage, fetchWorkout: @escaping WorkoutImportService.FetchWorkout
+    ) -> LiftHistoryImportService {
+        LiftHistoryImportService(
+            store: store, user: player, fetchPage: fetchWorkouts,
+            fetchWorkout: fetchWorkout, now: now, meter: meter,
+            rescans: { [stores] in try await stores.workoutSources?.hevy(for: player).isOn ?? true }, logger: logger
+        )
+    }
+
+    func reconciliation(
+        for player: UserID, store: any ReconciliationStore, scoring: HevyScoring,
+        fetchWorkoutEvents: @escaping HevyCalls.FetchWorkoutEvents
+    ) -> WorkoutReconciliationService {
+        let processor = scoring.processor
+        return WorkoutReconciliationService(
+            store: store,
+            user: player,
+            fetchEvents: { since, page, pageSize in
+                try await fetchWorkoutEvents(since, page, pageSize)
+            },
+            applyRevision: { revision, at in
+                switch revision.kind {
+                case .edited:
+                    _ = try await processor.reingest(workoutID: revision.workoutID, causeKey: revision.causeKey, at: at)
+                case .deleted:
+                    _ = try await processor.markDeleted(workoutID: revision.workoutID, causeKey: revision.causeKey, at: at)
+                case .unscored:
+                    break // Discovery belongs to the common ingest queue.
+                }
+            },
+            interval: settings.workoutReconciliationInterval,
+            now: now,
+            meter: meter,
+            hevy: { [stores] in try await stores.workoutSources?.hevy(for: player) ?? HevySwitch() },
+            logger: logger
+        )
+    }
+
+    /// The queues of everybody but the server's own player. Nil without the
+    /// stores to score them by.
+    func others(_ everybody: EveryPlayer, hevy: HevyConnections?, runner: any BackgroundRunner) -> OthersLifts? {
+        guard let own = stores.hevyStores else { return nil }
+        let templates = templates(reading: hevy)
+        return OthersLifts(servers: ownPlayer, everybody: everybody, workouts: stores.loggedWorkouts, runner: runner, logger: logger) { player in
+            scoring(for: player, with: own(player), templates: templates.provider(for: player), runner: DetachedBackgroundRunner(),
+                    fetchWorkout: { workoutID in
+                        // Nobody has a key, so one that was not logged here is not theirs.
+                        guard let hevy else { throw LoggedWorkoutNotStored(workoutID: workoutID) }
+                        return try await hevy.workout(workoutID, for: player)
+                    })
+        }
+    }
+
+    /// Everything for a player who gave their own key. The three settings that
+    /// switch the owner's importers off switch theirs off too. `scoring` is the
+    /// one queue they have, which their lifts logged in Ironroad go through too.
+    func work(for reader: HevyConnections.Reader, on scoring: HevyScoring) -> PlayerHevyWork {
+        let (player, calls, stores, now) = (reader.user, reader.calls, self.stores, self.now)
+        var services: [any Service] = [FailedWorkoutRetryService(
+            interval: settings.failedIngestRetryInterval, retry: { try await scoring.ingest.retryFromHevy() },
+            sleep: { try await Task.sleep(for: $0) }, logger: logger)]
+        var connect: @Sendable () async throws -> Void = {}
+        if let store = stores.workoutImport, settings.workoutImportIntervalSeconds > 0 {
+            connect = { _ = try await store.connect(at: now(), for: player) }
+            services.append(workoutImport(for: player, store: store, scoring: scoring,
+                                          fetchWorkouts: calls.workouts, fetchWorkout: calls.workout))
+        }
+        if let store = stores.liftHistoryImport, settings.liftHistoryImportEnabled {
+            services.append(liftHistoryImport(for: player, store: store, fetchWorkouts: calls.workouts, fetchWorkout: calls.workout))
+        }
+        if let store = stores.reconciliation, settings.workoutReconciliationInterval > .zero {
+            services.append(reconciliation(for: player, store: store, scoring: scoring, fetchWorkoutEvents: calls.workoutEvents))
+        }
+        return PlayerHevyWork(scoring: scoring, user: player, connect: connect, services: services, logger: logger)
     }
 }

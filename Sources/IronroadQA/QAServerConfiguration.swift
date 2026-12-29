@@ -31,6 +31,8 @@ import IronroadServer
 ///   that this configuration value carries no credential to construct one
 ///   *with* — no code in this module does, or needs to, since the fixture
 ///   stash stands in for Hevy entirely.)
+/// - `HEVY_KEY_ENCRYPTION_KEY_BASE64`, which seals players' own Hevy keys, is
+///   taken out before delegation, so this server takes nobody's key.
 /// - `HOST` is overwritten with `defaults.host` ("127.0.0.1") unless hosted
 ///   mode is deliberately switched on. A QA server holding a parallel game
 ///   ledger has no business answering on a LAN interface, so the default
@@ -410,6 +412,11 @@ public struct QAServerConfiguration: Sendable, Equatable {
 
         var derived = environment
         derived["HEVY_API_KEY"] = defaults.absentHevyKeyPlaceholder
+        // The stash stands in for Hevy, so there always is one.
+        derived["IRONROAD_HEVY"] = nil
+        // Nor may it ever hold a player's own key, so what seals them is not
+        // even looked at, and `/hevy/connection` says that it takes none.
+        derived["HEVY_KEY_ENCRYPTION_KEY_BASE64"] = nil
         // Fixture tests opt into periodic discovery deliberately, or trigger
         // /dev/sync after staging a complete source. Production defaults to 5m.
         derived["IRONROAD_IMPORT_INTERVAL_SECONDS"] = environment["IRONROAD_IMPORT_INTERVAL_SECONDS"] ?? "0"

@@ -24,6 +24,10 @@ public actor HevyClient {
         /// How long after the first try another may still begin, where a player
         /// is watching for the answer. Never a limit on a try already under way.
         public var patience: Duration
+        /// Whether a "too many requests" is waited out here and tried again. Off,
+        /// it is thrown at once, for a caller that leaves the account alone
+        /// until Hevy's time is up.
+        public var waitsWhenBusy: Bool
 
         /// Attempts, not retries: 3 means one try and two retries.
         public init(
@@ -31,13 +35,15 @@ public actor HevyClient {
             maxAttempts: Int = 3,
             baseRetryDelay: Duration = .milliseconds(500),
             requestTimeout: Duration = .seconds(10),
-            patience: Duration = .seconds(3)
+            patience: Duration = .seconds(3),
+            waitsWhenBusy: Bool = true
         ) {
             self.baseURL = baseURL
             self.maxAttempts = maxAttempts
             self.baseRetryDelay = baseRetryDelay
             self.requestTimeout = requestTimeout
             self.patience = patience
+            self.waitsWhenBusy = waitsWhenBusy
         }
 
         public static let `default` = Configuration()
@@ -70,12 +76,14 @@ public actor HevyClient {
         }
     }
 
-    /// `pageSize` is capped at 10 by the API.
-    public func workouts(page: Int = 1, pageSize: Int = 10) async throws -> HevyPage<HevyWorkout> {
+    /// `pageSize` is capped at 10 by the API. `isAwaited` when a player is
+    /// watching for the answer: a try that ran out of time is not made again.
+    public func workouts(page: Int = 1, pageSize: Int = 10, isAwaited: Bool = false) async throws -> HevyPage<HevyWorkout> {
         try await get(
             HevyWorkoutsPage.self,
             path: "/v1/workouts",
-            query: ["page": "\(page)", "pageSize": "\(min(pageSize, 10))"]
+            query: ["page": "\(page)", "pageSize": "\(min(pageSize, 10))"],
+            isAwaited: isAwaited
         ).value
     }
 
@@ -215,10 +223,26 @@ public actor HevyClient {
             // Loud: a schema change that silently drops workouts is the one
             // failure this app cannot have.
             throw HevyError.decodingFailed(
-                underlying: String(describing: error),
+                underlying: Self.place(of: error),
                 body: String(decoding: body.prefix(2048), as: UTF8.self)
             )
         }
+    }
+
+    /// Where in Hevy's answer the trouble was, and none of what was there: this
+    /// is logged.
+    private static func place(of error: any Error) -> String {
+        let kind: String
+        let context: DecodingError.Context
+        switch error as? DecodingError {
+        case .keyNotFound(let key, let found)?: (kind, context) = ("no \(key.stringValue)", found)
+        case .valueNotFound(_, let found)?: (kind, context) = ("no value", found)
+        case .typeMismatch(_, let found)?: (kind, context) = ("another kind of value", found)
+        case .dataCorrupted(let found)?: (kind, context) = ("an unreadable value", found)
+        default: return String(describing: type(of: error))
+        }
+        let path = context.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue }.joined(separator: ".")
+        return path.isEmpty ? kind : "\(kind) at \(path)"
     }
 
     private func executeWithRetry(_ request: HTTPClientRequest, isAwaited: Bool) async throws -> Data {
@@ -236,6 +260,7 @@ public actor HevyClient {
                 guard error.isRetryable, attempt < configuration.maxAttempts else {
                     throw error
                 }
+                if case .rateLimited = error, !configuration.waitsWhenBusy { throw error }
 
                 let wait = delay(for: error, attempt: attempt)
                 if isAwaited, ContinuousClock.now - started + wait > configuration.patience { throw error }

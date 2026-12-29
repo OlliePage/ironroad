@@ -23,8 +23,7 @@ public struct FirstRunFacts: Sendable, Equatable {
     /// No weight is recorded yet. Lifts are scored against it, so a first
     /// session waits for one.
     public var needsWeight: Bool
-    /// A player may give Ironroad a Hevy key. Held until Apple has said whether
-    /// Hevy counts as a social network (review guideline 5.1.1(v)).
+    /// The server takes a player's own Hevy key and has none that works.
     public var offersHevy: Bool
     /// Lifts reach Ironroad for this player, so a level-up alert has something
     /// to say.

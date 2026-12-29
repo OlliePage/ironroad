@@ -217,6 +217,16 @@ struct SQLiteAccountStoreTests {
         for hidden in ["apple-name", "tag-of", "sign-in-", "1797000000"] { #expect(!text.contains(hidden), "\(hidden)") }
     }
 
+    @Test("account-list says whose own Hevy is connected, and shows nothing of the key")
+    func listsOwnHevy() async throws {
+        let text = try await list("INSERT INTO account (user_id, local_tag, label, joined_at) VALUES ('sam', '\(Self.tag)', 'Sam', 1)", """
+            INSERT INTO hevy_connection (user_id, sealed_key, fingerprint, state, connected_at, checked_at)
+            VALUES ('sam', x'0102', 'fingerprint-of-sams', 'refused', 1797843600, 1797843600)
+            """)
+        #expect(text.contains("\tsign-in: never\town Hevy: refused\n"))
+        #expect(!text.contains("fingerprint-of-sams"))
+    }
+
     /// Every way the server can end one, and one that a later server might add.
     @Test("account-list says in plain words how the last sign-in ended",
           arguments: SignInEnd.allCases.map(\.rawValue) + ["a_later_reason"])

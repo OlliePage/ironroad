@@ -167,7 +167,7 @@ struct TwoPlayersEveryRouteTests {
                     for step in world.steps {
                         let answer = try await world.ask(step, step.uri(for: mine), step.body?(mine, user), keys)
                         if step.isLifting, user != .owner, answer.status == 403 { shut.append(step.route); continue }
-                        let isRight = step.isOwnersAlone && user != .owner ? answer.status == 403
+                        let isRight = step.isRefusedToTheOwner && user == .owner ? answer.status == 403
                             : 200..<300 ~= answer.status || step.or.contains(answer.status)
                         if !isRight { notes.add("\(step.route) answered \(user) with \(answer.status): \(answer.text.prefix(200))") }
                     }
@@ -309,9 +309,20 @@ struct TwoPlayersEveryRouteTests {
             fetchLibrary: { HevyRoutineLibrary(routines: [Step.hevyRoutine], folders: [], fetchedAt: $0) },
             connection: "test", configuredBodyMassKilograms: 80, now: { clock.now }, bonusWeekends: set.bonusWeekends,
             playerTemplates: set.stores.playerTemplates, ownRoutines: set.ownRoutines, workouts: set.loggedWorkouts)
+        // It takes any key, and there is nothing in it: what a player's own Hevy
+        // brings in is `PlayersOwnHevyTests`' to compare.
+        let hevy = HevyConnections(
+            store: set.hevyConnections, vault: try #require(HevyKeyVault(secret: Data(repeating: 7, count: 32))), ownersKey: nil,
+            makeCalls: { _ in
+                HevyCalls(newestWorkout: { nil }, workout: { throw HevyError.workoutNotFound(id: $0) },
+                          workouts: { page, _ in HevyPage(page: page, pageCount: 0, items: []) },
+                          workoutEvents: { _, page, _ in HevyPage(page: page, pageCount: 0, items: []) }, exerciseTemplates: { [] },
+                          routineLibrary: { HevyRoutineLibrary(routines: [], folders: [], fetchedAt: $0) })
+            },
+            makeTemplates: { set.exerciseTemplates(for: $0, refresh: $1) }, now: { clock.now }, logger: logger)
         let composition = try await ServerComposition.build(
             stores: set.stores, settings: settings, fetchWorkout: { _ in throw CancellationError() },
-            currentUser: SingleOwnerUserResolver(), now: { clock.now }, diariesEnabled: true, diaryPushEnabled: true,
+            currentUser: SingleOwnerUserResolver(), hevyConnections: hevy, now: { clock.now }, diariesEnabled: true, diaryPushEnabled: true,
             xpForecast: forecast, xpForecastEnabled: true, trainParts: Set(TrainPart.allCases), mixingEnabled: true, logger: logger)
         let notPlayers = ["GET /health", "POST /webhooks/hevy", "POST /content", "GET /health/report", "GET /reconciliation",
                           "GET /operator/summary", "POST /auth/apple/challenge", "POST /auth/apple/sign-in"]
@@ -442,8 +453,9 @@ private struct Step: Sendable {
     let route: String
     /// What it may tell its own player besides yes.
     let or: Set<Int>
-    /// Hevy's switch, until each player has a Hevy of their own (`pl-hevy-per-user`).
-    let isOwnersAlone: Bool
+    /// The owner's Hevy key is one of the server's settings, and not theirs to
+    /// give or take back in the app.
+    let isRefusedToTheOwner: Bool
     /// The owner's alone until everybody with an account may lift (`sh-train-friends`).
     let isLifting: Bool
     /// One run, walk or workout is one account's, whoever sends it next. So its
@@ -455,10 +467,10 @@ private struct Step: Sendable {
     let parts: @Sendable (Belongings) throws -> [String]
     let body: Body?
 
-    init(_ route: String, or: Set<Int> = [], ownersAlone: Bool = false, lifting: Bool = false, meetsTheOthers: Bool = false,
+    init(_ route: String, or: Set<Int> = [], refusedToTheOwner: Bool = false, lifting: Bool = false, meetsTheOthers: Bool = false,
          takes: Set<String> = [], query: String = "", parts: @escaping @Sendable (Belongings) throws -> [String] = { _ in [] },
          body: Body? = nil) {
-        (self.route, self.or, isOwnersAlone, isLifting) = (route, or, ownersAlone, lifting)
+        (self.route, self.or, isRefusedToTheOwner, isLifting) = (route, or, refusedToTheOwner, lifting)
         (self.meetsTheOthers, self.takes) = (meetsTheOthers, takes)
         (self.query, self.parts, self.body) = (query, parts, body)
     }
@@ -701,7 +713,12 @@ private struct Step: Sendable {
                           sets: [LoggedSet(kind: "normal", weightKilograms: 60, repetitions: 8)])
                 ]))
         }),
-        Step("PUT /workout-sources", ownersAlone: true, body: { _, _ in try wire(WorkoutSourcesRequest(hevyIsOn: true)) }),
+        // Taken back first, so that there is one from here on.
+        Step("DELETE /hevy/connection", refusedToTheOwner: true),
+        Step("PUT /hevy/connection", refusedToTheOwner: true, body: { mine, _ in
+            try json(["schemaVersion": 1, "key": "made-up-hevy-key-by-\(mine.user)"])
+        }),
+        Step("PUT /workout-sources", body: { _, _ in try wire(WorkoutSourcesRequest(hevyIsOn: true)) }),
         Step("DELETE /workouts/{workoutID}", parts: {
             [try $0.first("""
                 SELECT workout_id FROM workout_log WHERE user_id = :user AND deleted_at IS NULL
@@ -716,6 +733,7 @@ private struct Step: Sendable {
         "/activities/history?kind=running", "/bag", "/body-mass", "/collection-log", "/decay/pause", "/decay/speed", "/diaries", "/drops",
         "/energy/reading", "/energy/workout-cost-revisions", "/energy/workout-debits", "/energy/xp-challenges", "/equipment",
         "/equipment-discoveries", "/events", "/fights/open", "/fights/records", "/forecast/holding?timeZone=Europe/London", "/forecast/plans",
+        "/hevy/connection",
         "/forecast/exercise?activity=running&indoor=false&metres=5000", "/forecast/past-sessions?timeZone=Europe/London",
         "/forecast/routines?timeZone=Europe/London", "/forecast?from=2027-02-01T00:00:00Z&to=2027-02-28T00:00:00Z&timeZone=Europe/London",
         "/friends", "/item-log", "/journey", "/notification-preferences", "/outcomes?state=unseen&limit=50", "/pets", "/pile", "/quests",

@@ -19,6 +19,7 @@ struct PhoneRootScreen: View {
     @StateObject private var decayPause: PhoneDecayPauseStore
     @StateObject private var fadingSpeed: PhoneFadingSpeedStore
     @StateObject private var hevySwitch: PhoneHevySwitchStore
+    @StateObject private var hevyConnection: PhoneHevyConnectionStore
     @StateObject private var randomEvents: PhoneRandomEventStore
     @StateObject private var bagStore: PhoneBagStore
     @StateObject private var petStore: PhonePetStore
@@ -211,6 +212,7 @@ struct PhoneRootScreen: View {
         _decayPause = StateObject(wrappedValue: pauseStore?() ?? PhoneDecayPauseStore(settings: settings))
         _fadingSpeed = StateObject(wrappedValue: PhoneFadingSpeedStore(settings: settings))
         _hevySwitch = StateObject(wrappedValue: PhoneHevySwitchStore(settings: settings))
+        _hevyConnection = StateObject(wrappedValue: PhoneHevyConnectionStore(settings: settings))
         _randomEvents = StateObject(wrappedValue: randomEvents ?? PhoneRandomEventStore(
             settings: settings, cardioAwards: sharedCardioStore))
         _petStore = StateObject(wrappedValue: PhonePetStore(settings: settings, skills: viewModel))
@@ -877,7 +879,7 @@ struct PhoneRootScreen: View {
         .live(settings: settings,
               joining: world.map { .init(world: $0, settings: settings, signIn: .forThisLaunch(settings: settings)) },
               bodyMass: bodyMass, notifications: notifications, cardio: cardioStore,
-              prayer: prayerStore, energy: energyStore, bodyMassSync: bodyMassHealthSync)
+              prayer: prayerStore, energy: energyStore, bodyMassSync: bodyMassHealthSync, hevy: hevyConnection)
     }
 
     /// Lifts, runs, Apple Health and Hevy all leave their result with the bell.
@@ -1629,6 +1631,7 @@ struct PhoneRootScreen: View {
                 lockScreenPanel: lockScreenPanel,
                 nearbyHeart: nearbyHeart,
                 hevySwitch: hevySwitch,
+                hevyConnection: hevyConnection,
                 workoutHistory: workoutHistory,
                 logsHere: showsTrain
             )
@@ -1783,7 +1786,7 @@ struct PhoneRootScreen: View {
                 lampSpends: lampSpends, clueScrolls: clueScrolls, place: place.kit,
                 bagItems: bagStore.items, bagReady: bagStore.ready,
                 bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt, bagIsLoading: bagStore.isLoading,
-                bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier,
+                bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier, skillGear: bagStore.skillGear,
                 // Rubbing a lamp or opening a clue casket changes the bag
                 // on the server.
                 onBagChanged: {
@@ -1841,6 +1844,7 @@ struct PhoneRootScreen: View {
         case .wornEquipment:
             PhoneEquipmentScreen(
                 viewModel: equipmentModel, bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier,
+                skillGear: bagStore.skillGear,
                 bagIsUpdating: bagStore.isUpdating,
                 onTakeOff: { slot in await changeKit(nil, in: slot) },
                 onRefreshBag: { await bagStore.refresh() })

@@ -17,8 +17,6 @@ public struct SQLiteStoreSet: Sendable {
     public let ingestLedger: SQLiteIngestLedger
     public let skillXP: SQLiteSkillXPStore
     public let workoutScores: SQLiteWorkoutScoreStore
-    /// The two stores that are tied to one player, for anybody but `user`.
-    private let hevyStores: @Sendable (UserID) -> PlayerHevyStores
     public let exerciseTemplates: SQLiteExerciseTemplateCache
     public let workoutHistory: SQLiteWorkoutHistoryStore
     public let skillLedger: SQLiteSkillLedgerStore
@@ -91,6 +89,10 @@ public struct SQLiteStoreSet: Sendable {
     public let ownRoutines: SQLiteOwnRoutineStore
     public let ownExercises: SQLiteOwnExerciseStore
     public let workoutSources: SQLiteWorkoutSourceStore
+    public let hevyConnections: SQLiteHevyConnectionStore
+    /// The two stores that are tied to one player, for anybody but `user`.
+    private let hevyStores: @Sendable (UserID) -> PlayerHevyStores
+    private let templatesOf: @Sendable (UserID, @escaping HevyCalls.FetchExerciseTemplates) -> SQLiteExerciseTemplateCache
 
     public init(
         database: IronroadDatabase,
@@ -159,7 +161,7 @@ public struct SQLiteStoreSet: Sendable {
         // The lifting outfits that count for XP. Give `ServerComposition.build`
         // the same ones.
         outfits: OutfitLadder? = nil,
-        refreshExerciseTemplates: @escaping @Sendable () async throws -> [HevyExerciseTemplate]
+        refreshExerciseTemplates: (@Sendable () async throws -> [HevyExerciseTemplate])?
     ) {
         let bodyMassProvider = SQLiteBodyMassProvider(database: database, configured: projectionBodyMassResolver)
         let datedBodyMassResolver = bodyMassProvider.resolver
@@ -178,15 +180,13 @@ public struct SQLiteStoreSet: Sendable {
         self.ownRoutines = SQLiteOwnRoutineStore(database: database)
         self.ownExercises = SQLiteOwnExerciseStore(database: database)
         self.workoutSources = SQLiteWorkoutSourceStore(database: database)
+        self.hevyConnections = SQLiteHevyConnectionStore(database: database)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
             bodyMassResolver: datedBodyMassResolver)
-        self.ingestLedger = SQLiteIngestLedger(
-            database: database,
-            now: now,
-            user: user
-        )
+        let ledger: @Sendable (UserID) -> SQLiteIngestLedger = { SQLiteIngestLedger(database: database, now: now, user: $0) }
+        self.ingestLedger = ledger(user)
         self.workoutImport = SQLiteWorkoutImportStore(database: database)
         self.skillXP = SQLiteSkillXPStore(database: database)
         let scores: @Sendable (UserID) -> SQLiteWorkoutScoreStore = { player in
@@ -207,8 +207,10 @@ public struct SQLiteStoreSet: Sendable {
             )
         }
         self.workoutScores = scores(user)
-        self.hevyStores = { player in
-            PlayerHevyStores(ingestLedger: SQLiteIngestLedger(database: database, now: now, user: player), workoutScores: scores(player))
+        self.hevyStores = { PlayerHevyStores(ingestLedger: ledger($0), workoutScores: scores($0)) }
+        self.templatesOf = { player, refresh in
+            SQLiteExerciseTemplateCache(database: database, timeToLive: exerciseTemplateTimeToLive, now: now, player: player,
+                                        refresh: refresh)
         }
         self.exerciseTemplates = SQLiteExerciseTemplateCache(
             database: database,
@@ -264,7 +266,8 @@ public struct SQLiteStoreSet: Sendable {
             }
         )
         self.collectionLog = SQLiteCollectionLogStore(database: database)
-        self.liftRecords = SQLiteLiftRecordsStore(database: database, bodyMass: datedBodyMassResolver)
+        self.liftRecords = SQLiteLiftRecordsStore(database: database, bodyMass: datedBodyMassResolver,
+                                                  hasHevy: refreshExerciseTemplates != nil)
         self.liftHistoryImport = SQLiteLiftHistoryImportStore(database: database)
         self.strengthStandards = SQLiteStrengthStandardsStore(database: database, bodyMass: bodyMassProvider)
         self.derivedAwards = SQLiteDerivedAwardStore(database: database, bodyMassResolver: datedBodyMassResolver,
@@ -366,6 +369,10 @@ public struct SQLiteStoreSet: Sendable {
         }
     }
 
+    /// The exercise list as one player's own Hevy has it, which `refresh` reads.
+    public func exerciseTemplates(for player: UserID, refresh: @escaping HevyCalls.FetchExerciseTemplates)
+        -> any ExerciseTemplateProviding { templatesOf(player, refresh) }
+
     /// The same stores behind the server's protocols. `workoutEnergyXP` fills
     /// both the XP and the timeout slot, as it does in production today.
     public var stores: ServerStores {
@@ -373,7 +380,6 @@ public struct SQLiteStoreSet: Sendable {
             ingestLedger: ingestLedger,
             skillXP: skillXP,
             workoutScores: workoutScores,
-            hevyStores: hevyStores,
             exerciseTemplates: exerciseTemplates,
             workoutHistory: workoutHistory,
             skillLedger: skillLedger,
@@ -432,7 +438,9 @@ public struct SQLiteStoreSet: Sendable {
             ownRoutines: ownRoutines,
             ownExercises: ownExercises,
             trainExercises: trainExercises,
-            workoutSources: workoutSources
+            workoutSources: workoutSources,
+            hevyConnections: hevyConnections,
+            hevyStores: hevyStores
         )
     }
 }

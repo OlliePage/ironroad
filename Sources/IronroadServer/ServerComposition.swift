@@ -232,6 +232,9 @@ public struct ServerComposition {
             @Sendable (Date, Int, Int) async throws -> HevyPage<HevyWorkoutEvent>
         )? = nil,
         fetchWorkouts: WorkoutImportService.FetchPage? = nil,
+        // Players' own Hevy keys. Nil (no `HEVY_KEY_ENCRYPTION_KEY_BASE64`, and
+        // always the QA server) takes none and reads nobody's but the owner's.
+        hevyConnections: HevyConnections? = nil,
         now: @escaping @Sendable () -> Date = Date.init,
         // `nt-diary-notices` review (PR #240): whether to build the
         // post-score-commit diary hook at all. Both default false, so a
@@ -341,6 +344,7 @@ public struct ServerComposition {
         let player = try currentUser.user(origin: .webhookDelivery)
         let assembly = HevyAssembly(stores: stores, settings: settings, ownPlayer: player, judgesDiaries: judgesDiaries,
                                     mixingEnabled: mixingEnabled, outfits: outfits, meter: meter, now: now, logger: logger)
+        let playerTemplates = assembly.templates(reading: hevyConnections)
         // The one place that says whose workouts are copied: the owner's. All
         // that comes from Hevy is `player`'s, whose key it is. What others lift,
         // and what their own keys bring, stays here.
@@ -388,15 +392,9 @@ public struct ServerComposition {
         // One for the report route and the heartbeat below.
         let players = stores.signIns.map { store in { @Sendable () async throws -> [UserID] in try await store.players() } }
 
-        // Everybody else's lifts. No Hevy is read for them, so a workout that
-        // was not logged here is never one of theirs.
-        let othersLifts = stores.hevyStores.map { own in
-            OthersLifts(servers: player, everybody: EveryPlayer(player, open: players), workouts: stores.loggedWorkouts,
-                        runner: runner, logger: logger) { other in
-                assembly.scoring(for: other, with: own(other), templates: stores.playerTemplates.provider(for: other), runner: runner,
-                                 fetchWorkout: { throw LoggedWorkoutNotStored(workoutID: $0) }).ingest
-            }
-        }
+        // Everybody else's queues: for the lifts they log here, and for what
+        // `HevyPlayersService` finds in their own Hevy.
+        let othersLifts = assembly.others(EveryPlayer(player, open: players), hevy: hevyConnections, runner: runner)
         try await othersLifts?.recover()
 
         let monitoring = stores.monitoring.map {
@@ -419,16 +417,8 @@ public struct ServerComposition {
                 // restart or rotated API key must not restart bootstrap.
                 _ = try await importStore.connect(at: now(), for: user)
             }
-            workoutImport = WorkoutImportService(
-                store: importStore, user: user, fetchPage: fetchWorkouts,
-                fetchWorkout: fetchWorkout,
-                submit: { await ingest.submitDiscoveredWorkout(workoutID: $0) },
-                constants: WorkoutImportConstants(intervalSeconds:
-                    settings.workoutImportIntervalSeconds > 0
-                        ? TimeInterval(settings.workoutImportIntervalSeconds)
-                        : WorkoutImportConstants.default.intervalSeconds),
-                now: now, meter: meter, logger: logger
-            )
+            workoutImport = assembly.workoutImport(
+                for: user, store: importStore, scoring: scoring, fetchWorkouts: fetchWorkouts, fetchWorkout: fetchWorkout)
         } else {
             workoutImport = nil
         }
@@ -442,11 +432,8 @@ public struct ServerComposition {
         let liftHistoryImport: LiftHistoryImportService?
         if let liftHistoryImportStore = stores.liftHistoryImport, let fetchWorkouts, liftHistoryImportConfigured {
             let user = try currentUser.user(origin: .backgroundService)
-            liftHistoryImport = LiftHistoryImportService(
-                store: liftHistoryImportStore, user: user, fetchPage: fetchWorkouts,
-                fetchWorkout: fetchWorkout, now: now, meter: meter,
-                rescans: { try await stores.workoutSources?.hevy(for: user).isOn ?? true }, logger: logger
-            )
+            liftHistoryImport = assembly.liftHistoryImport(
+                for: user, store: liftHistoryImportStore, fetchWorkouts: fetchWorkouts, fetchWorkout: fetchWorkout)
         } else {
             liftHistoryImport = nil
         }
@@ -465,7 +452,7 @@ public struct ServerComposition {
         var train: TrainService?
         if let xpForecast, let loggedWorkouts = stores.loggedWorkouts {
             train = TrainService(forecasts: xpForecast, workouts: loggedWorkouts, history: stores.workoutHistory,
-                                 templates: stores.playerTemplates, library: stores.trainExercises,
+                                 templates: playerTemplates, library: stores.trainExercises,
                                  countsHistory: settings.liftHistoryImportEnabled, parts: trainParts, ownRoutines: stores.ownRoutines,
                                  ownExercises: stores.ownExercises,
                                  records: stores.liftRecords, historyEnabled: settings.liftHistoryImportEnabled, others: othersLifts, now: now)
@@ -542,6 +529,7 @@ public struct ServerComposition {
             train: train,
             activityTracks: stores.activityTracks,
             workoutSources: stores.workoutSources,
+            hevyConnections: hevyConnections,
             now: now,
             logger: logger
         )
@@ -578,8 +566,8 @@ public struct ServerComposition {
         }
 
         // Decay, settlement and the notices are worked out for every open
-        // account in turn. What reads Hevy stays with the server's own player,
-        // whose key it is, until each has one (`pl-hevy-per-user`).
+        // account in turn. The readers of Hevy above are the server's own
+        // player's, and `HevyPlayersService` runs everybody else's.
         let signIns = stores.signIns
         let everyPlayer = EveryPlayer(
             try currentUser.user(origin: .backgroundService),
@@ -628,29 +616,20 @@ public struct ServerComposition {
         if let reconciliationStore = stores.reconciliation,
            let fetchWorkoutEvents,
            settings.workoutReconciliationInterval > .zero {
-            let reconciliationService = WorkoutReconciliationService(
-                store: reconciliationStore,
-                user: try currentUser.user(origin: .backgroundService),
-                fetchEvents: { since, page, pageSize in
-                    try await fetchWorkoutEvents(since, page, pageSize)
+            services.append(assembly.reconciliation(
+                for: try currentUser.user(origin: .backgroundService), store: reconciliationStore, scoring: scoring,
+                fetchWorkoutEvents: fetchWorkoutEvents))
+        }
+
+        // Everybody else's Hevy, with the key each of them gave.
+        if let hevyConnections, let othersLifts {
+            services.append(HevyPlayersService(
+                connections: hevyConnections,
+                makeWork: { reader in
+                    guard let queue = await othersLifts.queue(for: reader.user) else { throw HevyConnectionRefusal.ownersIsASetting }
+                    return assembly.work(for: reader, on: queue)
                 },
-                applyRevision: { revision, at in
-                    switch revision.kind {
-                    case .edited:
-                        _ = try await processor.reingest(workoutID: revision.workoutID, causeKey: revision.causeKey, at: at)
-                    case .deleted:
-                        _ = try await processor.markDeleted(workoutID: revision.workoutID, causeKey: revision.causeKey, at: at)
-                    case .unscored:
-                        break // Discovery belongs to the common ingest queue.
-                    }
-                },
-                interval: settings.workoutReconciliationInterval,
-                now: now,
-                meter: meter,
-                hevy: { try await stores.workoutSources?.hevy(for: player) ?? HevySwitch() },
-                logger: logger
-            )
-            services.append(reconciliationService)
+                logger: logger))
         }
 
         // Nothing can ever be founded while the flag is off, so the sweep is

@@ -183,6 +183,19 @@ public struct WebhookIngestService: Sendable {
         return tried
     }
 
+    /// The same for what came from Hevy, in a queue whose logged lifts are
+    /// `retryLogged`'s. Not waited for.
+    func retryFromHevy() async throws -> [String] {
+        let left = try await ledger.recoverableWorkoutIDs().filter { !LoggedWorkouts.isLoggedHere(workoutID: $0) }
+        let waiting = try await stillWaiting(among: left)
+        var claimed: [String] = []
+        for workoutID in left where try await ledger.claim(workoutID: workoutID, staleAfter: .greatestFiniteMagnitude) {
+            claimed.append(workoutID)
+        }
+        await scheduleRecovery(claimed, waiting: waiting, logMessage: "Retrying failed workout ingest")
+        return claimed.filter { !waiting.contains($0) }
+    }
+
     /// Those that nothing is wrong with but a weight not given yet.
     private func stillWaiting(among workoutIDs: [String]) async throws -> Set<String> {
         var waiting: Set<String> = []
@@ -230,7 +243,7 @@ public struct WebhookIngestService: Sendable {
     /// scheduling any work: if SQLite becomes unavailable part-way through,
     /// the process can fail boot without having launched a partial batch.
     ///
-    /// `isMine` leaves the rest to another queue of the same player's.
+    /// `isMine` leaves the rest to whatever else fills the same queue.
     @discardableResult
     public func recoverPendingWorkouts(where isMine: @Sendable (String) -> Bool = { _ in true }) async throws -> [String] {
         let candidates = try await ledger.recoverableWorkoutIDs().filter(isMine)
