@@ -41,6 +41,8 @@ PIECES = {
     "larch_caber": ([], 30),
     "wheelwrights_axle": (ALL, 50),
     "linen_vest": ([], 30),
+    "hobnailed_boots": ([(700, 285)], 30),
+    "linen_wrist_wraps": ([(382, 804)], 30),
 }
 
 
@@ -132,12 +134,13 @@ def export(item):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--look", nargs=2, metavar=("FROM", "TO"), help="cut the pictures in FROM into TO and nowhere else")
+    parser.add_argument("--only", nargs="*", default=[], metavar="ITEM", help="with --look: these pieces alone")
     options = parser.parse_args()
     if options.look:
         start, end = map(Path, options.look)
         for item, how in PIECES.items():
             found = next(iter(start.glob(f"{item}.*")), None)
-            if found:
+            if found and (not options.only or item in options.only):
                 *_, (_, largest) = sizes(cut(Image.open(found), *how))
                 largest.save(end / f"{item}.png")
         return 0

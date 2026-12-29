@@ -20,7 +20,9 @@ press Share. The newest is first in the gallery, so this list runs from the olde
 | 02:00 | Wheelwright's Axle | Two spoked cartwheels on an iron axle with a gold band | **Yes** |
 | 02:01 | Linen Vest | A pale sleeveless vest with one square patch | **Yes** |
 
-Nine to save: all eight weapons and the Linen Vest.
+Save every one marked **Yes**.
+| 02:05 | Hobnailed Boots | Two brown boots, one on its side with nails in the sole | **Yes** |
+| 02:06 | Linen Wrist-Wraps | Two rolls of pale cloth, one with a loose strip | **Yes** |
 
 ## Three steps
 
@@ -35,7 +37,4 @@ picture out, holds it against the check in [BRIEFS.md](BRIEFS.md) once more and 
 
 ## Still to make
 
-The other six pieces of armour, the six foods and draughts, the nine kinds of junk, the two looks, then the 14 older pieces.
-The words for each are ready in [words-to-come.json](words-to-come.json).
-At 02:01 the app stopped answering while the release's tests had the Mac. An empty new picture was left open in it; nothing was
-half made.
+Every piece in [words-to-come.json](words-to-come.json); the words for each are ready there.
