@@ -499,7 +499,9 @@ their first frame; `once` clips hold their last frame. Frame counts are exact
 is reached at the wrap and the player adds `Z` on each wrap (T-ANM-01 checks the
 three locomotion clips against the registry). Camp clips (5–16) MAY carry
 **`hips` translation in y** (sitting lowers the pelvis); `hips.y` is at its rest
-offset on frame 0 of `idle_stand` and of every clip that ends there. `root`
+offset on frame 0 of `idle_stand` and of every clip that ends there. The three
+locomotion clips MAY carry it too, at most 85 mm down and never up: half a stride
+is further than a straight leg reaches from the hips' rest height (§13.29). `root`
 never carries y: it is the ground reference, and every ground socket
 (`socket_ground`, `socket_pet`, `socket_fire`, `socket_bedroll`,
 `socket_pack_ground`) is its child and stays on the ground while the character
@@ -1148,7 +1150,7 @@ All registered clips live in one file, `assets/character/body/clips.glb`, as glT
 animations named per §2.10, targeting the §2.5 joints by name. Every joint that a
 clip moves is keyed **on every frame** at `t = frame / 30`, rotation as a unit
 quaternion with `w ≥ 0`, `LINEAR` interpolation. `root` may additionally carry a
-translation channel along z (locomotion) and `hips` one along y (camp clips)
+translation channel along z (locomotion) and `hips` one along y (camp and locomotion clips)
 (§2.10); no other joint carries translation or scale (T-ANM-01).
 
 A clip's rotation for joint `j` at frame `f` is
@@ -1190,7 +1192,9 @@ never depends on the tool's conventions.
   stance foot — `foot_L.z − root.z` falls through zero (within 2 frames; the
   swinging foot's rise through zero is the other crossing and does not count) —
   and `foot_R` is at its greatest height (within 2 frames); likewise `contact_R`
-  and `passing_R` with the feet swapped.
+  and `passing_R` with the feet swapped. From its contact to the other foot's, the
+  stance foot keeps its place on the road: `foot.z` with the root motion added
+  stays within 5 mm, for the three clips and for every §8.3 mixture of them.
 - **Camp markers** (T-ANM-12): at `pack_down` and `pack_up` a hand joint is
   within 0.45 m of `socket_pack_ground`; at `fire_on` and `fire_out` within
   0.45 m of `socket_fire`; at `bedroll_out` and `bedroll_in` within 0.55 m of
@@ -1222,6 +1226,7 @@ q(j, f) = q_walk(j, f) · slerp(I, δ_heavy(j, f), w_heavy) · slerp(I, δ_light
 w_heavy = (6·mu + 4·ml) / 10
 w_light = le · (1 − w_heavy)
 Z       = Z_walk + w_heavy · (Z_heavy − Z_walk) + w_light · (Z_light − Z_walk)
+hips.y  = the same mixture of the three clips' `hips` translations
 ```
 
 with `slerp` taking the shortest arc. A heavy character covers less ground per
@@ -2049,6 +2054,16 @@ The source branch's character-decision AD-023–AD-027 labels are historical;
 they do not replace the current art decision log's separate AD namespace or
 [approved visual authority](../art/visual-standard.md). See
 [the preservation receipt](../operations/2026-10-15-rounded-v4-source-preservation.md).
+
+**13.29 (proposed 2026-12-29, waiting for Ollie): the hips move in a walk.** The
+walks of 1.0.0 kept the hips at one height, and a standing foot covered 0.20 m
+while the road covered 0.64 m, so it slid 0.44 m a step. A leg of 0.86 m under a
+hip at 0.94 m cannot reach 0.32 m ahead to an ankle at 0.08 m. The September
+study measured this and left the cure for approval. The hips now come down
+30 mm as one foot passes the other and 63 to 81 mm when both are on the ground.
+Nothing else changes: the joints, the frame counts, the markers and the distance
+of each cycle stay as they were. Until it is approved, this section and the walks
+that need it live on `claude/ch-walk-planted-feet` alone.
 
 ---
 

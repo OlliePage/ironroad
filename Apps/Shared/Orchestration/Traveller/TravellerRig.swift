@@ -75,8 +75,17 @@ struct TravellerRig: Sendable {
             }
             return (turn * build.carriage(of: joint.name)).tidied
         }
-        let moved = movements[name]?.hips ?? []
-        return TravellerPose(turns: turns, hips: moved.isEmpty ? .zero : moved[frame])
+        var hips = moved(name, frame)
+        if name == "walk" {
+            hips += (moved("walk_heavy", frame) - moved("walk", frame)) * heavy
+            hips += (moved("walk_light", frame) - moved("walk", frame)) * light
+        }
+        return TravellerPose(turns: turns, hips: hips)
+    }
+
+    private func moved(_ movement: String, _ frame: Int) -> SIMD3<Double> {
+        let hips = movements[movement]?.hips ?? []
+        return hips.isEmpty ? .zero : hips[frame]
     }
 
     private func turn(_ movement: String, _ joint: String, _ frame: Int) -> TravellerTurn {

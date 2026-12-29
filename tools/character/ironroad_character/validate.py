@@ -619,10 +619,13 @@ def validate_clips(doc) -> list[Finding]:
                 root_ok = False
         hips_t = getattr(clip, "hips_translation", None)
         if hips_t is not None and float(np.max(np.abs(hips_t))) > 1e-6:
-            # §2.10: only camp clips (registry rows 5-16) may translate
-            # `hips`, and only in y.
+            # §2.10: only camp clips (registry rows 5-16) and the walks may
+            # translate `hips`, only in y, and a walk only a little way down.
             is_camp = contract.CLIPS.index(meta) >= 5
-            if not is_camp or float(np.max(np.abs(hips_t[:, [0, 2]]))) > 1e-6:
+            is_walk = meta.root_motion_z > 0.0
+            if not (is_camp or is_walk) or float(np.max(np.abs(hips_t[:, [0, 2]]))) > 1e-6:
+                root_ok = False
+            if is_walk and not (-0.085 <= float(np.min(hips_t[:, 1])) and float(np.max(hips_t[:, 1])) <= 0.0):
                 root_ok = False
     findings.append(_f("T-ANM-01", names_ok and frames_ok and channels_ok and root_ok, got_names, expected_names, "clip set, frame counts, channels, root motion profile"))
 

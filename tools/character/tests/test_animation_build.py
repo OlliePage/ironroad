@@ -16,10 +16,12 @@ reach poses' freedom from unexempted §8.9 self-intersection.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
-from ironroad_character import animation, contract, geometry, gltf, mathutil, skinning
+from ironroad_character import animation, contract, geometry, gltf, mathutil, morph, skinning
 
 _JOINT_NAMES = tuple(j.name for j in contract.JOINTS)
 
@@ -298,6 +300,41 @@ def test_stance_foot_plants_near_ground_at_contact(clips_by_name, skel):
             contact = meta.markers[f"contact_{side}"]
             assert heights.min() <= 0.09 + 1e-9, (name, side, heights.min())
             assert abs(heights[contact] - heights.min()) <= 1e-9, (name, side)
+
+
+def test_a_stance_foot_keeps_its_place_on_the_road(clips_by_name, skel):
+    """§8.2: from one contact to the other the foot goes by as fast as the road, in every §8.3 mixture."""
+    travel = {n: contract.clip_by_name(n).root_motion_z for n in ("walk", "walk_heavy", "walk_light")}
+    names = list(skel.names)
+    for mu, ml, le in ((0, 0, 0), (1, 1, 0), (0, 0, 1), (0.4, 0.3, 0.3), (1, 0, 1), (0, 1, 1)):
+        heavy, light = animation.gait_weights(mu, ml, le)
+        z = travel["walk"] + heavy * (travel["walk_heavy"] - travel["walk"]) + light * (travel["walk_light"] - travel["walk"])
+        for foot, contact in (("foot_L", 0), ("foot_R", 16)):
+            on_road = []
+            for passed in range(17):
+                frame = (contact + passed) % 32
+                rot, _ = animation.compose_pose(clips_by_name, "walk", frame, mu, ml, le, 1.0)
+                offsets = np.zeros((len(names), 3))
+                offsets[names.index("hips")] = animation.hips_offset(clips_by_name, "walk", frame, mu, ml, le)
+                pos = skinning.forward_kinematics(skel, rot, joint_offsets=offsets)[1]
+                on_road.append(pos[names.index(foot)][2] + z * passed / 32)
+            assert np.ptp(on_road) <= 0.005, (mu, ml, le, foot, np.ptp(on_road))
+
+
+def test_the_walking_body_stands_on_the_ground(clips_by_name):
+    """The skin, not the joints: its lowest point is on the ground in every frame, neither in it nor over it."""
+    body = gltf.read_glb(Path(__file__).resolve().parents[3] / "assets/character/body/base_body.glb")
+    prim, skel = body.primitives[0], body.skeleton
+    inverse_bind = skinning.inverse_bind(skel)
+    for mu, ml, le in ((0, 0, 0), (1, 1, 0), (0, 0, 1)):
+        shape = morph.evaluate(prim, mu, ml, le)
+        for frame in range(32):
+            rot, _ = animation.compose_pose(clips_by_name, "walk", frame, mu, ml, le, 1.0)
+            offsets = np.zeros((len(skel.names), 3))
+            offsets[list(skel.names).index("hips")] = animation.hips_offset(clips_by_name, "walk", frame, mu, ml, le)
+            world_rot, world_pos = skinning.forward_kinematics(skel, rot, joint_offsets=offsets)
+            skin = skinning.linear_blend(shape, prim.joints, prim.weights, world_rot, world_pos, inverse_bind)
+            assert -0.010 <= skin[:, 1].min() <= 0.010, (mu, ml, le, frame, skin[:, 1].min())
 
 
 # --------------------------------------------------------------------------

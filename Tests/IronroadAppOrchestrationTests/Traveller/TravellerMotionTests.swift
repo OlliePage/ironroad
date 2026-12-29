@@ -56,6 +56,24 @@ struct TravellerMotionTests {
         #expect(motion.frame > step && motion.frame < step + 1)
     }
 
+    @Test("A standing foot keeps its place on the road, whatever the build")
+    func plantedFeet() throws {
+        let rig = try TravellerModels.wardrobe.get().rig
+        for (upper, lower, lean) in [(0, 0, 0), (1000, 1000, 0), (0, 0, 1000), (400, 300, 300)] {
+            let build = TravellerBuild(
+                AvatarChannels(massUpper: upper, massLower: lower, lean: lean, bearing: 500, weathering: 0, prayer: 0))
+            for (foot, contact) in [("foot_L", 0), ("foot_R", 16)] {
+                let joint = try #require(rig.number(of: foot))
+                // Half the walk, frame by frame and between the frames.
+                let onRoad = try stride(from: 0.0, through: 16, by: 0.5).map { passed in
+                    let pose = try rig.pose("walk", frame: Double(contact) + passed, loops: true, build: build)
+                    return rig.stance(pose).places[joint].z + rig.stride(build) * passed / 32
+                }
+                #expect(try #require(onRoad.max()) - #require(onRoad.min()) < 0.005, "\(foot) \(upper) \(lower) \(lean)")
+            }
+        }
+    }
+
     @Test("Nothing jumps between one movement and the next")
     func smooth() throws {
         let rig = try TravellerModels.wardrobe.get().rig

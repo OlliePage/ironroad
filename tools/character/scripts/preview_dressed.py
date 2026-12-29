@@ -39,11 +39,8 @@ def main() -> int:
 
     def posed(clip_name, frame, mu, ml, le, b, garment=None):
         rot, root = animation.compose_pose(clips, clip_name, frame, mu, ml, le, b)
-        clip = clips[clip_name]
-        offsets = None
-        if clip.hips_translation is not None:
-            offsets = np.zeros((len(skel.names), 3))
-            offsets[list(skel.names).index("hips")] = clip.hips_translation[frame]
+        offsets = np.zeros((len(skel.names), 3))
+        offsets[list(skel.names).index("hips")] = animation.hips_offset(clips, clip_name, frame, mu, ml, le)
         wr, wp = skinning.forward_kinematics(skel, rot, root_translation=root, joint_offsets=offsets)
         V = skinning.linear_blend(morph.evaluate(prim, mu, ml, le), prim.joints, prim.weights, wr, wp, inv_bind)
         meshes = [(V, F0, SKIN)]

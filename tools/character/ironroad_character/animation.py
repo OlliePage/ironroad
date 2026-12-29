@@ -150,6 +150,26 @@ def gait_deltas(base: AnimationClip, variant: AnimationClip) -> dict[str, np.nda
     return deltas
 
 
+def gait_weights(mu: float, ml: float, le: float) -> tuple[float, float]:
+    """How much of the heavy and of the light walk a body has in it (§8.3)."""
+    heavy = (6.0 * mu + 4.0 * ml) / 10.0
+    return heavy, le * (1.0 - heavy)
+
+
+def hips_offset(clips: dict[str, AnimationClip], clip_name: str, frame: int, mu: float, ml: float, le: float) -> np.ndarray:
+    """Where the `hips` are from their rest (§2.10), the walk's mixed as its rotations are (§8.3)."""
+
+    def moved(name: str) -> np.ndarray:
+        track = clips[name].hips_translation
+        return np.zeros(3) if track is None else np.asarray(track[frame], dtype=np.float64)
+
+    if clip_name != "walk":
+        return moved(clip_name)
+    heavy, light = gait_weights(mu, ml, le)
+    base = moved("walk")
+    return base + heavy * (moved("walk_heavy") - base) + light * (moved("walk_light") - base)
+
+
 def compose_pose(
     clips: dict[str, AnimationClip],
     clip_name: str,
@@ -175,8 +195,7 @@ def compose_pose(
         light = clips["walk_light"]
         delta_heavy = gait_deltas(base, heavy)
         delta_light = gait_deltas(base, light)
-        w_heavy = (6.0 * mu + 4.0 * ml) / 10.0
-        w_light = le * (1.0 - w_heavy)
+        w_heavy, w_light = gait_weights(mu, ml, le)
         clip_rot: dict[str, np.ndarray] = {}
         # §8.3 is quantified over every joint, not just the base's key set:
         # `gait_deltas` already returns the union with identity defaults, so
@@ -272,35 +291,80 @@ def _idle_sway_track(n_frames: int, amplitude_deg: float = 2.0) -> np.ndarray:
     return np.stack([_axis_rot("+X", float(a)) for a in angles], axis=0)
 
 
-def _bump(t: float, center: float, width: float) -> float:
-    """Raised-cosine bump on a period-1 timeline: 0 outside `[center-width/2, center+width/2]`
-    (mod 1), 1 at `center`, zero-derivative at both edges."""
-    lo = center - width / 2.0
-    tau = (t - lo) % 1.0
-    if tau < 0.0 or tau > width:
-        return 0.0
-    return 0.5 * (1.0 - math.cos(2.0 * math.pi * tau / width))
+# --------------------------------------------------------------------------
+# The walk (§8.2, §8.3)
+# --------------------------------------------------------------------------
+#
+# A foot is planted for half the cycle and passes under the body exactly as fast
+# as the road does. It then rolls over its tip, which stays where it was, and
+# swings through to the next contact, arriving at the road's own speed.
+#
+# Half a stride ahead (0.32 m) is further than a straight leg reaches from the
+# hip's rest height, so the hips come down for it (§2.10): furthest when both
+# feet are down, least when one passes the other.
+_HIP_HEIGHT = float(contract.joint_by_name("upper_leg_L").position[1])
+_ANKLE_HEIGHT = float(contract.joint_by_name("foot_L").position[1])
+# From the ankle to the tip of the foot, `(y, z)`. The body's skin shares the
+# whole foot between `foot_*` and `toes_*`, so it cannot bend at the toes: it
+# rolls stiff, over its tip.
+_TIP_OFFSET = (-_ANKLE_HEIGHT, 0.250)
+_LEG_REACH = 0.850  # of the 0.860 m of thigh and shin: a knee is never quite straight
+_PASSING_DROP = 0.030
+_ROLL_SHARE = 0.10  # of the cycle, over the tip
+_ROLL_DEG = 28.0
+# How high the ankle is carried in the swing (§8.3: the light walk is quick and high).
+_SWING_LIFT = {"walk": 0.050, "walk_heavy": 0.035, "walk_light": 0.065}
 
 
-def _walk_leg_tracks(n_frames: int, d_reach: float, d_ext: float, a_stance: float, a_swing: float) -> dict[str, np.ndarray]:
-    """Per-frame local rotations for both legs and feet of a locomotion cycle (§2.10 markers by
-    construction): `contact_L`/`contact_R` a quarter-cycle apart from `passing_L`/`passing_R`."""
-    l1_l, l2_l = _leg_lengths("L")
-    l1_r, l2_r = _leg_lengths("R")
+def _rolling_ankle(t: float, travel: float) -> tuple[float, float, float]:
+    """`(y, z, pitch)` of the ankle as it rolls over a tip that keeps its place on the road."""
+    p = (t - 0.5) / _ROLL_SHARE
+    pitch = _ROLL_DEG * p * p * (3.0 - 2.0 * p)
+    c, s = math.cos(math.radians(pitch)), math.sin(math.radians(pitch))
+    tip_y, tip_z = _TIP_OFFSET
+    y = _ANKLE_HEIGHT + tip_y - (tip_y * c - tip_z * s)
+    z = travel / 4.0 - travel * t + tip_z - (tip_y * s + tip_z * c)
+    return y, z, pitch
 
-    tracks = {name: [] for name in ("upper_leg_L", "lower_leg_L", "foot_L", "upper_leg_R", "lower_leg_R", "foot_R")}
+
+def _walk_ankle(t: float, travel: float, lift: float) -> tuple[float, float, float]:
+    """`(y, z, pitch)` of one ankle, `t` of a cycle after its contact, for a cycle `travel` metres long.
+
+    `z` is measured from the hips, `pitch` in degrees with the heel up."""
+    t %= 1.0
+    if t <= 0.5:
+        return _ANKLE_HEIGHT, travel / 4.0 - travel * t, 0.0
+    toe_off = 0.5 + _ROLL_SHARE
+    if t <= toe_off:
+        return _rolling_ankle(t, travel)
+    # A cubic from how the roll leaves the ground to how the next contact meets it.
+    swing = 1.0 - toe_off
+    s = (t - toe_off) / swing
+    y0, z0, _ = _rolling_ankle(toe_off, travel)
+    y1, z1, _ = _rolling_ankle(toe_off - 1e-5, travel)
+    vy, vz = (y0 - y1) / 1e-5 * swing, (z0 - z1) / 1e-5 * swing
+    start, leaving = 2.0 * s**3 - 3.0 * s**2 + 1.0, s**3 - 2.0 * s**2 + s
+    end, arriving = 3.0 * s**2 - 2.0 * s**3, s**3 - s**2
+    y = start * y0 + leaving * vy + end * _ANKLE_HEIGHT + lift * math.sin(math.pi * s) ** 2
+    z = start * z0 + leaving * vz + end * travel / 4.0 - arriving * travel * swing
+    return y, z, _ROLL_DEG * (1.0 - s) ** 2
+
+
+def _walk_tracks(n_frames: int, travel: float, lift: float) -> tuple[dict[str, np.ndarray], np.ndarray]:
+    """Per-frame rotations of both legs, and the `hips` translation, of a locomotion cycle."""
+    contact_drop = _HIP_HEIGHT - _ANKLE_HEIGHT - math.sqrt(_LEG_REACH**2 - (travel / 4.0) ** 2)
+    hips = np.zeros((n_frames, 3), dtype=np.float64)
+    tracks = {f"{bone}_{side}": [] for side in ("L", "R") for bone in ("upper_leg", "lower_leg", "foot")}
     for f in range(n_frames):
-        for side, phase, l1, l2 in (("L", 0.0, l1_l, l2_l), ("R", 0.5, l1_r, l2_r)):
-            t = (f / n_frames + phase) % 1.0
-            dz = d_reach * math.cos(2.0 * math.pi * t)
-            lift = a_stance * _bump(t, 0.25, 0.5) + a_swing * _bump(t, 0.75, 0.5)
-            dy = -d_ext + lift
-            theta_h, theta_k = _solve_2r(dy, dz, l1, l2)
+        t = f / n_frames
+        hips[f, 1] = -(_PASSING_DROP + (contact_drop - _PASSING_DROP) * math.cos(2.0 * math.pi * t) ** 2)
+        for side, phase in (("L", 0.0), ("R", 0.5)):
+            y, z, pitch = _walk_ankle(t + phase, travel, lift)
+            theta_h, theta_k = _solve_2r(y - _HIP_HEIGHT - hips[f, 1], z, *_leg_lengths(side))
             tracks[f"upper_leg_{side}"].append(_axis_rot("+X", theta_h))
             tracks[f"lower_leg_{side}"].append(_axis_rot("+X", theta_k))
-            tracks[f"foot_{side}"].append(_axis_rot("+X", -(theta_h + theta_k)))
-
-    return {name: np.stack(track, axis=0) for name, track in tracks.items()}
+            tracks[f"foot_{side}"].append(_axis_rot("+X", pitch - theta_h - theta_k))
+    return {name: np.stack(track, axis=0) for name, track in tracks.items()}, hips
 
 
 # Reach poses for the camp-prop markers (§8.2, §8.6, §8.9). `hips` is
@@ -712,36 +776,6 @@ def _once_clip_tracks(
     return {j: np.stack(tr, axis=0) for j, tr in tracks.items()}, root_track
 
 
-# Per-registry-clip locomotion parameters: (d_reach, d_ext, a_stance, a_swing).
-# `walk` is the tuned base cycle; `walk_heavy`/`walk_light` scale the reach
-# with their own root-motion distance (§8.3: "a heavy character covers less
-# ground... the light walk is quick and high") while keeping the same 32
-# frames and markers.
-#
-# `d_ext` drives the stance leg toward its full rest length (thigh + shin =
-# 0.860 m, §2.5) so the planted foot actually lands near the ground instead
-# of the whole cycle floating with the ankle held ~0.24 m short of extension
-# (`d_ext` well under 0.86 with no per-frame ankle articulation): at contact
-# (`lift = 0`) the ankle sits at `0.940 - d_ext` (`upper_leg_*.y - d_ext`),
-# so `d_ext = 0.85` plus a small forward reach `d_reach` lands it within a
-# centimetre or two of the rest ankle height (0.080 m) without exceeding the
-# leg's reach. `a_swing` is the extra lift at mid-swing (only enough for
-# ground clearance, not a marching-height kick) and `a_stance` a small
-# mid-stance knee give.
-_WALK_BASE = {"d_reach": 0.10, "d_ext": 0.85, "a_stance": 0.03, "a_swing": 0.18}
-
-
-def _walk_params(root_motion_z: float) -> dict[str, float]:
-    """Gait-shape parameters for a locomotion clip whose per-cycle distance is `root_motion_z` metres."""
-    scale = root_motion_z / contract.clip_by_name("walk").root_motion_z
-    return {
-        "d_reach": _WALK_BASE["d_reach"] * scale,
-        "d_ext": _WALK_BASE["d_ext"],
-        "a_stance": _WALK_BASE["a_stance"],
-        "a_swing": _WALK_BASE["a_swing"] * (0.85 if scale < 1.0 else 1.15),
-    }
-
-
 def _build_one_clip(clip_meta) -> AnimationClip:
     """Procedurally author the registry clip described by `clip_meta` (a `contract.Clip`)."""
     n_frames = clip_meta.frames
@@ -750,9 +784,9 @@ def _build_one_clip(clip_meta) -> AnimationClip:
     hips_translation: np.ndarray | None = None
 
     if clip_meta.kind == "loop" and clip_meta.name.startswith("walk"):
-        params = _walk_params(clip_meta.root_motion_z)
-        rotations.update(_walk_leg_tracks(n_frames, **params))
         z = clip_meta.root_motion_z
+        legs, hips_translation = _walk_tracks(n_frames, z, _SWING_LIFT[clip_meta.name])
+        rotations.update(legs)
         root_translation = np.zeros((n_frames, 3), dtype=np.float64)
         root_translation[:, 2] = z * np.arange(n_frames, dtype=np.float64) / n_frames
     elif clip_meta.kind == "loop":

@@ -2477,6 +2477,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "ch-walk-planted-feet",
+      "area": "character",
+      "title": "The walk's feet stay on the road",
+      "status": "active",
+      "size": "S",
+      "summary": "Each standing foot kept its place on the road for 20 cm of the 64 it passes, so the feet slid. The three walks are authored again: a planted foot, a roll over the toe, a swing, and hips that come down to let the leg reach. The hips' movement is an amendment to the character contract that waits for Ollie's yes. The rest of ch-animation stays paused.",
+      "session": "claude/ch-walk-planted-feet — authoring the three walks again so that a standing foot stays where it is",
+      "depends": [
+        "ch-realitykit"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "ch-visual-standard",
       "area": "character",
       "title": "Approved visual standard and live-motion contract",
@@ -4310,6 +4324,7 @@
         "ch-pet-rig",
         "ch-bake-location",
         "ch-realitykit",
+        "ch-walk-planted-feet",
         "ch-fight-treatment",
         "fi-creature-art",
         "it-equipment-ladder",

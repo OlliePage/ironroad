@@ -156,11 +156,8 @@ def pose_body(
     `preview_dressed.py` composes a pose. Root motion is zero in the bake (§1.6; `compose_pose`
     already returns a zero root translation)."""
     rot, root = animation.compose_pose(clips, clip_name, frame, mu, ml, le, b)
-    clip = clips[clip_name]
-    offsets = None
-    if clip.hips_translation is not None:
-        offsets = np.zeros((len(skel.names), 3), dtype=np.float64)
-        offsets[skel.names.index("hips")] = clip.hips_translation[frame]
+    offsets = np.zeros((len(skel.names), 3), dtype=np.float64)
+    offsets[skel.names.index("hips")] = animation.hips_offset(clips, clip_name, frame, mu, ml, le)
     return skinning.forward_kinematics(skel, rot, root_translation=root, joint_offsets=offsets)
 
 
