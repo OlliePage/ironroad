@@ -312,12 +312,12 @@ struct TrainRunFinish: View {
         let kept = written(field), isOpen = typing == field, shape = RoundedRectangle(cornerRadius: 8)
         let words = isOpen ? typed ?? kept : kept, prompt = kept.isEmpty ? field == .watts ? RunCopy.noPace : "0" : kept
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            // The row is measured by these words, which are not seen. A field tells its own width late, and what stands after it was
-            // then placed by the width it had before, over its last figure.
-            Text(verbatim: words.isEmpty ? prompt : words)
+            // The row is measured by these words, which are not seen. Their width is fixed after the least width, not before it: a frame
+            // that has only a least gives way down to it, and "5.00" beside "km" was then "...", or under it.
+            IronroadStyle.numberText(words.isEmpty ? prompt : words, size: sizes.typed)
                 .font(IronroadStyle.gameFont(size: sizes.typed))
-                .fixedSize()
                 .frame(minWidth: 40, alignment: .trailing)
+                .fixedSize()
                 .hidden()
                 .overlay {
                     TextField("", text: Binding(get: { isOpen ? typed ?? kept : kept }, set: { if typing == field { change($0, field) } }),

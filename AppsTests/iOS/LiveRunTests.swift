@@ -511,6 +511,8 @@ struct LiveRunTests {
     @Test("One live workout on a device: a lift does not begin over a run, nor a run over a lift")
     func oneAtATime() async throws {
         let device = Device(), run = device.open()
+        // They come when they come, and are written into the draft.
+        device.server.hasFigures = false
         _ = await run.start(Self.outdoors, target: .none)
         let before = try device.files.readDraft(scope: "one")
         await #expect(throws: LiveWorkoutStore.RunIsGoing.self) { try await device.lift().start(routineID: "push-a") }
@@ -756,6 +758,7 @@ struct LiveRunTests {
         #expect(await first.start(Self.outdoors, target: .none))
         device.now += 60
         await first.finish()
+        first.type(metres: 200)
         await first.save()
         #expect(first.unsent.count == 2)
         device.server.answer = .ok
