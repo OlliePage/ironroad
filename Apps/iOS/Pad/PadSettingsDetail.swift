@@ -46,6 +46,8 @@ struct PadSettingsDetail: View {
                 PadSettingsConnection(settings: screen.settings, form: form, layout: layout,
                                       hevy: screen.hevyConnection, onConnected: screen.onConnected)
              }
+        case .privacy:
+            pane { PrivacyWords(size: PadPanes.Size.button).padSettingsCard() }
         case .diagnostics:
             if let skills = screen.skillModel, let sync = screen.syncStatus {
                 pane { PadSettingsDiagnostics(skills: skills, sync: sync, layout: layout) }

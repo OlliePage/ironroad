@@ -215,6 +215,7 @@ struct SettingsScreen: View {
             SettingsCopy.connectionDetail(
                 canRead: settings.configuration != nil,
                 canWrite: settings.writeConfiguration != nil && settings.notificationWriteConfiguration != nil)
+        case .privacy: PrivacyCopy.detail
         case .diagnostics: SettingsCopy.diagnosticsDetail
         case .whatsNew: ReleaseLog.current.releases.first?.displayDate ?? SettingsCopy.nothingReleased
         default: ""
@@ -255,6 +256,10 @@ struct SettingsScreen: View {
             if let fadingSpeedStore, let skillModel { PhoneFadingSpeedScreen(store: fadingSpeedStore, skills: skillModel) }
         case .notifications: notificationPage
         case .connection: connectionPage
+        case .privacy:
+            PhoneSettingsPage(title: page.title, identifier: "phone.settings.privacy.screen") {
+                Section { PrivacyWords(size: 18).padding(.vertical, 6) }.listRowBackground(IronroadStyle.inset)
+            }
         case .diagnostics:
             if let skillModel, let syncStatus {
                 ScrollView {

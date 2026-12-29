@@ -230,8 +230,8 @@ phone than does.
    is a file on the server that this does not reach; look for the player's by hand.
 2. **Copying or deleting a whole record** is a command the owner runs (`docs/operations/account-data.md`). Both
    have been on the server since v38 and were tried on a copy of the real data, the erase as a dry run only.
-3. **The welcome for new players** starts with all four Health switches off (D32). Its screen is not built yet, so
-   check that it does.
+3. **The welcome for new players** starts with all four Health switches off (D32). It is built, and a test holds it
+   to that (`FirstRunHealthChoice.swift`).
 
 **Not built yet.** Change the policy when each of these is ready:
 
@@ -243,5 +243,7 @@ phone than does.
    Hevy account yourself. My server keeps it sealed, uses it only to read your account, and deletes it as soon as you
    take it back in Settings, close your account or have it erased. What was already read stays until you ask me to
    delete it. A backup may hold the sealed key for up to 30 days more, so you can also remove the key in Hevy.*
-3. **A link to this page in the app.** The Delete my account button is built, and shows for a player who signs in
-   with Apple. The owner never sees it.
+3. **A link to this page in the app.** The app has a page of its own that says the same in short lines
+   (`PrivacyCopy.swift`), in Settings and before Sign in with Apple. Whoever changes one changes the other. Once this
+   page has an address, link to it from there. The Delete my account button is built, and shows for a player who
+   signs in with Apple. The owner never sees it.

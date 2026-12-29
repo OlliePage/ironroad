@@ -15,6 +15,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
     case decay
     case notifications
     case connection
+    case privacy
     case diagnostics = "workout-diagnostics"
     case whatsNew = "whats-new"
     #if DEBUG
@@ -41,6 +42,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
         case .decay: "Pause atrophy"
         case .notifications: "Notifications"
         case .connection: "Connection"
+        case .privacy: "Privacy"
         case .diagnostics: "Workout diagnostics"
         case .whatsNew: "What's new"
         #if DEBUG
@@ -60,6 +62,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
         case .decay: "pause.circle"
         case .notifications: "bell"
         case .connection: "link"
+        case .privacy: "hand.raised"
         case .diagnostics: "waveform.path"
         case .whatsNew: "newspaper"
         #if DEBUG
@@ -106,7 +109,7 @@ public struct SettingsList: Equatable, Sendable {
                 .page(.fadingSpeed), .page(.decay), .page(.notifications), .sound
             ]) + switches),
             Section(title: "CONNECTION & SUPPORT", rows: present([
-                .page(.connection), .page(.diagnostics), .page(.whatsNew), .welcome
+                .page(.connection), .page(.privacy), .page(.diagnostics), .page(.whatsNew), .welcome
             ]))
         ]
     }

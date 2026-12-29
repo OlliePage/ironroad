@@ -28,6 +28,10 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.firstRun.gate", 30)
         walkTheOpening()
         see("phone.firstRun.apple")
+        tap("phone.firstRun.privacy")
+        see("phone.firstRun.privacy.page")
+        tap("phone.firstRun.primary")
+        see("phone.firstRun.apple")
         check(!element("phone.home.screen").exists && !button("phone.navigation.settings").exists, "The game shows behind the welcome")
         tap("phone.firstRun.setup-code")
         gone("phone.firstRun.apple")
@@ -802,6 +806,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.navigation.settings")
         see(Self.settings)
         for (row, page) in [("body-mass", "phone.body-mass.screen"), ("notifications", "phone.settings.notifications.screen"),
+                            ("privacy", "phone.settings.privacy.screen"),
                             ("workout-diagnostics", "phone.settings.diagnostics.screen"), ("whats-new", "phone.settings.whats-new.screen")] {
             bring("phone.settings.\(row)", on: Self.settings)
             tap("phone.settings.\(row)")

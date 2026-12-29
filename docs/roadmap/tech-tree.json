@@ -3624,20 +3624,21 @@
       "id": "pl-privacy-policy",
       "area": "platform",
       "title": "Privacy policy and distribution",
-      "status": "paused",
+      "status": "active",
       "size": "S",
-      "summary": "A December audit of everything the apps and server hold about a person, the draft policy friends will read, corrected privacy labels for both apps and a new one for the Watch face. Left for Ollie: fill in a name and a contact address, host the page, sign Fly.io's data agreement, answer Apple's privacy questions and collect each friend's written yes. A way to correct or delete one kind of information has to be built as well. Decision 26.",
+      "summary": "The app has a Privacy page, in Settings and before Sign in with Apple: what Ironroad keeps, what others with an account see, what comes from Apple Health and Hevy, and how to delete one kind or everything. A test names every table that holds something of a player's, with the line that covers it. The audit, the draft policy and the privacy labels are done. Left for Ollie: host the policy, sign Fly.io's data agreement, answer Apple's privacy questions and collect each friend's written yes. Decision 26.",
       "depends": [
         "pl-privacy",
         "pl-data-deletion"
       ],
       "evidence": [
         "docs/product/2026-12-22-privacy-audit.md",
-        "docs/product/2026-12-22-privacy-policy.md"
+        "docs/product/2026-12-22-privacy-policy.md",
+        "Tests/IronroadQATests/PrivacyPageTests.swift"
       ],
-      "updated": "2026-12-27",
-      "branch": "claude/festive-babbage-29houx",
-      "pauseReason": "The audit, the policy with Ollie's name and contact address, and the privacy labels are done. Still to do: a page to host it on, Fly.io's data agreement, Apple's answers, each friend's written yes, and a way to correct or delete one kind of information."
+      "updated": "2026-12-28",
+      "branch": "claude/pl-privacy-policy",
+      "session": "claude/pl-privacy-policy — The privacy page inside the app: in Settings, and before Sign in with Apple in the welcome"
     },
     {
       "id": "pl-dev-server",

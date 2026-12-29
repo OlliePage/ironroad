@@ -23,7 +23,7 @@ extension FirstRunSignInPage {
                     }
             }
             setupCode.padding(.top, 12)
-            privacy(size: arrangement.size(29, atLeast: 24))
+            privacy
         }
     }
 }

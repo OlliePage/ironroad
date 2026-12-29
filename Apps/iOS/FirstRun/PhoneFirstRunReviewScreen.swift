@@ -100,7 +100,6 @@ struct PhoneFirstRunReviewScreen: View {
                     isConnected = true
                     return .letIn
                 },
-                privacyPolicy: URL(string: "https://ironroad.invalid/privacy"),
                 suggestedName: { "Sam" },
                 saveName: { _ in nil },
                 saveWeight: { _ in nil },

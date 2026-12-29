@@ -25,13 +25,19 @@ struct FirstRunSetupCodeButton: View {
 }
 
 struct FirstRunSignInPage: View {
-    let privacyPolicy: URL?
     let signIn: () async -> String?
     let useCode: () -> Void
     @State private var isAsking = false
+    @State private var readsPrivacy = false
     @State private(set) var problem: String?
 
-    var body: some View { FirstRunEither { column } pad: { pad($0) } }
+    var body: some View {
+        if readsPrivacy {
+            FirstRunPrivacyPage { readsPrivacy = false }
+        } else {
+            FirstRunEither { column } pad: { pad($0) }
+        }
+    }
 
     private var column: some View {
         FirstRunPage(spacing: 16) {
@@ -42,7 +48,7 @@ struct FirstRunSignInPage: View {
             apple(height: 56, width: 375)
                 .padding(.top, 10)
             setupCode
-            privacy(size: 24)
+            privacy
         }
     }
 
@@ -54,16 +60,8 @@ struct FirstRunSignInPage: View {
 
     var setupCode: some View { FirstRunSetupCodeButton(action: useCode).disabled(isAsking) }
 
-    @ViewBuilder func privacy(size: CGFloat) -> some View {
-        if let privacyPolicy {
-            Link(destination: privacyPolicy) {
-                Text(FirstRunCopy.privacy)
-                    .font(IronroadStyle.gameFont(size: size)).underline()
-                    .foregroundStyle(FirstRunPalette.line)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .accessibilityIdentifier("phone.firstRun.privacy")
-        }
+    var privacy: some View {
+        FirstRunQuietButton(label: FirstRunCopy.privacy, identifier: "privacy") { readsPrivacy = true }.disabled(isAsking)
     }
 
     func ask() {
@@ -74,6 +72,29 @@ struct FirstRunSignInPage: View {
             problem = await signIn()
             isAsking = false
         }
+    }
+}
+
+/// What Ironroad keeps, for somebody who has not signed in yet. It takes the
+/// screen's place, so the way back is the button and nothing has been lost.
+struct FirstRunPrivacyPage: View {
+    let back: () -> Void
+    @Environment(\.firstRunArrangement) private var arrangement
+
+    var body: some View {
+        VStack(spacing: 12) {
+            FirstRunHeading(SettingsPage.privacy.title, size: arrangement.either(43, pad: 60))
+            ScrollView { PrivacyWords(size: arrangement.either(20, pad: 27)).padding(.vertical, 8) }
+                .scrollIndicators(.hidden)
+            FirstRunPrimaryButton(PrivacyCopy.back, action: back)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 16)
+        .padding(.bottom, 12)
+        .frame(maxWidth: arrangement.either(520, pad: 760))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { IronroadStyle.background.opacity(0.9).ignoresSafeArea() }
+        .containerIdentifier("phone.firstRun.privacy.page")
     }
 }
 

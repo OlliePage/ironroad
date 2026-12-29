@@ -33,9 +33,6 @@ struct FirstRunServices {
     /// The words a phone that is already waiting was given.
     var waitingWords: () -> [String]?
     var signIn: () async -> FirstRunSignInResult
-    /// Where the privacy policy is on the web. With no address there is no
-    /// link, rather than one that opens nothing.
-    var privacyPolicy: URL?
     /// What to start the player's name with, if there is anything.
     var suggestedName: () -> String?
     /// Nil once everybody else sees it; otherwise what to say.
@@ -95,7 +92,6 @@ extension FirstRunServices {
                 }
                 return result
             },
-            privacyPolicy: nil,
             suggestedName: { friends.friends?.suggestedName },
             saveName: { await friends.setName($0).map(FriendsCopy.problem) },
             saveWeight: { await saveWeight($0, in: bodyMass) },

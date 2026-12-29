@@ -696,7 +696,7 @@ asks for them for TestFlight alone.
 3. **Host the page.** GitHub Pages costs nothing and already serves the roadmap, from a small public
    repository because the main one is private. Use a second small public repository. The roadmap's own would
    also work, but anyone who shortened the address would find the roadmap. Then put the address in App Store
-   Connect, in TestFlight's test information and in the app, which has no link yet.
+   Connect, in TestFlight's test information and on the app's own Privacy page, which has no link yet.
 4. **Check the ICO fee before the first friend joins.** Probably nothing is due while this is a hobby. The
    ICO exempts purely personal or household use with no link to a business, and names information held for a
    hobby as an example. Friends' health data on a server goes further than its examples, so take its
@@ -755,8 +755,10 @@ Swift, `project.yml` and the app spec were out of bounds for the audit, so these
 3. *Fixed; builds after 3606 show it.* **The Health permission text was incomplete** (`project.yml:96`). It named workouts, sleep, mindful minutes
    and weight, but not heart rate, resting heart rate, active energy, cycling power or date of birth. Apple
    wants a full description.
-4. **The app has no link to a privacy policy.** Apple requires one in the app as well as in App Store
-   Connect (5.1.1(i)).
+4. *Half fixed, 29 December 2026.* **The app had no link to a privacy policy.** Apple requires one in the app as well
+   as in App Store Connect (5.1.1(i)). The app now says all of it in short lines on a page of its own, in Settings and
+   before Sign in with Apple (`PrivacyCopy.swift`). `PrivacyPageTests` names every table that holds something of a
+   player's, with the line that covers it. The link itself waits for the policy's address.
 5. **One set of keys opens everything**, so nobody else can join until sign-in is built.
 6. **Weight and workout history can reach iCloud** in a device backup. Apple's guideline 5.1.3(ii) says apps
    may not store personal health information there. Leaving `Ironroad/ReadSnapshots`, `BodyMassIntents` and
