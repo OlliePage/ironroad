@@ -62,7 +62,7 @@ struct BestiaryPresentationTests {
     }
 
     private static func slot(
-        _ counts: SpeciesRecordCounts, rules: CombatRules = .default
+        _ counts: SpeciesRecordCounts, rules: CombatRules = .v6
     ) throws -> BestiaryPresentation.Slot {
         let book = try BestiaryPresentation(payload: Compendium.build(records: [counts], rules: rules))
         return try #require(book.slots.first { $0.id == counts.speciesID.rawValue })
@@ -387,7 +387,7 @@ struct BestiaryPresentationTests {
         let species = try #require(SpeciesRegistry.species(id))
         let table = try species.drops.entries.map { (id: $0.itemID, name: try #require(ItemCatalog.item($0.itemID)).name) }
         let seen = try #require(table.first)
-        for rules in [CombatRules.default, CombatRules(moveMaxHitRevealState: .encountered)] {
+        for rules in [CombatRules.v6, CombatRules(moveMaxHitRevealState: .encountered)] {
             for (fought, won) in [(0, 0), (2, 0), (3, 1), (8, 4), (9, 5)] {
                 let step = "\(id.rawValue), \(won) wins from \(fought)"
                 let known = won >= (species.isBoss ? 1 : 5)

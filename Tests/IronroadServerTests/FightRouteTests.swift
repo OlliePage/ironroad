@@ -447,19 +447,19 @@ struct FightRouteTests {
     func recordsCarryMaxHit(id: SpeciesID, killed: Int, learned: Bool) async throws {
         let species = try #require(SpeciesRegistry.species(id))
         let store = RecordingFightStore()
-        await store.setRecordCounts([
-            SpeciesRecordCounts(speciesID: id, fought: 9, killed: killed, killedYou: 0, dropsSeen: [])
-        ])
+        let counts = SpeciesRecordCounts(speciesID: id, fought: 9, killed: killed, killedYou: 0, dropsSeen: [])
+        await store.setRecordCounts([counts])
         try await makeApplication(fights: store).test(.router) { client in
             try await client.execute(uri: "/fights/records", method: .get,
                                      headers: [.authorization: Self.readKey]) { response in
                 #expect(response.status == .ok)
                 let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
                 let card = try #require(compendium.records.first { $0.speciesID == id.rawValue }?.card)
-                #expect(card.ceiling == MaxHit.ceiling(of: species))
-                #expect(card.moves.map(\.ceiling) == species.moves.map {
-                    learned ? MaxHit.ceiling(of: $0, species: species) : nil
-                })
+                // The creature this player, at level 1 in everything, would meet.
+                let met = try #require(Compendium.build(records: [counts]).records.first { $0.speciesID == id.rawValue }?.card)
+                #expect(card.ceiling != nil && card.ceiling == met.ceiling)
+                #expect(card.moves.count == species.moves.count && card.moves.map(\.ceiling) == met.moves.map(\.ceiling))
+                #expect(card.moves.allSatisfy { ($0.ceiling != nil) == learned })
             }
         }
     }

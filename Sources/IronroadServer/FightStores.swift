@@ -166,15 +166,16 @@ public extension FightStore {
     func hasOpenFight(for user: UserID) async throws -> Bool? { nil }
     func formerSelves(for user: UserID) async throws -> [FormerSelfRecordPayload] { [] }
 
-    /// Under the rules new fights open with, at the reference body mass. The
-    /// routes never call these: they pass what the phone can play
-    /// (`CombatRules.forClient`) and the player's body-mass average.
+    /// For tests, whose fights are plain attacks: under rules v6, the last under
+    /// which those can win, at the reference body mass. The routes never call
+    /// these: they pass what the phone can play (`CombatRules.forClient`) and
+    /// the player's body-mass average.
     func open(
         speciesID: SpeciesID, onLeg leg: Int? = nil, levelsBySkill: [Skill: Int], seed: UInt64, at date: Date,
         for user: UserID
     ) async throws -> FightOpening {
         try await open(speciesID: speciesID, onLeg: leg, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
-                       rules: .default, seed: seed, at: date, for: user)
+                       rules: .v6, seed: seed, at: date, for: user)
     }
 
     func open(
@@ -189,7 +190,7 @@ public extension FightStore {
         speciesID: SpeciesID, levelsBySkill: [Skill: Int], for user: UserID
     ) async throws -> FightPreviewPayload? {
         try await preview(speciesID: speciesID, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
-                          rules: .default, for: user)
+                          rules: .v6, for: user)
     }
 
     func preview(

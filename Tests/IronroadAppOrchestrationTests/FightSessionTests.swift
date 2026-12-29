@@ -14,7 +14,7 @@ struct FightSessionTests {
     static func ticket(
         level: Int, species: SpeciesID = "moor_bandit", weapon: ItemID? = nil,
         bag: [ItemStack] = [], prayerLevel: Int? = nil, seed: UInt64 = 4,
-        rules: CombatRules = .default, overriding: [Skill: Int] = [:]
+        rules: CombatRules = .v6, overriding: [Skill: Int] = [:]
     ) -> FightTicketPayload {
         var levels = uniform(level).merging(overriding) { $1 }
         if let prayerLevel { levels[.prayer] = prayerLevel }

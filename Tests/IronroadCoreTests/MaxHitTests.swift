@@ -115,7 +115,7 @@ struct MaxHitTests {
                 highestLifting: 1
             ),
             weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [],
-            speciesID: species.id, seed: seed, rulesVersion: CombatRules.default.schemaVersion
+            speciesID: species.id, seed: seed, rulesVersion: CombatRules.v6.schemaVersion
         )
     }
 
@@ -130,7 +130,7 @@ struct MaxHitTests {
 
     @Test("Resolved enemy hits never pass the ceiling, and reach both ends of the roll with and without a critical")
     func resolvedDamage() throws {
-        let rules = CombatRules.default
+        let rules = CombatRules.v6
         let arithmetic = DamageArithmetic(rules: rules)
         for species in SpeciesRegistry.all {
             var observed: [String: Observed] = [:]

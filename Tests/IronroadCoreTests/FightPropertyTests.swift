@@ -87,9 +87,9 @@ struct FightPropertyTests {
             let input = FightInput(
                 character: CombatStatistics.project(levelsBySkill: levels, weapon: loadout.weapon),
                 weapon: loadout.weapon, armourDefence: loadout.armourDefence,
-                prayersUnlocked: policy == .prayerful ? PrayerRegistry.all(rules: .default).map(\.id) : [],
+                prayersUnlocked: policy == .prayerful ? PrayerRegistry.all(rules: .v6).map(\.id) : [],
                 bag: [], speciesID: species.id, seed: seed,
-                rulesVersion: CombatRules.default.schemaVersion
+                rulesVersion: CombatRules.v6.schemaVersion
             )
             var state = try FightState(input: input)
             var chooser = SeededStream(seed: seed, name: "policy")
@@ -296,7 +296,7 @@ struct FightPropertyTests {
         let input = FightInput(
             character: CombatStatistics.project(levelsBySkill: Self.uniform(1), weapon: nil),
             weapon: nil, armourDefence: 0, prayersUnlocked: [], bag: [],
-            speciesID: "moor_bandit", seed: 1, rulesVersion: CombatRules.default.schemaVersion
+            speciesID: "moor_bandit", seed: 1, rulesVersion: CombatRules.v6.schemaVersion
         )
         for child in Mirror(reflecting: input).children {
             #expect(!(child.value is Date), "\(child.label ?? "")")

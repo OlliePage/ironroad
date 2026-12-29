@@ -170,7 +170,7 @@ struct FightPayloadsTests {
             let card = try #require(Self.record(fought: 5, killed: killed, for: id).card)
             #expect(card.moves.map(\.tell) == species.moves.map { known ? $0.tell : nil }, "\(killed) kills")
             #expect(card.moves.map(\.ceiling) == species.moves.map {
-                known ? MaxHit.ceiling(of: $0, species: species) : nil
+                known ? MaxHit.ceiling(of: $0, species: species, rules: .v6) : nil
             }, "\(killed) kills")
             #expect(card.dropTable == (known ? species.drops : nil), "\(killed) kills")
         }
@@ -214,15 +214,15 @@ struct FightPayloadsTests {
     static func record(fought: Int, killed: Int, for id: SpeciesID) -> SpeciesRecordPayload {
         let payload = Compendium.build(records: [
             SpeciesRecordCounts(speciesID: id, fought: fought, killed: killed, killedYou: 0, dropsSeen: [])
-        ])
+        ], rules: .v6)
         return payload.records.first { $0.speciesID == id.rawValue }!
     }
 
     @Test("The creature's Max Hit shows from the first encounter; each move's once the move is learned")
     func maxHitRevealGates() throws {
         for species in SpeciesRegistry.all {
-            let creature = MaxHit.ceiling(of: species)
-            let moves = species.moves.map { MaxHit.ceiling(of: $0, species: species) }
+            let creature = MaxHit.ceiling(of: species, rules: .v6)
+            let moves = species.moves.map { MaxHit.ceiling(of: $0, species: species, rules: .v6) }
 
             #expect(Self.record(.undiscovered, for: species.id).card == nil)
             // A boss has no killed-once step: its one kill teaches it all.
