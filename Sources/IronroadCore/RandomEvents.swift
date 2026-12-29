@@ -217,7 +217,7 @@ public enum RandomEventVisitors {
             id: .stoker, name: RandomEventVisitorNames.name(of: .stoker), skills: [.conditioning],
             templates: [.conditioningOuting], path: .deviceHealth,
             cosmeticItemID: "stoker_gauntlets",
-            arrivalLine: "\(aVisitor(.stoker)) looks up from the furnace and hands you the poker.",
+            arrivalLine: "\(aVisitor(.stoker)) looks up from the furnace and hands you the shovel.",
             farewellLine: "\(theVisitor(.stoker)) banks the furnace and moves on. Till next time."
         ),
         RandomEventVisitor(

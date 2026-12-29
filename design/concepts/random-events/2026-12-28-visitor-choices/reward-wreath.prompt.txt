@@ -1,0 +1,6 @@
+origin: drawn by script
+tool: tools/art/visitor_keepsakes.py (files only: no image model and no app)
+date: 2026-12-29
+subject: it-visitors-three-pictures, the Withy Wreath
+status: exported into the app under Ollie's "you can decide and ship"
+prompt: none. The wreath in withy.png is about 140 pixels wide, too small to cut out. This one is five withies twisted round a ring with willow leaves, in that painting's browns and greens.

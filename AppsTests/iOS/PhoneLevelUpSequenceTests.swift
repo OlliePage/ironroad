@@ -187,4 +187,55 @@ struct PhoneLevelUpSequenceTests {
         sequence.activate(try phoneLevelUpFixture(id: outcome.id), identity: identity)
         #expect(sequence.currentPage == nil)
     }
+
+    // MARK: Won pets
+
+    @Test("A won pet is named after the last level, and only then may the notice close")
+    func petFollowsTheLevels() throws {
+        let sequence = PhoneLevelUpSequence()
+        sequence.activate(try phoneLevelUpFixture(multiple: true, petWins: [.chest]), identity: identity)
+        let first = try #require(sequence.currentPage)
+        #expect(sequence.currentPetPage == nil)
+        #expect(!sequence.dismissNotice(first))
+        #expect(sequence.currentPetPage == nil)
+        #expect(!sequence.dismissNotice(try #require(sequence.currentPage)))
+        let pet = try #require(sequence.currentPetPage)
+        #expect(pet.pet == .chest && sequence.currentPage == nil)
+        #expect(sequence.dismissNotice(pet))
+        #expect(sequence.currentPetPage == nil)
+    }
+
+    @Test("Two pets come one after the other in Stats order, and a tap counts once")
+    func twoPets() throws {
+        let sequence = PhoneLevelUpSequence()
+        sequence.activate(try phoneLevelUpFixture(noLevel: true, petWins: [.chest, .conditioning]), identity: identity)
+        let first = try #require(sequence.currentPetPage)
+        #expect(first.pet == .chest)
+        #expect(!sequence.dismissNotice(first))
+        let second = try #require(sequence.currentPetPage)
+        #expect(second.pet == .conditioning)
+        #expect(!sequence.dismissNotice(first))
+        #expect(sequence.currentPetPage == second)
+        #expect(sequence.dismissNotice(second))
+    }
+
+    @Test("A pet already dismissed stays so for its workout, and the next workout has its own")
+    func petIsNamedOnceAWorkout() throws {
+        let sequence = PhoneLevelUpSequence()
+        sequence.activate(try phoneLevelUpFixture(noLevel: true, petWins: [.chest]), identity: identity)
+        #expect(sequence.dismissNotice(try #require(sequence.currentPetPage)))
+        // The same receipt read again, with a second pet in it.
+        sequence.activate(try phoneLevelUpFixture(noLevel: true, petWins: [.chest, .back]), identity: identity)
+        #expect(sequence.currentPetPage?.pet == .back)
+        sequence.activate(try phoneLevelUpFixture(noLevel: true, id: phoneEventID(202), petWins: [.chest]), identity: identity)
+        #expect(sequence.currentPetPage?.pet == .chest)
+    }
+
+    @Test("A workout that won no pet has no page of one")
+    func noPet() throws {
+        let sequence = PhoneLevelUpSequence()
+        sequence.activate(try phoneLevelUpFixture(), identity: identity)
+        #expect(sequence.dismissNotice(try #require(sequence.currentPage)))
+        #expect(sequence.currentPetPage == nil)
+    }
 }

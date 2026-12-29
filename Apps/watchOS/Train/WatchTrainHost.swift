@@ -72,6 +72,9 @@ struct WatchKeptLifts: View {
                 Text(run.kind.name).fixedSize(horizontal: false, vertical: true)
                 if let far = run.distance { Text("\(RunCopy.distance(far)) \(RunCopy.kilometresHead)").foregroundStyle(WatchMasterStyle.muted) }
                 Text(train.waitingWords(run)).foregroundStyle(WatchMasterStyle.muted).fixedSize(horizontal: false, vertical: true)
+                if run.setAsideReason != nil {
+                    Button(WorkoutLogCopy.remove) { train.run?.live.removeUnsent(run.runID) }.buttonStyle(WatchWorkoutButtonStyle())
+                }
             }
             .accessibilityIdentifier("watch.train.kept.\(run.runID.uuidString.lowercased())")
         }

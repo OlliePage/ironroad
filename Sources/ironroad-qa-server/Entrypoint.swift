@@ -300,6 +300,8 @@ struct Entrypoint {
             healthVisitorsEnabled: configuration.healthVisitorsEnabled,
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+            shopRules: configuration.shopRules,
+            shopOpen: configuration.shopOpen,
             diariesEnabled: configuration.diariesEnabled,
             mixingEnabled: configuration.mixingEnabled,
             outfits: configuration.outfits,

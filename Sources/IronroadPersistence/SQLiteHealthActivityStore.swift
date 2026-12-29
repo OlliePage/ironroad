@@ -146,6 +146,11 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
             throw SQLiteHealthActivityStoreError.unknownStoredActivity(activityID)
         }
         logRepeat(of: first, sent: record, isSameID: isSameID)
+        // Apple Health's own copy came first, and only Ironroad's says which plan it was.
+        if let planID = record.planID {
+            try db.execute(sql: "UPDATE activity_record SET plan_id = ? WHERE user_id = ? AND record_id = ? AND plan_id IS NULL",
+                           arguments: [planID, user.rawValue, firstID])
+        }
         if let anchor = try raiseToFullerReading(firstID, with: record, at: receivedAt, in: db, for: user) {
             try performReplay(anchor: anchor, reason: .activityRevision, now: receivedAt,
                               in: db, for: user, bodyMassResolver: bodyMassResolver)

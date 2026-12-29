@@ -123,17 +123,19 @@ def framed(item):
 # ---- the wreath
 
 FINE = 3                            # it is drawn at three times its size
-MIDDLE, ACROSS, TALL = (490, 500), 318, 214     # a ring seen a little from above, as it sits on a head
-WITHIES = 5
+MIDDLE, ACROSS, TALL = (490, 500), 262, 196     # a ring seen a little from above, as it sits on a head
+SEEN, RISE = TALL / ACROSS, math.sqrt(1 - (TALL / ACROSS) ** 2)    # how much of the ground, and of a height, shows
+NEARER = ACROSS * RISE / 27         # how much nearer one side of the ring is, in thicknesses of the twist
+WITHIES, TWISTS = 5, 6
 BARK = [(74, 42, 22), (112, 68, 36), (156, 101, 55), (203, 148, 88)]
-LEAF = [(52, 62, 26), (86, 98, 38), (126, 136, 55), (172, 176, 88)]
-OLD_LEAF = [(44, 52, 28), (68, 80, 36), (98, 110, 48), (136, 146, 72)]
+LEAF = [(50, 64, 26), (88, 106, 38), (134, 150, 58), (186, 194, 98)]
+OLD_LEAF = [(44, 54, 28), (72, 88, 38), (106, 122, 52), (150, 162, 80)]
 TOWARDS_LIGHT = (-.55, -.83)        # light comes from the upper left
 
 
 def on_ring(turn, off=0.0, lift=0.0):
     """A point round the ring: `off` further out, `lift` higher. A turn of a quarter is the near side."""
-    return (MIDDLE[0] + (ACROSS + off) * math.cos(turn), MIDDLE[1] + (TALL + off * .8) * math.sin(turn) - lift)
+    return (MIDDLE[0] + (ACROSS + off) * math.cos(turn), MIDDLE[1] + (TALL + off * SEEN) * math.sin(turn) - lift * RISE)
 
 
 def ribbon(points, widths):
@@ -149,13 +151,21 @@ def ribbon(points, widths):
 
 
 def moved(points, by):
-    return [(x + TOWARDS_LIGHT[0] * by, y + TOWARDS_LIGHT[1] * by) for x, y in points]
+    """Shifted across itself, to the side the light is on, and never along itself."""
+    out = []
+    for i, (x, y) in enumerate(points):
+        (x0, y0), (x1, y1) = points[max(0, i - 1)], points[min(len(points) - 1, i + 1)]
+        long = math.hypot(x1 - x0, y1 - y0) or 1
+        nx, ny = -(y1 - y0) / long, (x1 - x0) / long
+        lit = nx * TOWARDS_LIGHT[0] + ny * TOWARDS_LIGHT[1]
+        out.append((x + nx * lit * by, y + ny * lit * by))
+    return out
 
 
 def withy_piece(pen, points, half, near):
     """A short length of one withy: its dark edges, its bark, then the light along its upper side."""
     count = len(points)
-    pen.polygon(ribbon(points[2:-2], [half + 4.2] * (count - 4)), fill=INK)
+    pen.polygon(ribbon(points[1:-1], [half + 4.4] * (count - 2)), fill=INK)
     dim = .72 + .28 * near
     for shift, width, tone in ((0, half, 0), (half * .16, half * .78, 1), (half * .34, half * .46, 2), (half * .5, half * .16, 3)):
         colour = tuple(round(c * dim) for c in BARK[tone])
@@ -192,6 +202,11 @@ def leaf(pen, root, heading, long, wide, bend, tones, near):
     pen.polygon(half(-.45) + middle[::-1], fill=mid)
     pen.polygon(half(1) + middle[::-1], fill=lit)
     pen.polygon(half(.86)[3:18] + half(.42)[3:18][::-1], fill=bright)
+    # Fine veins, slanting on towards the point.
+    for i in range(4, 19, 3):
+        for share in (-.8, .8):
+            (px, py), w = spine[i + 2], widths[i + 2] * share
+            pen.line([middle[i], ((px + nx * w) * FINE, (py + ny * w) * FINE)], fill=mid if share * side > 0 else dark, width=FINE)
     pen.line(middle[:-3], fill=dark, width=round(1.7 * FINE), joint="curve")
 
 
@@ -202,35 +217,50 @@ def wreath():
     jobs = []
     pieces = 84
     for strand in range(WITHIES):
-        start, twist = strand * 2 * math.pi / WITHIES, 5 + (strand % 2)
+        start = strand * 2 * math.pi / WITHIES
 
-        def place(turn, start=start, twist=twist):
-            lean = start + twist * turn
+        def place(turn, start=start):
+            lean = start + TWISTS * turn
             near = (math.sin(turn) + 1) / 2
             size = .82 + .24 * near
-            return on_ring(turn, 23 * math.cos(lean) * size, 21 * math.sin(lean) * size), math.cos(lean) * math.sin(turn) + .55 * math.sin(lean)
+            return on_ring(turn, 27 * math.cos(lean) * size, 25 * math.sin(lean) * size), math.cos(lean) * math.sin(turn) * RISE + math.sin(lean) * SEEN
 
         for i in range(pieces):
             turn = 2 * math.pi * i / pieces
             near = (math.sin(turn) + 1) / 2
             points = [place(turn + 2 * math.pi / pieces * (k / 6 - .5) * 1.7)[0] for k in range(7)]
-            jobs.append((near * 6 + place(turn)[1], "withy", (points, 10.5 * (.84 + .22 * near), near)))
-    leaves = 34
+            jobs.append((math.sin(turn) * NEARER + place(turn)[1], "withy", (points, 14 * (.84 + .22 * near), near)))
+    # A few cut ends stick out of the twist.
+    for turn, away, long in ((.35, .5, 62), (1.25, -.35, 70), (2.5, .45, 66), (3.6, .3, 58), (4.5, .5, 50), (5.6, .4, 56)):
+        near = (math.sin(turn) + 1) / 2
+        heading = math.atan2(math.sin(turn) * .8, math.cos(turn)) + math.pi / 2 - away - .35
+        x, y = on_ring(turn, 14, 8)
+        points = [(x + math.cos(heading - .5 * k / 9) * long * k / 9, y + math.sin(heading - .5 * k / 9) * long * k / 9) for k in range(10)]
+        jobs.append((math.sin(turn) * NEARER - .4, "withy", (points, 7 * (.84 + .2 * near), near)))
+    leaves = 30
     for i in range(leaves):
-        turn = 2 * math.pi * (i + chance.uniform(-.22, .22)) / leaves
+        turn = 2 * math.pi * (i + chance.uniform(-.25, .25)) / leaves
         near = (math.sin(turn) + 1) / 2
         outwards = math.atan2(math.sin(turn) * .8, math.cos(turn))
-        for side in ((1, -1) if i % 3 else (1,)):
+        for side, lean, long, over in ((1, .95, 176, -1.7), (1, .42, 150, 1.5), (-1, 2.05, 104, 1.3 if i % 2 else -1.5)):
             # They lie along the ring, in the way it turns, and spread out from it.
-            heading = outwards + (math.pi / 2 - (.72 if side > 0 else 2.25) + chance.uniform(-.16, .16))
-            root = on_ring(turn, 12 * side, 6)
-            long = (128 if side > 0 else 88) * (.80 + .26 * near) * chance.uniform(.88, 1.1)
-            tones = LEAF if chance.random() < .7 else OLD_LEAF
-            depth = near * 6 + (chance.choice((-1.4, 1.3)) if side > 0 else chance.choice((-1.5, 1.2)))
-            jobs.append((depth, "leaf", (root, heading, long, 14.5 * (.84 + .2 * near), chance.uniform(.1, .42) * side, tones, near)))
+            heading = outwards + math.pi / 2 - lean + chance.uniform(-.2, .2)
+            root = on_ring(turn + chance.uniform(-.06, .06), 12 * side, 6)
+            tones = LEAF if chance.random() < .65 else OLD_LEAF
+            size = .80 + .26 * near
+            jobs.append((math.sin(turn) * NEARER + over, "leaf", (root, heading, long * size * chance.uniform(.82, 1.1),
+                         19 * size * chance.uniform(.86, 1.08), chance.uniform(-.1, .5) * side, tones, near)))
     for _, kind, how in sorted(jobs, key=lambda job: job[0]):
         (withy_piece if kind == "withy" else leaf)(pen, *how)
-    return canvas.filter(ImageFilter.GaussianBlur(1.1))
+    canvas = canvas.filter(ImageFilter.GaussianBlur(1.1)).resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+    # Broad, uneven light as from a brush, and a little less of it towards the lower right.
+    rough = np.random.default_rng(28).random((49, 49)) * 255
+    brush = np.asarray(Image.fromarray(rough.astype(np.uint8)).resize((SIZE, SIZE), Image.Resampling.BICUBIC)).astype(float) / 255
+    down, across = np.mgrid[0:SIZE, 0:SIZE] / SIZE
+    light = 1.12 - .22 * (across * .55 + down * .45) + (brush - .5) * .20
+    px = np.asarray(canvas).astype(float).copy()
+    px[..., :3] = np.clip(px[..., :3] * light[..., None], 0, 255)
+    return Image.fromarray(px.astype(np.uint8), "RGBA")
 
 
 def main():

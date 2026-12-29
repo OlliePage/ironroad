@@ -101,6 +101,14 @@ struct BodyMassClientTests {
         }
     }
 
+    @Test("A player who has never recorded a weight is told apart from a server that cannot say")
+    func neverGiven() async {
+        for (status, expected) in [(404, BodyMassClientError.neverGiven), (503, .unavailable)] {
+            let client = massClient(MassHTTPRecorder(data: Data(), status: status))
+            await #expect(throws: expected) { _ = try await client.state() }
+        }
+    }
+
     @Test("Malformed IDs and dates are rejected before a request can be prepared")
     func rejectsInvalidIDsAndDates() throws {
         for id in ["mass-invalid", "MASS-11111111-2222-3333-4444-555555555555",

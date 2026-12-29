@@ -36,11 +36,22 @@ func migrateDiaries(in db: Database) throws {
         """)
 }
 
+/// The ranks a player has reached, one row each, and when its page was seen.
+/// The score itself is never stored: it is the sum of today's ticks, and may
+/// fall. These rows never go.
+func migrateAchievementRanks(in db: Database) throws {
+    try db.execute(sql: """
+        CREATE TABLE achievement_rank (
+            user_id TEXT NOT NULL, rank INTEGER NOT NULL CHECK (rank >= 1), reached_at REAL NOT NULL, seen_at REAL,
+            PRIMARY KEY (user_id, rank));
+        """)
+}
+
 /// Diaries judge the immutable workout trace and the Health outings the
 /// phone has submitted live, on every call — nothing is locked in
-/// (`DiaryBook.swift`, spec §3). The three genuinely stateful tables are
-/// strikes, remembered notice evidence and claims; a claim, once stored, is
-/// kept forever exactly as before.
+/// (`DiaryBook.swift`, spec §3). The four genuinely stateful tables are
+/// strikes, remembered notice evidence, claims and ranks; a claim or a rank,
+/// once stored, is kept forever.
 public struct SQLiteDiaryStore: DiaryStore {
     private let database: IronroadDatabase
     private let bodyMass: SQLiteBodyMassProvider
@@ -143,7 +154,14 @@ public struct SQLiteDiaryStore: DiaryStore {
                 UPDATE diary_notice SET seen_at = ?
                 WHERE user_id = ? AND seen_at IS NULL AND task_id IN (\(placeholders))
                 """, arguments: arguments)
-            return DiaryAcknowledgementReceipt(acknowledged: db.changesCount)
+            var acknowledged = db.changesCount
+            // Only the highest new rank has a page, so it answers for those below it.
+            if let rank = request.taskIDs.compactMap(AchievementScore.rank(noticeID:)).max() {
+                try db.execute(sql: "UPDATE achievement_rank SET seen_at = ? WHERE user_id = ? AND seen_at IS NULL AND rank <= ?",
+                               arguments: [date.timeIntervalSince1970, user.rawValue, rank])
+                acknowledged += db.changesCount
+            }
+            return DiaryAcknowledgementReceipt(acknowledged: acknowledged)
         }
     }
 
@@ -322,19 +340,39 @@ public struct SQLiteDiaryStore: DiaryStore {
         let refreshedStates = try readNoticeStates(in: db, for: user)
         let claims = try readStoredClaims(in: db, for: user)
         let evidenceSince = try readEvidenceSince(in: db, for: user)
-        let library = try readLibraryTemplates(in: db)
+        let library = try readLibraryTemplates(in: db, for: user)
         let payload = DiaryBook.payload(catalogue: snapshot.catalogue, catalogueVersion: snapshot.version,
             standings: standings, strikes: strikes, noticeStates: refreshedStates, claims: claims,
             evidenceSince: evidenceSince, library: library,
             guides: DiaryGuides.guides(tasks: snapshot.catalogue.tasks, standings: standings, evidence: evidence,
                                        library: library, rules: rules))
+        let score = try achievementScore(of: payload.diaries, in: db, for: user, at: date)
         // Catalogue order for free: `standings` follows `snapshot.catalogue
         // .tasks`, and `noticeUpdates` maps over `standings` preserving
         // order, so `updates` already is catalogue order.
         let newlyCompleted = updates
             .filter { $0.noticedAt == date && $0.taskID != forcedSeenTaskID }
             .map(\.taskID)
-        return Materialised(payload: payload, standings: standings, newlyCompleted: newlyCompleted)
+        return Materialised(payload: payload.scoring(score), standings: standings, newlyCompleted: newlyCompleted)
+    }
+
+    /// The points of today's ticks, and the highest rank they have ever reached.
+    private func achievementScore(of diaries: [DiaryPayload], in db: Database, for user: UserID,
+                                  at date: Date) throws -> AchievementScorePayload {
+        let points = AchievementScore.points(in: diaries)
+        let earned = AchievementScore.rank(at: points)
+        let stored = try Row.fetchOne(db, sql: """
+            SELECT rank, seen_at FROM achievement_rank WHERE user_id = ? ORDER BY rank DESC LIMIT 1
+            """, arguments: [user.rawValue])
+        var kept: Int = stored?["rank"] ?? 0
+        var isNew = stored.map { ($0["seen_at"] as Double?) == nil } ?? false
+        while kept < earned {
+            kept += 1
+            isNew = true
+            try db.execute(sql: "INSERT INTO achievement_rank (user_id, rank, reached_at) VALUES (?, ?, ?)",
+                           arguments: [user.rawValue, kept, date.timeIntervalSince1970])
+        }
+        return AchievementScore.payload(points: points, kept: kept, isNew: isNew)
     }
 
     /// The immutable Hevy trace, the Health outings the phone has submitted
@@ -417,11 +455,12 @@ private func readSets(in db: Database, for user: UserID) throws -> [DiarySetEvid
 /// towards" rule — every template ever cached, not only the ones a set has
 /// used (the same house form `SQLiteLiftRecordsStore.readTemplates` reads),
 /// so an untrained variant of an already-trained lift can still be matched.
-private func readLibraryTemplates(in db: Database) throws -> [DiaryLibraryTemplate] {
+/// Never one that somebody else made up.
+private func readLibraryTemplates(in db: Database, for user: UserID) throws -> [DiaryLibraryTemplate] {
     try Row.fetchAll(db, sql: """
         SELECT id, title, type, primary_muscle_group, COALESCE(is_custom, 0) AS is_custom
-        FROM exercise_template ORDER BY id
-        """).map { row in
+        FROM exercise_template WHERE \(SQLiteLiftRecordsStore.isVisibleTemplate) ORDER BY id
+        """, arguments: SQLiteLiftRecordsStore.visibleTemplateArguments(for: user)).map { row in
         DiaryLibraryTemplate(
             id: row["id"], title: row["title"] ?? row["id"], type: row["type"],
             primaryMuscleGroup: row["primary_muscle_group"], isCustom: row["is_custom"])

@@ -6,6 +6,8 @@ enum FirstRunSignInResult: Equatable {
     case waiting([String])
     /// The player closed Apple's sheet; nothing is said.
     case cancelled
+    /// The server is letting nobody new in.
+    case turnedAway(String)
     case failed(String)
 }
 
@@ -26,6 +28,10 @@ struct FirstRunJoining {
 
     func ask() async -> FirstRunSignInResult {
         var outcome = await signIn.signIn(to: world)
+        if signIn.losesUnsent {
+            await signIn.keepCurrentConnection()
+            return .failed(ConnectionCopy.signInUnsentElsewhere(on: DeviceWords.kind))
+        }
         // Only Settings starts this over a connection, and says there that the
         // phone changes server.
         if outcome == .replacesSomebody { outcome = signIn.replace() }
@@ -33,6 +39,7 @@ struct FirstRunJoining {
         case .signedIn: return .letIn
         case .waiting(let words): return .waiting(words)
         case .cancelled, .replacesSomebody: return .cancelled
+        case .shut(let message): return .turnedAway(message)
         case .failed(let message): return .failed(message)
         }
     }

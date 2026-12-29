@@ -36,9 +36,7 @@ mile_eaters_leggings
 summit_hood
 tidewater_amulet
 lotus_band
-llama_wool_scarf
 stoker_gauntlets
-willow_wreath
 
 # Coins are retired as an item (it-coins-removed): the bag draws the
 # Kinetics pouch for currency, so no coin picture is owed.
