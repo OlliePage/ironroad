@@ -1,3 +1,4 @@
+import Foundation
 import IronroadCore
 
 /// What the player's levels have made of the traveller's body, each from 0 to 1.
@@ -34,13 +35,15 @@ struct TravellerBuild: Sendable, Hashable {
     }
 
     /// The skin, paler or darker by how much weather it has seen, and darker
-    /// again where that has marked it (§3.7).
-    func skin(marked: Bool) -> TravellerModel.Material {
+    /// again where that has marked it (§3.7). A picture of it has its own colour,
+    /// unweathered, so only what the weather has done is laid over that.
+    func skin(marked: Bool, under picture: Data? = nil) -> TravellerModel.Material {
         let fresh = SIMD3<Double>(0.82, 0.65, 0.55), worn = SIMD3<Double>(0.62, 0.45, 0.35)
-        let colour: SIMD3<Double> = fresh + (worn - fresh) * weathering
+        let weathered: SIMD3<Double> = fresh + (worn - fresh) * weathering
+        let colour: SIMD3<Double> = picture == nil ? weathered : weathered / fresh
         return TravellerModel.Material(
             name: marked ? "skin_marked" : "skin", colour: SIMD3<Float>(colour * (marked ? 0.94 : 1)),
-            metallic: 0, roughness: marked ? 0.9 : 0.85, picture: nil)
+            metallic: 0, roughness: marked ? 0.9 : 0.85, picture: picture)
     }
 
     /// How heavy and how light the walk is (§8.3).

@@ -11,6 +11,26 @@ enum TravellerTreatment: Equatable {
     /// An illustrated card, with a line around it and the enemy's colour, red,
     /// green and blue from 0 to 1, along the edge that faces it.
     case fight(rim: SIMD3<Float>)
+    /// The same card of whoever stands on the enemy's mark, turned to face the
+    /// traveller, under the same light. In shadow the skin is one dark tone and
+    /// the kit shows through it: how a body with no face faces anybody.
+    case opposite(rim: SIMD3<Float>, inShadow: Bool)
+
+    /// How far round the one opposite is turned, in radians: 162 degrees. They
+    /// look down to the left, at the traveller, and past them at the player.
+    static let turn: Float = 162 * .pi / 180
+
+    var isFight: Bool {
+        switch self {
+        case .world: false
+        case .fight, .opposite: true
+        }
+    }
+
+    /// How far round this figure is turned.
+    var turned: Float {
+        if case .opposite = self { Self.turn } else { 0 }
+    }
 }
 
 /// The surfaces of the traveller, from `TravellerShaders.metal`.
@@ -56,9 +76,12 @@ struct TravellerMaterials {
             material = try CustomMaterial(surfaceShader: world, lightingModel: .lit)
             (said.y, said.w) = (wet, dust)
         case .fight(let rim):
-            material = try CustomMaterial(surfaceShader: fight, lightingModel: .unlit)
-            material.emissiveColor = .init(color: UIColor(rim))
+            material = try card(rim)
+        case .opposite(let rim, let inShadow):
+            material = try card(rim)
+            said.y = inShadow ? 1 : 0
         }
+        said.w = treatment.turned
         material.baseColor = CustomMaterial.BaseColor(
             PhysicallyBasedMaterial.BaseColor(tint: UIColor(source.colour), texture: surface.picture.map { MaterialParameters.Texture($0) }))
         material.roughness = .init(floatLiteral: source.roughness)
@@ -67,9 +90,16 @@ struct TravellerMaterials {
         return material
     }
 
+    private func card(_ rim: SIMD3<Float>) throws -> CustomMaterial {
+        var material = try CustomMaterial(surfaceShader: fight, lightingModel: .unlit)
+        material.emissiveColor = .init(color: UIColor(rim))
+        return material
+    }
+
     /// The line around the figure in a fight: dark warm brown, never black.
-    func outline() throws -> CustomMaterial {
+    func outline(_ treatment: TravellerTreatment) throws -> CustomMaterial {
         var material = try CustomMaterial(surfaceShader: ink, geometryModifier: line, lightingModel: .unlit)
+        material.custom.value = SIMD4(0, 0, 0, treatment.turned)
         material.emissiveColor = .init(color: UIColor(SIMD3(0.11, 0.05, 0.02)))
         material.faceCulling = .front
         return material

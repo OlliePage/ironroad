@@ -14,6 +14,11 @@ in `fly.toml`. Rules a later change must keep:
 - **A Watch follows its iPhone's connection while there is one, and its own sign-in when there is none**
   (`WatchConnectionOwnershipModel`, `WatchSignIn`). It never gets the iPhone's full key: its sign-in gives a Watch key
   of its own, which stands beside the one the iPhone asks for. "Watch can make changes" off ends both.
+- **A Watch that is signed in by itself takes nothing from an iPhone that somebody else plays on**, its connection
+  included (`sh-watch-own-settings`, 29 December). A message is whoever's connection is in it. A workout in hand on the
+  iPhone has no connection in it, so it carries a mark (`BesideState.player`). Add nothing to the pair's link that goes
+  round `isForThisPlayer`. Sound alone is the pair's: the Watch has no switch for it. The test world counts as
+  somebody else, so a Watch signed in here does not follow its iPhone there until it signs out.
 - The Health switches, Sound and notification permission are still each device's own, because Apple asks on each one.
 
 **THE WELCOME OPENS ON A NEW INSTALL, 2026-12-28 (`sh-first-run-on`).** Ollie: whatever is merged is switched on. A new
@@ -22,6 +27,8 @@ iPhone or iPad opens on the welcome and signs in with Apple in it. Rules a later
   whether it works, and a saved connection that cannot be read is left for a later launch to judge.
 - **Nobody is left at a door that does not open.** While `IRONROAD_SIGN_IN` is `owner`, a stranger gets the two words, and
   anybody the server turns away goes to Settings, Connection, with the reason and the setup code field open.
+- **That field comes alone** (`SettingsForm.showsSetupCode`, `sh-connection-setup`, 29 December): no choice of server, no
+  address and no keys. Those are Developer settings' own.
 - **"I have a setup code"** stands under Apple's button and under "Ollie let me in", and goes to the same place. It was
   not on the approved drawings: it was added that night, in the style of "I don't have Hevy Pro".
 - **`testANewInstallOpensOnTheWelcome` opens the app with no launch argument**, on a simulator as new. Every other screen

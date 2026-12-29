@@ -111,6 +111,17 @@ constant half3 traveller_dust_colour = half3(0.36, 0.29, 0.20);
 constant float3 traveller_key = float3(0.62, 0.62, -0.48);
 constant float3 traveller_enemy = float3(-0.80, 0.16, 0.58);
 
+// Whoever stands opposite is turned about the upright axis to face the
+// traveller, by so many radians (`TravellerTreatment.turn`).
+static float3 traveller_turned(float3 way, float turn) {
+    float c = cos(turn), s = sin(turn);
+    return float3(c * way.x + s * way.z, way.y, c * way.z - s * way.x);
+}
+
+// What a face that is not there is hidden in: lighter than the ground of a
+// fight, darker than any stuff on it.
+constant float3 traveller_shadow = float3(0.047, 0.038, 0.025);
+
 // A step, with an edge just soft enough not to crawl.
 static float traveller_step(float edge, float value) {
     return saturate((value - edge) / 0.03 + 0.5);
@@ -149,8 +160,15 @@ static float traveller_step(float edge, float value) {
         colour = mix(colour, rusted, traveller_step(0.40, float(traveller_rust(at.grain))));
     }
 
+    // As `TravellerMaterials` says it: whether they stand in shadow, and how far
+    // round they are turned.
+    float4 said = params.uniforms().custom_parameter();
+    if (said.y > 0.5) colour = mix(traveller_shadow, colour, at.stuff == flesh ? 0.0 : 0.55);
+
+    // Each of the two catches the light of the other.
+    float3 other = said.w > 0 ? float3(-traveller_enemy.x, traveller_enemy.y, -traveller_enemy.z) : traveller_enemy;
     float edge = 1 - abs(dot(normal, normalize(params.geometry().view_direction())));
-    float rim = traveller_step(0.34, edge * edge * saturate(dot(normal, traveller_enemy)));
+    float rim = traveller_step(0.34, edge * edge * saturate(dot(normal, other)));
     colour += params.material_constants().emissive_color() * rim * 0.55;
 
     // Paper lies still while the figure moves over it.
@@ -164,7 +182,9 @@ static float traveller_step(float edge, float value) {
 // even, as a hand draws it.
 [[visible]] void traveller_line(realitykit::geometry_parameters params) {
     float3 normal = normalize(params.geometry().normal());
-    float away = 0.5 - 0.5 * dot(normal, traveller_key);
+    // The light as it falls on a figure that has been turned.
+    float3 key = traveller_turned(traveller_key, -params.uniforms().custom_parameter().w);
+    float away = 0.5 - 0.5 * dot(normal, key);
     float width = 0.011 * (0.75 + 0.45 * away + 0.35 * (saturate(params.geometry().uv0().x) - 0.5));
     params.geometry().set_model_position_offset(normal * width);
 }

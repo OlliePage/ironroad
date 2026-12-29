@@ -7,7 +7,8 @@ import UIKit
 ///
 /// Whoever shows the traveller puts `entity` where they stand, turns its +Z the
 /// way they face, and says each frame how things stand (`advance` on the road,
-/// `stayOnGuard` in a fight). It knows nothing of the road, the camera or the light.
+/// `stayOnGuard` in a fight). It knows nothing of the road, the camera or the
+/// light. In a fight the treatment says which way they are turned.
 @MainActor
 final class TravellerFigure {
     /// On the ground between the traveller's own feet.
@@ -135,24 +136,29 @@ final class TravellerFigure {
 
     /// The same figure in whatever light it is in now.
     private func light() throws {
-        var isFight = false
-        if case .fight = treatment { isFight = true }
+        let isFight = treatment.isFight
         for drawn in [body].compactMap(\.self) + Array(carried.values) {
             let thing = ObjectIdentifier(drawn)
             guard let made = surfaces[thing], let mesh = drawn.model?.mesh else { continue }
             drawn.model?.materials = try made.map { try materials.material($0, treatment) }
             // The ground darkens under them even where the sun casts nothing.
             drawn.components.set(GroundingShadowComponent(castsShadow: !isFight))
-            if isFight, outlines[thing] == nil {
-                let ink = try materials.outline()
-                let outline = ModelEntity(mesh: mesh, materials: made.map { _ in ink })
-                if !drawn.jointNames.isEmpty { outline.jointTransforms = drawn.jointTransforms }
-                drawn.addChild(outline)
-                outlines[thing] = outline
+            if isFight {
+                let ink = try materials.outline(treatment)
+                if let outline = outlines[thing] {
+                    outline.model?.materials = made.map { _ in ink }
+                } else {
+                    let outline = ModelEntity(mesh: mesh, materials: made.map { _ in ink })
+                    if !drawn.jointNames.isEmpty { outline.jointTransforms = drawn.jointTransforms }
+                    drawn.addChild(outline)
+                    outlines[thing] = outline
+                }
             }
             outlines[thing]?.isEnabled = isFight
         }
-        if isFight { entity.addChild(ellipse) } else { ellipse.removeFromParent() }
+        guard isFight else { return ellipse.removeFromParent() }
+        entity.addChild(ellipse)
+        entity.orientation = simd_quatf(angle: treatment.turned, axis: SIMD3(0, 1, 0))
     }
 
     // MARK: How they stand

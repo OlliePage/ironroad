@@ -435,6 +435,7 @@
 		4518413C4A0E719AE9B92BFD /* LampRitualFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E85F6ECC7231901976684C8 /* LampRitualFlow.swift */; };
 		45710C8583488398CDFCCB04 /* LiftsToHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97A767BE86D387E4F1565974 /* LiftsToHealth.swift */; };
 		457D8B2CADDDB6E1F85303F3 /* IronroadComplications.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9BBBB6EAA0B4A654730A42F /* IronroadComplications.swift */; };
+		458566F82B36D12EF3062214 /* tortoise.glb in Resources */ = {isa = PBXBuildFile; fileRef = E159CD61B9C0C61FFF7E0594 /* tortoise.glb */; };
 		45D70093F78D220926D3B1E4 /* PetModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77F9B3A1C36DC00E6F3DF0CF /* PetModels.swift */; };
 		45E6B8D8C6A7F090EA7DBE5A /* IronroadNotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8DD002C85300208CFA6E079A /* IronroadNotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		460F622793EE00BA7FAC18D0 /* PhoneAdventureLogViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B12C8A3065A254BAB713F0E /* PhoneAdventureLogViewModel.swift */; };
@@ -1402,6 +1403,7 @@
 		DF0CD27DBFEE4DBB51043A8B /* WatchResultBoxStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F66A24BB078F80570764704 /* WatchResultBoxStore.swift */; };
 		DF3CD36FE4361C1AC4C2E78C /* UserNotificationsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 280BE26F75E3C921F87713BE /* UserNotificationsUI.framework */; };
 		DF8161A6C798BC6261CD66F9 /* RecordedRuns.swift in Sources */ = {isa = PBXBuildFile; fileRef = A916D8062FFD242861B7F725 /* RecordedRuns.swift */; };
+		DFCF49F03EF16E0A21A32CFA /* FormerSelfFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = E753B5D27B07CFDE8123B9C2 /* FormerSelfFigure.swift */; };
 		DFEC8A1F70F3070DC0B1B1BC /* HomeRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07005ACFC9A5258FD1A095DE /* HomeRoutes.swift */; };
 		DFF0EE04D7F0E372C6D071C5 /* GPSDistanceSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A3BF72BFCB501F075601671 /* GPSDistanceSource.swift */; };
 		DFFB5AA15B6C9A078E47C89C /* FadingArrow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1019FE70849767031C161BC1 /* FadingArrow.swift */; };
@@ -1450,6 +1452,7 @@
 		E809A6358EAC7B041EC3E6E7 /* CelebrationFeedbackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AD8DB78EE3FE3C8DB52229A /* CelebrationFeedbackTests.swift */; };
 		E87289B66DE942E67A99CB17 /* AvatarDirector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E9D98C2ACA26AA076E8053 /* AvatarDirector.swift */; };
 		E8B5D2157DEE826C29AD2A4C /* ScriptedMachineLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A416905C1A6F2FDC99E970 /* ScriptedMachineLink.swift */; };
+		E92CD5D833BEA22A89FBA4E1 /* deer.glb in Resources */ = {isa = PBXBuildFile; fileRef = 205B838FA57F72457F712704 /* deer.glb */; };
 		E92F7BCDBD956563012A33F8 /* MedalClimbView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A44F505C9B3516BE23C5E6A /* MedalClimbView.swift */; };
 		E93745AB58000804244274FD /* tunic_linen.glb in Resources */ = {isa = PBXBuildFile; fileRef = CB8E370232B8029765BA10C2 /* tunic_linen.glb */; };
 		E981527B4872407C6A2F2043 /* PushRegistrationRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC7957624E3EA5B7C6D6CA36 /* PushRegistrationRecovery.swift */; };
@@ -1844,6 +1847,7 @@
 		203AB7753CE5BA12E3615081 /* PhoneRoadwardenPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneRoadwardenPresentationTests.swift; sourceTree = "<group>"; };
 		204A248A825FF680E1016ABB /* PreviewSkillState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSkillState.swift; sourceTree = "<group>"; };
 		204BDA6CB51B73C9E434615E /* SetKindPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetKindPanel.swift; sourceTree = "<group>"; };
+		205B838FA57F72457F712704 /* deer.glb */ = {isa = PBXFileReference; path = deer.glb; sourceTree = "<group>"; };
 		205E399B70EFEAEF6F95CA88 /* ShellPlace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellPlace.swift; sourceTree = "<group>"; };
 		207B5F7E5BC13C084C4D8E5B /* WatchTrainStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTrainStyle.swift; sourceTree = "<group>"; };
 		207BB4C134FB07C7B054E1FD /* campfire.usdz */ = {isa = PBXFileReference; lastKnownFileType = file.usdz; path = campfire.usdz; sourceTree = "<group>"; };
@@ -2658,6 +2662,7 @@
 		E1373CB7B1E4BFB25F1B22E8 /* ItemSlotArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemSlotArtwork.swift; sourceTree = "<group>"; };
 		E14A8967B848D4A654EE47F1 /* PadWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadWindow.swift; sourceTree = "<group>"; };
 		E15962D3BD11FC612E3350A5 /* BakeIndexTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BakeIndexTests.swift; sourceTree = "<group>"; };
+		E159CD61B9C0C61FFF7E0594 /* tortoise.glb */ = {isa = PBXFileReference; path = tortoise.glb; sourceTree = "<group>"; };
 		E15D3916B23F13B841B2C625 /* FinishRecordList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinishRecordList.swift; sourceTree = "<group>"; };
 		E17888B99214AAA48CBFD73D /* PhoneStrengthStandardsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneStrengthStandardsTests.swift; sourceTree = "<group>"; };
 		E1ADD2C6DD9D1992C95604AF /* PadKitBag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadKitBag.swift; sourceTree = "<group>"; };
@@ -2682,6 +2687,7 @@
 		E6B0A10B913B9F2902669423 /* WatchTrainTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTrainTests.swift; sourceTree = "<group>"; };
 		E6C8FB95CF4D3FDD04AB25A6 /* spruce_wind_2.usdz */ = {isa = PBXFileReference; lastKnownFileType = file.usdz; path = spruce_wind_2.usdz; sourceTree = "<group>"; };
 		E7344BCC11C2260A6C18318D /* FriendsPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsPresentation.swift; sourceTree = "<group>"; };
+		E753B5D27B07CFDE8123B9C2 /* FormerSelfFigure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormerSelfFigure.swift; sourceTree = "<group>"; };
 		E78A157560024599CEE0A501 /* PhoneLampRitualDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLampRitualDrawer.swift; sourceTree = "<group>"; };
 		E7C3EA7F4E8426AB213EBFFF /* WhetstoneBookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhetstoneBookTests.swift; sourceTree = "<group>"; };
 		E8249EE31DC55C633391730B /* ParchmentMapProjection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParchmentMapProjection.swift; sourceTree = "<group>"; };
@@ -3516,7 +3522,9 @@
 		4C628FE83F8DF8187C72EFEE /* pets */ = {
 			isa = PBXGroup;
 			children = (
+				205B838FA57F72457F712704 /* deer.glb */,
 				72DD59A6A722DA4E82129E92 /* fox.glb */,
+				E159CD61B9C0C61FFF7E0594 /* tortoise.glb */,
 			);
 			path = pets;
 			sourceTree = "<group>";
@@ -3553,6 +3561,7 @@
 				719E17EF0340367A67E014CE /* FightTellLine.swift */,
 				49E25E5E452196B99151091F /* FightTraveller.swift */,
 				14A78F252C8CA95F29C5E2EE /* FightYourPlate.swift */,
+				E753B5D27B07CFDE8123B9C2 /* FormerSelfFigure.swift */,
 				0BAD07017259FD287F4B8814 /* PhoneFightCoordinator.swift */,
 			);
 			path = Fight;
@@ -4908,6 +4917,7 @@
 				94385BB83A7DF30B987DDBFE /* campfire.usdz in Resources */,
 				A2D8569B1809FB286EF6E191 /* clips.glb in Resources */,
 				7A7B0D4F55932F6D09F16B2F /* cuirass_iron.glb in Resources */,
+				E92CD5D833BEA22A89FBA4E1 /* deer.glb in Resources */,
 				B063792611C7C2D89536630F /* drystone_wall.usdz in Resources */,
 				8EF1BCADAF753AAE5015AE66 /* field_gate.usdz in Resources */,
 				25455DA3EF87CE2EECF5E162 /* fire.glb in Resources */,
@@ -4925,6 +4935,7 @@
 				90B887A110163AD109A44C64 /* spruce_full_2.usdz in Resources */,
 				652B187D41F9ED47753E9FC2 /* spruce_wind_2.usdz in Resources */,
 				0FC109C9A1521024EC652899 /* stile.usdz in Resources */,
+				458566F82B36D12EF3062214 /* tortoise.glb in Resources */,
 				E93745AB58000804244274FD /* tunic_linen.glb in Resources */,
 				235B017F6B31EE688FB4CABE /* world-run-limits.json in Resources */,
 			);
@@ -5979,6 +5990,7 @@
 				97B5D6013E6E0F8C123D3B4D /* ForgeHaptics.swift in Sources */,
 				3B593FFDDE68337286506565 /* ForgeScene.swift in Sources */,
 				5223E08AD877BF2F51C00509 /* ForgeSounds.swift in Sources */,
+				DFCF49F03EF16E0A21A32CFA /* FormerSelfFigure.swift in Sources */,
 				989A8424633C20AA7C5A36BA /* FriendsCopy.swift in Sources */,
 				614B2F4AC25E6F66A2360E5B /* FriendsPieces.swift in Sources */,
 				6FFD8181EA11FEB62E3CA558 /* FriendsPlace.swift in Sources */,

@@ -29,7 +29,9 @@ The bestiary leads with the score, "You 2, who you were 3.", and keeps every mee
 | How often? | Once a region, until it is beaten there. It waits on the last leg before the boss that does not end at a den. One that won, or was walked past or got away from, stands on the very next leg that can hold it, in the next region too. | Claude | `Journey.Constants.formerSelfLeg` |
 | What does it give? | The margin. No loot and no XP. | Claude, from the idea's own words | `FormerSelf.species` holds an empty drop table |
 | New players? | Nobody is there until something recorded is 90 days old. | The idea | |
-| Its look? | The plain silhouette, which leaps when it wins. Its weapon goes up once it is drawn holding one. | Claude, until `fi-former-self-art` | `boss_former_self` in the asset catalogue is picked up by itself |
+| Its look? | The player's own traveller, in the body, armour and weapon of that day, turned to face them. Same light, same colours: nothing marks it as a ghost or a friend. | Claude, 29 December 2026 (`fi-former-self-art`) | A fight that was opened before the looks were kept shows the plain silhouette |
+| Beaten, or the winner? | Beaten, it goes to its knees and to the ground, and lies there. When it wins it comes and stands over the player, and raises its weapon with every cheer. | Claude, 29 December 2026, after Ollie's "no soft landings" | As above |
+| Its face? | In shadow, with the kit showing, until the traveller's body has one. The stand-in body has a blank head, which nobody sees from behind and everybody would see from the front. | Claude, 29 December 2026 | A body with a painted skin (`TravellerWardrobe.hasFace`) is drawn in full light by itself |
 
 **The first one can be met on 24 March 2027.** The server has kept what each player wears since 23 December 2026. A
 former self from before then would have to wear a guess, so there is none.
@@ -65,6 +67,8 @@ total levels either way. The better gear and the food in the bag are the player'
   same one.
 - The fight keeps its own copy in `FightInput.formerSelf`, so a replay never goes back to the history. The field holds
   no date (invariant 22) and is absent from every other fight, whose fingerprints do not move.
+- The same copy keeps what it looks like: `armour`, by slot, and `levels`, by skill. The fight reads neither. Both are
+  optional and need no migration. `FormerSelfFigure` draws them, in a fight, on the card before it and over a loss.
 - One walked past is written as the next walk sets off: a `fight` row already closed, with `walked_past` as its reason.
   It is no fight fought, no death and no kill.
 - It reaches the phone as a wild encounter does, in `wildSpeciesID`, and takes the place of that leg's own roll.

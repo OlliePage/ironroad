@@ -23,6 +23,7 @@ class Pet:
     faces: np.ndarray     # (F, 3)
     normals: np.ndarray   # (V, 3), for the pictures drawn here: the app works out its own
     skin: np.ndarray      # (H, W, 3) uint8
+    stuff: str = "coat"   # what the app's light takes it for: hair, unless it is one of `TravellerStuff`
 
 
 def encode(pet: Pet) -> bytes:
@@ -69,7 +70,7 @@ def encode(pet: Pet) -> bytes:
         "scene": 0, "scenes": [{"nodes": [0, len(nodes) - 1]}], "nodes": nodes,
         "meshes": [{"name": pet.name, "primitives": [{"attributes": attributes, "indices": corners, "material": 0}]}],
         "skins": [{"joints": list(range(len(order))), "skeleton": 0, "inverseBindMatrices": bind}],
-        "materials": [{"name": "coat", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 0.92}}],
+        "materials": [{"name": pet.stuff, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 0.92}}],
         "textures": [{"source": 0}], "images": [{"bufferView": view(png.encode(pet.skin)), "mimeType": "image/png"}],
         "accessors": lists, "bufferViews": views, "buffers": [{"byteLength": 0}],
     }

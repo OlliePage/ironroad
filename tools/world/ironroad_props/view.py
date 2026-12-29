@@ -133,7 +133,7 @@ def picture(things: list[Placed], window=(0, 0, *OPENING), scale: float = PICTUR
         kinds = list({id(t.model): t.model for t in things}.values())
         kind = np.array([next(k for k, model in enumerate(kinds) if model is t.model) for t in things])[owner]
         holes = [k for k, model in enumerate(kinds) if model.mask is not None]
-        sides = np.array([len(kinds[k].mask) for k in holes])
+        sides = np.array([len(kinds[k].mask) for k in holes], int)
         sheets = np.zeros((len(holes), sides.max(initial=1), sides.max(initial=1)), np.uint8)
         for i, k in enumerate(holes):
             sheets[i, :sides[i], :sides[i]] = kinds[k].mask

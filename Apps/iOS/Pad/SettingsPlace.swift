@@ -78,6 +78,10 @@ final class SettingsForm {
     private(set) var setupCodeMessage: String?
     private(set) var setupCodeFailed = false
     var showsDeveloperSettings = false
+    /// The welcome sent somebody here with a setup code. They get its field and
+    /// no more: servers, addresses and keys are for whoever builds Ironroad.
+    private var cameWithSetupCode = false
+    var showsSetupCode: Bool { showsDeveloperSettings || cameWithSetupCode }
     /// What five taps on the build number last asked for on this device, and
     /// what to say of it while Settings stays open.
     private var developerChoice: Bool?
@@ -173,6 +177,7 @@ final class SettingsForm {
     /// Settings is no longer in front: folded away, or on iPad left by the rail.
     func putAway() {
         showsDeveloperSettings = false
+        cameWithSetupCode = false
         showsIndividualKeys = false
         (buildNumberTaps, developerNote) = (0, nil)
         forgetAnswer()
@@ -237,7 +242,7 @@ final class SettingsForm {
 
     // MARK: Developer settings
 
-    /// Open, they are always on the page: the welcome sends whoever has a setup code to them.
+    /// Open, they are always on the page.
     var offersDeveloperSettings: Bool { showsDeveloperSettings || developerDoor.isOpen }
 
     private var developerDoor: DeveloperSettingsDoor {
@@ -277,7 +282,7 @@ final class SettingsForm {
     func openSetupCode(for world: ServerWorld, saying problem: String?) {
         selectWorld(world.id)
         signIn.say(problem)
-        showsDeveloperSettings = true
+        cameWithSetupCode = true
     }
 
     private var signedInWorld: ServerWorld? {
@@ -365,6 +370,7 @@ final class SettingsForm {
         if words.contains("sample") { samples = PadSettingsSamples() }
         // Harmless words where a key would be: a picture must never hold a real one.
         if words.contains("typed") || words.contains("refused") || words.contains("replace") { showsDeveloperSettings = true }
+        if words.contains("code") { cameWithSetupCode = true }
         if words.contains("typed") { setupCode = "IRONROAD1-half-typed" }
         if words.contains("refused") { say(failure: "That does not look like a setup code. One starts with IRONROAD1.") }
         if words.contains("replace") { pendingReplacement = .init(code: "", configurationVersion: -1, canWrite: true) }
