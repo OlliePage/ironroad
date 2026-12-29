@@ -264,6 +264,7 @@ public enum ChooserCopy {
     /// Under a START that does nothing.
     public static let cannotRecord = "Ironroad can't record this one yet"
 
+    /// As drawn: with "Search" before them the longer words are cut off on an iPhone.
     public static func search(withPast: Bool) -> String { withPast ? "Routines and past sessions" : "Routines" }
     public static func nothingFound(_ search: String, withPast: Bool) -> String {
         "No routine\(withPast ? " or past session" : "") has \u{201C}\(search)\u{201D} in its name"
