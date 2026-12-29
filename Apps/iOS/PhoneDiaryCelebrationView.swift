@@ -591,7 +591,6 @@ struct PhoneDiaryCelebrationView: View {
         let times = HeroTimes(page)
         let big = times.big
         let diaryMode = page.isDiaryComplete
-        let gold = page.tier == .elite || page.isDiaryComplete
         let wrap: CGFloat = diaryMode ? 120 : 144
         let top = max(100, safeTop + 40)
         let coin = anchors.frames[CelebrationAnchors.coin]
@@ -608,7 +607,7 @@ struct PhoneDiaryCelebrationView: View {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: diaryMode ? 8 : 10) {
                     heroKicker(page, elapsed: elapsed, at: times.kicker)
-                    crest(glyph: PixelSprite.glyph(forDiaryIcon: page.icon), gold: gold, scale: diaryMode ? 3 : 4,
+                    crest(glyph: PixelSprite.glyph(forDiaryIcon: page.icon), gold: page.isGold, scale: diaryMode ? 3 : 4,
                           elapsed: elapsed, at: times.crest, drop: true, dropDuration: times.crestDuration)
                         .frame(width: wrap, height: wrap)
                         .reportFrame(CelebrationAnchors.coin)
@@ -682,7 +681,7 @@ struct PhoneDiaryCelebrationView: View {
 
     func heroKicker(_ page: DiaryCelebrationTierPage, elapsed: Double, at start: Double) -> some View {
         let r = reveal(elapsed, at: start, group: 0)
-        return Text("\(page.diaryName.uppercased()) DIARY")
+        return Text(page.kicker)
             .font(IronroadStyle.font(.label, size: 17)).tracking(2.5)
             .lineLimit(1)
             .foregroundStyle(CelebrationPalette.heroKicker)
@@ -756,27 +755,21 @@ struct PhoneDiaryCelebrationView: View {
         let r = reveal(elapsed, at: times.bar, group: 1)
         var segments: [CelebrationTierBar.Segment] = []
         var labels: [CelebrationTierBar.Label] = []
-        for (index, tier) in DiaryTier.allCases.enumerated() {
+        if let rank = page.rank {
+            segments = (1...rank.count).map { number in
+                number == rank.number ? risingSegment(from: 0.8, elapsed: elapsed, times: times)
+                    : .init(fill: number < rank.number ? 1 : 0, done: number < rank.number)
+            }
+        }
+        for (index, tier) in DiaryTier.allCases.enumerated() where page.rank == nil {
             let marker = page.tierMarkers.first { $0.id == tier }
             let total = marker?.taskCount ?? 0
             var segment = CelebrationTierBar.Segment()
             var labelState: CelebrationTierBar.Label.State = (marker?.kind == .done) ? .done : .plain
             if tier == page.tier {
-                let complete = shown(elapsed, at: times.complete)
-                let almost = total > 0 ? Double(max(0, total - 1)) / Double(total) : 0
-                let growth = Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: times.growDuration))
-                segment.fill = almost + (1 - almost) * growth
-                segment.current = true
-                segment.done = complete
-                labelState = complete ? .done : .current
-                let edgeAge = elapsed - times.grow - 200
-                if edgeAge >= 0, edgeAge < 520 { segment.edge = Motion.keyframes(edgeAge / 520, [(0, 0), (0.6, 1), (1, 0)]) }
-                let age = elapsed - times.complete
-                if age >= 0, age < 260 { segment.flash = 1 - Motion.bezier(0, 0, 0.58, 1, age / 260) }
-                if age >= 0, age < 700 { segment.ring = Motion.bezier(0, 0, 0.58, 1, age / 700) }
-                if age >= 0, age < 260 {
-                    segment.scaleY = 1.5 - 0.5 * Motion.bezier(0.3, 1.6, 0.5, 1, age / 260)
-                }
+                segment = risingSegment(from: total > 0 ? Double(max(0, total - 1)) / Double(total) : 0,
+                                        elapsed: elapsed, times: times)
+                labelState = segment.done ? .done : .current
             } else {
                 segment.done = marker?.kind == .done
                 segment.fill = marker?.fillFraction ?? 0
@@ -794,6 +787,24 @@ struct PhoneDiaryCelebrationView: View {
             .frame(maxWidth: width)
             .opacity(r.opacity).offset(y: r.offset)
             .accessibilityIdentifier("phone.diary.celebration.bar")
+    }
+
+    /// The part of the bar that this page finishes, filling from `almost`.
+    private func risingSegment(from almost: Double, elapsed: Double, times: HeroTimes) -> CelebrationTierBar.Segment {
+        var segment = CelebrationTierBar.Segment()
+        let growth = Motion.bezier(0.3, 0.7, 0.3, 1, Motion.linear(elapsed, from: times.grow, duration: times.growDuration))
+        segment.fill = almost + (1 - almost) * growth
+        segment.current = true
+        segment.done = shown(elapsed, at: times.complete)
+        let edgeAge = elapsed - times.grow - 200
+        if edgeAge >= 0, edgeAge < 520 { segment.edge = Motion.keyframes(edgeAge / 520, [(0, 0), (0.6, 1), (1, 0)]) }
+        let age = elapsed - times.complete
+        if age >= 0, age < 260 {
+            segment.flash = 1 - Motion.bezier(0, 0, 0.58, 1, age / 260)
+            segment.scaleY = 1.5 - 0.5 * Motion.bezier(0.3, 1.6, 0.5, 1, age / 260)
+        }
+        if age >= 0, age < 700 { segment.ring = Motion.bezier(0, 0, 0.58, 1, age / 700) }
+        return segment
     }
 
     func heroHeadline(_ page: DiaryCelebrationTierPage, elapsed: Double, at start: Double) -> some View {
@@ -1009,10 +1020,12 @@ struct PhoneDiaryCelebrationView: View {
             }
             .scaleEffect(opensChest ? pulseScale : 1)
             .accessibilityIdentifier("phone.diary.celebration.continue")
-            Button(DiaryCopy.seeDiary, action: queue.advance)
-                .buttonStyle(CelebrationButtonStyle(kind: .quiet))
-                .padHover(cornerRadius: 4)
-                .accessibilityIdentifier("phone.diary.celebration.see-diary")
+            if page.rank == nil {
+                Button(DiaryCopy.seeDiary, action: queue.advance)
+                    .buttonStyle(CelebrationButtonStyle(kind: .quiet))
+                    .padHover(cornerRadius: 4)
+                    .accessibilityIdentifier("phone.diary.celebration.see-diary")
+            }
         }
         .opacity(r.opacity).offset(y: r.offset)
         .allowsHitTesting(live)

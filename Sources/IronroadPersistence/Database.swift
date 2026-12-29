@@ -2754,6 +2754,11 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v107-kinetics-ledger") { db in
             try migrateKineticsLedger(in: db)
         }
+        // `it-achievements`: the ranks reached with achievement points
+        // (`SQLiteDiaryStore`). They fill from the ticks at the next reading.
+        migrator.registerMigration("v113-achievement-rank") { db in
+            try migrateAchievementRanks(in: db)
+        }
         return migrator
     }
 }
