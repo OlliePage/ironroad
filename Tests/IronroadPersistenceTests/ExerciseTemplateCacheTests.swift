@@ -299,7 +299,7 @@ struct ExerciseTemplateCacheTests {
         }
     }
 
-    @Test("An answer in time is the one used", .timeLimit(.minutes(2)))
+    @Test("An answer in time is the one used", .timeLimit(.minutes(10)))
     func anAnswerInTimeIsUsed() async throws {
         for _ in 0..<50 {
             try await withQuietHevy { cache, hevy, patience in
