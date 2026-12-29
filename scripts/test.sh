@@ -22,7 +22,7 @@
 # Installing Xcode makes all of this unnecessary. The detection below notices
 # and gets out of the way, so this script will not need removing later.
 #
-# Usage: ./scripts/test.sh [--python [--full]] [any additional `swift test` arguments]
+# Usage: ./scripts/test.sh [--release] [--python [--full]] [any additional `swift test` arguments]
 #
 # `--python` runs `scripts/test-python.sh` after the Swift suite passes (the
 # character, world and art pytest suites; about six minutes with the default
@@ -33,6 +33,9 @@
 # character conformance suite; see that script for what it does). `--full`
 # without `--python` has nothing to run it against, so it is dropped with a
 # note rather than reaching `swift test`, which does not understand it.
+#
+# `--release` is for `scripts/testflight_upload.py` alone: it leaves out the tests
+# that a release does not wait for (Tests/IronroadCoreTests/ReleaseCheck.swift).
 #
 # Also enforces the QA rig's isolation guarantee: nothing in `Sources/IronroadQA`
 # or `Sources/ironroad-qa-server` may construct a `HevyClient` or name
@@ -67,6 +70,9 @@ for arg in "$@"; do
             ;;
         --full)
             run_full=1
+            ;;
+        --release)
+            export RELEASE_CHECK=1
             ;;
         *)
             swift_args+=("$arg")

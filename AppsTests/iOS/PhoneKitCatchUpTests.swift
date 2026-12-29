@@ -99,6 +99,7 @@ struct PhoneKitCatchUpTests {
     }
 
     @Test("The app itself reads again for the page it has open, and for no other",
+          .notBeforeARelease("draws the whole app three times; the fast tests here say when it reads again"),
           arguments: [ShellDestination.inventory, .wornEquipment, .home])
     func theShellSaysWhichPageIsOpen(page: ShellDestination) async throws {
         let fixture = try WorkoutRefreshFixture()

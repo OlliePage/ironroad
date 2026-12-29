@@ -32,6 +32,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
     }
 
     func testMultipleSkillsReceiptShowsEveryFactImmediatelyWithoutPaging() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a workout's result")
         let outcome = try phoneLevelUpFixture(multiple: true)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [outcome.id: outcome])
@@ -58,6 +59,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
     /// change is announced by its own banner and notification row, never by
     /// a tile on the result.
     func testResultShowsTheLevelCardWithoutAPowerTile() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a workout's result")
         // Chest alone to level 60 lifts Power from 1 to 7.
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
         XCTAssertEqual(outcome.progression?.fitnessLevelChange, WorkoutOutcomeFitnessLevelChange(before: 1, after: 7))
@@ -77,6 +79,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
     }
 
     func testSignedCurrentStatsShowTheIncreasingSkillWithoutACelebrationPage() async throws {
+        try ReleaseCheck.leavesOut("reads the words of a workout's result")
         let outcome = try phoneProgressionOutcomeFixture()
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [outcome.id: outcome])
@@ -94,6 +97,7 @@ final class PhoneLevelUpPresentationTests: XCTestCase {
     }
 
     func testNonLevelWorkoutKeepsItsTimedFactsWithoutParchment() async throws {
+        try ReleaseCheck.leavesOut("waits for a result's facts to come one by one")
         let outcome = try phoneLevelUpFixture(noLevel: true)
         let api = PhoneOutcomeAPIFake(unseen: try phoneOutcomeList([], unseenCount: 0),
                                      outcomes: [outcome.id: outcome])

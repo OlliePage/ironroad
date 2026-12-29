@@ -4,6 +4,7 @@ import contextlib
 from datetime import date
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -234,6 +235,17 @@ class UploadTests(unittest.TestCase):
         self.assertIn('--security-path', swift)
         self.assertTrue(any('unittest' in args for args in calls))
         self.assertEqual(swift[swift.index('--cache-path') + 1], cache)
+
+    def test_release_gate_starts_xctest_for_nothing_only_while_no_package_test_uses_it(self):
+        calls = []
+        self.gate(lambda args, **kwargs: calls.append(args))
+        swift = next(args for args in calls if str(args[0]).endswith('scripts/test.sh'))
+        self.assertEqual(swift[1], '--release')
+        self.assertIn('--disable-xctest', swift)
+        tests = app_check.ROOT / 'Tests'
+        self.assertEqual([str(path.relative_to(tests)) for path in tests.rglob('*.swift')
+                          if path.relative_to(tests).parts[0] not in ('iOSUITests', 'watchOSUITests')
+                          and re.search(r'(?m)^import XCTest', path.read_text())], [])
 
     def test_release_gate_uses_the_shared_download_cache_and_pinned_versions(self):
         # A private empty cache per run made SwiftPM clone every package from GitHub again.
