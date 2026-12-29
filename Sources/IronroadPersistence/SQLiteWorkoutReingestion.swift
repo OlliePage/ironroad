@@ -114,6 +114,11 @@ func excludeWorkout(workoutID: String, endedAt: Double, causeKey: String, at now
                     beforeTotals: beforeTotals, causeKey: causeKey, sourceWorkoutID: workoutID,
                     deliveryCreationEnabled: deliveryCreationEnabled)
     try recordAppliedProjectionCause(causeKey, workoutID: workoutID, at: now, runID: receipt.runID, in: db, for: user)
+    // A replay settles a lift's Kinetics and leaves an activity's, so those that
+    // went just now give theirs back here. Any that went before keep them.
+    for id in try previouslyVisible.subtracting(visibleEnergyHistoryActivityIDs(in: db, for: user)) {
+        try db.execute(sql: "UPDATE kinetics_forge SET current_units = 0 WHERE user_id = ? AND workout_id = ?", arguments: [user.rawValue, id])
+    }
     try capturePublishedActivityEnergyHistory(excluding: previouslyVisible, at: now, in: db, for: user)
     return receipt
 }

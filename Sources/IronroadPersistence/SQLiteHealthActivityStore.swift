@@ -69,17 +69,18 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
     ) async throws -> HealthActivityRecordResult {
         try await database.writer.write { db in
             // One that Ironroad recorded was never among Health's to delete, and
-            // may have waited on the phone until now.
-            let isOurs = submission.isRecordedHere == true
-            if !isOurs, try isLeftOut(record.sourceWorkoutID, kind: .healthWorkouts, in: db, for: user) {
-                return .duplicate(Self.leftOut(submission, record: record))
+            // may have waited on the phone until now. The player may still have
+            // deleted it by itself.
+            func isLeft(by session: EndedSession?) throws -> Bool {
+                try submission.isRecordedHere == true
+                    ? isDeletedByItself(record.sourceWorkoutID, session: session, in: db, for: user)
+                    : isLeftOut(record.sourceWorkoutID, session: session, kind: .healthWorkouts, in: db, for: user)
             }
+            if try isLeft(by: nil) { return .duplicate(Self.leftOut(submission, record: record)) }
             if let repeated = try answerToARepeat(submission, record: record, receivedAt: receivedAt, in: db, for: user) { return repeated }
             // Another device's copy, which has an id of its own.
             let session = EndedSession(kind: record.activity.rawValue, endedAt: record.windowEnd.timeIntervalSince1970)
-            if !isOurs, try isLeftOut(record.sourceWorkoutID, session: session, kind: .healthWorkouts, in: db, for: user) {
-                return .duplicate(Self.leftOut(submission, record: record))
-            }
+            if try isLeft(by: session) { return .duplicate(Self.leftOut(submission, record: record)) }
             guard try !anotherPlayerSent(healthSample: record.sourceWorkoutID, than: user, in: db) else { return .conflict }
             let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
             let resolution = try resolveActivity(

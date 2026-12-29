@@ -192,7 +192,6 @@ public struct SQLiteStoreSet: Sendable {
         self.ownExercises = SQLiteOwnExerciseStore(database: database)
         self.workoutSources = SQLiteWorkoutSourceStore(database: database)
         self.hevyConnections = SQLiteHevyConnectionStore(database: database)
-        self.playerData = SQLitePlayerDataStore(database: database, provider: bodyMassProvider)
         self.friends = SQLiteFriendStore(database: database, liveDecay: decayDigestEnabled, bodyMassResolver: datedBodyMassResolver)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
@@ -333,8 +332,14 @@ public struct SQLiteStoreSet: Sendable {
         self.diaryCatalogueSource = catalogueSource
         self.contentFallback = fallback
         self.content = SQLiteContentStore(database: database, source: catalogueSource)
-        self.diaries = SQLiteDiaryStore(database: database, bodyMass: bodyMassProvider, source: catalogueSource,
+        let diaries = SQLiteDiaryStore(database: database, bodyMass: bodyMassProvider, source: catalogueSource,
             enabled: diariesEnabled, pushEnabled: diaryPushEnabled, deliveryCreationEnabled: deliveryCreationEnabled)
+        self.diaries = diaries
+        let liftRecords = self.liftRecords
+        self.playerData = SQLitePlayerDataStore(
+            database: database, provider: bodyMassProvider,
+            achievements: { try diaries.achievements(in: $0, at: $1, for: $2) },
+            liftMarks: { try liftRecords.marks(of: $0, at: $2, in: $1, for: $3) })
     }
 
     /// The latest published `content_version` row, decoded and rebuilt with

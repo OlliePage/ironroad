@@ -17,13 +17,23 @@ enum SQLitePlayerDataStoreError: Error, Equatable {
 /// Every statement names the player, and `DeletionGuards` compares every other
 /// account's tables before and after. All of it is one transaction. A preview is
 /// the same transaction, undone at the end.
+///
+/// One workout by itself is in `SQLiteWorkoutDeletion.swift`.
 public struct SQLitePlayerDataStore: PlayerDataStore {
-    private let database: IronroadDatabase
-    private let provider: SQLiteBodyMassProvider
+    let database: IronroadDatabase
+    let provider: SQLiteBodyMassProvider
+    /// What the player's achievements come to. Nil while there are none to lose.
+    let achievements: @Sendable (Database, Date, UserID) throws -> AchievementsStanding?
+    /// The records of these exercises.
+    let liftMarks: @Sendable (Set<String>, Database, Date, UserID) throws -> [String: LiftRecordMarks]
 
-    public init(database: IronroadDatabase, provider: SQLiteBodyMassProvider) {
+    init(database: IronroadDatabase, provider: SQLiteBodyMassProvider,
+         achievements: @escaping @Sendable (Database, Date, UserID) throws -> AchievementsStanding? = { _, _, _ in nil },
+         liftMarks: @escaping @Sendable (Set<String>, Database, Date, UserID) throws -> [String: LiftRecordMarks] = { _, _, _, _ in [:] }) {
         self.database = database
         self.provider = provider
+        self.achievements = achievements
+        self.liftMarks = liftMarks
     }
 
     public func weighIns(for user: UserID) async throws -> WeighInsPayload {
@@ -40,30 +50,43 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
     }
 
     public func preview(_ target: PlayerDataTarget, at date: Date, for user: UserID) async throws -> PlayerDataDeletionPayload {
-        try validate(occurredAt: date)
-        return try await database.writer.writeWithoutTransaction { db in
-            var payload: PlayerDataDeletionPayload?
-            try db.inTransaction(.immediate) {
-                payload = try remove(target, at: date, in: db, for: user)
-                return .rollback
-            }
-            guard let payload else { throw PlayerDataRefusal.nothingThere }
-            return payload
-        }
+        try await undone(at: date) { db in try remove(target, at: date, in: db, for: user) }
     }
 
     public func delete(_ target: PlayerDataTarget, stamp: String, at date: Date, for user: UserID) async throws -> PlayerDataDeletionPayload {
+        try await done(at: date, stamp: stamp) { db in try remove(target, at: date, in: db, for: user) }
+    }
+
+    // MARK: In one transaction
+
+    /// Does it, reads what that came to and puts everything back.
+    func undone<Answer: DeletionAnswer>(at date: Date, _ work: @escaping @Sendable (Database) throws -> Answer) async throws -> Answer {
+        try validate(occurredAt: date)
+        return try await database.writer.writeWithoutTransaction { db in
+            var answer: Answer?
+            try db.inTransaction(.immediate) {
+                answer = try work(db)
+                return .rollback
+            }
+            guard let answer else { throw PlayerDataRefusal.nothingThere }
+            return answer
+        }
+    }
+
+    /// Does it for good, if it still comes to what the player was shown.
+    func done<Answer: DeletionAnswer>(at date: Date, stamp: String,
+                                      _ work: @escaping @Sendable (Database) throws -> Answer) async throws -> Answer {
         try validate(occurredAt: date)
         let deleted = try await database.writer.writeWithoutTransaction { db in
-            var payload: PlayerDataDeletionPayload?
+            var answer: Answer?
             try db.inTransaction(.immediate) {
-                let removed = try remove(target, at: date, in: db, for: user)
-                guard removed.stamp == stamp else { throw PlayerDataRefusal.changedSinceAsked }
-                payload = removed
+                let came = try work(db)
+                guard came.stamp == stamp else { throw PlayerDataRefusal.changedSinceAsked }
+                answer = came
                 return .commit
             }
-            guard let payload else { throw PlayerDataRefusal.nothingThere }
-            return payload
+            guard let answer else { throw PlayerDataRefusal.nothingThere }
+            return answer
         }
         // `secure_delete` has written zeros over it in the file. The log still
         // holds the pages as they were until it is written back.
@@ -71,8 +94,6 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
         _ = try? await database.writer.writeWithoutTransaction { db in _ = try db.checkpoint(.truncate) }
         return deleted
     }
-
-    // MARK: In one transaction
 
     /// What went, for the player to read and for the stamp.
     private struct Gone {
@@ -94,24 +115,12 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
         }
         if let disturbance = try guards.disturbance(in: db) { throw SQLitePlayerDataStoreError.undone(disturbance) }
 
-        let after = Dictionary(uniqueKeysWithValues: try readTotals(in: db, for: user).map { ($0.skill, $0) })
-        func whole(_ xp: Double) -> Double { xp.rounded() }
-        let levels = before.compactMap { old -> PlayerDataDeletionPayload.Level? in
-            let level = after[old.skill]?.level ?? 1
-            return level == old.level ? nil : .init(skill: old.skill.rawValue, before: old.level, after: level)
-        }.sorted { $0.skill < $1.skill }
-        let xpBefore = whole(before.reduce(0) { $0 + $1.total }), xpAfter = whole(after.values.reduce(0) { $0 + $1.total })
-        // XP fades by the second, and a question may stand for a minute. What
-        // was earned is the same however long it stands.
-        func earned(_ totals: some Sequence<SkillTotals>) -> Double { whole(totals.reduce(0) { $0 + $1.total + $1.decayed }) }
-        var said = [target.path.joined(separator: "/"), "\(gone.routines ?? 0)", "\(gone.unsure)"]
-        said += ["\(earned(before))", "\(earned(after.values))"]
-        said += levels.map { "\($0.skill) \($0.before) \($0.after)" }
-        said += gone.ids.sorted()
+        let change = XPChange(from: before, to: try readTotals(in: db, for: user))
+        let said = [target.path.joined(separator: "/"), "\(gone.routines ?? 0)", "\(gone.unsure)"] + change.said + gone.ids.sorted()
         return PlayerDataDeletionPayload(
             kind: target.kind, count: gone.ids.count, routines: gone.routines, unsure: gone.unsure,
             firstAt: gone.times.min().map(Date.init(timeIntervalSince1970:)), lastAt: gone.times.max().map(Date.init(timeIntervalSince1970:)),
-            xpBefore: xpBefore, xpAfter: xpAfter, levels: levels, stamp: SHA256.hexDigest(Array(said.joined(separator: "\n").utf8)))
+            xpBefore: change.before, xpAfter: change.after, levels: change.levels, stamp: deletionStamp(of: said))
     }
 
     // MARK: Workouts and sittings
@@ -248,9 +257,36 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
         }
         if kind == .hevy, try canReadHevy(in: db, for: user) { throw PlayerDataRefusal.hevyIsOn }
 
+        try takeOut(SessionsGoing(entries: found.entries, records: found.records, outings: found.outings), at: now, in: db, for: user,
+                    alongside: { _ in if kind == .hevy { try removeHevysCopies(in: db, for: user) } })
+
+        if kind == .hevy {
+            for (id, session) in found.samples { try leaveOutHevys(id, endedAt: session.endedAt, at: now, in: db, for: user) }
+        } else {
+            try leaveOut(found.samples, kind: kind, at: now, in: db, for: user)
+        }
+        return gone
+    }
+
+    /// Whole sessions that a deletion takes, however it came to them.
+    struct SessionsGoing {
+        /// Entries in the Log.
+        var entries: Set<String> = []
+        /// Recordings of an activity. One that another recording holds up stays.
+        var records: Set<String> = []
+        /// Apple Health's outings, by the diaries' id.
+        var outings: [String] = []
+    }
+
+    /// Takes these out as if they had never been, and works the XP out again. Both
+    /// closures get every entry that goes. `beforeReplay` runs once they read as
+    /// deleted, and `alongside` while their rows go, with the triggers aside.
+    @discardableResult
+    func takeOut(_ going: SessionsGoing, at now: Date, in db: Database, for user: UserID,
+                 beforeReplay: (Set<String>) throws -> Void = { _ in }, alongside: (Set<String>) throws -> Void) throws -> Set<String> {
         let visible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
-        let taken = try takeOutRecords(found.records, at: now, in: db, for: user)
-        let entries = found.entries.union(taken.founded)
+        let taken = try takeOutRecords(going.records, at: now, in: db, for: user)
+        let entries = going.entries.union(taken.founded)
         var changedFrom = taken.repricedFrom
         for id in entries.sorted() {
             // The oldest workouts have an award and no entry of their own.
@@ -273,36 +309,18 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
             changedFrom = min(changedFrom ?? knockOn.occurredAt, knockOn.occurredAt)
         }
         try settleRecordsLeftStanding(taken.waiting, at: now, in: db, for: user)
+        try beforeReplay(entries)
         if let changedFrom { try replay(from: changedFrom, at: now, in: db, for: user) }
 
         try withTriggersAside(in: db) {
             try DeletedSessions.clear(entries, in: db, for: user)
             for id in taken.kept.sorted() { try DeletedSessions.saveHistoryAgain(of: id, at: now, in: db, for: user) }
-            for record in found.records {
-                for (table, column) in [("bonus_weekend_source", "workout_id"), ("comeback_source", "source_id")] {
-                    try db.execute(sql: "DELETE FROM \(table) WHERE user_id = ? AND \(column) = ?",
-                                   arguments: [user.rawValue, comebackRecordID(record)])
-                }
-            }
-            for id in found.outings {
-                try db.execute(sql: "DELETE FROM diary_outing WHERE user_id = ? AND outing_id = ?", arguments: [user.rawValue, id])
-                try db.execute(sql: "DELETE FROM diary_strike WHERE user_id = ? AND evidence_ref = ?", arguments: [user.rawValue, id])
-            }
-            if kind == .hevy { try removeHevysCopies(in: db, for: user) }
+            try DeletedSessions.clearBonuses(ofRecords: going.records, in: db, for: user)
+            try DeletedSessions.clearOutings(going.outings, in: db, for: user)
+            try alongside(entries)
         }
         try capturePublishedActivityEnergyHistory(excluding: visible, at: now, in: db, for: user)
-
-        if kind == .hevy {
-            for (id, session) in found.samples {
-                try db.execute(sql: """
-                    INSERT INTO hevy_workout_left_out (user_id, workout_id, ended_at, left_out_at) VALUES (?, ?, ?, ?)
-                    ON CONFLICT(user_id, workout_id) DO NOTHING
-                    """, arguments: [user.rawValue, id, session.endedAt, now.timeIntervalSince1970])
-            }
-        } else {
-            try leaveOut(found.samples, kind: kind, at: now, in: db, for: user)
-        }
-        return gone
+        return entries
     }
 
     /// What Hevy gave besides workouts to score: the older ones copied for the
@@ -403,6 +421,40 @@ public struct SQLitePlayerDataStore: PlayerDataStore {
     /// just answered said what this changes.
     private func replay(from start: Date, at now: Date, in db: Database, for user: UserID) throws {
         try performReplay(anchor: start, reason: .activityRevision, now: now, in: db, for: user, bodyMassResolver: provider.resolver)
+    }
+}
+
+/// What a deletion answers with, and the stamp that says it is still so.
+protocol DeletionAnswer: Sendable {
+    var stamp: String { get }
+}
+extension PlayerDataDeletionPayload: DeletionAnswer {}
+extension WorkoutDeletionPayload: DeletionAnswer {}
+extension HiddenWorkoutsPayload: DeletionAnswer {}
+
+func deletionStamp(of said: [String]) -> String { SHA256.hexDigest(Array(said.joined(separator: "\n").utf8)) }
+
+/// What a deletion does to a player's XP, in whole XP.
+struct XPChange {
+    let before: Double
+    let after: Double
+    /// Only the skills whose level changes.
+    let levels: [PlayerDataDeletionPayload.Level]
+    /// For the stamp. XP fades by the second, and a question may stand for a
+    /// minute. What was earned is the same however long it stands.
+    let said: [String]
+
+    init(from old: [SkillTotals], to new: [SkillTotals]) {
+        let now = Dictionary(uniqueKeysWithValues: new.map { ($0.skill, $0) })
+        func earned(_ totals: [SkillTotals]) -> Double { totals.reduce(0) { $0 + $1.total + $1.decayed }.rounded() }
+        let levels = old.compactMap { skill -> PlayerDataDeletionPayload.Level? in
+            let level = now[skill.skill]?.level ?? 1
+            return level == skill.level ? nil : .init(skill: skill.skill.rawValue, before: skill.level, after: level)
+        }.sorted { $0.skill < $1.skill }
+        before = old.reduce(0) { $0 + $1.total }.rounded()
+        after = new.reduce(0) { $0 + $1.total }.rounded()
+        self.levels = levels
+        said = ["\(earned(old))", "\(earned(new))"] + levels.map { "\($0.skill) \($0.before) \($0.after)" }
     }
 }
 

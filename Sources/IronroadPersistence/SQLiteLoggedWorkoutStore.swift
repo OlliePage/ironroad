@@ -36,9 +36,28 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
     }
 
     private static func recording(of id: String, body: Data, in db: Database, for user: UserID) throws -> LoggedWorkoutRecording? {
+        let workoutID = LoggedWorkouts.workoutID(for: id)
         guard let row = try Row.fetchOne(db, sql: "SELECT user_id, body FROM logged_workout WHERE workout_id = ?",
-                                         arguments: [LoggedWorkouts.workoutID(for: id)]) else { return nil }
+                                         arguments: [workoutID]) else {
+            // Deleted by its player, who left only its id. A phone that sends it
+            // once more is done with it.
+            return try String.fetchOne(db, sql: "SELECT user_id FROM workout_log WHERE workout_id = ? AND deleted_at IS NOT NULL",
+                                       arguments: [workoutID]).map { $0 == user.rawValue ? .duplicate : .conflict }
+        }
         return row["user_id"] == user.rawValue && row["body"] == body ? .duplicate : .conflict
+    }
+
+    /// How far apart the ends of one lift may be in two apps, where the end is all
+    /// that is left of one.
+    private static let sameEndSeconds: Double = 600
+
+    /// Whether this is Hevy's copy of a lift logged here that the player has since
+    /// deleted. Nothing is left to compare the sets of.
+    private static func isOfADeletedLift(_ interval: DateInterval, in db: Database, for user: UserID) throws -> Bool {
+        let end = interval.end.timeIntervalSince1970
+        return try Bool.fetchOne(db, sql: """
+            SELECT EXISTS (SELECT 1 FROM data_left_out WHERE user_id = ? AND kind = ? AND session = ? AND ended_at BETWEEN ? AND ?)
+            """, arguments: [user.rawValue, leftOutByItself, liftSession, end - sameEndSeconds, end + sameEndSeconds]) ?? false
     }
 
     public func stored(workoutID: String, for user: UserID) async throws -> StoredLoggedWorkout? {
@@ -92,7 +111,11 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
             let setsLoggedHere = try rows.reduce(0) { sum, row in
                 try sum + APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: row["body"]).exercises.reduce(0) { $0 + $1.sets.count }
             }
-            guard let ours = rows.first, LoggedWorkouts.isCopy(sets: sets, ofSetsLoggedHere: setsLoggedHere) else { return false }
+            guard let ours = rows.first, LoggedWorkouts.isCopy(sets: sets, ofSetsLoggedHere: setsLoggedHere) else {
+                guard rows.isEmpty, try Self.isOfADeletedLift(interval, in: db, for: user) else { return false }
+                try leaveOutHevys(workoutID, endedAt: interval.end.timeIntervalSince1970, at: date, in: db, for: user)
+                return true
+            }
             try db.execute(sql: """
                 INSERT INTO logged_workout_repeat (workout_id, user_id, logged_workout_id, seen_at) VALUES (?, ?, ?, ?)
                 ON CONFLICT (workout_id) DO NOTHING

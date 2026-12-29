@@ -37,6 +37,24 @@ public struct WorkoutDeletionPayload: Codable, Sendable, Equatable {
         }
     }
 
+    /// What a lift's best falls to.
+    public struct LostRecord: Codable, Sendable, Equatable {
+        public enum Kind: String, Codable, Sendable { case heaviest, oneRepMax }
+
+        public let title: String
+        public let kind: Kind
+        public let kilogramsBefore: Double
+        /// Nil when nothing is left to hold a record.
+        public let kilogramsAfter: Double?
+
+        public init(title: String, kind: Kind, kilogramsBefore: Double, kilogramsAfter: Double?) {
+            self.title = title
+            self.kind = kind
+            self.kilogramsBefore = kilogramsBefore
+            self.kilogramsAfter = kilogramsAfter
+        }
+    }
+
     /// The names of the ranks. Nil for none.
     public struct Rank: Codable, Sendable, Equatable {
         public let before: String?
@@ -70,9 +88,14 @@ public struct WorkoutDeletionPayload: Codable, Sendable, Equatable {
     /// The skills of the pets that leave.
     public let pets: [String]
     public let medals: [LostMedal]
+    public let records: [LostRecord]
     public let achievements: Int
     /// Nil while the rank stays as it is.
     public let rank: Rank?
+    /// Clue scrolls it found that nobody has solved.
+    public let scrollsLost: Int
+    /// Clue scrolls it solved, which are open again.
+    public let scrollsReopened: Int
     /// What it cost, which is not given back.
     public let energySpent: Int
     public let copies: [Copy]
@@ -81,7 +104,8 @@ public struct WorkoutDeletionPayload: Codable, Sendable, Equatable {
     public init(workoutID: String, title: String, endedAt: Date, xpBefore: Double, xpAfter: Double,
                 levels: [PlayerDataDeletionPayload.Level] = [], forgedThousandths: Int64 = 0, balanceThousandths: Int64 = 0,
                 items: [Item] = [], charges: [Item] = [], pets: [String] = [], medals: [LostMedal] = [],
-                achievements: Int = 0, rank: Rank? = nil, energySpent: Int = 0, copies: [Copy] = [], stamp: String) {
+                records: [LostRecord] = [], achievements: Int = 0, rank: Rank? = nil, scrollsLost: Int = 0, scrollsReopened: Int = 0,
+                energySpent: Int = 0, copies: [Copy] = [], stamp: String) {
         schemaVersion = 1
         self.workoutID = workoutID
         self.title = title
@@ -95,8 +119,11 @@ public struct WorkoutDeletionPayload: Codable, Sendable, Equatable {
         self.charges = charges
         self.pets = pets
         self.medals = medals
+        self.records = records
         self.achievements = achievements
         self.rank = rank
+        self.scrollsLost = scrollsLost
+        self.scrollsReopened = scrollsReopened
         self.energySpent = energySpent
         self.copies = copies
         self.stamp = stamp
