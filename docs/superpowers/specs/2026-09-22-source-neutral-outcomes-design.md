@@ -125,6 +125,16 @@ to Fly and any phone install need Ollie's go-ahead.
   is being worked now under `pr-activity-calibration`. Stage 2 is planned together with
   that work, not beside it, so the two do not build competing commit paths.
 
+**Where it stands, 28 December 2026.** Workouts are logged in Ironroad itself, and `in-exercise-library` lets a server run
+with no Hevy at all. The Watch's Log and Settings no longer take Hevy for granted. Two things are left and neither gives a
+player anything:
+
+- **The second names** (`ActivityOutcomePayload`, `sourceActivityID`, `sourceImport`). Installed apps read the old ones
+  strictly, so both would be sent for good. Not worth doing until every installed app can be dropped at once.
+- **One commit path.** `commitScore` and the activity path share the replay, the settlement and the result already. What
+  is left apart is the lifting input (sets, rolling bests, the Energy debit). Join them when a source that sends sets
+  arrives, and with the whole suite at hand, because every workout is paid there.
+
 ## Decisions taken — 22 September 2026
 
 **A. Rewards: the same rolls on the same odds, whatever the source.** Ollie: different

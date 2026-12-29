@@ -64,6 +64,13 @@ public enum ExerciseArtworkCoverage {
         // Approved on 19 Oct 2026, added 22 Dec to be improved later (AD-047).
         "0E608350", "30F03BF0", "47B9DF13", "652FEA39", "9202CC23", "95F2E076",
         "9E09CEC3", "F4E77594",
+        // Put together from drawings already in the app, 28 Dec 2026 (AD-056).
+        "3601968B", "DDCC3821", "9694DA61", "0B841777", "DCFF3E9F", "B09A1304",
+        // The cleans and snatches, put together the same way (AD-056).
+        "ABB00838", "BD4E7E53", "FB09C938", "F99C211D", "89304423",
+        // More lifts put together the same way (AD-056).
+        "F8A0FCCA", "6E6EE645", "91AF29E0", "5F4E6DD3", "20870ED5", "EB813C91",
+        "ADA8623C", "E53CCBE5", "5DA40761", "7593855D",
     ]
     /// Deliberate owner exclusions, not an allowlist for unreviewed candidates.
     /// Source: docs/art/2026-09-28-approved-lift-art.json (AD-036).
@@ -72,8 +79,41 @@ public enum ExerciseArtworkCoverage {
         "a677401e-df94-45f2-a0e1-04ea6e5b9a3b": "Weighted Kneeled Barista: deliberately skipped."
     ]
 
+    /// Exercises that use another exercise's drawing: the left one shows the right one's.
+    /// Only where the body is in the same position and the drawing has the same equipment in it, so a
+    /// barbell never stands for a dumbbell, a band or a Smith machine. One step only: the right one has a
+    /// drawing of its own. When the left one is drawn, take it out and give it its own.
+    public static let sharedPictures: [String: String] = [
+        // The same lift under another name, or from another start. The drawing shows where it ends.
+        "36E8F14E": "234897AB", // Hammer Curl (Cable): Rope Cable Curl
+        "BE289E45": "DE68C825", // Lateral Raise (Cable): Single Arm Lateral Raise (Cable)
+        "78683336": "9DCE2D64", // Chest Fly (Machine): Butterfly (Pec Deck)
+        "059E835D": "9237BAD1", // Shoulder Press (Machine Plates): Seated Shoulder Press (Machine), drawn with plates
+        "473CF5B8": "72880C57", // Lat Pulldown (Machine): Vertical Traction (Machine)
+        "5E1A7777": "C284D923", // Lunge: Reverse Lunge, drawn with nothing in the hands
+        "C628D768": "BD4E7E53", // Power Clean: Hang Clean, both caught high
+        "E22F9358": "F4E77594", // Power Snatch: Hang Snatch, both caught high
+        "2CFED196": "FB09C938", // Overhead Squat: Snatch, both a full squat with the bar overhead
+        "E764B907": "9E09CEC3", // Split Jerk: Clean and Jerk
+        "0B9B92BA": "20870ED5", // Romanian Deadlift (Smith Machine): Deadlift (Smith Machine), drawn with the hips high
+        "8C9D2928": "7DA843A3", // Yoga: Downward Dog
+        "1C34A172": "33EDD7DB", // Hiking: Walking
+        // The same exercise with weight or help added, which the drawing leaves out, as Ollie accepted
+        // for the chin up and the sit up (AD-036).
+        "29472BE1": "6FCD7755", // Chest Dip (Weighted): Chest Dip
+        "E9E4089F": "6FCD7755", // Chest Dip (Assisted): Chest Dip
+        "2C37EC5E": "1B2B1E7C", // Pull Up (Assisted): Pull Up
+        "19372ABC": "392887AA", // Push Up (Weighted): Push Up
+    ]
+
+    /// The exercise whose drawing this one shows: its own, the one it shares, or none.
+    public static func pictureTemplateID(for templateID: String?) -> String? {
+        guard let templateID else { return nil }
+        return knownTemplateIDs.contains(templateID) ? templateID : sharedPictures[templateID]
+    }
+
     public static func needsArtwork(templateID: String?) -> Bool {
         guard let templateID else { return true }
-        return !knownTemplateIDs.contains(templateID) && exclusionReasons[templateID] == nil
+        return pictureTemplateID(for: templateID) == nil && exclusionReasons[templateID] == nil
     }
 }

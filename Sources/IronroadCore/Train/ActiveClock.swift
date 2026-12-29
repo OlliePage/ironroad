@@ -64,6 +64,26 @@ public struct ActiveClock: Codable, Sendable, Equatable {
         self.pausedAt = from
     }
 
+    /// The same clock as it stood at an instant that may be long past, and
+    /// stopped there. Within a pause it had stopped already.
+    public func stopped(at end: Date) -> ActiveClock {
+        var clock = self
+        clock.latest = max(startedAt, end)
+        clock.ended = ended.filter { $0.end <= clock.latest }
+        let pause = ended.first { $0.start < clock.latest && clock.latest < $0.end }?.start ?? pausedAt
+        let stop = min(clock.latest, pause ?? clock.latest)
+        clock.before = stop.timeIntervalSince(startedAt) - clock.ended.reduce(0) { $0 + $1.duration }
+        (clock.runningSince, clock.pausedAt) = (nil, stop)
+        return clock
+    }
+
+    /// When so much active time had gone by.
+    public func instant(ofActive seconds: Double) -> Date {
+        var at = startedAt.addingTimeInterval(seconds)
+        for pause in ended where pause.start < at { at.addTimeInterval(pause.duration) }
+        return at
+    }
+
     /// Every pause up to an instant, for Apple Health to leave out.
     public func pauses(until end: Date) -> [DateInterval] {
         let all = ended + (pausedAt.map { $0 < end ? [DateInterval(start: $0, end: end)] : [] } ?? [])

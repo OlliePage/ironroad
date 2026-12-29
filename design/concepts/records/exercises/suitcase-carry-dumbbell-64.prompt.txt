@@ -1,0 +1,6 @@
+origin: generated
+tool: composed in code from existing app art; no image model (tools/art/compose_exercise_pictures.py)
+date: 2026-12-28
+subject: Suitcase Carry (Dumbbell), Hevy template 7593855D
+status: in the app (AD-056)
+prompt: The farmer's walk with one of the two dumbbells taken away.

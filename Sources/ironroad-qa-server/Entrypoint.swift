@@ -299,6 +299,8 @@ struct Entrypoint {
             randomEventsEnabled: configuration.roadwardenEnabled,
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
+            shopRules: configuration.shopRules,
+            shopOpen: configuration.shopOpen,
             diariesEnabled: configuration.diariesEnabled,
             mixingEnabled: configuration.mixingEnabled,
             regionTiersEnabled: configuration.regionTiersEnabled,

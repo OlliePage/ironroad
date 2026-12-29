@@ -63,9 +63,20 @@ public struct PowerAverage: Codable, Equatable, Sendable {
 
     /// Nil when nothing was measured. A bike with no meter may say 0 watts from
     /// start to end, and that is no measurement either.
-    public var averageWatts: Double? {
+    public var averageWatts: Double? { averageWatts(until: nil) }
+
+    /// Up to the end of a ride that was left going, whose pedals have stood still since.
+    func averageWatts(until end: Date?) -> Double? {
+        let tens = tens.prefix(count(until: end))
         let joules = tens.reduce(0) { $0 + $1.joules }, seconds = tens.reduce(0) { $0 + $1.seconds }
         return joules > 0 && seconds > 0 ? joules / seconds : nil
+    }
+
+    mutating func cut(to end: Date) { tens = Array(tens.prefix(count(until: end))) }
+
+    private func count(until end: Date?) -> Int {
+        guard let end, let startedAt else { return tens.count }
+        return min(tens.count, max(0, Int((end.timeIntervalSince(startedAt) / Self.sampleSeconds).rounded(.up))))
     }
 
     /// Ten seconds each, for Apple Health. None is longer than the workout, which ended at `end`.
