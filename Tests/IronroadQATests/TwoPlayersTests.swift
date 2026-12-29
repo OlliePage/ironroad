@@ -158,7 +158,7 @@ struct TwoPlayersTests {
     @Test("The phone's own code waits, is let in, and signs out")
     func phoneSignsIn() async throws {
         try await withServer { server in
-            let phone = SignInExchange(address: Self.address) { path, body, key in
+            let phone = SignInExchange(address: Self.address, device: .iPhone) { path, body, key in
                 let answer = try await server.ask(.post, path, key: key, body: body)
                 return (answer.status.code, answer.body)
             }
