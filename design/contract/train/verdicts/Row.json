@@ -1,0 +1,66 @@
+{
+ "board": "f0c074ee5d6f220ef12cba9789c4d00f7efd04033813c2e0155a118f7f799c22",
+ "source": "e30228ef44b80afaea1ecd4350018fd67b5cd61dd1c899aec214555f2e18c6db",
+ "photo": "ec8583a69f31e8e78f544c4b4b8a87b3685e146e90ce5810c6b54a0e44f4a11f",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "boat-not-machine": {
+   "verdict": "match",
+   "note": "Picture: the wooden boat, dark water with glints, reeds and the dawn mountains. No machine.",
+   "asked": "The scene is a wooden boat on a river: dark water with glints of light, reeds on the far bank and the dawn mountains behind. No rowing machine, rail or flywheel is drawn anywhere."
+  },
+  "rower": {
+   "verdict": "match",
+   "note": "Picture: you sit with your back to the way it goes, hands on the oar and its blade at the water, in full colour in the middle.",
+   "asked": "You sit in the boat with your back to the way it is going, both hands on the oars and the blades reaching the water. The rower and boat are full-colour pixel art in the middle of the scene."
+  },
+  "ghost-boat": {
+   "verdict": "match",
+   "note": "Picture: the same boat and rower in see-through grey-blue, a little further up the river, \"Last time +10 m\" above with the gap in green.",
+   "asked": "The ghost is the same boat and rower in see-through grey-blue, a little further up the river, with \"Last time +10 m\" above it and the gap in green."
+  },
+  "distance-metres": {
+   "verdict": "match",
+   "note": "Picture: \"3,483\" in gold with a small \"m\", the biggest thing on the screen, whole, with its comma and in metres.",
+   "asked": "The biggest thing on the screen is the distance in whole metres with a comma, \"3,483\" in gold 84-point letters with a small \"m\". It is not in kilometres."
+  },
+  "row-figures": {
+   "verdict": "match",
+   "note": "Picture: 15:53 Time, 2:02 Pace /500 m, 28 Strokes /min, and no km.",
+   "asked": "The three figures are 15:53 \"Time\", 2:02 \"Pace /500 m\" and 28 \"Strokes /min\". There is no \"Km\" figure."
+  },
+  "back-level": {
+   "verdict": "match",
+   "note": "Picture: \"57 in 500 m\" in green, and a drawn back in a brown ring on the strip.",
+   "asked": "\"57 in 500 m\" is in green above the strip, and the level ahead on the strip is a drawn back in a brown ring."
+  },
+  "water-switch": {
+   "verdict": "match",
+   "note": "Picture: two waves, filled brown, and 12.",
+   "asked": "The first part of the switch at the top right is a drawing of two waves, not a road."
+  },
+  "caption": {
+   "verdict": "match",
+   "note": "Picture: \"Last time, 2:17 /500 m\", with its comma whole.",
+   "asked": "The line under the chart reads \"Last time, 2:17 /500 m\"."
+  },
+  "stroke": {
+   "verdict": "match",
+   "note": "Code: four drawings, reach, pull, lean back and forward again, one stroke in 8.5 m, about 2.1 s at this pace, with the hands on the oar in each (JourneyFrameTests: aStrokeReachesPullsLeansBackAndComesForward). Not filmed.",
+   "asked": "Photograph at 0, 480, 840, 1,320 and 2,200 ms. The rower leans forward, drives back, finishes upright and comes forward again, the oars moving with the hands. One stroke takes about 2.2 seconds. The figure and boat are not one still picture sliding."
+  },
+  "surge": {
+   "verdict": "match",
+   "note": "Code: the boat goes 8 points forward in the pull and eases back, the water goes by with the metres, and the ghost is a third of a stroke out of step (JourneyFrame, JourneyKit.rowing; JourneyFrameTests: aGhostBesideYouIsOutOfStep). Not filmed.",
+   "asked": "In the same pictures the boat pushes forward about 8 during the pull and eases back after it, the water runs past to the left throughout, and the ghost's stroke is out of time with yours."
+  },
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "Picture: the XP line, the strip, the heart, the figures, the chart and the buttons are where Run has them, at its sizes.",
+   "asked": "Everything else matches Run: xp-line, strip, heart, figures, chart and controls, in the same places and sizes."
+  }
+ }
+}

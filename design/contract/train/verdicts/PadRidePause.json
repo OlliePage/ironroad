@@ -1,0 +1,46 @@
+{
+ "board": "7e53e3fac6afed341428f8ce402b3676be9077faea8b77cd52f9688a7b52c847",
+ "source": "180d22600e7aa821b8b69e3783cd44fcc990686a1d8402564633a8276eb061d0",
+ "photo": "b50c0ff24467f5df29a0524b2fc64a267cc8a8638df07851efbf2cf92eacd2b7",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 15",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "matches-run-pause": {
+   "verdict": "match",
+   "note": "Picture: the clock of the pause, gold RESUME at the left, plain Finish and the ghost's control with its choices in one row. Code: the ghost rides on.",
+   "asked": "The page matches PadRunPause by its ids \"paused-clock\", \"resume-is-gold\", \"ghost-waits\" and \"change-the-ghost\"."
+  },
+  "heart-stays": {
+   "verdict": "match",
+   "note": "Picture: the heart, 161 and the five bars are where PadRide has them, at full brightness.",
+   "asked": "When there is a reading, the heart, 161 and the five zone bars stay where they were before the pause, at full brightness."
+  },
+  "riders-still": {
+   "verdict": "match",
+   "note": "Picture: dusk, you sit still with your hands on the bars and your feet on the pedals. The gap has gone from +54 to +51 m, for the ghost rides on.",
+   "asked": "The road goes to dusk and stops. You sit still on your bicycle, hands on the bars and feet on the pedals, with no leg or wheel moving. The ghost rides on past you."
+  },
+  "ghost-speed": {
+   "verdict": "match",
+   "note": "Code: \"30.0 km/h\", half a kilometre an hour a press with Faster up; ghost and badge go on one curve of 0.45 s, still paused, and wait there until RESUME, 40 m ahead (GhostRaceTests: \"A ride is told and pressed in half kilometres an hour\", aRidesGhostWaitsFortyMetresAhead, aSlideHasBothEnds). Not filmed.",
+   "asked": "The ghost's speed reads \"30.0 km/h\". Each press of Slower or Faster changes it by 0.5 km/h, Faster making the figure go up, and while still paused the ghost and its badge slide to 40 m in front of you in about half a second."
+  },
+  "kept-or-put-back": {
+   "verdict": "match",
+   "note": "Code: the ghost you leave is kept until RESUME, and choosing it again puts it back in its own place with that gap (GhostRaceTests: theFirstOneComesBackToItsOwnPlace, choosingTheOneInUseTakesTheChangeBack). Just ahead joins 40 m in front (JourneyKit.cycling).",
+   "asked": "RESUME keeps the new ghost. Just ahead also joins 40 m in front. Pressing Last time before RESUME slides that ghost to where it has got to by then, with that gap."
+  },
+  "milestone-dims-too": {
+   "verdict": "match",
+   "note": "Picture: the wall and the grass are dim, and you, the ghost and the badge bright. No stone is in sight at this distance: the road has one scale, by Ollie's second answer of 28 December 2026. Code: a stone is drawn under the same dusk.",
+   "asked": "The milestone (62, with a winged shoe), wall and grass all go dim together. You, the ghost and the badge stay bright."
+  },
+  "ghost-picture": {
+   "verdict": "match",
+   "note": "Picture: a small pale drawing in a dark rounded square by \"30.0 km/h\". It is a rider, where the board has a runner.",
+   "asked": "Between Slower and Faster, beside the ghost's figure, is the board's small drawn picture of the ghost, pale blue-grey in a dark rounded square about 42 across."
+  }
+ }
+}

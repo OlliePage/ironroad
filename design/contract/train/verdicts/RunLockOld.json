@@ -1,0 +1,31 @@
+{
+ "board": "a32d23e6eb3ae4d56db7061e12fd4e4320757e36c26705702b90698afd060798",
+ "source": "4dc0c35034e5e8213c48062b9a3d585ff55109c88d9b4a0f9279cd99b1ce4ede",
+ "photo": "c09adf213e03f21645acd99127085739271d0a6dc2fd4637b67c894536eeaf77",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 11b",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "panel-same": {
+   "verdict": "match",
+   "note": "Picture: RunLock's panel, dark, rounded and within 160 high, the distance the largest at the top left and the strip across it.",
+   "asked": "The panel looks as on the board RunLock: dark, rounded, at most 160 points high, with the distance the largest at the top left and the strip across it."
+  },
+  "asks": {
+   "verdict": "match",
+   "note": "\"Open Ironroad to carry on\" in white at the right beneath the strip.",
+   "asked": "'Open Ironroad to carry on' stands in white at the right beneath the strip."
+  },
+  "what-holds": {
+   "verdict": "match",
+   "note": "Picture: 4.18 km, 25,377 XP, the levels and the running clock (25:30 when it was taken) are there. The heart, the pace, the gap, the ghost's mark and the next level are gone.",
+   "asked": "The distance, the XP, the levels and the clock are still there. The heart, the pace, the gap, the ghost's mark and the next level are not."
+  },
+  "when": {
+   "verdict": "match",
+   "note": "The panel is old two minutes after it was last written. RunPanelPacingTests has it.",
+   "asked": "It comes when nobody has written to the panel for two minutes, which is as soon as iOS allows. To see it: open RunLock, lock the iPhone and end the app."
+  }
+ }
+}

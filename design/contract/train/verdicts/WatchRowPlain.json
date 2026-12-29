@@ -1,0 +1,36 @@
+{
+ "board": "b4d2f7a73ec0da14910bc4e0a8c3127603ef93b461d0f3fa83c260eb8b11d9f4",
+ "source": "b741eda1d61e731eb37403a235b4dee487b4abd934f577f20e95fa993d60f976",
+ "photo": "cc3f450f74dcd6b6ae546a8152598f0b931022f31b600ed613c5af81feb60e58",
+ "commit": "898af9a63",
+ "builtBy": "the builder of rows and rides on the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-as-run-plain": {
+   "verdict": "match",
+   "note": "Code: WatchRunFigures is the run's own page: bars by time behind the figures, their times, only the zone you are in in colour, three figures, and nothing that moves.",
+   "asked": "Everything else matches WatchRunPlain by its ids: zones-behind, bars-by-time, zone-times, current-zone-lit, nothing-moves, three-figures."
+  },
+  "metres-fit": {
+   "verdict": "match",
+   "note": "Code: \"3,483\" at 52 points with \"m\" at 18 ends at about 135 of 194.",
+   "asked": "\"3,483\" with \"m\" is the biggest thing (52-point letters), whole, comma included, and does not run off the right edge or into the dots."
+  },
+  "rowing-figures": {
+   "verdict": "match",
+   "note": "Code: \"15:53\" Time, \"2:02\" /500 and \"+10 m\" Ghost (test \"A row is told in metres and by its 500 m, with the Watch's own heart\").",
+   "asked": "The row of three reads 15:53 \"Time\", 2:02 \"/500\", +10 m \"Ghost\"."
+  },
+  "one-level-on-strip": {
+   "verdict": "match",
+   "note": "Code: The same strip as on WatchRow.",
+   "asked": "The strip matches WatchRow: one level badge, the back, just ahead of the yellow square."
+  },
+  "zones-add-up": {
+   "verdict": "match",
+   "note": "Code: 2:34, 4:20, 8:24, 0:35 and 0:00 make 15:53 (test \"The five zones add up to the clock, and a Watch that came late counts from when it came\").",
+   "asked": "The five zone times add up to the clock, 15:53."
+  }
+ }
+}

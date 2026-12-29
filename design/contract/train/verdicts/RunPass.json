@@ -1,0 +1,62 @@
+{
+ "board": "bfa48217dcc452f4bf4519a33f1b5f3fc74d28231dc0b3bafdb724dc52a8fa88",
+ "source": "c4fc9604baa9eb85d48e69bd56a80582261a69123cb5462f7f6844a6db0be963",
+ "photo": "38643222fadf86caa348d8edec3d872ef241a65fabfbff150a4ae5825d69f95d",
+ "commit": "d91b908ca",
+ "builtBy": "race builder",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "words": {
+   "verdict": "match",
+   "note": "Picture: \"You're in front\" on one line, centred over you, with a black shadow.",
+   "asked": "\"You're in front\" appears at the moment you cross, in the sky above the two figures, centred, gold with a black shadow in 34-point letters. It is on one line and covers neither figure."
+  },
+  "badge-steps-aside": {
+   "verdict": "match",
+   "note": "No badge.",
+   "asked": "The ghost's badge is not on the screen while the words are."
+  },
+  "ghost-level": {
+   "verdict": "match",
+   "note": "A pale edge and one heel.",
+   "asked": "The ghost is almost exactly behind your figure, with only a pale edge of it showing."
+  },
+  "chart-touches": {
+   "verdict": "match",
+   "note": "Picture: the line comes up to the dotted one and touches it at the end.",
+   "asked": "The chart line has come up from amber to meet the dotted line, with the gold square on it."
+  },
+  "words-move": {
+   "verdict": "match",
+   "note": "By the code (FrontWords in RaceState): grows, holds, rises 34 and fades at the times asked. Not filmed.",
+   "asked": "From the moment of passing, photograph at 0, 225, 600, 1,050, 1,300 and 1,500 ms. The words grow from about 60 per cent to full size by 225 ms, hold until 1,050 ms, then rise about 34 while fading, and are gone by 1,500 ms."
+  },
+  "again-after-three": {
+   "verdict": "match",
+   "note": "GhostRaceTests.passingIsToldOnceAndNotAtEveryWobble and JourneyFrameTests.youGoPastWhereTheGhostStandsBesideYou.",
+   "asked": "The words come at the crossing itself, not some metres later. They come again only after you have fallen 3 metres behind and passed once more."
+  },
+  "level-stone": {
+   "verdict": "agreed",
+   "note": "Code: the stone is 120 by 156 and comes in from the right on the ghosts' own scale, behind the runners, reaching you as the level does (JourneyFrameTests: aStoneSlidesInFromTheRightAndOutAtTheLeft).",
+   "ollieSaid": "28 December 2026, asked how the stone that marks your next level should come towards you: \"Slower, further back\" (docs/product/2026-12-28-owner-answers-train.md, answer 2)",
+   "asked": "Photograph with 40 m, 20 m and 0 m left to the level. A drawn milestone about 112 by 157, with a large gold \"62\" and a winged shoe on it, comes in from the right at the speed of the road and reaches your runner as the distance reaches 5.00 km."
+  },
+  "level-fireworks": {
+   "verdict": "match",
+   "note": "2.35 s, once for a level: JourneyFrameTests.fireworksHaveAnEnd and aLevelComesOnceAndNotAgainAfterTheAppWasClosed. Gold, blue, then an orange-red, at the height of the drawing, where the first opens over the top of the stone and not clear of it. Not filmed.",
+   "asked": "At the level, photograph at 0, 300, 900 and 2,400 ms. Three small drawn bursts, gold, blue and red, open above the stone behind the runners, drift back with the road and are gone by 2,400 ms. They happen once for that level."
+  },
+  "level-waiting": {
+   "verdict": "match",
+   "note": "Code: \"62 waiting\" in green, and the badge's ring turns green (RunPresentationTests: levelWaits; TrainRunStrip).",
+   "asked": "After the level is reached, \"62 in 970 m\" has become \"62 waiting\" in green and the shoe on the strip has a green ring. The level itself is not given until the run is saved."
+  },
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "Picture: the XP line, the strip, the distance, the heart, the figures and the buttons are Run's.",
+   "asked": "Everything else matches Run: scene, xp-line, strip, distance, figures and controls."
+  }
+ }
+}

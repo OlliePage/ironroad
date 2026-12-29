@@ -1,0 +1,36 @@
+{
+ "board": "9cb1cc0bbeddb3e879f42040636a18af067a9cf6a81530d1d8043f724d4d5b15",
+ "source": "f1114462fc50b0523140e222f4dd766db81ab09d9b0d98663525f5d27b3b41cf",
+ "photo": "2ad3c447ef8b465dff081dd676e4c13b705c54747df9f47fe58394f22fd82dcb",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 16",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "follows-road": {
+   "verdict": "match",
+   "note": "Picture: red ink within the painted road, behind the trees and between the rails.",
+   "asked": "The ride follows the road painted on the map, and the ridden part is red ink within that road, behind the trees and between the bridge rails."
+  },
+  "hill-waiting": {
+   "verdict": "match",
+   "note": "Picture: a brown mountain with an open flag and \"Endurance 62\", whole. It stands beside the road where the level is, not at the top right.",
+   "asked": "The level ahead is a brown mountain at the top right beside the road, with an open flag and \"Endurance 62\" lettered on it, whole and on the screen. It is not red until it is reached."
+  },
+  "five-km-dots": {
+   "verdict": "match",
+   "note": "Picture: three pale dots, one every 5 km.",
+   "asked": "Small pale dots mark every 5 km, three in all on a 20 km ride. There is not a crowd of dots at every kilometre."
+  },
+  "you-and-ghost": {
+   "verdict": "match",
+   "note": "Picture: the gold square at the end of the ink with \"Last time +54 m\" beside it, whole and clear of the mountain's name.",
+   "asked": "You are the gold square at the end of the red ink with \"Last time +54 m\" beside it, fully on the screen and not over the mountain's name. The ghost is RunMap's pale round dot, hidden beneath the square at this gap."
+  },
+  "rest-as-map": {
+   "verdict": "match",
+   "note": "Picture: the parchment, the three-part switch and the short chart are RunMap's; the figures and \"62 in 0.7 km\" are Ride's.",
+   "asked": "The map matches RunMap (parchment, switch-three, chart-short) and the figures below match Ride (ride-figures, level-ahead)."
+  }
+ }
+}

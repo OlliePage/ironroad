@@ -9,12 +9,12 @@
  "results": {
   "to-win": {
    "verdict": "differs",
-   "note": "Out of sight below START: you have to scroll to it. The choices over it stand lower than on the board.",
+   "note": "Picture: out of sight below START. MedalOne of d91b908ca has the dashed box with \"To win\". Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
    "asked": "Bronze is a dark coin in a dashed box with \"To win\". It cannot be pressed."
   },
   "rest-as-pick": {
    "verdict": "differs",
-   "note": "As MedalPick: the medals are out of sight below START.",
+   "note": "Picture: as MedalPick, the medals are out of sight below START. Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
    "asked": "Everything else matches MedalPick."
   }
  }

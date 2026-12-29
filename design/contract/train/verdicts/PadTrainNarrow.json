@@ -1,17 +1,17 @@
 {
  "board": "23436aeb4faa22840f513e29bcbbf137dd6238b61073f0204a51e8a47d5daa75",
  "source": "d1400385e34344a3a621d125ce46525fcd4655ac951487e603f20e9c1ebd48ae",
- "photo": "65fc9870d125ea6118ef2f7430a9b895c084f749bfcc80bc29f56d2357cd16ad",
- "commit": "674fd992a0674bc68a0e864eb5c2619bc6494bf8",
+ "photo": "70d58dcd05691aac70c588f4204043f74f8d87c4e38d919c0e514ee700e90a01",
+ "commit": "eea754530",
  "builtBy": "finish and Save builder",
- "checkedBy": "independent checker of the finish and the Log, who also mended what differed",
- "checkedOn": "2026-12-28",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
  "results": {
   "one-column-with-rail": {
    "verdict": "agreed",
    "note": "The app's own frame, the same on every tab: the rail is 96 wide and the column 589, not 602.",
-   "asked": "At 744 wide the rail stays (92) and the page is a single column 602 wide. There is no list at the side.",
-   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\""
+   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\"",
+   "asked": "At 744 wide the rail stays (92) and the page is a single column 602 wide. There is no list at the side."
   },
   "order-down-the-page": {
    "verdict": "match",
@@ -36,8 +36,8 @@
   "others-two-by-two": {
    "verdict": "agreed",
    "note": "The cards are 74 high with 8 between, which was mended from 76. The app's page is lower than the board's by its own frame, so the last 8 points of the second pair are under Finish until the column is scrolled.",
-   "asked": "The other four exercises are cards in two columns, 74 high with 8 between them. With more exercises the column scrolls behind Finish and the rest bar.",
-   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\""
+   "ollieSaid": "28 December 2026, asked \"Shall I accept these five Train screens as they are built?\": \"Yes, accept them\"",
+   "asked": "The other four exercises are cards in two columns, 74 high with 8 between them. With more exercises the column scrolls behind Finish and the rest bar."
   },
   "finish-over-rest": {
    "verdict": "match",
@@ -48,6 +48,16 @@
    "verdict": "match",
    "note": "As drawn.",
    "asked": "The rest bar runs across the foot of the page and covers nothing: −15, 1:36, +15."
+  },
+  "record-rosette": {
+   "verdict": "match",
+   "note": "Picture: the rosette hangs over the top edge of 9 and is whole.",
+   "asked": "The rosette, 32 points, hangs over the top edge of 9 and is not cut."
+  },
+  "swap-beside-finish": {
+   "verdict": "match",
+   "note": "Picture: Swap at the left of Finish, at the same size, in cream.",
+   "asked": "Swap stands to the left of Finish at the same size, in cream."
   }
  }
 }

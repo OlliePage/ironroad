@@ -1,0 +1,41 @@
+{
+ "board": "77ab9bdefff706da02bf056ca4f6037ff59c43d30f753c003edc86a5dc33588f",
+ "source": "88c5b2e7475297760fa780344962957579d080ba3f77105586a007bcd19b601e",
+ "photo": "b78ea776079121b9b4cf0ac6c62262d78580b71412f164a6bfae0f1bb39c5eea",
+ "commit": "c34e4e720",
+ "builtBy": "the builder of slice 16",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "rest-matches-map": {
+   "verdict": "differs",
+   "note": "Picture: the map, the column, the corner square and the bar along the foot are PadRunMap's, but the five zone bars are 28 high for 84. Mended after this photograph (47f494dd9).",
+   "asked": "The map, column, corner square and foot bar match PadRunMap, but for what is listed here."
+  },
+  "controls-over-map": {
+   "verdict": "match",
+   "note": "Picture: one panel 520 wide over the lower part of the map, clear of your square and its badge.",
+   "asked": "The ghost's controls lie in one panel about 520 wide across the lower part of the map, not covering your square or its badge."
+  },
+  "badge-shows-new-pace": {
+   "verdict": "match",
+   "note": "Picture: \"5:30 /km −9 m\", the gap in amber.",
+   "asked": "The badge beside your square reads \"5:30 /km −9 m\", with the gap in amber."
+  },
+  "no-name-chosen": {
+   "verdict": "match",
+   "note": "Picture: none of the four is filled. Test: theFirstOneComesBackToItsOwnPlace (GhostRaceTests).",
+   "asked": "After Slower or Faster, none of Last time, Usual, Best and Just ahead is filled in. Pressing Last time fills it in and brings back its 5:38 and the old gap, +14 m."
+  },
+  "corner-shows-lead": {
+   "verdict": "match",
+   "note": "Picture: the ghost is in front of you, at the right, in the square's dusk.",
+   "asked": "In the corner square the ghost stands in front of you, on the right, by a few metres."
+  },
+  "paused-is-told": {
+   "verdict": "match",
+   "note": "Picture: \"Paused\" by the time, RESUME with the yellow edge and Finish. The map keeps its daylight.",
+   "asked": "The label by the time reads \"Paused\", in place of \"Time\", and the buttons read RESUME (yellow border) and Finish. The map keeps its daylight colours."
+  }
+ }
+}

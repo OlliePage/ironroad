@@ -63,6 +63,11 @@
    "note": "The picture is 96 high and the board's 112. The place for it is 112, and it is drawn at the largest size that keeps each of its pixels whole. The names, \"Last time\" and the ticked card are as drawn. Ollie was asked about swapping; the answers' file takes the same rule for every page.",
    "asked": "Each exercise card has its own drawn picture (about 112 high), whole and not cropped through a limb, with its name on up to two lines. Beneath a card not ticked is \"Last time 60 kg × 10\", or \"New to you\" if it was never done; a ticked card has its name alone.",
    "ollieSaid": "28 December 2026, asked \"How big should the exercise pictures be when swapping?\": \"Smaller and sharp\" (docs/product/2026-12-28-owner-answers-train.md, 7)"
+  },
+  "make-your-own-tile": {
+   "verdict": "match",
+   "note": "Code: \"Make your own\" and \"If yours is not here\", with a dashed border, last in the grid.",
+   "asked": "The last tile in the grid has a dashed border and reads \"Make your own\" and \"If yours is not here\"."
   }
  }
 }

@@ -24,18 +24,18 @@
   },
   "also-on-the-road": {
    "verdict": "differs",
-   "note": "Out of sight below START: you have to scroll to it. The choices over it stand lower than on the board.",
+   "note": "Picture: out of sight below START. Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
    "asked": "Under the six rows of \"Run with\" and over START stands \"Also on the road\", with the distance at its right in grey, and three switches side by side."
   },
   "switch-look": {
    "verdict": "differs",
-   "note": "Out of sight below START in this picture. The same switches are as asked on MedalPause, without their dates.",
+   "note": "Picture: out of sight below START. The same switches are as asked on MedalPause and MedalOne. Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
    "asked": "A switch that is on has a gold edge 2 thick, a brown fill, its coin and a gold pace over a grey date. One that is off is plain and dim."
   },
   "fits": {
    "verdict": "differs",
-   "note": "The rows are 58 high, but the medals are below START and need a scroll.",
-   "asked": "The rows are 58 high, and all of it is on the screen without scrolling."
+   "note": "Picture: the rows are 58 high, but the medals are below START and need a scroll. Mended after this photograph (36613ef49), as RidePick of d91b908ca shows: the rows 4 apart, the time at the end of the heading's line, and the medals whole over START.",
+   "asked": "The rows are 58 high, and all of it is on the screen without scrolling, with the pace open as it is here. (The picture is older: its top is now RunPick's, the rows stand 4 apart, and how long it will take is at the right end of the 'Run with' line; changed on 28 December 2026.)"
   }
  }
 }

@@ -1,0 +1,31 @@
+{
+ "board": "3d9c952122171346154d3004f1b13f24d8921882106a29814351f6e7d9af9542",
+ "source": null,
+ "photo": "13e4653ff8c507de6943865f81c74ae46b7093754c197b135ea223c2fd4546ad",
+ "commit": "d91b908ca",
+ "builtBy": "the builder of slice 15",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-29",
+ "results": {
+  "says-so": {
+   "verdict": "match",
+   "note": "Code: the words are the line's own, in orange over the rows (MachineCopy.noDistance; MachineListPanel.swift).",
+   "asked": "Over the rows, in orange: 'That machine does not share its distance. Carry on without one and type it at the end.'"
+  },
+  "still-open": {
+   "verdict": "match",
+   "note": "Code: the machine is let go of and the list goes on looking (MachineSessionTests: \"One that will not be joined says why, and the list is still open\").",
+   "asked": "The list stays open and the machine is let go of, so another can be tapped at once."
+  },
+  "never-made-up": {
+   "verdict": "match",
+   "note": "Code: five seconds of movement with no total and it is let go of, and the run is typed (MachineOdometerTests: \"Three seconds of silence is stale, and five of movement with no total is a machine that shares none\"; MachineSessionTests: \"A machine that never says how far is let go of, with nobody to race, and the player is asked at the end\"). A bike alone is kept, for its watts.",
+   "asked": "No distance is worked out from the belt's speed. A treadmill that is joined and gives no distance in its first five seconds is let go of, and the run is typed."
+  },
+  "way-on": {
+   "verdict": "match",
+   "note": "Code: \"Carry on without a machine\": the row is outside the states of the list, so it is under every one, and it lets go and closes (MachineListPanel.swift; MachineSessionTests: \"With Bluetooth off, refused or missing, or no machine about, the row still starts and is typed\").",
+   "asked": "'Carry on without a machine' is at the foot in every state of the list: Bluetooth off, not allowed, nothing found or nothing shared. It closes the list, and the distance is typed at the end."
+  }
+ }
+}

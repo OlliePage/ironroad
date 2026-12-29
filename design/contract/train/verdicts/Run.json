@@ -61,6 +61,11 @@
    "verdict": "match",
    "note": "As asked.",
    "asked": "A small switch is at the top right of the scene, road first and \"12\" last, with the road part filled brown. At the foot are two equal buttons 60 high: plain \"Pause\" at the left, gold-edged \"FINISH\" at the right."
+  },
+  "heart": {
+   "verdict": "differs",
+   "note": "Picture: the heart is 29 across for 46. Mended after this photograph (93c61c5d0); RunMap of c34e4e720 has it at its size. The beats and the five bars are as drawn.",
+   "asked": "Right of the distance is a drawn red heart about 46 across with the heart rate in cream 62-point letters. Beneath are five bars side by side, taller the longer you have been in that zone, with the current zone in full colour and the others dimmed."
   }
  }
 }
