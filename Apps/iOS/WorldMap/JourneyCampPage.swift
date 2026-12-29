@@ -32,10 +32,15 @@ struct JourneyCampPage: View {
     let leg: Int
     let state: JourneyStatePayload?
     let region: WorldMapRegion
+    /// Pays the price shown; returns the sentence to show when it did not happen.
+    let repair: @MainActor (ItemID, Int64) async -> String?
     let leave: () -> Void
+    /// The piece whose repair is being answered, and what the last one came to.
+    @State private var repairing: ItemID?
+    @State private var said: (line: String, isRefusal: Bool)?
 
     private var camp: JourneyCamp {
-        JourneyCamp(leg: leg, state: state, region: region, carried: bag.ready ? bag.items : nil)
+        JourneyCamp(leg: leg, state: state, region: region, carried: bag.ready ? bag.items : nil, worn: bag.gear)
     }
 
     var body: some View {
@@ -84,6 +89,53 @@ struct JourneyCampPage: View {
             } else {
                 words(JourneyCampCopy.bagUnread, IronroadStyle.muted)
             }
+            if camp.food != nil { gear(camp) }
+        }
+    }
+
+    @ViewBuilder
+    private func gear(_ camp: JourneyCamp) -> some View {
+        heading(JourneyCampCopy.gear)
+        words(camp.kineticsThousandths.map(GearWearCopy.holding) ?? JourneyCampCopy.nothingWorn, IronroadStyle.muted)
+        if let said {
+            words(said.line, said.isRefusal ? IronroadStyle.decayText : IronroadStyle.cream)
+                .accessibilityIdentifier("phone.journey.camp.repair.said")
+        }
+        ForEach(camp.gear) { piece in
+            row(piece.id, isBroken: piece.isBroken) {
+                VStack(alignment: .leading, spacing: 6) {
+                    words(piece.title, GearWear.isLow(piece.left) ? IronroadStyle.lagging : IronroadStyle.cream, size: 16)
+                    if piece.isBroken { words(GearWearCopy.broken, IronroadStyle.muted, size: 14) }
+                    button(for: piece)
+                }
+            }
+        }
+    }
+
+    private func button(for piece: JourneyCamp.Piece) -> some View {
+        let isOn = piece.canAfford && repairing == nil && !bag.isUpdating
+        return Button { pay(for: piece) } label: {
+            Text(repairing == piece.id ? GearWearCopy.repairing : GearWearCopy.repair(for: piece.thousandths))
+                .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .buttonStyle(CelebrationButtonStyle())
+        .disabled(!isOn)
+        .opacity(isOn ? 1 : 0.45)
+        .accessibilityIdentifier("phone.journey.camp.repair.\(piece.id.rawValue)")
+    }
+
+    private func pay(for piece: JourneyCamp.Piece) {
+        guard repairing == nil else { return }
+        repairing = piece.id
+        said = nil
+        Task {
+            let refusal = await repair(piece.id, piece.thousandths)
+            repairing = nil
+            if let refusal {
+                said = (line: refusal, isRefusal: true)
+            } else if bag.gear?.condition(of: piece.id) == nil {
+                said = (line: JourneyCampCopy.repaired(piece), isRefusal: false)
+            }
         }
     }
 
@@ -91,9 +143,9 @@ struct JourneyCampPage: View {
         IronroadStyle.wordsText(title, size: 18).foregroundStyle(IronroadStyle.levelUp).padding(.top, 4)
     }
 
-    private func row(_ id: ItemID, @ViewBuilder content: () -> some View) -> some View {
+    private func row(_ id: ItemID, isBroken: Bool = false, @ViewBuilder content: () -> some View) -> some View {
         HStack(spacing: 10) {
-            ItemArtwork(itemID: id, fit: .slot).frame(width: 40, height: 40)
+            ItemArtwork(itemID: id, fit: .slot).gearLeft(isBroken ? 0 : nil, size: 0).frame(width: 40, height: 40)
             content()
         }
         .padding(6)

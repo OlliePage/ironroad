@@ -1981,9 +1981,10 @@ struct PhoneRootScreen: View {
                 pickUp: {}, leave: {}
             )
         case .camp(let leg):
-            JourneyCampPage(bag: bagStore, leg: leg, state: journey.state, region: journey.region) {
-                Task { await journey.leaveCamp() }
-            }
+            JourneyCampPage(
+                bag: bagStore, leg: leg, state: journey.state, region: journey.region,
+                repair: { await repairGear($0, for: $1) }, leave: { Task { await journey.leaveCamp() } }
+            )
         case .idle:
             if fight.phase == .idle {
                 VStack(spacing: 8) {
