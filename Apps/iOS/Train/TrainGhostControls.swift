@@ -134,19 +134,21 @@ struct TrainPartsFrame: ViewModifier {
 private struct GhostTile: View {
     let figure: JourneyKit.Figure
     let side: CGFloat
-    /// Of the picture, in a square of 34.
-    private var corner: CGPoint {
+    /// Where it begins in the picture, and how many of the picture's pixels are across it. A runner and a rider are as large as
+    /// they are drawn, with air over the head and both hands whole.
+    private var part: (x: CGFloat, y: CGFloat, across: CGFloat) {
         switch figure {
-        case .runner: CGPoint(x: 21.5, y: 2.3)
-        case .boat: CGPoint(x: 61.2, y: 13.6)
-        case .bicycle: CGPoint(x: 28.3, y: 0)
+        case .runner: (39 - side / 2, -2, side)
+        case .boat: (54, 12, 30)
+        case .bicycle: (37 - side / 2, -2, side)
         }
     }
 
     var body: some View {
+        let (x, y, across) = part, scale = side / across
         Color(hex: 0x26303A)
             .overlay(alignment: .topLeading) {
-                GhostFigure(figure: figure, brightness: 0.72, scale: side / 30).offset(x: -corner.x * side / 34, y: -corner.y * side / 34)
+                GhostFigure(figure: figure, brightness: 0.72, scale: scale).offset(x: -x * scale, y: -y * scale)
             }
             .frame(width: side, height: side)
             .clipShape(RoundedRectangle(cornerRadius: 6))

@@ -632,9 +632,9 @@ public enum Compendium {
         var payloads: [SpeciesRecordPayload] = []
         var encountered = 0
         var killed = 0
-        let condition = rules.creatureLevelsBelowTraveller == nil ? nil : "at your level now"
+        let condition = rules.creatureStrength == nil ? nil : "at your level now"
         for registered in SpeciesRegistry.all {
-            let species = CreatureStrength.species(registered, against: fightingLevel, rules: rules)
+            let species = rules.creatureStrength?.meeting(registered, against: fightingLevel) ?? registered
             // Every creature in the registry has one, and `SpeciesRegistryTests` holds it.
             guard let weakness = species.weakness else { continue }
             let counts = countsByID[species.id]

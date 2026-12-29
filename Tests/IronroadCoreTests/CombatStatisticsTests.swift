@@ -100,9 +100,9 @@ struct CombatStatisticsTests {
         }
     }
 
-    @Test("v6 is the default for new fights; v2 to v7 are looked up by version. v3 is frozen exactly as shipped 27 September: only v4 changes Flee")
+    @Test("v7 is the default for new fights; v2 to v7 are looked up by version. v3 is frozen exactly as shipped 27 September: only v4 changes Flee")
     func frozenRules() {
-        #expect(CombatRules.default == CombatRules.v6)
+        #expect(CombatRules.default == CombatRules.v7)
         #expect(CombatRules.v2.schemaVersion == 2)
         #expect(CombatRules.v3.schemaVersion == 3)
         #expect(CombatRules.v4.schemaVersion == 4)
@@ -126,8 +126,6 @@ struct CombatStatisticsTests {
         #expect(CombatRules.supported(schemaVersion: 1) == nil)
         #expect(CombatRules.supported(schemaVersion: 5) == CombatRules.v5)
         #expect(CombatRules.supported(schemaVersion: 6) == CombatRules.v6)
-        // v7 can be played but no fight opens under it: `FightDifficultyTests`
-        // has to pass first.
         #expect(CombatRules.supported(schemaVersion: 7) == CombatRules.v7)
         #expect(CombatRules.supported(schemaVersion: 8) == nil)
         // v5 is v4 plus hit points from lifting and body mass, and nothing else.
@@ -162,7 +160,8 @@ struct CombatStatisticsTests {
         #expect(CombatRules.forClient(maximumVersion: 4) == CombatRules.v4)
         #expect(CombatRules.forClient(maximumVersion: 5) == CombatRules.v5)
         #expect(CombatRules.forClient(maximumVersion: 6) == CombatRules.v6)
-        #expect(CombatRules.forClient(maximumVersion: 9) == CombatRules.v6)
+        #expect(CombatRules.forClient(maximumVersion: 7) == CombatRules.v7)
+        #expect(CombatRules.forClient(maximumVersion: 9) == CombatRules.v7)
         #expect(CombatRules.forClient(maximumVersion: 1) == nil)
     }
 

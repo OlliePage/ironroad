@@ -26,11 +26,12 @@ struct MedalClimbReview: View {
 
     nonisolated static func win(_ name: String) -> MedalWin? {
         let metres = name == "half" ? 21_097.5 : 6_000
-        let runs = ((paces[name] ?? []) + [335]).enumerated().map { day, pace in
-            MedalEffort(id: "\(day)", workoutID: "\(day)", startedAt: Date(timeIntervalSince1970: Double(day) * 86_400),
+        let paces = (Self.paces[name] ?? []) + [335], runs = paces.count - 1
+        let efforts = paces.enumerated().map { day, pace in
+            MedalEffort(id: "\(day)", workoutID: "\(day)", startedAt: TrainFixture.instant.addingTimeInterval(Double(day - runs) * 86_400 * 3),
                         raceSeconds: pace * metres / 1_000, metres: metres)
         }
-        return Medals(runs, kind: .running).win(ofWorkout: "\(runs.count - 1)")
+        return Medals(efforts, kind: .running).win(ofWorkout: "\(runs)")
     }
 
     @State private var plays = 0

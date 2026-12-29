@@ -61,14 +61,7 @@ public struct SQLiteAccountCommands: Sendable {
             let labels = try String.fetchAll(db, sql: "SELECT label FROM account WHERE closed_at IS NULL AND label IS NOT NULL")
             if let taken = labels.first(where: { $0.lowercased() == label.lowercased() }) { throw Refusal.labelTaken(taken) }
             let subject = try takeRequest(words, in: db)
-            let user = try UserID(UUID().uuidString.lowercased())
-            let tag = (0..<32).map { _ in String(format: "%02x", UInt8.random(in: .min ... .max)) }.joined()
-            let now = date.timeIntervalSince1970
-            try db.execute(sql: """
-                INSERT INTO account (user_id, local_tag, label, apple_subject, apple_linked_at, joined_at) VALUES (?, ?, ?, ?, ?, ?)
-                """, arguments: [user.rawValue, tag, label, subject, now, now])
-            try provisionDefaultNotificationPreferences(for: user, at: date, in: db)
-            try insertDecaySpeed(.initial, startingAt: date, in: db, for: user)
+            let user = try SQLiteSignInStore.makeAccount(for: subject, label: label, at: date, in: db).user
             return "\(label) has been let in, with the id \(user). They can tap Sign in with Apple again now."
         }
     }

@@ -17,6 +17,11 @@ struct PadTrainMap: View {
     /// What is beside the map and beneath it, with the bronze between them.
     static let beside: CGFloat = 250, beneath: CGFloat = 87
     private static let bronze: CGFloat = 4
+    /// Of the map, for whatever lies over it.
+    nonisolated fileprivate static let space = "train.map"
+
+    /// Where the ghost's buttons lie on the map, while they do.
+    @State private var panel: CGRect?
 
     private var run: RunBody { reading.body }
 
@@ -24,12 +29,12 @@ struct PadTrainMap: View {
         let page = RunNumbers(reading)
         HStack(spacing: 0) {
             VStack(spacing: 0) {
-                LiveMap(run: run, desk: desk, sizes: .pad)
+                LiveMap(run: run, desk: desk, sizes: .pad, covered: run.clock.isPaused ? panel : nil)
                     .overlay(alignment: .top) {
                         LinearGradient(colors: [IronroadStyle.background.opacity(0.69), IronroadStyle.background.opacity(0)], startPoint: .top, endPoint: .bottom)
                             .frame(height: 44)
                     }
-                    .overlay { if run.clock.isPaused { PadMapPanel(desk: desk) { controls } } }
+                    .overlay { if run.clock.isPaused { PadMapPanel(desk: desk, frame: $panel) { controls } } }
                     .containerIdentifier("train.run.map")
                 IronroadStyle.phoneBronze.frame(height: Self.bronze)
                 RunXPLine(page: page, size: 44, next: 30).padding(.horizontal, 40).frame(height: Self.beneath - Self.bronze)
@@ -119,6 +124,7 @@ struct PadTrainMap: View {
 /// The ghost's buttons over the lower part of the map, or over the upper part while you stand where they would cover you.
 private struct PadMapPanel<Buttons: View>: View {
     let desk: RunDesk
+    @Binding var frame: CGRect?
     @ViewBuilder let buttons: Buttons
 
     var body: some View {
@@ -129,9 +135,11 @@ private struct PadMapPanel<Buttons: View>: View {
                 .background {
                     RoundedRectangle(cornerRadius: 14).fill(IronroadStyle.background.opacity(0.93)).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 2)
                 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PadTrainMap.space)) } action: { frame = $0 }
                 .padding(.top, 60)
                 .padding(.bottom, 25)
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: covers(proxy.size) ? .top : .bottom)
+                .coordinateSpace(.named(PadTrainMap.space))
         }
     }
 

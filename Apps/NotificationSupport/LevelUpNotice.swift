@@ -34,11 +34,11 @@ struct LevelUpNotice: View {
 
     private var copy: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(title)
+            IronroadStyle.wordsText(title, size: 21)
                 .font(IronroadStyle.gameFont(size: 21))
                 .foregroundStyle(Self.blue)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(bodyText)
+            IronroadStyle.wordsText(bodyText, size: 18)
                 .font(IronroadStyle.gameFont(size: 18))
                 .foregroundStyle(Self.ink)
                 .lineLimit(bodyLineLimit)

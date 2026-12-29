@@ -266,4 +266,31 @@ struct ChooserModelTests {
         let model = Self.model(home: .init(schemaVersion: 1, parts: TrainParts([.lift]), routines: cards, planned: []))
         #expect(model.groups.map(\.id) == ["f4", "past"] && model.groups[0].rows.map(\.title) == ["Mine", "Push"] && model.groups[0].rows[0].xpText == nil)
     }
+
+    /// An iPhone's list as `Update` has it: the line of a folder, 49 high, and rows of 81 to 105 under it, 389 of them in sight.
+    private static let places: [String: ClosedRange<CGFloat>] = ["folder": 0...49, "a": 49...154, "b": 154...235, "c": 235...316, "d": 316...421, "e": 421...502]
+
+    @Test("The list opens with something whole at its head: its own top, or the first row from which the ticked one is whole", arguments: [
+        // In sight from the top already, so the folder's line is too.
+        ("a", nil), ("c", nil),
+        // `d` ends 32 below the window: the list starts at `a`, not in the middle of the folder's line.
+        ("d", "a"), ("e", "b"),
+    ] as [(String, String?)])
+    func opensOnAWholeRow(ticked: String, head: String?) {
+        #expect(ChooserOpening.head(for: ticked, among: Self.places, window: 389) == head)
+    }
+
+    @Test("A ticked row taller than what is in sight opens at its own top, and one not laid out yet leaves the list alone")
+    func opensOnATallRow() {
+        #expect(ChooserOpening.head(for: "d", among: Self.places, window: 90) == "d")
+        #expect(ChooserOpening.head(for: "gone", among: Self.places, window: 389) == nil)
+    }
+
+    @Test("Near its end the list is made as much longer as the head needs to reach the top")
+    func roomAtTheEnd() {
+        // From `b`, at 154, 389 are in sight: 543 of a list of 502.
+        #expect(ChooserOpening.short(of: "b", among: Self.places, window: 389, length: 502) == 41)
+        #expect(ChooserOpening.short(of: "b", among: Self.places, window: 389, length: 900) == 0)
+        #expect(ChooserOpening.short(of: nil, among: Self.places, window: 389, length: 100) == 0)
+    }
 }

@@ -11,6 +11,9 @@ struct XPForecastPlanScreen: View {
     @Environment(ShellPlace.self) private var place
     @Environment(LiveWorkoutStore.self) private var live: LiveWorkoutStore?
 
+    /// Of a planned session's own buttons.
+    private static let buttonHeight: CGFloat = 36
+
     private var plan: PlanPlace { place.plan }
 
     var body: some View {
@@ -41,23 +44,27 @@ struct XPForecastPlanScreen: View {
                         make: live.flatMap { live in live.canMakeRoutines ? { place.train.makeRoutine(live, for: day) } : nil },
                         open: { plan.open($0, for: day, live: live, train: place.train) },
                         close: { plan.closePicker(notAdded: $0, in: store) })
-                .padding(.bottom, PhoneShellOverlayLayout.resourceOverlap + 6)
+                // Its button stands where TRAIN's START does.
+                .padding(.bottom, live.map { place.train.footInset($0) } ?? PhoneShellOverlayLayout.resourceOverlap + 6)
                 .navigationBarBackButtonHidden(true)
                 .toolbar(.hidden, for: .navigationBar)
         }
     }
 
     private var week: some View {
-        XPForecastScreen(title: "Plan your week", identifier: "phone.forecast.plan") {
+        // With one workout planned, what the week comes to is in sight over the bar of figures. So it is drawn this close.
+        XPForecastScreen(title: "Plan your week", identifier: "phone.forecast.plan", top: 10) {
             let model = store.weekModel
-            XPForecastPeriodNavigator(
-                label: model.label, isCurrent: store.weekOffset == 0, canGoBack: store.weekOffset > 0,
-                back: { Task { await store.showWeek(offset: store.weekOffset - 1) } },
-                forward: { Task { await store.showWeek(offset: store.weekOffset + 1) } },
-                home: { Task { await store.showWeek(offset: 0) } },
-                identifier: "phone.forecast.plan.week")
-            XPForecastWeekStrip(model: model, selected: store.selectedTile?.day.start, identifier: "phone.forecast.plan.day") { tile in
-                store.selectedDay = tile.day.start
+            VStack(spacing: 10) {
+                XPForecastPeriodNavigator(
+                    label: model.label, isCurrent: store.weekOffset == 0, canGoBack: store.weekOffset > 0,
+                    back: { Task { await store.showWeek(offset: store.weekOffset - 1) } },
+                    forward: { Task { await store.showWeek(offset: store.weekOffset + 1) } },
+                    home: { Task { await store.showWeek(offset: 0) } },
+                    identifier: "phone.forecast.plan.week")
+                XPForecastWeekStrip(model: model, selected: store.selectedTile?.day.start, identifier: "phone.forecast.plan.day") { tile in
+                    store.selectedDay = tile.day.start
+                }
             }
             if store.week != nil, let tile = store.selectedTile {
                 day(tile)
@@ -71,16 +78,22 @@ struct XPForecastPlanScreen: View {
         }
     }
 
-    @ViewBuilder
     private func day(_ tile: XPForecastWeekModel.Tile) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(store.calendar.dayTitle(tile.day).uppercased())
-                .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            XPForecastDayFigure(tile: tile)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(store.calendar.dayTitle(tile.day).uppercased())
+                    .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                XPForecastDayFigure(tile: tile)
+            }
+            .frame(height: 22)
+            VStack(alignment: .leading, spacing: 10) { cards(of: tile) }
         }
+    }
 
+    @ViewBuilder
+    private func cards(of tile: XPForecastWeekModel.Tile) -> some View {
         if tile.state == .done, let actual = tile.actual {
             XPForecastStateView(title: actual.titles.joined(separator: " · "), message: XPForecastPlanText.done)
             if !tile.missed.isEmpty { XPForecastMissedCard(titles: tile.missed) }
@@ -117,48 +130,59 @@ struct XPForecastPlanScreen: View {
 
     private func sessionCard(_ session: XPForecastSessionPayload, tile: XPForecastWeekModel.Tile) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                if let skill = Skill(forecastRaw: session.topSkill) {
-                    SkillIcon(skill: skill).frame(width: 34, height: 34)
-                        .frame(width: 42, height: 42)
-                        .background(Color(hex: 0x1B160E))
-                        .overlay { Rectangle().stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(session.title).font(IronroadStyle.font(.body, size: 23)).foregroundStyle(IronroadStyle.cream)
-                        .lineLimit(1).truncationMode(.tail)
-                    Text(XPForecastPlanText.meta(session.coverage))
-                        .font(IronroadStyle.font(.body, size: 16))
-                        .foregroundStyle(session.coverage.isComplete ? IronroadStyle.muted : IronroadStyle.lagging)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 4)
-                XPForecastSessionEstimate(session: session, size: 15)
-            }
-            HStack(spacing: 14) {
-                XPForecastChangeExercise(store: store, plan: plan, planID: session.planID, tile: tile, size: 14)
-                Button { plan.dayPage = .session(planID: session.planID) } label: {
-                    Text("XP breakdown ›").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.figure)
-                        .frame(minHeight: 40).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("phone.forecast.plan.breakdown")
-                Spacer(minLength: 0)
-                if tile.canPlan {
-                    Button(role: .destructive) { Task { await store.remove(planID: session.planID) } } label: {
-                        Text("Remove").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.decayText)
-                            .frame(minHeight: 40).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("phone.forecast.plan.remove")
-                }
+            VStack(spacing: 0) {
+                summary(session)
+                buttons(session, tile: tile)
             }
             XPForecastPlanSourceLine(store: store, planID: session.planID, canPlan: tile.canPlan)
         }
-        .padding(10)
+        .padding(12)
         .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
         .overlay {
             RoundedRectangle(cornerRadius: 8).strokeBorder(session.raisesPower ? IronroadStyle.figure : Color(hex: 0x4A3D2A), lineWidth: 2)
+        }
+    }
+
+    private func summary(_ session: XPForecastSessionPayload) -> some View {
+        HStack(spacing: 10) {
+            if let skill = Skill(forecastRaw: session.topSkill) {
+                SkillIcon(skill: skill).frame(width: 34, height: 34)
+                    .frame(width: 42, height: 42)
+                    .background(Color(hex: 0x1B160E))
+                    .overlay { Rectangle().stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.title).font(IronroadStyle.font(.body, size: 23)).foregroundStyle(IronroadStyle.cream)
+                    .lineLimit(1).truncationMode(.tail)
+                Text(XPForecastPlanText.meta(session.coverage))
+                    .font(IronroadStyle.font(.body, size: 16))
+                    .foregroundStyle(session.coverage.isComplete ? IronroadStyle.muted : IronroadStyle.lagging)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            XPForecastSessionEstimate(session: session, size: 15)
+        }
+        .frame(minHeight: 43)
+    }
+
+    private func buttons(_ session: XPForecastSessionPayload, tile: XPForecastWeekModel.Tile) -> some View {
+        HStack(spacing: 14) {
+            XPForecastChangeExercise(store: store, plan: plan, planID: session.planID, tile: tile, size: 14, height: Self.buttonHeight)
+            Button { plan.dayPage = .session(planID: session.planID) } label: {
+                Text("XP breakdown ›").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.figure)
+                    .frame(minHeight: Self.buttonHeight).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.forecast.plan.breakdown")
+            Spacer(minLength: 0)
+            if tile.canPlan {
+                Button(role: .destructive) { Task { await store.remove(planID: session.planID) } } label: {
+                    Text("Remove").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.decayText)
+                        .frame(minHeight: Self.buttonHeight).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("phone.forecast.plan.remove")
+            }
         }
     }
 
@@ -354,12 +378,13 @@ struct XPForecastChangeExercise: View {
     let planID: String
     let tile: XPForecastWeekModel.Tile
     let size: CGFloat
+    var height: CGFloat = 40
 
     var body: some View {
         if tile.canPlan, let exercise = store.plan(id: planID)?.exercise {
             Button { plan.openExercise(exercise, planID: planID, on: tile.day.start) } label: {
                 Text("Change").font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.figure)
-                    .frame(minHeight: 40).contentShape(Rectangle())
+                    .frame(minHeight: height).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("phone.forecast.plan.change")

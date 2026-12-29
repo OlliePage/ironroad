@@ -447,19 +447,19 @@ struct FightRouteTests {
     func recordsCarryMaxHit(id: SpeciesID, killed: Int, learned: Bool) async throws {
         let species = try #require(SpeciesRegistry.species(id))
         let store = RecordingFightStore()
-        await store.setRecordCounts([
-            SpeciesRecordCounts(speciesID: id, fought: 9, killed: killed, killedYou: 0, dropsSeen: [])
-        ])
+        let counts = SpeciesRecordCounts(speciesID: id, fought: 9, killed: killed, killedYou: 0, dropsSeen: [])
+        await store.setRecordCounts([counts])
         try await makeApplication(fights: store).test(.router) { client in
             try await client.execute(uri: "/fights/records", method: .get,
                                      headers: [.authorization: Self.readKey]) { response in
                 #expect(response.status == .ok)
                 let compendium = try Self.decode(response.body, as: CompendiumPayload.self)
                 let card = try #require(compendium.records.first { $0.speciesID == id.rawValue }?.card)
-                #expect(card.ceiling == MaxHit.ceiling(of: species))
-                #expect(card.moves.map(\.ceiling) == species.moves.map {
-                    learned ? MaxHit.ceiling(of: $0, species: species) : nil
-                })
+                // The creature this player, at level 1 in everything, would meet.
+                let met = try #require(Compendium.build(records: [counts]).records.first { $0.speciesID == id.rawValue }?.card)
+                #expect(card.ceiling != nil && card.ceiling == met.ceiling)
+                #expect(card.moves.count == species.moves.count && card.moves.map(\.ceiling) == met.moves.map(\.ceiling))
+                #expect(card.moves.allSatisfy { ($0.ceiling != nil) == learned })
             }
         }
     }
@@ -627,12 +627,12 @@ struct FightRouteTests {
         }
     }
 
-    @Test("A fight opens under the newest rules the phone names: v2 for a phone that names none, the version named up to v6, and v6 for any later one")
+    @Test("A fight opens under the newest rules the phone names: v2 for a phone that names none, the version named up to v7, and v7 for any later one")
     func rulesNegotiation() async throws {
         let store = RecordingFightStore()
         try await makeApplication(fights: store).test(.router) { client in
             let cases: [(header: String?, expected: Int)] = [
-                (nil, 2), ("2", 2), ("3", 3), ("4", 4), ("5", 5), ("6", 6), ("9", 6), ("three", 2)
+                (nil, 2), ("2", 2), ("3", 3), ("4", 4), ("5", 5), ("6", 6), ("7", 7), ("9", 7), ("three", 2)
             ]
             for (header, expected) in cases {
                 var headers: HTTPFields = [.authorization: Self.writeKey, .contentType: "application/json"]
@@ -654,7 +654,7 @@ struct FightRouteTests {
                 let code = try Self.errorCode(response.body)
                 #expect(code == "rules_unsupported")
             }
-            for (header, expected) in [(String?.none, 2), ("3", 3), ("4", 4), ("5", 5), ("6", 6), ("9", 6)] {
+            for (header, expected) in [(String?.none, 2), ("3", 3), ("4", 4), ("5", 5), ("6", 6), ("7", 7), ("9", 7)] {
                 var headers: HTTPFields = [.authorization: Self.readKey]
                 if let header { headers[.init(CombatRules.clientVersionHeader)!] = header }
                 try await client.execute(uri: "/fights/preview/anvil", method: .get, headers: headers) { response in
@@ -667,8 +667,8 @@ struct FightRouteTests {
                 }
             }
         }
-        #expect(await store.openedRules == [2, 2, 3, 4, 5, 6, 6, 2])
-        #expect(await store.previewedRules == [2, 3, 4, 5, 6, 6])
+        #expect(await store.openedRules == [2, 2, 3, 4, 5, 6, 7, 7, 2])
+        #expect(await store.previewedRules == [2, 3, 4, 5, 6, 7, 7])
     }
 
     @Test("A fight the engine would refuse to start answers a clear error and issues no seed")

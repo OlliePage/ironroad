@@ -2099,6 +2099,23 @@ def pending_outcome_count(database):
         "SELECT COUNT(*) FROM recovery_energy_xp_outcome WHERE status = 'pending';").strip())
 
 
+def recorded_body_mass(database):
+    """The BODY_MASS_KG the live server scored this copy's workouts with, or
+    None if it holds none. That setting stands for the owner's weight before
+    their first weigh-in, and /skills scores those workouts again on every read:
+    a made-up 80 gave 84,314 XP too much on 29 December 2026."""
+    if not sqlite(database, "SELECT 1 FROM sqlite_schema WHERE name = 'workout_scoring_input';").strip():
+        return None
+    return sqlite(database, """
+        SELECT json_extract(input.input_json, '$.bodyMassAtIngestKilograms')
+        FROM workout_scoring_input input
+        JOIN workout_log log ON log.user_id = input.user_id AND log.workout_id = input.workout_id
+        WHERE input.user_id = 'owner' AND log.ended_at < COALESCE(
+            (SELECT MIN(measured_at) FROM body_mass_reading WHERE user_id = 'owner'), 9e99)
+        ORDER BY log.ended_at DESC LIMIT 1;
+        """).strip() or None
+
+
 def fly_settings(commit=None):
     """fly.toml, which `fly deploy` reads: this checkout's, or that of a commit."""
     if commit:
@@ -2120,10 +2137,11 @@ PRACTICE_KEYS = (
 )
 
 
-def boot_environment(path, commit=None, keys_from=None):
+def boot_environment(path, commit=None, keys_from=None, database=None):
     """Disposable credentials, and every outbound or background path disabled.
     `commit` takes the settings of that commit instead of this checkout's, and
-    `keys_from` the practice keys that another such file has already.
+    `keys_from` the practice keys and body mass that another such file has
+    already. `database` is the copy, which knows the body mass it was scored with.
 
     PUSH_ENABLED=false builds no APNs client. IRONROAD_IMPORT_INTERVAL_SECONDS=0
     and IRONROAD_RECONCILE_INTERVAL_SECONDS=0 build no Hevy discovery or
@@ -2148,7 +2166,7 @@ def boot_environment(path, commit=None, keys_from=None):
     values = server_settings(commit) | {
         "HEVY_API_KEY": token(),
         "HEVY_WEBHOOK_SECRET": "Bearer " + token(),
-        "BODY_MASS_KG": "80",
+        "BODY_MASS_KG": (recorded_body_mass(database) if database else None) or "80",
         "READ_API_KEY": token(),
         "APP_WRITE_API_KEY": token(),
         "NOTIFICATION_WRITE_API_KEY": token(),
@@ -2167,13 +2185,13 @@ def boot_environment(path, commit=None, keys_from=None):
         "DATABASE_PATH": "/data/ironroad.sqlite",
         "WEBHOOK_ARCHIVE_DIR": "/data/webhook-archive",
     }
-    if values.get("IRONROAD_SIGN_IN", "").lower() == "friends":
-        # The server refuses to start with that and the shared keys together.
+    if values.get("IRONROAD_SIGN_IN", "").lower() in ("friends", "open"):
+        # The server refuses to start with either and the shared keys together.
         values["IRONROAD_SIGN_IN"] = "owner"
     if keys_from:
         # The copy it will start on belongs to these.
         had = dict(line.split("=", 1) for line in Path(keys_from).read_text().splitlines())
-        values |= {name: had[name] for name in PRACTICE_KEYS}
+        values |= {name: had[name] for name in (*PRACTICE_KEYS, "BODY_MASS_KG")}
     private_file(path, "".join(f"{key}={value}\n" for key, value in values.items()))
     return sorted(values)
 
@@ -2759,7 +2777,7 @@ def bootcheck(state, options):
         ]
     )
     environment = directory / "boot.env"
-    record["environment_names"] = boot_environment(environment)
+    record["environment_names"] = boot_environment(environment, database=data / DATABASE)
     boot_values = dict(line.split("=", 1) for line in environment.read_text().splitlines())
     record["workout_xp_finalization_policy"] = boot_values.get("WORKOUT_XP_FINALIZATION_POLICY", "energyEvidence")
     record["pending_outcome_count"] = pending_outcome_count(data / DATABASE)

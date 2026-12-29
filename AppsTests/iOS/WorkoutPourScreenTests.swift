@@ -2,6 +2,7 @@ import Foundation
 import IronroadCore
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import Ironroad
 
@@ -61,6 +62,19 @@ struct WorkoutPourScreenTests {
         // One that was opened elsewhere has been felt.
         #expect(!WorkoutPourModel(outcome: result, summary: summary(), pours: false).celebratesPets())
         #expect(!WorkoutPourModel(outcome: TrainLogBoards.pushAResult(hasChest: true), summary: summary(), pours: true).celebratesPets())
+    }
+
+    /// An iPhone's page is 402 wide, with 12 at each side of the banner.
+    @Test("The banner of a won pet says each of its two sentences on one line, whichever pet it is")
+    func petBannerOnOneLine() throws {
+        let face = try #require(IronroadStyle.runeScapeFontName)
+        func font(_ size: CGFloat) throws -> UIFont { try #require(UIFont(name: face, size: size)) }
+        func width(_ words: String, _ font: UIFont) -> CGFloat { (words as NSString).size(withAttributes: [.font: font]).width }
+        let room = PourBanner.room(in: 402 - 24, isPad: false), title = try font(PourBanner.titleSize(isPad: false))
+        for pet in Skill.allCases {
+            #expect(width(PetWinPresentation.title(pet), title) <= room, "\(pet)")
+        }
+        #expect(width(PetWinPresentation.note(pets: 1), try font(PourBanner.wordsSize(isPad: false))) <= room)
     }
 
     /// A workout of nothing but a row is paid under an id of the row's own.

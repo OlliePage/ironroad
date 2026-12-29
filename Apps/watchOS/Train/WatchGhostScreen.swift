@@ -22,7 +22,8 @@ struct WatchGhostScreen: View {
             Group {
                 WatchTrainLine(words: page.words.title, sizes: [30, 27, 24, 21, 18, 16], scale: scale)
                     .foregroundStyle(colour)
-                    .placed(scale, 4, 93, 200, 26)
+                    // Clear of the grass over it, and no wider than the buttons.
+                    .placed(scale, 12, 95, 184, 26)
                     .accessibilityIdentifier("watch.run.party.title")
                 WatchTrainLine(words: page.words.by, sizes: [21, 18, 16, 14], scale: scale)
                     .foregroundStyle(WatchTrainColour.cream)

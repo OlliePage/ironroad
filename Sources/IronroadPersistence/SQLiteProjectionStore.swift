@@ -268,7 +268,7 @@ func performReplay(anchor: Date?, reason: ProjectionReason, now: Date, in db: Da
             baseWorkoutXP = context.deletedWorkoutIDs.contains(id) ? 0 : bases[id]?.unmodifiedBaseXP
         }
         try reconcileUnopenedSessionDrops(workoutID: id,
-            baseWorkoutXP: baseWorkoutXP,
+            baseWorkoutXP: baseWorkoutXP, isDeleted: context.deletedWorkoutIDs.contains(id),
             outfitFind: bases[id]?.outfitFindBasis.flatMap { context.outfitDrawsByWorkoutID[id]?.find(on: $0) },
             occurredAt: context.occurredAtByWorkoutID[id]!, in: db, for: user)
     }

@@ -337,7 +337,7 @@ struct WatchWorkoutOutcomeScreen: View {
         return VStack(spacing: 5) {
             WatchOutcomeIcon(token: outcome.presentation.iconToken)
                 .frame(width: 38, height: 38)
-            Text(outcome.workoutTitle)
+            IronroadStyle.wordsText(outcome.workoutTitle, size: 17)
                 .font(IronroadStyle.gameFont(size: 17))
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(2)

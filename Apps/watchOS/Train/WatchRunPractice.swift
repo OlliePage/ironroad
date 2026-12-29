@@ -278,6 +278,8 @@ enum WatchRunBoards {
             if [.saved, .kinetics, .won].contains(page), let body = run.live.body { practice.result = try? result(body, workoutID: "practice", at: practice.now) }
             Task { await run.save() }
             try? await Task.sleep(for: .milliseconds(700))
+            // Continue, on the page of who won the race. The medal comes after it.
+            if page == .won { run.raceIsSeen() }
             // The end of the pour.
             isPosed = practice.now + 60
             run.hasPoured = page == .kinetics || page == .won

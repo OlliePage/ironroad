@@ -466,7 +466,7 @@ private final class KeyShelf: SignInStore, @unchecked Sendable {
         }
     }
 
-    func signIn(with subject: AppleSubject, on device: SignInDevice, onlyOwner: Bool, at date: Date) async throws -> SignInOutcome { throw Fault() }
+    func signIn(with subject: AppleSubject, on device: SignInDevice, through door: SignInDoor, at date: Date) async throws -> SignInOutcome { throw Fault() }
     func endWatch(_ signInID: String, for user: UserID, because reason: SignInEnd, at date: Date) async throws -> Bool { throw Fault() }
     func players() async throws -> [UserID] { throw Fault() }
     func end(_ signInID: String?, for user: UserID, because reason: SignInEnd, at date: Date) async throws -> Bool { throw Fault() }

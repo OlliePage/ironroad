@@ -12,7 +12,7 @@ import Testing
     }
 
     private static let history = [run("four", 350), run("gold", 333), run("silver", 338), run("bronze", 341)]
-    private static let holders = GhostChoices.medals(from: history, plannedMetres: 6_000, kind: .running)?.holders ?? []
+    private static let holders = GhostChoices.medals(from: history, target: .metres(6_000), kind: .running)?.holders ?? []
 
     private func ghost(_ row: GhostOffer.Row) -> Ghost? {
         GhostChoices.offers(from: Self.history, target: .metres(6_000), activity: .running, pace: 335, picked: "silver", now: Self.start, calendar: .current)
@@ -160,7 +160,7 @@ import Testing
 
     @Test("What stands under Run with, for each number of runs there has been")
     func words() {
-        func offer(_ runs: [RunHistoryItem], _ metres: Double) -> MedalOffer? { GhostChoices.medals(from: runs, plannedMetres: metres, kind: .running) }
+        func offer(_ runs: [RunHistoryItem], _ metres: Double) -> MedalOffer? { GhostChoices.medals(from: runs, target: .metres(metres), kind: .running) }
         #expect(RaceWords.medalsAt(offer(Self.history, 6_000)!, kind: .running) == "6 km")
         #expect(RaceWords.medalsAt(offer(Self.history, 15_000)!, kind: .running) == "From 6 km")
         let again = RaceWords.firstMedal(offer([Self.history[0]], 6_000)!.prompt!, activity: .running, kind: .running)

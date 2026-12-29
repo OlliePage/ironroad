@@ -142,7 +142,8 @@ struct PhoneFightCoordinatorTests {
 
     @Test("A fight left open is brought up by the road, cannot be walked away from, and goes on at the turn it was left")
     func anOpenFightGoesOnWhereItWasLeft() async throws {
-        let stub = FightServerStub(), open = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99)
+        let stub = FightServerStub()
+        let open = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99, armour: FightFixtures.armour)
         let file = FinishedFightFile(defaults: try #require(UserDefaults(suiteName: "fight-\(UUID().uuidString)")), scope: { "one" })
         await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
         let road = JourneyOpenFightPayload(speciesID: "moor_bandit", leg: 7)
@@ -152,9 +153,10 @@ struct PhoneFightCoordinatorTests {
         fight.cancelEncounter()
         #expect(fight.phase == .encounter(.resuming(open), .undiscovered), "it ends by a win, a loss or a Flee")
         await fight.fight()
+        fight.play(.block)
         fight.endTurn()
         guard case .fighting(let left) = fight.phase, !left.state.isOver else { Issue.record("\(fight.phase)"); return }
-        #expect(!left.state.plays.isEmpty)
+        #expect(left.state.plays == FightFixtures.turn)
 
         // The app is closed and opened again.
         fight = coordinator(stub, finished: file)
@@ -169,7 +171,8 @@ struct PhoneFightCoordinatorTests {
     @Test("A fight begun on another device goes on at the play the server holds, not from its start")
     func anotherDevicesFight() async throws {
         let stub = FightServerStub()
-        let open = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99).holding([.endTurn])
+        let open = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99, armour: FightFixtures.armour)
+            .holding(FightFixtures.turn)
         await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
         // This phone was at the start of it, or had played it otherwise.
         for here in [[], [.run, .endTurn]] as [[FightPlay]] {
@@ -178,7 +181,7 @@ struct PhoneFightCoordinatorTests {
             let fight = coordinator(stub, finished: file)
             await fight.beginEncounter(speciesID: "reeve")
             await fight.fight()
-            #expect(fight.phase == .fighting(try FightSession(ticket: open, revealState: .undiscovered, replaying: [.endTurn])))
+            #expect(fight.phase == .fighting(try FightSession(ticket: open, revealState: .undiscovered, replaying: FightFixtures.turn)))
         }
         #expect(try await sent(stub).isEmpty, "the server has every play that counts")
     }
@@ -205,11 +208,12 @@ struct PhoneFightCoordinatorTests {
 
     @Test("Where the server holds other plays, this phone's are given up and the fight says so")
     func theServersPlaysWin() async throws {
-        let stub = FightServerStub(), open = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99)
+        let stub = FightServerStub()
+        let open = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99, armour: FightFixtures.armour)
         await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open))
-        await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open.holding([.endTurn])))
+        await stub.reply("GET", "/fights/open", status: 200, body: try APIJSONCoding.encode(open.holding(FightFixtures.turn)))
         await stub.reply("PUT", "/fights/11/turns", status: 200,
-                         body: try APIJSONCoding.encode(FightTurnsPayload(plays: [.endTurn])))
+                         body: try APIJSONCoding.encode(FightTurnsPayload(plays: FightFixtures.turn)))
         let file = try newFile(), fight = coordinator(stub, finished: file)
         await fight.beginEncounter(speciesID: "moor_bandit")
         await fight.fight()
@@ -220,17 +224,18 @@ struct PhoneFightCoordinatorTests {
         fight.cancelEncounter()
         await fight.beginEncounter(speciesID: "moor_bandit")
         await fight.fight()
-        #expect(fight.session?.state.plays == [.endTurn])
+        #expect(fight.phase == .fighting(try FightSession(ticket: open, revealState: .undiscovered, replaying: FightFixtures.turn)))
     }
 
     @Test("A fight lost by leaving it open has its ending, as far as it had got")
     func lostByLeavingItOpen() async throws {
-        let ticket = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99).holding([.endTurn])
+        let ticket = FightFixtures.ticket(fightID: 11, species: "moor_bandit", seed: 99, armour: FightFixtures.armour)
+            .holding(FightFixtures.turn)
         let result = FightResultPayload(fightID: 11, outcome: .knockedOut, turns: 2, fingerprint: "a", kept: [], dropped: [],
                                         bag: .init(stacks: [], worn: [], coins: 0), leftOpen: true)
         let fight = coordinator(FightServerStub())
         #expect(fight.show(JourneyLostFightPayload(ticket: ticket, result: result)))
-        #expect(fight.phase.isKnockOut && fight.session?.state.plays == [.endTurn])
+        #expect(fight.phase.isKnockOut && fight.session?.state.plays == FightFixtures.turn)
         #expect(!fight.show(JourneyLostFightPayload(ticket: ticket, result: result)), "one ending at a time")
         fight.dismissEnding()
         #expect(fight.phase == .idle)

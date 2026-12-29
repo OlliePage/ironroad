@@ -290,25 +290,33 @@ struct PourBanner: View {
     }
 
     static func height(isPad: Bool) -> CGFloat { isPad ? 104 : 108 }
+    private static func icon(isPad: Bool) -> CGFloat { isPad ? 76 : 66 }
+    private static func gap(isPad: Bool) -> CGFloat { isPad ? 20 : 14 }
+    private static func side(isPad: Bool) -> CGFloat { isPad ? 23 : 17 }
+    static func titleSize(isPad: Bool) -> CGFloat { isPad ? 36 : 28 }
+    static func wordsSize(isPad: Bool) -> CGFloat { isPad ? 27 : 21 }
+    /// What its words have of a banner so wide.
+    static func room(in width: CGFloat, isPad: Bool) -> CGFloat { width - 2 * side(isPad: isPad) - icon(isPad: isPad) - gap(isPad: isPad) }
 
     var body: some View {
-        let icon: CGFloat = isPad ? 76 : 66
-        HStack(spacing: isPad ? 20 : 14) {
+        let icon = Self.icon(isPad: isPad), titleSize = Self.titleSize(isPad: isPad), wordsSize = Self.wordsSize(isPad: isPad)
+        HStack(spacing: Self.gap(isPad: isPad)) {
             Group {
                 if let pet { PhonePetArt(skill: pet, owned: true, mark: 36) } else { LevelUpSubjectIcon(subject: subject) }
             }
             .frame(width: icon, height: icon)
             VStack(alignment: .leading, spacing: 0) {
-                IronroadStyle.wordsText(title, size: isPad ? 36 : 28)
-                    .font(IronroadStyle.gameFont(size: isPad ? 36 : 28)).foregroundStyle(isRegained ? IronroadStyle.darkLabel : Color(hex: 0x1410C8))
-                IronroadStyle.wordsText(words, size: isPad ? 27 : 21)
-                    .font(IronroadStyle.gameFont(size: isPad ? 27 : 21)).foregroundStyle(IronroadStyle.darkLabel)
+                IronroadStyle.wordsText(title, size: titleSize)
+                    .font(IronroadStyle.gameFont(size: titleSize)).foregroundStyle(isRegained ? IronroadStyle.darkLabel : Color(hex: 0x1410C8))
+                IronroadStyle.wordsText(words, size: wordsSize)
+                    .font(IronroadStyle.gameFont(size: wordsSize)).foregroundStyle(IronroadStyle.darkLabel)
                     .accessibilityIdentifier("train.pour.banner")
             }
             .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+            // A spacer after it would take a second gap, and the sentence of a pet needs that room for its one line.
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, isPad ? 23 : 17)
+        .padding(.horizontal, Self.side(isPad: isPad))
         .frame(height: Self.height(isPad: isPad))
         .background {
             Color(hex: 0xE9D0A4).overlay { Image("RoadwardenParchment").resizable().scaledToFill() }.clipped()

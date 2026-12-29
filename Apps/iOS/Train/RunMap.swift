@@ -213,8 +213,11 @@ final class RunMap {
 
         let previous = isSameGround ? last?.pictures.layout : nil
         let height = 1_000 * Double(size.height) / Double(size.width), seed = Self.seed(isKnown ? known?.id ?? "" : body.runID.uuidString)
+        // A medal comes to rest on the finish's map, whose levels then stand clear of it.
+        let rest = MedalClimbPlace.rest(in: size, displayScale: scale), unit = 1_000 / Double(size.width)
+        let written = isOver ? PageBox(left: 0, top: Double(rest.minY) * unit, right: Double(rest.maxX) * unit, bottom: height) : nil
         let layout = await Task.detached(priority: .utility) {
-            InkedMapLayout.make(course: course, height: height, peaks: peaks, seed: seed, previous: previous)
+            InkedMapLayout.make(course: course, height: height, peaks: peaks, written: written, seed: seed, previous: previous)
         }.value
         let isNew = last.map { !$0.pictures.layout.looksTheSame(as: layout) } ?? true
         if isNew, isSameGround, !course.isWhole, abs(now.timeIntervalSince(paintedAt)) < Self.leastBetween { return false }

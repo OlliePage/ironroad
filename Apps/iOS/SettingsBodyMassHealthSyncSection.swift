@@ -56,7 +56,7 @@ struct SettingsBodyMassHealthSyncSection: View {
             Text(SettingsCopy.fromAppleHealth).font(IronroadStyle.gameFont(size: 17))
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text(SettingsCopy.weighInRule)
+                IronroadStyle.wordsText(SettingsCopy.weighInRule, size: 17)
                 if let error = store.errorMessage {
                     Text(error)
                         .foregroundStyle(.red)

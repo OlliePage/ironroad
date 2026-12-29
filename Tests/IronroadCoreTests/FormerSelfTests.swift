@@ -7,7 +7,7 @@ import Testing
 @Suite("Former self")
 struct FormerSelfTests {
     static func former(
-        level: Int, weapon: ItemID? = "quarry_blade", armour: Int = 14, rules: CombatRules = .default
+        level: Int, weapon: ItemID? = "quarry_blade", armour: Int = 14, rules: CombatRules = .v6
     ) -> FormerSelf {
         FormerSelf(
             character: CombatStatistics.project(levelsBySkill: FightStateTests.uniform(level), weapon: weapon, rules: rules),
@@ -18,7 +18,7 @@ struct FormerSelfTests {
 
     static func input(
         now level: Int, weapon: ItemID? = nil, armour: Int = 0, then former: FormerSelf?, seed: UInt64 = 1,
-        rules: CombatRules = .default
+        rules: CombatRules = .v6
     ) -> FightInput {
         FightInput(
             character: CombatStatistics.project(levelsBySkill: FightStateTests.uniform(level), weapon: weapon, rules: rules),
@@ -62,7 +62,7 @@ struct FormerSelfTests {
     @Test("It has the numbers, the armour and the best attack of that day")
     func opponent() throws {
         let former = Self.former(level: 40)
-        let species = former.species(rules: .default)
+        let species = former.species(rules: .v6)
         let blade = try #require(ItemCatalog.item("quarry_blade"))
         #expect(species.hitPoints == former.character.hitPoints)
         #expect(species.accuracy == former.character.accuracy)
@@ -82,7 +82,7 @@ struct FormerSelfTests {
         let former = Self.former(level: 40)
         let slash = try #require(ItemCatalog.item("quarry_blade")).moves[0]
         try #require(former.character.stamina == 9 && former.character.staminaRegen == 3 && slash.staminaCost == 1)
-        let species = former.species(rules: .default)
+        let species = former.species(rules: .v6)
         #expect(species.moves.map(\.power) == [slash.power * 9, slash.power * 3])
         #expect(species.moves.map { $0.tell != nil } == [true, false])
 
@@ -107,7 +107,7 @@ struct FormerSelfTests {
 
     @Test("No type is worth more or less against it")
     func neutral() {
-        let species = Self.former(level: 40).species(rules: .default)
+        let species = Self.former(level: 40).species(rules: .v6)
         for type in DamageType.allCases {
             #expect(TypeChart.effectiveness(
                 of: type, weakness: species.weakness, resistances: Set(species.resistances)
@@ -154,13 +154,13 @@ struct FormerSelfTests {
     /// every turn on both sides.
     private static func wins(changedBy change: Int) throws -> Int {
         let character = CombatStatistics.project(
-            levelsBySkill: levels(40, changedBy: change), weapon: "quarry_blade", rules: .default)
+            levelsBySkill: levels(40, changedBy: change), weapon: "quarry_blade", rules: .v6)
         let opponent = Self.former(level: 40)
         var wins = 0
         for seed in UInt64(1)...100 {
             var state = try FightState(input: FightInput(
                 character: character, weapon: "quarry_blade", armourDefence: 14, prayersUnlocked: [], bag: [],
-                speciesID: FormerSelf.speciesID, seed: seed, rulesVersion: CombatRules.default.schemaVersion,
+                speciesID: FormerSelf.speciesID, seed: seed, rulesVersion: CombatRules.v6.schemaVersion,
                 formerSelf: opponent
             ))
             try FightStateTests.attackUntilOver(&state)
@@ -220,7 +220,7 @@ struct FormerSelfTests {
         )
         #expect(former.body == AvatarChannels(levels: levels))
         #expect(former.kit == ["chain_hauberk", "wayfarer_boots", "chain_coif", "leather_leggings", "quarry_blade"])
-        #expect(former.species(rules: .default) == plain.species(rules: .default))
+        #expect(former.species(rules: .v6) == plain.species(rules: .v6))
 
         let input = Self.input(now: 43, then: former), written = try APIJSONCoding.encode(input)
         let stored = try APIJSONCoding.decode(FightInput.self, from: written)

@@ -279,7 +279,7 @@ def lantern() -> list[Piece]:
 # MARK: Fire
 
 def campfire() -> list[Piece]:
-    """A ring of river stones and logs leaned together. Its flame is in `cards.campfire`."""
+    """A ring of river stones, logs leaned together, and the fire in them."""
     rng = np.random.default_rng(800)
     pieces = []
     for i in range(10):
@@ -292,10 +292,20 @@ def campfire() -> list[Piece]:
     pieces.append(sheet(ash, [[0, 1 + (i + 1) % 8, 1 + i] for i in range(8)], "ash", 830))
     for i in range(6):
         a = 2 * np.pi * (i + 0.3 + rng.uniform(-0.14, 0.14)) / 6
-        out, tip = rng.uniform(0.24, 0.29), rng.uniform(0.29, 0.35)
+        out, tip = rng.uniform(0.24, 0.29), rng.uniform(0.33, 0.43)
         over = np.array([np.cos(a + 2.7), 0, np.sin(a + 2.7)]) * 0.05
         foot = np.array([np.cos(a) * out, 0.045, np.sin(a) * out])
         pieces.append(pole([foot, over + (0, tip, 0)], [0.041, 0.031], "charred", 840 + i, sides=5, caps=(True, False)))
+    for i, (x, z, wide, tall, lean, cool) in enumerate(((0.0, 0.0, 0.125, 0.70, 0.02, 0.0), (0.095, 0.06, 0.080, 0.46, 0.05, 0.12),
+                                                        (-0.095, 0.045, 0.085, 0.52, -0.05, 0.10), (0.03, -0.10, 0.075, 0.42, 0.03, 0.14),
+                                                        (-0.03, 0.12, 0.065, 0.34, -0.02, 0.10))):
+        up = np.linspace(0, 1, 5)
+        path = np.column_stack([x + lean * up * 1.6 + 0.030 * np.sin(up * 7 + i * 2), 0.10 + up * tall, z + 0.022 * np.sin(up * 6 + i)])
+        thick = wide * np.array([0.72, 1.0, 0.66, 0.30, 0.012])
+        tongue = pole(path, thick, "flame", 850 + i, sides=5, caps=(False, False), cool=cool)
+        tongue.local = np.column_stack([tongue.points[:, 0] - x, tongue.points[:, 1] - 0.10 - tall / 2, tongue.points[:, 2] - z])
+        tongue.size = np.array([2 * wide, tall, 2 * wide])
+        pieces.append(tongue)
     return pieces
 
 
@@ -522,6 +532,7 @@ def pebble(look: int) -> list[Piece]:
 PROPS = [
     Prop("cairn", ("cairn",), cairn, 600),
     Prop("milestone", ("trailStone", "marker_moor_01", "marker_moor_02"), milestone, 200, pixels=256),
+    Prop("campfire", ("fire",), campfire, 600),
     Prop("field_gate", ("gate",), gate, 3_000),
     Prop("stile", ("ruin_moor_03",), stile, 4_000, pixels=768),
     Prop("drystone_wall", ("ruin_moor_02",), drystone, 4_000, pixels=768),

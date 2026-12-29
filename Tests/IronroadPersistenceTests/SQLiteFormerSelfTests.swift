@@ -48,7 +48,7 @@ struct SQLiteFormerSelfTests {
         let endurance = former.totalLevel - (Skill.allCases.count - 1)
         #expect(former.character == CombatStatistics.project(
             levelsBySkill: [.endurance: endurance], weapon: "iron_maul", bodyMassKilograms: 90))
-        #expect(ticket.species == former.species(rules: .default))
+        #expect(ticket.species == former.species(rules: .v6))
         // It is drawn as it was too: that day's hauberk and that day's body.
         #expect(former.armour == ["body": "chain_hauberk"])
         #expect(former.kit == ["chain_hauberk", "iron_maul"])
@@ -100,7 +100,7 @@ struct SQLiteFormerSelfTests {
         let former = try #require(ticket.input.formerSelf)
         #expect(former.totalLevelNow < former.totalLevel)
         #expect(former.character.defence > ticket.input.character.defence)
-        #expect(ticket.species == former.species(rules: .default))
+        #expect(ticket.species == former.species(rules: .v6))
 
         let bag = try await fights.bag(for: .owner).stacks
         let cost = DeathResolver.resolve(bag: bag, protectItem: false)

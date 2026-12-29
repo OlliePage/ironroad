@@ -16,8 +16,8 @@ struct PhoneSmallCelebrationToast: View {
                 }
             }
             .frame(width: 29, height: 29)
-            ShellWords(notice.text, size: PhoneWorkoutXPToastLayout.wordSize(in: .pad))
-                .font(IronroadStyle.gameFont(size: 17))
+            IronroadStyle.wordsText(notice.text, size: PhoneWorkoutXPToastLayout.wordSize(in: layout.style))
+                .font(IronroadStyle.gameFont(size: PhoneWorkoutXPToastLayout.wordSize(in: layout.style)))
                 .foregroundStyle(IronroadStyle.figure)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)

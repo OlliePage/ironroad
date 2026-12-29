@@ -42,7 +42,7 @@ public struct FightInput: Codable, Sendable, Equatable {
     public func opponent(rules: CombatRules) -> Species? {
         guard speciesID != FormerSelf.speciesID else { return formerSelf?.species(rules: rules) }
         return SpeciesRegistry.species(speciesID).map {
-            CreatureStrength.species($0, against: character.fightingLevel, rules: rules)
+            rules.creatureStrength?.meeting($0, against: character.fightingLevel) ?? $0
         }
     }
 }

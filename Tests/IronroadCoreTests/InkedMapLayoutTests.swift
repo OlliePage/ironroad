@@ -106,6 +106,19 @@ struct InkedMapLayoutTests {
         }
     }
 
+    /// At the finish a medal and its words come to rest in the lower left corner. No level stands under them, and none is lost for it.
+    @Test(arguments: MapRoutes.names) func levelsStandClearOfTheMedal(name: String) throws {
+        let course = try Self.whole(name), end = course.lapMetres, peaks = Self.peaks(at: end * 0.35, end * 0.6, end * 0.95)
+        let written = PageBox(left: 0, top: 597, right: 697, bottom: Self.height)
+        let plain = InkedMapLayout.make(course: course, height: Self.height, peaks: peaks, seed: 1)
+        let map = InkedMapLayout.make(course: course, height: Self.height, peaks: peaks, written: written, seed: 1)
+        #expect(MapRules.breaches(map) == [])
+        #expect(map.country.peaks.count >= plain.country.peaks.count)
+        for peak in map.country.peaks {
+            #expect(peak.name.isApart(from: written) && PageBox(peak.rock.outline).isApart(from: written), "\(peak.id)")
+        }
+    }
+
     /// Somebody speeds up, and the level is now thought to come later. Its mountain does not walk.
     @Test func aMovedLevelKeepsItsMountain() throws {
         let road = MapCourse.paintedRoad(lapMetres: 6_000, repeats: false)

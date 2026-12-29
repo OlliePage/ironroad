@@ -9,7 +9,7 @@ import Foundation
 /// `damageFromWeaponSkills` (the mechanic v3 changes),
 /// `fleeIsEnduranceGamble` (the mechanic v4 changes),
 /// `hitPointsFromLiftingAndMass` (the mechanic v5 changes),
-/// `prayersAreCards` (the mechanic v6 changes) and the three under
+/// `prayersAreCards` (the mechanic v6 changes) and those under
 /// "How hard a fight is" (the mechanics v7 changes).
 public struct CombatRules: Sendable, Equatable {
     public let schemaVersion: Int
@@ -116,14 +116,21 @@ public struct CombatRules: Sendable, Equatable {
     public let protectItemPrayerLevel: Int
 
     // How hard a fight is (docs/product/2026-12-29-how-hard-a-fight-is.md).
-    /// The most levels a creature can stand below the traveller it meets, who
-    /// it is raised to otherwise (`CreatureStrength`). Nil leaves every
-    /// creature as the registry has it, whoever comes.
-    public let creatureLevelsBelowTraveller: Int?
+    /// How strong a creature is against the traveller it meets. Nil leaves
+    /// every creature as the registry has it, whoever comes.
+    public let creatureStrength: CreatureStrength?
     /// A creature's heavy move cannot miss: it is answered or it is taken.
     public let heavyMoveAlwaysLands: Bool
+    /// What a creature's heavy move does to somebody with no Block up, as a
+    /// share of what it does to somebody who guards. Answer it or fall.
+    public let unguardedHeavyPercent: Int
     /// How often Stone Skin can be played in one fight. Nil is no limit.
     public let stoneSkinsPerFight: Int?
+    /// When true, a hit is cut to a whole number once, at its end; when false,
+    /// at every step on the way. Cut at every step, a weapon that should do 11.9
+    /// did 11 until a level made it 12, so fights grew harder for three levels
+    /// and easier at the fourth.
+    public let damageRoundsOnce: Bool
 
     // Death.
     public let keptItemsOnDeath: Int
@@ -195,9 +202,11 @@ public struct CombatRules: Sendable, Equatable {
         redemptionThresholdPercent: Int = 25,
         redemptionHealPercent: Int = 50,
         protectItemPrayerLevel: Int = 30,
-        creatureLevelsBelowTraveller: Int? = nil,
+        creatureStrength: CreatureStrength? = nil,
         heavyMoveAlwaysLands: Bool = false,
+        unguardedHeavyPercent: Int = 100,
         stoneSkinsPerFight: Int? = nil,
+        damageRoundsOnce: Bool = false,
         keptItemsOnDeath: Int = 3,
         protectItemBonus: Int = 1,
         pileRotIntervalDays: Int = 3,
@@ -240,7 +249,8 @@ public struct CombatRules: Sendable, Equatable {
         precondition(buffDurationTurns > 0)
         precondition(0 < redemptionThresholdPercent && redemptionThresholdPercent < 100)
         precondition(0 < redemptionHealPercent && redemptionHealPercent <= 100)
-        precondition((creatureLevelsBelowTraveller ?? 0) >= 0 && (stoneSkinsPerFight ?? 0) >= 0)
+        precondition(unguardedHeavyPercent >= 100)
+        precondition((stoneSkinsPerFight ?? 0) >= 0)
         precondition(keptItemsOnDeath >= 0 && protectItemBonus >= 0 && pileRotIntervalDays > 0)
         precondition(killedRepeatedlyThreshold >= 1)
 
@@ -301,9 +311,11 @@ public struct CombatRules: Sendable, Equatable {
         self.redemptionThresholdPercent = redemptionThresholdPercent
         self.redemptionHealPercent = redemptionHealPercent
         self.protectItemPrayerLevel = protectItemPrayerLevel
-        self.creatureLevelsBelowTraveller = creatureLevelsBelowTraveller
+        self.creatureStrength = creatureStrength
         self.heavyMoveAlwaysLands = heavyMoveAlwaysLands
+        self.unguardedHeavyPercent = unguardedHeavyPercent
         self.stoneSkinsPerFight = stoneSkinsPerFight
+        self.damageRoundsOnce = damageRoundsOnce
         self.keptItemsOnDeath = keptItemsOnDeath
         self.protectItemBonus = protectItemBonus
         self.pileRotIntervalDays = pileRotIntervalDays
@@ -372,29 +384,41 @@ public struct CombatRules: Sendable, Equatable {
         hitPointsFromLiftingAndMass: true,
         prayersAreCards: true
     )
-    /// v6 made hard (qa-fights-hard): creatures rise with the traveller, a
-    /// heavy move always lands, and Stone Skin works once a fight. Its
-    /// creatures are `CreatureStrength`'s tables. Not frozen yet, because no
-    /// fight has been opened under it: its numbers are a first guess until
-    /// `FightDifficultyTests` has passed, and it becomes `default`, and
-    /// frozen, only then.
-    public static let v7 = CombatRules(
-        schemaVersion: 7,
-        damageFromWeaponSkills: true,
-        escapePerPointPercent: 1,
-        minimumEscapePercent: 15,
-        maximumEscapePercent: 90,
-        fleeIsEnduranceGamble: true,
-        fleeUnlockEnduranceLevel: 50,
-        fleeStaminaCost: 5,
-        hitPointsFromLiftingAndMass: true,
-        prayersAreCards: true,
-        creatureLevelsBelowTraveller: 5,
-        heavyMoveAlwaysLands: true,
-        stoneSkinsPerFight: 1
-    )
+    /// v6 made hard (qa-fights-hard, fi-fights-souls): creatures rise
+    /// with the traveller and open with their heavy move, that move always lands,
+    /// three times as hard on somebody with no Block up, a boss below 70 follows it
+    /// with a second blow it does not warn of, Stone Skin works once a fight, and a hit
+    /// is cut to a whole number once. `FightDifficultyTests` holds how often it is
+    /// won. Not frozen yet: no fight has been opened under it.
+    public static let v7 = hard(.v7)
+    /// v7 with other numbers, for a test that looks for them. Nothing else
+    /// calls it: the numbers a fight is played by are `v7`'s.
+    static func hard(
+        _ strength: CreatureStrength, superEffectivePercent: Int = 150, notVeryEffectivePercent: Int = 50,
+        unguardedHeavyPercent: Int = 300, stoneSkinsPerFight: Int = 1
+    ) -> CombatRules {
+        CombatRules(
+            schemaVersion: 7,
+            damageFromWeaponSkills: true,
+            superEffectivePercent: superEffectivePercent,
+            notVeryEffectivePercent: notVeryEffectivePercent,
+            escapePerPointPercent: 1,
+            minimumEscapePercent: 15,
+            maximumEscapePercent: 90,
+            fleeIsEnduranceGamble: true,
+            fleeUnlockEnduranceLevel: 50,
+            fleeStaminaCost: 5,
+            hitPointsFromLiftingAndMass: true,
+            prayersAreCards: true,
+            creatureStrength: strength,
+            heavyMoveAlwaysLands: true,
+            unguardedHeavyPercent: unguardedHeavyPercent,
+            stoneSkinsPerFight: stoneSkinsPerFight,
+            damageRoundsOnce: true
+        )
+    }
     /// The rules a new fight opens under, for a client that can play them.
-    public static let `default` = v6
+    public static let `default` = v7
     /// What every phone built before v3 could play: those phones name no
     /// version when they open a fight.
     public static let legacyClientMaximumVersion = 2

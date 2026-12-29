@@ -3825,6 +3825,25 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pl-one-xp-figure",
+      "area": "platform",
+      "title": "Rehearse with the body mass the copy was scored with",
+      "status": "branch",
+      "size": "S",
+      "summary": "On a copy, GET /skills gave two totals because the boot check set a made-up body mass of 80. It now takes the one the copy's own workouts recorded, so both totals agree. The live server never had the fault.",
+      "depends": [
+        "pl-delete-one-workout"
+      ],
+      "evidence": [
+        "Sources/IronroadPersistence/SQLiteProjectedSessionDrops.swift",
+        "Tests/IronroadPersistenceTests/WorkoutDeletionTests.swift",
+        "scripts/snapshot_rehearsal.py"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A release tool: players receive nothing from it.",
+      "branch": "claude/pl-one-xp-figure"
+    },
+    {
       "id": "pl-accounts",
       "area": "platform",
       "title": "Accounts",
@@ -6999,15 +7018,18 @@
       "id": "fi-fights-souls",
       "area": "fights",
       "title": "Fights hard enough to be worth winning",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Fight rules v7 measured with the engine and tuned until careless play always loses, a known boss is won about half the time and an ordinary creature three times in four; then new fights open under it.",
-      "session": "claude/fi-fights-souls — tuning rules v7 with the engine",
       "depends": [
         "qa-fights-hard"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/753"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-next-join-6",
+      "session": "claude/fi-fights-souls — tuning rules v7 with the engine"
     },
     {
       "id": "fi-former-self",
@@ -13809,15 +13831,18 @@
       "id": "qa-train-stone",
       "area": "quality",
       "title": "The milestone cut clean, and the photographs' figures",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The milestone on the road has an outline of its own. The photograph states that showed other figures than their boards are mended, and four that were missing are added.",
-      "session": "claude/qa-train-stone — Cutting the milestone out of its painted background, and mending the photograph states",
       "depends": [
         "qa-train-compare"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/753"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-next-join-6",
+      "session": "claude/qa-train-stone — Cutting the milestone out of its painted background, and mending the photograph states"
     },
     {
       "id": "qa-train-replay",
@@ -13937,29 +13962,35 @@
       "id": "qa-train-plan-mends",
       "area": "quality",
       "title": "Planning, routines and pet banners as drawn",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "What a checker found different between the agreed drawings and the built screens of planning, the routine list and the pet banners, mended.",
-      "session": "claude/qa-train-plan-mends — mending what the checker found in planning, the routine list and the pet banners",
       "depends": [
         "qa-train-compare"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/753"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-next-join-6",
+      "session": "claude/qa-train-plan-mends — mending what the checker found in planning, the routine list and the pet banners"
     },
     {
       "id": "qa-train-pad-mends",
       "area": "quality",
       "title": "Train on iPad and Watch as drawn",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "What a second look at the built app beside its drawings found on iPad and Watch, mended: the rest road's size, the exercise pictures, the dashes still to row, and five small ones.",
-      "session": "claude/qa-train-pad-mends — mending what the comparison of 106771ee1 found on iPad and Watch",
       "depends": [
         "qa-train-compare"
       ],
-      "evidence": [],
-      "updated": "2026-12-29"
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/753"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-next-join-6",
+      "session": "claude/qa-train-pad-mends — mending what the comparison of 106771ee1 found on iPad and Watch"
     },
     {
       "id": "qa-roadmap-pages-built-not-kept",
@@ -16724,6 +16755,25 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "pl-open-sign-up",
+      "area": "platform",
+      "title": "Signing in with Apple makes the account",
+      "status": "branch",
+      "size": "S",
+      "summary": "Ollie, 29 December 2026: a player taps Sign in with Apple, the account is made, and that is it. No words to send to anybody. Behind IRONROAD_SIGN_IN=open, which the server refuses while the three shared keys are on, so Ollie's iPhone and Watch move to their own sign-in first.",
+      "releaseExemption": "Asked for by Ollie on 29 December 2026; the game's release does not wait for it.",
+      "depends": [
+        "pl-sign-in-every-device"
+      ],
+      "evidence": [
+        "Tests/IronroadServerTests/SignInRoutesTests.swift",
+        "docs/operations/production-runbook.md",
+        "docs/product/2026-12-28-friends-everybody.md"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/open-sign-up"
     }
   ],
   "branches": [

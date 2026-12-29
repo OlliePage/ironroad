@@ -12,6 +12,11 @@ button, with its bundle id as a second `aud`; step 16's button is first in Setti
 `IRONROAD_SIGN_IN=owner`, is in `fly.toml`. Migration v102. The same day `sh-first-run-on` put the button in the first run
 and switched that on for new installs, which finishes step 16. Where the text below says otherwise, this wins.
 
+**Changed on 29 December 2026, by Ollie** (`pl-open-sign-up`): "it creates the account, and that's it. No sending 2
+words to the developer." Choice 2 is overruled. `IRONROAD_SIGN_IN` has a fifth value, `open`: whoever signs in with
+Apple and has no account gets one, up to 50 new ones in a day (503 `too_many_new_players` after that). Like `friends`,
+it is refused while the three shared keys are on. The words are only for `owner` and `friends`.
+
 The first part is for Ollie; the appendix is for whoever builds it. Facts about
 Apple are from its own pages, read on 22 December. "To confirm" marks what they
 leave unclear.
