@@ -681,7 +681,11 @@ final class ConnectionSettings: NSObject, ObservableObject {
     #if os(iOS)
         /// The key each player's iPhone and iPad share for the heart rate (`NearbyHeart`).
         var nearbyKeys = NearbyKeys.keychain
+        /// What the Watch was last handed, so that only a new key sends everything again.
+        private var handedNearbyKey: Data?
     #endif
+    /// The key a player's iPad and Watch share.
+    var nearbyWatchKey = NearbyWatchKey()
     /// The keys that shipped inside this build, if any. Injected rather than
     /// read statically so a test can supply its own, and so the preview
     /// profile can be handed none: a UI test must see an unconfigured phone
@@ -2045,7 +2049,13 @@ final class ConnectionSettings: NSObject, ObservableObject {
                                        withUnnamed: isDeleted && (isDeletion || isLaunch))
             #if os(iOS)
                 // iCloud takes it off their other devices as well, so it stays for a player who only makes way.
-                if isDeleted { nearbyKeys.delete(scope) }
+                if isDeleted {
+                    nearbyKeys.delete(scope)
+                    nearbyWatchKey.delete(scope)
+                }
+            #else
+                // The iPhone hands it over again.
+                nearbyWatchKey.keys.delete(scope)
             #endif
             if isClear, isLaunch { playersToClear.removeAll { $0 == scope } }
         }
@@ -2087,9 +2097,15 @@ final class ConnectionSettings: NSObject, ObservableObject {
 
     func sendConfigurationToWatch() {
         #if os(iOS)
-            guard let session = connectivitySession, let context = savedWatchApplicationContext else { return }
+            guard let session = connectivitySession, var context = savedWatchApplicationContext else { return }
+            let nearby = nearbyWatchKey.toHand(savedAccountScope)
+            context.merge(nearby) { _, new in new }
             do {
                 try session.updateApplicationContext(context)
+                if session.isPaired, session.isWatchAppInstalled, let key = nearby[NearbyWatchKey.contextKey] as? Data {
+                    handedNearbyKey = key
+                    nearbyWatchKey.wasHanded(savedAccountScope)
+                }
             } catch {
                 // The latest context is sent again when the session activates.
                 // Phone reads remain usable even when no watch is paired.
@@ -2101,6 +2117,15 @@ final class ConnectionSettings: NSObject, ObservableObject {
             }
         #endif
     }
+
+    #if os(iOS)
+        /// When the app comes to the front.
+        func sendNearbyKeyToWatch() {
+            guard connectivitySession != nil, let key = nearbyWatchKey.toHand(savedAccountScope)[NearbyWatchKey.contextKey] as? Data,
+                  key != handedNearbyKey else { return }
+            sendConfigurationToWatch()
+        }
+    #endif
 
     /// Transport reads committed fields, never an in-progress Settings draft.
     /// An unreadable phone profile must not revoke a still-usable Watch profile,
@@ -2552,11 +2577,14 @@ extension ConnectionSettings: WCSessionDelegate {
             let transfer = WatchConnectionTransfer.parse(applicationContext)
             // Read by itself: a message without a usable connection may carry it.
             let grant = WatchGrant.parse(applicationContext)
-            guard transfer != nil || grant != nil else { return }
+            let nearby = NearbyWatchKey.Handed(applicationContext)
+            guard transfer != nil || grant != nil || nearby != nil else { return }
 
             Task { @MainActor [weak self] in
                 if let transfer { self?.applyTransferredContext(transfer, freshDelivery: true) }
                 self?.takeWatchGrant(grant)
+                // Somebody else's iPhone has nothing to give this Watch's player.
+                if let self, let nearby, nearby.player == BesideState.mark(of: savedAccountScope) { NearbyKeys.keep(nearby.key, savedAccountScope) }
             }
         #endif
     }

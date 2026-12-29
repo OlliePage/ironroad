@@ -120,7 +120,11 @@ struct NearbyHeartUpkeep: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.nearbyHeart, heart)
-            .onChange(of: scenePhase) { if scenePhase == .active { heart?.follow() } }
+            .onChange(of: scenePhase) { if scenePhase == .active {
+                heart?.follow()
+                // iCloud may have brought an iPad's key since.
+                settings.sendNearbyKeyToWatch()
+            } }
             .onChange(of: settings.configurationVersion) { heart?.follow() }
     }
 }

@@ -12,7 +12,7 @@ struct WorkoutInHand {
     let store: LiveWorkoutStore
     /// Nil where none can be recorded.
     let run: LiveRun?
-    /// The river or the road of a row or a ride goes to the Watch as well. An iPad's does not: its messages go by Bluetooth, and are small.
+    /// The river or the road of a row or a ride goes to the Watch as well.
     var tellsRace = false
 
     var standing: Standing {

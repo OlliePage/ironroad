@@ -102,7 +102,7 @@ struct WatchBesideRiver: View {
     private func words(_ moment: Moment) -> Text {
         switch moment {
         case .finding: return Text(verbatim: RaceWords.finding).foregroundStyle(JourneyScene.ghostName)
-        case .lost: return Text(verbatim: WorkoutLogCopy.waitingForPhone).foregroundStyle(WatchTrainColour.amber)
+        case .lost: return Text(verbatim: helper.helpsPad ? WorkoutLogCopy.waitingForPad : WorkoutLogCopy.waitingForPhone).foregroundStyle(WatchTrainColour.amber)
         case .paused: return Text(verbatim: RunCopy.pausedHead).foregroundStyle(WatchTrainColour.amber)
         default:
             guard let race = WatchBesideGap(helper.road.instant(at: now)) else {

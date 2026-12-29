@@ -155,9 +155,9 @@ struct WatchBesideScreen: View {
                             pulse: pulse, isBack: isBack(pulse), next: state?.next, scale: scale)
         case .ready: WatchBesideRest(light: 1, left: 0, pulse: pulse, isBack: isBack(pulse), next: state?.next, scale: scale)
         case .lift:
-            WatchBesideLift(state: state, now: now, pulse: pulse, isLost: helper.lostAt != nil, isMissing: helper.heartIsMissing(at: now), scale: scale)
+            WatchBesideLift(state: state, now: now, pulse: pulse, isLost: helper.lostAt != nil, isPad: helper.helpsPad, isMissing: helper.heartIsMissing(at: now), scale: scale)
         case .run:
-            WatchBesideRun(state: state, now: now, pulse: pulse, zone: zone(pulse), isLost: helper.lostAt != nil,
+            WatchBesideRun(state: state, now: now, pulse: pulse, zone: zone(pulse), isLost: helper.lostAt != nil, isPad: helper.helpsPad,
                            isMissing: helper.heartIsMissing(at: now), scale: scale)
         case .river: race(now, pulse, scale)
         }
@@ -197,7 +197,7 @@ private struct WatchBesideLift: View {
     let state: BesideState?
     let now: Date
     let pulse: Int?
-    let isLost: Bool, isMissing: Bool
+    let isLost: Bool, isPad: Bool, isMissing: Bool
     let scale: WatchBoardScale
 
     var body: some View {
@@ -208,7 +208,7 @@ private struct WatchBesideLift: View {
             // The time has the heart's place, and the words are under it.
             if pulse == nil, isMissing { WatchBesideNoHeart(scale: scale).placed(scale, 22, 108, 170, 62, alignment: .topLeading) }
             if isLost {
-                WatchBesideWaiting(scale: scale).placed(scale, 22, 186, 168, 50, alignment: .topLeading)
+                WatchBesideWaiting(isPad: isPad, scale: scale).placed(scale, 22, 186, 168, 50, alignment: .topLeading)
             } else if let next = state?.next {
                 WatchBesideNext(name: next, colour: WatchTrainColour.cream, scale: scale).placed(scale, 22, 176, 168, 66, alignment: .topLeading)
             }
@@ -229,7 +229,7 @@ private struct WatchBesideRun: View {
     let pulse: Int?
     /// Nil without the player's maximum heart rate.
     let zone: Int?
-    let isLost: Bool, isMissing: Bool
+    let isLost: Bool, isPad: Bool, isMissing: Bool
     let scale: WatchBoardScale
 
     private var isPaused: Bool { state?.pausedAt != nil }
@@ -248,7 +248,7 @@ private struct WatchBesideRun: View {
                     .placed(scale, 22, 114, 160, 32, alignment: .leading)
             } else if let zone { bars(zone) }
             if isLost {
-                WatchBesideWaiting(scale: scale).placed(scale, 22, 152, 168, 50, alignment: .topLeading)
+                WatchBesideWaiting(isPad: isPad, scale: scale).placed(scale, 22, 152, 168, 50, alignment: .topLeading)
                 small
             } else if let metres = state?.metres {
                 WatchRunDistance(distance: RunCopy.distance(metres, activity), head: RunCopy.distanceHead(activity), size: 58, unit: 18, unitColour: WatchTrainColour.quiet, scale: scale)
@@ -437,12 +437,13 @@ private struct WatchBesideName: View {
     }
 }
 
-/// Only when Apple says that the iPhone is gone, and never because it has nothing to say.
+/// Only when the iPhone or the iPad is known to be gone, and never because it has nothing to say.
 private struct WatchBesideWaiting: View {
+    let isPad: Bool
     let scale: WatchBoardScale
 
     var body: some View {
-        Text(WorkoutLogCopy.waitingForPhone).font(IronroadStyle.gameFont(size: scale(24))).foregroundStyle(WatchTrainColour.amber)
+        Text(isPad ? WorkoutLogCopy.waitingForPad : WorkoutLogCopy.waitingForPhone).font(IronroadStyle.gameFont(size: scale(24))).foregroundStyle(WatchTrainColour.amber)
             .fixedSize(horizontal: false, vertical: true)
             .frame(width: scale(140), alignment: .leading)
             .accessibilityIdentifier("watch.beside.waiting")

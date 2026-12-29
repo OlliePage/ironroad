@@ -3,10 +3,9 @@ import Foundation
 import IronroadCore
 import Observation
 
-/// The Watch, as an iPad's workout has it: Apple gives a Watch's workout to an
-/// iPhone alone, so the player's own iPhone nearby passes the two messages on.
-/// Without that iPhone, or with its switch off, this says nothing, and the
-/// workout is as it is without a Watch.
+/// One of the two ways an iPad's workout has to the Watch (`PadBesideLinks`): the Watch itself, which joins the iPad, or the
+/// player's own iPhone nearby, which passes the messages on. Apple gives a Watch's workout to an iPhone alone. While
+/// neither is there this says nothing, and the workout is as it is without a Watch.
 @MainActor @Observable
 final class PadBesideLink: BesideLink {
     /// After this long without an answer nothing more is said of it. It still looks.
@@ -34,8 +33,10 @@ final class PadBesideLink: BesideLink {
     /// The workout as it stands, from `ask` to `end`.
     @ObservationIgnored private var workout: BesideState?
     @ObservationIgnored private var peers: [UUID: Peer] = [:]
-    /// The player's own iPhone: the one that has sent something this key opens.
+    /// The player's own iPhone, or their Watch: the one that has sent something this key opens.
     @ObservationIgnored private var iPhone: UUID?
+    @ObservationIgnored private var isPrepared = false
+    @ObservationIgnored private var isOnAir = false
     @ObservationIgnored private var number = 0
     @ObservationIgnored private var askedAt = Date.distantPast
     @ObservationIgnored private var sentAt = Date.distantPast
@@ -54,9 +55,40 @@ final class PadBesideLink: BesideLink {
         self.trial = trial
     }
 
-    /// The app's own, for the player signed in on this iPad.
-    static func make(settings: ConnectionSettings) -> PadBesideLink {
-        PadBesideLink(radio: BluetoothSeeker(), key: { NearbyKeys.keychain.read(settings.accountScope) }, trial: .shared)
+    /// The Watch is here before START, so that the page can say so.
+    var isReady: Bool { isPrepared && iPhone != nil }
+
+    func prepare() {
+        guard !isPrepared, key() != nil else { return }
+        isPrepared = true
+        goOnAir()
+    }
+
+    func standDown() {
+        isPrepared = false
+        if workout == nil { leaveAir() }
+    }
+
+    private func goOnAir() {
+        guard !isOnAir else { return }
+        isOnAir = true
+        radio.start { [weak self] in self?.hear($0) }
+        ticking = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self else { return }
+                tick()
+            }
+        }
+    }
+
+    private func leaveAir() {
+        guard isOnAir else { return }
+        isOnAir = false
+        radio.stop()
+        ticking?.cancel()
+        (iPhone, ticking) = (nil, nil)
+        peers = [:]
     }
 
     func readings() -> AsyncStream<HeartRateReading> {
@@ -77,14 +109,9 @@ final class PadBesideLink: BesideLink {
         guard key() != nil else { return }
         workout = state
         beginAsking()
-        radio.start { [weak self] in self?.hear($0) }
-        ticking = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                guard let self else { return }
-                tick()
-            }
-        }
+        goOnAir()
+        // It was here before START.
+        if iPhone != nil { post() }
     }
 
     private func beginAsking() {
@@ -107,12 +134,10 @@ final class PadBesideLink: BesideLink {
 
     /// Also when another workout begins, whose first message lets the last one go.
     private func forget() {
-        if workout != nil { radio.stop() }
-        ticking?.cancel()
-        (workout, iPhone, latest, ticking) = (nil, nil, nil, nil)
-        peers = [:]
+        (workout, latest) = (nil, nil)
         owes = false
         state = .none
+        if !isPrepared { leaveAir() }
     }
 
     private func turn(_ next: BesideLinkState, _ event: TrialEvent) {
@@ -151,7 +176,7 @@ final class PadBesideLink: BesideLink {
     // MARK: - From it
 
     private func hear(_ event: NearbyEvent) {
-        guard workout != nil else { return }
+        guard isOnAir else { return }
         switch event {
         case .joined(let peer, let limit):
             guard iPhone == nil, let key = key() else { return dismiss(peer) }
@@ -159,7 +184,10 @@ final class PadBesideLink: BesideLink {
         case .piece(let peer, let piece):
             guard let message = peers[peer]?.joiner.take(piece, now: now()) else { return }
             found(peer)
-            if peer == iPhone, let pulse = BesidePulse(message) { take(pulse) }
+            guard peer == iPhone else { return }
+            if let pulse = BesidePulse(message) { return take(pulse) }
+            // It has nothing to go by yet, and says so again and again.
+            if now().timeIntervalSince(sentAt) >= 2 { owes = true }
         case .left(let peer):
             peers[peer] = nil
             guard peer == iPhone else { return }
@@ -174,8 +202,14 @@ final class PadBesideLink: BesideLink {
         guard iPhone == nil else { return }
         iPhone = peer
         for other in peers.keys.filter({ $0 != peer }) { dismiss(other) }
-        owes = true
-        sayWhatIsOwed()
+        guard workout == nil else {
+            owes = true
+            return sayWhatIsOwed()
+        }
+        // Nothing, but sealed: before START the Watch knows by it whose iPad this is.
+        guard let limit = peers[peer]?.limit, let key = key(),
+              let pieces = try? NearbyParcel.pieces(Data(), key: key, limit: limit, now: now()) else { return }
+        radio.send(pieces, to: peer)
     }
 
     private func dismiss(_ peer: UUID) {
@@ -194,9 +228,12 @@ final class PadBesideLink: BesideLink {
 
     /// Once a second while a workout goes on.
     func tick() {
-        guard workout != nil else { return }
+        guard isOnAir else { return }
         // Turned off on the iPhone meanwhile: there is nobody to look for.
-        if iPhone == nil, key() == nil { return forget() }
+        if iPhone == nil, key() == nil {
+            isPrepared = false
+            return forget()
+        }
         let now = self.now()
         for (peer, met) in peers where peer != iPhone && now.timeIntervalSince(met.since) >= Self.stranger { dismiss(peer) }
         if state == .asking, now.timeIntervalSince(askedAt) >= Self.patience { turn(.none, .link(.noAnswer)) }

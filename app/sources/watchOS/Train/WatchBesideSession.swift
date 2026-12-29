@@ -33,6 +33,8 @@ final class WatchBesideSession: BesideHelping {
         var trial: TrialRecordFile?
         /// The other way to the iPhone, for when Apple's shared session carries nothing.
         var wire: (any BesideWire)?
+        /// The way to an iPad, which may have no iPhone near it.
+        var pad: (any BesideWire)?
     }
 
     /// Without a word from the iPhone. It may have been switched off, or left at home.
@@ -56,6 +58,9 @@ final class WatchBesideSession: BesideHelping {
     private var askedFor: WorkoutRecordingKind?
     /// Which way the last word came, and so which way the heart goes back.
     @ObservationIgnored private var isOnWire = false
+    /// The workout is on an iPad, and no iPhone has a part in it.
+    private(set) var helpsPad = false
+    private var wire: (any BesideWire)? { helpsPad ? services.pad : services.wire }
     @ObservationIgnored private var wireAskedAt = Date.distantPast
     private var hasHeart = false
     /// The race of a row or a ride, which is drawn on between messages.
@@ -83,7 +88,8 @@ final class WatchBesideSession: BesideHelping {
         self.session = session
         self.services = services
         session.stateChanged = { [weak self] in self?.sessionChanged() }
-        services.wire?.listen { [weak self] in self?.hear($0, onWire: true) }
+        services.wire?.listen { [weak self] in if self?.helpsPad == false { self?.hear($0, onWire: true) } }
+        services.pad?.listen { [weak self] in if self?.helpsPad == true { self?.hear($0, onWire: true) } }
     }
 
     private var now: Date { services.now() }
@@ -101,8 +107,13 @@ final class WatchBesideSession: BesideHelping {
     // MARK: - From beginning to end
 
     @discardableResult
-    func asked(_ kind: WorkoutRecordingKind?) async -> Bool {
-        guard services.isThisPlayers(nil), await services.isFree() else { return false }
+    func asked(_ kind: WorkoutRecordingKind?) async -> Bool { await asked(kind, byPad: false) }
+
+    /// An iPad's word opened with the player's own key, so it needs no mark.
+    func asked(_ kind: WorkoutRecordingKind?, byPad: Bool) async -> Bool {
+        // The iPhone calls for the iPad as well, which this Watch may have joined already.
+        if isHelping, helpsPad != byPad, lostAt == nil { return false }
+        guard byPad || services.isThisPlayers(nil), await services.isFree() else { return false }
         // Asked again, it begins afresh, whatever became of the last one.
         await letGo().value
         // The player may have pressed START here meanwhile.
@@ -113,7 +124,7 @@ final class WatchBesideSession: BesideHelping {
         (isHelping, reader, lostAt, hasHeart, toldAt) = (true, BesideReader(), nil, false, nil)
         (beganAt, heardAt, lookedAt) = (began, began, began)
         (road, zones, zonesFrom) = (BesideRoad(), HeartZoneClock(), nil)
-        (askedFor, isOnWire, wireAskedAt) = (kind, false, .distantPast)
+        (askedFor, helpsPad, isOnWire, wireAskedAt) = (kind, byPad, byPad, .distantPast)
         let readings = session.pulses()
         listening = Task { [weak self] in
             for await reading in readings {
@@ -133,9 +144,9 @@ final class WatchBesideSession: BesideHelping {
         let runs = now
         (beganAt, heardAt, lookedAt) = (runs, runs, runs)
         follow()
-        let isShown = await mirror()
+        let isShown = byPad ? true : await mirror()
         guard own == turn else { return false }
-        guard isShown || services.wire != nil else {
+        guard isShown || wire != nil else {
             letGo()
             return false
         }
@@ -184,12 +195,15 @@ final class WatchBesideSession: BesideHelping {
 
     // MARK: - What the iPhone says
 
-    func received(_ data: Data) { hear(data, onWire: false) }
+    func received(_ data: Data) { if !helpsPad { hear(data, onWire: false) } }
+
+    /// Bluetooth to the iPad has gone.
+    func padLost() { if helpsPad { linkLost(at: now) } }
 
     private func hear(_ data: Data, onWire: Bool) {
         guard isHelping else { return }
         // Before anything of it is shown or felt, and before a heartbeat has gone out for it.
-        if let told = BesideState(data), !services.isThisPlayers(told.player) {
+        if !helpsPad, let told = BesideState(data), !services.isThisPlayers(told.player) {
             letGo()
             return
         }
@@ -251,9 +265,9 @@ final class WatchBesideSession: BesideHelping {
         if isUnheard, now.timeIntervalSince(lookedAt) >= Self.looksEvery {
             lookedAt = now
             // It is back once the iPhone has said something. One look that is never answered does not hold up the next.
-            Task { _ = await mirror() }
+            if !helpsPad { Task { _ = await mirror() } }
         }
-        if let wire = services.wire, let due = wireIsDue, now >= due {
+        if let wire, let due = wireIsDue, now >= due {
             wireAskedAt = now
             Task { try? await wire.tell(BesideState.hello) }
         }
@@ -265,7 +279,7 @@ final class WatchBesideSession: BesideHelping {
     private var isRacing: Bool { reader.state?.race != nil && reader.state?.pausedAt == nil }
     /// When the iPhone is to be asked the other way. Nil while it is heard as it should be.
     private var wireIsDue: Date? {
-        guard services.wire != nil else { return nil }
+        guard wire != nil else { return nil }
         let first = isUnheard ? beganAt.addingTimeInterval(Self.asksOnWireAfter) : isRacing ? heardAt.addingTimeInterval(Self.raceIsQuietAfter) : nil
         return first.map { max($0, wireAskedAt.addingTimeInterval(Self.asksOnWireEvery)) }
     }
@@ -320,7 +334,7 @@ final class WatchBesideSession: BesideHelping {
         guard let id = reader.state?.workoutID, !id.isEmpty, toldAt.map({ abs(now.timeIntervalSince($0)) >= 1 }) ?? true,
               let data = BesidePulse(workoutID: id, beatsPerMinute: Int(reading.beats.rounded()), at: reading.at).data else { return }
         toldAt = now
-        if isOnWire, let wire = services.wire { Task { try? await wire.tell(data) } } else { Task { [session] in try? await session.send(data) } }
+        if isOnWire, let wire { Task { try? await wire.tell(data) } } else { Task { [session] in try? await session.send(data) } }
     }
 
     private func note(_ event: TrialEvent) { services.trial?.add(event, kind: "helping", at: now, of: beganAt) }

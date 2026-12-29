@@ -37,6 +37,8 @@
 	<string>$(AppIdentifierPrefix)uk.co.ollie.ironroad.watch.complications</string>
 	<key>IronroadSourceRevision</key>
 	<string>$(IRONROAD_SOURCE_REVISION)</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Ironroad uses Bluetooth to join a workout on your own iPad, to show its race here and your heart rate there.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

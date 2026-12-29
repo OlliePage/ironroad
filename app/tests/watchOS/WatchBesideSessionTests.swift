@@ -22,7 +22,7 @@ private final class HelpingBench {
     let session = ScriptedWatchSession()
     let train: WatchTrain
     let trial: TrialRecordFile
-    let wire = ScriptedWire()
+    let wire = ScriptedWire(), pad = ScriptedWire()
     /// Whether a workout with this mark, or with none, is of this Watch's player.
     var isThisPlayers: (String?) -> Bool = { _ in true }
     private(set) var haptics: [WatchOutcomeHaptic] = []
@@ -38,7 +38,7 @@ private final class HelpingBench {
             sleep: { [weak self] in try await self?.sleep($0) },
             isThisPlayers: { [weak self] in self?.isThisPlayers($0) ?? true },
             haptic: { [weak self] in self?.haptics.append($0) },
-            trial: trial, wire: hasWire ? wire : nil))
+            trial: trial, wire: hasWire ? wire : nil, pad: pad))
     }
 
     var now: Date { practice.now }
@@ -473,5 +473,24 @@ struct WatchBesideSessionTests {
         try await bench.helping()
         for _ in 0..<5 { await bench.pass(2) }
         #expect(bench.wire.told.isEmpty)
+    }
+
+    @Test("For an iPad it needs nothing of the iPhone, which can neither take it away nor end it. The heart goes to the iPad")
+    func helpsAnIPad() async throws {
+        let bench = HelpingBench(hasWire: true)
+        // This Watch's iPhone may be somebody else's.
+        bench.isThisPlayers = { _ in false }
+        let helps = await bench.helper.asked(.init(activity: .rowing, isIndoor: true), byPad: true)
+        #expect(helps && bench.helper.helpsPad)
+        bench.pad.say(BesideState(workoutID: "a-row", revision: 1, kind: .row, startedAt: bench.now, metres: 40))
+        #expect(bench.helper.state?.metres == 40)
+        await bench.beat(141)
+        #expect(bench.pad.told.compactMap { BesidePulse($0)?.beatsPerMinute } == [141] && bench.pulses.isEmpty)
+        let taken = await bench.helper.asked(nil)
+        bench.wire.say(.nothing(at: bench.now))
+        #expect(!taken && bench.helper.isHelping)
+        bench.pad.say(BesideState(workoutID: "a-row", revision: 2, kind: .row, startedAt: bench.now, ended: true))
+        await bench.settle()
+        #expect(!bench.helper.isHelping && bench.session.discarded == 1)
     }
 }

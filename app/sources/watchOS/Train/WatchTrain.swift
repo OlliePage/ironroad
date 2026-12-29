@@ -81,6 +81,8 @@ final class WatchTrain {
     var run: WatchRun?
     /// This Watch as a helper of a workout on the iPhone, which has a session of its own.
     @ObservationIgnored var beside: WatchBesideSession?
+    /// Finds the player's iPad while Ironroad is open.
+    @ObservationIgnored var pad: WatchPadWire?
     let besideFace = WatchBesideFace()
     /// The set on the page. Nil is the overview.
     private(set) var shown: LiveWorkout.RowReference?
@@ -195,6 +197,7 @@ final class WatchTrain {
 
     func becameActive() async {
         store.isAway = false
+        pad?.open(true)
         store.load()
         // One left open as the app closed. Its page is not on the screen any more.
         if workout?.correcting != shown { closeReopened() }
@@ -218,6 +221,7 @@ final class WatchTrain {
 
     func wentAway() {
         store.isAway = true
+        pad?.open(false)
         run?.wentAway()
     }
 
