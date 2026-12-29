@@ -125,6 +125,9 @@ until Ollie says otherwise. No replay and no other deletion takes them, and test
 under Every workout counts. It asks first. Pressing it deletes what they were and changes no XP, Kinetics, loot or pet: the XP went when
 each was hidden. Nothing happens by itself.
 
+**A run or row that was logged inside a hidden workout** stands in the Log by itself and stays when the hidden ones go. Its XP rests on
+the Energy that workout was done on, so that one figure is kept for as long as the run or row is, and goes with it.
+
 ## What does not wait for it
 
 The first friend need not wait for its release. Somebody who asks by letter for one workout to be deleted has to have it done within a

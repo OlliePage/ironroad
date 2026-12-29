@@ -169,6 +169,7 @@ struct SQLiteWhetstoneStoreTests {
     @Test("A workout deleted by itself takes what the stone paid on it, and the stone stays as worn as it is")
     func deletedByItself() async throws {
         let database = try await start(level: 60, stones: 1)
+        try await SQLiteAccountStore(database: database).prepareOwner(readKey: "a-read-key", at: date)
         _ = try await used(database, on: .chest)
         for (day, id) in ["w1", "w2"].enumerated() { try await score(database, bench(id, after: Double(day))) }
         let paid = try await listed(database).payments, worn = try await rows(database, "SELECT remaining, finished_at FROM whetstone_use")
@@ -188,6 +189,7 @@ struct SQLiteWhetstoneStoreTests {
     @Test("A workout deleted before keeps what the stone paid on it, whatever is replayed or deleted now")
     func deletedBefore() async throws {
         let database = try await start(level: 60, stones: 1)
+        try await SQLiteAccountStore(database: database).prepareOwner(readKey: "a-read-key", at: date)
         _ = try await used(database, on: .chest)
         for (day, id) in ["w1", "w2"].enumerated() { try await score(database, bench(id, after: Double(day))) }
         #expect(try await processor(database, bench("w1")).markDeleted(workoutID: "w1", causeKey: "delete", at: now) != nil)

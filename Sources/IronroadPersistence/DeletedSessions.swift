@@ -50,6 +50,9 @@ enum DeletedSessions {
             """),
         // An XP floor stands on the check that granted it.
         ("recovery_energy_check", "DELETE FROM recovery_energy_check WHERE user_id = ? AND workout_id = ? AND floor_award_id IS NULL"),
+        // Cardio logged in a workout that was only hidden came to stand in the Log
+        // by itself, still paid at that workout's Energy. The Energy stays for as
+        // long as that entry does, or its XP would change.
         ("recovery_energy_xp_outcome", """
             UPDATE recovery_energy_xp_outcome SET status = 'neutralUnavailable', pre_workout_balance = NULL, tier = NULL,
                 multiplier_numerator = 1, multiplier_denominator = 1, energy_rules_version = NULL, store_instance_id = NULL,
@@ -60,10 +63,23 @@ enum DeletedSessions {
                 scored_tier = NULL, scored_balance = NULL,
                 scored_multiplier_numerator = CASE WHEN scored_status IS NULL THEN NULL ELSE 1 END,
                 scored_multiplier_denominator = CASE WHEN scored_status IS NULL THEN NULL ELSE 1 END
-            WHERE user_id = ? AND workout_id = ?
+            WHERE user_id = ? AND workout_id = ? AND NOT EXISTS (
+                SELECT 1 FROM activity stands WHERE stands.user_id = recovery_energy_xp_outcome.user_id
+                  AND stands.energy_workout_id = recovery_energy_xp_outcome.workout_id AND NOT \(activityIsDeletedSQL("stands")))
             """),
         ("workout_revision_application", "UPDATE workout_revision_application SET input_before_json = NULL WHERE user_id = ? AND workout_id = ?"),
         ("ingest", "UPDATE ingest SET error = NULL WHERE user_id = ? AND workout_id = ?")
+    ]
+
+    /// Where an operator's new division of old lifts over the muscles
+    /// (`lifting_reattribution_operation`) names each lift and its exercises, with
+    /// what they were before: a column, a list in it, and which of its fields is
+    /// the lift's id.
+    private static let inReattributions: [(column: String, list: String, key: String)] = [
+        ("report_json", "workouts", "workoutID"), ("report_json", "rebasedWorkouts", "workoutID"), ("report_json", "notRebased", "workoutID"),
+        ("report_json", "customsToReadAgain", "workoutID"), ("report_json", "templatesMissing", "workoutID"),
+        ("before_json", "shares", "workoutID"), ("before_json", "sources", "sourceID"), ("before_json", "origins", "sourceID"),
+        ("before_json", "adjustments", "sourceID")
     ]
 
     /// Tables that name a session and are left as they are, and why.
@@ -131,6 +147,7 @@ enum DeletedSessions {
     static func clear(_ ids: some Sequence<String>, in db: Database, for user: UserID) throws {
         func run(_ sql: String, _ arguments: StatementArguments) throws { try db.cachedStatement(sql: sql).execute(arguments: arguments) }
         let ids = ids.sorted()
+        var paidAt: Set<String> = []
         for id in ids {
             guard try Bool.fetchOne(db, sql: "SELECT EXISTS (SELECT 1 FROM xp_event WHERE user_id = ? AND workout_id = ? AND kind = 'earned')",
                                     arguments: [user.rawValue, id]) == false else {
@@ -146,14 +163,44 @@ enum DeletedSessions {
                 try clearCorrection(event, in: db, for: user)
             }
             try clearHistory(of: id, in: db, for: user)
+            paidAt.formUnion(try String.fetchAll(db, sql: """
+                SELECT energy_workout_id FROM activity WHERE user_id = ? AND activity_id = ? AND energy_workout_id IS NOT NULL
+                """, arguments: [user.rawValue, id]))
             for (table, column) in deleted { try run("DELETE FROM \(table) WHERE user_id = ? AND \(column) = ?", [user.rawValue, id]) }
-            for (_, sql) in blanked { try run(sql, [user.rawValue, id]) }
         }
+        // A workout cleared earlier kept its Energy for cardio that may go only now.
+        let clearedBefore = try paidAt.subtracting(ids).filter { try isCleared($0, in: db, for: user) }
+        for id in ids + clearedBefore.sorted() {
+            for (_, sql) in blanked { try run(sql, [user.rawValue, id]) }
+            // An Energy check of this one saved other entries as they were before it.
+            try run("UPDATE energy_history_source SET energy_workout_id = NULL WHERE user_id = ? AND energy_workout_id = ?",
+                    [user.rawValue, id])
+        }
+        let every = String(decoding: try JSONEncoder().encode(ids), as: UTF8.self)
         // A run that was in one of them and stays in the Log was saved with its name.
         try run("""
             UPDATE energy_history_source SET display_json = json_remove(display_json, '$.activity.parentWorkoutTitle')
             WHERE user_id = ? AND json_extract(display_json, '$.activity.parentWorkoutID') IN (SELECT value FROM json_each(?))
-            """, [user.rawValue, String(decoding: JSONEncoder().encode(ids), as: UTF8.self)])
+            """, [user.rawValue, every])
+        for (column, list, key) in inReattributions {
+            try run("""
+                UPDATE lifting_reattribution_operation SET \(column) = json_set(\(column), '$.\(list)', json((
+                    SELECT json_group_array(json(held.value)) FROM json_each(\(column), '$.\(list)') held
+                    WHERE json_extract(held.value, '$.\(key)') NOT IN (SELECT value FROM json_each(:ids)))))
+                WHERE user_id = :user AND CASE WHEN json_valid(\(column)) THEN EXISTS (
+                    SELECT 1 FROM json_each(\(column), '$.\(list)') held
+                    WHERE json_extract(held.value, '$.\(key)') IN (SELECT value FROM json_each(:ids))) ELSE 0 END
+                """, ["user": user.rawValue, "ids": every])
+        }
+    }
+
+    /// Whether a workout has been cleared before, so that it has nothing left but its id.
+    static func isCleared(_ id: String, in db: Database, for user: UserID) throws -> Bool {
+        try Bool.fetchOne(db, sql: """
+            SELECT EXISTS (SELECT 1 FROM workout_log WHERE user_id = :user AND workout_id = :id AND deleted_at IS NOT NULL AND title = 'Workout')
+                AND NOT EXISTS (SELECT 1 FROM workout_exercise WHERE user_id = :user AND workout_id = :id)
+                AND NOT EXISTS (SELECT 1 FROM workout_scoring_input WHERE user_id = :user AND workout_id = :id)
+            """, arguments: ["user": user.rawValue, "id": id]) ?? false
     }
 
     static func clearCorrection(_ eventID: String, in db: Database, for user: UserID) throws {
