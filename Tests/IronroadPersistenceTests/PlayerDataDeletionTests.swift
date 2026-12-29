@@ -100,7 +100,8 @@ struct PlayerDataDeletionTests {
 
     private static func stores(_ database: IronroadDatabase, _ user: UserID) -> SQLiteStoreSet {
         SQLiteStoreSet(database: database, user: user, energyXPDeadlinePolicy: .default, now: { now },
-                       projectionBodyMassResolver: { _, _, _ in 80 }, refreshExerciseTemplates: { Fixture.templates })
+                       projectionBodyMassResolver: { _, _, _ in 80 }, diariesEnabled: true,
+                       refreshExerciseTemplates: { Fixture.templates })
     }
 
     @discardableResult
@@ -147,7 +148,8 @@ struct PlayerDataDeletionTests {
             #expect(deleted == asked)
             #expect(try Fixture.differences(others, Fixture.rows(of: other, in: database)) == [])
             let after = try Fixture.contents(database)
-            for table in AccountTableManifest.tables where table.holding != .account {
+            // SQLite's own count of the rows ever added goes up: the history is worked out again.
+            for table in AccountTableManifest.tables where table.holding != .account && table.name != "sqlite_sequence" {
                 #expect(after[table.name] == everything[table.name], "\(table.name)")
             }
             #expect(try Fixture.schema(database) == schema, "the triggers are back")
