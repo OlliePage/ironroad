@@ -381,7 +381,7 @@ struct TrainRunHost: ViewModifier {
             inbox.finishPour(outcome.id, identity: inbox.presentationIdentity)
         }, asksToDiscard: desk.isChoosing)
         .environment(desk)
-        // The server keeps how it went, and this device who won.
+        // Who won goes up with the run, and is kept here until the list of runs says it.
         .task(id: saved == .no) { if saved != .no { runs?.keep(raceOf: reading.body, at: reading.now) } }
         .task(id: result?.outcome.id) {
             guard let result else { return }

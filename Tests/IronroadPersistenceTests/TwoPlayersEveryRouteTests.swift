@@ -775,6 +775,9 @@ private struct Step: Sendable {
                 endedAt: start.addingTimeInterval(-9_000), activeSeconds: 1_800, distanceMetres: 5_000, isIndoor: false,
                 distanceSource: .gps, metres: (1...180).map { Double($0) * 5_000 / 180 }))
         }),
+        Step("POST /activities/races", body: { mine, _ in
+            try wire(RaceWinnersSubmission(races: [.init(recordID: "health-\(mine.uuid(27))", wonBy: .ghost)]))
+        }),
         // Nothing is asked about one run by itself.
         Step("POST /activities/questions/{recordID}/answer", or: [404, 409], meetsTheOthers: true, parts: run, body: { _, _ in
             try wire(ActivityAnswerRequest(answer: .separate))

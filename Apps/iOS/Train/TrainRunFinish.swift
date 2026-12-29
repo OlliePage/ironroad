@@ -137,7 +137,7 @@ struct TrainRunFinish: View {
                 // Under the winner's page it would play to nobody.
                 if let win, party == nil, let kind = MedalKind(reading.body.activity, isIndoor: reading.body.isIndoor) {
                     MedalClimbView(climb: MedalClimb(win: win), kind: kind, picture: pictureFrame, figuresFoot: figuresFoot,
-                                   isOver: !isClimbing && (!owesClimb || pour != nil)) { isClimbing = false }
+                                   isOver: hasClimbed) { isClimbing = false }
                 }
             }
             if isForging { forge.transition(.opacity) }
@@ -313,13 +313,12 @@ struct TrainRunFinish: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("train.run.who-won")
             }
-            // Saved with no medal. One that has a medal is told by its climb.
-            if saved != .no, win == nil, let place = race?.place, !place.isEmpty {
-                IronroadStyle.wordsText(place.joined(separator: " "), size: sizes.both)
+            if !stands.isEmpty {
+                IronroadStyle.wordsText(stands.joined(separator: " "), size: sizes.both)
                     .font(IronroadStyle.gameFont(size: sizes.both))
                     .foregroundStyle(IronroadStyle.cream)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("train.run.place")
+                    .accessibilityIdentifier(win == nil ? "train.run.place" : "train.run.pushed")
             }
             if page.asksHowFar, page.asksWatts {
                 HStack(alignment: .top, spacing: 12) {
@@ -339,6 +338,15 @@ struct TrainRunFinish: View {
         .onAppear { if page.asksHowFar, !hasCleared, reading.body.typedMetres == nil, let planned = reading.body.plannedMetres { actions.type(planned) } }
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { figuresFoot = $0 }
     }
+
+    /// Where it stands once it is saved. A medal is told by its climb, and when that is over, whose place it took.
+    private var stands: [String] {
+        guard saved != .no else { return [] }
+        guard let win else { return race?.place ?? [] }
+        return hasClimbed ? MedalWords.pushed(by: win, now: reading.now, calendar: .current) : []
+    }
+
+    private var hasClimbed: Bool { !isClimbing && (!owesClimb || pour != nil) }
 
     private func colour(_ figure: RunFinish.Figure) -> Color {
         switch figure {

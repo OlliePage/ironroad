@@ -63,7 +63,7 @@ beat you and thrash you". A player on a slow day is told so, and by how much: [N
 | Where | Board | What |
 |---|---|---|
 | Choosing | `MedalPick` | "Also on the road" under "Run with": one switch for each medal, with its pace and date. The rows above are 58 high instead of 70, so it all fits. "Last time" and "Your best" wear their medal |
-| History | `MedalHist` | A medal beside each winner, in every order. "Fastest" is grouped by distance, the set one first. The rosette leaves this list; lifting keeps it |
+| History | `MedalHist` | A medal beside each winner, in every order. "Fastest" is grouped by distance, the set one first. The rosette leaves this list; lifting keeps it. A run that lost its medal to a newer one says so: "Gold until 28 December, by 0:09" |
 | The road | `MedalRun` | Each medal ghost is tinted its own metal, with a small medal overhead and no name, a little further up the road than the main one. One too far away becomes a small tab at the edge, low down: arrow, medal, gap |
 | The strip | all | A small medal for each, at its true distance. Those too close together to tell apart stack in a column: above the line when in front of you, below it when behind, the nearest one closest to the line |
 | The map | `MedalMap` | The same small medals at their true place on the route, stacked the same way |
@@ -128,7 +128,7 @@ there hops down one step as you land, and the old bronze steps off. So the playe
 | Length | 3.3 s | 4.0 s | 4.9 s |
 
 - **The words:** "Silver, 6 km", and under it how far you have come since your last effort at that distance: "Up from bronze last time", "Up from fourth last time".
-  With nothing to climb from (last time was as good or better, or further back than tenth), "Second fastest of 10". Falling is told as well: "Down from gold last time" (Ollie, 29 December 2026: "you have corrupted my app by making sure the user can never fall over and hides the fact of losing"). With no medal the finish says the place, "5th of 10 at 6 km". A first medal at a distance: "Your first medal at 6 km".
+  With nothing to climb from (last time was as good or better, or further back than tenth), "Second fastest of 10". Falling is told as well: "Down from gold last time" (Ollie, 29 December 2026: "you have corrupted my app by making sure the user can never fall over and hides the fact of losing"). With no medal the finish says the place, "5th of 10 at 6 km". Whoever the new medal pushed down is named once the climb is over: "Your gold of 12 December is silver now, by 0:09." The figure is how much faster the new run was, over that distance. The Watch has room for the medal whose place was taken. A first medal at a distance: "Your first medal at 6 km".
 - **Always the same climb**, whatever last time was, so one animation covers every case.
 - **Then** the steps fade to the run's map, the medal and words glide to its foot, and the XP pours as today. One thing at a time.
 - **It stays in the top of the screen,** over the map and the figures, with the XP dimmed below. The full-screen medal Ollie rejected on iPhone does not return.

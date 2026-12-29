@@ -7,6 +7,8 @@ import SwiftUI
 struct WatchMedalScreen: View {
     let win: MedalWin
     let kind: MedalKind
+    /// The medal whose place it took: "Your gold of 12 December", "is silver now, by 0:09".
+    var pushed: [String] = []
     /// A board's photograph is of one moment.
     let heldAt: TimeInterval?
     let isUp: () -> Void
@@ -33,6 +35,12 @@ struct WatchMedalScreen: View {
                 .foregroundStyle(WatchTrainColour.cream)
                 .placed(scale, 8, 180, 192, 26)
                 .accessibilityIdentifier("watch.run.medal.story")
+            VStack(spacing: 0) {
+                ForEach(pushed, id: \.self) { WatchTrainLine(words: $0, sizes: [15, 14, 13, 12], scale: scale).frame(height: scale(16)) }
+            }
+            .foregroundStyle(WatchTrainColour.amber)
+            .placed(scale, 14, 205, 180, 32, alignment: .top)
+            .accessibilityIdentifier("watch.run.medal.pushed")
             TimelineView(.animation(paused: heldAt != nil)) { moment in
                 WatchEdgeLight(time: heldAt ?? moment.date.timeIntervalSince(since), bright: win.medal.colour, wide: win.medal.dark,
                                spark: CGPoint(x: 114, y: 66), scale: scale)

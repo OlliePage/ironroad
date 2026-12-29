@@ -3,6 +3,13 @@ import Foundation
 /// Where a run's distance came from.
 public enum ActivityDistanceSource: String, Codable, Sendable { case gps, typed, machine, watch }
 
+/// Who won the race that a run was, kept beside its track so that every device tells the same score.
+public enum RaceWinner: String, Codable, Sendable {
+    case ghost, you
+    /// It was run with nobody, or against a ghost that was changed on the way.
+    case nobody
+}
+
 /// `POST /activities/track`: how far a run had gone at every ten seconds of its
 /// race time, which runs from START to the end and does not stop for a pause
 /// (Ollie, 28 December 2026). A pause or a stop is the same figure again. It
@@ -35,12 +42,16 @@ public struct ActivityTrackSubmission: Codable, Sendable, Equatable {
     /// What was set before START. It goes beside the track and not in it (`targetHeader`), because a server from before
     /// this refuses a key it does not know and takes no notice of a header.
     public var target = WorkoutTarget.none
+    /// Who won it, beside the track for the same reason (`raceHeader`). Nil from an app that does not say.
+    public var wonBy: RaceWinner?
 
     private enum CodingKeys: String, CodingKey {
         case recordID, runID, activity, startedAt, endedAt, activeSeconds, distanceMetres, isIndoor, distanceSource, stepSeconds, metres
     }
 
     public static let targetHeader = "X-Ironroad-Target"
+    /// "ghost", "you" or "nobody". A word that is none of them says nothing, and the track is taken all the same.
+    public static let raceHeader = "X-Ironroad-Race"
 
     /// "5000 m", "1800 s", or nil with none.
     public static func header(_ target: WorkoutTarget) -> String? {
@@ -98,6 +109,32 @@ public struct ActivityTrackSubmission: Codable, Sendable, Equatable {
     }
 }
 
+/// `POST /activities/races`: who won the runs that the server has already and
+/// was never told of, because they were run before it could keep that. What it
+/// knows stands, and a run it does not have is passed over.
+public struct RaceWinnersSubmission: Codable, Sendable, Equatable {
+    public struct Race: Codable, Sendable, Equatable {
+        /// `RunHistoryItem.recordID`.
+        public let recordID: String
+        public let wonBy: RaceWinner
+
+        public init(recordID: String, wonBy: RaceWinner) {
+            self.recordID = recordID
+            self.wonBy = wonBy
+        }
+    }
+
+    public static let most = 200
+    public static let maximumBodyBytes = 65_536
+    public static let keys: Set<String> = ["races"]
+
+    public let races: [Race]
+
+    public init(races: [Race]) { self.races = races }
+
+    public var isValid: Bool { (1...Self.most).contains(races.count) && races.allSatisfy { (1...128).contains($0.recordID.utf8.count) } }
+}
+
 /// One earlier run, for choosing what to race.
 public struct RunHistoryItem: Codable, Sendable, Equatable, Identifiable {
     public let id: String
@@ -123,10 +160,12 @@ public struct RunHistoryItem: Codable, Sendable, Equatable, Identifiable {
     /// A treadmill, a gym bike, a pool or a rowing machine, where that is
     /// known. One indoors is never raced against one outdoors. Nil from an older server.
     public let isIndoor: Bool?
+    /// Who won its race. Nil from an older server, and for a run that nobody told it of.
+    public var wonBy: RaceWinner?
 
     public init(id: String, recordID: String?, title: String, startedAt: Date, activeSeconds: Double, raceSeconds: Double,
                 distanceMetres: Double, hasTrack: Bool, source: String, workoutID: String? = nil, medal: Medal? = nil, distance: Double? = nil,
-                isIndoor: Bool? = nil) {
+                isIndoor: Bool? = nil, wonBy: RaceWinner? = nil) {
         self.id = id
         self.recordID = recordID
         self.title = title
@@ -140,6 +179,7 @@ public struct RunHistoryItem: Codable, Sendable, Equatable, Identifiable {
         self.medal = medal
         self.distance = distance
         self.isIndoor = isIndoor
+        self.wonBy = wonBy
     }
 }
 

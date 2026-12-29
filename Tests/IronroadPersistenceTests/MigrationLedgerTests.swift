@@ -130,7 +130,8 @@ struct MigrationLedgerTests {
         "v115-journey-shortcut",
         "v116-gear-wear",
         "v117-outing-target",
-        "v118-open-fight-plays"
+        "v118-open-fight-plays",
+        "v119-race-winner"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

@@ -68,6 +68,36 @@ public enum MedalWords {
         standing.lastPlace.map { down(from: standing.lastMedal?.rawValue ?? figure($0)) }
     }
 
+    /// "Your gold of 12 December" and "is silver now, by 0:09": two lines of the Watch.
+    public static func pushed(_ lost: MedalLost, now: Date, calendar: Calendar) -> (whose: String, became: String) {
+        let became = lost.now.map { "\($0.rawValue) now" } ?? "gone"
+        return ("Your \(lost.was.rawValue) of \(RaceWords.day(lost.effort.startedAt, now: now, calendar: calendar))", "is \(became), \(GhostWords.by(lost.seconds))")
+    }
+
+    /// The same as sentences, for the finish of the run that did it. Whoever's place it took comes first.
+    public static func pushed(by win: MedalWin, now: Date, calendar: Calendar) -> [String] {
+        win.pushed.map { lost in
+            let words = pushed(lost, now: now, calendar: calendar)
+            return "\(words.whose) \(words.became)."
+        }
+    }
+
+    /// "Gold until 28 December, by 0:09", beside the run that had it.
+    public static func until(_ lost: MedalLost, now: Date, calendar: Calendar) -> String {
+        "\(name(lost.was)) until \(RaceWords.day(lost.taker.startedAt, now: now, calendar: calendar)), \(GhostWords.by(lost.seconds))"
+    }
+
+    /// The sentences about a medal that was taken, for the check on what the app says.
+    public static let all: [String] = {
+        let now = Date(timeIntervalSince1970: 0)
+        let runs: [MedalEffort] = [2_030.0, 2_010, 2_020, 2_040, 2_000].enumerated().map { day, seconds in
+            MedalEffort(id: "\(day)", workoutID: "\(day)", startedAt: now + Double(day) * 86_400, raceSeconds: seconds, metres: 6_000)
+        }
+        let medals = Medals(runs, kind: .running)
+        let taken = medals.win(ofWorkout: "4").map { Self.pushed(by: $0, now: now, calendar: .current) } ?? []
+        return taken + medals.lost.values.map { Self.until($0, now: now, calendar: .current) }
+    }()
+
     private static func down(from was: String) -> String { "Down from \(was) last time" }
 
     /// "1st", "22nd", "113th".
