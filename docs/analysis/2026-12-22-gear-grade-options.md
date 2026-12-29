@@ -104,7 +104,7 @@ sets every five days, so these are chest sessions, not whole workouts.
 
 `ironroad-gear-calibrate` runs the game's own scoring code over 100 simulated
 lifters for each result. Every table and assumption is in
-[the report](../../qa/calibration/gear-grades/report.md).
+[the report](../../tools/qa/calibration/gear-grades/report.md).
 
 The lifters all do sets of ten. Someone who only trains in heavy fives needs about
 40% more workouts, today and under every option, because scoring pays by the

@@ -12,7 +12,7 @@ The original census identifies its earlier media baseline as
 `b43ab578f834b75e69c03f1bdabaef19b256dd81`; these are distinct roles.
 
 Root explicitly authorised one read-only database input: the tracked bundled
-`content/ironroad-content.sqlite` at the exact current input commit. Its blob
+`game/content/ironroad-content.sqlite` at the exact current input commit. Its blob
 ID, 1,081,344-byte size and SHA-256 are recorded in `census.json`. The query
 deserialises those bytes into `:memory:`, enables `query_only=ON` and disables
 `trusted_schema`; its authoriser permits only SELECT/static item-schema reads.

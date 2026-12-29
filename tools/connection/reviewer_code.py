@@ -68,7 +68,7 @@ def main() -> int:
         answer = sign_in(secret)
         if answer.get("status") == "waiting":
             print(f"The words are {' '.join(answer['words'])}.\n"
-                  "Let them in with: python3 scripts/player_accounts.py let-in\n"
+                  "Let them in with: python3 tools/scripts/player_accounts.py let-in\n"
                   "Choose test, say they do not play yet, and name them Apple. Then run this again.")
             return 0
         code = setup_code.encode(

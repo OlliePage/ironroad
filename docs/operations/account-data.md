@@ -275,12 +275,12 @@ be gone within 30 days of the erase.
 | Copies of the database in `/data`, such as `/data/reattribute.rehearsal.sqlite` | List `/data` and delete each copy with its `-wal` and `-shm` files. Never delete `ironroad.sqlite` or its own two. |
 | Fly's daily volume snapshots | They go after 14 days. Fly gives no way to delete one sooner. |
 | Manual snapshots, the encrypted backup kept off Fly, downloaded copies such as `restore-drill/` or the one kept from the [deployment retired in September](2026-09-13-legacy-deployment-retirement.md), and volumes left from rehearsals and restores | Delete them within the 30 days. |
-| `.git/ironroad-rehearsals/<label>/` in the checkout, where `scripts/snapshot_rehearsal.py` keeps several whole copies of the database for each rehearsal and deletes none. An entry there can be a link to a release folder on another drive | Delete every one made before the erase within the 30 days. That overrides a `.fleet-keep` marker and any longer time in a release record. |
-| Extracts made with `scripts/analyst_export.py` | Delete them within the 30 days. |
+| `.git/ironroad-rehearsals/<label>/` in the checkout, where `tools/scripts/snapshot_rehearsal.py` keeps several whole copies of the database for each rehearsal and deletes none. An entry there can be a link to a release folder on another drive | Delete every one made before the erase within the 30 days. That overrides a `.fleet-keep` marker and any longer time in a release record. |
+| Extracts made with `tools/scripts/analyst_export.py` | Delete them within the 30 days. |
 | Files made by `account-export` | Delete them within the 30 days, once the player has theirs. |
 | On an operator's computer: `.env`, `.git/ironroad-updates/push-config.json` and the receipts in `.git/ironroad-updates/runs` in the checkout, and `~/.config/ironroad/last-grant.json` | They can hold the player's Hevy key, the ids of their iPhone and Watch, and their account id. Take the player out of each. |
-| Any other server's database and settings | The dev server and a QA server (`qa/data` in a checkout) have neither command. `ironroad-qa reset` [wipes all of a server's data](dev-server.md#its-credentials-are-its-own), but not its own `BODY_MASS_KG`. |
-| The source repository and its history | `qa/fixtures` and `qa/calibration/fixtures` hold real workouts of `owner`, and `HANDOVER.md` and some records under `docs/` quote that player's weight or results. [The fixtures' own page](../../qa/fixtures/README.md) says how to take them out. |
+| Any other server's database and settings | The dev server and a QA server (`tools/qa/data` in a checkout) have neither command. `ironroad-qa reset` [wipes all of a server's data](dev-server.md#its-credentials-are-its-own), but not its own `BODY_MASS_KG`. |
+| The source repository and its history | `tools/qa/fixtures` and `tools/qa/calibration/fixtures` hold real workouts of `owner`, and `HANDOVER.md` and some records under `docs/` quote that player's weight or results. [The fixtures' own page](../../tools/qa/fixtures/README.md) says how to take them out. |
 | The player's iPhone and Watch, their device backups, and Apple Health | Only the player can clear these. Deleting the app can leave its Keychain entries behind: the server's address and keys, the ids it uses for notifications, and, for the Watch face, the player's levels and last readings. |
 | App Store Connect | It holds a TestFlight tester's details and feedback. Remove them there, and delete any copies saved from it. |
 | The player's Hevy account | Only the player can clear this. |
@@ -291,7 +291,7 @@ be gone within 30 days of the erase.
 ## When a migration adds a table or a column
 
 Add one line for a new table to `tables` in
-`Sources/IronroadPersistence/AccountTableManifest.swift`. A new column on a table
+`game/sources/IronroadPersistence/AccountTableManifest.swift`. A new column on a table
 listed there as shared or special goes on that table's line. Until then
 `AccountTableManifestTests` fails and says what to write, and both commands
 refuse to run.

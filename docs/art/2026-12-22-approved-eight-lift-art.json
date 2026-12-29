@@ -37,7 +37,7 @@
       "assetName": "ExerciseSeatedWristCurl",
       "masterPath": "design/reviews/2026-10-16-lift-support-corrections/wrists/seated-wrist-curl.support-v1.candidate.png",
       "masterSHA256": "7aab60e02c243f0353275ea133104b35f08ed69be6ea0232b15c03d419837309",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseSeatedWristCurl.imageset/ExerciseSeatedWristCurl.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSeatedWristCurl.imageset/ExerciseSeatedWristCurl.png",
       "runtimeSHA256": "4c61c153daedf32253dc8aaf1638174e057feb91b9615f20bf3b01f11eceaf74",
       "knownFlaw": "Forearm support and top flexion are not established."
     },
@@ -48,7 +48,7 @@
       "assetName": "ExerciseSeatedWristExtension",
       "masterPath": "design/reviews/2026-10-16-lift-support-corrections/wrists/seated-wrist-extension.support-v1.candidate.png",
       "masterSHA256": "e160158a5f204417ec16874ffc7fefeb216d12a2dc133cb64169e171a7044a60",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseSeatedWristExtension.imageset/ExerciseSeatedWristExtension.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSeatedWristExtension.imageset/ExerciseSeatedWristExtension.png",
       "runtimeSHA256": "555de1d183a3d970547e13640febf022c771ce58decc5f6bb5491db8f7cedb90",
       "knownFlaw": "Top extension is absent and forearm support is insufficient."
     },
@@ -59,7 +59,7 @@
       "assetName": "ExerciseCalfExtension",
       "masterPath": "design/reviews/2026-10-16-lift-support-corrections/calves/calf-extension-candidate.png",
       "masterSHA256": "80f9fc8d3ae01fba2d3d10d18d83b0c66667a24f51feb3ddcbd749d6fd7142b1",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseCalfExtension.imageset/ExerciseCalfExtension.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseCalfExtension.imageset/ExerciseCalfExtension.png",
       "runtimeSHA256": "c78d1bac9ba1213e516dd26f4d5c97d210d368ff418de43cba2fcf1834af4956",
       "knownFlaw": "Equipment obscures ankle, heel and forefoot contact."
     },
@@ -70,7 +70,7 @@
       "assetName": "ExerciseCleanPull",
       "masterPath": "design/reviews/2026-10-16-lift-support-corrections/pulls/clean-pull.phase-v1.candidate.png",
       "masterSHA256": "75369e58b5e9e4b4a2913520553272ce77a80d6ff459af4a9d027ceab31aff65",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseCleanPull.imageset/ExerciseCleanPull.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseCleanPull.imageset/ExerciseCleanPull.png",
       "runtimeSHA256": "e01d68311439b14868596519a3e0e98901d68d469ea9bcb7157e007a6fa0750a",
       "knownFlaw": "Terminal shrug is not unambiguous."
     },
@@ -81,7 +81,7 @@
       "assetName": "ExerciseFrontLeverHold",
       "masterPath": "design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-hold-candidate.png",
       "masterSHA256": "81f7b0a1312327c14c0bcba9fbb8b1e461ccf609be5644583ef58b522f1aeb04",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseFrontLeverHold.imageset/ExerciseFrontLeverHold.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseFrontLeverHold.imageset/ExerciseFrontLeverHold.png",
       "runtimeSHA256": "6abd83098a9daed15065a342f2e75b809e3b20e8e2e3b4424f7eaa914ea637e6",
       "knownFlaw": "Feet intersect the right post, implying external support."
     },
@@ -92,7 +92,7 @@
       "assetName": "ExerciseFrontLeverRaise",
       "masterPath": "design/reviews/2026-10-16-lift-support-corrections/levers/front-lever-raise-candidate.png",
       "masterSHA256": "28a44f10f674e21dcc68b473bb46cfcb81cadff529ba0a87b71d3c4494ff1a2b",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseFrontLeverRaise.imageset/ExerciseFrontLeverRaise.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseFrontLeverRaise.imageset/ExerciseFrontLeverRaise.png",
       "runtimeSHA256": "1e84a5ae75dfa7957daebbac485d507facedc74e7223a8b0d1bd953e4f1a38ad",
       "knownFlaw": "Feet intersect the right post, implying external support."
     },
@@ -103,7 +103,7 @@
       "assetName": "ExerciseCleanAndJerk",
       "masterPath": "design/reviews/2026-10-16-lift-support-corrections/overhead-jerk/clean-and-jerk.lockout-v1.candidate.png",
       "masterSHA256": "ab381adf1dc2cbed0651b11d4f6400e0c541a4e0c55a96095b05612735512cd5",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseCleanAndJerk.imageset/ExerciseCleanAndJerk.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseCleanAndJerk.imageset/ExerciseCleanAndJerk.png",
       "runtimeSHA256": "aa6fa48d83daae0fe6e647b12b99060b17c5ec626bff7e43678fdfd42247cc61",
       "knownFlaw": "Elbows remain flexed and rear knee is nearly straight."
     },
@@ -114,7 +114,7 @@
       "assetName": "ExerciseHangSnatch",
       "masterPath": "design/reviews/2026-10-16-lift-support-corrections/overhead-snatch/hang-snatch-candidate.png",
       "masterSHA256": "c4600814ebe4b7de6a93baed6636377e15073c5ff7b2a0581f63b4506c2e878b",
-      "runtimePath": "Apps/Shared/ExercisePictures.xcassets/ExerciseHangSnatch.imageset/ExerciseHangSnatch.png",
+      "runtimePath": "app/sources/Shared/ExercisePictures.xcassets/ExerciseHangSnatch.imageset/ExerciseHangSnatch.png",
       "runtimeSHA256": "51cc93c755be4665ea57283afaba112753b23a3481e0c85c4a0029324379a987",
       "knownFlaw": "Both locked elbow chains are not unequivocally established."
     }

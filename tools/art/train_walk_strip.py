@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "Apps/Shared/ExercisePictures.xcassets/ExerciseWalking.imageset/ExerciseWalking.png"
+SOURCE = ROOT / "app/sources/Shared/ExercisePictures.xcassets/ExerciseWalking.imageset/ExerciseWalking.png"
 OUT = ROOT / "design/concepts/train/art/walker.png"
 WIDTH, HEIGHT, DRAWINGS, FINE = 72, 56, 12, 8
 # One stride in art pixels. The road goes by at 29 to the metre: JourneyKit.walking.metresPerCycle is this over 29.

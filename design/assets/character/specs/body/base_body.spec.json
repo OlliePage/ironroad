@@ -1,0 +1,14 @@
+{
+  "contract": "1.0.0",
+  "kind": "body",
+  "id": "base_body",
+  "generator": "procedural",
+  "source": null,
+  "resolution_m": 0.018,
+  "joint_offsets": {},
+  "outputs": {
+    "glb": "design/assets/character/body/base_body.glb",
+    "manifest": "design/assets/character/body/base_body.manifest.json",
+    "previews": "design/assets/character/previews/base_body"
+  }
+}

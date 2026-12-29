@@ -77,7 +77,7 @@ def main():
 
 
 def exercise(args, root, derived, log, bundle, receipt, simulator):
-    fixtures = [root / 'Apps/Fixtures/Notifications' / name for name in
+    fixtures = [root / 'app/sources/Fixtures/Notifications' / name for name in
                 ('chest-level-30.apns', 'triceps-level-2.apns')]
     fixture_bytes = [fixture.read_bytes() for fixture in fixtures]
     payloads = [json.loads(data) for data in fixture_bytes]

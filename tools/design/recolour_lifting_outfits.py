@@ -20,7 +20,7 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 APPROVED = ROOT / "design/items/approved/armoury-runtime-v1/imagesets"
-SHIPPED = ROOT / "Apps/Shared/SkillAssets.xcassets/Items"
+SHIPPED = ROOT / "app/sources/Shared/SkillAssets.xcassets/Items"
 SCALES = {"": "1x", "@2x": "2x", "@3x": "3x"}
 LEATHER = {"leather_jerkin": "fellrunners_vest", "leather_leggings": "fellrunners_breeches"}
 PLATE = {"plate_helm": "blackiron_helm", "plate_greaves": "blackiron_greaves",

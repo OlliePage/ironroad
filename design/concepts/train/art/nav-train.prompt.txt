@@ -3,5 +3,5 @@ tool: composed in code; no image model
 date: 2026-12-27
 subject: sh-train-in-ironroad concept
 status: proposed
-reference: Apps/Shared/SkillAssets.xcassets/Navigation/NavHome.imageset/NavHome@3x.png
+reference: app/sources/Shared/SkillAssets.xcassets/Navigation/NavHome.imageset/NavHome@3x.png
 prompt: Hex dumbbell for the TRAIN tab, modelled as solids and lit from the top left, finished on the tab icons' 50-pixel grid with their thick black outline, worn iron, a bronze cap and a leather grip.

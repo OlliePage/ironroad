@@ -35,7 +35,7 @@
     "bytes": 1081344,
     "git_blob": "cba5312a32c61f7f3205fc737f70a1553bf37d55",
     "mode": "exact Git blob deserialised in memory; query_only ON; trusted_schema OFF; SELECT static item table only; bytes unchanged",
-    "path": "content/ironroad-content.sqlite",
+    "path": "game/content/ironroad-content.sqlite",
     "sha256": "0b12deaf27749e11439f90c2f578412bbc8855fc1f05074c2b8a8651d453e443"
   },
   "counts": {

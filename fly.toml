@@ -11,7 +11,7 @@ kill_timeout = 300
   dockerfile = "Dockerfile"
 
 [env]
-  # This server's own address, exactly as `Apps/Shared/ServerWorld.swift` has it.
+  # This server's own address, exactly as `app/sources/Shared/ServerWorld.swift` has it.
   # Every sign-in is tied to it.
   IRONROAD_PUBLIC_URL = "https://ironroad.fly.dev"
   # Whoever signs in with Apple has an account, made on the spot (Ollie, 29 December

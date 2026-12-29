@@ -241,7 +241,7 @@ the new identifiers, so the drift was visible in the repository all along.
 screen change: run it, or at least grep its identifiers against the app, in
 the same PR. When it fails at setup, read which control it could not find
 and compare with `IronroadNativeReviewTests`, which walks every Settings page.
-Do not run `scripts/qa-teardown.sh` while the runner is up: it killed the
+Do not run `tools/scripts/qa-teardown.sh` while the runner is up: it killed the
 runner's own server and the run with it.
 
 **23 December update.** It rotted again, and so had the notification, lost-fight and
@@ -352,7 +352,7 @@ other generated artefacts — and for those, prefer deleting and regenerating.
 ### A clean merge can produce broken code
 *2026-09-03*
 
-**What happened.** `Apps/iOS/PhoneRootScreen.swift` merged with **no conflict
+**What happened.** `app/sources/iOS/PhoneRootScreen.swift` merged with **no conflict
 markers**. One branch had replaced the `destination` property with a shell state
 machine; the other had added navigation assigning to `destination`. Git
 interleaved both into code referencing a property that no longer existed. Only
@@ -514,7 +514,7 @@ the entitlement, so neither caught the packaged-app gap.
 Use explicit XcodeGen `info.path`/`properties` inputs for the custom key while
 retaining `GENERATE_INFOPLIST_FILE=YES` to merge platform-generated fields. Test
 `Bundle.main` through the real production availability helper in both hosted
-app suites. Run `scripts/verify-push-build-metadata.py` against actual signed
+app suites. Run `tools/scripts/verify-push-build-metadata.py` against actual signed
 products and compare metadata to the signature; the optional prior-plist baseline
 proves system keys and values survived. The check failed on the old physical
 products and passes on the corrected products, with only this key added.
@@ -554,7 +554,7 @@ because line-scoped matching is what missed `v10`.
 ### Deploy gates rot silently when you do not deploy
 *2026-09-03*
 
-**What happened.** The `Dockerfile` copied `Tests/` *after* `swift build`, as a
+**What happened.** The `Dockerfile` copied `game/tests/` *after* `swift build`, as a
 deliberate cache optimisation. SwiftPM validates every declared target's source
 directory while loading the manifest, even for `--product`, so the build failed
 outright. It had been broken since the manifest gained a test target and went
@@ -578,7 +578,7 @@ the gap between "tests pass" and "it runs" stays small.
 `swift` binary, no Docker daemon, and a network policy that blocked every
 route to a toolchain that was tried: swift.org, Docker Hub's and AWS's image
 blob CDNs, GitHub's package CDN, the Fedora and openSUSE mirrors. The code
-went to the branch with `./scripts/test.sh` and `xcodebuild test` both unrun,
+went to the branch with `./tools/scripts/test.sh` and `xcodebuild test` both unrun,
 and the roadmap node deliberately left `active` rather than released to
 `branch`.
 
@@ -655,8 +655,8 @@ to boot rather than authenticating anyone who sent an empty header.
 **Why it matters.** This is the file's first entry about something that went
 *right*, and it is here because the practice is transferable. Outside the Swift
 code the variable is named in nine more places — `README.md`, `HANDOVER.md`,
-`Apps/README.md`, two operations documents, two plans,
-`.github/workflows/ci.yml` and `scripts/verify-notifications.sh`. No human
+`app/README.md`, two operations documents, two plans,
+`.github/workflows/ci.yml` and `tools/scripts/verify-notifications.sh`. No human
 check reliably covers nine places.
 The boot check is what makes the propagation *verifiable* rather than merely
 documented: miss one, and the server says so at start-up instead of silently
@@ -710,7 +710,7 @@ shared scheme. Both app builds passed and regeneration initially matched
 the repository, yet opening Xcode repaired the name and dirtied the scheme
 again. A compile pass did not prove that the IDE and generator agreed.
 
-**What to do.** Generate through `scripts/regenerate-project.sh`, which now
+**What to do.** Generate through `tools/scripts/regenerate-project.sh`, which now
 normalises the Watch scheme's buildable name to the real product. Check
 scheme references against the built product, and check regeneration again
 after opening Xcode. Do not keep committing Xcode's incidental XML formatting
@@ -952,19 +952,19 @@ that is not there. Draw the words once on purpose, and see that the test fails.
 *2026-09-09*
 
 **What happened.** W1's isolated Linux export included the manifest, sources,
-tests and scripts, but omitted `qa/fixtures`. All migration and outcome tests
+tests and scripts, but omitted `tools/qa/fixtures`. All migration and outcome tests
 passed; the full run still failed because `DisplayCopyPolicyTests` reads
-`qa/fixtures/exercise-templates.json` relative to its source file. Adding the
+`tools/qa/fixtures/exercise-templates.json` relative to its source file. Adding the
 tracked fixtures made all 1,838 tests pass on Swift 6.2.4/Jammy and SQLite 3.37.2.
 
-**What to do.** Include `qa/fixtures` in a source export. When running the full
+**What to do.** Include `tools/qa/fixtures` in a source export. When running the full
 suite in the production Docker build stage, mount both `scripts` and
-`qa/fixtures` read-only under `/build`; the Dockerfile copies neither directory.
+`tools/qa/fixtures` read-only under `/build`; the Dockerfile copies neither directory.
 Retain the real fixture assertion and rerun the complete gate after correcting
 the test context.
 
-**15 September update.** The full 2,279-test suite also needs `qa/calibration`
-and `Apps/Fixtures` (including notification payloads). The real calibration CLI
+**15 September update.** The full 2,279-test suite also needs `tools/qa/calibration`
+and `app/sources/Fixtures` (including notification payloads). The real calibration CLI
 requires a Git revision, so include a committed snapshot of the exported inputs
 and `.gitignore`; the latter keeps build/dependency directories out of the brand
 scan. Keep this test-only context outside the unchanged production Dockerfile.
@@ -974,8 +974,8 @@ the full gate; don't skip the CLI's provenance check.
 **23 September update.** The manual Linux CI job still tested in the build
 stage, so 44 tests failed there for want of a file. The Dockerfile now has a
 `test` stage, built from `build` after the release compile, that copies
-`Apps/Fixtures/Notifications`, `assets/world`, `qa/calibration`, `qa/fixtures`
-and `qa/push` and commits a Git snapshot of what it holds for the calibration
+`app/sources/Fixtures/Notifications`, `design/assets/world`, `tools/qa/calibration`, `tools/qa/fixtures`
+and `tools/qa/push` and commits a Git snapshot of what it holds for the calibration
 CLI. The job builds and tests in that stage, and the production stage is
 unchanged. On any Docker host, `docker build --target test -t ironroad-test .`
 then `docker run --rm ironroad-test swift test` is the CI job's Linux run, with

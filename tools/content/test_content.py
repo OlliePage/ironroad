@@ -18,7 +18,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "scripts"))
 import content  # noqa: E402
 import prepare_testflight  # noqa: E402
 
@@ -182,7 +182,7 @@ class SslContextTests(unittest.TestCase):
         # Point at a path that is guaranteed not to exist, rather than asserting
         # something about content.QA_CERTIFICATE's real, environment-dependent
         # state: a checkout that has already run the QA server (this one has)
-        # carries a real qa/certs/localhost.crt, so this must not assume absence.
+        # carries a real tools/qa/certs/localhost.crt, so this must not assume absence.
         missing = Path("/nonexistent-for-test/qa/certs/localhost.crt")
         with mock.patch.object(content, "QA_CERTIFICATE", missing):
             self.assertIsNone(content.ssl_context_for(is_live=False))

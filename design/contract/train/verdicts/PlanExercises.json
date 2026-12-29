@@ -24,7 +24,7 @@
   },
   "opens": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Chooser/PlanChooser.swift:48; not seen moving. The page and its button are PlanBike's photograph.",
+   "note": "Read in the code at app/sources/iOS/Chooser/PlanChooser.swift:48; not seen moving. The page and its button are PlanBike's photograph.",
    "asked": "Pressing a kind opens its page with \"Add to Monday\" on the button (PlanBike)."
   },
   "lift": {

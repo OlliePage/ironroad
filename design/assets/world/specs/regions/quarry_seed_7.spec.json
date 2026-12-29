@@ -1,0 +1,13 @@
+{
+  "contract": "1.0.0",
+  "kind": "region",
+  "id": "quarry_seed_7",
+  "seed": "0000000000000007",
+  "levels": [80, 75, 70, 50, 50, 40, 70, 50, 65, 40, 30, 20, 20, 20, 10],
+  "params": {"region_index": 0},
+  "outputs": {
+    "region": "design/assets/world/regions/1.0.0/quarry_seed_7.region.json",
+    "manifest": "design/assets/world/regions/1.0.0/quarry_seed_7.manifest.json",
+    "preview": "design/assets/world/previews/quarry_seed_7.png"
+  }
+}

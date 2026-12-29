@@ -24,12 +24,12 @@
   },
   "opens-the-result": {
    "verdict": "match",
-   "note": "Held by \"aWonPetIsFeltOnceForItsWorkout\" (PhoneClaimedResultTests.swift). Read in the code at Apps/iOS/PhoneOutcomeBanner.swift:65, Apps/iOS/PhoneOutcomeBanner.swift:142; not seen moving.",
+   "note": "Held by \"aWonPetIsFeltOnceForItsWorkout\" (PhoneClaimedResultTests.swift). Read in the code at app/sources/iOS/PhoneOutcomeBanner.swift:65, app/sources/iOS/PhoneOutcomeBanner.swift:142; not seen moving.",
    "asked": "A tap opens the workout's result. The large feel comes once for the workout, with its first pet."
   },
   "once": {
    "verdict": "match",
-   "note": "Held by \"aPetSeenOnAnotherDeviceIsNotFeltHere\" (PhoneClaimedResultTests.swift). A corrected workout is another kind of result with no pets: Read in the code at Apps/iOS/PhoneOutcomeInbox.swift:685; not seen moving.",
+   "note": "Held by \"aPetSeenOnAnotherDeviceIsNotFeltHere\" (PhoneClaimedResultTests.swift). A corrected workout is another kind of result with no pets: Read in the code at app/sources/iOS/PhoneOutcomeInbox.swift:685; not seen moving.",
    "asked": "It is not shown for a result already opened on another device, nor for a workout scored again after an edit."
   }
  }

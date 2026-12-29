@@ -411,7 +411,7 @@ def main() -> None:
     k.add_argument("--wait", type=float, default=4.0)
     k.set_defaults(run=casket)
     o = sub.add_parser("casket-overlay")
-    o.add_argument("--swift", type=Path, default=Path("Apps/iOS/RewardLightView.swift"))
+    o.add_argument("--swift", type=Path, default=Path("app/sources/iOS/RewardLightView.swift"))
     o.add_argument("--out", type=Path, required=True)
     o.set_defaults(run=casket_overlay)
     args = parser.parse_args()

@@ -196,7 +196,7 @@ class WorkoutPhoneRunnerTests(unittest.TestCase):
     def test_rebase_preserves_every_training_input_and_exact_date_intervals(self):
         code, _, requests, _ = self.run_harness()
         self.assertEqual(code, 0)
-        original = json.loads((SCRIPT.resolve().parents[2] / 'qa/fixtures/full-body-a.json').read_text())
+        original = json.loads((SCRIPT.resolve().parents[2] / 'tools/qa/fixtures/full-body-a.json').read_text())
         rebased = next(body for path, body in requests if path == '/dev/hevy/workouts')
         self.assertNotEqual(rebased['id'], original['id'])
         parse = lambda value: datetime.fromisoformat(value.replace('Z', '+00:00'))

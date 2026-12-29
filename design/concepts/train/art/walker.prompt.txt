@@ -3,5 +3,5 @@ tool: composed in code from existing app art; no image model
 date: 2026-12-29
 subject: sh-train-walk-figure
 status: proposed
-reference: Apps/Shared/ExercisePictures.xcassets/ExerciseWalking.imageset/ExerciseWalking.png
+reference: app/sources/Shared/ExercisePictures.xcassets/ExerciseWalking.imageset/ExerciseWalking.png
 prompt: A full walking stride of twelve drawings, 72 by 56 each, left to right. Head, chest and shorts are cut from the app's own walking picture; arms and legs are drawn on joints in the running strip's colours by tools/art/train_walk_strip.py. One stride is 40.6 pixels of road, so a foot on the ground stays where it is.

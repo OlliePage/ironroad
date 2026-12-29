@@ -39,7 +39,7 @@
   },
   "back-here": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Pad/PlanPlace.swift:168, Apps/iOS/XPForecast/XPForecastPlanScreen.swift:116; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Pad/PlanPlace.swift:168, app/sources/iOS/XPForecast/XPForecastPlanScreen.swift:116; not seen moving.",
    "asked": "It is where \"Add to Monday\" leads, with Monday still open and the new card on it. \"+ Add another\" opens PlanRoutines for the same day."
   }
  }

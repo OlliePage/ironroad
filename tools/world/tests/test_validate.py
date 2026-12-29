@@ -1,5 +1,5 @@
 """Task 5 conformance: `validate.py`, `manifest.py` and the golden files under
-`assets/world/`.
+`design/assets/world/`.
 
 Every W-* id of §12 gets exactly one `test_W_<CAT>_<nn>` function across
 `tools/world/tests/` (a suffix after the id is fine, and several ids already
@@ -32,7 +32,7 @@ from ironroad_world.graph import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-ASSETS_WORLD = REPO_ROOT / "assets" / "world"
+ASSETS_WORLD = REPO_ROOT / "design" / "assets" / "world"
 REGIONS_DIR = ASSETS_WORLD / "regions" / "1.0.0"
 VISTAS_DIR = ASSETS_WORLD / "vistas" / "1.0.0"
 SPECS_DIR = ASSETS_WORLD / "specs" / "regions"
@@ -821,7 +821,7 @@ def test_W_PROP_01_class_default_dimensions_are_registered_for_every_class():
 
 def test_W_MAN_01_every_golden_manifest_recomputes():
     findings = manifest.verify_all(ASSETS_WORLD)
-    assert findings, "expected at least one manifest under assets/world"
+    assert findings, "expected at least one manifest under design/assets/world"
     assert validate.all_ok(findings), [f for f in findings if not f.ok]
 
 

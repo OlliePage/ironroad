@@ -43,17 +43,17 @@ def run(spec: str, log_name: str) -> int:
 
 
 def main() -> int:
-    if run("assets/character/specs/body/base_body.spec.json", "body") != 0:
+    if run("design/assets/character/specs/body/base_body.spec.json", "body") != 0:
         return 1
-    if run("assets/character/specs/clips/clips.spec.json", "clips") != 0:
+    if run("design/assets/character/specs/clips/clips.spec.json", "clips") != 0:
         return 1
     t0 = time.time()
-    procs = {g: build(f"assets/character/specs/garments/{g}.spec.json", g) for g in GARMENTS}
+    procs = {g: build(f"design/assets/character/specs/garments/{g}.spec.json", g) for g in GARMENTS}
     codes = {g: p.wait() for g, p in procs.items()}
     print(f"garments: {codes} in {time.time() - t0:.0f}s", flush=True)
     failed = [g for g, c in codes.items() if c != 0]
     for p in PROPS:
-        if run(f"assets/character/specs/props/{p}.spec.json", f"prop_{p}") != 0:
+        if run(f"design/assets/character/specs/props/{p}.spec.json", f"prop_{p}") != 0:
             failed.append(p)
     print("FAILED:", failed, "| logs:", LOG, flush=True)
     return 1 if failed else 0

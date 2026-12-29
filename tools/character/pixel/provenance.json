@@ -116,8 +116,8 @@
     "quantise.py",
     "old proof/sheet/demo/comparison drivers",
     "concepts/prompts/reviews/studio/model assets",
-    "Apps/",
-    "Sources/",
+    "app/sources/",
+    "game/sources/",
     "runtime AppearanceKey and goldens",
     "art approval manifests"
   ],

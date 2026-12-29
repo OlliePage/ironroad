@@ -1,9 +1,0 @@
-# Approved armoury-v1 pictures not yet registered as game items
-# (ApprovedArmouryRegisterTests). One line per catalogue.csv row:
-# '<asset_id> <roadmap node that registers it>'; '#' starts a comment.
-# AD-032 approves the pictures; registering one means adding its item row to
-# content/ironroad-content.sqlite, so the line goes the moment its id is an
-# ItemCatalog item, or the test fails. The list may only shrink.
-
-chalk_block it-catalogue-drops-and-art
-red_mist_draught it-catalogue-drops-and-art

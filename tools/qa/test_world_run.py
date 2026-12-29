@@ -9,7 +9,7 @@ import unittest
 
 import world_run
 
-RUNS = world_run.REPOSITORY / 'Tests/Fixtures/world-run'
+RUNS = world_run.REPOSITORY / 'game/tests/Fixtures/world-run'
 LIMITS = json.loads(world_run.LIMITS.read_text())
 
 

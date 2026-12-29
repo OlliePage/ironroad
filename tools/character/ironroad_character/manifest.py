@@ -126,7 +126,7 @@ def build_manifest(
     wrote (glb + manifest itself, per §11.1's "outputs lists every built
     file" -- the manifest's own path is filled in by the caller if it wants
     to include itself, since it does not yet exist while this is computed);
-    `include_body`/`include_clips` add `assets/character/body/base_body.glb`
+    `include_body`/`include_clips` add `design/assets/character/body/base_body.glb`
     /`clips.glb` to `inputs` (garments, props and clips all include the
     body; garments and props also include clips, per §11.5).
     """
@@ -138,9 +138,9 @@ def build_manifest(
     for mod in _module_files():
         inputs.append(_hash_entry(mod))
     if include_body:
-        inputs.append(_hash_entry(REPO_ROOT / "assets" / "character" / "body" / "base_body.glb"))
+        inputs.append(_hash_entry(REPO_ROOT / "design" / "assets" / "character" / "body" / "base_body.glb"))
     if include_clips:
-        inputs.append(_hash_entry(REPO_ROOT / "assets" / "character" / "body" / "clips.glb"))
+        inputs.append(_hash_entry(REPO_ROOT / "design" / "assets" / "character" / "body" / "clips.glb"))
 
     # §11.5: "inputs always includes the spec (exactly once...)" -- source
     # paths or the body/clips outputs could in principle coincide with the
@@ -228,8 +228,8 @@ def pinned_python_major_minor() -> str:
 
 
 def verify_all(root=None) -> list[Finding]:
-    """Run `verify_manifest` on every `*.manifest.json` under `assets/character`."""
-    base = Path(root) if root is not None else (REPO_ROOT / "assets" / "character")
+    """Run `verify_manifest` on every `*.manifest.json` under `design/assets/character`."""
+    base = Path(root) if root is not None else (REPO_ROOT / "design" / "assets" / "character")
     findings: list[Finding] = []
     for path in sorted(base.rglob("*.manifest.json")):
         findings.extend(verify_manifest(path))

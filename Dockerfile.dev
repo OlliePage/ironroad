@@ -1,6 +1,6 @@
 # The dev server: the same image recipe as production, building the
 # other binary. `ironroad-qa-server` holds no Hevy key by construction and
-# `scripts/test.sh` fails the build if its code so much as names Hevy's
+# `tools/scripts/test.sh` fails the build if its code so much as names Hevy's
 # address, so this image cannot reach Hevy however it is configured. It is
 # fed by production forwarding a workout it has already fetched
 # (docs/superpowers/specs/2026-09-06-dev-server-design.md).
@@ -17,13 +17,13 @@ RUN apt-get update \
 COPY Package.swift Package.resolved ./
 RUN swift package resolve
 
-COPY Sources ./Sources
-COPY Apps/Shared/Orchestration ./Apps/Shared/Orchestration
+COPY game/sources ./game/sources
+COPY app/sources/Shared/Orchestration ./app/sources/Shared/Orchestration
 
 # Present before the release build for the same reason as production's
 # image: SwiftPM validates every declared target's source directory while
 # loading the manifest, even for `--product`.
-COPY Tests ./Tests
+COPY game/tests ./game/tests
 
 RUN swift build -c release --product ironroad-qa-server
 

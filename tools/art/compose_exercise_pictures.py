@@ -14,7 +14,7 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[2]
-ART, DESIGN = ROOT / "Apps/Shared/ExercisePictures.xcassets", ROOT / "design"
+ART, DESIGN = ROOT / "app/sources/Shared/ExercisePictures.xcassets", ROOT / "design"
 RECORDS = "concepts/records/exercises/"
 
 

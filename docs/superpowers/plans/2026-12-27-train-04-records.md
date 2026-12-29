@@ -36,8 +36,8 @@ against the merged code. The contents below do not change.
 
 Read this before the tasks: where the two differ, this is what the code does.
 
-- **Tasks 1 to 3, 5, 7 and 8** are in the first release. `LiveRecords` stands in `Sources/IronroadCore/Train/` with the pill's
-  `RecordLine`, not in `Apps/Shared/Train/`: a line has no weight, since the pill never says one.
+- **Tasks 1 to 3, 5, 7 and 8** are in the first release. `LiveRecords` stands in `game/sources/IronroadCore/Train/` with the pill's
+  `RecordLine`, not in `app/sources/Shared/Train/`: a line has no weight, since the pill never says one.
 - **Task 4 and its half of Task 9** are built on `sh-train-history-lines`, on top of the line that the first release made on the phone
   from last time's sets. There is one rule for both, `LiftHistoryFacts`:
   - The server sends `history` on an exercise's marks, already in the order to say it. An app without it, or a server without it, goes on
@@ -159,39 +159,39 @@ in `boards/`.
 ## Files
 
 New:
-- `Sources/IronroadCore/Train/LiftRecordRules.swift`: kinds, marks, the rule, the rosette's rep, what is in reach.
-- `Sources/IronroadCore/Train/LiftHistoryFacts.swift`: true facts about one lift, chosen from its past sets.
-- `Apps/Shared/Train/LiveRecords.swift`: the records of the workout in progress, and what has been announced.
-- `Apps/Shared/Orchestration/RecordPopUpTimeline.swift`: the pop-up's three seconds as numbers.
-- `Apps/iOS/Train/RecordPopUp.swift`: the pill and its light. `Apps/iOS/Train/LiftRecordTiles.swift`: the four tiles, for both
+- `game/sources/IronroadCore/Train/LiftRecordRules.swift`: kinds, marks, the rule, the rosette's rep, what is in reach.
+- `game/sources/IronroadCore/Train/LiftHistoryFacts.swift`: true facts about one lift, chosen from its past sets.
+- `app/sources/Shared/Train/LiveRecords.swift`: the records of the workout in progress, and what has been announced.
+- `app/sources/Shared/Orchestration/RecordPopUpTimeline.swift`: the pop-up's three seconds as numbers.
+- `app/sources/iOS/Train/RecordPopUp.swift`: the pill and its light. `app/sources/iOS/Train/LiftRecordTiles.swift`: the four tiles, for both
   devices.
-- Tests: `Tests/IronroadCoreTests/LiftRecordRulesTests.swift`, `LiftHistoryFactsTests.swift`,
-  `Tests/IronroadAppOrchestrationTests/RecordPopUpTimelineTests.swift`, `AppsTests/iOS/TrainRecordsTests.swift`.
+- Tests: `game/tests/IronroadCoreTests/LiftRecordRulesTests.swift`, `LiftHistoryFactsTests.swift`,
+  `game/tests/IronroadAppOrchestrationTests/RecordPopUpTimelineTests.swift`, `app/tests/iOS/TrainRecordsTests.swift`.
 
 Changed:
-- `Sources/IronroadCore/LiftRecords.swift`, `LiftRecordPayloads.swift`, `PersonalBest.swift`, `WorkoutPayloads.swift`,
+- `game/sources/IronroadCore/LiftRecords.swift`, `LiftRecordPayloads.swift`, `PersonalBest.swift`, `WorkoutPayloads.swift`,
   `LiftRecordCopy.swift`.
-- `Sources/IronroadServer/Stores.swift` (`LiftRecordsStore`), `WebhookRouter.swift` (the workout page), `TrainService.swift`,
+- `game/sources/IronroadServer/Stores.swift` (`LiftRecordsStore`), `WebhookRouter.swift` (the workout page), `TrainService.swift`,
   `ServerComposition.swift` (where `TrainService` is built).
-- `Sources/IronroadPersistence/SQLiteLiftRecordsStore.swift`.
-- `Apps/Shared/Orchestration/WorkoutLogCopy.swift`, `SkillLiftsPresentation.swift`.
-- `Sources/IronroadCore/Train/`: `TrainPayloads.swift`, `LiveWorkout.swift` (one optional field), `WorkoutPourPlan.swift` (its
-  tiles). `Apps/Shared/Train/LiveWorkoutStore.swift`.
-- `Apps/iOS/Train/`: `RepStrip.swift`, `LiveSetTable.swift`, `LiveWorkoutScreen.swift`, `LiveWorkoutHost.swift` (what holds the
-  rest road back), `WorkoutPourScreen.swift`, `TrainScreen.swift`; `Apps/iOS/Pad/PadTrainWorkout.swift` and `PadTrainPage.swift`.
-- `Apps/iOS/PhoneLiftRecordScreen.swift`, `Apps/iOS/Pad/PadLiftRecord.swift`, `Apps/Shared/releases.json`.
+- `game/sources/IronroadPersistence/SQLiteLiftRecordsStore.swift`.
+- `app/sources/Shared/Orchestration/WorkoutLogCopy.swift`, `SkillLiftsPresentation.swift`.
+- `game/sources/IronroadCore/Train/`: `TrainPayloads.swift`, `LiveWorkout.swift` (one optional field), `WorkoutPourPlan.swift` (its
+  tiles). `app/sources/Shared/Train/LiveWorkoutStore.swift`.
+- `app/sources/iOS/Train/`: `RepStrip.swift`, `LiveSetTable.swift`, `LiveWorkoutScreen.swift`, `LiveWorkoutHost.swift` (what holds the
+  rest road back), `WorkoutPourScreen.swift`, `TrainScreen.swift`; `app/sources/iOS/Pad/PadTrainWorkout.swift` and `PadTrainPage.swift`.
+- `app/sources/iOS/PhoneLiftRecordScreen.swift`, `app/sources/iOS/Pad/PadLiftRecord.swift`, `app/sources/Shared/releases.json`.
 
 ## Tasks
 
 Commands, with `N` set to the pull request's own node and `S=/Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/$N`:
 
 ```
-PKG <Suite>  = ./scripts/test.sh --scratch-path "$S/swift" --filter <Suite>      # no match also exits 0: read the count
+PKG <Suite>  = ./tools/scripts/test.sh --scratch-path "$S/swift" --filter <Suite>      # no match also exits 0: read the count
 APP <Suite>  = the xcodebuild line of slice 1's plan with this N, -only-testing:IronroadTests/<Suite>
 UI <Test>    = the same with -only-testing:IronroadUITests/<Test>, on "$N iPhone" and "$N iPad"
 ```
 
-Take a new scratch folder after changing a stored property. Run `scripts/regenerate-project.sh` after adding a file under `Apps/`.
+Take a new scratch folder after changing a stored property. Run `tools/scripts/regenerate-project.sh` after adding a file under `app/sources/`.
 
 ### Task 1: The rule
 
@@ -247,7 +247,7 @@ public enum LiftRecordRules {
 ### Task 2: The server's side of the rule
 
 **Files:** `LiftRecords.swift`, `PersonalBest.swift`, `LiftRecordPayloads.swift`,
-`Tests/IronroadCoreTests/LiftRecordsTests.swift`. **Consumes:** Task 1. **Produces:**
+`game/tests/IronroadCoreTests/LiftRecordsTests.swift`. **Consumes:** Task 1. **Produces:**
 
 ```swift
 /// A record a saved workout set. The kind is text, so an app that does not know a later kind leaves it out rather than losing the page.
@@ -376,7 +376,7 @@ page is. Today's own sets are left out. Every line must fit slice 3's 70 charact
 Claim `sh-train-records` on a new branch, and draw the pictures above, before the first commit.
 
 **Files:** `LiveRecords.swift`, `LiveWorkout.swift` (one optional field), `LiveWorkoutStore.swift`,
-`AppsTests/iOS/TrainRecordsTests.swift`. **Produces:**
+`app/tests/iOS/TrainRecordsTests.swift`. **Produces:**
 
 ```swift
 struct LiveRecords: Equatable {
@@ -504,8 +504,8 @@ public static func inReach(_ sets: [(templateID: String, title: String, weightKi
 
 ### Task 10: The lift's page, on both devices
 
-**Files:** `LiftRecordTiles.swift`, `PhoneLiftRecordScreen.swift`, `PadLiftRecord.swift`, `AppsTests/iOS/TrainRecordsTests.swift`,
-`Tests/iOSUITests/IronroadTrainTests.swift`.
+**Files:** `LiftRecordTiles.swift`, `PhoneLiftRecordScreen.swift`, `PadLiftRecord.swift`, `app/tests/iOS/TrainRecordsTests.swift`,
+`app/tests/iOSUITests/IronroadTrainTests.swift`.
 
 - `LiftRecordTiles(records: [LiftStandingRecordPayload], width: CGFloat)`: two columns from 340 points, one below. Each tile:
   rosette, kind, figure, the set it came from, the gain and its date. The one-rep max tile alone says "An estimate". It replaces
@@ -517,7 +517,7 @@ public static func inReach(_ sets: [(templateID: String, title: String, weightKi
   never cut, as the iPad's is.
 - `LiftHistoryReviewSamples` gains the four records and a lift done once, for `--ironroad-lift-history-review`.
 - [ ] Failing tests: four tiles in order with the words of Task 6; nil shows the old tile; an empty list shows the sentence and no
-  tile; 375 points gives two columns, no cut figure and the longest title in `qa/fixtures/exercise-templates.json` whole.
+  tile; 375 points gives two columns, no cut figure and the longest title in `tools/qa/fixtures/exercise-templates.json` whole.
 - [ ] Screen test `testARecordFallsAndIsListed`, against the practice server: seed two past workouts, start, raise the weight and
   see the rosette's identifier move, log the rep it marks, see `train.record.popup`, finish, see the record listed, open the lift
   from the Log and see the new figure. On iPhone 17 Pro and an iPad.

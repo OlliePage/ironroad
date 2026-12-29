@@ -1,0 +1,13 @@
+{
+  "camp_prop": "pack_worn",
+  "contract": "1.0.0",
+  "id": "pack_worn",
+  "kind": "prop",
+  "occludes": [],
+  "outputs": {
+    "glb": "design/assets/character/props/pack_worn/pack_worn.glb",
+    "manifest": "design/assets/character/props/pack_worn/pack_worn.manifest.json",
+    "previews": "design/assets/character/previews/pack_worn"
+  },
+  "source": "design/assets/character/props/pack_worn/pack_worn.source.glb"
+}

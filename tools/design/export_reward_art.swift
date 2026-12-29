@@ -95,7 +95,7 @@ func run() throws {
     try require(!manifest.assets.isEmpty
                 && Set(manifest.assets.map(\.asset_name)).count == manifest.assets.count,
                 "The approved set must contain distinct assets")
-    let shippedCatalog = "Apps/Shared/SkillAssets.xcassets/Items"
+    let shippedCatalog = "app/sources/Shared/SkillAssets.xcassets/Items"
     let catalog = root.appendingPathComponent(settings.destination ?? shippedCatalog)
     let approvedRoot = root.appendingPathComponent("design/items/approved").standardizedFileURL.path + "/"
     let fm = FileManager.default

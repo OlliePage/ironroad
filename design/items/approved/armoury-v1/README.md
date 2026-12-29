@@ -47,7 +47,7 @@ In particular, `blued_steel_barbell` must not be silently mapped to the existing
 | `runtime_ready` | False / 0 until export and integration qualification |
 
 The existing content-pipeline work currently defines diary and movement tables. It has no item/asset schema yet.
-This pack neither creates nor modifies `content/ironroad-content.sqlite`, the production save database or native asset catalogues.
+This pack neither creates nor modifies `game/content/ironroad-content.sqlite`, the production save database or native asset catalogues.
 
 When the item pipeline is ready:
 

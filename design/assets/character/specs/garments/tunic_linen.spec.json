@@ -1,0 +1,23 @@
+{
+  "body": "design/assets/character/body/base_body.glb",
+  "clips": "design/assets/character/body/clips.glb",
+  "contract": "1.0.0",
+  "coverage": {
+    "torso_lower": "full",
+    "torso_upper": "full"
+  },
+  "hides_body": [
+    "torso_upper",
+    "torso_lower"
+  ],
+  "id": "tunic_linen",
+  "kind": "garment",
+  "occludes": [],
+  "outputs": {
+    "glb": "design/assets/character/garments/tunic_linen/tunic_linen.glb",
+    "manifest": "design/assets/character/garments/tunic_linen/tunic_linen.manifest.json",
+    "previews": "design/assets/character/previews/tunic_linen"
+  },
+  "slot": "body",
+  "source": "design/assets/character/garments/tunic_linen/tunic_linen.source.glb"
+}

@@ -66,7 +66,7 @@ swift test
 
 Swift 6.1 or later, with Xcode installed. GRDB 7.11 sets that minimum.
 
-`./scripts/test.sh` is a fallback for machines with only the Command Line
+`./tools/scripts/test.sh` is a fallback for machines with only the Command Line
 Tools, where swift-testing ships incomplete (`_Testing_Foundation.framework`
 has a binary but no `.swiftmodule`) and every test file fails to build with
 `no such module '_Testing_Foundation'`. It detects that case and works around
@@ -86,7 +86,7 @@ xcodebuild -project Ironroad.xcodeproj -scheme IronroadWatch \
 ```
 
 The checked-in project is generated from `project.yml` with XcodeGen 2.46.0.
-Run `scripts/regenerate-project.sh` after changing app files, frameworks,
+Run `tools/scripts/regenerate-project.sh` after changing app files, frameworks,
 capabilities or build settings; do not hand-edit project structure. The script
 wraps `xcodegen generate` and restores the package group's name, which
 XcodeGen otherwise takes from the checkout's folder, so a worktree or a clone
@@ -102,7 +102,7 @@ production image on Linux), but **it runs only on manual dispatch**: hosted Acti
 on a private repository and this is a hobby project that should cost nothing,
 so its push/pull_request triggers are off by decision (Ollie, 2026-09-06) and
 the file is reference material, not a gate. The gates are local and free.
-`./scripts/test.sh` on the Dockerfile's pinned Swift 6.2.4 toolchain is the
+`./tools/scripts/test.sh` on the Dockerfile's pinned Swift 6.2.4 toolchain is the
 Linux gate a contributor actually runs. Record the executed test counts and
 revision in the current work order; the iPhone and Watch suites are separate
 signed Simulator gates.
@@ -343,7 +343,7 @@ and `docs/art/visual-standard.md`; the approved fight image is `design/style/fig
 
 Kinetics is the only currency. Coins were retired on 24 September 2026: a win's
 drop table still rolls a coin range, because an installed app's replay depends on
-it (`Sources/IronroadCore/DropRoll.swift`), but nothing credits, records or shows it.
+it (`game/sources/IronroadCore/DropRoll.swift`), but nothing credits, records or shows it.
 
 Money is a whole number of thousandths of a Kinetic (`Int64`), never a `Double`.
 The balance is what the player has forged plus `kinetics_ledger`, which has one row
@@ -476,7 +476,7 @@ other node behaviours, credited to the bag with the same `bagAdjust` the
 treasure and event nodes use; the arrival outcome is `{gather: {tableID,
 items: [{itemID, quantity}]}}`. No gather table entry is ever ledger-side or
 pays coins, pinned the same way species drop tables are
-(`GatherTablesTests.disjointFromLedger`). `Apps/iOS/WorldMap
+(`GatherTablesTests.disjointFromLedger`). `app/sources/iOS/WorldMap
 /WorldMapNodeMarker.swift`'s node-glyph switch gained `case .gather:
 "leaf.fill"` by text edit only; it was not compiled on this Linux session,
 the same as every other Xcode-gated change in this file.
@@ -670,7 +670,7 @@ rows, both `null`/`0` for `unscored`.
 ### Monitoring
 
 `GET /health/report` (`OPERATOR_API_KEY` or, for now, the read key) judges eleven signals against named thresholds
-(`Sources/IronroadServer/Monitoring.swift`'s `MonitoringThresholds`), a silent
+(`game/sources/IronroadServer/Monitoring.swift`'s `MonitoringThresholds`), a silent
 Hevy feed first among them. It answers `200` for `ok` and `warn`, `503` for `critical`,
 and is never cached (`Cache-Control: no-store`); a store error itself makes
 the report `critical`, with the error's kind in every signal's `note`, never

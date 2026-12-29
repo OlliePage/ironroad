@@ -90,7 +90,7 @@ runs in `tools/art/tests` (20 tests, about 3 s, one runs Blender headless).
    prompt as the base and the anchor candidate as `image 1`; keep every
    candidate he saw, delete the ones he did not.
 2. **The body script**, `tools/character/blender/body.py`, header
-   `# out: assets/character/sources/base_body.source.glb`. It imports
+   `# out: design/assets/character/sources/base_body.source.glb`. It imports
    `_rig`, builds the armature, and builds the mesh from the orthographic
    turnaround (`design/concepts/character/2026-09-05-ortho-turnaround-realistic.png`
    for proportions, the anchor for look): lofted cross-sections per limb and
@@ -102,7 +102,7 @@ runs in `tools/art/tests` (20 tests, about 3 s, one runs Blender headless).
    in the anchor's palette (a face at 1.690 m, a shaved scalp). Iterate
    through Blender MCP or `tools/art/blender_rpc.py run`; the script is the
    source. Test with a headless run followed by
-   `ironroad_character build assets/character/specs/body/base_body.spec.json`
+   `ironroad_character build design/assets/character/specs/body/base_body.spec.json`
    after switching the spec to `"generator": "sculpted", "source": "..."`.
    The conformance suite (`tools/character/tests/test_conformance.py`) is
    the acceptance test; T-KEY-06 and the growth-band rows are the ones the

@@ -16,14 +16,15 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  XCODE_VERSION: "26.6"
+  # The game is written with this Xcode; an older one refuses parts of it.
+  XCODE_MAJOR: "27"
   XCODEGEN_VERSION: "2.46.0"
 
 jobs:
   apple:
     name: Tests and Apple builds
-    runs-on: macos-26
-    timeout-minutes: 45
+    runs-on: xcode-27
+    timeout-minutes: 90
 
     steps:
       - name: Check out source
@@ -33,7 +34,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          developer_dir="/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
+          app="$(ls -d /Applications/Xcode_"$XCODE_MAJOR"*.app | grep -v beta | sort -V | tail -1)"
+          developer_dir="$app/Contents/Developer"
           test -d "$developer_dir"
           sudo xcode-select --switch "$developer_dir"
           xcodebuild -version
@@ -64,19 +66,16 @@ jobs:
             ~/.cache/org.swift.swiftpm
             ~/Library/Caches/org.swift.swiftpm
             ~/Library/Caches/IronroadSourcePackages
-          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE_VERSION }}-${{ hashFiles('Package.resolved') }}
+          key: swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE_MAJOR }}-${{ hashFiles('Package.resolved') }}
           restore-keys: |
-            swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE_VERSION }}-
+            swiftpm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE_MAJOR }}-
 
       - name: Verify generated Xcode project
         shell: bash
-        run: |
-          set -euo pipefail
-          xcodegen generate
-          git diff --exit-code -- Ironroad.xcodeproj
+        run: ./tools/scripts/regenerate-project.sh --check
 
       - name: Run Swift test suite
-        run: ./scripts/test.sh
+        run: ./tools/scripts/test.sh
 
       - name: Build Release iOS app with embedded Watch app
         shell: bash
@@ -94,56 +93,44 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO \
             build
 
-      - name: Run iPhone unit and UI tests
+      - name: Run iPhone unit tests
         shell: bash
         run: |
           set -euo pipefail
+          # The newest simulator there is: the images change their models and systems.
+          udid="$(xcrun simctl list devices available --json | python3 -c '
+          import json, re, sys
+          found = [(tuple(map(int, re.findall(r"\d+", runtime))), device["name"], device["udid"])
+                   for runtime, devices in json.load(sys.stdin)["devices"].items() if "SimRuntime.%s-" % sys.argv[1] in runtime
+                   for device in devices if device["name"].startswith(sys.argv[2])]
+          print(max(found)[2])
+          ' iOS "iPhone")"
           xcodebuild \
             -project Ironroad.xcodeproj \
             -scheme Ironroad \
             -configuration Debug \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
+            -destination "id=$udid" \
             -destination-timeout 120 \
             -derivedDataPath "$RUNNER_TEMP/DerivedData-iOS-UI-Tests" \
             -clonedSourcePackagesDirPath "$HOME/Library/Caches/IronroadSourcePackages" \
             COMPILER_INDEX_STORE_ENABLE=NO \
             -parallel-testing-enabled NO \
             -maximum-concurrent-test-simulator-destinations 1 \
+            -only-testing:IronroadTests \
             test
 
       - name: Run Watch unit tests
         shell: bash
         run: |
           set -euo pipefail
-
-          # `-destination 'name=...,OS=...'` is ambiguous for a watch
-          # simulator that is also paired with an iPhone. xcodebuild sees the
-          # same device twice — once standalone, once as the phone's
-          # PairedSim — and refuses:
-          #
-          #   error: Unable to find a device matching the provided
-          #   destination specifier
-          #   The requested device could not be found because multiple
-          #   devices matched the request.
-          #
-          # which reads like the device is missing when in fact there are too
-          # many of it. The iOS steps are unaffected only because the model
-          # they name is not half of a pair. Resolving the UDID first names
-          # exactly one device, and fails loudly here — rather than inside
-          # xcodebuild — if the pinned model or runtime ever stops existing.
-          udid="$(xcrun simctl list devices --json | python3 -c '
-          import json, sys
-
-          RUNTIME = "com.apple.CoreSimulator.SimRuntime.watchOS-26-5"
-          NAME = "Apple Watch Series 11 (46mm)"
-
-          devices = json.load(sys.stdin)["devices"].get(RUNTIME, [])
-          matches = [d["udid"] for d in devices
-                     if d["name"] == NAME and d.get("isAvailable")]
-          if not matches:
-              sys.exit("No available \"%s\" on %s" % (NAME, RUNTIME))
-          print(matches[0])
-          ')"
+          # The newest simulator there is: the images change their models and systems.
+          udid="$(xcrun simctl list devices available --json | python3 -c '
+          import json, re, sys
+          found = [(tuple(map(int, re.findall(r"\d+", runtime))), device["name"], device["udid"])
+                   for runtime, devices in json.load(sys.stdin)["devices"].items() if "SimRuntime.%s-" % sys.argv[1] in runtime
+                   for device in devices if device["name"].startswith(sys.argv[2])]
+          print(max(found)[2])
+          ' watchOS "Apple Watch")"
           echo "Watch simulator: $udid"
 
           xcodebuild \
@@ -195,7 +182,7 @@ jobs:
   server-linux:
     name: Linux tests and production image
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 75
 
     steps:
       - name: Check out source

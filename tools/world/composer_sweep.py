@@ -61,7 +61,7 @@ REPO = _TOOLS_WORLD.parent.parent
 # The regions composed are generator 1.0.0's. The composer has not changed since,
 # and reads a den's and a gather's stage as it reads every other node's.
 GENERATOR = "1.0.0"
-OUTPUT = REPO / "assets" / "world" / "parity" / GENERATOR / "composer-sweep.json"
+OUTPUT = REPO / "design" / "assets" / "world" / "parity" / GENERATOR / "composer-sweep.json"
 
 _PROP_FIELDS = (
     "kind", "band", "class", "asset", "s_mm", "u_mm", "footprint_mm", "height_mm",

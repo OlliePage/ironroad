@@ -10,6 +10,6 @@
   "prompt": "docs/art/pause-curtains/night-flat-study.prompt.txt",
   "archive": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/night-flat-pinpricks-motion-study-v1.png",
   "qualification": "Native simulator motion review pending; star treatment not selected.",
-  "retiredRuntimeAsset": "Apps/iOS/WorldMapAssets.xcassets/PauseCurtainNightStudy.imageset/night-flat.png",
+  "retiredRuntimeAsset": "app/sources/iOS/WorldMapAssets.xcassets/PauseCurtainNightStudy.imageset/night-flat.png",
   "asset": "/Volumes/2TB_SSD_Storage/MacOffload/Archives/ironroad/pause-curtains/2026-09-28/night-flat-pinpricks-motion-study-v1.png"
 }

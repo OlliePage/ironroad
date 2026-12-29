@@ -700,7 +700,7 @@ PARAMS_BY_GENERATOR: dict[str, type[GenParams]] = {"1.0.0": GenParams, "1.1.0": 
 class BiomeRates:
     biome: str
     encounter_per_mille: int
-    # Ids in the app's gather registry (Sources/IronroadCore/GatherTables.swift),
+    # Ids in the app's gather registry (game/sources/IronroadCore/GatherTables.swift),
     # in the order a gather node's draw indexes them.
     gather_tables: tuple[str, ...]
 
@@ -717,13 +717,13 @@ BIOME_RATES_1_1_0: tuple[BiomeRates, ...] = (
 )
 
 # §9.2: a gather node takes the name of its own table, so a stop never promises
-# what it does not hold. The app's names (Sources/IronroadCore/GatherTables.swift).
+# what it does not hold. The app's names (game/sources/IronroadCore/GatherTables.swift).
 GATHER_NAMES: dict[str, str] = {
     "orchard": "Orchard", "spring": "Spring", "herb_patch": "Herb Patch", "warren": "Warren",
 }
 
 # --------------------------------------------------------------------------
-# The species registry (Sources/IronroadCore/SpeciesRegistry.swift), as far as
+# The species registry (game/sources/IronroadCore/SpeciesRegistry.swift), as far as
 # a den reads it (§4.10 step 14a): W-BOSS-04 holds the two together.
 # --------------------------------------------------------------------------
 

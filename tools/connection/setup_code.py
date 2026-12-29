@@ -3,7 +3,7 @@
 
 A setup code carries a server's address and all three of its keys, so
 connecting a phone is one paste instead of four. The format is version 1 of
-`Apps/Shared/SetupCode.swift`, and `SetupCodeTests` holds a golden vector
+`app/sources/Shared/SetupCode.swift`, and `SetupCodeTests` holds a golden vector
 produced by this script, so the two cannot drift apart silently.
 
 Reads the keys from an env-style file (`KEY=value` per line), never from
@@ -28,7 +28,7 @@ import sys
 VERSION = 1
 PREFIX = "IRONROAD1."
 
-# The addresses Apps/Shared/ServerWorld.swift ships. Kept here so --world is
+# The addresses app/sources/Shared/ServerWorld.swift ships. Kept here so --world is
 # a word rather than a URL to retype; --url always wins.
 WORLDS = {
     "prod": "https://ironroad.fly.dev",

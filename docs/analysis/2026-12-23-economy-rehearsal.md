@@ -107,5 +107,5 @@ the scoring versions, the outfits and their drops, the weekends as the server dr
 the comeback bonus's gap and its limit, shakes, potions, Kinetics and the merchant's stock. It counts in workouts, and each
 figure is the middle of 50 players, or of ten for every skill at 99. With nothing switched
 on it gives exactly the careers the gear study measured. Every table and assumption is in
-[the report](../../qa/calibration/economy/report.md). A test checks the parts of it that are
+[the report](../../tools/qa/calibration/economy/report.md). A test checks the parts of it that are
 quick to work out, and fails when they no longer match the rules.

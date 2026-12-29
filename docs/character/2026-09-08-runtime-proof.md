@@ -68,7 +68,7 @@ Keychain-backed tests reported eight assertion issues. Rebuilding with Xcode's
 normal simulator signing made all 123 tests pass. No credential test or production
 storage code was changed to accommodate that verification mistake.
 
-The authoritative GLBs under `assets/character/` are unchanged. This work tests
+The authoritative GLBs under `design/assets/character/` are unchanged. This work tests
 their USDZ derivatives; it does not claim a fresh production-art conformance or
 independent art review. The Watch companion compiled, but this task neither adds
 a Watch avatar lab nor claims a newly verified Watch installation.

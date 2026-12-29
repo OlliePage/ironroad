@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image,ImageCms
 import io
 ROOT=Path(__file__).resolve().parents[3]
-CATALOG=ROOT/'Apps/iOS/RoadwardenAssets.xcassets'
+CATALOG=ROOT/'app/sources/iOS/RoadwardenAssets.xcassets'
 manifest=json.loads((ROOT/'design/concepts/random-events/roadwarden-2026-09-24/exports.json').read_text())
 count=0
 for entry in manifest['entries']:

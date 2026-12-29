@@ -4,7 +4,7 @@
 
 ## What exists now
 
-`Sources/IronroadCore/World/` builds a region, the graph of nodes and roads a
+`game/sources/IronroadCore/World/` builds a region, the graph of nodes and roads a
 player walks through, from a seed, the fifteen skill levels and the Appendix A
 parameters, exactly as the Python reference in `tools/world` does. The world
 contract requires the two to agree byte for byte (W-DET-02, §8.3), because the
@@ -24,12 +24,12 @@ able to rebuild the identical region later from the ledger alone.
 
 ## How it is proven
 
-`Tests/IronroadCoreTests/WorldGeneratorParityTests.swift` checks:
+`game/tests/IronroadCoreTests/WorldGeneratorParityTests.swift` checks:
 
 - the three golden regions regenerate to the committed files exactly, in both
   canonical and committed form, and the committed bytes hash to what the
   reference's manifests recorded;
-- all 630 cases of `assets/world/parity/1.0.0/generator-sweep.json` (seven
+- all 630 cases of `design/assets/world/parity/1.0.0/generator-sweep.json` (seven
   level vectors, from a beginner to all-99, across eighteen parameter profiles
   including every boss rotation, the shortest and longest regions and
   full-width 64-bit seeds) produce the reference's canonical SHA-256, and the

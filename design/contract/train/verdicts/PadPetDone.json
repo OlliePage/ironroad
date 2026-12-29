@@ -24,7 +24,7 @@
   },
   "no-list": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Train/WorkoutPourScreen.swift:275; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Train/WorkoutPourScreen.swift:275; not seen moving.",
    "asked": "Upright or in a narrow window, where the exercises are not beside it, the card stands under the prizes."
   }
  }

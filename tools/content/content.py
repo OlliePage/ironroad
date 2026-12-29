@@ -3,8 +3,8 @@
 
     content.py check [--movements] [--never-shipped ITEM_ID]
         Builds and runs the Swift `ironroad-content check` executable
-        against content/ironroad-content.sqlite: it rewrites the compiled
-        copy (Sources/IronroadCore/Content/BuiltInContent.swift) when the
+        against game/content/ironroad-content.sqlite: it rewrites the compiled
+        copy (game/sources/IronroadCore/Content/BuiltInContent.swift) when the
         file changed, and prints either a summary of what changed or the
         problems that need fixing (exit 1). `--movements` also lists which
         Hevy exercise titles each movement currently matches.
@@ -38,7 +38,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tools" / "scripts"))
 from approved_ssd import approved_volume  # noqa: E402
 
 SSD_VOLUME, SSD_UUID = approved_volume()

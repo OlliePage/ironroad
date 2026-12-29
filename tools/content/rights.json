@@ -3,13 +3,13 @@
     {
       "what": "Exercise pictures",
       "paths": [
-        "Apps/Shared/ExercisePictures.xcassets/*"
+        "app/sources/Shared/ExercisePictures.xcassets/*"
       ],
       "except": [
-        "Apps/Shared/ExercisePictures.xcassets/*ExerciseRunner.imageset/*",
-        "Apps/Shared/ExercisePictures.xcassets/*ExerciseGymBike.imageset/*",
-        "Apps/Shared/ExercisePictures.xcassets/*ExerciseRowingBoat.imageset/*",
-        "Apps/Shared/ExercisePictures.xcassets/*ExerciseCyclist.imageset/*"
+        "app/sources/Shared/ExercisePictures.xcassets/*ExerciseRunner.imageset/*",
+        "app/sources/Shared/ExercisePictures.xcassets/*ExerciseGymBike.imageset/*",
+        "app/sources/Shared/ExercisePictures.xcassets/*ExerciseRowingBoat.imageset/*",
+        "app/sources/Shared/ExercisePictures.xcassets/*ExerciseCyclist.imageset/*"
       ],
       "right": "made for us",
       "from": "OpenAI's image tool, from prompts we wrote and kept beside each drawing; approved in batches",
@@ -22,10 +22,10 @@
     {
       "what": "Pictures of a runner, a gym bike, a rowing boat and a cyclist",
       "paths": [
-        "Apps/Shared/ExercisePictures.xcassets/*ExerciseRunner.imageset/*",
-        "Apps/Shared/ExercisePictures.xcassets/*ExerciseGymBike.imageset/*",
-        "Apps/Shared/ExercisePictures.xcassets/*ExerciseRowingBoat.imageset/*",
-        "Apps/Shared/ExercisePictures.xcassets/*ExerciseCyclist.imageset/*"
+        "app/sources/Shared/ExercisePictures.xcassets/*ExerciseRunner.imageset/*",
+        "app/sources/Shared/ExercisePictures.xcassets/*ExerciseGymBike.imageset/*",
+        "app/sources/Shared/ExercisePictures.xcassets/*ExerciseRowingBoat.imageset/*",
+        "app/sources/Shared/ExercisePictures.xcassets/*ExerciseCyclist.imageset/*"
       ],
       "right": "ours",
       "from": "put together in code from the exercise pictures, 28 December 2026",
@@ -39,35 +39,35 @@
     {
       "what": "Pictures of items",
       "paths": [
-        "Apps/Shared/SkillAssets.xcassets/Items/*"
+        "app/sources/Shared/SkillAssets.xcassets/Items/*"
       ],
       "except": [
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_leather_jerkin.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_leather_leggings.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_plate_helm.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_plate_greaves.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_plate_gauntlets.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_plate_sabatons.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Roadwarden*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_knurled_tabard.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_twinbell_bracers.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_chalked_cape.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_mile_eaters_leggings.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_summit_hood.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_tidewater_amulet.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_stoker_gauntlets.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_tattered_cape.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_strength_draught.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_hawkeye_tonic.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_stoneskin_draught.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_lotus_band.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_bread.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_stew.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_pie.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_willow_wreath.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_quarryman_ring.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/*"
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_jerkin.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_leggings.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_helm.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_greaves.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_gauntlets.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_sabatons.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Roadwarden*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_knurled_tabard.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_twinbell_bracers.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_chalked_cape.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_mile_eaters_leggings.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_summit_hood.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewater_amulet.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_stoker_gauntlets.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_tattered_cape.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_strength_draught.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_hawkeye_tonic.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_stoneskin_draught.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_lotus_band.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_bread.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_stew.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_pie.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_willow_wreath.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_quarryman_ring.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/*"
       ],
       "right": "made for us",
       "from": "an image tool, from prompts we wrote and kept; approved piece by piece from September to October 2026",
@@ -86,22 +86,22 @@
     {
       "what": "Diary and visitor rewards, the food and the draughts",
       "paths": [
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_knurled_tabard.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_twinbell_bracers.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_chalked_cape.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_mile_eaters_leggings.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_summit_hood.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_tidewater_amulet.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_stoker_gauntlets.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_tattered_cape.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_strength_draught.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_hawkeye_tonic.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_stoneskin_draught.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_lotus_band.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_bread.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_stew.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_pie.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_willow_wreath.imageset/*"
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_knurled_tabard.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_twinbell_bracers.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_chalked_cape.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_mile_eaters_leggings.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_summit_hood.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewater_amulet.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_stoker_gauntlets.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_tattered_cape.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_strength_draught.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_hawkeye_tonic.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_stoneskin_draught.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_lotus_band.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_bread.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_stew.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_pie.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_willow_wreath.imageset/*"
       ],
       "right": "ours",
       "from": "eleven recoloured by script from the approved item pictures, and five drawn by script, 29 December 2026 (AD-058, AD-060)",
@@ -115,7 +115,7 @@
     {
       "what": "The things beside the 3D road",
       "paths": [
-        "Apps/iOS/Resources/WorldMeshes/*.usdz"
+        "app/sources/iOS/Resources/WorldMeshes/*.usdz"
       ],
       "right": "ours",
       "from": "modelled and painted by script, 29 December 2026 (AD-062)",
@@ -128,10 +128,10 @@
     {
       "what": "Five visitors, and the ring, the sash and the scarf",
       "paths": [
-        "Apps/iOS/RoadwardenAssets.xcassets/Visitor*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_quarryman_ring.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/*"
+        "app/sources/iOS/RoadwardenAssets.xcassets/Visitor*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_quarryman_ring.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/*"
       ],
       "right": "made for us",
       "from": "Apple Image Playground in its Any Style, which is Apple's own and not ChatGPT's, from words we wrote and kept, 28 and 29 December 2026; the scarf is cut from the llama's painting",
@@ -165,12 +165,12 @@
     {
       "what": "Six recoloured leather and plate pieces",
       "paths": [
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_leather_jerkin.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_leather_leggings.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_plate_helm.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_plate_greaves.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_plate_gauntlets.imageset/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Item_plate_sabatons.imageset/*"
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_jerkin.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_leggings.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_helm.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_greaves.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_gauntlets.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_sabatons.imageset/*"
       ],
       "right": "ours",
       "from": "recoloured by script from the approved item pictures (AD-048)",
@@ -182,39 +182,39 @@
     {
       "what": "The Ironbound Barbell",
       "paths": [
-        "Apps/Shared/SkillAssets.xcassets/*EquipmentIronboundBarbell.imageset/*"
+        "app/sources/Shared/SkillAssets.xcassets/*EquipmentIronboundBarbell.imageset/*"
       ],
       "right": "supplied",
       "from": "cut from the icon Ollie gave us on 2 September 2026",
       "evidence": [
         "design/items/ironbound-barbell-source.png",
-        "Apps/Shared/SkillAssets.md"
+        "app/sources/Shared/SkillAssets.md"
       ],
       "ask": "The notes say Ollie supplied the icon it was cut from, not how that icon was made. One line from Ollie settles it."
     },
     {
       "what": "Fourteen skill icons",
       "paths": [
-        "Apps/Shared/SkillIcons.xcassets/*Skill*.imageset/*"
+        "app/sources/Shared/SkillIcons.xcassets/*Skill*.imageset/*"
       ],
       "except": [
-        "Apps/Shared/SkillIcons.xcassets/*SkillFlexibility.imageset/*"
+        "app/sources/Shared/SkillIcons.xcassets/*SkillFlexibility.imageset/*"
       ],
       "right": "supplied",
       "from": "cut from Ollie's own screenshots of 1 September 2026",
       "evidence": [
         "design/SKILL LOGOS",
-        "Apps/Shared/SkillAssets.md"
+        "app/sources/Shared/SkillAssets.md"
       ],
       "hashes": [
-        "Apps/Shared/SkillAssets.manifest.json"
+        "app/sources/Shared/SkillAssets.manifest.json"
       ],
       "ask": "The notes call them the user's artwork and do not say how they were made. One line from Ollie settles it."
     },
     {
       "what": "The Flexibility icon",
       "paths": [
-        "Apps/Shared/SkillIcons.xcassets/*SkillFlexibility.imageset/*"
+        "app/sources/Shared/SkillIcons.xcassets/*SkillFlexibility.imageset/*"
       ],
       "right": "made for us",
       "from": "an image tool, from prompts we wrote and kept; chosen by Ollie on 4 October 2026",
@@ -222,13 +222,13 @@
         "design/concepts/skill-flexibility/selection.json"
       ],
       "hashes": [
-        "Apps/Shared/SkillAssets.manifest.json"
+        "app/sources/Shared/SkillAssets.manifest.json"
       ]
     },
     {
       "what": "The rusted stone behind a fading skill",
       "paths": [
-        "Apps/Shared/SkillIcons.xcassets/*FadingStone*"
+        "app/sources/Shared/SkillIcons.xcassets/*FadingStone*"
       ],
       "right": "ours",
       "from": "drawn by script; approved on 27 December 2026",
@@ -240,38 +240,38 @@
     {
       "what": "Eleven worn-gear icons, and the Fitness icon copied from one",
       "paths": [
-        "Apps/Shared/SkillAssets.xcassets/Equipment/*",
-        "Apps/Shared/SkillIcons.xcassets/*HeadlineFitness.imageset/*",
-        "Apps/WatchComplications/*EquipmentWeapon.imageset/*"
+        "app/sources/Shared/SkillAssets.xcassets/Equipment/*",
+        "app/sources/Shared/SkillIcons.xcassets/*HeadlineFitness.imageset/*",
+        "app/sources/WatchComplications/*EquipmentWeapon.imageset/*"
       ],
       "except": [
-        "Apps/Shared/SkillAssets.xcassets/*EquipmentIronboundBarbell.imageset/*"
+        "app/sources/Shared/SkillAssets.xcassets/*EquipmentIronboundBarbell.imageset/*"
       ],
       "right": "unclear",
       "from": "they arrived with the equipment screen on 2 September 2026",
       "evidence": [
-        "Apps/Shared/SkillAssets.md"
+        "app/sources/Shared/SkillAssets.md"
       ],
       "ask": "Nothing in the repository says who drew them or with what. One line from Ollie settles it; failing that they can be drawn again."
     },
     {
       "what": "Icons of the tab bar",
       "paths": [
-        "Apps/Shared/SkillAssets.xcassets/Navigation/*",
-        "Apps/WatchComplications/*NavSkills.imageset/*"
+        "app/sources/Shared/SkillAssets.xcassets/Navigation/*",
+        "app/sources/WatchComplications/*NavSkills.imageset/*"
       ],
       "right": "supplied",
       "from": "cut from Ollie's picture of the bar, September 2026",
       "evidence": [
         "design/research/navigation_bar.png",
-        "Apps/Shared/SkillAssets.md"
+        "app/sources/Shared/SkillAssets.md"
       ],
       "ask": "The notes do not say how the picture of the bar was made. One line from Ollie settles it."
     },
     {
       "what": "The Train tab's dumbbell",
       "paths": [
-        "Apps/Shared/TrainIcon.xcassets/*"
+        "app/sources/Shared/TrainIcon.xcassets/*"
       ],
       "right": "ours",
       "from": "drawn in code for the Train tab",
@@ -282,23 +282,23 @@
     {
       "what": "The boot of Energy and the moon of sleep",
       "paths": [
-        "Apps/Shared/SkillAssets.xcassets/Energy/*",
-        "Apps/WatchComplications/*RecoveryEnergyBoot.imageset/*"
+        "app/sources/Shared/SkillAssets.xcassets/Energy/*",
+        "app/sources/WatchComplications/*RecoveryEnergyBoot.imageset/*"
       ],
       "right": "supplied",
       "from": "cut from sheets Ollie gave us on 2 September 2026",
       "evidence": [
         "design/recovery-energy-boot-source.png",
         "design/recovery-sleep-moon-source.png",
-        "Apps/Shared/SkillAssets.md"
+        "app/sources/Shared/SkillAssets.md"
       ],
       "ask": "The notes do not say how the two sheets were made. One line from Ollie settles it."
     },
     {
       "what": "App icons, and the mark cut from them",
       "paths": [
-        "Apps/Shared/SkillAssets.xcassets/*AppIcon.appiconset/*",
-        "Apps/Shared/SkillAssets.xcassets/*IronroadMark.imageset/*"
+        "app/sources/Shared/SkillAssets.xcassets/*AppIcon.appiconset/*",
+        "app/sources/Shared/SkillAssets.xcassets/*IronroadMark.imageset/*"
       ],
       "right": "made for us",
       "from": "OpenAI's image tool, from prompts we wrote and kept; approved by Ollie on 8 September 2026",
@@ -311,7 +311,7 @@
     {
       "what": "The old map and its traveller",
       "paths": [
-        "Apps/Shared/SkillAssets.xcassets/WorldMap/*"
+        "app/sources/Shared/SkillAssets.xcassets/WorldMap/*"
       ],
       "right": "made for us",
       "from": "an image tool, as concept art for the first map",
@@ -324,9 +324,9 @@
     {
       "what": "The heart of hit points, and the traveller on the Watch",
       "paths": [
-        "Apps/Shared/SkillAssets.xcassets/*WatchHitPoints.imageset/*",
-        "Apps/WatchComplications/*WatchHitPoints.imageset/*",
-        "Apps/watchOS/WatchArt.xcassets/*WatchCharacter*"
+        "app/sources/Shared/SkillAssets.xcassets/*WatchHitPoints.imageset/*",
+        "app/sources/WatchComplications/*WatchHitPoints.imageset/*",
+        "app/sources/watchOS/WatchArt.xcassets/*WatchCharacter*"
       ],
       "right": "made for us",
       "from": "an image tool, from prompts we wrote and kept, for the Watch in September 2026",
@@ -342,8 +342,8 @@
     {
       "what": "The forge, its hammer and coins, and the pouches",
       "paths": [
-        "Apps/Shared/KineticsAssets.xcassets/*",
-        "Apps/WatchComplications/*KineticCoin.imageset/*"
+        "app/sources/Shared/KineticsAssets.xcassets/*",
+        "app/sources/WatchComplications/*KineticCoin.imageset/*"
       ],
       "right": "made for us",
       "from": "OpenAI's image tool, from prompts we wrote and kept; September and October 2026",
@@ -357,7 +357,7 @@
     {
       "what": "Medals, coins and the road of a run, a row and a ride",
       "paths": [
-        "Apps/Shared/TrainRunAssets.xcassets/*"
+        "app/sources/Shared/TrainRunAssets.xcassets/*"
       ],
       "right": "ours",
       "from": "put together in code from the app's own pictures, December 2026",
@@ -370,8 +370,8 @@
     {
       "what": "The road at rest, and the loaded bar",
       "paths": [
-        "Apps/Shared/TrainRoad.xcassets/*",
-        "Apps/iOS/TrainAssets.xcassets/*"
+        "app/sources/Shared/TrainRoad.xcassets/*",
+        "app/sources/iOS/TrainAssets.xcassets/*"
       ],
       "right": "ours",
       "from": "put together in code from the app's own pictures, December 2026",
@@ -383,7 +383,7 @@
     {
       "what": "The run map's pieces",
       "paths": [
-        "Apps/iOS/InkedMapAssets.xcassets/*"
+        "app/sources/iOS/InkedMapAssets.xcassets/*"
       ],
       "right": "ours",
       "from": "painted by script, December 2026",
@@ -395,8 +395,8 @@
     {
       "what": "The rosette of a personal best",
       "paths": [
-        "Apps/iOS/PersonalBestAssets.xcassets/*",
-        "Apps/watchOS/WatchArt.xcassets/*WatchRosette.imageset/*"
+        "app/sources/iOS/PersonalBestAssets.xcassets/*",
+        "app/sources/watchOS/WatchArt.xcassets/*WatchRosette.imageset/*"
       ],
       "right": "made for us",
       "from": "an image tool, from prompts we wrote and kept; approved on 15 October 2026 (AD-044), and made smaller for the Watch",
@@ -408,13 +408,13 @@
     {
       "what": "The Roadwarden, the lamps, the boots and the loot casket",
       "paths": [
-        "Apps/iOS/RoadwardenAssets.xcassets/*",
-        "Apps/Shared/SkillAssets.xcassets/Items/Roadwarden*",
-        "Apps/watchOS/LampRitualWatch.xcassets/*",
-        "Apps/watchOS/LootCasketWatch.xcassets/*"
+        "app/sources/iOS/RoadwardenAssets.xcassets/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Roadwarden*",
+        "app/sources/watchOS/LampRitualWatch.xcassets/*",
+        "app/sources/watchOS/LootCasketWatch.xcassets/*"
       ],
       "except": [
-        "Apps/iOS/RoadwardenAssets.xcassets/Visitor*"
+        "app/sources/iOS/RoadwardenAssets.xcassets/Visitor*"
       ],
       "right": "made for us",
       "from": "OpenAI's image tool, from prompts we wrote and kept; September and October 2026",
@@ -422,15 +422,15 @@
         "design/concepts/random-events/roadwarden-2026-09-24/README.md",
         "design/concepts/random-events/roadwarden-2026-09-24/exports.json",
         "design/items/approved/loot-casket-v1/manifest.json",
-        "Apps/iOS/LampRitual/ASSETS.md",
-        "Apps/watchOS/LAMP_ASSETS.md",
-        "Apps/watchOS/LOOT_ASSETS.md"
+        "app/sources/iOS/LampRitual/ASSETS.md",
+        "app/sources/watchOS/LAMP_ASSETS.md",
+        "app/sources/watchOS/LOOT_ASSETS.md"
       ]
     },
     {
       "what": "The Watch's stone background",
       "paths": [
-        "Apps/watchOS/WatchArt.xcassets/*WatchTrainStone.imageset/*"
+        "app/sources/watchOS/WatchArt.xcassets/*WatchTrainStone.imageset/*"
       ],
       "right": "ours",
       "from": "made in code for the Watch, December 2026",
@@ -441,7 +441,7 @@
     {
       "what": "The closed gate, its parchment and the curtain of a pause",
       "paths": [
-        "Apps/iOS/WorldMapAssets.xcassets/*"
+        "app/sources/iOS/WorldMapAssets.xcassets/*"
       ],
       "right": "made for us",
       "from": "OpenAI's image tool, from prompts we wrote and kept; September and October 2026",
@@ -455,22 +455,22 @@
     {
       "what": "RuneScape UF, the font of every screen",
       "paths": [
-        "Apps/Shared/Fonts/*"
+        "app/sources/Shared/Fonts/*"
       ],
       "right": "cleared",
       "from": "listed by Nathan P on DaFont, downloaded on 1 September 2026; cleared for public distribution by Ollie on 3 and 4 October 2026. Its own terms (Creative Commons, attribution, no derivatives) are kept: the file is unchanged and Settings names its maker",
       "evidence": [
-        "Apps/Shared/Fonts/README.md",
-        "Apps/Shared/Orchestration/SettingsCopy.swift"
+        "app/sources/Shared/Fonts/README.md",
+        "app/sources/Shared/Orchestration/SettingsCopy.swift"
       ],
       "hashes": [
-        "Apps/Shared/Fonts/README.md"
+        "app/sources/Shared/Fonts/README.md"
       ]
     },
     {
       "what": "A tenth of a second of silence",
       "paths": [
-        "Apps/iOS/Resources/TrainPanelSilent.caf"
+        "app/sources/iOS/Resources/TrainPanelSilent.caf"
       ],
       "right": "ours",
       "from": "made for the Lock Screen panel, so that Apple's alert makes no sound; the app carries no music and no other sound",
@@ -485,8 +485,8 @@
       "right": "ours",
       "from": "written for Ironroad; the words in the content file and in `DisplayCopyRegistry`",
       "evidence": [
-        "content/ironroad-content.sqlite",
-        "Sources/IronroadCore/DisplayCopyRegistry.swift",
+        "game/content/ironroad-content.sqlite",
+        "game/sources/IronroadCore/DisplayCopyRegistry.swift",
         "docs/operations/content.md"
       ]
     },
@@ -503,7 +503,7 @@
       "right": "ours",
       "from": "written in our own words from published studies, each named and linked; eighteen exercises rest on plain anatomy instead",
       "evidence": [
-        "content/ironroad-content.sqlite"
+        "game/content/ironroad-content.sqlite"
       ]
     },
     {
@@ -511,7 +511,7 @@
       "right": "Apple's",
       "from": "asked for by name while the app runs; no file is carried",
       "evidence": [
-        "Apps/Shared/PixelIcon.swift"
+        "app/sources/Shared/PixelIcon.swift"
       ]
     }
   ]

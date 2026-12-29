@@ -39,17 +39,17 @@
   },
   "follows": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Pad/PadTrainPage.swift:66; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Pad/PadTrainPage.swift:66; not seen moving.",
    "asked": "Ticking another row changes the card and the tiles beside it. Nothing slides up, and START stays where it is."
   },
   "last-time": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Pad/PadTrainPage.swift:119; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Pad/PadTrainPage.swift:119; not seen moving.",
    "asked": "A routine that has been done has \"Last time\" and its XP on the card, as PadUpdate has it."
   },
   "planning": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Pad/PadPlanRoutines.swift:196, Apps/Shared/Orchestration/ChooserModel.swift:245; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Pad/PadPlanRoutines.swift:196, app/sources/Shared/Orchestration/ChooserModel.swift:245; not seen moving.",
    "asked": "In planning the same list stands at the right with \"ADD TO MONDAY 28\" and \"Add to Monday\", and the week at the left. A row can still be dragged to a day there."
   }
  }

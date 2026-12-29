@@ -126,7 +126,7 @@ class CurtainFoldMathTests(unittest.TestCase):
         source.write_text(PROBE)
         result = subprocess.run(
             [compiler, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-I",
-             str(ROOT / "Apps/iOS"), str(source), "-o", str(cls.executable)],
+             str(ROOT / "app/sources/iOS"), str(source), "-o", str(cls.executable)],
             capture_output=True, text=True, check=False,
         )
         if result.returncode:

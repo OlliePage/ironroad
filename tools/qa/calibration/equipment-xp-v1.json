@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "simulationVersion": "equipment-xp-v1",
+  "seeds": {"lowerBound": 0, "upperBound": 256},
+  "startUnixSeconds": 1700000000,
+  "horizonDays": 3650,
+  "checkpointDays": [7, 28, 84, 1825, 3650],
+  "bases": [5, 10, 25, 50],
+  "residualCoefficients": [0, 1],
+  "requirementLadders": [[5, 20, 40], [10, 30, 60]],
+  "dropDensities": [0.5, 1, 2],
+  "slotCount": 3,
+  "tierFactors": [2, 4, 8],
+  "tierRates": [0.20, 0.05, 0.01],
+  "schedules": [
+    {"id": "generalist", "intervalDays": 5, "fixtures": []},
+    {"id": "specialist", "intervalDays": 2.3333333333333335, "fixtures": []},
+    {"id": "mixed", "intervalDays": 2.3333333333333335, "fixtures": ["full-body-a", "full-body-b"]}
+  ],
+  "trajectory": {"mass": 80, "intensity": 0.84, "sets": 5, "initialStrengthRatio": 0.4, "finalStrengthRatio": 1.5, "growthDays": 730},
+  "qualityReference": {"sets": 3, "repetitions": 8, "weight": 32, "mass": 80, "skill": "chest"},
+  "sensitivities": {
+    "absenceStartDay": 365, "absenceEndDay": 407,
+    "pbFractions": [0, 0.05, 0.10], "fixedGearFactors": [1, 8],
+    "splitGroups": [[15], [8, 7], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]],
+    "secondsPerSet": 120, "startingLevel": 40,
+    "cardioMaximumHeartRate": 190, "prayerMinutes": 10, "flexibilityMinutes": 10,
+    "modalities": [
+      {"id": "walking", "segments": [{"minutes": 60, "heartRate": 100}], "activeKilocalories": 280, "attribution": {"endurance": 1, "calves": 0.33, "quads": 0.33, "glutes": 0.33}},
+      {"id": "running-intervals", "segments": [{"minutes": 35, "heartRate": 160}, {"minutes": 5, "heartRate": 120}, {"minutes": 5, "heartRate": 100}], "activeKilocalories": 600, "attribution": {"endurance": 1, "conditioning": 0.33, "calves": 0.33, "quads": 0.33, "hamstrings": 0.33}},
+      {"id": "hiking", "segments": [{"minutes": 180, "heartRate": 100}, {"minutes": 60, "heartRate": 120}], "activeKilocalories": 1400, "attribution": {"endurance": 1, "calves": 0.33, "quads": 0.33, "glutes": 0.33}}
+    ]
+  },
+  "eligibility": "current",
+  "equipDelayWorkouts": 0,
+  "qualityBasis": "gear-adjusted-before-energy-mm",
+  "energyMultiplier": 1,
+  "kineticsXPPerCoin": 4000,
+  "inheritedScoringVersion": 2,
+  "omittedSources": ["lamps", "potions", "events", "whetstones", "combat", "personal-record-career-bonuses"],
+  "fixturePaths": [
+    "tools/qa/fixtures/full-body-a.json", "tools/qa/fixtures/full-body-b.json", "tools/qa/fixtures/exercise-templates.json",
+    "tools/qa/calibration/fixtures/2026-09-04-verified-workout.json", "tools/qa/calibration/fixtures/2026-09-09-deleted-test-workout.json"
+  ]
+}

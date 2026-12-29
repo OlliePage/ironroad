@@ -30,8 +30,8 @@ claim a node again once it is merged:
 ## As the code was on 28 December 2026
 Read against master at `853bd0eba`, before the first edit. Where a task below says otherwise, this is what is built.
 - **One branch, one pull request:** `claude/sh-train-watch-run`, the two cards in turn. The lead joins and releases it.
-- Everything a run is made of already sits in `Apps/Shared/Train/` or the package, but for the road's drawing: `JourneyScene.swift`,
-  `MedalArt.swift` (the ghosts' colours) and `TrainRunAssets.xcassets` move to `Apps/Shared/`. So no picture is copied into
+- Everything a run is made of already sits in `app/sources/Shared/Train/` or the package, but for the road's drawing: `JourneyScene.swift`,
+  `MedalArt.swift` (the ghosts' colours) and `TrainRunAssets.xcassets` move to `app/sources/Shared/`. So no picture is copied into
   `WatchArt.xcassets`, which the iPhone and its widget also carry and where every name would stand twice.
 - `JourneyScene` needs no `framesPerSecond`: it draws one moment, and whoever shows it says how often. On the wrist it leaves the
   badge to the page, because its own is of the iPhone's size.
@@ -116,14 +116,14 @@ in `boards/`.
 - [ ] A screen drawn during this slice goes on the canvas and into the contract before it is built.
 
 ## Files
-New, in `Apps/watchOS/Train/`: `WatchRunRecorder.swift`, `WatchDistanceSource.swift`, `WatchRouteReader.swift`,
+New, in `app/sources/watchOS/Train/`: `WatchRunRecorder.swift`, `WatchDistanceSource.swift`, `WatchRouteReader.swift`,
 `WatchRunSending.swift`, `WatchRunSetUp.swift`, `WatchRunRoadPage.swift`, `WatchRunNumbersPage.swift`, `WatchRunPaused.swift`,
-`WatchRunFinish.swift`. New in `Apps/Shared/Orchestration/`: `WatchHeartReference.swift`. Tests of the same names in
-`AppsTests/watchOS/`, and `Tests/watchOSUITests/WatchRunUITests.swift`.
+`WatchRunFinish.swift`. New in `app/sources/Shared/Orchestration/`: `WatchHeartReference.swift`. Tests of the same names in
+`app/tests/watchOS/`, and `app/tests/watchOSUITests/WatchRunUITests.swift`.
 
 Changed: slice 8's `WatchWorkoutSession.swift`, `WatchTrainHost.swift`, `WatchTrainList.swift`, `WatchRoutineListScreen.swift`,
 `WatchTrainProof.swift` and `WatchTrainArrivalTests.swift`; `WatchOutingStore.swift`; `WatchNotificationCoordinator.swift` (one
-haptic); `Apps/Shared/ConnectionSettings.swift`; slice 7's `JourneyScene.swift` (`framesPerSecond`); slice 6's `RunCopy.swift` and
+haptic); `app/sources/Shared/ConnectionSettings.swift`; slice 7's `JourneyScene.swift` (`framesPerSecond`); slice 6's `RunCopy.swift` and
 `ActivityTrackRoutes.swift`; `QAServerConfiguration.swift`, `practice_world.py` and `fly.toml` (the part); `WatchKeyRouteTests.swift`,
 `PlayerRouteAccessTests.swift`, `LocationScanTests.swift`; `project.yml`; both privacy documents; the release checks; `releases.json`;
 the decision texts in Task 9.
@@ -133,7 +133,7 @@ the decision texts in Task 9.
 - [x] Claim `sh-train-watch-run-adapters`, open the draft pull request, and correct this plan in its first commit. Check each:
   - Slices 6 and 7 as built: `LiveRun`, `RunBody`, `RunSaveStep`, `RunSender` and how it is given a client, `WorkoutRecorder`,
     `WorkoutRecorderSave`, `RaceDistanceSource`, `HeartZones`, `HeartZoneClock`, `GhostChoices.offer`, `GhostGap`, `LevelStones`,
-    `JourneyScene`. **All must compile for the Watch.** If one sits in `Apps/iOS/Train/`, move it to `Apps/Shared/Train/` in a
+    `JourneyScene`. **All must compile for the Watch.** If one sits in `app/sources/iOS/Train/`, move it to `app/sources/Shared/Train/` in a
     commit of its own first.
   - `openToAWatch` in `WatchKeyRouteTests` holds 16 routes after slice 8, without `POST /activities/track`.
   - `WatchBounds` still refuses an outing whose score does not come from distance (`method_not_allowed`), one over 48 hours, and
@@ -142,11 +142,11 @@ the decision texts in Task 9.
   - Whether Ollie's Watch needs location for a true outdoor distance. [ASSUMPTION] Apple uses GPS for an outdoor workout by
     itself, and location is wanted for the route alone. Slice 17 checks it on a measured course.
   - Location with the wrist down needs `location` in the Watch bundle's `UIBackgroundModes`, by Apple's own header (above).
-- [ ] `./scripts/test.sh` passes on the untouched branch. Draw the states, `python3 tools/art/validate_art.py`, send them to Ollie,
+- [ ] `./tools/scripts/test.sh` passes on the untouched branch. Draw the states, `python3 tools/art/validate_art.py`, send them to Ollie,
   go on. Commit.
 
 ### Task 2: The track route opens to a Watch
-**Files:** `ActivityTrackRoutes.swift`, the two route tests, `Tests/IronroadServerTests/ActivityTrackRouteTests.swift`.
+**Files:** `ActivityTrackRoutes.swift`, the two route tests, `game/tests/IronroadServerTests/ActivityTrackRouteTests.swift`.
 **Produces:** `POST /activities/track` registered `.appWrite, watch: .ordinary`. It replays nothing, so it uses none of the 60
 replays a day.
 - [ ] Failing tests: the route joins `openToAWatch`, both titles that count the routes say seventeen, `opened.count == 17`,
@@ -182,7 +182,7 @@ protocol RouteReading: AnyObject { func fixes() -> AsyncStream<[RouteFix]>; func
   with a saved run; `.noAnswer` posts no outing and `.refused` posts one; killed at each `RunSaveStep`, a new store ends with one
   submission of identical bytes; `recover` false carries on from the last 10 s on disk with no distance source, and the finish
   asks for the distance. `LocationScanTests` names `WatchRouteReader.swift`.
-- [ ] Release checks: a Watch bundle without the location sentence is refused. Implement, `scripts/regenerate-project.sh`, run
+- [ ] Release checks: a Watch bundle without the location sentence is refused. Implement, `tools/scripts/regenerate-project.sh`, run
   with slice 8's `WT` and this node's `N`. Write session state, reading gaps and save steps to the Watch's own trial record, as slice 6
   does on the iPhone; slice 8 already sends that file there. Commit.
 
@@ -214,7 +214,7 @@ public struct WatchHeartReference: Codable, Equatable, Sendable {      // applic
     public var isValid: Bool { get } }                                 // maximum 100...240; resting nil or 30...120 and below maximum
 ```
 - `JourneyScene` gains `framesPerSecond` (30 unless said), and is given 15 here and none while paused or with the wrist down. The
-  road's drawings in `Apps/iOS/TrainRunAssets.xcassets` (slices 6 and 7) go into `WatchArt.xcassets` under the same names; the Watch
+  road's drawings in `app/sources/iOS/TrainRunAssets.xcassets` (slices 6 and 7) go into `WatchArt.xcassets` under the same names; the Watch
   gets no others. A walk uses the runner's figure, its stride driven by the walk's own metres.
 - Road page: `JourneyScene` on top across the full width, with the strip below, the badge, stone, distance, heart
   rate, "62 in 820 m", pace. Numbers page: distance and heart rate over the five bars, their times, then time, pace and ghost.

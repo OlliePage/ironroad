@@ -131,7 +131,7 @@ def carry(source, made) -> None:
 def owed() -> list[str]:
     """Every shipped or source picture that rights.json says must carry the label."""
     entries = [e for e in json.loads(RIGHTS.read_text(encoding="utf-8"))["files"] if e.get("label")]
-    done = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "Apps", *sum((e["label"] for e in entries), [])],
+    done = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "app/sources", *sum((e["label"] for e in entries), [])],
                           cwd=ROOT, check=True, capture_output=True, text=True)
     patterns = [p for e in entries for p in e["paths"] + e["label"]]
     found = sorted({p for p in done.stdout.split("\0") if p.endswith(".png") and (ROOT / p).is_file()

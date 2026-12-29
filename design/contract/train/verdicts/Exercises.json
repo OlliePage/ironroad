@@ -44,17 +44,17 @@
   },
   "opens": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Chooser/TrainChooser.swift:70; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Chooser/TrainChooser.swift:70; not seen moving.",
    "asked": "Pressing a kind opens that exercise's own page, set as it was last time. Nothing starts from this list."
   },
   "any-lift": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Train/ExercisesPage.swift:30; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Train/ExercisesPage.swift:30; not seen moving.",
    "asked": "All exercises opens the app's list of exercises, and the one picked is the whole workout."
   },
   "not-kept": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Train/ExercisesPage.swift:35; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Train/ExercisesPage.swift:35; not seen moving.",
    "asked": "What is done this way goes in the Log and pays XP like any other workout, and no routine is made of it."
   }
  }

@@ -4,5 +4,5 @@ date: 2026-10-03
 status: concept render for owner review; not a runtime screenshot or implementation evidence
 reference 1: design/concepts/items/2026-10-03-lamp-ritual/source/stone-background.png
 reference 2: design/concepts/items/2026-10-03-lamp-ritual/source/reward-light.png
-reference 3: Apps/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png
+reference 3: app/sources/Shared/SkillIcons.xcassets/SkillQuads.imageset/SkillQuads.png
 prompt: Composited to the owner's render brief of 3 October 2026 and the approved lamp ritual storyboard. Real lamp and skill pixels are scaled, never repainted; panels, bars and buttons are drawn shapes in IronroadStyle colours; the stone and light layers are the generated sources in source/. Exact layout lives in source/render.cjs; per-frame hashes in source/asset-manifest.json.

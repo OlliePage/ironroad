@@ -19,22 +19,22 @@ RUN swift package resolve
 # until Package.swift, Package.resolved, the script or the base image changes.
 # SwiftPM needs a source file for every target it loads, hence the empty
 # stand-ins; they and everything compiled from them are gone before the layer ends.
-COPY scripts/image_stub_sources.py ./scripts/
-RUN swift package dump-package | python3 scripts/image_stub_sources.py write \
+COPY tools/scripts/image_stub_sources.py ./tools/scripts/
+RUN swift package dump-package | python3 tools/scripts/image_stub_sources.py write \
     && swift build -c release --product ironroad-server \
-    && python3 scripts/image_stub_sources.py remove
+    && python3 tools/scripts/image_stub_sources.py remove
 
-COPY Sources ./Sources
-COPY Apps/Shared/Orchestration ./Apps/Shared/Orchestration
+COPY game/sources ./game/sources
+COPY app/sources/Shared/Orchestration ./app/sources/Shared/Orchestration
 
 # Tests must be present before the release build, not after it. SwiftPM
 # validates that every declared target's source directory exists while loading
-# the manifest, even for `--product`, so a missing Tests/ fails the build with
+# the manifest, even for `--product`, so a missing game/tests/ fails the build with
 # "Source files for target IronroadCoreTests should be located under
-# Tests/IronroadCoreTests". Copying them later kept test-only edits out of the
+# game/tests/IronroadCoreTests". Copying them later kept test-only edits out of the
 # release-build cache key, which was a real saving, but it only worked while
 # the manifest declared no test targets whose directories were absent.
-COPY Tests ./Tests
+COPY game/tests ./game/tests
 
 RUN swift build -c release --product ironroad-server
 
@@ -45,17 +45,17 @@ RUN swift build -c release --product ironroad-server
 # after the release build so a fixture edit never invalidates that cached
 # layer, and in a stage of its own so the production image, which takes only
 # the server binary from `build`, never carries it. Named folders, not all of
-# `qa/` and `assets/`: `qa/data` and `qa/certs` hold the local QA rig's
+# `tools/qa/` and `design/assets/`: `tools/qa/data` and `tools/qa/certs` hold the local QA rig's
 # database and private key, and no Swift test reads the character art. A test
 # that reads another folder needs a line here.
 FROM build AS test
-COPY Apps/Fixtures/Notifications ./Apps/Fixtures/Notifications
-COPY assets/world ./assets/world
-COPY content ./content
-COPY qa/calibration ./qa/calibration
-COPY qa/fixtures ./qa/fixtures
-COPY qa/practice ./qa/practice
-COPY qa/push ./qa/push
+COPY app/sources/Fixtures/Notifications ./app/sources/Fixtures/Notifications
+COPY design/assets/world ./design/assets/world
+COPY game/content ./game/content
+COPY tools/qa/calibration ./tools/qa/calibration
+COPY tools/qa/fixtures ./tools/qa/fixtures
+COPY tools/qa/practice ./tools/qa/practice
+COPY tools/qa/push ./tools/qa/push
 
 # `ironroad-calibrate` stamps each report with `git rev-parse HEAD` and
 # refuses to run outside a repository, and .dockerignore keeps `.git` out, so
@@ -63,7 +63,7 @@ COPY qa/push ./qa/push
 # test to run against. That revision identifies these inputs, not a master
 # commit; nothing but the test runs the tool in this image.
 RUN git init --quiet --initial-branch=test-image \
-    && git add Package.swift Package.resolved Sources Apps Tests assets qa \
+    && git add Package.swift Package.resolved app design game tools \
     && git -c user.name="Ironroad test image" -c user.email=test-image@ironroad.invalid \
         commit --quiet --message "Linux test image inputs"
 

@@ -1,0 +1,18 @@
+import Foundation
+
+/// Accessibility code that has not been removed yet (see `NoAccessibilityScanTests`).
+/// One row per distinct line: reason, count, path, trimmed line, tab separated.
+/// Regenerate nothing by hand: a removal task deletes the rows it clears.
+enum NoAccessibilityAllowlist {
+    struct Entry { let reason: String; let count: Int; let path: String; let line: String }
+
+    static let entries: [Entry] = table.split(separator: "\n").map { row in
+        let fields = row.split(separator: "\t", maxSplits: 3, omittingEmptySubsequences: false).map(String.init)
+        return Entry(reason: fields[0], count: Int(fields[1])!, path: fields[2], line: fields[3])
+    }
+
+    private static let table = #"""
+    Legacy fixed-size guard pending semantic-font migration: the Watch root text-size cap, at the Watch's own default size	1	app/sources/watchOS/IronroadWatchApp.swift	.dynamicTypeSize(...DynamicTypeSize.xLarge)
+    Legacy fixed-size guard pending semantic-font migration: the notification extension text-size cap (separate process)	1	app/sources/NotificationSupport/LevelUpNotificationContentController.swift	.dynamicTypeSize(...DynamicTypeSize.large)
+    """#
+}

@@ -34,7 +34,7 @@
   },
   "time-up": {
    "verdict": "match",
-   "note": "Held by \"It is told once, however often the app is closed\" (LiveRunTests.swift). Read in the code at Apps/Shared/Train/LiveRun.swift:548; not seen moving.",
+   "note": "Held by \"It is told once, however often the app is closed\" (LiveRunTests.swift). Read in the code at app/sources/Shared/Train/LiveRun.swift:548; not seen moving.",
    "asked": "When the time is up it sounds and buzzes once. The clock goes on, and so does the run, until FINISH."
   },
   "paused": {

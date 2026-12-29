@@ -3,5 +3,5 @@ tool: composed in code from existing app art; no image model
 date: 2026-12-27
 subject: sh-train-map-proof sheet
 status: proposed
-reference: Apps/iOS/WorldMapAssets.xcassets/WorldMapParchment.imageset/WorldMapParchment.png
+reference: app/sources/iOS/WorldMapAssets.xcassets/WorldMapParchment.imageset/WorldMapParchment.png
 prompt: No prompt: drawn by python3 tools/art/run_map_proof.py --out design/concepts/train/map-proof. Twenty made-up runs laid out by tools/art/run_map_layout.py, each as an inked map with its first 60% in red. Mountains, trees, rocks and reeds are cut from the reference along the outlines in pieces.json and inked to the browns of the agreed run map; paper, road, water and bridges are drawn in code.

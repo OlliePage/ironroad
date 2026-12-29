@@ -15,7 +15,7 @@ beside the server's rehearsal: it builds and tests at once, and uploads only whe
 the rehearsal's receipt says a server built from the same code is live. See "A
 release in 20 minutes" in the [runbook](production-runbook.md). If the server is
 not live after 40 minutes it stops, with the tested build kept; resume it with
-`python3 scripts/prepare_testflight.py upload --resume <run folder>`, and it waits
+`python3 tools/scripts/prepare_testflight.py upload --resume <run folder>`, and it waits
 for the server again. If the server's code changed after this app was built, it says
 so and stops: start again with `make update-after-server`. If the server's release is
 called off, start the app's again with `make update`; the old run goes on waiting.
@@ -30,7 +30,7 @@ Use `make help` for the command summary. Direct installation remains available a
 `make update-local-status` and `make update-local-check`. Device selection cannot
 be combined with TestFlight targets. See [direct installation](app-updates.md).
 
-The underlying entrypoint is `scripts/prepare_testflight.py`, with `check-auth`,
+The underlying entrypoint is `tools/scripts/prepare_testflight.py`, with `check-auth`,
 `upload`, and `prepare` modes.
 
 `check-auth` is read-only: it checks the configured credentials, Ironroad app and
@@ -49,7 +49,7 @@ from Apple's paginated history and retained local runs. Do not supply
   source. Another master merge before the fetch can therefore enter the release.
 - Keep the approved external SSD connected with at least **60 GiB free**. The
   script verifies that the drive has its own UUID, listed in
-  `scripts/approved_ssd.py`. Builds and tests that
+  `tools/scripts/approved_ssd.py`. Builds and tests that
   other sessions run, for Ironroad or any other project, do not stop or delay a
   release (owner standard, 12 October 2026): the release uses private build,
   scratch and module-cache paths. Only another Ironroad *release* is refused, by
@@ -97,7 +97,7 @@ is mounted: `/Volumes/2TB_SSD_Storage` on the M5 Mac mini, `/Volumes/1TB_SSD_Sto
 on the other Mac. Each is checked against its own volume UUID before anything is written.
 
 The exact clean source runs all script tests, the real Swift suite
-(`scripts/test.sh`) and the app check (`scripts/app_check.py`: the iPhone and
+(`tools/scripts/test.sh`) and the app check (`tools/scripts/app_check.py`: the iPhone and
 Watch unit tests that protect a player's history or would stop a broken app, and three
 journeys through the app, on simulators) beside a generic iOS
 Release archive. The app check makes two simulators the first time, "Ironroad
@@ -265,7 +265,7 @@ properties. The trial also had one plain Live Activity in the `IronroadSkillsWid
 extension, in a `WidgetBundle` beside today's widget. The bundles stayed six, and
 nothing needed a new entitlement or a change to the App ID.
 
-Each key enters the real app only with the feature that uses it. `scripts/verify-push-build-metadata.py`,
+Each key enters the real app only with the feature that uses it. `tools/scripts/verify-push-build-metadata.py`,
 which `make update-local` runs on the signed apps, then expects it by itself: it compares each app with
 its own `Info.plist` in the source, and names what is missing or different under `notAsDeclared`.
 

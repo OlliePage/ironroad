@@ -145,7 +145,7 @@ class PhoneTests(unittest.TestCase):
                 check_train.require_own_simulator(name)
 
     def test_the_routines_of_another_file_are_the_ones_sent(self):
-        short = REPOSITORY / 'qa/practice/short-rests.json'
+        short = REPOSITORY / 'tools/qa/practice/short-rests.json'
         world = Mock(now=Mock(return_value=NOW), credentials=dict(read='r', write='w'))
         world.put_routines = lambda library: practice_world.PracticeWorld.put_routines(world, library)
         world.seed = lambda **asked: practice_world.PracticeWorld.seed(world, weeks=0, **asked)

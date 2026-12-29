@@ -91,7 +91,7 @@ its level-one P is slightly above 1. This table was independently recalculated
 with Python arithmetic during planning; full simulated economies have not run.
 
 The September 4/9 inputs are now preserved in committed, sanitised fixtures;
-see [fixture provenance](../../../qa/calibration/README.md). E0 still needs to
+see [fixture provenance](../../../tools/qa/calibration/README.md). E0 still needs to
 adapt/validate the existing raw fixtures and add executable baseline assertions:
 
 | Input | Provenance and required baseline |

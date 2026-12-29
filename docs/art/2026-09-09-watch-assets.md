@@ -85,9 +85,9 @@ The following are delivery paths, not files claimed to exist in this package:
 | Generated candidates and exact prompts | `design/concepts/watch/<date>-<asset-id>-<variant>.png` plus `.prompt.txt` |
 | Accepted subject anchors | `design/style/watch/<asset-id>.png`, with decision-log reference |
 | Production source exports / manifest | `design/production/watch/<asset-id>/`, `design/production/watch/manifest.json` |
-| Watch-only imported images | `Apps/watchOS/WatchArt.xcassets/` |
-| Shared existing skill/energy assets | `Apps/Shared/SkillAssets.xcassets/` (preserve phone appearances unless separately approved) |
-| Shared native frame/material implementation | Existing `WatchWorkoutStyle` when merged, or `Apps/watchOS/WatchArtStyle.swift` for a bounded independent W0 implementation |
+| Watch-only imported images | `app/sources/watchOS/WatchArt.xcassets/` |
+| Shared existing skill/energy assets | `app/sources/Shared/SkillAssets.xcassets/` (preserve phone appearances unless separately approved) |
+| Shared native frame/material implementation | Existing `WatchWorkoutStyle` when merged, or `app/sources/watchOS/WatchArtStyle.swift` for a bounded independent W0 implementation |
 | Native evidence and decisions | `design/reviews/<date>-watch-<feature>/` |
 
 The manifest schema is fixed before production: `schemaVersion`, `assets`.

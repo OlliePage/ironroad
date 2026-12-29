@@ -18,7 +18,7 @@ PNGs with the same 12% margin as the shipped equipment, fragments and potions,
 plus the `Contents.json` Xcode needs. [runtime-exports.json](runtime-exports.json)
 records every file's size, hash and visible bounds.
 
-They live here, not in `Apps/Shared/SkillAssets.xcassets/Items`, because that
+They live here, not in `app/sources/Shared/SkillAssets.xcassets/Items`, because that
 catalogue ships in both the iPhone and Watch apps: all 48 would add about
 30 MB of pictures no player could see. When an item is registered
 (`it-catalogue-drops-and-art`), copy its image set into the catalogue and set

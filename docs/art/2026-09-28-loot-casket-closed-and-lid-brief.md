@@ -9,7 +9,7 @@ them with older plates. This brief says exactly what is missing and why.
 ## How the app uses the casket today
 
 The Roadwarden reveal (`RoadwardenCasketRig` in
-`Apps/iOS/PhoneRoadwardenArtwork.swift`, shown in a 300 pt square, and reused
+`app/sources/iOS/PhoneRoadwardenArtwork.swift`, shown in a 300 pt square, and reused
 by the diary reward chest) hands over from the older closed plate
 `RoadwardenCasketClosed` to `RoadwardenCasketOpenLit` between 30% and 60% of
 the opening. It cuts the lid out of the open master along a straight seam from

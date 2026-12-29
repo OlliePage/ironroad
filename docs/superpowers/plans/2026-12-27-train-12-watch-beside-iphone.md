@@ -129,22 +129,22 @@ in `boards/`.
 
 ## Files
 New:
-- `Sources/IronroadCore/Train/BesideMessage.swift`: the two messages and the reader
-- `Apps/Shared/Train/BesideLink.swift`: the protocol and its scripted version
-- `Apps/iOS/Train/PhoneBesideLink.swift`: asks the Watch, receives the mirrored session
-- `Sources/IronroadCore/Train/NearbyParcel.swift`: sealing, cutting into pieces and joining again
-- `Apps/iOS/Train/PadBesideLink.swift` (the iPad's end), `NearbyRelay.swift` (the iPhone's), `NearbyKey.swift` (the shared key)
-- `Apps/watchOS/Train/WatchBesideSession.swift`, `WatchBesideScreen.swift`: the helper and its page
-- Tests of the same names in `Tests/IronroadCoreTests/`, `AppsTests/iOS/`, `AppsTests/watchOS/`
+- `game/sources/IronroadCore/Train/BesideMessage.swift`: the two messages and the reader
+- `app/sources/Shared/Train/BesideLink.swift`: the protocol and its scripted version
+- `app/sources/iOS/Train/PhoneBesideLink.swift`: asks the Watch, receives the mirrored session
+- `game/sources/IronroadCore/Train/NearbyParcel.swift`: sealing, cutting into pieces and joining again
+- `app/sources/iOS/Train/PadBesideLink.swift` (the iPad's end), `NearbyRelay.swift` (the iPhone's), `NearbyKey.swift` (the shared key)
+- `app/sources/watchOS/Train/WatchBesideSession.swift`, `WatchBesideScreen.swift`: the helper and its page
+- Tests of the same names in `game/tests/IronroadCoreTests/`, `app/tests/iOS/`, `app/tests/watchOS/`
 
 Changed:
-- `Apps/iOS/IronroadApp.swift` (the mirroring handler, set at launch), `Apps/watchOS/IronroadWatchAppDelegate.swift`
+- `app/sources/iOS/IronroadApp.swift` (the mirroring handler, set at launch), `app/sources/watchOS/IronroadWatchAppDelegate.swift`
   (`handle(_:)`)
-- `Apps/watchOS/Train/WatchWorkoutSession.swift`, `WatchTrainHost.swift`; the iPhone's workout, rest and run screens; slice 11's
+- `app/sources/watchOS/Train/WatchWorkoutSession.swift`, `WatchTrainHost.swift`; the iPhone's workout, rest and run screens; slice 11's
   `RestEndVoice.swift`, `RestEndAnnouncer.swift` and the caller of `RunPanelPacing`; `WatchTrainProof.swift` and slice 1's own
   `--ironroad-train-state` list; `HeartRateQueryScanTests.swift`; both Settings screens; `project.yml`,
-  `scripts/prepare_testflight.py` with its test, and the baseline of
-  `scripts/verify-push-build-metadata.py`; both privacy documents; decision 25; `releases.json`
+  `tools/scripts/prepare_testflight.py` with its test, and the baseline of
+  `tools/scripts/verify-push-build-metadata.py`; both privacy documents; decision 25; `releases.json`
 
 ## Tasks
 ### Task 1: Read this plan again against the code of that day
@@ -162,7 +162,7 @@ Changed:
   - `parts` has no name for this slice. It uses `parts[.watch]`, as slice 8 does.
   - Whether slices 14 and 15 are in. If they are, Task 5 also asks for a row and a ride; if not, those slices ask when they come.
   - `CardioAwardStore.maximumHeartRate` and `restingHeartRate` are still where the iPhone keeps the player's two figures.
-- [ ] `./scripts/test.sh` passes on the untouched branch. Draw the states, `python3 tools/art/validate_art.py`, send them to Ollie,
+- [ ] `./tools/scripts/test.sh` passes on the untouched branch. Draw the states, `python3 tools/art/validate_art.py`, send them to Ollie,
   go on. Commit.
 
 ### Task 2: The rules both ends share
@@ -202,7 +202,7 @@ is already counted. The Watch gives `rest`'s two dates to slice 3's `RestRoad.ph
   scope". Implement, run, read the count, commit.
 
 ### Task 3: The Watch helps, and leaves nothing behind
-**Files:** `WatchBesideSession.swift`, `IronroadWatchAppDelegate.swift`, `AppsTests/watchOS/WatchBesideSessionTests.swift`.
+**Files:** `WatchBesideSession.swift`, `IronroadWatchAppDelegate.swift`, `app/tests/watchOS/WatchBesideSessionTests.swift`.
 **Consumes:** `WatchWorkoutKeeping`, `WatchTrainPresentation`. **Produces:**
 ```swift
 @MainActor protocol BesideHelping: AnyObject {
@@ -226,7 +226,7 @@ on `ended`, on 15 minutes' silence, or on any error calls `discardWorkout()`.
 - [ ] Run with slice 8's `WT` and this node's `N`. Implement, run, commit.
 
 ### Task 4: The iPhone asks, listens and forgets
-**Files:** `BesideLink.swift`, `PhoneBesideLink.swift`, `IronroadApp.swift`, `AppsTests/iOS/PhoneBesideLinkTests.swift`.
+**Files:** `BesideLink.swift`, `PhoneBesideLink.swift`, `IronroadApp.swift`, `app/tests/iOS/PhoneBesideLinkTests.swift`.
 **Produces:**
 ```swift
 @MainActor protocol BesideLink: HeartRateSource {
@@ -248,7 +248,7 @@ made from the state's `kind` and `isIndoor`.
 
 ### Task 4b: The iPad, through the iPhone nearby
 **Files:** `NearbyParcel.swift`, `NearbyKey.swift`, `NearbyRelay.swift`, `PadBesideLink.swift`, `project.yml`, the release scripts;
-`NearbyParcelTests.swift`, `AppsTests/iOS/NearbyRelayTests.swift`, `PadBesideLinkTests.swift`. **Produces:**
+`NearbyParcelTests.swift`, `app/tests/iOS/NearbyRelayTests.swift`, `PadBesideLinkTests.swift`. **Produces:**
 ```swift
 public enum NearbyParcel {                                         // CryptoKit's ChaChaPoly; a new nonce each time
     public static func pieces(_ message: Data, key: SymmetricKey, limit: Int) throws -> [Data]      // each: message number, piece, of how many
@@ -287,7 +287,7 @@ public enum NearbyParcel {                                         // CryptoKit'
   `anotherIPadReadsNothing`; an iPad shows a pulse 9 s old and not one 11 s old; the iPhone's own workout refuses, and starting one lets go;
   no key never starts the radio; a pulse for another workout is dropped; START, a set and Save on the iPad never wait for it; nothing is
   written on the iPhone.
-- [ ] Failing test in `scripts/tests/test_prepare_testflight.py` for the mode and the words. Implement, run, commit. Merge pull request 1,
+- [ ] Failing test in `tools/scripts/tests/test_prepare_testflight.py` for the mode and the words. Implement, run, commit. Merge pull request 1,
   which nothing calls yet, and release its node `dark`.
 
 ### Task 5: What the iPhone shows, and one tap for one event
@@ -315,7 +315,7 @@ public enum NearbyParcel {                                         // CryptoKit'
 - [ ] Run, implement, mend against the boards, commit.
 
 ### Task 6: What the Watch shows
-**Files:** `WatchBesideScreen.swift`, `WatchTrainHost.swift`, `AppsTests/watchOS/WatchBesideScreenTests.swift`.
+**Files:** `WatchBesideScreen.swift`, `WatchTrainHost.swift`, `app/tests/watchOS/WatchBesideScreenTests.swift`.
 - One page, no buttons that change the workout. It is the workout host's page, so slice 8's rules for arrivals hold. Its back
   control hides the page and keeps helping; TRAIN brings it back. A person can then start their own Watch workout: that lets the
   helper go first.

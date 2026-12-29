@@ -29,7 +29,7 @@ servers, Apple team or app identifiers, even to test.
 Start Docker, then run:
 
 ```sh
-./scripts/try-it.sh
+./tools/scripts/try-it.sh
 ```
 
 The first build takes 10 to 30 minutes, because it compiles the whole server. It then
@@ -40,7 +40,7 @@ starts a practice server, sends it one real gym session and prints the levels.
 If the build stops with a signal 9 or "killed", Docker is out of memory. Give it at
 least 8 GB in its settings.
 
-Remove the server with `./scripts/try-it.sh stop`.
+Remove the server with `./tools/scripts/try-it.sh stop`.
 
 ## Stage 2: the app in the simulator
 
@@ -51,7 +51,7 @@ the practice server runs directly on the Mac with a certificate made for it.
 1. Make the certificate and the practice keys. Use your own weight in kilograms:
 
    ```sh
-   ./scripts/make-qa-certificate.sh
+   ./tools/scripts/make-qa-certificate.sh
    BODY_MASS_KG=75 swift run ironroad-qa reset
    ```
 
@@ -66,7 +66,7 @@ the practice server runs directly on the Mac with a certificate made for it.
 
    ```sh
    xcrun simctl boot <device-id>
-   xcrun simctl keychain <device-id> add-root-cert qa/certs/localhost.crt
+   xcrun simctl keychain <device-id> add-root-cert tools/qa/certs/localhost.crt
    xcodebuild -project Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
        -destination 'platform=iOS Simulator,id=<device-id>' \
        -derivedDataPath .build/DerivedData-qa build
@@ -75,14 +75,14 @@ the practice server runs directly on the Mac with a certificate made for it.
    open -a Simulator
    ```
 
-   If you have already run `scripts/personalise.py`, use your own identifier in the
+   If you have already run `tools/scripts/personalise.py`, use your own identifier in the
    `launch` line.
 
 4. Put a setup code on the clipboard, then paste it into the app under Settings,
    Connection:
 
    ```sh
-   python3 tools/connection/setup_code.py --env qa/data/qa.env --url https://localhost:8443 --copy
+   python3 tools/connection/setup_code.py --env tools/qa/data/qa.env --url https://localhost:8443 --copy
    ```
 
    If the simulator doesn't see the Mac's clipboard, choose Edit, Automatically Sync
@@ -110,7 +110,7 @@ use Fly.io. Any host works if it runs a Docker image all the time, keeps one dis
 1. Choose a server name that nobody on Fly has taken and put it through the code:
 
    ```sh
-   python3 scripts/personalise.py --fly-app <your-server-name>
+   python3 tools/scripts/personalise.py --fly-app <your-server-name>
    ```
 
 2. In `fly.toml`, set `PUSH_ENABLED = "false"`. Stage 4 turns it on. Until then the
@@ -122,7 +122,7 @@ use Fly.io. Any host works if it runs a Docker image all the time, keeps one dis
    `.env`, which Git ignores:
 
    ```sh
-   python3 scripts/make-env.py
+   python3 tools/scripts/make-env.py
    ```
 
 4. Create the server and send it the keys:
@@ -162,7 +162,7 @@ signed with a free one.
    `com.yourname.ironroad`. The Team ID is on Apple's Membership page:
 
    ```sh
-   python3 scripts/personalise.py --bundle-id com.yourname.ironroad --team-id <TEAMID>
+   python3 tools/scripts/personalise.py --bundle-id com.yourname.ironroad --team-id <TEAMID>
    ```
 
    **The server needs this change too,** and it must have it before its database is

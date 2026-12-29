@@ -99,17 +99,17 @@ in `boards/`.
 
 ## Files
 
-New: `Sources/IronroadCore/Train/Machines/PowerAverage.swift` and its suite, `Tests/iOSUITests/TrainTreadmillTests.swift`,
+New: `game/sources/IronroadCore/Train/Machines/PowerAverage.swift` and its suite, `app/tests/iOSUITests/TrainTreadmillTests.swift`,
 `TrainRideTests.swift`, the bicycle art.
-Changed in `Sources/IronroadCore/Train/`: `Machines/FitnessMachineParser.swift`, `MachineReading.swift`, `MachineOdometer.swift`,
+Changed in `game/sources/IronroadCore/Train/`: `Machines/FitnessMachineParser.swift`, `MachineReading.swift`, `MachineOdometer.swift`,
 `MachineRawLog.swift`, `MachineCopy.swift`, `NearbyMachines.swift`, `JourneyKit.swift`, `RunBody.swift`, `RunPreview.swift`,
 `RunDistanceFilter.swift`, `LevelStones.swift`, `GhostChoices.swift`, `ActivityTrack.swift`. Changed elsewhere:
 `BluetoothMachineLink.swift`, `ScriptedMachineLink.swift`, `MachineSession.swift`, `MachineListPanel.swift`,
 `AppleWorkoutRecorder.swift`, `LiveRun.swift`, `TrainRunSetUp.swift`, `RunCopy.swift`, the run pages, `PadTrainRun.swift`,
 `PadTrainRoad.swift`, the callers of slice 12's `BesideLink.ask` and `.send`, `WatchBesideScreen.swift`, `WatchArt.xcassets`;
-`ActivityTrackRoutes.swift`, `SQLiteActivityTrackStore.swift`, `Sources/HevyKit/HevyActivityAdapter.swift`; `project.yml` (Health
+`ActivityTrackRoutes.swift`, `SQLiteActivityTrackStore.swift`, `game/sources/HevyKit/HevyActivityAdapter.swift`; `project.yml` (Health
 and location wording says
-rides); `scripts/prepare_testflight.py` if it checks those words; the two privacy documents; `releases.json`.
+rides); `tools/scripts/prepare_testflight.py` if it checks those words; the two privacy documents; `releases.json`.
 
 ## Corrected against the code of 28 December 2026
 
@@ -233,7 +233,7 @@ without a track say null.
   track is taken when its record has no distance; slice 6's app still decodes the answer.
 - [x] Failing `GhostChoicesTests`: an indoor ride is offered indoor rides only, an outdoor one outdoor only, a run every run; none
   gives Set a pace and Nobody.
-- [ ] Implement, `./scripts/test.sh`, commit. Review and merge 15a, release the server.
+- [ ] Implement, `./tools/scripts/test.sh`, commit. Review and merge 15a, release the server.
 
 ### Task 5: The treadmill, and the iPad's race
 Indoor Run and Walk gain the "Machine" line slice 14 gave Row. `BluetoothMachineLink` subscribes to the characteristic of the

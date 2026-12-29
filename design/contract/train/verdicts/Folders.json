@@ -34,12 +34,12 @@
   },
   "moves": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Train/RoutineFolderPicker.swift:47; not seen moving. Held by \"A folder with nothing in it is not listed\" (KeptRoutineLibraryTests.swift).",
+   "note": "Read in the code at app/sources/iOS/Train/RoutineFolderPicker.swift:47; not seen moving. Held by \"A folder with nothing in it is not listed\" (KeptRoutineLibraryTests.swift).",
    "asked": "Pressing a folder moves the routine at once and goes back to its page. A folder with nothing left in it goes from the list."
   },
   "makes": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Train/RoutineFolderPicker.swift:104; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Train/RoutineFolderPicker.swift:104; not seen moving.",
    "asked": "\"+ New folder\" asks for a name in place and moves the routine into it."
   },
   "stays": {

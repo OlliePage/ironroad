@@ -49,7 +49,7 @@
   },
   "planned": {
    "verdict": "match",
-   "note": "Held by \"A run planned first today opens TRAIN on Exercises\" (ChooserModelTests.swift). Read in the code at Apps/iOS/Chooser/TrainChooser.swift:69; not seen moving.",
+   "note": "Held by \"A run planned first today opens TRAIN on Exercises\" (ChooserModelTests.swift). Read in the code at app/sources/iOS/Chooser/TrainChooser.swift:69; not seen moving.",
    "asked": "Add to Monday goes back to the week, where the day has \"Gym bike, 20 min\" with its picture. That day TRAIN opens with it marked and set."
   }
  }

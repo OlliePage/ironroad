@@ -17,9 +17,9 @@ import numpy as np
 from . import paint
 
 ROOT = Path(__file__).resolve().parents[3]
-LOOK = ROOT / "Sources/IronroadCore/World/Scene/WorldSceneLook.swift"
-SKY = ROOT / "Apps/Shared/Orchestration/Vista/VistaLook.swift"
-FILM = ROOT / "Apps/iOS/Vista/VistaSky.swift"
+LOOK = ROOT / "game/sources/IronroadCore/World/Scene/WorldSceneLook.swift"
+SKY = ROOT / "app/sources/Shared/Orchestration/Vista/VistaLook.swift"
+FILM = ROOT / "app/sources/iOS/Vista/VistaSky.swift"
 #: What a white surface facing the sun gives back at `middayLux`, and what it
 #: gives back under a white sky at an exponent of nought. Taken, not measured.
 LUX, PROBE = 1.10, 0.52
@@ -126,7 +126,7 @@ WARM_SIDE = _number("warmSide", SKY)
 
 def far() -> float:
     """As far ahead as a scene has ground, in metres."""
-    return float(_found(r"\bfarMM = ([\d_.]+)", ROOT / "Sources/IronroadCore/World/Scene/WorldSceneComposer.swift")[0].replace("_", "")) / 1000
+    return float(_found(r"\bfarMM = ([\d_.]+)", ROOT / "game/sources/IronroadCore/World/Scene/WorldSceneComposer.swift")[0].replace("_", "")) / 1000
 
 
 def growth() -> tuple[dict[str, int], dict[str, tuple[float, float]]]:

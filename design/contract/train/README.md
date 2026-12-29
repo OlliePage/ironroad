@@ -46,7 +46,7 @@ The devices are `iphone` (17 Pro), `ipad` (11-inch, on its side), `ipad-upright`
 
 `gate --slice N` covers the screens of slice N and of every slice the roadmap already calls built, on every device. A screen that has moved since it was accepted needs a new
 verdict, so a later slice cannot spoil an earlier one unnoticed. `check` refuses a slice the roadmap calls built when any of its
-screens has no passing verdict: that is the list of what is still to compare. `scripts/test.sh` runs `whole`, which refuses a
+screens has no passing verdict: that is the list of what is still to compare. `tools/scripts/test.sh` runs `whole`, which refuses a
 contract that is itself broken and only counts the screens that wait. Until 28 December 2026 it ran `check`, and 166 screens not yet
 compared stopped a release. Asked "Can releases go out before every built screen has been compared with its drawing?", Ollie
 answered "Yes, release now": comparing goes on beside a release, and faults are fixed in the next one.

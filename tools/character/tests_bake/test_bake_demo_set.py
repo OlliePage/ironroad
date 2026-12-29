@@ -1,6 +1,6 @@
 """Tests for scripts/bake_demo_set.py's index.json shape: it must match the
 Swift `BakeIndex`/`BakeIndex.Entry` Decodable in
-`Apps/Shared/Avatar/BakeStore.swift` (that file was read directly for this;
+`app/sources/Shared/Avatar/BakeStore.swift` (that file was read directly for this;
 its relevant declarations, quoted verbatim):
 
     public struct BakeIndex: Decodable, Sendable {
@@ -48,7 +48,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT_PATH = REPO_ROOT / "tools" / "character" / "scripts" / "bake_demo_set.py"
-TUNIC_MANIFEST = REPO_ROOT / "assets" / "character" / "garments" / "tunic_linen" / "tunic_linen.manifest.json"
+TUNIC_MANIFEST = REPO_ROOT / "design" / "assets" / "character" / "garments" / "tunic_linen" / "tunic_linen.manifest.json"
 
 _ENTRY_KEYS = {
     "appearance_key", "profile_id", "body_fingerprint", "clips_fingerprint",
@@ -85,8 +85,8 @@ def test_index_top_level_accepts_a_none_default():
 @pytest.mark.skipif(not TUNIC_MANIFEST.exists(), reason="committed character assets not present")
 def test_entry_has_exactly_the_swift_decodable_keys():
     mod = _load_module()
-    body_fp = mod.bake_mod._fingerprint(REPO_ROOT / "assets" / "character" / "body" / "base_body.manifest.json")
-    clips_fp = mod.bake_mod._fingerprint(REPO_ROOT / "assets" / "character" / "body" / "clips.manifest.json")
+    body_fp = mod.bake_mod._fingerprint(REPO_ROOT / "design" / "assets" / "character" / "body" / "base_body.manifest.json")
+    clips_fp = mod.bake_mod._fingerprint(REPO_ROOT / "design" / "assets" / "character" / "body" / "clips.manifest.json")
     camp_fps = mod._camp_fingerprints(REPO_ROOT)
 
     entry = mod.build_entry(REPO_ROOT, "somekey", "journey", {"body": "tunic_linen"}, "profile-sha", body_fp, clips_fp, camp_fps)
@@ -109,8 +109,8 @@ def test_entry_has_exactly_the_swift_decodable_keys():
 @pytest.mark.skipif(not TUNIC_MANIFEST.exists(), reason="committed character assets not present")
 def test_entry_worn_fingerprints_is_empty_for_nothing_worn():
     mod = _load_module()
-    body_fp = mod.bake_mod._fingerprint(REPO_ROOT / "assets" / "character" / "body" / "base_body.manifest.json")
-    clips_fp = mod.bake_mod._fingerprint(REPO_ROOT / "assets" / "character" / "body" / "clips.manifest.json")
+    body_fp = mod.bake_mod._fingerprint(REPO_ROOT / "design" / "assets" / "character" / "body" / "base_body.manifest.json")
+    clips_fp = mod.bake_mod._fingerprint(REPO_ROOT / "design" / "assets" / "character" / "body" / "clips.manifest.json")
     camp_fps = mod._camp_fingerprints(REPO_ROOT)
     entry = mod.build_entry(REPO_ROOT, "somekey", "equipment", {}, "profile-sha", body_fp, clips_fp, camp_fps)
     assert entry["worn_fingerprints"] == {}

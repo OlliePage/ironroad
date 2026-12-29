@@ -14,7 +14,7 @@ from ironroad_character import contract, render
 from ironroad_bake import profile as profile_mod
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-PROFILES_DIR = REPO_ROOT / "assets" / "character" / "profiles"
+PROFILES_DIR = REPO_ROOT / "design" / "assets" / "character" / "profiles"
 
 _VALID = {
     "contract": "1.0.0",
@@ -168,7 +168,7 @@ def test_reduce_motion_drops_locomotion_and_transition_clips_entirely(tmp_path):
 # --------------------------------------------------------------------------
 
 
-@pytest.mark.skipif(not PROFILES_DIR.exists(), reason="assets/character/profiles not present")
+@pytest.mark.skipif(not PROFILES_DIR.exists(), reason="design/assets/character/profiles not present")
 def test_journey_profile_loads_and_matches_the_design():
     p = profile_mod.load_profile(PROFILES_DIR / "journey.json")
     assert p.yaws_deg == (180, 225, 270, 315, 0, 45, 90, 135)
@@ -185,7 +185,7 @@ def test_journey_profile_loads_and_matches_the_design():
     assert profile_mod.canvas_size(p) == (218, 210)
 
 
-@pytest.mark.skipif(not PROFILES_DIR.exists(), reason="assets/character/profiles not present")
+@pytest.mark.skipif(not PROFILES_DIR.exists(), reason="design/assets/character/profiles not present")
 def test_equipment_profile_loads_and_matches_the_design():
     p = profile_mod.load_profile(PROFILES_DIR / "equipment.json")
     assert p.yaws_deg == (0, 45, 90, 135, 180, 225, 270, 315)
@@ -195,7 +195,7 @@ def test_equipment_profile_loads_and_matches_the_design():
     assert profile_mod.canvas_size(p) == render.canvas_for_render_volume(160.0, 10.0)
 
 
-@pytest.mark.skipif(not PROFILES_DIR.exists(), reason="assets/character/profiles not present")
+@pytest.mark.skipif(not PROFILES_DIR.exists(), reason="design/assets/character/profiles not present")
 def test_journey_and_equipment_canvases_differ():
     journey = profile_mod.load_profile(PROFILES_DIR / "journey.json")
     equipment = profile_mod.load_profile(PROFILES_DIR / "equipment.json")

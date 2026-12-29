@@ -45,7 +45,7 @@ def fully_weighted(routine: dict) -> bool:
 def chosen_routine(library: dict, asked: str | None) -> dict:
     found = next((routine for routine in library['routines']
                   if (routine['id'] == asked if asked else fully_weighted(routine))), None)
-    require(found is not None, 'no such routine in qa/practice/routines.json.')
+    require(found is not None, 'no such routine in tools/qa/practice/routines.json.')
     # A run is paid as an activity, beside the workout and not in its total, and has no weights to change.
     require(any(planned.get('weight_kg') for exercise in found['exercises'] for planned in exercise['sets']),
             f'{found["title"]} has no lift with a weight, and this plays a lifting workout.')
@@ -422,13 +422,13 @@ def main() -> None:
         command = commands.add_parser(name)
         for option in ('server', 'certificate', 'key'):
             command.add_argument('--' + option, required=True, type=Path)
-        command.add_argument('--routine', help='a routine ID from qa/practice/routines.json')
+        command.add_argument('--routine', help='a routine ID from tools/qa/practice/routines.json')
         if name == 'phone':
             command.add_argument('--test', required=True, help='Class/testName')
             command.add_argument('--simulator', required=True, help='UDID; its name starts with a roadmap card, as in "sh-train-run iPhone"')
             command.add_argument('--derived-data', required=True, type=Path)
             command.add_argument('--output-prefix', required=True, type=Path, help='for the log and the result bundle')
-            command.add_argument('--routines', type=Path, help='a file of other routines, such as qa/practice/short-rests.json')
+            command.add_argument('--routines', type=Path, help='a file of other routines, such as tools/qa/practice/short-rests.json')
             command.add_argument('--panel', action='store_true', help="switch on the Lock Screen's panel, which the practice server leaves off")
             command.add_argument('--before', type=Path, help='the Ironroad.app of the release before, for a test that updates it')
             command.add_argument('--walking', action='store_true', help='have the Simulator walk while the test runs')

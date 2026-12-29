@@ -24,7 +24,7 @@ import time
 
 from practice_world import REPOSITORY, built_tests, require, runnable
 
-sys.path += [str(REPOSITORY / 'scripts'), str(REPOSITORY / 'tools/roadmap')]
+sys.path += [str(REPOSITORY / 'tools' / 'scripts'), str(REPOSITORY / 'tools/roadmap')]
 import app_check                 # noqa: E402
 import storage                   # noqa: E402
 from slow_mac import time_limit  # noqa: E402
@@ -67,8 +67,8 @@ JOURNEYS = (
             'Decay|Fading|Atrophy|SkillGrid', ('--player', 'fading')),
     Journey('PhoneEnergyLifecycleTests/realPhoneStoreUploadsToQAServer', 'RecoveryEnergy(Store|Persistence|Snapshot|Local|Device)'),
     Journey('IronroadPadTests/testAWholeLift', '/PadTrain|/PadResult|/PadLog|LiveWorkout', LEGS, device='iPad'),
-    Journey('IronroadJourneyTests/testRestsOnTheRoad', 'Rest(?![a-z])|SetRoad', ('--routines', 'qa/practice/short-rests.json'), alone=True),
-    Journey('IronroadJourneyTests/testAHoldLogsItself', 'HoldRing|HoldClock|LiveSetTable', ('--routines', 'qa/practice/holds.json'),
+    Journey('IronroadJourneyTests/testRestsOnTheRoad', 'Rest(?![a-z])|SetRoad', ('--routines', 'tools/qa/practice/short-rests.json'), alone=True),
+    Journey('IronroadJourneyTests/testAHoldLogsItself', 'HoldRing|HoldClock|LiveSetTable', ('--routines', 'tools/qa/practice/holds.json'),
             alone=True),
     Journey('IronroadTrainPanelTests/testLogSetWithTheAppClosed', 'TrainPanel|LockScreen', (*LEGS, '--panel'), alone=True),
     Journey('TrainRunTests/testARealRunIsKeptAndPaid', r'/(Live|Train|Pad|Recorded)?Run(?!ner)|GPS|WorkoutRecorder|ActivityTrack|HealthActiv',
@@ -104,8 +104,8 @@ def changed_files(since: str) -> list[str]:
 
 
 def touched(journey: Journey, files: list[str]) -> bool:
-    own = f'Tests/iOSUITests/{journey.test.split("/")[0]}.swift'
-    ran = [file for file in files if re.match(r'(Apps/(?!watchOS|Watch)|Sources/Ironroad(?!Calibration|Content|QA)|Tests/iOSUITests/)', file)]
+    own = f'app/tests/iOSUITests/{journey.test.split("/")[0]}.swift'
+    ran = [file for file in files if re.match(r'(app/sources/(?!watchOS|Watch)|game/sources/Ironroad(?!Calibration|Content|QA)|app/tests/iOSUITests/)', file)]
     return own in files or any(re.search(journey.code, file) for file in ran if file.endswith('.swift'))
 
 
@@ -132,7 +132,7 @@ def asked_for(options: argparse.Namespace) -> list[Journey]:
 def unlisted() -> list[str]:
     """The tests that ask for a practice server, themselves or through a helper of their file, and are in no row above."""
     found = []
-    for file in sorted((REPOSITORY / 'Tests/iOSUITests').glob('*Tests.swift')):
+    for file in sorted((REPOSITORY / 'app/tests/iOSUITests').glob('*Tests.swift')):
         # Each function with what is in it, up to the next one of the class.
         functions = dict(re.findall(r'^    (?:\w+ )*func (\w+)(.*?)(?=^    (?:\w+ )*func |\Z)', file.read_text(), re.M | re.S))
         asking = {name for name, body in functions.items() if 'PracticeServer(' in body}
@@ -345,7 +345,7 @@ def main(options: argparse.Namespace) -> None:
         lanes = 1
         print(f'This Mac is busy (load {load:.0f}), so they run one at a time.', flush=True)
     with tempfile.TemporaryDirectory(prefix='ironroad-journeys-') as folder:
-        subprocess.run([str(REPOSITORY / 'scripts/make-qa-certificate.sh'), folder], check=True, capture_output=True, timeout=60)
+        subprocess.run([str(REPOSITORY / 'tools/scripts/make-qa-certificate.sh'), folder], check=True, capture_output=True, timeout=60)
         run = Run(node, runnable(server, Path(folder)), derived_data, Path(folder), output, options.before)
         run.all(those, lanes)
     for journey in those:

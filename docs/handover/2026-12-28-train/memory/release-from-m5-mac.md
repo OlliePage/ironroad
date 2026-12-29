@@ -10,7 +10,7 @@ metadata:
 
 Ollie (2 Oct 2026): run the whole release yourself. If auto mode blocks a step, say which and why, and hand him that one line.
 
-- Rehearsal: `scripts/snapshot_rehearsal.py all --preapprove-rehearsal`, so nothing needs typing. Check no other rehearsal is running first.
+- Rehearsal: `tools/scripts/snapshot_rehearsal.py all --preapprove-rehearsal`, so nothing needs typing. Check no other rehearsal is running first.
 - flyctl is from Homebrew; Docker is the Colima profile `ironroad` through `DOCKER_HOST` (command in the runbook; it must also share `.git/ironroad-rehearsals`). Its "Docker disk on INTERNAL drive" warning is false.
 - Migration step has a hard 60-minute limit; avoid bulk disk work alongside it.
 - Auto mode has at times blocked `fly deploy`, `make update` and `fly ssh console`; try, then hand over. The deploy must happen within 30 minutes of the fresh snapshot.

@@ -39,7 +39,7 @@
   },
   "follows": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Chooser/TrainChooser.swift:70; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Chooser/TrainChooser.swift:70; not seen moving.",
    "asked": "Pressing another kind changes the card and nothing else moves. START begins the one that is marked."
   },
   "ipad-words": {

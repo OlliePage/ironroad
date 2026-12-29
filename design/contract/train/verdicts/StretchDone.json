@@ -29,7 +29,7 @@
   },
   "buttons": {
    "verdict": "match",
-   "note": "Seen on the 400714e3a photograph. Read in the code at Apps/iOS/Train/TrainRunFinish.swift:642; not seen moving.",
+   "note": "Seen on the 400714e3a photograph. Read in the code at app/sources/iOS/Train/TrainRunFinish.swift:642; not seen moving.",
    "asked": "SAVE WORKOUT and Discard. 'Keep going' is beside Discard only where it was finished before the last hold ended."
   }
  }

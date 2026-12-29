@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import run_map_layout as plan
 
 ROOT = Path(__file__).resolve().parents[2]
-FONT = ROOT / "Apps/Shared/Fonts/runescape_uf.ttf"
+FONT = ROOT / "app/sources/Shared/Fonts/runescape_uf.ttf"
 SCALE = 1.6  # pixels for one unit while drawing; the sheet shows each map at half of this
 WIDE, TALL = int(plan.WIDTH * SCALE), int(plan.HEIGHT * SCALE)
 

@@ -1,0 +1,33 @@
+{
+  "body": "design/assets/character/body/base_body.glb",
+  "clips": "design/assets/character/body/clips.glb",
+  "contract": "1.0.0",
+  "coverage": {
+    "torso_lower": "full",
+    "torso_upper": "full"
+  },
+  "hides_body": [
+    "torso_upper",
+    "torso_lower"
+  ],
+  "id": "brigandine_leather",
+  "kind": "garment",
+  "occludes": [],
+  "outputs": {
+    "glb": "design/assets/character/garments/brigandine_leather/brigandine_leather.glb",
+    "manifest": "design/assets/character/garments/brigandine_leather/brigandine_leather.manifest.json",
+    "previews": "design/assets/character/previews/brigandine_leather"
+  },
+  "pieces": {
+    "rigid_plate_back": {
+      "anchor": "spine_02",
+      "fit": "scale_xz"
+    },
+    "rigid_plate_chest": {
+      "anchor": "spine_02",
+      "fit": "scale_xz"
+    }
+  },
+  "slot": "body",
+  "source": "design/assets/character/garments/brigandine_leather/brigandine_leather.source.glb"
+}

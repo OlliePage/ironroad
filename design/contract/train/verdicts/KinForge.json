@@ -39,12 +39,12 @@
   },
   "forge-plays": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Train/TrainRunFinish.swift:705, Apps/Shared/Orchestration/RunPresentation.swift:590, Sources/IronroadCore/ForgeBlows.swift:34; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Train/TrainRunFinish.swift:705, app/sources/Shared/Orchestration/RunPresentation.swift:590, game/sources/IronroadCore/ForgeBlows.swift:34; not seen moving.",
    "asked": "Pressing it opens the forge Ollie approved ('a blow for every muscle'), full screen. It begins at the first blow and does not count the XP again. Film it: Conditioning, Calves, Quads, Hamstrings, and Endurance, the largest, last."
   },
   "back-to-finish": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Train/TrainRunFinish.swift:727, Apps/iOS/Train/TrainRunFinish.swift:211, Apps/iOS/PhoneKineticsForgeView.swift:34; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Train/TrainRunFinish.swift:727, app/sources/iOS/Train/TrainRunFinish.swift:211, app/sources/iOS/PhoneKineticsForgeView.swift:34; not seen moving.",
    "asked": "'View rewards' at its end, and Skip at any time, both come back to this page as KinForged has it. It plays once: the same run opened in the Log is not forged again."
   }
  }

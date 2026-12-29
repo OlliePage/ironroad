@@ -75,25 +75,25 @@ class Assets:
 
 
 def _garment_or_prop_path(repo_root: Path, item_id: str) -> Path:
-    garment_path = repo_root / "assets" / "character" / "garments" / item_id / f"{item_id}.glb"
+    garment_path = repo_root / "design" / "assets" / "character" / "garments" / item_id / f"{item_id}.glb"
     if garment_path.exists():
         return garment_path
-    return repo_root / "assets" / "character" / "props" / item_id / f"{item_id}.glb"
+    return repo_root / "design" / "assets" / "character" / "props" / item_id / f"{item_id}.glb"
 
 
 def load_assets(repo_root: Path, worn: Mapping[str, Optional[str]]) -> Assets:
     """Read the body, clips, every non-empty worn item and every §2.14 camp prop
     (always loaded: the bake renders every camp clip regardless of appearance)."""
     repo_root = Path(repo_root)
-    body = gltf.read_glb(repo_root / "assets" / "character" / "body" / "base_body.glb")
-    clips_doc = gltf.read_glb(repo_root / "assets" / "character" / "body" / "clips.glb")
+    body = gltf.read_glb(repo_root / "design" / "assets" / "character" / "body" / "base_body.glb")
+    clips_doc = gltf.read_glb(repo_root / "design" / "assets" / "character" / "body" / "clips.glb")
     clips = {c.name: c for c in clips_doc.clips}
     worn_docs: dict[str, Optional[gltf.Document]] = {}
     for slot in contract.SLOTS:
         item_id = worn.get(slot.id)
         worn_docs[slot.id] = gltf.read_glb(_garment_or_prop_path(repo_root, item_id)) if item_id else None
     camp_props = {
-        pid: gltf.read_glb(repo_root / "assets" / "character" / "props" / pid / f"{pid}.glb") for pid in _CAMP_PROP_IDS
+        pid: gltf.read_glb(repo_root / "design" / "assets" / "character" / "props" / pid / f"{pid}.glb") for pid in _CAMP_PROP_IDS
     }
     return Assets(body=body, clips=clips, worn=worn_docs, camp_props=camp_props)
 

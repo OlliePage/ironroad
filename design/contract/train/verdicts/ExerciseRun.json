@@ -44,17 +44,17 @@
   },
   "steps": {
    "verdict": "match",
-   "note": "Held by \"A distance, a time or no target, each with its steps\" (RunPresentationTests.swift). Read in the code at Apps/Shared/Orchestration/RunPresentation.swift:102, Apps/iOS/Train/TrainTargetPicker.swift:133; not seen moving.",
+   "note": "Held by \"A distance, a time or no target, each with its steps\" (RunPresentationTests.swift). Read in the code at app/sources/Shared/Orchestration/RunPresentation.swift:102, app/sources/iOS/Train/TrainTargetPicker.swift:133; not seen moving.",
    "asked": "The minus and the plus change the time by 5 minutes. Pressing the number types it, so that 12 minutes can be set."
   },
   "changes": {
    "verdict": "match",
-   "note": "Read in the code at Apps/Shared/Orchestration/RunPresentation.swift:21; not seen moving.",
+   "note": "Read in the code at app/sources/Shared/Orchestration/RunPresentation.swift:21; not seen moving.",
    "asked": "Distance and Time each keep what was set for them. With No target there is no number, and the rows stay."
   },
   "kept": {
    "verdict": "match",
-   "note": "Read in the code at Apps/Shared/Orchestration/RunPresentation.swift:49, Apps/Shared/Orchestration/RunPresentation.swift:5; not seen moving.",
+   "note": "Read in the code at app/sources/Shared/Orchestration/RunPresentation.swift:49, app/sources/Shared/Orchestration/RunPresentation.swift:5; not seen moving.",
    "asked": "It opens next time as it was last set for this exercise. A treadmill run keeps its own."
   }
  }

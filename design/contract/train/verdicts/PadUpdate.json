@@ -44,7 +44,7 @@
   },
   "look": {
    "verdict": "match",
-   "note": "Read in the code at Apps/iOS/Train/RoutinePage.swift:760, Apps/iOS/Pad/PadTrainPage.swift:40, Apps/iOS/Pad/PadTrainPage.swift:55; not seen moving.",
+   "note": "Read in the code at app/sources/iOS/Train/RoutinePage.swift:760, app/sources/iOS/Pad/PadTrainPage.swift:40, app/sources/iOS/Pad/PadTrainPage.swift:55; not seen moving.",
    "asked": "LOOK opens Hevy's newer version on the left, where the card is. The list and START stay on the right, and ticking another routine brings that one's card back."
   }
  }

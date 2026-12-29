@@ -108,7 +108,7 @@ __pycache__/
 .env
 Secrets/
 *.p8
-qa/data/
+tools/qa/data/
 .superpowers/
 .claude/worktrees/
 .claude/settings.local.json
@@ -1083,21 +1083,21 @@ class GitWorktreeRemovalTests(GitFixtureMixin, unittest.TestCase):
     # ---- the blocker: ignored files `git status --porcelain` alone can't see ----
 
     def test_worktree_holding_qa_credentials_and_database_is_kept(self):
-        # The real case: Worktrees/ironroad/log-lifts held qa/data/qa.env
+        # The real case: Worktrees/ironroad/log-lifts held tools/qa/data/qa.env
         # and qa.sqlite. `git worktree remove` deletes ignored files along
         # with everything else, and plain `git status --porcelain` never
         # lists them, so without the --ignored check this worktree looked
         # "clean" and the credentials and database would have been
         # destroyed the moment it was also merged and stale.
         path = self.add_worktree("pl-qa-data")
-        (path / "qa" / "data").mkdir(parents=True)
-        (path / "qa" / "data" / "qa.env").write_text("SECRET=1")
-        (path / "qa" / "data" / "qa.sqlite").write_bytes(b"fake-db")
+        (path / "tools" / "qa" / "data").mkdir(parents=True)
+        (path / "tools" / "qa" / "data" / "qa.env").write_text("SECRET=1")
+        (path / "tools" / "qa" / "data" / "qa.sqlite").write_bytes(b"fake-db")
         removed, reason = teardown.remove_worktree(path, cwd=self.main)
         self.assertFalse(removed)
         self.assertIn("ignored files", reason)
         self.assertTrue(path.exists())
-        self.assertTrue((path / "qa" / "data" / "qa.sqlite").exists())
+        self.assertTrue((path / "tools" / "qa" / "data" / "qa.sqlite").exists())
 
     def test_worktree_with_only_regenerable_ignored_output_is_removed(self):
         path = self.add_worktree("pl-only-build")

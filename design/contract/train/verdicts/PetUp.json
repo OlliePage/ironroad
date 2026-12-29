@@ -9,7 +9,7 @@
  "results": {
   "after-the-levels": {
    "verdict": "match",
-   "note": "Held by \"wonPetsAreNamedOneByOneAfterAllElse\" (WorkoutPourPlanTests.swift). 2.6 s: Read in the code at Sources/IronroadCore/Train/WorkoutPourPlan.swift:48; not seen moving.",
+   "note": "Held by \"wonPetsAreNamedOneByOneAfterAllElse\" (WorkoutPourPlanTests.swift). 2.6 s: Read in the code at game/sources/IronroadCore/Train/WorkoutPourPlan.swift:48; not seen moving.",
    "asked": "The pet's banner drops once every skill is full and every level has had its banner, never before. The squares have stopped. It stays 2.6 seconds and takes none of the others' time; then the finished page comes."
   },
   "banner-words": {
@@ -24,7 +24,7 @@
   },
   "one-large-feel": {
    "verdict": "match",
-   "note": "Held by \"A won pet has its banner after the last level, and is felt once\" (WorkoutPourScreenTests.swift). Read in the code at Apps/iOS/Train/WorkoutPourScreen.swift:216; not seen moving.",
+   "note": "Held by \"A won pet has its banner after the last level, and is felt once\" (WorkoutPourScreenTests.swift). Read in the code at app/sources/iOS/Train/WorkoutPourScreen.swift:216; not seen moving.",
    "asked": "The large feel comes once, with the first pet. A level still has the medium one. A tap that goes to the end gives the large feel there instead, once."
   },
   "two-pets": {

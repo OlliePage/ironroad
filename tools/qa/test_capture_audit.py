@@ -8,8 +8,8 @@ from capture_audit import PICTURES, attached, named
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 AUDIT = REPOSITORY / 'design/reviews/2026-10-03-app-audit'
-JOURNEYS = (REPOSITORY / 'Tests/iOSUITests/IronroadJourneyTests.swift').read_text()
-APP = '\n'.join(path.read_text() for path in (REPOSITORY / 'Apps').rglob('*.swift'))
+JOURNEYS = (REPOSITORY / 'app/tests/iOSUITests/IronroadJourneyTests.swift').read_text()
+APP = '\n'.join(path.read_text() for path in (REPOSITORY / 'app/sources').rglob('*.swift'))
 
 
 class PictureTests(unittest.TestCase):

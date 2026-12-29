@@ -24,26 +24,26 @@ let package = Package(
     targets: [
         // Shared between server and app. No dependencies, deliberately — this
         // is the maths that must never diverge between the two.
-        .target(name: "IronroadCore"),
+        .target(name: "IronroadCore", path: "game/sources/IronroadCore"),
 
         // The content pipeline: reads and writes the DataGrip-edited SQLite
         // file and generates the server/app's compiled built-in copy. Never
         // a dependency of ironroad-server (the server image ships only that
         // one binary) — only the offline tool below links it.
-        .target(name: "IronroadContent", dependencies: ["IronroadCore", .product(name: "GRDB", package: "GRDB.swift")]),
-        .executableTarget(name: "ironroad-content", dependencies: ["IronroadContent"]),
+        .target(name: "IronroadContent", dependencies: ["IronroadCore", .product(name: "GRDB", package: "GRDB.swift")], path: "game/sources/IronroadContent"),
+        .executableTarget(name: "ironroad-content", dependencies: ["IronroadContent"], path: "game/sources/ironroad-content"),
 
         // Offline experiments only. No production target depends on calibration.
-        .target(name: "IronroadCalibration", dependencies: ["IronroadCore", "HevyKit"],
+        .target(name: "IronroadCalibration", dependencies: ["IronroadCore", "HevyKit"], path: "game/sources/IronroadCalibration",
                 resources: [.copy("Resources/calibration-report.html")]),
-        .executableTarget(name: "ironroad-calibrate", dependencies: ["IronroadCalibration"]),
+        .executableTarget(name: "ironroad-calibrate", dependencies: ["IronroadCalibration"], path: "game/sources/ironroad-calibrate"),
         // Offline calibration report only (task T4 of the activity-scoring
         // Phase 1 plan): writes `ActivityCalibrationReport.render()` to a new
         // file. No production target depends on it either.
-        .executableTarget(name: "ironroad-activity-calibrate", dependencies: ["IronroadCalibration"]),
+        .executableTarget(name: "ironroad-activity-calibrate", dependencies: ["IronroadCalibration"], path: "game/sources/ironroad-activity-calibrate"),
         // Offline too: writes `GearPacingReport.render()` to a new file.
-        .executableTarget(name: "ironroad-gear-calibrate", dependencies: ["IronroadCalibration"]),
-        .testTarget(name: "IronroadCalibrationTests", dependencies: ["IronroadCalibration", "IronroadCore", "HevyKit"]),
+        .executableTarget(name: "ironroad-gear-calibrate", dependencies: ["IronroadCalibration"], path: "game/sources/ironroad-gear-calibrate"),
+        .testTarget(name: "IronroadCalibrationTests", dependencies: ["IronroadCalibration", "IronroadCore", "HevyKit"], path: "game/tests/IronroadCalibrationTests"),
 
         // Small dependency-free policies used by the Apple app's serialized
         // Energy refresh loop. The Xcode targets compile the same shared source
@@ -52,7 +52,7 @@ let package = Package(
         .target(
             name: "IronroadAppOrchestration",
             dependencies: ["IronroadCore"],
-            path: "Apps/Shared/Orchestration"
+            path: "app/sources/Shared/Orchestration"
         ),
 
         // Server only. The server holds the Hevy key so it never reaches the
@@ -62,7 +62,8 @@ let package = Package(
             dependencies: [
                 "IronroadCore",
                 .product(name: "AsyncHTTPClient", package: "async-http-client")
-            ]
+            ],
+            path: "game/sources/HevyKit"
         ),
         // Server only. Webhook ingest.
         .target(
@@ -75,7 +76,8 @@ let package = Package(
                 .product(name: "Hummingbird", package: "hummingbird"),
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "ServiceLifecycle", package: "swift-service-lifecycle")
-            ]
+            ],
+            path: "game/sources/IronroadServer"
         ),
 
         // Server only. SQLite behind the store protocols, isolated in its own
@@ -88,7 +90,8 @@ let package = Package(
                 "HevyKit",
                 .product(name: "GRDB", package: "GRDB.swift"),
                 .product(name: "Logging", package: "swift-log")
-            ]
+            ],
+            path: "game/sources/IronroadPersistence"
         ),
 
         // Server only. APNs transport and response classification stay behind
@@ -100,7 +103,8 @@ let package = Package(
                 .product(name: "APNS", package: "APNSwift"),
                 .product(name: "APNSCore", package: "APNSwift"),
                 .product(name: "Logging", package: "swift-log")
-            ]
+            ],
+            path: "game/sources/APNsKit"
         ),
 
         // Server only. The one call to Apple that signing in needs, apart from
@@ -110,7 +114,8 @@ let package = Package(
             dependencies: [
                 "IronroadServer",
                 .product(name: "AsyncHTTPClient", package: "async-http-client")
-            ]
+            ],
+            path: "game/sources/AppleSignInKit"
         ),
 
         // The deployable artifact. Deliberately thin: everything worth testing
@@ -129,7 +134,8 @@ let package = Package(
                 .product(name: "Hummingbird", package: "hummingbird"),
                 .product(name: "Logging", package: "swift-log"),
                 .product(name: "ServiceLifecycle", package: "swift-service-lifecycle")
-            ]
+            ],
+            path: "game/sources/ironroad-server"
         ),
 
         // QA only. The clock offset, fixture stash, /dev routes and the CLI's
@@ -146,7 +152,8 @@ let package = Package(
                 .product(name: "CryptoExtras", package: "swift-crypto"),
                 .product(name: "Hummingbird", package: "hummingbird"),
                 .product(name: "Logging", package: "swift-log")
-            ]
+            ],
+            path: "game/sources/IronroadQA"
         ),
 
         // QA only. Never named by the Dockerfile or CI's release build, so it
@@ -161,7 +168,8 @@ let package = Package(
                 .product(name: "Hummingbird", package: "hummingbird"),
                 .product(name: "HummingbirdTLS", package: "hummingbird"),
                 .product(name: "Logging", package: "swift-log")
-            ]
+            ],
+            path: "game/sources/ironroad-qa-server"
         ),
 
         // QA only. Drives the QA server; the one command that touches Hevy
@@ -186,13 +194,15 @@ let package = Package(
                 // `IronroadPersistence.IronroadDatabase`, which would run
                 // migrations as a side effect of merely checking liveness.
                 .product(name: "GRDB", package: "GRDB.swift")
-            ]
+            ],
+            path: "game/sources/ironroad-qa"
         ),
 
         .testTarget(
             name: "IronroadCoreTests",
             // `CatalogueArtTests` reads the pictures with the content tool's scan.
             dependencies: ["IronroadCore", "IronroadContent"],
+            path: "game/tests/IronroadCoreTests",
             // Read off disk by `PlayerTypographyScanTests`,
             // `HouseNumberCommaScanTests` and `PresentationScanTests` via
             // `#filePath`, not bundled.
@@ -207,24 +217,26 @@ let package = Package(
                       "Fixtures/watch-gear"],
             // Fixtures/ is a symlink to ../Fixtures: the fixture is shared
             // with the app's Xcode-based tests (Task 3), so it lives at the
-            // repo-level Tests/Fixtures/, not inside this target's own
+            // repo-level game/tests/Fixtures/, not inside this target's own
             // directory; SwiftPM resource paths must resolve inside the
             // target, hence the symlink.
             resources: [.copy("Fixtures/avatar/golden-vectors.json")]
         ),
         .testTarget(
             name: "IronroadAppOrchestrationTests",
-            dependencies: ["IronroadAppOrchestration", "IronroadCore"]
+            dependencies: ["IronroadAppOrchestration", "IronroadCore"],
+            path: "game/tests/IronroadAppOrchestrationTests"
         ),
         .testTarget(
             name: "IronroadContentTests",
             dependencies: ["IronroadContent", "IronroadCore"],
+            path: "game/tests/IronroadContentTests",
             // Read off disk by `ItemCatalogFixtureTests` via `#filePath`, not bundled.
             exclude: ["Fixtures"]
         ),
-        .testTarget(name: "HevyKitTests", dependencies: ["HevyKit"]),
+        .testTarget(name: "HevyKitTests", dependencies: ["HevyKit"], path: "game/tests/HevyKitTests"),
         // Keeps the database tests quick on Linux. No product depends on it.
-        .target(name: "QuietSQLite", path: "Tests/QuietSQLite", linkerSettings: [.linkedLibrary("sqlite3")]),
+        .target(name: "QuietSQLite", path: "game/tests/QuietSQLite", linkerSettings: [.linkedLibrary("sqlite3")]),
         .testTarget(
             name: "IronroadPersistenceTests",
             dependencies: [
@@ -233,7 +245,8 @@ let package = Package(
                 .product(name: "HummingbirdTesting", package: "hummingbird"),
                 .product(name: "GRDB", package: "GRDB.swift"),
                 .product(name: "Logging", package: "swift-log")
-            ]
+            ],
+            path: "game/tests/IronroadPersistenceTests"
         ),
         .testTarget(
             name: "IronroadServerTests",
@@ -249,7 +262,8 @@ let package = Package(
                 .product(name: "Crypto", package: "swift-crypto"),
                 .product(name: "CryptoExtras", package: "swift-crypto"),
                 .product(name: "HummingbirdTesting", package: "hummingbird")
-            ]
+            ],
+            path: "game/tests/IronroadServerTests"
         ),
         .testTarget(
             name: "IronroadQATests",
@@ -262,6 +276,7 @@ let package = Package(
                 .product(name: "HummingbirdTesting", package: "hummingbird"),
                 .product(name: "GRDB", package: "GRDB.swift")
             ],
+            path: "game/tests/IronroadQATests",
             // The committed fight fixture (`FightFixtureGoldenTests`) is
             // located at build time via `#filePath`, not read out of the
             // resource bundle SwiftPM would otherwise build for a `.copy`
@@ -275,7 +290,8 @@ let package = Package(
             dependencies: [
                 "AppleSignInKit",
                 .product(name: "HummingbirdTesting", package: "hummingbird")
-            ]
+            ],
+            path: "game/tests/AppleSignInKitTests"
         ),
         .testTarget(
             name: "APNsKitTests",
@@ -288,7 +304,8 @@ let package = Package(
                 // Sep, on the silent-push-priority blocker).
                 .product(name: "APNS", package: "APNSwift"),
                 .product(name: "APNSCore", package: "APNSwift")
-            ]
+            ],
+            path: "game/tests/APNsKitTests"
         )
     ]
 )

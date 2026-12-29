@@ -55,9 +55,9 @@ def main():
     check_build_storage(build_directory)
     shared = ["--scratch-path", str(build_directory)]
     if action == "test":
-        command = ["./scripts/test.sh", *shared, "--jobs", "4", "--filter", "Calibration|IncrementalProjection"]
+        command = ["./tools/scripts/test.sh", *shared, "--jobs", "4", "--filter", "Calibration|IncrementalProjection"]
     else:
-        manifest = input("Manifest [blank for qa/calibration/equipment-xp-v1.json]: ").strip() or "qa/calibration/equipment-xp-v1.json"
+        manifest = input("Manifest [blank for tools/qa/calibration/equipment-xp-v1.json]: ").strip() or "tools/qa/calibration/equipment-xp-v1.json"
         output = input("New output directory: ").strip()
         if not output:
             parser.error("An explicit new output directory is required")

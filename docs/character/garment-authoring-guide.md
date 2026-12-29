@@ -11,8 +11,8 @@ you will see in the output.
 One **garment** is one spec and one folder:
 
 ```
-assets/character/specs/garments/<id>.spec.json    what it is (you write this)
-assets/character/garments/<id>/
+design/assets/character/specs/garments/<id>.spec.json    what it is (you write this)
+design/assets/character/garments/<id>/
     <id>.source.glb       the mesh (you export this)
 ```
 
@@ -20,7 +20,7 @@ The build makes the other two files in the folder (`<id>.glb`,
 `<id>.manifest.json`) and you commit all four. `<id>` is lower-case letters,
 digits and underscores, and it is the item's permanent name in the game.
 
-What is still to be made is listed in `Tests/Allowlists/traveller-model-gaps.txt`:
+What is still to be made is listed in `game/tests/Allowlists/traveller-model-gaps.txt`:
 every item that can be worn or held and has no model, with what the 3D traveller
 is drawn in meanwhile. The app finds a new model by the item's id, so a garment
 that is finished takes its own line off that list and needs no other change.
@@ -33,7 +33,7 @@ that from the body. Your job is the mesh and the spec.
 1. New Blender file. Scene units: metric, unit scale 1.0. One Blender unit is one
    metre.
 2. `File → Import → glTF 2.0` the base body:
-   `assets/character/body/base_body.glb`. Import with default settings. It
+   `design/assets/character/body/base_body.glb`. Import with default settings. It
    arrives in Blender's Z-up world facing −Y, which is exactly right: the
    exporter will turn it back into the contract's Y-up, +Z-forward space with no
    settings changed.
@@ -105,7 +105,7 @@ into anything rigid above that line. The demonstration cuirass does both.
 ## 3. Export
 
 `File → Export → glTF 2.0`, format **glTF Binary (.glb)**, to
-`assets/character/garments/<id>/<id>.source.glb`. Settings:
+`design/assets/character/garments/<id>/<id>.source.glb`. Settings:
 
 - Include: **Selected Objects** with only your garment objects selected. The
   body and the armature must not be in the file; the build rejects them
@@ -120,7 +120,7 @@ first, but the result must be the garment in place around the body.
 
 ## 4. Write the spec
 
-`assets/character/garments/<id>/<id>.spec.json`:
+`design/assets/character/garments/<id>/<id>.spec.json`:
 
 ```json
 {
@@ -128,15 +128,15 @@ first, but the result must be the garment in place around the body.
   "kind": "garment",
   "id": "brigandine_leather",
   "slot": "body",
-  "source": "assets/character/garments/brigandine_leather/brigandine_leather.source.glb",
-  "body": "assets/character/body/base_body.glb",
+  "source": "design/assets/character/garments/brigandine_leather/brigandine_leather.source.glb",
+  "body": "design/assets/character/body/base_body.glb",
   "coverage": {"torso_upper": "full", "torso_lower": "full",
                "upper_arm_L": "partial", "upper_arm_R": "partial"},
   "hides_body": ["torso_upper", "torso_lower"],
   "occludes": [],
-  "outputs": {"glb": "assets/character/garments/brigandine_leather/brigandine_leather.glb",
-              "manifest": "assets/character/garments/brigandine_leather/brigandine_leather.manifest.json",
-              "previews": "assets/character/previews/brigandine_leather"}
+  "outputs": {"glb": "design/assets/character/garments/brigandine_leather/brigandine_leather.glb",
+              "manifest": "design/assets/character/garments/brigandine_leather/brigandine_leather.manifest.json",
+              "previews": "design/assets/character/previews/brigandine_leather"}
 }
 ```
 
@@ -170,7 +170,7 @@ From the repository root, with the toolchain installed
 (`tools/character/README.md`):
 
 ```
-.venv/bin/python -m ironroad_character build assets/character/specs/garments/<id>.spec.json
+.venv/bin/python -m ironroad_character build design/assets/character/specs/garments/<id>.spec.json
 ```
 
 The build:
@@ -179,7 +179,7 @@ The build:
 2. fits each rigid piece,
 3. measures coverage and transmission,
 4. writes `<id>.glb`, the manifest, and a contact sheet under
-   `assets/character/previews/<id>/` showing the garment at channel zero, at
+   `design/assets/character/previews/<id>/` showing the garment at channel zero, at
    full upper mass, full lower mass, full lean, and all three together, from
    behind, the side and the front,
 5. runs every test that applies and prints each as

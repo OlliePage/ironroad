@@ -63,7 +63,7 @@
       "original_sha256": "e457bae86934544a8e6566cb3205dcf7899db2768b6eba0eaa2f02f44c65c04a",
       "prompt_sha256": "96a9e9f646ad2a582db7b3d8dc419d995610baeb9b7d6d235d6e92c13fef0869",
       "reviewed_icon_sha256": "6c1979977145edc7b80e66dd77f18f91b1aa7d12940ffce7b925aa55b445789c",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseAbScissors.imageset/ExerciseAbScissors.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseAbScissors.imageset/ExerciseAbScissors.png",
       "runtime_sha256": "6c1979977145edc7b80e66dd77f18f91b1aa7d12940ffce7b925aa55b445789c"
     },
     {
@@ -80,7 +80,7 @@
       "original_sha256": "b10ee2ecc16a74e1234430b4b66073db778aa8d6b3c40558832b8c4e19552779",
       "prompt_sha256": "3139178a63f33e13bc0e1ab07baee5fee5bf237f7f402b77a6b4ddfa4fc525b8",
       "reviewed_icon_sha256": "45d4ec2e9a60a5d875337bed962c9045d8c9d4312116109f19d4962b3b09c185",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseAbWheel.imageset/ExerciseAbWheel.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseAbWheel.imageset/ExerciseAbWheel.png",
       "runtime_sha256": "45d4ec2e9a60a5d875337bed962c9045d8c9d4312116109f19d4962b3b09c185"
     },
     {
@@ -97,7 +97,7 @@
       "original_sha256": "cb986aa3ac3b1100fc335e3798547a24a7aae93a89708ca5e529210ad071b0ec",
       "prompt_sha256": "516d1cd6993765a95c7b16a22705f712e7c0172b88b4da9d5e7181fc829f5d37",
       "reviewed_icon_sha256": "06c78c0436c261c0a846f476be52a4fa4e5fe0057f6ad29a0f091da87f9a587a",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBicycleCrunch.imageset/ExerciseBicycleCrunch.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBicycleCrunch.imageset/ExerciseBicycleCrunch.png",
       "runtime_sha256": "06c78c0436c261c0a846f476be52a4fa4e5fe0057f6ad29a0f091da87f9a587a"
     },
     {
@@ -114,7 +114,7 @@
       "original_sha256": "500098e8567a29608df970163b15863497be1197177759c83290315a115f23f5",
       "prompt_sha256": "d53ff71689f2594bfa29a005cabacf958bb22ee897d2d26f802eca41cdc754f0",
       "reviewed_icon_sha256": "2b8f1dbf5d5c228d3d08f9a3bb0c4018bd43da9a94009895761daba3c01bcd91",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBicycleCrunchRaisedLegs.imageset/ExerciseBicycleCrunchRaisedLegs.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBicycleCrunchRaisedLegs.imageset/ExerciseBicycleCrunchRaisedLegs.png",
       "runtime_sha256": "2b8f1dbf5d5c228d3d08f9a3bb0c4018bd43da9a94009895761daba3c01bcd91"
     },
     {
@@ -131,7 +131,7 @@
       "original_sha256": "e60733a1f2a327d76710c8e8527f5d522f1f0b4636e5f61b314a3c5a238eda8e",
       "prompt_sha256": "0ad98f7418d5193b85a6089275e18fa63ac8f1cd45ed526aa225c07f0ff36871",
       "reviewed_icon_sha256": "53e82484dcb363ad75d958f71f283e83dfcfa495b8832cb6bccafa7c684320be",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseCableCorePallofPress.imageset/ExerciseCableCorePallofPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseCableCorePallofPress.imageset/ExerciseCableCorePallofPress.png",
       "runtime_sha256": "53e82484dcb363ad75d958f71f283e83dfcfa495b8832cb6bccafa7c684320be"
     },
     {
@@ -148,7 +148,7 @@
       "original_sha256": "b6d0712831a82f3765354a1d2090df532e4f217f7abdc594009301181aecc4c5",
       "prompt_sha256": "f0128009ecfef8a95c5a11cb0453c1f120d86cd2621f7b6bdf49533fa0cadc3e",
       "reviewed_icon_sha256": "ea6be210fbba87e45c8c6eda4160a4af47c19dcc8a6b1044f631aa5a24df2700",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseCableCrunch.imageset/ExerciseCableCrunch.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseCableCrunch.imageset/ExerciseCableCrunch.png",
       "runtime_sha256": "ea6be210fbba87e45c8c6eda4160a4af47c19dcc8a6b1044f631aa5a24df2700"
     },
     {
@@ -165,7 +165,7 @@
       "original_sha256": "1264e4fd98d083811e7c93baa65753f8883f5cf21f37e65b9618dad8f750ef4b",
       "prompt_sha256": "06947b2f3df3ce93a9d9cdd507abcfd1ebc78999736f82f82777718af6e59b10",
       "reviewed_icon_sha256": "10f4eed30895d58cde5646c330349fa8d20eaf6d05d9df217d9162377079725f",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseCableTwistDownToUp.imageset/ExerciseCableTwistDownToUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseCableTwistDownToUp.imageset/ExerciseCableTwistDownToUp.png",
       "runtime_sha256": "10f4eed30895d58cde5646c330349fa8d20eaf6d05d9df217d9162377079725f"
     },
     {
@@ -182,7 +182,7 @@
       "original_sha256": "6b0d804c738c8cafa4446a6ce30f827a5dcacf88a33b63bb1dc23bbfa749dcf8",
       "prompt_sha256": "7d890eac5e85bb25f266cd45fe4d467a75563474f95f18115c67634ae244481c",
       "reviewed_icon_sha256": "8c3a6854b26239535c930a008695998a4ee5eec5ccdeace425860eebe5868b45",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseCableTwistUpToDown.imageset/ExerciseCableTwistUpToDown.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseCableTwistUpToDown.imageset/ExerciseCableTwistUpToDown.png",
       "runtime_sha256": "8c3a6854b26239535c930a008695998a4ee5eec5ccdeace425860eebe5868b45"
     },
     {
@@ -199,7 +199,7 @@
       "original_sha256": "26de3a82bb32f25d550edf3b919556cf06603b3e7c21beecfdf8271dd84fcaef",
       "prompt_sha256": "43f1320b86215dd50749ccef99764d3ce06c8c5d70bb49924309d73b5da6010d",
       "reviewed_icon_sha256": "264279ed0239c146655023eea776d0486f1575ebab155ac21cc280e27db0b2fa",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDeadBug.imageset/ExerciseDeadBug.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDeadBug.imageset/ExerciseDeadBug.png",
       "runtime_sha256": "264279ed0239c146655023eea776d0486f1575ebab155ac21cc280e27db0b2fa"
     },
     {
@@ -217,7 +217,7 @@
       "original_sha256": "33809b8b739fe337c9fa93b9a8f52d281682b2a51f42022737bb3d81e3b4fbcb",
       "prompt_sha256": "29399ba5d651d0b41c44dc1654100c64256bd5539caa15fcbd2ce9cb5322456f",
       "reviewed_icon_sha256": "211d92fa9443a03e868044efa0dab7ee185d2af51d8f59d3159a19ef60476429",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDeclineCrunch.imageset/ExerciseDeclineCrunch.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDeclineCrunch.imageset/ExerciseDeclineCrunch.png",
       "runtime_sha256": "211d92fa9443a03e868044efa0dab7ee185d2af51d8f59d3159a19ef60476429"
     },
     {
@@ -234,7 +234,7 @@
       "original_sha256": "ddb18aea576c0d18914e32436fc19f62a6c1f5e13ac898b0ddb12ed643b04aba",
       "prompt_sha256": "06ed172101bc6391c980f9d9683a10e568cbbd8bfc38070865226c3c8686c54f",
       "reviewed_icon_sha256": "bc4312bbce989a1544dc4e40fb11d7f7c26c2ff656df8cae725227611ae613c5",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDeclineRussianTwist.imageset/ExerciseDeclineRussianTwist.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDeclineRussianTwist.imageset/ExerciseDeclineRussianTwist.png",
       "runtime_sha256": "bc4312bbce989a1544dc4e40fb11d7f7c26c2ff656df8cae725227611ae613c5"
     },
     {
@@ -251,7 +251,7 @@
       "original_sha256": "27dd40903a9a0f2af7452a57bf7fac1a13c753ad8d00a5250c174d6b6b872d12",
       "prompt_sha256": "c5d4ff656acbd2af721731a2f801bc1933ff46c1a9533dadfe9e6226899040e3",
       "reviewed_icon_sha256": "37b3d396666b6504686c66a6596c3e523f99d7616886b23fc95bbf2cd83c5b9d",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDragonFlag.imageset/ExerciseDragonFlag.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDragonFlag.imageset/ExerciseDragonFlag.png",
       "runtime_sha256": "37b3d396666b6504686c66a6596c3e523f99d7616886b23fc95bbf2cd83c5b9d"
     },
     {
@@ -268,7 +268,7 @@
       "original_sha256": "291dd9deb97b8857adbab5940e350a125b194bd7342e98eb74884f904614d308",
       "prompt_sha256": "4c529c072d1ad9900f063a7188fb3a60c29ac0a2bde7dfe8d0fefb9fc1c33380",
       "reviewed_icon_sha256": "0c298efce8c9b0944d1ff3825fbb951c7942b695339a22c6e2bfbacc8e41b018",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDragonfly.imageset/ExerciseDragonfly.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDragonfly.imageset/ExerciseDragonfly.png",
       "runtime_sha256": "0c298efce8c9b0944d1ff3825fbb951c7942b695339a22c6e2bfbacc8e41b018"
     },
     {
@@ -285,7 +285,7 @@
       "original_sha256": "ffd5198675f75684702a77e5620633f3398cf13649f22a050af74978f8c70ff5",
       "prompt_sha256": "38d348a53847d949ad9409e324534bab8b6af5dfac0f2ff4b0861a3ff484c683",
       "reviewed_icon_sha256": "061726a92820d3ea95b748ffe8eb5760f6d074983c6ea58a17f54d4af6775221",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseElbowToKnee.imageset/ExerciseElbowToKnee.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseElbowToKnee.imageset/ExerciseElbowToKnee.png",
       "runtime_sha256": "061726a92820d3ea95b748ffe8eb5760f6d074983c6ea58a17f54d4af6775221"
     },
     {
@@ -302,7 +302,7 @@
       "original_sha256": "f13ea959ffcbccd85d8ea62dcb3e5a3066ebc55c505e19fe609e4bfbd5cbd925",
       "prompt_sha256": "3cb47a16e38b6c0e1b846aab10864811a8ed7ae459ed88660b4bce34b612714f",
       "reviewed_icon_sha256": "9b63bc9641271c751435e96cb7b6b90e97b480e18ee5c4fa01c953add6e82281",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseFlutterKicks.imageset/ExerciseFlutterKicks.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseFlutterKicks.imageset/ExerciseFlutterKicks.png",
       "runtime_sha256": "9b63bc9641271c751435e96cb7b6b90e97b480e18ee5c4fa01c953add6e82281"
     },
     {
@@ -319,7 +319,7 @@
       "original_sha256": "570199bed204dcb1f2f0ad8f4dd42735de3c67aac733b1bd6586be9dfbb7afed",
       "prompt_sha256": "5e2fa11df1a42525bce52bc002f62976e34691e12fd469f9233ca42287cde3b6",
       "reviewed_icon_sha256": "dbd2fb28b3e6d60cf2be4909b7973392242d89140723e4ffed30840b9bd653aa",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseHangingKneeRaise.imageset/ExerciseHangingKneeRaise.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseHangingKneeRaise.imageset/ExerciseHangingKneeRaise.png",
       "runtime_sha256": "dbd2fb28b3e6d60cf2be4909b7973392242d89140723e4ffed30840b9bd653aa"
     },
     {
@@ -336,7 +336,7 @@
       "original_sha256": "8017719c4f43575a61d9865fd52d74671ad00ff47de30056fff57947382ec024",
       "prompt_sha256": "2add755f39b2c2d3116d7886b14de5e696def9b74c2ede8270de20316f3012aa",
       "reviewed_icon_sha256": "cff263620a9493fe819496d93ed7f2194fab957c5aabb57f8274793a92401273",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseHangingLegRaise.imageset/ExerciseHangingLegRaise.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseHangingLegRaise.imageset/ExerciseHangingLegRaise.png",
       "runtime_sha256": "cff263620a9493fe819496d93ed7f2194fab957c5aabb57f8274793a92401273"
     },
     {
@@ -353,7 +353,7 @@
       "original_sha256": "96a8d55a58e24d7452a871d2496e38e386fb5da4927024f4b827b7975723c6dd",
       "prompt_sha256": "c16d7b8101cc1af11431a0a0c4354eae23ca42fc477ebe2ac889e516a0368d87",
       "reviewed_icon_sha256": "4e9a2cce9e6a06db065a491f215509564e0c527788db6eec035d921943965b35",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseHeelTaps.imageset/ExerciseHeelTaps.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseHeelTaps.imageset/ExerciseHeelTaps.png",
       "runtime_sha256": "4e9a2cce9e6a06db065a491f215509564e0c527788db6eec035d921943965b35"
     },
     {
@@ -370,7 +370,7 @@
       "original_sha256": "2d7179cafe518128ca829948fc708f12735645f41533390a57de861921285a38",
       "prompt_sha256": "af6455679d89085789418622cc834eeb70b7e480be26af698ad76cbf22e68110",
       "reviewed_icon_sha256": "72f7443269eb542577a65e0378f0c24756d53334dfc710ccd1821c3a78fd38d3",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseHollowRock.imageset/ExerciseHollowRock.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseHollowRock.imageset/ExerciseHollowRock.png",
       "runtime_sha256": "72f7443269eb542577a65e0378f0c24756d53334dfc710ccd1821c3a78fd38d3"
     },
     {
@@ -387,7 +387,7 @@
       "original_sha256": "019798855b407a3ef93db433cf6fccde24bd9e5502931f7e6d56bacce3c65315",
       "prompt_sha256": "c50c965fecf76c467b6fe4aacd348c7fdd8265860c6c26fb789ad08d1d5654e9",
       "reviewed_icon_sha256": "05d658439a3e885445ef89dd447d13d5a5876353623c9ee2fea6ef3e27b6ca6f",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseJackKnife.imageset/ExerciseJackKnife.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseJackKnife.imageset/ExerciseJackKnife.png",
       "runtime_sha256": "05d658439a3e885445ef89dd447d13d5a5876353623c9ee2fea6ef3e27b6ca6f"
     },
     {
@@ -404,7 +404,7 @@
       "original_sha256": "b0553ef33b8afe705f45f3a99ad5973414de0c3d20ccb89b6a1cf650aadbaa48",
       "prompt_sha256": "47a834b9ac8b8e7318c0a89ae2e58d889bb83e0d2c2665dcd0820c969ed3b391",
       "reviewed_icon_sha256": "a7cb403acc45021dd8c2fe815224b87b912823bb29059378129606d72911625a",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseJackknifeSitUp.imageset/ExerciseJackknifeSitUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseJackknifeSitUp.imageset/ExerciseJackknifeSitUp.png",
       "runtime_sha256": "a7cb403acc45021dd8c2fe815224b87b912823bb29059378129606d72911625a"
     },
     {
@@ -421,7 +421,7 @@
       "original_sha256": "1fb91926c494b051ebb02839547d53f8cdbd582fdf8347759a953cf39286cb4d",
       "prompt_sha256": "3e9bf39373e5f5eb1768432da84facef397391ac28a7c5bd62ec01752249e727",
       "reviewed_icon_sha256": "a3ffe75e7bbec672cab68ff06b9313c5b8aaf38aed3da2f98dc0b4ace35b5866",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseKneeRaiseParallelBars.imageset/ExerciseKneeRaiseParallelBars.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseKneeRaiseParallelBars.imageset/ExerciseKneeRaiseParallelBars.png",
       "runtime_sha256": "a3ffe75e7bbec672cab68ff06b9313c5b8aaf38aed3da2f98dc0b4ace35b5866"
     },
     {
@@ -438,7 +438,7 @@
       "original_sha256": "7d737bb271070ebbbc10c1b1aa2b60d94c32c09a16d57342ec759061e2ee2b06",
       "prompt_sha256": "31c5b9c043aa59e0e2cb3488fbfdce23899abe65927d62268f92f0854368be8b",
       "reviewed_icon_sha256": "a2bee77200ffe43379a6b1544a22a41eea60c9cefce653f292f088bf56513929",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLSitHold.imageset/ExerciseLSitHold.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLSitHold.imageset/ExerciseLSitHold.png",
       "runtime_sha256": "a2bee77200ffe43379a6b1544a22a41eea60c9cefce653f292f088bf56513929"
     },
     {
@@ -455,7 +455,7 @@
       "original_sha256": "594b078a185fca6d67a0ed4244a6e7d0a5a010090a7eea4bb75ac3b0cf68b297",
       "prompt_sha256": "56d6e436c926d6d06874abcf84f783312d6189cb2959d22efe4dbb503a332909",
       "reviewed_icon_sha256": "64420219ade0f83927aa30b5fceafa19ad60a534dd57ad5ecf8854509d616571",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLandmine180.imageset/ExerciseLandmine180.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLandmine180.imageset/ExerciseLandmine180.png",
       "runtime_sha256": "64420219ade0f83927aa30b5fceafa19ad60a534dd57ad5ecf8854509d616571"
     },
     {
@@ -472,7 +472,7 @@
       "original_sha256": "1dd125c2e7a7329f24d79cab337a976b93205a626b1816039bdc5d7f10041e28",
       "prompt_sha256": "09bbf9df8a6682a88e19713a7427d975ac154040b60dc66d97589448050d6938",
       "reviewed_icon_sha256": "b1db6dfdf8ad99eaba0f8a34dddbeafa6d98d0180750d947c268e59c5b4a475a",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLegRaiseParallelBars.imageset/ExerciseLegRaiseParallelBars.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLegRaiseParallelBars.imageset/ExerciseLegRaiseParallelBars.png",
       "runtime_sha256": "b1db6dfdf8ad99eaba0f8a34dddbeafa6d98d0180750d947c268e59c5b4a475a"
     },
     {
@@ -489,7 +489,7 @@
       "original_sha256": "7c0294628319c9b6b44d704e67de6a396639315388d450b34ec1ff0e1324b921",
       "prompt_sha256": "a939b0d1f6782f5dbcfac110adb209934dfd3165bf7b28c9776921f9fad7d72e",
       "reviewed_icon_sha256": "49f77523b2dd082c85b284cd28b0f98bd757e401c349fc121b4e685c74a6d6cd",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLyingKneeRaise.imageset/ExerciseLyingKneeRaise.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLyingKneeRaise.imageset/ExerciseLyingKneeRaise.png",
       "runtime_sha256": "49f77523b2dd082c85b284cd28b0f98bd757e401c349fc121b4e685c74a6d6cd"
     },
     {
@@ -506,7 +506,7 @@
       "original_sha256": "6db413a701328f63e2d57dd377b2049f395dc53339fca0427f6bb560a480fa92",
       "prompt_sha256": "650beb81e43b19b1ea497c2c8c44c92284ff629e3317cb8d499f235ca1867acd",
       "reviewed_icon_sha256": "57cdb9437dc205eb4ba9556042b0ee2504013c8eaf8b76e50c86c305f563ff88",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLyingLegRaise.imageset/ExerciseLyingLegRaise.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLyingLegRaise.imageset/ExerciseLyingLegRaise.png",
       "runtime_sha256": "57cdb9437dc205eb4ba9556042b0ee2504013c8eaf8b76e50c86c305f563ff88"
     },
     {
@@ -523,7 +523,7 @@
       "original_sha256": "4f31589a35fc0eef2d7bfb90415d4f9445987c5f4f27dd86b2fa43d9a6547d4f",
       "prompt_sha256": "f333dc039eb6d8fa398ef9072e0b7ef61ebcf3636d3a9e795fa8bdd737f7c8ad",
       "reviewed_icon_sha256": "9a882583b95211014cef6be2db15b8c0b3b2174614a1d9945e53955666591049",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseObliqueCrunch.imageset/ExerciseObliqueCrunch.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseObliqueCrunch.imageset/ExerciseObliqueCrunch.png",
       "runtime_sha256": "9a882583b95211014cef6be2db15b8c0b3b2174614a1d9945e53955666591049"
     },
     {
@@ -540,7 +540,7 @@
       "original_sha256": "df6c8c23f47e8ddb0198128e93c366b40fe90afa2017ae68b2299df2a0942572",
       "prompt_sha256": "51a4daeeb1015acfa0b9e623e4cd5e6a2f0bbb60840a9c252f3267aaf11f1662",
       "reviewed_icon_sha256": "278276b72b16f5721dd431f42f2a7026f3672ed0f38fc07e6c207432e83249cf",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseReverseCrunch.imageset/ExerciseReverseCrunch.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseReverseCrunch.imageset/ExerciseReverseCrunch.png",
       "runtime_sha256": "278276b72b16f5721dd431f42f2a7026f3672ed0f38fc07e6c207432e83249cf"
     },
     {
@@ -557,7 +557,7 @@
       "original_sha256": "d1fe883abfcf26b57045dc91a0324abbbbcaca67dab0e0a88a9f91599032189b",
       "prompt_sha256": "4bb1b3c384a78af704bac629d8752467ef73d2105f1d0fdfba5c4a7f314e0f57",
       "reviewed_icon_sha256": "864a4d21177296a2d7d06a97fa74ec7e425a76f3e3327d5c18a8ded18a7498d0",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseReversePlank.imageset/ExerciseReversePlank.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseReversePlank.imageset/ExerciseReversePlank.png",
       "runtime_sha256": "864a4d21177296a2d7d06a97fa74ec7e425a76f3e3327d5c18a8ded18a7498d0"
     },
     {
@@ -575,7 +575,7 @@
       "original_sha256": "c6b13c2921014f9a25d915136a59d60c5d12d107c99ec752e2ad59684279444c",
       "prompt_sha256": "3c9cd0b40e898280a26ea52170f24db5cb91021d742a7e38ddd237eb7b65e40f",
       "reviewed_icon_sha256": "ff99c4deaa27bfcf675dee910451063cec71b21d6e74c0d76bf9b51bfad8e5b1",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSideBend.imageset/ExerciseSideBend.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSideBend.imageset/ExerciseSideBend.png",
       "runtime_sha256": "ff99c4deaa27bfcf675dee910451063cec71b21d6e74c0d76bf9b51bfad8e5b1"
     },
     {
@@ -592,7 +592,7 @@
       "original_sha256": "2e874eb955489ac9ab46e2a5a2d610884386ef58a88a9e3570b5220c8504945d",
       "prompt_sha256": "2543b00c9e9703370afe162749971e5cc50e17c0181d6c955aa17860cf54640a",
       "reviewed_icon_sha256": "be883cfeb8b8bfd1f8083df6058ea14a6f05dfed3831ca7c4475c370b3776923",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSidePlank.imageset/ExerciseSidePlank.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSidePlank.imageset/ExerciseSidePlank.png",
       "runtime_sha256": "be883cfeb8b8bfd1f8083df6058ea14a6f05dfed3831ca7c4475c370b3776923"
     },
     {
@@ -610,7 +610,7 @@
       "original_sha256": "e32ee5bc1fd3855803326778115f6ef59f5b07b277ef2eafb74d692f9d01b021",
       "prompt_sha256": "d6ab24f5dd6d498209b89d14219fd55649dceaffbf8f944474066fa618e52d40",
       "reviewed_icon_sha256": "ea8136e9a79c33e281c4efc27f3ad4ccb2a79fb2fced03ea9bbbdc4d2b015239",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSitUp.imageset/ExerciseSitUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSitUp.imageset/ExerciseSitUp.png",
       "runtime_sha256": "ea8136e9a79c33e281c4efc27f3ad4ccb2a79fb2fced03ea9bbbdc4d2b015239"
     },
     {
@@ -627,7 +627,7 @@
       "original_sha256": "2045146c6e2c61ebecd15a4f70378f2cc1b3997566542fb18c0c43ddb65246ad",
       "prompt_sha256": "f7ee72691d6934e84e52cd504e5a0648b5a60a71606cfc454e5657f52886386f",
       "reviewed_icon_sha256": "6ce2e0d0220471d6663508bb3cd7d7d8fabda6dedc51d5dd25441bec22da2871",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSpiderman.imageset/ExerciseSpiderman.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSpiderman.imageset/ExerciseSpiderman.png",
       "runtime_sha256": "6ce2e0d0220471d6663508bb3cd7d7d8fabda6dedc51d5dd25441bec22da2871"
     },
     {
@@ -644,7 +644,7 @@
       "original_sha256": "5d85efbe0b44d54e81a7843b5018f5659a9dbefe6b80a6ab34fec38735cd2389",
       "prompt_sha256": "2087f21b14bd8b81c58973f06d6086ce3174dee3f9a76f21daf2970267ad3507",
       "reviewed_icon_sha256": "03d7dec9cbb7c1d49c469cde78bd0c5a86f674f5cb90422f5d56509aaef29e65",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseToeTouch.imageset/ExerciseToeTouch.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseToeTouch.imageset/ExerciseToeTouch.png",
       "runtime_sha256": "03d7dec9cbb7c1d49c469cde78bd0c5a86f674f5cb90422f5d56509aaef29e65"
     },
     {
@@ -661,7 +661,7 @@
       "original_sha256": "6abdfe4d7fd9a05c8153074482fc71efce901e34b5ea31d4e6846e061e8750b5",
       "prompt_sha256": "a9b435ecd77713d950d0fa51d8c71af533262978652f284e300e2f84021f29d9",
       "reviewed_icon_sha256": "b1857401c6fc51d6a01553f2ea5d4ed201b70e1407dc1c06049264b0f381f2b2",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseToesToBar.imageset/ExerciseToesToBar.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseToesToBar.imageset/ExerciseToesToBar.png",
       "runtime_sha256": "b1857401c6fc51d6a01553f2ea5d4ed201b70e1407dc1c06049264b0f381f2b2"
     },
     {
@@ -678,7 +678,7 @@
       "original_sha256": "2ede6898717934c470948dd4d8b44f1611db179069fe0954724f7dc16c3def86",
       "prompt_sha256": "9b05c8a67015cec017c6d7139e7aea183c0a77c17479a81661ca42d886749430",
       "reviewed_icon_sha256": "7597f2d9ff06262a3d05a905f857d3939ee1c6efb72493cf9be8a9cee41f1ef7",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseTorsoRotation.imageset/ExerciseTorsoRotation.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseTorsoRotation.imageset/ExerciseTorsoRotation.png",
       "runtime_sha256": "7597f2d9ff06262a3d05a905f857d3939ee1c6efb72493cf9be8a9cee41f1ef7"
     },
     {
@@ -695,7 +695,7 @@
       "original_sha256": "9789a698b93ee518e52490b4e04d9b4d8ddad709ccb216036ba92987b9355eef",
       "prompt_sha256": "a266fd7690d86776b180b9059044c802dfc7dc4b34c6705045405f68ac4f3809",
       "reviewed_icon_sha256": "5d4a928e5cc73676d4b27c3496b807ba447f52b36216fa398738df42a2ba4707",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseVUp.imageset/ExerciseVUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseVUp.imageset/ExerciseVUp.png",
       "runtime_sha256": "5d4a928e5cc73676d4b27c3496b807ba447f52b36216fa398738df42a2ba4707"
     },
     {
@@ -712,7 +712,7 @@
       "original_sha256": "34ebf82356a5ae396cc486d6bdf137977f1e750a579f73b6bf146d27b09413da",
       "prompt_sha256": "b2da0d106091ab1261f04d10f3cae845bc40ca5508fa1bed6185f0a7ba6da668",
       "reviewed_icon_sha256": "97003d4d7de0dc94cbda178ec7d3fe671cc2a17f24e01e67038da3a57b09df8f",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBackExtension.imageset/ExerciseBackExtension.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBackExtension.imageset/ExerciseBackExtension.png",
       "runtime_sha256": "97003d4d7de0dc94cbda178ec7d3fe671cc2a17f24e01e67038da3a57b09df8f"
     },
     {
@@ -729,7 +729,7 @@
       "original_sha256": "a45319e842c5bd2231a658eca12361d2c335773b79c7117c1c973fabc0f4e55b",
       "prompt_sha256": "854c3cfb7959fbafa0750ca39b64d4ee35364481ae891f22a89b46262cd433e6",
       "reviewed_icon_sha256": "acca2004b99ab4b57df3fa793860988d1adabfad83167cb05593078a268705a7",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBackExtensionHyperextension.imageset/ExerciseBackExtensionHyperextension.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBackExtensionHyperextension.imageset/ExerciseBackExtensionHyperextension.png",
       "runtime_sha256": "acca2004b99ab4b57df3fa793860988d1adabfad83167cb05593078a268705a7"
     },
     {
@@ -746,7 +746,7 @@
       "original_sha256": "cb1946ea3e2eb30d1a16f00ca9706aa5560902f6a9eda789ff91d60225757713",
       "prompt_sha256": "e767a88d6fe10558606c71acf21916ec9f4eaf013b0570829da5a38db4119c86",
       "reviewed_icon_sha256": "3c42efdc980b5144624981eb358971b7db7e2324ee15bfc068621144a2eaa8c6",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBackExtensionWeightedHyperextension.imageset/ExerciseBackExtensionWeightedHyperextension.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBackExtensionWeightedHyperextension.imageset/ExerciseBackExtensionWeightedHyperextension.png",
       "runtime_sha256": "3c42efdc980b5144624981eb358971b7db7e2324ee15bfc068621144a2eaa8c6"
     },
     {
@@ -763,7 +763,7 @@
       "original_sha256": "05ea8be787fa2535c5c41818ce8f5cadf50d3061e9ef6e36c6938d4a4fa79ffc",
       "prompt_sha256": "9b0bb997a301b2cbaf116275c1082c6662af79e1e384e719cb729e45007ffce7",
       "reviewed_icon_sha256": "7af34cc8704767c41c30e764f52c2e481c96f0eb05e3df215efaccf168d5a02b",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseChestSupportedTBarRow.imageset/ExerciseChestSupportedTBarRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseChestSupportedTBarRow.imageset/ExerciseChestSupportedTBarRow.png",
       "runtime_sha256": "7af34cc8704767c41c30e764f52c2e481c96f0eb05e3df215efaccf168d5a02b"
     },
     {
@@ -782,7 +782,7 @@
       "original_sha256": "4a3ccffb3feb769dc945f9d3a3b19012a05ca2eee68eedaddf883c37ecd9f5a6",
       "prompt_sha256": "54d4270241675ef07c442f906767057e7519150a25dd9daaab3932fc4a3806c5",
       "reviewed_icon_sha256": "631c6438098fb5d452e2bbc3ea09090c298ac5ed026d1eb650b8798954cd17b9",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseChinUp.imageset/ExerciseChinUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseChinUp.imageset/ExerciseChinUp.png",
       "runtime_sha256": "631c6438098fb5d452e2bbc3ea09090c298ac5ed026d1eb650b8798954cd17b9"
     },
     {
@@ -799,7 +799,7 @@
       "original_sha256": "3decc0f13d6427c2c0886f37a0171a53e342215128a1c22268c4b4b80eb52c96",
       "prompt_sha256": "80d64c6b7536728fd6e26723c9beb1bb24684f54aeff64ff983eb309e91ce12b",
       "reviewed_icon_sha256": "730c621795cf8c70a7204b7e9551b8cb8e6c41d375284b7be9cf79277b562689",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDeadHang.imageset/ExerciseDeadHang.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDeadHang.imageset/ExerciseDeadHang.png",
       "runtime_sha256": "730c621795cf8c70a7204b7e9551b8cb8e6c41d375284b7be9cf79277b562689"
     },
     {
@@ -816,7 +816,7 @@
       "original_sha256": "e46d48a510755cba1aae485b54bc2d245a78529aa542ae2b35be0515bd84a5d3",
       "prompt_sha256": "1cd8a05e2e79f08120f0a5a8799239fd1fb427b0a666eada02642489d3978b40",
       "reviewed_icon_sha256": "d5f2dbcd28f0d6bf769c40ce8854ae0ad58bed60b7e0165f200c299fd374fa29",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDumbbellRow.imageset/ExerciseDumbbellRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDumbbellRow.imageset/ExerciseDumbbellRow.png",
       "runtime_sha256": "d5f2dbcd28f0d6bf769c40ce8854ae0ad58bed60b7e0165f200c299fd374fa29"
     },
     {
@@ -833,7 +833,7 @@
       "original_sha256": "ce0270ad0f7289a8b9404c3312f814416f57259545a4d4c6519a9198b7629b98",
       "prompt_sha256": "270616b573196494987cd42ae24cd9f4be6ba157f0e769f39cd44717d03c2d91",
       "reviewed_icon_sha256": "117b0c80535d1897618277095246d0452e20668a3502a20ba271f7317955097d",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseGorillaRow.imageset/ExerciseGorillaRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseGorillaRow.imageset/ExerciseGorillaRow.png",
       "runtime_sha256": "117b0c80535d1897618277095246d0452e20668a3502a20ba271f7317955097d"
     },
     {
@@ -850,7 +850,7 @@
       "original_sha256": "bc0231d13ff3b0fb5e8e038e7c77b79d8a94c4e11cf9a4cc8ca34f267cd22421",
       "prompt_sha256": "90d0adc87e00127c3bb0ec6eb91bc902df65a2ad25df69775a51bef5948215c5",
       "reviewed_icon_sha256": "10a95b0b1904b2969a073fa06e5eb541dfc64f8dfa71c4de08b6ca9880604e98",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseIsoLateralHighRow.imageset/ExerciseIsoLateralHighRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseIsoLateralHighRow.imageset/ExerciseIsoLateralHighRow.png",
       "runtime_sha256": "10a95b0b1904b2969a073fa06e5eb541dfc64f8dfa71c4de08b6ca9880604e98"
     },
     {
@@ -867,7 +867,7 @@
       "original_sha256": "b9719198867a351611922f0710eb6fd76e70eb1c0e23543da376dc65fddf1259",
       "prompt_sha256": "4400c121016754e96279e9c35e12217e1665d7bae31936a2eb3c18ed78249f96",
       "reviewed_icon_sha256": "9fb8c27f1fa404df215aa3a2c48cfa545fed5ba1a2a5e0721832f85f5dbdd3d4",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseIsoLateralLowRow.imageset/ExerciseIsoLateralLowRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseIsoLateralLowRow.imageset/ExerciseIsoLateralLowRow.png",
       "runtime_sha256": "9fb8c27f1fa404df215aa3a2c48cfa545fed5ba1a2a5e0721832f85f5dbdd3d4"
     },
     {
@@ -884,7 +884,7 @@
       "original_sha256": "2a37e81c8e558fa269db1616c192c465f858979b0b3e4ae4b58aa71451c753a2",
       "prompt_sha256": "d36c3f5dd07174ebd87e5e0529d6ccf3f609daa3eb1e7ae68dc31a7ec3ee0631",
       "reviewed_icon_sha256": "06cffa7edbf743bddde57518f30d7f1b1602b8ff84f7eb80def2f718773a8f8b",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseIsoLateralRow.imageset/ExerciseIsoLateralRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseIsoLateralRow.imageset/ExerciseIsoLateralRow.png",
       "runtime_sha256": "06cffa7edbf743bddde57518f30d7f1b1602b8ff84f7eb80def2f718773a8f8b"
     },
     {
@@ -901,7 +901,7 @@
       "original_sha256": "8f7d309841c0bf0460fbf8def31f888bb340ca8a42b8ca804b6afba3599468ca",
       "prompt_sha256": "58cc6b96113e3eaf4ee8668135a40dd8d9a60da86bda51ed9c45eb5b7624946c",
       "reviewed_icon_sha256": "e3a0c44cc6b00a0429d63b9bdc6fb9d11f30c0ea9ba764673d37629eb7958b0b",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseKippingPullUp.imageset/ExerciseKippingPullUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseKippingPullUp.imageset/ExerciseKippingPullUp.png",
       "runtime_sha256": "e3a0c44cc6b00a0429d63b9bdc6fb9d11f30c0ea9ba764673d37629eb7958b0b"
     },
     {
@@ -918,7 +918,7 @@
       "original_sha256": "bea6b0501a95ddec9031bd8f1202cb2a1f15b84084866fcec884a8b751c44e86",
       "prompt_sha256": "efc28210233a35c338dfed6f68bee5c76aeebb05c42bb8d26f2ac499605ceb9f",
       "reviewed_icon_sha256": "6f7e1458275574a8d608fcf565161d4e0f28c03315081bd95d260cda7295ae91",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseKneelingPulldown.imageset/ExerciseKneelingPulldown.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseKneelingPulldown.imageset/ExerciseKneelingPulldown.png",
       "runtime_sha256": "6f7e1458275574a8d608fcf565161d4e0f28c03315081bd95d260cda7295ae91"
     },
     {
@@ -935,7 +935,7 @@
       "original_sha256": "fffdca50387e9f851fc5a9ca0b1099b7fc69aac299c52f321fb08626d389a370",
       "prompt_sha256": "17a7786da6bb3ea24644b8ccf19d4e25f1a8e80665430738f8cc46287b3e1c60",
       "reviewed_icon_sha256": "cfb5122bb3a39f63a141e4f87ac77276ba984a27e8071d56368da419253b9fbe",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLandmineRow.imageset/ExerciseLandmineRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLandmineRow.imageset/ExerciseLandmineRow.png",
       "runtime_sha256": "cfb5122bb3a39f63a141e4f87ac77276ba984a27e8071d56368da419253b9fbe"
     },
     {
@@ -952,7 +952,7 @@
       "original_sha256": "17cf8e2cf978f49eab4c5891ba852923ff753ac7c2a6993e738755906894e0df",
       "prompt_sha256": "e6c595e6873b70c478374757c04f45f0d4e8cff2a16eb326c5a5a6e2b9e95f41",
       "reviewed_icon_sha256": "705b1ab68ff88bd2ba41e69f68f00fc5b063c1862486b6d0866c6d2389cec891",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLatPulldownCloseGrip.imageset/ExerciseLatPulldownCloseGrip.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLatPulldownCloseGrip.imageset/ExerciseLatPulldownCloseGrip.png",
       "runtime_sha256": "705b1ab68ff88bd2ba41e69f68f00fc5b063c1862486b6d0866c6d2389cec891"
     },
     {
@@ -969,7 +969,7 @@
       "original_sha256": "564648499c5130bca008bec655c8f8e077eabcf51d818bd69cc8d808d52886cf",
       "prompt_sha256": "5163154835c66610d936daada6a8e679fba504c4b9e01985e7f2b328e3efcb9a",
       "reviewed_icon_sha256": "270992b3a1022b06d9c03a22353a927e0cdd1271f7b2f62f08ccf2364ce04e48",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLowRow.imageset/ExerciseLowRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLowRow.imageset/ExerciseLowRow.png",
       "runtime_sha256": "270992b3a1022b06d9c03a22353a927e0cdd1271f7b2f62f08ccf2364ce04e48"
     },
     {
@@ -986,7 +986,7 @@
       "original_sha256": "7480a1d2c7f4266adcb4c6952c91506103eb01ca8c1ee6fec1cd6fba4cd0e913",
       "prompt_sha256": "5add98c75333a3746a376f1222fb853bb7d2c6dc0b97d8556eea4d3e019d0e95",
       "reviewed_icon_sha256": "277b22eee81752136aba4d9d862f6eed680ae7f93116f214ba209a88fb536755",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseMeadowsRows.imageset/ExerciseMeadowsRows.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseMeadowsRows.imageset/ExerciseMeadowsRows.png",
       "runtime_sha256": "277b22eee81752136aba4d9d862f6eed680ae7f93116f214ba209a88fb536755"
     },
     {
@@ -1003,7 +1003,7 @@
       "original_sha256": "0212f16a25329cc51be5ec22c13944ad9d3b8bc9e21546fa6959f6b644470679",
       "prompt_sha256": "1cef8b93bb15165401d82a2454d1bc521fb9930bb7ec0417e6f3cd37719310d2",
       "reviewed_icon_sha256": "6b91c2181bab6b3193bac396ddec197bf57c601f698ac27098ce7cf9051b3d19",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseNegativePullUp.imageset/ExerciseNegativePullUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseNegativePullUp.imageset/ExerciseNegativePullUp.png",
       "runtime_sha256": "6b91c2181bab6b3193bac396ddec197bf57c601f698ac27098ce7cf9051b3d19"
     },
     {
@@ -1020,7 +1020,7 @@
       "original_sha256": "337c801cbc162568d4a7091d2ce6b4c6b179909e4c8589e77a503d6879f457d2",
       "prompt_sha256": "95af8a8e08c68d6ab502caddf4c339e7dd27b754d348eb9e0e0916120f6077f6",
       "reviewed_icon_sha256": "a87ae2c4f36de328879956ab8b68569b0cee2056682290f651f1c2554d570083",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePendlayRow.imageset/ExercisePendlayRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePendlayRow.imageset/ExercisePendlayRow.png",
       "runtime_sha256": "a87ae2c4f36de328879956ab8b68569b0cee2056682290f651f1c2554d570083"
     },
     {
@@ -1037,7 +1037,7 @@
       "original_sha256": "feeee210b05882b2aa996e465e5828cbf88357aeebb076ce33d4fb1c2c1130ab",
       "prompt_sha256": "0eacfbd1140f05c4836e2fea2a0eb4baad98edbd6eea00eefaf9d7d04507d858",
       "reviewed_icon_sha256": "14df673bd48f074a59a7d9e856bdafa76fef843668569c9b400bd80a166af37f",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseRackPull.imageset/ExerciseRackPull.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseRackPull.imageset/ExerciseRackPull.png",
       "runtime_sha256": "14df673bd48f074a59a7d9e856bdafa76fef843668569c9b400bd80a166af37f"
     },
     {
@@ -1054,7 +1054,7 @@
       "original_sha256": "a3c31332abf2809717b543a2b4ad4cd0dc893981dbec5c9cf4d377e52901d985",
       "prompt_sha256": "d4f430f67517c921866bab2a07408f4abb20f5f7d4a40c29b1233f427914cd1c",
       "reviewed_icon_sha256": "ad040f707a5ee5ccce883b9684aa61c258573fc1776d45b885be7e3f64404338",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseRenegadeRow.imageset/ExerciseRenegadeRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseRenegadeRow.imageset/ExerciseRenegadeRow.png",
       "runtime_sha256": "ad040f707a5ee5ccce883b9684aa61c258573fc1776d45b885be7e3f64404338"
     },
     {
@@ -1071,7 +1071,7 @@
       "original_sha256": "9c3620a84cbb65262cff24af7e82da3a78edf357875c0c3513a5b93082586aec",
       "prompt_sha256": "4a962e8789feb407cfd70629ddfe31558aa18873d85ec13b9cc543ecb93b1ac2",
       "reviewed_icon_sha256": "a1bbba91ae29d6717c11b4fc970a9c703a82c9a2c96f9bbeba80d46104f776cf",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseReverseGripLatPulldown.imageset/ExerciseReverseGripLatPulldown.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseReverseGripLatPulldown.imageset/ExerciseReverseGripLatPulldown.png",
       "runtime_sha256": "a1bbba91ae29d6717c11b4fc970a9c703a82c9a2c96f9bbeba80d46104f776cf"
     },
     {
@@ -1088,7 +1088,7 @@
       "original_sha256": "cbc7b116d0ca026f1d8d9d3a6889415395c41189c125212f60ff871a29636ea1",
       "prompt_sha256": "cd00ee6915fcf2749094b1579af5c0f7921aad37494a184453b5c27b8430d38b",
       "reviewed_icon_sha256": "6c03858ef59be459ce2c15d2ee4e979e0a82a197f9c1880e39934e29971b5cf5",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseRingPullUp.imageset/ExerciseRingPullUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseRingPullUp.imageset/ExerciseRingPullUp.png",
       "runtime_sha256": "6c03858ef59be459ce2c15d2ee4e979e0a82a197f9c1880e39934e29971b5cf5"
     },
     {
@@ -1105,7 +1105,7 @@
       "original_sha256": "2e6db6db7c714289cc314dc8edae516f9adfd5b6ada3c4ffe85b3ee4b89d5361",
       "prompt_sha256": "9b81a3c682bbe4515e3b2f1632b7062e2794bb90153e89c3236dfb57ef1a9d06",
       "reviewed_icon_sha256": "3984ac9b785bab42d140238979e96a21d8145a7b8419f7539f73ff6b82544602",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseRopeStraightArmPulldown.imageset/ExerciseRopeStraightArmPulldown.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseRopeStraightArmPulldown.imageset/ExerciseRopeStraightArmPulldown.png",
       "runtime_sha256": "3984ac9b785bab42d140238979e96a21d8145a7b8419f7539f73ff6b82544602"
     },
     {
@@ -1123,7 +1123,7 @@
       "original_sha256": "6ff4cf409b6d464f94c41674c9d8c591753826ed55545e3076789a881abba106",
       "prompt_sha256": "d2085619ac8687b00ce617ff6b1c92f25684eed54db269a0a8312d0a96d494aa",
       "reviewed_icon_sha256": "277fe7dc52f1ce16035929d65a75ee8f0652a74c54477d8519f7e01aff656b27",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSealRow.imageset/ExerciseSealRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSealRow.imageset/ExerciseSealRow.png",
       "runtime_sha256": "277fe7dc52f1ce16035929d65a75ee8f0652a74c54477d8519f7e01aff656b27"
     },
     {
@@ -1140,7 +1140,7 @@
       "original_sha256": "61b359e4b0ae0a64803cd7aba77c92456ce2f0638e328d0e29945e1205123194",
       "prompt_sha256": "cab0176d8d07ead7e7ade736d82bf41e45512bf1ad6479465768a6fb932a8e30",
       "reviewed_icon_sha256": "68073219065b3344ada4a4d3ca9a098dcf6476aa9f43a3d5d5bfa9a67fdd7bf2",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSeatedCableRowBarWideGrip.imageset/ExerciseSeatedCableRowBarWideGrip.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSeatedCableRowBarWideGrip.imageset/ExerciseSeatedCableRowBarWideGrip.png",
       "runtime_sha256": "68073219065b3344ada4a4d3ca9a098dcf6476aa9f43a3d5d5bfa9a67fdd7bf2"
     },
     {
@@ -1157,7 +1157,7 @@
       "original_sha256": "df1b51ed767ec879cf256bd9ccae5880b32dc9090416b579c70d6b3686814d9d",
       "prompt_sha256": "58cc5da637b0a4202050d668346e450fa806543704e6b9ecb1de017cfecc50bb",
       "reviewed_icon_sha256": "fb828a8ab30dd719cc3d3d3f3d63c8b1859e9e6acb3648dcb47979b89d989fed",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSeatedCableRowVGrip.imageset/ExerciseSeatedCableRowVGrip.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSeatedCableRowVGrip.imageset/ExerciseSeatedCableRowVGrip.png",
       "runtime_sha256": "fb828a8ab30dd719cc3d3d3f3d63c8b1859e9e6acb3648dcb47979b89d989fed"
     },
     {
@@ -1174,7 +1174,7 @@
       "original_sha256": "b0c8591c7eec5abc1101983c95f24d01fd6a3602fed90e1d39d6a176f6b679a2",
       "prompt_sha256": "a07b796704fff90f840c6e0aa2f9f5062c4058c5d4588b4a9fdeb99dde0ce41b",
       "reviewed_icon_sha256": "43f596fbee9da860f25e03d9337f5cbd847aeee4c13b018cfb2908088bbf1fc5",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSeatedRow.imageset/ExerciseSeatedRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSeatedRow.imageset/ExerciseSeatedRow.png",
       "runtime_sha256": "43f596fbee9da860f25e03d9337f5cbd847aeee4c13b018cfb2908088bbf1fc5"
     },
     {
@@ -1191,7 +1191,7 @@
       "original_sha256": "a7a41613200ee4bdc09a08b828e8e3d5fff6edd251f099284e3155131cde4fbb",
       "prompt_sha256": "54af73af9e072d52207c1142ad412eba7ef762c8bebe7f2a6170a14f8583c557",
       "reviewed_icon_sha256": "3bba3725d421e169b85d75d6dd7793d7992dee2e5853795a59c930ff08f7f458",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSingleArmCableRow.imageset/ExerciseSingleArmCableRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSingleArmCableRow.imageset/ExerciseSingleArmCableRow.png",
       "runtime_sha256": "3bba3725d421e169b85d75d6dd7793d7992dee2e5853795a59c930ff08f7f458"
     },
     {
@@ -1208,7 +1208,7 @@
       "original_sha256": "962303cf25cb00ac4728db315bba6bfa1a14a9cb8fb9eda1a0fdb9f56ea5ee62",
       "prompt_sha256": "5636fe34a76c8711b70d9dcfaed475073fbcaaf6b1b5acfcfdcfed89b16ba830",
       "reviewed_icon_sha256": "63390d2222a5ae9f8a4d94e9d6aa9d08088535e44dc64e217a05deafdf01130a",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSingleArmLatPulldown.imageset/ExerciseSingleArmLatPulldown.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSingleArmLatPulldown.imageset/ExerciseSingleArmLatPulldown.png",
       "runtime_sha256": "63390d2222a5ae9f8a4d94e9d6aa9d08088535e44dc64e217a05deafdf01130a"
     },
     {
@@ -1225,7 +1225,7 @@
       "original_sha256": "5e4a6a5c30b0982e238a68ad05f797764168bf5388d0d4fe26334fbe551b5c29",
       "prompt_sha256": "8047fbb7c9576abb5fe403f4d830d822b395ea0d1489d77cbd424bc0565675f1",
       "reviewed_icon_sha256": "44cf9fc189fc4e83dc4d1f7404d30617a0f3f341a6480f2c8b0e1ece6fe659c8",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSternumPullUpGironda.imageset/ExerciseSternumPullUpGironda.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSternumPullUpGironda.imageset/ExerciseSternumPullUpGironda.png",
       "runtime_sha256": "44cf9fc189fc4e83dc4d1f7404d30617a0f3f341a6480f2c8b0e1ece6fe659c8"
     },
     {
@@ -1242,7 +1242,7 @@
       "original_sha256": "3dbcaa06b2976dffd9a5773154a3d943d27f8573c31abdf3c4f587ecec96466e",
       "prompt_sha256": "cd100ebf6894a347cbe0ddf9c1875d8b097ea566bade339cf2fecde25f65092e",
       "reviewed_icon_sha256": "84a062bbd7fd7eb058651884354e53719299b44a2b99220a52e728aebea0c54b",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseStraightArmLatPulldown.imageset/ExerciseStraightArmLatPulldown.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseStraightArmLatPulldown.imageset/ExerciseStraightArmLatPulldown.png",
       "runtime_sha256": "84a062bbd7fd7eb058651884354e53719299b44a2b99220a52e728aebea0c54b"
     },
     {
@@ -1259,7 +1259,7 @@
       "original_sha256": "6d92ebae9d74c426c11fe4f27ce531b111fa1b37c0234f38d78ca20a5786b450",
       "prompt_sha256": "5df1dbecb332d6a021c6193627c93805dffa5ff386933545d7c283ce4edb0991",
       "reviewed_icon_sha256": "be3881f215afc8512ee337f139639a5f08c443a98734879c4d2878ae15b47ab4",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSuperman.imageset/ExerciseSuperman.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSuperman.imageset/ExerciseSuperman.png",
       "runtime_sha256": "be3881f215afc8512ee337f139639a5f08c443a98734879c4d2878ae15b47ab4"
     },
     {
@@ -1276,7 +1276,7 @@
       "original_sha256": "807a63a6ceaf2092c037d2e4171147631d6dfa2e9350388bc3eafe66e9a13e88",
       "prompt_sha256": "c39588b5aa24fec98e594214868526d94bbbc7055ce6685d9646c0f4fe437c10",
       "reviewed_icon_sha256": "6cf9cf0c1f0d45a6598d6d8a1c8897311bad9117fd7462381744961f351d939d",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseTBarRow.imageset/ExerciseTBarRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseTBarRow.imageset/ExerciseTBarRow.png",
       "runtime_sha256": "6cf9cf0c1f0d45a6598d6d8a1c8897311bad9117fd7462381744961f351d939d"
     },
     {
@@ -1293,7 +1293,7 @@
       "original_sha256": "da8d1d100490f274ebe48185e5ee88d7f7fda638079d0e33cad90d9ebc95178e",
       "prompt_sha256": "29820e1f6237da1f562da0ae37dc3cd0a652db5921241307938fe4704ada0cfe",
       "reviewed_icon_sha256": "454f473cf1c432e611d7fae6aca6a12b3a174c75cfa151a681cc258271273237",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseVerticalTraction.imageset/ExerciseVerticalTraction.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseVerticalTraction.imageset/ExerciseVerticalTraction.png",
       "runtime_sha256": "454f473cf1c432e611d7fae6aca6a12b3a174c75cfa151a681cc258271273237"
     },
     {
@@ -1310,7 +1310,7 @@
       "original_sha256": "caa53fc0a2e70cb0bb7da7d54a3b0c21c7f8ee9a134f7f0f26a4afd2e3037d32",
       "prompt_sha256": "97009d3872dc53406dc252cbdf06d49bd508a73e7641df10560c1cc3f034cc7f",
       "reviewed_icon_sha256": "d61cbdd9aec2a5fe3a21c6bdd5fdf6b82029cb4788760bfcc9c48d4ed4c7daad",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseWidePullUp.imageset/ExerciseWidePullUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseWidePullUp.imageset/ExerciseWidePullUp.png",
       "runtime_sha256": "d61cbdd9aec2a5fe3a21c6bdd5fdf6b82029cb4788760bfcc9c48d4ed4c7daad"
     },
     {
@@ -1327,7 +1327,7 @@
       "original_sha256": "547ade18cf7a6fb8a4054804c79dae25a191fce3f8bf63bb271f1abf0cd5f918",
       "prompt_sha256": "41b7fffb8d7d2c16760be60e5c8436a65261c2d0c2302fc554aab60490d49a37",
       "reviewed_icon_sha256": "45f3232debd86bb86898217164edea49e610d9ba89438716a4b5d5cf8c853fb7",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseAssistedPistolSquats.imageset/ExerciseAssistedPistolSquats.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseAssistedPistolSquats.imageset/ExerciseAssistedPistolSquats.png",
       "runtime_sha256": "45f3232debd86bb86898217164edea49e610d9ba89438716a4b5d5cf8c853fb7"
     },
     {
@@ -1344,7 +1344,7 @@
       "original_sha256": "d755ec99fcd00b6fb589b2813645c50b5f78986672bc4bf9d78bf89b34bdface",
       "prompt_sha256": "162e94b1e3bcade29d6f460a7edf24b1e1f5adde87b35f9062516c3d6adf6226",
       "reviewed_icon_sha256": "049494e40e85b522859bbefeb314b4743e45ee028e609917da21736a99e9f156",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBeltSquat.imageset/ExerciseBeltSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBeltSquat.imageset/ExerciseBeltSquat.png",
       "runtime_sha256": "049494e40e85b522859bbefeb314b4743e45ee028e609917da21736a99e9f156"
     },
     {
@@ -1361,7 +1361,7 @@
       "original_sha256": "cc131893a4bded0b30fa5b228ba72a0f72795bc4b6b3e1dd766949955fac01bf",
       "prompt_sha256": "711fcfe6b512405fb0ea0bcf2e1b1493525f7ca7797643e31fdddeba7a1bcd54",
       "reviewed_icon_sha256": "2f92308513b22030e7e10dedac217e19644c3d4c0c1cdb61089a3518c2797613",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBoxJump.imageset/ExerciseBoxJump.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBoxJump.imageset/ExerciseBoxJump.png",
       "runtime_sha256": "2f92308513b22030e7e10dedac217e19644c3d4c0c1cdb61089a3518c2797613"
     },
     {
@@ -1378,7 +1378,7 @@
       "original_sha256": "052086a75dcbbaf90990ac26b7296221b109bc916a36477ab4a07f3d13296bc7",
       "prompt_sha256": "ca3465f9be108d220ed9ad281c0ff1cd510a06ec4a136ddc0b4a147dd3112cc3",
       "reviewed_icon_sha256": "6db927ee7068929dcdc5c28e09e9b0828df20186c40596e9cc3a1fb766e735ab",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBoxSquat.imageset/ExerciseBoxSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBoxSquat.imageset/ExerciseBoxSquat.png",
       "runtime_sha256": "6db927ee7068929dcdc5c28e09e9b0828df20186c40596e9cc3a1fb766e735ab"
     },
     {
@@ -1395,7 +1395,7 @@
       "original_sha256": "5ded6773484415745f01bde59822f19eea89270c05378e73c0485cf0cef657dc",
       "prompt_sha256": "d413dd8bd03a5fa9b0ceb2fa3ce6621f0d7eb04374455158cbd63bd63afac016",
       "reviewed_icon_sha256": "151bccf41f72ba1b43f8d6066dad1b4b1aa7cb973a577d7f2834f9e9b3d3fd16",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseCurtsyLunge.imageset/ExerciseCurtsyLunge.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseCurtsyLunge.imageset/ExerciseCurtsyLunge.png",
       "runtime_sha256": "151bccf41f72ba1b43f8d6066dad1b4b1aa7cb973a577d7f2834f9e9b3d3fd16"
     },
     {
@@ -1412,7 +1412,7 @@
       "original_sha256": "3ccb255a0e6ac35c923a66513d2781125b79d9bd83eb4f618fdfe746223e06d2",
       "prompt_sha256": "5889364e9c99b361ffe024df1a0f0f00f5b35946c9ab3a7f5efb11eae3390e39",
       "reviewed_icon_sha256": "9155a3b9c9c6b030486484ba6374fa13d1a90dd7702bd2cafa75e55a2895b8dc",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDumbbellStepUp.imageset/ExerciseDumbbellStepUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDumbbellStepUp.imageset/ExerciseDumbbellStepUp.png",
       "runtime_sha256": "9155a3b9c9c6b030486484ba6374fa13d1a90dd7702bd2cafa75e55a2895b8dc"
     },
     {
@@ -1429,7 +1429,7 @@
       "original_sha256": "b0f75bf5c8a0cf8cbe8466e439105587654d1d843edecccef7ead913b861e4e2",
       "prompt_sha256": "665cf169d6e85822a4c884c489f1b39f3af399f5314cf020d0fe59dabeb7b1f7",
       "reviewed_icon_sha256": "0c018807e6e0385bb4ebff777af3c5231d310204649785978a94eba21880388e",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseFrogJumps.imageset/ExerciseFrogJumps.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseFrogJumps.imageset/ExerciseFrogJumps.png",
       "runtime_sha256": "0c018807e6e0385bb4ebff777af3c5231d310204649785978a94eba21880388e"
     },
     {
@@ -1446,7 +1446,7 @@
       "original_sha256": "a250f9d08203f70d3cf7c7ce3c2c93f36ca506ca3553f9981de5eddcd07be0e9",
       "prompt_sha256": "8da8aac0c7f6a053bcb3e3aee03f674438756e5b72bffb3068bfeab79b7eb2f0",
       "reviewed_icon_sha256": "8eb032d6b06863b6e3c1051aa93b568fe8551ab2fa0205a03917f461a86a9201",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseFrontSquat.imageset/ExerciseFrontSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseFrontSquat.imageset/ExerciseFrontSquat.png",
       "runtime_sha256": "8eb032d6b06863b6e3c1051aa93b568fe8551ab2fa0205a03917f461a86a9201"
     },
     {
@@ -1463,7 +1463,7 @@
       "original_sha256": "597eb218cbedc717de1343e9e636d9330e3d25395b7c39030a1afebcd2b87425",
       "prompt_sha256": "15c773bf799a043e793bf9d90d3760ce2b82be86353bd1b093cce63c86d4e6a9",
       "reviewed_icon_sha256": "dd14272fc1473611e52e51c95cde870b49b0fbd49668a2a409a6c70c12083891",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseFullSquat.imageset/ExerciseFullSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseFullSquat.imageset/ExerciseFullSquat.png",
       "runtime_sha256": "dd14272fc1473611e52e51c95cde870b49b0fbd49668a2a409a6c70c12083891"
     },
     {
@@ -1481,7 +1481,7 @@
       "original_sha256": "c29fc66165988122ba1de16ec9352e40f8606484f5249b9db973d7499a5d51a7",
       "prompt_sha256": "f64aa40604affb31dc357fe9dd70fe376721b414b81ddc2e01ae0fb0fcd59d44",
       "reviewed_icon_sha256": "c672fc40ca68496fe01b7fded868034c3b565485aeb4b9e0e9828ec6c7d9e2a4",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseHackSquat.imageset/ExerciseHackSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseHackSquat.imageset/ExerciseHackSquat.png",
       "runtime_sha256": "c672fc40ca68496fe01b7fded868034c3b565485aeb4b9e0e9828ec6c7d9e2a4"
     },
     {
@@ -1498,7 +1498,7 @@
       "original_sha256": "ca7eab8f5fcb2f65be0d6c114eeb48a2b76bd3dd7d6fe4d64704842b3cb85cac",
       "prompt_sha256": "eed8639344642baf7a012185b0d3ce0d8374c589e0f69df55fc04038b65299ad",
       "reviewed_icon_sha256": "88fdcb7461ef85bb6c003941117176c1d80c96fd2a2ecf2885010c558a475f7b",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseJumpSquat.imageset/ExerciseJumpSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseJumpSquat.imageset/ExerciseJumpSquat.png",
       "runtime_sha256": "88fdcb7461ef85bb6c003941117176c1d80c96fd2a2ecf2885010c558a475f7b"
     },
     {
@@ -1515,7 +1515,7 @@
       "original_sha256": "526da0b2a6e13a133698d50f7f1029bd595aad2663bbd53e15145a794b1608a7",
       "prompt_sha256": "bbde3962c78d744e076b8391c36076100a08fd5d764cded83955d5263a9c1f46",
       "reviewed_icon_sha256": "fc9de300aa9a9f54773d7133e37d48af118df53c24092c9858a97452a1123e35",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseJumpingLunge.imageset/ExerciseJumpingLunge.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseJumpingLunge.imageset/ExerciseJumpingLunge.png",
       "runtime_sha256": "fc9de300aa9a9f54773d7133e37d48af118df53c24092c9858a97452a1123e35"
     },
     {
@@ -1532,7 +1532,7 @@
       "original_sha256": "a4efdb19ad4fb1f7e4189566a2e67fa950bbf24ff9a98d495805eb0c206459fa",
       "prompt_sha256": "f3625538985f2046b8a4467e0b6625071decd0c1f8d36ce4acdefc490521833b",
       "reviewed_icon_sha256": "c76cefb16e3619fffcc7f5778f8c44f43fec0a7ce4b79fa3fdf77859d58a3d19",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseKettlebellGobletSquat.imageset/ExerciseKettlebellGobletSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseKettlebellGobletSquat.imageset/ExerciseKettlebellGobletSquat.png",
       "runtime_sha256": "c76cefb16e3619fffcc7f5778f8c44f43fec0a7ce4b79fa3fdf77859d58a3d19"
     },
     {
@@ -1549,7 +1549,7 @@
       "original_sha256": "d391aa72b3f0d434f06c4e628aff845bb6119d129f1e1cc1607797556812ee33",
       "prompt_sha256": "78aa28abe29104e87b50239d9616c032660a42abb91714d764f54fb23e058885",
       "reviewed_icon_sha256": "33792e625324e2e53a02b385236b9b57f8e424e1b21bf25b65f9edbedd9937d9",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLateralBoxJump.imageset/ExerciseLateralBoxJump.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLateralBoxJump.imageset/ExerciseLateralBoxJump.png",
       "runtime_sha256": "33792e625324e2e53a02b385236b9b57f8e424e1b21bf25b65f9edbedd9937d9"
     },
     {
@@ -1566,7 +1566,7 @@
       "original_sha256": "52689ce2d88014219a5ba2e227b548f8b0a684540d8051a169de45e41a926a71",
       "prompt_sha256": "b8057ff2729dd9cf024edcd90bb07045f05945bdb44054d865a724f744087d29",
       "reviewed_icon_sha256": "b52c377d70cf519b4b220950820a83ca39967d0ca090f699e23a367c275d0df8",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLateralLunge.imageset/ExerciseLateralLunge.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLateralLunge.imageset/ExerciseLateralLunge.png",
       "runtime_sha256": "b52c377d70cf519b4b220950820a83ca39967d0ca090f699e23a367c275d0df8"
     },
     {
@@ -1583,7 +1583,7 @@
       "original_sha256": "aba8db00d78ce4d8616de997ea5a935d02d3f524cb1c6e9bb9a4a7466b12fb4b",
       "prompt_sha256": "7b12dab13df2b50d514f14e6ff7d8ea0a35447540baf373e2ac0ad1262df8243",
       "reviewed_icon_sha256": "6207124002e130a5d207919620eb60104d0f8ff56b086de8d4de4b2529132e36",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLateralSquat.imageset/ExerciseLateralSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLateralSquat.imageset/ExerciseLateralSquat.png",
       "runtime_sha256": "6207124002e130a5d207919620eb60104d0f8ff56b086de8d4de4b2529132e36"
     },
     {
@@ -1600,7 +1600,7 @@
       "original_sha256": "a1c3f7dbb3eec2e6b2642b6490a57bade9f2356cac56533eca137e56039bee62",
       "prompt_sha256": "a98d424b995f599e9c9a96e283730face839ecd304c365f2f3b5fc8539786b77",
       "reviewed_icon_sha256": "7de8a744dc2f1cfac1e4117cd4f2ac18ca9a4e918d4162094608f9bcfb8cd6eb",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLegPressHorizontal.imageset/ExerciseLegPressHorizontal.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLegPressHorizontal.imageset/ExerciseLegPressHorizontal.png",
       "runtime_sha256": "7de8a744dc2f1cfac1e4117cd4f2ac18ca9a4e918d4162094608f9bcfb8cd6eb"
     },
     {
@@ -1617,7 +1617,7 @@
       "original_sha256": "f5cbc19c69ffa411cb3f36bcea68a2d03d3041d1993f89032a4029d90b5aa5d2",
       "prompt_sha256": "d32686ebec1c39044a60fed9a56201848aa8ad76d1a766f7268560d574c8dc8b",
       "reviewed_icon_sha256": "736c40db848a1381baf14bb58f9d42cea46c2ca3b2cd3c4beae2cd04250f6054",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseOverheadDumbbellLunge.imageset/ExerciseOverheadDumbbellLunge.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseOverheadDumbbellLunge.imageset/ExerciseOverheadDumbbellLunge.png",
       "runtime_sha256": "736c40db848a1381baf14bb58f9d42cea46c2ca3b2cd3c4beae2cd04250f6054"
     },
     {
@@ -1634,7 +1634,7 @@
       "original_sha256": "68136dfca53aa9393cd2c5cbf67d7e0cdb937777a72b741102918d74a8314d8a",
       "prompt_sha256": "bcfde2096c5cc5bf487c7897d5cf92374d717f71eed71e9eadb3f0804c998f85",
       "reviewed_icon_sha256": "0cb7f19691aa403cda341d431fc6b9659e8bb43e85cc5f71778c96c48ec7d120",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePauseSquat.imageset/ExercisePauseSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePauseSquat.imageset/ExercisePauseSquat.png",
       "runtime_sha256": "0cb7f19691aa403cda341d431fc6b9659e8bb43e85cc5f71778c96c48ec7d120"
     },
     {
@@ -1651,7 +1651,7 @@
       "original_sha256": "bc37dca94f147fa906f1ffa48d7dcea1eb6cd7dfc50c61a78062d1f824f7eb52",
       "prompt_sha256": "5bfc590b4e76fa7cfe981518d614f45f95cf0b108712062f91c570111a0d5680",
       "reviewed_icon_sha256": "e48717af1ba112210b160c6a03b511bf4aa2d393028993c58505394d6c1a63f7",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePendulumSquat.imageset/ExercisePendulumSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePendulumSquat.imageset/ExercisePendulumSquat.png",
       "runtime_sha256": "e48717af1ba112210b160c6a03b511bf4aa2d393028993c58505394d6c1a63f7"
     },
     {
@@ -1668,7 +1668,7 @@
       "original_sha256": "515a4a8ee20abdc9fe75c53197a9f70dd65630e5ac8fd6671ff4480b66fcb0d6",
       "prompt_sha256": "0cda4d5f8f211b3890cae51211f455882844b6165f4a6a864d1f9a80a8c7a624",
       "reviewed_icon_sha256": "b4d62ede8c1f4e0ae821dd11e068944c4f89eb8afa8582a6cdb08bc0b9dd7411",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePistolSquat.imageset/ExercisePistolSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePistolSquat.imageset/ExercisePistolSquat.png",
       "runtime_sha256": "b4d62ede8c1f4e0ae821dd11e068944c4f89eb8afa8582a6cdb08bc0b9dd7411"
     },
     {
@@ -1687,7 +1687,7 @@
       "original_sha256": "510b10c60cb893d4cffc80279b95eb3c9408dec5daf796de5618f250894f603f",
       "prompt_sha256": "10ed89d4e2d54ac181c81c6504c6d3534c087e20bb9bdb6b3b6ea303099351b6",
       "reviewed_icon_sha256": "0055515b22d5518fdb2e46575fa21a4b3031ce3bf9cf60aa409ea8f09696c7d6",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseReverseLunge.imageset/ExerciseReverseLunge.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseReverseLunge.imageset/ExerciseReverseLunge.png",
       "runtime_sha256": "0055515b22d5518fdb2e46575fa21a4b3031ce3bf9cf60aa409ea8f09696c7d6"
     },
     {
@@ -1704,7 +1704,7 @@
       "original_sha256": "a31ccdfffd5e0ab8f926a560d2abb19576a3ced95d69542db8fed04520b0b92d",
       "prompt_sha256": "415d1cf444c9310be18cb316d245001bf63a2ad4ab5c9a2ed4031d99d688652d",
       "reviewed_icon_sha256": "017281584b47e1e4b37ab7eb95a7ee9590855ee930ec5ac18bdd5798adb07798",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSingleLegExtensions.imageset/ExerciseSingleLegExtensions.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSingleLegExtensions.imageset/ExerciseSingleLegExtensions.png",
       "runtime_sha256": "017281584b47e1e4b37ab7eb95a7ee9590855ee930ec5ac18bdd5798adb07798"
     },
     {
@@ -1721,7 +1721,7 @@
       "original_sha256": "47616b2af8552b49937c6ef4493099e869788519a9507b440cdab88df3a1380a",
       "prompt_sha256": "f6ab8ca6e64748f752379a361eff3f5170a9aa539699be9c071b1cc4e1211533",
       "reviewed_icon_sha256": "c19cf29fdb48696615dc621fa02dedd50ceafb74163bc1b235530a241734b227",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSingleLegPress.imageset/ExerciseSingleLegPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSingleLegPress.imageset/ExerciseSingleLegPress.png",
       "runtime_sha256": "c19cf29fdb48696615dc621fa02dedd50ceafb74163bc1b235530a241734b227"
     },
     {
@@ -1738,7 +1738,7 @@
       "original_sha256": "ca9a18a2a72fcd76da139624d3d68dee1a87fc69a61901df3b8f0946a0e4ba74",
       "prompt_sha256": "b8c59a839c5166fc4d89bc5c41fecf22eb5d57da7e22c262d8a7d67f05bafcc1",
       "reviewed_icon_sha256": "48aba5481e91b88f502f1d654ba07a8ec7588f8d08c08eea79add99678186347",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSissySquat.imageset/ExerciseSissySquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSissySquat.imageset/ExerciseSissySquat.png",
       "runtime_sha256": "48aba5481e91b88f502f1d654ba07a8ec7588f8d08c08eea79add99678186347"
     },
     {
@@ -1755,7 +1755,7 @@
       "original_sha256": "b6743b6593d431cbd25982c21c62f41767568691f0680318751d6e2e45d559ae",
       "prompt_sha256": "cf784a4894d0c64a50ba2c6cd2c76f50a365a631d9cbf154e83928021e471d1d",
       "reviewed_icon_sha256": "749aa6ba6ed39aa298a1201b3a77146ce5888f6b482694761cc8070676be3dbf",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSplitSquat.imageset/ExerciseSplitSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSplitSquat.imageset/ExerciseSplitSquat.png",
       "runtime_sha256": "749aa6ba6ed39aa298a1201b3a77146ce5888f6b482694761cc8070676be3dbf"
     },
     {
@@ -1772,7 +1772,7 @@
       "original_sha256": "11f06a69f06b188520dc6926d4f2be084067d1f8688e4e16ed205804a6f441b1",
       "prompt_sha256": "9877bf43dbf93afc8d966d3e058f85160c7d1885e9690eb70434745723c477c4",
       "reviewed_icon_sha256": "ff507b84c575886ee0ecfc02180e1a9b535c3789de9abe038407bca6147fad38",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseStepUp.imageset/ExerciseStepUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseStepUp.imageset/ExerciseStepUp.png",
       "runtime_sha256": "ff507b84c575886ee0ecfc02180e1a9b535c3789de9abe038407bca6147fad38"
     },
     {
@@ -1792,7 +1792,7 @@
       "original_sha256": "b77d5d8ff1c3edea9f41c9e15999f7f47562ea7ff62dd89a128e18ea5c4fc838",
       "prompt_sha256": "82ca92c879dafbc710ec1b2cbd5a9217b72abd44550316354a953e3809fc1649",
       "reviewed_icon_sha256": "596a716aad3d02459287a0306f7279fe69f707b5c8b22b7d53c433d5f40c6e17",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSumoSquat.imageset/ExerciseSumoSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSumoSquat.imageset/ExerciseSumoSquat.png",
       "runtime_sha256": "596a716aad3d02459287a0306f7279fe69f707b5c8b22b7d53c433d5f40c6e17"
     },
     {
@@ -1811,7 +1811,7 @@
       "original_sha256": "0def58ab8c1c5f68ac50941eb4fe2349ac570806884d9f78ac7f1677021726c4",
       "prompt_sha256": "6eb8777681cf3a00079ac8e75742864510c7e6ca9083359144daa2966795fdce",
       "reviewed_icon_sha256": "369e41add626bc155e6a967e7d5eebae9d69b383bb4037d0d341032c6bc56005",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseWalkingLunge.imageset/ExerciseWalkingLunge.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseWalkingLunge.imageset/ExerciseWalkingLunge.png",
       "runtime_sha256": "369e41add626bc155e6a967e7d5eebae9d69b383bb4037d0d341032c6bc56005"
     },
     {
@@ -1828,7 +1828,7 @@
       "original_sha256": "19504f2d36dc6f45e2457fe02db9bca60d0fe957dc03f800a6cada081b5d214a",
       "prompt_sha256": "450439ea27a27811148f22dd111e26c0495c93da03ffb1afc87c9ef478d83329",
       "reviewed_icon_sha256": "5c67f50c3c09328ae06a24b437604c30be2374bf8640859691b4e64b337ea39f",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseWallSit.imageset/ExerciseWallSit.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseWallSit.imageset/ExerciseWallSit.png",
       "runtime_sha256": "5c67f50c3c09328ae06a24b437604c30be2374bf8640859691b4e64b337ea39f"
     },
     {
@@ -1845,7 +1845,7 @@
       "original_sha256": "103fb15ab1fca0b4308924e9aaed4f4c759a15491e8f25d4291c1e47074f7c56",
       "prompt_sha256": "1f2051922d822f4411c19c1873c95c6406a3cea884ee0f76be4a77348191fa32",
       "reviewed_icon_sha256": "51944cc3a14364fa7366271fd41a2869114048f2a96a5d65bfd9663cf5d8b7cf",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseZercherSquat.imageset/ExerciseZercherSquat.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseZercherSquat.imageset/ExerciseZercherSquat.png",
       "runtime_sha256": "51944cc3a14364fa7366271fd41a2869114048f2a96a5d65bfd9663cf5d8b7cf"
     },
     {
@@ -1862,7 +1862,7 @@
       "original_sha256": "87222e955f3e27e0d0be89f3e83cc74174ee891dd37e5295be217d415ebd0e77",
       "prompt_sha256": "9277b0da5cfc25a1db4585380763766fbbb29ded84540a69824ab530e9d774e5",
       "reviewed_icon_sha256": "b0b4a311beb3f36658612b6b33370a649938f10cc4ce66dd9a6a5a8a59887f59",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBenchPressWideGrip.imageset/ExerciseBenchPressWideGrip.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBenchPressWideGrip.imageset/ExerciseBenchPressWideGrip.png",
       "runtime_sha256": "b0b4a311beb3f36658612b6b33370a649938f10cc4ce66dd9a6a5a8a59887f59"
     },
     {
@@ -1879,7 +1879,7 @@
       "original_sha256": "a35c3533cc27532aa77c460c7996418552ede0c79680736bb7bb4106d0431789",
       "prompt_sha256": "d52749e6779afc7d903ba07930019cd280c3528b784347db2328dbfe5249f166",
       "reviewed_icon_sha256": "3803a99f05e9e617510a8f5544031e3a53adb615d5ed1380f00213c93bb2a261",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseButterflyPecDeck.imageset/ExerciseButterflyPecDeck.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseButterflyPecDeck.imageset/ExerciseButterflyPecDeck.png",
       "runtime_sha256": "3803a99f05e9e617510a8f5544031e3a53adb615d5ed1380f00213c93bb2a261"
     },
     {
@@ -1896,7 +1896,7 @@
       "original_sha256": "0c6406315fcb4e93a177e2c2c98f3c29b2d5c2caa622ea369424b074dd997d61",
       "prompt_sha256": "3c9e48215971162a26249da600e2da9fc3d1f2a40eb0c8ba4270eb08d172b10d",
       "reviewed_icon_sha256": "fba4587c9251302e09c2b30d2a1b0ecd9f39c8d5a22ea84780274f80e05cfa6b",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseClapPushUps.imageset/ExerciseClapPushUps.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseClapPushUps.imageset/ExerciseClapPushUps.png",
       "runtime_sha256": "fba4587c9251302e09c2b30d2a1b0ecd9f39c8d5a22ea84780274f80e05cfa6b"
     },
     {
@@ -1916,7 +1916,7 @@
       "original_sha256": "c83607caa2d870ba957733ad7a387ed7eb3b35103e14be72bc63477da6dd436c",
       "prompt_sha256": "d45e80e471aafff017eaed5fab56caafbfeb6d5c73b1665c97033ea4c19fdc41",
       "reviewed_icon_sha256": "c8a317470509ba29f6b950ec28530b3acce45f985cf4aafdd31c78ea5f487e1d",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDeclineBenchPress.imageset/ExerciseDeclineBenchPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDeclineBenchPress.imageset/ExerciseDeclineBenchPress.png",
       "runtime_sha256": "c8a317470509ba29f6b950ec28530b3acce45f985cf4aafdd31c78ea5f487e1d"
     },
     {
@@ -1933,7 +1933,7 @@
       "original_sha256": "33ee5e4c0701dbdede47f1fb23a5a382dc465a8a369642453bedfdf469bcd3ab",
       "prompt_sha256": "c68d420066d61a122250525c96f00283ca508092a8fb7c35496ca27f8a1e2c2a",
       "reviewed_icon_sha256": "86cd55478eb57a6775a2519d1abe6a0152f87f7ae128dfcfcfe6ff5a32d4d0cd",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDeclineChestFly.imageset/ExerciseDeclineChestFly.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDeclineChestFly.imageset/ExerciseDeclineChestFly.png",
       "runtime_sha256": "86cd55478eb57a6775a2519d1abe6a0152f87f7ae128dfcfcfe6ff5a32d4d0cd"
     },
     {
@@ -1950,7 +1950,7 @@
       "original_sha256": "d973605c195d9a3f1f93703672f16d1c1c5c2a2798ca681938b2ae414288a5a4",
       "prompt_sha256": "abf4266db2b32004251a54d93e301423f5bc09d4059161f31d2460aefc303bb3",
       "reviewed_icon_sha256": "b5685aa758057d1c895afda52b0ab357d3a0492cbcf0c07b1f0b48552a5df900",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDeclinePushUp.imageset/ExerciseDeclinePushUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDeclinePushUp.imageset/ExerciseDeclinePushUp.png",
       "runtime_sha256": "b5685aa758057d1c895afda52b0ab357d3a0492cbcf0c07b1f0b48552a5df900"
     },
     {
@@ -1967,7 +1967,7 @@
       "original_sha256": "cd53784cc1075e0c7276536d9d3eeddc5885e1daf5b3f1e94f8f6017aab46a02",
       "prompt_sha256": "de186d6e29c32858a6506a875e64ed3c762cf5329bd301e5485d7c7c9b877122",
       "reviewed_icon_sha256": "4526dfce73c3f2885e6a75154421c3b26193f78d4fc0603804d5c582c22beff5",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDumbbellSqueezePress.imageset/ExerciseDumbbellSqueezePress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDumbbellSqueezePress.imageset/ExerciseDumbbellSqueezePress.png",
       "runtime_sha256": "4526dfce73c3f2885e6a75154421c3b26193f78d4fc0603804d5c582c22beff5"
     },
     {
@@ -1984,7 +1984,7 @@
       "original_sha256": "578e84316a9b02e3c0b86c647f1daf20bf8af90b77255ce99e6cf50639574e3f",
       "prompt_sha256": "a07e3808155a5c94e9a1804e0bb402febeb8632ad5ccea0d123f712e36e73c14",
       "reviewed_icon_sha256": "d8b699b0a958fb3cb675d399526b4cf2bad2158113f4fc6ae7215f17f60584bc",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseFeetUpBenchPress.imageset/ExerciseFeetUpBenchPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseFeetUpBenchPress.imageset/ExerciseFeetUpBenchPress.png",
       "runtime_sha256": "d8b699b0a958fb3cb675d399526b4cf2bad2158113f4fc6ae7215f17f60584bc"
     },
     {
@@ -2002,7 +2002,7 @@
       "original_sha256": "821f89bb02c17e0b635cf9f1cd543ea84bb8cf8622309a8b1f7a8ed6acab6beb",
       "prompt_sha256": "6cf66a4c577cecfed85b9bdae298ca8cc1b13afbf095687a0ae56c288727ff02",
       "reviewed_icon_sha256": "f673e755d8cc6f744883bf72c4f1714154e26ca1d66d80255208c656ec29a09f",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseFloorPress.imageset/ExerciseFloorPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseFloorPress.imageset/ExerciseFloorPress.png",
       "runtime_sha256": "f673e755d8cc6f744883bf72c4f1714154e26ca1d66d80255208c656ec29a09f"
     },
     {
@@ -2019,7 +2019,7 @@
       "original_sha256": "d805850b4eeb28de64cfddcac48ae438a91c47e34b1147adc8fea441a1e21aa1",
       "prompt_sha256": "b520b15145e8c225375fec45759a575ca5bcb15163d8325d660d47a9695dc556",
       "reviewed_icon_sha256": "742f2acce924cf4c033cf468e2f1713bdd04b53e89f70f00b71241a349fd29c5",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseHexPress.imageset/ExerciseHexPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseHexPress.imageset/ExerciseHexPress.png",
       "runtime_sha256": "742f2acce924cf4c033cf468e2f1713bdd04b53e89f70f00b71241a349fd29c5"
     },
     {
@@ -2036,7 +2036,7 @@
       "original_sha256": "a92e1285ba76a736aecb1e6626e010446058e0694cf438ea2bae45396c1d801c",
       "prompt_sha256": "c81c5a6816493995642c98d77890e1a4e2e9442151a5268d5bff36a59c23632f",
       "reviewed_icon_sha256": "1d497ca4173363ea6191d62430a7d74f3e6c4624a28f74cf55bea4738a5e9224",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseInclineChestFly.imageset/ExerciseInclineChestFly.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseInclineChestFly.imageset/ExerciseInclineChestFly.png",
       "runtime_sha256": "1d497ca4173363ea6191d62430a7d74f3e6c4624a28f74cf55bea4738a5e9224"
     },
     {
@@ -2053,7 +2053,7 @@
       "original_sha256": "fc9f222129a58cacca2f0913726d1886bb8af817034de20200de42e11ef2f46c",
       "prompt_sha256": "b28887605a45e25261267c68569a3567602e614f524908a9c2a95606b8a5465a",
       "reviewed_icon_sha256": "94ecd5ded08b570f3d88f81a503be306600db878758a0bc25d1347bc03a9f3d1",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseInclineChestPress.imageset/ExerciseInclineChestPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseInclineChestPress.imageset/ExerciseInclineChestPress.png",
       "runtime_sha256": "94ecd5ded08b570f3d88f81a503be306600db878758a0bc25d1347bc03a9f3d1"
     },
     {
@@ -2070,7 +2070,7 @@
       "original_sha256": "d515b8b62c0983762107d2500d18cf6a81cc350afcfe9a9f4879e18596f73f46",
       "prompt_sha256": "7fa6c5c725893a7350798980a180219751fd7a67f035ec3dd2b1681ad8afc2c3",
       "reviewed_icon_sha256": "75bca9755a6fed9f311160b5420f9a6420f2c852d2340d00f406682f95d27d4c",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseInclinePushUps.imageset/ExerciseInclinePushUps.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseInclinePushUps.imageset/ExerciseInclinePushUps.png",
       "runtime_sha256": "75bca9755a6fed9f311160b5420f9a6420f2c852d2340d00f406682f95d27d4c"
     },
     {
@@ -2087,7 +2087,7 @@
       "original_sha256": "f0ec4f7a7a380f3dbd72cd463f34aa146b558b7cf756a0abc95ebed52ea0d6b1",
       "prompt_sha256": "bf32f25ec19b480a88c7396f6345895301a692382bc423ecec2ad9bc6ee051ea",
       "reviewed_icon_sha256": "253b35a0807ed6346e203d9356c07c8f2748e18dd5e457f499725595dbacaa45",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseIsoLateralChestPress.imageset/ExerciseIsoLateralChestPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseIsoLateralChestPress.imageset/ExerciseIsoLateralChestPress.png",
       "runtime_sha256": "253b35a0807ed6346e203d9356c07c8f2748e18dd5e457f499725595dbacaa45"
     },
     {
@@ -2104,7 +2104,7 @@
       "original_sha256": "8fe9e7901b42560c75908bf0cb6172801566cfecb52d3173047fd2ac4b7fb54f",
       "prompt_sha256": "3b2edbbf5e30c524f27e674967ee8343f71c0f509a6999f1cffe57fa97574db6",
       "reviewed_icon_sha256": "a6fd1472b1abce9111395c1756d78f564c8e217ddc89498e0978d55ce29edbd3",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseKneelingPushUp.imageset/ExerciseKneelingPushUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseKneelingPushUp.imageset/ExerciseKneelingPushUp.png",
       "runtime_sha256": "a6fd1472b1abce9111395c1756d78f564c8e217ddc89498e0978d55ce29edbd3"
     },
     {
@@ -2121,7 +2121,7 @@
       "original_sha256": "9853a78ed66d2d49e241d7d7d209add4d024692334c432ec5b57ed458b30ce29",
       "prompt_sha256": "30e59dfd1c8dd2ba3a8912e6575c86ee23c01070a6984bfd0d72155211c4e8d2",
       "reviewed_icon_sha256": "f6ef8c0658713abf8336646e683d317af1982184f5a5f42cb6c0f17c89cb5b7e",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseOneArmPushUp.imageset/ExerciseOneArmPushUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseOneArmPushUp.imageset/ExerciseOneArmPushUp.png",
       "runtime_sha256": "f6ef8c0658713abf8336646e683d317af1982184f5a5f42cb6c0f17c89cb5b7e"
     },
     {
@@ -2138,7 +2138,7 @@
       "original_sha256": "ad9821f7447a8f550188a1ebdc36f24ab0d824353ee266352bbae4511f376aef",
       "prompt_sha256": "36fb9f541905c9dcaa234f82fa1a0dac4f5593f75784425d6d7782a0b186f359",
       "reviewed_icon_sha256": "a9863d0c75db07d97cf64c5689a8f52a867fa6f980d5a72543b9515adf98d1c6",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePlankPushup.imageset/ExercisePlankPushup.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePlankPushup.imageset/ExercisePlankPushup.png",
       "runtime_sha256": "a9863d0c75db07d97cf64c5689a8f52a867fa6f980d5a72543b9515adf98d1c6"
     },
     {
@@ -2155,7 +2155,7 @@
       "original_sha256": "22be67af77a5942819b4fe1d44ac5651753204b6a1017b4a89a0104f31d0a075",
       "prompt_sha256": "eafea6812846c182e6067d0f7d82eda605d5eddd52301e174b1b29aad767d866",
       "reviewed_icon_sha256": "f803f382f8668ca60da7b4fac50fec1dd5855ced97b56f222345b37632b1a2e6",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePlatePress.imageset/ExercisePlatePress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePlatePress.imageset/ExercisePlatePress.png",
       "runtime_sha256": "f803f382f8668ca60da7b4fac50fec1dd5855ced97b56f222345b37632b1a2e6"
     },
     {
@@ -2172,7 +2172,7 @@
       "original_sha256": "a35c6bbc1fd7182c30f50ce820de185c8c12c7bea72fec5735fbb3e77e23ac89",
       "prompt_sha256": "e96ab1508459be1aa871717d059b5dd814e09ae811bbf960055b20c82e2ad4f0",
       "reviewed_icon_sha256": "3fc01ab493546b42bc2ca711d476d5f926d51a049f92aa985cce7ffd4ef710af",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePlateSqueezeSvendPress.imageset/ExercisePlateSqueezeSvendPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePlateSqueezeSvendPress.imageset/ExercisePlateSqueezeSvendPress.png",
       "runtime_sha256": "3fc01ab493546b42bc2ca711d476d5f926d51a049f92aa985cce7ffd4ef710af"
     },
     {
@@ -2189,7 +2189,7 @@
       "original_sha256": "2c228d25d866e70dcf781d5b7e0b15afaa13ab54bd4370334617fad9b3c5936e",
       "prompt_sha256": "10fcd3d9a4bdd4361e6f89d428d319923eb377aa7afd0739983444c35df5362d",
       "reviewed_icon_sha256": "75aa1905c3745ec414b81756462e9892cf3362daef894106c31ef97398979a22",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePushUpCloseGrip.imageset/ExercisePushUpCloseGrip.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePushUpCloseGrip.imageset/ExercisePushUpCloseGrip.png",
       "runtime_sha256": "75aa1905c3745ec414b81756462e9892cf3362daef894106c31ef97398979a22"
     },
     {
@@ -2206,7 +2206,7 @@
       "original_sha256": "77efe9331d3d2e34c8f7c1a00923efcd586cee99a44e9c95ae83795c170830a7",
       "prompt_sha256": "e7839350318a7902deb1d986ce9e98b80294a4c546a105e1a53a4b292437e0a8",
       "reviewed_icon_sha256": "5b2296b1d96b5f5682c64f5d878931c30a123e71afbf0a9d6b1b6d796a433834",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseRingDips.imageset/ExerciseRingDips.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseRingDips.imageset/ExerciseRingDips.png",
       "runtime_sha256": "5b2296b1d96b5f5682c64f5d878931c30a123e71afbf0a9d6b1b6d796a433834"
     },
     {
@@ -2223,7 +2223,7 @@
       "original_sha256": "e5307d5bde4088d0618ad8f77d1fffc0c404732e9917ebc15805b2c51a37e9a6",
       "prompt_sha256": "5dc6d94ecce16ef76d88fd0b5c8247be96e4e3a6dc18c3789964a792ed0883ff",
       "reviewed_icon_sha256": "cf927139e9395ab37037232b870fe9955576e22904db941546de380ecb0d46d2",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseRingPushUp.imageset/ExerciseRingPushUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseRingPushUp.imageset/ExerciseRingPushUp.png",
       "runtime_sha256": "cf927139e9395ab37037232b870fe9955576e22904db941546de380ecb0d46d2"
     },
     {
@@ -2240,7 +2240,7 @@
       "original_sha256": "dba562f4e8ae576a098daf80478dbeef7a250ecd38d27c684566db61681a4f2d",
       "prompt_sha256": "18cf9f74984d4a5b8edc42fa1d427c343064bcc27fe8f6780148e7d6e929b91c",
       "reviewed_icon_sha256": "ddbb58796da689b046dbfeada294bc75d33caefb31c2ef3047483770e56702e1",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSeatedChestFlys.imageset/ExerciseSeatedChestFlys.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSeatedChestFlys.imageset/ExerciseSeatedChestFlys.png",
       "runtime_sha256": "ddbb58796da689b046dbfeada294bc75d33caefb31c2ef3047483770e56702e1"
     },
     {
@@ -2257,7 +2257,7 @@
       "original_sha256": "6bfa42b6267abf350e10a05b79c0923cdf8400df6815d3f91efb88e827f143ff",
       "prompt_sha256": "8a205929213fb8592ce248996655cf677c2143e2d0b7e288347079d2d3f8cc39",
       "reviewed_icon_sha256": "7a69a458e455e488057b315a79a43612bb46b5ffd9bbe9b61d0f3e41300f9c9d",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSingleArmCableCrossover.imageset/ExerciseSingleArmCableCrossover.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSingleArmCableCrossover.imageset/ExerciseSingleArmCableCrossover.png",
       "runtime_sha256": "7a69a458e455e488057b315a79a43612bb46b5ffd9bbe9b61d0f3e41300f9c9d"
     },
     {
@@ -2274,7 +2274,7 @@
       "original_sha256": "090bf91f7b0eb03f3e4eb433c27d62f4265a1eec2634dc13ba8cb0d50976aaf7",
       "prompt_sha256": "1d60530947a676907b61e1c6343506ac65d4d579a1a93b24972e572940d65bf5",
       "reviewed_icon_sha256": "2a8e08d0ed6fefd435f99b8eb9c47537be76c63c8dcc60721401fc1981952c5c",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBirdDog.imageset/ExerciseBirdDog.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBirdDog.imageset/ExerciseBirdDog.png",
       "runtime_sha256": "2a8e08d0ed6fefd435f99b8eb9c47537be76c63c8dcc60721401fc1981952c5c"
     },
     {
@@ -2291,7 +2291,7 @@
       "original_sha256": "29058314885efc29b0092ba5f7a8cafcd059539918b1d0dd746fe14213726677",
       "prompt_sha256": "4ef307b5fa23d2d5f400a90e7c285487d688b329659323ce9a680058209bbbec",
       "reviewed_icon_sha256": "1120ed0e01c4bd890015ab3d500a6b5672aaca67474feb020dc36cfdbc286b93",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseCablePullThrough.imageset/ExerciseCablePullThrough.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseCablePullThrough.imageset/ExerciseCablePullThrough.png",
       "runtime_sha256": "1120ed0e01c4bd890015ab3d500a6b5672aaca67474feb020dc36cfdbc286b93"
     },
     {
@@ -2308,7 +2308,7 @@
       "original_sha256": "f84797e0e9b12dde2e600b67f3dda2410b4be2e041b0c646068f4037acab8dcc",
       "prompt_sha256": "415453c0e272424e0c12cd3212eba86ea35897f5b74a16c1cb50c6ae1d86fb7c",
       "reviewed_icon_sha256": "7abec61f4086a75a46b6a6f0e8c3a65518710b45b982d6c5ef539a8d05639c0f",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseClamshell.imageset/ExerciseClamshell.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseClamshell.imageset/ExerciseClamshell.png",
       "runtime_sha256": "7abec61f4086a75a46b6a6f0e8c3a65518710b45b982d6c5ef539a8d05639c0f"
     },
     {
@@ -2325,7 +2325,7 @@
       "original_sha256": "573b46297716c247092390eb288f32afba8e87b0d3093e5835b0c3bf0de52cca",
       "prompt_sha256": "11c48c219f1ff5110dbe384c96f75587d2cbe0c952526f48ce1204a72893a514",
       "reviewed_icon_sha256": "46d1cfaa68cef6e72ae381911fa3d97d77ced07ab925c4c82eaf5d30f9eb8391",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseFireHydrants.imageset/ExerciseFireHydrants.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseFireHydrants.imageset/ExerciseFireHydrants.png",
       "runtime_sha256": "46d1cfaa68cef6e72ae381911fa3d97d77ced07ab925c4c82eaf5d30f9eb8391"
     },
     {
@@ -2342,7 +2342,7 @@
       "original_sha256": "adecf6832f77ed1c3b731db951472614ec902c697e9845d2b1e6cd5a48ac2425",
       "prompt_sha256": "1d832d724bce2146aea1f9f116820370355e2896e7674432741953185c453fb3",
       "reviewed_icon_sha256": "c2e304630284b6189f91bf746904bf02db8c8eddc13414757b938442552c939a",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseFrogPumps.imageset/ExerciseFrogPumps.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseFrogPumps.imageset/ExerciseFrogPumps.png",
       "runtime_sha256": "c2e304630284b6189f91bf746904bf02db8c8eddc13414757b938442552c939a"
     },
     {
@@ -2360,7 +2360,7 @@
       "original_sha256": "c1ef225c50b564e0873ee0fa3353ef83623be713371d7dcb32f0236a73cfb031",
       "prompt_sha256": "bd868a74ffd7dfcb5675da0ac2298b47aac1327eb723fb4b89dddea02fba80a2",
       "reviewed_icon_sha256": "448271d3f478ffc5cffa5c3434be9712835febaaf5252f5941cc40c0f220758f",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseGluteBridge.imageset/ExerciseGluteBridge.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseGluteBridge.imageset/ExerciseGluteBridge.png",
       "runtime_sha256": "448271d3f478ffc5cffa5c3434be9712835febaaf5252f5941cc40c0f220758f"
     },
     {
@@ -2377,7 +2377,7 @@
       "original_sha256": "ae32ff336df913e28ad1dc9675a999321d80cdb4d550c5eacda01c84d48c1e38",
       "prompt_sha256": "46f05f76e83fcb7e871aaeec9280dc96455edbb107a50d852de5e4a66e3e0b5e",
       "reviewed_icon_sha256": "a00f0ad25463ee894ec69b7572911164edb9a7f2b412d48a1c49be984112434c",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseGluteKickback.imageset/ExerciseGluteKickback.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseGluteKickback.imageset/ExerciseGluteKickback.png",
       "runtime_sha256": "a00f0ad25463ee894ec69b7572911164edb9a7f2b412d48a1c49be984112434c"
     },
     {
@@ -2394,7 +2394,7 @@
       "original_sha256": "33e930befa66ddfd8691cc8e74cbeaddb2585a10d4c304cbf48b1446222a0161",
       "prompt_sha256": "fc6e08aac548e8230dca28578f50702c684d9045bd2da82fc41d6dafcac4ab4e",
       "reviewed_icon_sha256": "90c72fd4903ebfbeb83c865baab1abca2884a59a0253736ab3508d2f40904ed8",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseGluteKickbackOnFloor.imageset/ExerciseGluteKickbackOnFloor.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseGluteKickbackOnFloor.imageset/ExerciseGluteKickbackOnFloor.png",
       "runtime_sha256": "90c72fd4903ebfbeb83c865baab1abca2884a59a0253736ab3508d2f40904ed8"
     },
     {
@@ -2415,7 +2415,7 @@
       "original_sha256": "5933a534af063c46be6d015f6f9caa9c5631b2833312170c241fe5711db388ff",
       "prompt_sha256": "38f2018fd06e489f23f8f50916508bc082528a0f685a17d187865fe251705ac8",
       "reviewed_icon_sha256": "b04554de6be69053df55e2c8c5b2f3b783b330ef03365eba74c19fbecd7a434f",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseHipThrust.imageset/ExerciseHipThrust.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseHipThrust.imageset/ExerciseHipThrust.png",
       "runtime_sha256": "b04554de6be69053df55e2c8c5b2f3b783b330ef03365eba74c19fbecd7a434f"
     },
     {
@@ -2432,7 +2432,7 @@
       "original_sha256": "d53a1045876e340327f8491c8274aace2d103f9add193444765b52b9f29f890b",
       "prompt_sha256": "ac857538c945b86498699cae444632046734fd3477b3bb5fd6df909dde65f447",
       "reviewed_icon_sha256": "60c4bc9b894c576c8194563de64844de7dca9f64715d7206eb1e192103b5e849",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLateralBandWalks.imageset/ExerciseLateralBandWalks.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLateralBandWalks.imageset/ExerciseLateralBandWalks.png",
       "runtime_sha256": "60c4bc9b894c576c8194563de64844de7dca9f64715d7206eb1e192103b5e849"
     },
     {
@@ -2449,7 +2449,7 @@
       "original_sha256": "65e9ab766301cb16fec1d66327753924597d23a54e7222547bbaca31b8ef0522",
       "prompt_sha256": "012d1f29d2efa5630a69c631e9bbb47439fe0d768db921275505fc3a69a6d701",
       "reviewed_icon_sha256": "445d53662623ae630d947144d2936f0cb656d87423a410ae0c87fa28e49898a8",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseLateralLegRaises.imageset/ExerciseLateralLegRaises.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseLateralLegRaises.imageset/ExerciseLateralLegRaises.png",
       "runtime_sha256": "445d53662623ae630d947144d2936f0cb656d87423a410ae0c87fa28e49898a8"
     },
     {
@@ -2466,7 +2466,7 @@
       "original_sha256": "5028e8965fafcfda1a9e9f1ce34a30ecbe0084154b57bc498f9eb1e379fd6366",
       "prompt_sha256": "869930338c3b0e28f443a5774d4f810dd269873ebb97613902f77fde5e7a35cd",
       "reviewed_icon_sha256": "07fd71a3a1936b86150cd5dcd2d548fed448d24f44922a47a26a219d94b7d805",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePartialGluteBridge.imageset/ExercisePartialGluteBridge.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePartialGluteBridge.imageset/ExercisePartialGluteBridge.png",
       "runtime_sha256": "07fd71a3a1936b86150cd5dcd2d548fed448d24f44922a47a26a219d94b7d805"
     },
     {
@@ -2483,7 +2483,7 @@
       "original_sha256": "dacfe6fe54292c615e68e9ecd4441711568e10990d9dd23dba915ca4c0f1c9aa",
       "prompt_sha256": "065aa85241b76d6e39964939c4d4032ac1ab60867ac96ace51dd6775e1fe09ac",
       "reviewed_icon_sha256": "bd5c4fb4d0ff5f3fb4a6bc1b378f35b74a29c0aae1583b1f1d2c1fa51dfbda35",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseRearKick.imageset/ExerciseRearKick.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseRearKick.imageset/ExerciseRearKick.png",
       "runtime_sha256": "bd5c4fb4d0ff5f3fb4a6bc1b378f35b74a29c0aae1583b1f1d2c1fa51dfbda35"
     },
     {
@@ -2500,7 +2500,7 @@
       "original_sha256": "3905922e111401e1881970580f93dd25d005b44ff7186053e822d72581fd35c1",
       "prompt_sha256": "e02229e599e467b08ace333816168179244522f23fba449f4f3f12a20bb5c8a1",
       "reviewed_icon_sha256": "6769a26db522ceecf56eb45d4d525a0597eaaffc2d997c2faa4df63565e23b85",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSingleLegGluteBridge.imageset/ExerciseSingleLegGluteBridge.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSingleLegGluteBridge.imageset/ExerciseSingleLegGluteBridge.png",
       "runtime_sha256": "6769a26db522ceecf56eb45d4d525a0597eaaffc2d997c2faa4df63565e23b85"
     },
     {
@@ -2518,7 +2518,7 @@
       "original_sha256": "12fd592f76b0111999e79e0e088f86bc78c84cfa5df8c331107530558714934c",
       "prompt_sha256": "8cd8ee3e250a5c597d83a229de9eee78b015085bee87e857a25284e5c56a0ac4",
       "reviewed_icon_sha256": "3acd1c12ea6f0a0702a480464d5aa048efa980b0318e38777d4fb9d2fa6f11f9",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSingleLegHipThrust.imageset/ExerciseSingleLegHipThrust.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSingleLegHipThrust.imageset/ExerciseSingleLegHipThrust.png",
       "runtime_sha256": "3acd1c12ea6f0a0702a480464d5aa048efa980b0318e38777d4fb9d2fa6f11f9"
     },
     {
@@ -2535,7 +2535,7 @@
       "original_sha256": "f5363abae9cf419fa13270f4f59ccb42225d00506a55b7391c2238b852be0974",
       "prompt_sha256": "8795bb1ceb1c08b4571af7cddb0880fba9704f03db2bdf7d1f6bc75ee7203ed1",
       "reviewed_icon_sha256": "29cb34f1d62770979eb12ffdc4ba9552668bd791c415f6f5e4eba44213855f9e",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseStandingCableGluteKickbacks.imageset/ExerciseStandingCableGluteKickbacks.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseStandingCableGluteKickbacks.imageset/ExerciseStandingCableGluteKickbacks.png",
       "runtime_sha256": "29cb34f1d62770979eb12ffdc4ba9552668bd791c415f6f5e4eba44213855f9e"
     },
     {
@@ -2552,7 +2552,7 @@
       "original_sha256": "ca8d616bb116d16ff415f505d79c649e4ae48da3d7dcc540d5f66bc627971caa",
       "prompt_sha256": "0950a0e37f81560ae14157660efa46907ec81e98d991190e24db2271a87fbaed",
       "reviewed_icon_sha256": "4606a57349e1114c360634c468949f84681c164f24e6e5d5b87eb2202d13db4b",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSumoDeadlift.imageset/ExerciseSumoDeadlift.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSumoDeadlift.imageset/ExerciseSumoDeadlift.png",
       "runtime_sha256": "4606a57349e1114c360634c468949f84681c164f24e6e5d5b87eb2202d13db4b"
     },
     {
@@ -2569,7 +2569,7 @@
       "original_sha256": "031a98eb557cc657158aea6159981842db9169301a1467f4d6f78021f54cfb62",
       "prompt_sha256": "9029c7e507432c6414a9665fb154335627c461d72c823347966c496840b1e471",
       "reviewed_icon_sha256": "4f34c87407993f6405f8d39f6071e5166c5d7948331397ea21d68965e89c2255",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/Exercise21sBicepCurl.imageset/Exercise21sBicepCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/Exercise21sBicepCurl.imageset/Exercise21sBicepCurl.png",
       "runtime_sha256": "4f34c87407993f6405f8d39f6071e5166c5d7948331397ea21d68965e89c2255"
     },
     {
@@ -2586,7 +2586,7 @@
       "original_sha256": "5336fb310cb43d32ef3fea02ca68881ebc840a4c50d4ad72e7146874f44ca3f1",
       "prompt_sha256": "77c65602c13f8b1d81b1b530a72d8415cc37b497cd620dbcd308a7afeafcb400",
       "reviewed_icon_sha256": "a0b89ba1d359bf5136c829a7d0b9c2df00bf2728cc65a9369ae7084aae4db5d5",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBehindTheBackCurl.imageset/ExerciseBehindTheBackCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBehindTheBackCurl.imageset/ExerciseBehindTheBackCurl.png",
       "runtime_sha256": "a0b89ba1d359bf5136c829a7d0b9c2df00bf2728cc65a9369ae7084aae4db5d5"
     },
     {
@@ -2603,7 +2603,7 @@
       "original_sha256": "55ef337652b117dce3af4214c976f581de3b30ac7cf4869c65233343c4ca2c2a",
       "prompt_sha256": "aba5d7368764069b0ef2721c5b57b714492754f6ac8ac50ba4fdd176953ba323",
       "reviewed_icon_sha256": "e21c13066dbf28f848c16b8436c2eba2fb338faf8445c8540d7ce06d6d1cb7c2",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseConcentrationCurl.imageset/ExerciseConcentrationCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseConcentrationCurl.imageset/ExerciseConcentrationCurl.png",
       "runtime_sha256": "e21c13066dbf28f848c16b8436c2eba2fb338faf8445c8540d7ce06d6d1cb7c2"
     },
     {
@@ -2620,7 +2620,7 @@
       "original_sha256": "5168ecb7fa05d64facc6f404ce92626b50c6787466a48c5ef27c612b906f0faf",
       "prompt_sha256": "1d6b8f439916c4fdb9b01cfe34059f0a7fe4212fd526ca64996302461da35716",
       "reviewed_icon_sha256": "b7262ce6c17151134c36bac89513408b7605433b53625c572c75c8c145a3215e",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseCrossBodyHammerCurl.imageset/ExerciseCrossBodyHammerCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseCrossBodyHammerCurl.imageset/ExerciseCrossBodyHammerCurl.png",
       "runtime_sha256": "b7262ce6c17151134c36bac89513408b7605433b53625c572c75c8c145a3215e"
     },
     {
@@ -2637,7 +2637,7 @@
       "original_sha256": "454cb6a73e14e2d1c8be8afd5922025488f1780e5a24631db55cfb04b907ab1a",
       "prompt_sha256": "4c3327a1735c90b5d1de5f4c7ff6cce3a9c7c510ff5ca42044a60851f6fa4634",
       "reviewed_icon_sha256": "286f29f0bfeb9da43872f758147e8437fdef5bf3019eec658efc3300c68a4b0b",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseKettlebellCurl.imageset/ExerciseKettlebellCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseKettlebellCurl.imageset/ExerciseKettlebellCurl.png",
       "runtime_sha256": "286f29f0bfeb9da43872f758147e8437fdef5bf3019eec658efc3300c68a4b0b"
     },
     {
@@ -2654,7 +2654,7 @@
       "original_sha256": "170ed172afe1550bfa6e01318f37f1d5cdfeaa87772bba6534a0049c68d9698e",
       "prompt_sha256": "318675fcfec751455a574c545aafac1a8c0130a5a885a8952b10a5898583f401",
       "reviewed_icon_sha256": "82f450f6e22fc97ff99fba66075e8688402165410c05910c9e30473fb18e9485",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseOverheadCurl.imageset/ExerciseOverheadCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseOverheadCurl.imageset/ExerciseOverheadCurl.png",
       "runtime_sha256": "82f450f6e22fc97ff99fba66075e8688402165410c05910c9e30473fb18e9485"
     },
     {
@@ -2671,7 +2671,7 @@
       "original_sha256": "a1c30046dd99c8d802fde9fe45e3ec33f0f941ffacd3b7a19aa237e56e1ae998",
       "prompt_sha256": "f7f8f01091b40e4e7ba4a505515d79e8be6bbf0f3c0eb88f7ec8d6c455421fd6",
       "reviewed_icon_sha256": "9626fa256873ed37a945412012a8a05e2e27db60c67b0259a7f2cad1e66fc5dd",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePinwheelCurl.imageset/ExercisePinwheelCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePinwheelCurl.imageset/ExercisePinwheelCurl.png",
       "runtime_sha256": "9626fa256873ed37a945412012a8a05e2e27db60c67b0259a7f2cad1e66fc5dd"
     },
     {
@@ -2688,7 +2688,7 @@
       "original_sha256": "61ea2d8437d9c3df4f71c3793d4c8ebd2626cf04b3612dae2cc2b39f0255cafa",
       "prompt_sha256": "a70058e4639c92820626307b57339de008529883cb1af51de32ea046ba5fa383",
       "reviewed_icon_sha256": "a772e0e07e1c35b4057ddb7db0a4c7f95e94288f218082b7209d12b9aab38c8c",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePlateCurl.imageset/ExercisePlateCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePlateCurl.imageset/ExercisePlateCurl.png",
       "runtime_sha256": "a772e0e07e1c35b4057ddb7db0a4c7f95e94288f218082b7209d12b9aab38c8c"
     },
     {
@@ -2707,7 +2707,7 @@
       "original_sha256": "03c40e9fc6bdc583ef8dc6ad7c67a78f1ea2b0308623312fcc1bd8d4753160d9",
       "prompt_sha256": "c005380a0c5710b693c2853280f562ed1e6f45232ad99c5db467596b86027f7a",
       "reviewed_icon_sha256": "f9084006e739592292ed971148bb7c0ad6d0d9abccb8de78052d982e19c5be10",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseReverseCurl.imageset/ExerciseReverseCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseReverseCurl.imageset/ExerciseReverseCurl.png",
       "runtime_sha256": "f9084006e739592292ed971148bb7c0ad6d0d9abccb8de78052d982e19c5be10"
     },
     {
@@ -2724,7 +2724,7 @@
       "original_sha256": "738aae71e68b257b7cd0ddb09f9a6cba6f514b88d86090900554bd7198e1fca1",
       "prompt_sha256": "e827ef1e6cfd3c38f2e5892c5f988fccc7baf6f61cb8beebedbefb4d6497607f",
       "reviewed_icon_sha256": "9e736716c26154dbeb8e8a0c7d613874b29dd2aea6dc4575b1c2c34567e8a052",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseReverseGripConcentrationCurl.imageset/ExerciseReverseGripConcentrationCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseReverseGripConcentrationCurl.imageset/ExerciseReverseGripConcentrationCurl.png",
       "runtime_sha256": "9e736716c26154dbeb8e8a0c7d613874b29dd2aea6dc4575b1c2c34567e8a052"
     },
     {
@@ -2741,7 +2741,7 @@
       "original_sha256": "40fa3932a7005764d0f4abc888b3c141f27362b0f9770354699904dbcce825e0",
       "prompt_sha256": "af8c5757c6bae59d26df9bc01f316da56fdf5cfc658314396e7cc51c5f18f026",
       "reviewed_icon_sha256": "54a64902dd5701a00b7cf1c3e9f80cb92e9fd785dcb8b431cd00026f0a971082",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseRopeCableCurl.imageset/ExerciseRopeCableCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseRopeCableCurl.imageset/ExerciseRopeCableCurl.png",
       "runtime_sha256": "54a64902dd5701a00b7cf1c3e9f80cb92e9fd785dcb8b431cd00026f0a971082"
     },
     {
@@ -2758,7 +2758,7 @@
       "original_sha256": "dbd28ec22ecfd4e5d59dd6a4215556dcc790776370460beb71afeff0a1fde5ae",
       "prompt_sha256": "34e9c097c4e85371b6a3ebff2d6e9324fffddba52e9ad0fd7ed1bf6294405b43",
       "reviewed_icon_sha256": "4ead5a79655135113712ee30d5a5e57478ba0755b4700eb60cd78c51a639bcbf",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSeatedInclineHammerCurl.imageset/ExerciseSeatedInclineHammerCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSeatedInclineHammerCurl.imageset/ExerciseSeatedInclineHammerCurl.png",
       "runtime_sha256": "4ead5a79655135113712ee30d5a5e57478ba0755b4700eb60cd78c51a639bcbf"
     },
     {
@@ -2775,7 +2775,7 @@
       "original_sha256": "cde9153684766be58cc7da2f0f6957cd4f2ea01144f01ef8a3fb7d45ceb18840",
       "prompt_sha256": "4765d742d8b3466c5a438c7c50273eac224ce3996363aa70b1d6ef149474bc28",
       "reviewed_icon_sha256": "1b4ab9674391eb6202496fc831c63913c6df2c41775b6bf4e5c03dd50ead7dad",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSingleArmCurl.imageset/ExerciseSingleArmCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSingleArmCurl.imageset/ExerciseSingleArmCurl.png",
       "runtime_sha256": "1b4ab9674391eb6202496fc831c63913c6df2c41775b6bf4e5c03dd50ead7dad"
     },
     {
@@ -2792,7 +2792,7 @@
       "original_sha256": "9b27d43b346c8ab300c2fa06b1ae102d7e3e360fedc706ed428f8feae1d325aa",
       "prompt_sha256": "a2228e585a4331b58591a805f9efe4f042239a95e3375120209ca55165f211e4",
       "reviewed_icon_sha256": "60869cecc06b0e79b4ceb0fa18fbb17e5c258d3a59f18664c9eee1a09529b955",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseWaiterCurl.imageset/ExerciseWaiterCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseWaiterCurl.imageset/ExerciseWaiterCurl.png",
       "runtime_sha256": "60869cecc06b0e79b4ceb0fa18fbb17e5c258d3a59f18664c9eee1a09529b955"
     },
     {
@@ -2809,7 +2809,7 @@
       "original_sha256": "48bcc8c93b3bcd6477a99309dc3b60c7ab63c566c6750a2c50c8cdf3eb4bcf75",
       "prompt_sha256": "a61815ad3ed34d6ec3d7804b47ac176fc45e1bca4d97c98a5da0f1cf5594f68b",
       "reviewed_icon_sha256": "a4397b2c754db96d1b00f151f29f6811efe1894b9e5a6df569b7746774881005",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseZottmanCurl.imageset/ExerciseZottmanCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseZottmanCurl.imageset/ExerciseZottmanCurl.png",
       "runtime_sha256": "a4397b2c754db96d1b00f151f29f6811efe1894b9e5a6df569b7746774881005"
     },
     {
@@ -2826,7 +2826,7 @@
       "original_sha256": "bc2d504fb1dfbf76c20dda7c893102f3167bee9a65a8c2db834dcfe7ca58f1e6",
       "prompt_sha256": "4bfda6bedb21f96bcb95e42990473e5f69f7e3eee5fddced5dc855e2639314d3",
       "reviewed_icon_sha256": "b235564596f082f44125fac299af4e7dafa5fb51d5cad8e7a86941db39d7c3ed",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBenchPressCloseGrip.imageset/ExerciseBenchPressCloseGrip.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBenchPressCloseGrip.imageset/ExerciseBenchPressCloseGrip.png",
       "runtime_sha256": "b235564596f082f44125fac299af4e7dafa5fb51d5cad8e7a86941db39d7c3ed"
     },
     {
@@ -2843,7 +2843,7 @@
       "original_sha256": "7303773ee730973938e85e515356220897f7826c6b38b4e8d7c3a9c174f47d97",
       "prompt_sha256": "6c9b0f7064af818664b03c2857236605d77c661d5be02b4e9fb4de2af4654b89",
       "reviewed_icon_sha256": "5105bcff37c3f2e4f25038ef68867c90640f44867b9010ccb25216f1f3ff3dfc",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseDiamondPushUp.imageset/ExerciseDiamondPushUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseDiamondPushUp.imageset/ExerciseDiamondPushUp.png",
       "runtime_sha256": "5105bcff37c3f2e4f25038ef68867c90640f44867b9010ccb25216f1f3ff3dfc"
     },
     {
@@ -2860,7 +2860,7 @@
       "original_sha256": "52c6b200223c322a02ca0677e4be023dd6bde32a19106efec104ed365544d6a9",
       "prompt_sha256": "67edb2f0000105d542f542152ee1dcaabaeed31cca6d9ba2c6c8b23bcdce9ff3",
       "reviewed_icon_sha256": "0eee24ab07c41d9c712f6f8adec2aad6fff5a63f45f34d7bf994ef0675b5db3f",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseFloorTricepsDip.imageset/ExerciseFloorTricepsDip.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseFloorTricepsDip.imageset/ExerciseFloorTricepsDip.png",
       "runtime_sha256": "0eee24ab07c41d9c712f6f8adec2aad6fff5a63f45f34d7bf994ef0675b5db3f"
     },
     {
@@ -2877,7 +2877,7 @@
       "original_sha256": "fc43b4cdbbf0fc8f738f1a5506911b281b9645f32aacd5789a65777f3513e4c5",
       "prompt_sha256": "6f3dd20e56928b8dc034346418207c25e2a04c14c8bc461a6689d739b2d4f4b0",
       "reviewed_icon_sha256": "c9891b86233ed80f4e1a411d6ea144304b9aabaf53a2c1a0c2801cbc64e16ca9",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseJMPress.imageset/ExerciseJMPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseJMPress.imageset/ExerciseJMPress.png",
       "runtime_sha256": "c9891b86233ed80f4e1a411d6ea144304b9aabaf53a2c1a0c2801cbc64e16ca9"
     },
     {
@@ -2894,7 +2894,7 @@
       "original_sha256": "911c29262da3009ef1dc4ee4ffdf0261b6490b9467f601dfb357e62709d4e8a9",
       "prompt_sha256": "12a1caf1945fccada9eb5142593520758997b66a65f06fde8c4c7868b86faf5e",
       "reviewed_icon_sha256": "76992629d57b66baf5629f525a0fb5a39cfa2022730b829def7752cfc898372b",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseOverheadTricepsExtension.imageset/ExerciseOverheadTricepsExtension.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseOverheadTricepsExtension.imageset/ExerciseOverheadTricepsExtension.png",
       "runtime_sha256": "76992629d57b66baf5629f525a0fb5a39cfa2022730b829def7752cfc898372b"
     },
     {
@@ -2911,7 +2911,7 @@
       "original_sha256": "b8a5d81f660ea7ff69fe1f93781f8d4b1ccc939ccf8cfea27befb013914d27c9",
       "prompt_sha256": "c9a9a249bccc2ab583c2ccb7b283c8c520e90cc570867ee2ebc80257d255e922",
       "reviewed_icon_sha256": "1313aeb35d9b29dddef83b57fad84786e5419d1f8ae0c849d6c8936d0a0d9a15",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseReverseGripTricepsPushdown.imageset/ExerciseReverseGripTricepsPushdown.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseReverseGripTricepsPushdown.imageset/ExerciseReverseGripTricepsPushdown.png",
       "runtime_sha256": "1313aeb35d9b29dddef83b57fad84786e5419d1f8ae0c849d6c8936d0a0d9a15"
     },
     {
@@ -2928,7 +2928,7 @@
       "original_sha256": "25639de3598bfaebef328bdbc35a5904a18f876cfbb9d1217d20b83f722c95b6",
       "prompt_sha256": "9fd7fc8921b9e45c0f030fcaddac46db6aafbfe567ddddc0c9610899f6fea0a8",
       "reviewed_icon_sha256": "602c52e36ea81d573f3cef54ed80a3b56d62ed1805db5b6d912e24b7d8be8d8c",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseReverseSkullCrusher.imageset/ExerciseReverseSkullCrusher.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseReverseSkullCrusher.imageset/ExerciseReverseSkullCrusher.png",
       "runtime_sha256": "602c52e36ea81d573f3cef54ed80a3b56d62ed1805db5b6d912e24b7d8be8d8c"
     },
     {
@@ -2945,7 +2945,7 @@
       "original_sha256": "167f7595ddfc58067203d11cc84c8af2f8cf3ac62e781e1a5feaad74bbfd1ed9",
       "prompt_sha256": "22376120e639eeb344762c1ee25acd67cf8b3cea6c7db64525cdbbb1d75f996f",
       "reviewed_icon_sha256": "0690cfd9502aefd413284542e4d3f05848b828ee7b9deebc6b6fb9282d10f5a3",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSeatedDipMachine.imageset/ExerciseSeatedDipMachine.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSeatedDipMachine.imageset/ExerciseSeatedDipMachine.png",
       "runtime_sha256": "0690cfd9502aefd413284542e4d3f05848b828ee7b9deebc6b6fb9282d10f5a3"
     },
     {
@@ -2962,7 +2962,7 @@
       "original_sha256": "48711cce4e5ab3d754376f67d326f5cc99749995633c74868be80a5c5efb4350",
       "prompt_sha256": "7325e06f032c193b3c096eca7375b9356cd248056523faffdcaa8497e581823f",
       "reviewed_icon_sha256": "2e44ceb8dfc67101ebb105cdd88fe80d3b536ce9a99de522b10f6daa6e3d2dc8",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSeatedTricepsPress.imageset/ExerciseSeatedTricepsPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSeatedTricepsPress.imageset/ExerciseSeatedTricepsPress.png",
       "runtime_sha256": "2e44ceb8dfc67101ebb105cdd88fe80d3b536ce9a99de522b10f6daa6e3d2dc8"
     },
     {
@@ -2979,7 +2979,7 @@
       "original_sha256": "3fc09aa7543a85148ab2c61c5f2c0ff621c6d5391cf356ac719a7c3a0fa3b7be",
       "prompt_sha256": "48316bd84780901ca940147f9a80d27ed07c3e297d7c6dd9d76100e323a1e726",
       "reviewed_icon_sha256": "32a4d930a5200953b6da17a28a76fd5bae25a2ebd7ac8843797fd056680b5dae",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSingleArmTricepsPushdown.imageset/ExerciseSingleArmTricepsPushdown.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSingleArmTricepsPushdown.imageset/ExerciseSingleArmTricepsPushdown.png",
       "runtime_sha256": "32a4d930a5200953b6da17a28a76fd5bae25a2ebd7ac8843797fd056680b5dae"
     },
     {
@@ -3000,7 +3000,7 @@
       "original_sha256": "36ad58eca06186917f43e6f870174fc4f7dbc6c6b7c72f19b0c3a7f7f2269275",
       "prompt_sha256": "cc160883825436567683820ed07ed221cc35f9ef3e5acb2bccea4016008933d2",
       "reviewed_icon_sha256": "42c9ccd88cd0152440630eb3dfeede000b58aca23941b5210bb66a98e20572ef",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseTricepsExtension.imageset/ExerciseTricepsExtension.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseTricepsExtension.imageset/ExerciseTricepsExtension.png",
       "runtime_sha256": "42c9ccd88cd0152440630eb3dfeede000b58aca23941b5210bb66a98e20572ef"
     },
     {
@@ -3018,7 +3018,7 @@
       "original_sha256": "964dea5811dc23cda444ceaa25f969397d9d04a4a672e2ed3efc5f6269230ef3",
       "prompt_sha256": "bcfe7d6331fa0421ee68c6d6fb8008be7bef4b36af610fb6d0301e09dcde7ee9",
       "reviewed_icon_sha256": "7dc1dd1081b8145c9143a4d4a6f3673906e35e84d6ce9aa2621a05e1f56bf86a",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseTricepsKickback.imageset/ExerciseTricepsKickback.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseTricepsKickback.imageset/ExerciseTricepsKickback.png",
       "runtime_sha256": "7dc1dd1081b8145c9143a4d4a6f3673906e35e84d6ce9aa2621a05e1f56bf86a"
     },
     {
@@ -3035,7 +3035,7 @@
       "original_sha256": "88331b77020e5fd47c3a2710936c5aa79aa248cb8b3b8bf21515c9f260741bfe",
       "prompt_sha256": "596010cd79b6e54fc6890dcba203d142e29ceefa31c39de79506d4bb087a13cc",
       "reviewed_icon_sha256": "35def693f9098fb7ee9cc2fc8a6ee59dfe7e3dbc5dd843e72d304e844a4c4016",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseTricepsPressdown.imageset/ExerciseTricepsPressdown.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseTricepsPressdown.imageset/ExerciseTricepsPressdown.png",
       "runtime_sha256": "35def693f9098fb7ee9cc2fc8a6ee59dfe7e3dbc5dd843e72d304e844a4c4016"
     },
     {
@@ -3052,7 +3052,7 @@
       "original_sha256": "938b901fc8dcdb987d3b517eacedf310666a4032dc76c9506e86e1e8b9c4aef9",
       "prompt_sha256": "e8640e2fe08dbcfa843044d08ac426222be4b7ab0bbee54a53e3dcf97555a487",
       "reviewed_icon_sha256": "6be764e0bb950324784cc8ae28a2669c007359669a81daa1886b76bdb790ec02",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseTricepsRopePushdown.imageset/ExerciseTricepsRopePushdown.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseTricepsRopePushdown.imageset/ExerciseTricepsRopePushdown.png",
       "runtime_sha256": "6be764e0bb950324784cc8ae28a2669c007359669a81daa1886b76bdb790ec02"
     },
     {
@@ -3069,7 +3069,7 @@
       "original_sha256": "fde34c8c8ad84fb9127f553d17a9abf52d8c745f327500bfa6fe03b1bd09e8b2",
       "prompt_sha256": "383d60556af25847a898dda8dd0df3a12b552f1992878a91fe22108c2e5b9ffd",
       "reviewed_icon_sha256": "2c0657dd5e388a82303847503d9080346de135cc127c26c5bda6d566ea38ceee",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseHandstandPushUp.imageset/ExerciseHandstandPushUp.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseHandstandPushUp.imageset/ExerciseHandstandPushUp.png",
       "runtime_sha256": "2c0657dd5e388a82303847503d9080346de135cc127c26c5bda6d566ea38ceee"
     },
     {
@@ -3086,7 +3086,7 @@
       "original_sha256": "a538c2964a0ba7cbd3c6c77c316ed436e80d4aad27d38d6db4a59cc96bcdf9d0",
       "prompt_sha256": "f5ec930791e80e63eca3dcbc902f3fdfda11bd0c5e3517931fbb149e3e95c44e",
       "reviewed_icon_sha256": "39a08ccffb1005d1defd553cfe3a479dcb427715859d6e5130f5b10ec7a1cd4d",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseKettlebellAroundTheWorld.imageset/ExerciseKettlebellAroundTheWorld.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseKettlebellAroundTheWorld.imageset/ExerciseKettlebellAroundTheWorld.png",
       "runtime_sha256": "39a08ccffb1005d1defd553cfe3a479dcb427715859d6e5130f5b10ec7a1cd4d"
     },
     {
@@ -3103,7 +3103,7 @@
       "original_sha256": "283302b920fa940bfa3081eeee5ac5dc6d58f9f5ff07346a9f28a6ec373b8b31",
       "prompt_sha256": "3092489d97b3715639257dedb819d6b87dcbe7f81e4e6e238fdd7228645232fa",
       "reviewed_icon_sha256": "37b957478a96920584a44a5b30750bdbcf4ac73651085c157d913a5f034643b4",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseKettlebellHalo.imageset/ExerciseKettlebellHalo.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseKettlebellHalo.imageset/ExerciseKettlebellHalo.png",
       "runtime_sha256": "37b957478a96920584a44a5b30750bdbcf4ac73651085c157d913a5f034643b4"
     },
     {
@@ -3120,7 +3120,7 @@
       "original_sha256": "dd64bedfbb585b2840bf93f5ce3833bd549487d1bba0068bda5746115c128a39",
       "prompt_sha256": "e3a0095659c961f90089bf998ceef277eaa67b09a03c76d4cad0fa712a5726e9",
       "reviewed_icon_sha256": "1e2b1a817471dbb6182857e6b0dde1627c30046007ae77ff5de671956b49532b",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseKettlebellShoulderPress.imageset/ExerciseKettlebellShoulderPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseKettlebellShoulderPress.imageset/ExerciseKettlebellShoulderPress.png",
       "runtime_sha256": "1e2b1a817471dbb6182857e6b0dde1627c30046007ae77ff5de671956b49532b"
     },
     {
@@ -3137,7 +3137,7 @@
       "original_sha256": "1db6441a4d3f1ebc9c536c9efdf20d8d320d7486aa71b6a4a249c3ab40f3c069",
       "prompt_sha256": "8048e15d125df4914c57eb4cf7b18634221b22f7811d4c73d1241e4744eb510f",
       "reviewed_icon_sha256": "af04f8410e9d6ee99e264f2eb161a20ef3cafc797588390353fecd548a26c567",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseOverheadPlateRaise.imageset/ExerciseOverheadPlateRaise.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseOverheadPlateRaise.imageset/ExerciseOverheadPlateRaise.png",
       "runtime_sha256": "af04f8410e9d6ee99e264f2eb161a20ef3cafc797588390353fecd548a26c567"
     },
     {
@@ -3154,7 +3154,7 @@
       "original_sha256": "690480a86ba037f0632ae7eb57968faa2ac3203e357affed662879c60ec63233",
       "prompt_sha256": "d78c39fdcee4f05684aff4bff6d0d4b98633aa312030a61cd4d1ea0dccbe6d1c",
       "reviewed_icon_sha256": "cc60cb6482358d119f56d3857aa682c861125d8c31a697c35f20be92c0058db9",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePikePushup.imageset/ExercisePikePushup.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePikePushup.imageset/ExercisePikePushup.png",
       "runtime_sha256": "cc60cb6482358d119f56d3857aa682c861125d8c31a697c35f20be92c0058db9"
     },
     {
@@ -3171,7 +3171,7 @@
       "original_sha256": "06129a1ed3d08ea3f2ee56e4e5a22f11be10fb9626ec5da7b6d382efd8cc5e32",
       "prompt_sha256": "896360965dec31b79645891d417e5b0d518dcf61402b1efbe09f6b030ad77867",
       "reviewed_icon_sha256": "aa700cf5e14c62b87245b8b0419d72fd3ead1543e5a336933ec25a85c3d672d6",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePlateFrontRaise.imageset/ExercisePlateFrontRaise.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePlateFrontRaise.imageset/ExercisePlateFrontRaise.png",
       "runtime_sha256": "aa700cf5e14c62b87245b8b0419d72fd3ead1543e5a336933ec25a85c3d672d6"
     },
     {
@@ -3188,7 +3188,7 @@
       "original_sha256": "e3a87be089da8ba1695276895fe3752575ef59b4e37e8b61e8366de9032ef9b2",
       "prompt_sha256": "888a675bc02e458f62d93665e3eebd621de3ba19c2eda3b5846e0449dd757c06",
       "reviewed_icon_sha256": "4afc07e78a7cb667c0f9a8d2266d316687abf760e49f8b204b636bfe96f794f2",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExercisePushPress.imageset/ExercisePushPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExercisePushPress.imageset/ExercisePushPress.png",
       "runtime_sha256": "4afc07e78a7cb667c0f9a8d2266d316687abf760e49f8b204b636bfe96f794f2"
     },
     {
@@ -3207,7 +3207,7 @@
       "original_sha256": "3b34babec96ba2ede769da784ef8be12f6fc87a67c2f2b3c0b5066c647a1cb71",
       "prompt_sha256": "2a07479225e99a4be83827bbf8c03d3a49f317dd4750edf3437c9e21bbf60795",
       "reviewed_icon_sha256": "1284626e3f0262b2654263ab1fc38fb45a6e77acfc267f4ab37e8b086ba3b47c",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseRearDeltReverseFly.imageset/ExerciseRearDeltReverseFly.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseRearDeltReverseFly.imageset/ExerciseRearDeltReverseFly.png",
       "runtime_sha256": "1284626e3f0262b2654263ab1fc38fb45a6e77acfc267f4ab37e8b086ba3b47c"
     },
     {
@@ -3224,7 +3224,7 @@
       "original_sha256": "bfe910e98b07891887d29efca6ba3086b949d60d3fe3277c675ff8883a91b450",
       "prompt_sha256": "132ff12857c9b33ba09f27b080bdd96e0b82f2c8286b92be3b660ed5c0923c1f",
       "reviewed_icon_sha256": "3fc6c8cd1527d43f2f6c960f224d844e14e25c1934d9b69f05cf649c6ddb69eb",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseReverseFlySingleArm.imageset/ExerciseReverseFlySingleArm.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseReverseFlySingleArm.imageset/ExerciseReverseFlySingleArm.png",
       "runtime_sha256": "3fc6c8cd1527d43f2f6c960f224d844e14e25c1934d9b69f05cf649c6ddb69eb"
     },
     {
@@ -3241,7 +3241,7 @@
       "original_sha256": "330671e5d008eda5f53815b02dcf48a6f504275e7577270ea1f096dcfd57fb13",
       "prompt_sha256": "250123a7cf79e72a2f97f6bd582e3cfac04092922ce54a90383380555f31330e",
       "reviewed_icon_sha256": "4e81796bfe08263fdf53ce5aa5a17d5edb68852f2173dfda8fc39ec123e1e2f1",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSeatedShoulderPress.imageset/ExerciseSeatedShoulderPress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSeatedShoulderPress.imageset/ExerciseSeatedShoulderPress.png",
       "runtime_sha256": "4e81796bfe08263fdf53ce5aa5a17d5edb68852f2173dfda8fc39ec123e1e2f1"
     },
     {
@@ -3258,7 +3258,7 @@
       "original_sha256": "fbdb6dbc5bbebaf0160fd12c30edc525a3dbd952438f1c345b0f9a8381e7c5ca",
       "prompt_sha256": "9ed1704bfd5efd0c5a60fa721aee03d4c403665239ad4339f509db4a17a9fb80",
       "reviewed_icon_sha256": "6490037fd08c23ab4902a9784e17f6d2081430e38057ccc814b9eae202b477f5",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseShoulderTaps.imageset/ExerciseShoulderTaps.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseShoulderTaps.imageset/ExerciseShoulderTaps.png",
       "runtime_sha256": "6490037fd08c23ab4902a9784e17f6d2081430e38057ccc814b9eae202b477f5"
     },
     {
@@ -3275,7 +3275,7 @@
       "original_sha256": "f99d1be4ae42e3e81a58bd1bd8adef28b4a48db80780e4ba1834d0e817a719a3",
       "prompt_sha256": "70925267f0d05d69bf1fff4c27a9cc79bf27f9b334c6308affc71ff888325185",
       "reviewed_icon_sha256": "770fa364d7b947b3ddba0cc8c30c9564ff0d8a0fbc663c9f17f15cb231202193",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSingleArmLandminePress.imageset/ExerciseSingleArmLandminePress.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSingleArmLandminePress.imageset/ExerciseSingleArmLandminePress.png",
       "runtime_sha256": "770fa364d7b947b3ddba0cc8c30c9564ff0d8a0fbc663c9f17f15cb231202193"
     },
     {
@@ -3292,7 +3292,7 @@
       "original_sha256": "2805cdac6a0fdfa5dd807cf34d379ca04ba420d8442fdf09cc99bee64b2a6682",
       "prompt_sha256": "c08508366da9bfd34515cfaf8fa2806e2827a9aad6a32be21b4a7e81fd4ffe44",
       "reviewed_icon_sha256": "3f4e22f1048a10e1497868f824d58cedb2674a1f0367efef22444673a32ce4ae",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseStandingYRaise.imageset/ExerciseStandingYRaise.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseStandingYRaise.imageset/ExerciseStandingYRaise.png",
       "runtime_sha256": "3f4e22f1048a10e1497868f824d58cedb2674a1f0367efef22444673a32ce4ae"
     },
     {
@@ -3311,7 +3311,7 @@
       "original_sha256": "fc55f7ede3d58450df6e11333879074d11c5a4f7c685d6edd127d49ea3092d6e",
       "prompt_sha256": "6afbfc792885b3d6342b6b01b82f3f015692f9edcd63077ed97f64e4e27e703a",
       "reviewed_icon_sha256": "d100ad3a1d5336c1bec235f6cf41d0504be5db2fadb760366c777e482d3417fb",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseUprightRow.imageset/ExerciseUprightRow.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseUprightRow.imageset/ExerciseUprightRow.png",
       "runtime_sha256": "d100ad3a1d5336c1bec235f6cf41d0504be5db2fadb760366c777e482d3417fb"
     },
     {
@@ -3328,7 +3328,7 @@
       "original_sha256": "0436814f8e763e8e4107b9d9ad87f691886db5a8f4d536b4389f00a0d1c1604f",
       "prompt_sha256": "6d5ba3179eaa1065993a5dc4a98eecf03bf010110d0ba9ee4cf0098d8e5db5b1",
       "reviewed_icon_sha256": "1264935c6f3cbd26014c81032b46489faff3ab33611411ec42a314c002fa113e",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseGluteHamRaise.imageset/ExerciseGluteHamRaise.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseGluteHamRaise.imageset/ExerciseGluteHamRaise.png",
       "runtime_sha256": "1264935c6f3cbd26014c81032b46489faff3ab33611411ec42a314c002fa113e"
     },
     {
@@ -3345,7 +3345,7 @@
       "original_sha256": "fa8fa4c42a2746c95b0ac6eeb249bdbe3675ed30d343626bd654e856136eb804",
       "prompt_sha256": "93bdf72114ddd1cf7d5174a4a2863d3a66c6d89449894971c50624072eabac26",
       "reviewed_icon_sha256": "7606097349b39b67296b7c67cd024e439fe6b78dde29ec1381383fb415ed001f",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseGoodMorning.imageset/ExerciseGoodMorning.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseGoodMorning.imageset/ExerciseGoodMorning.png",
       "runtime_sha256": "7606097349b39b67296b7c67cd024e439fe6b78dde29ec1381383fb415ed001f"
     },
     {
@@ -3362,7 +3362,7 @@
       "original_sha256": "5e254e549f18a06a0da98e4ae177adc0e8adc9da14e54500aa2fdbb457de4795",
       "prompt_sha256": "032e9e7775609268e2045c6cf28891450de435564611ce10aa9032bc31371302",
       "reviewed_icon_sha256": "8618ef75939b208d0bca309fe22f5eca719d177ebce9d298bfd59c0f1ca93cf6",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseNordicHamstringsCurls.imageset/ExerciseNordicHamstringsCurls.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseNordicHamstringsCurls.imageset/ExerciseNordicHamstringsCurls.png",
       "runtime_sha256": "8618ef75939b208d0bca309fe22f5eca719d177ebce9d298bfd59c0f1ca93cf6"
     },
     {
@@ -3380,7 +3380,7 @@
       "original_sha256": "0f48cfc2e61d39ab9b789eae764aca84ae36773a64d6c70e0b02fa2bb9e3c307",
       "prompt_sha256": "f805fdcbef03ec313ffdef0d82a36c4e839075522f5f0f3284aabe9eb3b6e0d4",
       "reviewed_icon_sha256": "8baaa81fde0cb6bb3c26c9d53f5024fcda578a3fe976185f19126e504aa0391e",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSingleLegRomanianDeadlift.imageset/ExerciseSingleLegRomanianDeadlift.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSingleLegRomanianDeadlift.imageset/ExerciseSingleLegRomanianDeadlift.png",
       "runtime_sha256": "8baaa81fde0cb6bb3c26c9d53f5024fcda578a3fe976185f19126e504aa0391e"
     },
     {
@@ -3397,7 +3397,7 @@
       "original_sha256": "196c09b5dbf71c0de96728c9ba40e1d304de27c1034b1df2166666ee00be186b",
       "prompt_sha256": "9a86e0cf7c8eac4993ded8b9831aea93fb08c4e4b758f6e33f4e22fcfdab6da5",
       "reviewed_icon_sha256": "48875ae16c34e21e68b9d2af4668e4d26731d0601da239f5b1ec30093873d2c2",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseStandingLegCurls.imageset/ExerciseStandingLegCurls.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseStandingLegCurls.imageset/ExerciseStandingLegCurls.png",
       "runtime_sha256": "48875ae16c34e21e68b9d2af4668e4d26731d0601da239f5b1ec30093873d2c2"
     },
     {
@@ -3414,7 +3414,7 @@
       "original_sha256": "3a19a1c5bcaa5249c46a0aabf299e3a56b20015bd7a319dabf0061f5a27ed802",
       "prompt_sha256": "2fed1f7a4b7959a533e1a9cb9bb62fb77b55369dc367c2459e1009ef961ab5ae",
       "reviewed_icon_sha256": "49192f551398c7a76f784ed1a60d5ac8dc63efdf42c0db0a5d198d2550660541",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBehindTheBackWristCurl.imageset/ExerciseBehindTheBackWristCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBehindTheBackWristCurl.imageset/ExerciseBehindTheBackWristCurl.png",
       "runtime_sha256": "49192f551398c7a76f784ed1a60d5ac8dc63efdf42c0db0a5d198d2550660541"
     },
     {
@@ -3431,7 +3431,7 @@
       "original_sha256": "40ad9a63252dfab93f599ed1ff44f9145e911ecb0aaae5bc1ee49fe77d06758c",
       "prompt_sha256": "457492796c7054c5e71998fbd5852d9a790fefb41dd046b4d0c4b3c61aebbee7",
       "reviewed_icon_sha256": "db0c6541b096b9cc4f343f04cec0aa0f17914f76870f0ff7a240628057382d77",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseReverseWristCurl.imageset/ExerciseReverseWristCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseReverseWristCurl.imageset/ExerciseReverseWristCurl.png",
       "runtime_sha256": "db0c6541b096b9cc4f343f04cec0aa0f17914f76870f0ff7a240628057382d77"
     },
     {
@@ -3448,7 +3448,7 @@
       "original_sha256": "29d0f7305305198226763d77f128dcd17370d44d1f1e97251609b1b00628c064",
       "prompt_sha256": "3b382e17a686b812692c3e54e145a333c8c51be2193cfa78b033e6f96758ddce",
       "reviewed_icon_sha256": "2d9de5659c6148940c379ce37351125d10672ee25a3ed51a4887fb446d1780b7",
-      "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseSeatedPalmsUpWristCurl.imageset/ExerciseSeatedPalmsUpWristCurl.png",
+      "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseSeatedPalmsUpWristCurl.imageset/ExerciseSeatedPalmsUpWristCurl.png",
       "runtime_sha256": "2d9de5659c6148940c379ce37351125d10672ee25a3ed51a4887fb446d1780b7"
     }
   ],
@@ -3456,7 +3456,7 @@
     "asset_name": "ExerciseBenchPressBarbell",
     "original_path": "design/concepts/records/exercises/bench-press-barbell-control-v3.png",
     "original_sha256": "798298f7fc7116e40641f1e6ceb43cc1c963c0ac88a2d438329e1945b1a9cf89",
-    "runtime_path": "Apps/Shared/ExercisePictures.xcassets/ExerciseBenchPressBarbell.imageset/ExerciseBenchPressBarbell.png",
+    "runtime_path": "app/sources/Shared/ExercisePictures.xcassets/ExerciseBenchPressBarbell.imageset/ExerciseBenchPressBarbell.png",
     "runtime_sha256": "12d08516df1232d254b04434f3eacd646200ea5050336cb572e0fc7cebd5a740",
     "pose_source": {
       "guide_url": "https://www.muscleandfitness.com/exercise/workouts/chest-exercises/barbell-bench-press/",

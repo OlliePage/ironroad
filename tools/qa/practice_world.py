@@ -2,7 +2,7 @@
 
 `PracticeWorld` starts a fresh `ironroad-qa-server` on this Mac with keys and a
 database of its own, and removes all of it afterwards. The server never contacts
-Hevy: the made-up routines and exercises in `qa/practice/` stand in for it.
+Hevy: the made-up routines and exercises in `tools/qa/practice/` stand in for it.
 Standard library only.
 """
 import contextlib
@@ -25,7 +25,7 @@ import urllib.request
 import uuid
 
 REPOSITORY = Path(__file__).resolve().parents[2]
-PRACTICE = REPOSITORY / 'qa/practice'
+PRACTICE = REPOSITORY / 'tools/qa/practice'
 
 
 def require(condition: object, message: str) -> None:
@@ -271,7 +271,7 @@ class PracticeWorld:
         """Somebody who has not trained for eight weeks. Each is as docs/operations/qa-rig.md found them."""
         now = self.now()
         if player == 'strong':   # One captured session, sixty times: wins at the moor den.
-            fixtures = REPOSITORY / 'qa/fixtures'
+            fixtures = REPOSITORY / 'tools/qa/fixtures'
             captured = json.loads((fixtures / 'full-body-a.json').read_text())
             used = {exercise['exercise_template_id'] for exercise in captured['exercises']}
             self.expect('/dev/hevy/exercise-templates', 'PUT', [template for template in json.loads(

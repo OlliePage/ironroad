@@ -49,12 +49,12 @@
   },
   "starts": {
    "verdict": "match",
-   "note": "Read in the code at Apps/Shared/Orchestration/ChooserModel.swift:229; not seen moving.",
+   "note": "Read in the code at app/sources/Shared/Orchestration/ChooserModel.swift:229; not seen moving.",
    "asked": "START begins the ticked routine, with the sets, reps and weights changed for that day."
   },
   "settles": {
    "verdict": "match",
-   "note": "Held by \"TRAIN ticks today\" (ChooserModelTests.swift). Read in the code at Apps/Shared/Orchestration/ChooserModel.swift:72; not seen moving.",
+   "note": "Held by \"TRAIN ticks today\" (ChooserModelTests.swift). Read in the code at app/sources/Shared/Orchestration/ChooserModel.swift:72; not seen moving.",
    "asked": "With two workouts planned today, finishing one leaves the other planned, and it is ticked next."
   },
   "train-icon": {

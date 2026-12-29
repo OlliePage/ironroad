@@ -29,8 +29,8 @@ class TableTests(unittest.TestCase):
             self.assertEqual(sorted(journeys.unlisted()), sorted(journey.test for journey in gone))
 
     def test_every_row_is_of_something_there_is(self):
-        swift = {path.stem: path for folder in ('Tests/iOSUITests', 'AppsTests/iOS') for path in (REPOSITORY / folder).glob('**/*.swift')}
-        code = [str(path.relative_to(REPOSITORY)) for folder in ('Apps', 'Sources') for path in (REPOSITORY / folder).glob('**/*.swift')]
+        swift = {path.stem: path for folder in ('app/tests/iOSUITests', 'app/tests/iOS') for path in (REPOSITORY / folder).glob('**/*.swift')}
+        code = [str(path.relative_to(REPOSITORY)) for folder in ('app/sources', 'game/sources') for path in (REPOSITORY / folder).glob('**/*.swift')]
         for journey in JOURNEYS:
             with self.subTest(journeys.label(journey)):
                 suite, name = journey.test.split('/')
@@ -48,9 +48,9 @@ class ChoiceTests(unittest.TestCase):
             return [journeys.label(journey).split('/')[1] for journey in journeys.chosen(main.call_args.args[0])]
 
     def test_a_change_chooses_the_journeys_through_it(self):
-        self.assertIn('testLogSetWithTheAppClosed', self.chosen(changed=['Apps/iOS/Train/TrainPanelHost.swift']))
-        self.assertEqual(self.chosen(changed=['Tests/iOSUITests/IronroadPadTests.swift']), ['testAWholeLift'])
-        self.assertEqual(self.chosen(changed=['docs/Train/Machine.md', 'Apps/watchOS/RestMachine.swift', 'Tests/IronroadCoreTests/DecayTests.swift']), [])
+        self.assertIn('testLogSetWithTheAppClosed', self.chosen(changed=['app/sources/iOS/Train/TrainPanelHost.swift']))
+        self.assertEqual(self.chosen(changed=['app/tests/iOSUITests/IronroadPadTests.swift']), ['testAWholeLift'])
+        self.assertEqual(self.chosen(changed=['docs/Train/Machine.md', 'app/sources/watchOS/RestMachine.swift', 'game/tests/IronroadCoreTests/DecayTests.swift']), [])
 
     def test_an_update_is_run_only_with_the_app_to_update_from(self):
         self.assertNotIn('testAnUpdateInTheMiddle', self.chosen('--all'))
