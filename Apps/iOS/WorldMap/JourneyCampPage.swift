@@ -9,7 +9,7 @@ struct JourneyCampPlate: View {
     var body: some View {
         Button(action: open) {
             HStack(spacing: 10) {
-                Image(systemName: "flame.fill").font(.system(size: 22)).foregroundStyle(IronroadStyle.levelUp)
+                IconAsset(.heart)
                     .frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     IronroadStyle.wordsText(name, size: 16).foregroundStyle(IronroadStyle.levelUp)

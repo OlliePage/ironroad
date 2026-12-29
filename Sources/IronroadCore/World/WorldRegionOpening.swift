@@ -1,6 +1,6 @@
 /// The region that beating a boss opens (`wd-region-tiers`), made for one
-/// player from the levels they have at that moment. The numbers are the
-/// rulings of `docs/superpowers/plans/2026-12-22-next-features/tiers.md`.
+/// player from what they trained in the ninety days before (`WorldTraining`).
+/// The numbers are the rulings of `docs/superpowers/plans/2026-12-22-next-features/tiers.md`.
 public enum WorldRegionOpening {
     /// Move Points a leg, by region index. The Lowlands are index 0, and every
     /// region after the last of these costs what it does. A region keeps the

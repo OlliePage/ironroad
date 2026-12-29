@@ -197,7 +197,7 @@ struct SQLiteJourneyRegions: Sendable {
               let win = try fightWon(db, against: boss, in: road.regionID, for: user) else { return .notEarned }
 
         let index = (road.region?.index ?? 0) + 1
-        let levels = Dictionary(uniqueKeysWithValues: try readTotals(in: db, for: user).map { ($0.skill, $0.level) })
+        let levels = try readWorldTraining(in: db, for: user, at: date)
         guard let region = try? WorldRegionOpening.region(index: index, for: user, levels: levels) else { return .notMade }
         let document = region.document
         try db.execute(
