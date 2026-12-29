@@ -31,8 +31,7 @@ struct WatchOutingCopyTests {
             == "Outings are off on your iPhone, so this Watch sends none. Turn them on in Ironroad Settings there.")
         #expect(WatchOutingCopy.notPossible
             == "This Watch can't send outings yet. Ironroad Settings on your iPhone says why.")
-        #expect(WatchOutingCopy.footLine
-            == "Lifts from Hevy, and outings with no distance, arrive through your iPhone.")
+        #expect(WatchOutingCopy.footLine == "Outings with no distance arrive through your iPhone.")
     }
 
     @Test("Every line is registered and passes the app's speech rule")
