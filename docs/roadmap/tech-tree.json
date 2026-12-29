@@ -3681,6 +3681,23 @@
       "branch": "claude/pl-v58-mends"
     },
     {
+      "id": "pl-night-2",
+      "area": "platform",
+      "title": "The night's second release, joined and written down",
+      "status": "branch",
+      "size": "S",
+      "summary": "What goes out after versions 58 and 59 on the night of 28 to 29 December 2026: one workout deleted for good, bests that are true, one score for the ghost on every device, and more of the closed world. Its note says what changes on the server, the way back, the checks on a copy, what to try and which cards move.",
+      "depends": [
+        "pl-night-1"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-29-night-2-note.md"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A record of one night's release. The finished game does not wait for it.",
+      "branch": "claude/pl-release-notes-60"
+    },
+    {
       "id": "pl-user-seams",
       "area": "platform",
       "title": "Multi-user seams",
