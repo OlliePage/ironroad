@@ -94,7 +94,7 @@ public struct ChooserModel: Equatable, Sendable {
     /// in both. `library` as it was read for the day being planned, or, in training, for
     /// today: leave out one read for another day. `past` is read with it, and
     /// with no `library` its rows have no XP. `ticked` is one place's alone, and
-    /// nil until the player ticks something there. `week` is for planning: when
+    /// nil until the player ticks something there, or empty once they have unticked it. `week` is for planning: when
     /// each routine and past session is planned for in the day's week, by its ID.
     public init(way: ChooserWay, home: TrainHomePayload?, library: XPForecastRoutineLibraryPayload?, past: XPForecastPastSessionListPayload?,
                 ticked: Set<ChooserPick>?, search: String, newIDs: Set<String>, week plannedFor: [String: [Date]] = [:], now: Date,
@@ -147,7 +147,8 @@ public struct ChooserModel: Equatable, Sendable {
             return asked
         })
         let kept = figures.map(\.pick).filter(asked.contains)
-        let chosen: [ChooserPick] = isTraining ? (kept.first ?? suggested).map { [$0] } ?? [] : kept
+        // One that has gone leaves TRAIN with its own choice again. One that the player unticked does not.
+        let chosen: [ChooserPick] = !isTraining || ticked?.isEmpty == true ? kept : (kept.first ?? suggested).map { [$0] } ?? []
         let marks = Set(chosen)
 
         func row(_ pick: ChooserPick, title: String, meta: String, skill: String? = nil, isFromHevy: Bool = false,
@@ -252,9 +253,9 @@ public struct ChooserModel: Equatable, Sendable {
     /// Today's plan of `kind` by itself. Nil where it is not planned.
     public func planned(_ kind: WorkoutRecordingKind) -> TrainPlannedToday? { exercises.first { $0.exercise?.kind == kind } }
 
-    /// Planning adds to what is ticked, or takes it out; training puts it in place.
+    /// Planning adds to what is ticked, or takes it out. Training puts it in place, and the one that is ticked it takes out.
     public static func tick(_ pick: ChooserPick, in ticked: Set<ChooserPick>, way: ChooserWay) -> Set<ChooserPick> {
-        way == .training ? [pick] : ticked.symmetricDifference([pick])
+        way == .training && !ticked.contains(pick) ? [pick] : ticked.symmetricDifference([pick])
     }
 }
 

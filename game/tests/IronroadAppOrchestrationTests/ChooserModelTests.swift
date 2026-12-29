@@ -131,7 +131,7 @@ struct ChooserModelTests {
     @Test("In TRAIN a tick takes the last one's place, and in planning it is added or taken out")
     func trainTicksOnePlanningSeveral() {
         let planning = ChooserWay.planning(day: Self.now), push = ChooserPick.routine("push"), old = ChooserPick.pastSession("workout:a")
-        #expect(ChooserModel.tick(old, in: [push], way: .training) == [old] && ChooserModel.tick(push, in: [push], way: .training) == [push])
+        #expect(ChooserModel.tick(old, in: [push], way: .training) == [old])
         #expect(ChooserModel.tick(old, in: [push], way: planning) == [push, old] && ChooserModel.tick(push, in: [push, old], way: planning) == [old])
 
         let several = Self.model(planning, ticked: [push, old, .routine("gone")])
@@ -149,6 +149,19 @@ struct ChooserModelTests {
         #expect(Self.model(ticked: [.routine("gone")]).ticked == [.routine("legs")])
         // Yoga is not one that START can begin.
         #expect(Self.model(ticked: [.pastSession("activity:run")]).canPress && !Self.model(ticked: [.pastSession("activity:yoga")]).canPress)
+    }
+
+    @Test("In TRAIN pressing the ticked one takes its tick off, whoever put it there, and START waits for another")
+    func trainUnticks() {
+        // The one that TRAIN ticked by itself.
+        let opened = Self.model(), legs = ChooserPick.routine("legs")
+        #expect(opened.ticked == [legs] && opened.canPress)
+        let ticked = ChooserModel.tick(legs, in: opened.ticked, way: .training)
+        #expect(ticked.isEmpty)
+        let none = Self.model(ticked: ticked)
+        #expect(none.ticked.isEmpty && !Self.rows(none).contains(where: \.isTicked), "TRAIN does not tick for itself again")
+        #expect(!none.canPress && none.inReach.isEmpty && none.week == "≈ 50,000")
+        #expect(Self.model(ticked: ChooserModel.tick(legs, in: none.ticked, way: .training)).ticked == [legs])
     }
 
     @Test("THIS WEEK is the week if the ticked one is done now, in place of today's plan")

@@ -16447,6 +16447,23 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-untick",
+      "area": "shell",
+      "title": "A routine's tick comes off",
+      "status": "branch",
+      "size": "S",
+      "summary": "Pressing the ticked routine in Train takes its tick off, and START waits until another is ticked. From TestFlight feedback on version 63.",
+      "depends": [
+        "sh-one-routine-screen"
+      ],
+      "evidence": [
+        "game/tests/IronroadAppOrchestrationTests/ChooserModelTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A mend Ollie asked for on 29 December 2026; the game's release does not wait for it.",
+      "branch": "claude/train-tick-comes-off"
+    },
+    {
       "id": "sh-train-walk-figure",
       "area": "shell",
       "title": "A walk has its own figure",
