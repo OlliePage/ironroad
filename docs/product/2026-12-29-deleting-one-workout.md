@@ -90,8 +90,8 @@ level has. No comfort, no lecture, and no way back.
 1. **Server.** `PlayerDataTarget` gets a case for one workout, with `GET` and `DELETE` under `/my-data/workouts/<id>`. It goes
    through `SQLitePlayerDataStore.remove`, inside its guards for everybody else's rows.
 2. **Ironroad's own.** `DeletedSessions.left` keeps `logged_workout`, `activity_track` and `diary_outing` because deleting Hevy's
-   or Health's data must not touch them. For one workout they go too. `logged_workout` keeps its id with an
-   empty body, or a phone that sends it once more would have it paid again.
+   or Health's data must not touch them. For one workout they go too. Its id goes into
+   `data_left_out`, and `record` must answer that id as known, or a phone that sends it once more would have it paid again.
 3. **Loot, pet, purse, the Whetstone's bonus.** These have no code that takes them back. The bag has one count for an item and not
    where each came from; `session_drop` says what the workout gave, and the shortfall is what has been used.
 4. **Hevy still on.** Deleting all of Hevy's asks for it to be switched off first. One workout must not: `hevy_workout_left_out`
