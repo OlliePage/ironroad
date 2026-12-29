@@ -51,6 +51,16 @@ public struct PlayerExerciseTemplates: Sendable {
         return ownIDs.isEmpty ? shared : try await own(ownIDs, user).merging(shared) { _, shared in shared }
     }
 
+    /// Those of `found` that a page may name to this player. One that somebody
+    /// made up in Hevy is theirs alone, as in the list of exercises
+    /// (`SQLiteLiftRecordsStore.isVisibleTemplate`). The list from a player's own
+    /// Hevy has nobody else's in it, and all of theirs, lifted yet or not.
+    func shown(_ found: [String: HevyExerciseTemplate], lifted: Set<String>, to user: UserID) async throws
+        -> [String: HevyExerciseTemplate] {
+        guard user != .owner, try await theirs?(user) == nil else { return found }
+        return found.filter { $0.value.isCustom == false || lifted.contains($0.key) }
+    }
+
     /// The same, for something that looks exercises up for one player only.
     public func provider(for user: UserID) -> any ExerciseTemplateProviding { ForOnePlayer(templates: self, user: user) }
 

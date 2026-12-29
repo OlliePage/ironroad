@@ -315,6 +315,19 @@ struct PlayersOwnHevyTests {
         }
     }
 
+    @Test("A lift logged in Ironroad that is being scored is left alone when its player's Hevy begins to be read")
+    func besideALoggedLift() async throws {
+        try await inWorld { world in
+            let logged = LoggedWorkouts.idPrefix + AccountDataFixture.uuid(1, of: .owner)
+            let stores = try #require(world.set.stores.hevyStores)
+            let ledger = stores(Self.sam).ingestLedger
+            #expect(try await ledger.claim(workoutID: logged, staleAfter: 0))
+            _ = try await world.hub.connect(Self.samsKey, for: Self.sam)
+            try await world.reading { _ in #expect(try await soon { try await world.paid(Self.sam) == ["sams"] }) }
+            #expect(try await ledger.status(workoutID: logged) == .inFlight(since: Self.six))
+        }
+    }
+
     @Test("One player's Hevy that hangs, refuses, is busy or is down holds up nobody else", arguments: [Mood.hangs, .refuses, .busy, .isDown])
     private func nobodyWaits(mood: Mood) async throws {
         try await inWorld { world in
@@ -478,6 +491,14 @@ struct PlayersOwnHevyTests {
             #expect(try await offered(.owner) == ["bench", "custom-owner"])
             #expect(try await offered(Self.sam) == ["bench", "custom-sam"])
             #expect(try await offered(Self.kit) == ["bench"])
+
+            // So it is with what a page names, before any of them was lifted.
+            _ = try await world.hub.disconnect(Self.kit)
+            let looked = world.set.stores.playerTemplates.reading { try await world.hub.templates(for: $0) }
+            for (user, named) in [(Self.sam, ["bench", "custom-sam"]), (Self.kit, ["bench"])] {
+                let found = try await looked.knownTemplates(forIDs: wanted, for: user)
+                #expect(try await looked.shown(found, lifted: [], to: user).keys.sorted() == named)
+            }
         }
     }
 

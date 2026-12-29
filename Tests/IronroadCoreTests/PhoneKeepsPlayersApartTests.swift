@@ -33,6 +33,7 @@ struct PhoneKeepsPlayersApartTests {
             "ironroad.notificationInstallation.\\(platform.rawValue).v1": "names this install, which the server passes to whoever signs in",
             "ironroad.train.device": "names this install",
             "ironroad.firstRun.completedVersion": "whether the opening screens have been seen here",
+            "ironroad.firstRun.asksForAlerts": "alerts are this device's to allow, and each welcome sets it again",
             "ironroad.personal-best.sheen-history.v1": "each entry carries its player", "ironroad.train.recordedRuns": shown,
             "ironroad.train.alertsOffShown": "alerts are this device's to allow",
             "ironroad.train.machines": "the machines near this device, and how far each had counted when somebody last left it",
