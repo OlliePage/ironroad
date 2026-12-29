@@ -369,19 +369,23 @@ struct SaveWorkoutTests {
         #expect(device.server.sent.allSatisfy { $0.body == body } && device.server.sent.last?.body == body)
     }
 
+    /// A refusal that may be for the sets left out, which an older server does not know, is asked once more without them.
     @Test("One the server can never take is put aside with the reason, whole, and not sent again", arguments: [
-        (Server.Answer.refused("sets"), "invalid"), (.status(400), "invalid"), (.status(413), "tooLarge"), (.status(409), "conflict"),
+        (Server.Answer.refused("sets"), "invalid", false), (.status(400), "invalid", true), (.status(413), "tooLarge", false),
+        (.status(409), "conflict", true),
     ])
-    private func setAside(answer: Server.Answer, reason: String) async throws {
+    private func setAside(answer: Server.Answer, reason: String, isAskedTwice: Bool) async throws {
         let device = Device(), store = try await finished(device)
         device.server.answer = answer
         #expect(await store.save() == .setAside(reason))
+        let whole = try #require(device.server.sent.first?.body), plain = try #require(LoggedWorkoutSubmission.withoutLeftOut(whole))
+        #expect(device.server.sent.map(\.body) == (isAskedTwice ? [whole, plain] : [whole]))
         device.server.answer = .scored
         await store.sendUnsent()
         let next = device.store()
         await next.sendUnsent()
-        #expect(next.unsent.map(\.setAsideReason) == [reason] && device.server.sent.count == 1)
-        #expect(next.unsent.first?.body == device.server.sent.first?.body)
+        #expect(next.unsent.map(\.setAsideReason) == [reason] && device.server.sent.count == (isAskedTwice ? 2 : 1))
+        #expect(next.unsent.first?.body == whole)
         // Only the player's own Remove takes it away.
         next.removeUnsent(try #require(next.unsent.first).id)
         #expect(next.unsent == [] && device.kept("unsent") == [])
