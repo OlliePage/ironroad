@@ -116,6 +116,7 @@ struct LiveRunTests {
         var files: LiveWorkoutFiles { LiveWorkoutFiles(directory: folder) }
         lazy var recorded = RecordedRuns(defaults: defaults)
         lazy var trial = TrialRecordFile(directory: folder)
+        var hearts: HeartTraceFiles { HeartTraceFiles(folder: folder) }
 
         /// The app, opened.
         func open(_ lines: [ScriptedRun.Distance] = [], heart: [ScriptedRun.Heart] = [], healthWait: Duration = .seconds(10)) -> LiveRun {
@@ -125,7 +126,7 @@ struct LiveRunTests {
                 client: {
                     SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: self.scope, appWriteKey: "key-\(self.scope)\(self.newKey)",
                                     transport: { try await server.respond($0) })
-                }, scope: { self.scope }, now: { self.now }, defaults: defaults, files: files, recorder: script.recorder,
+                }, scope: { self.scope }, now: { self.now }, defaults: defaults, files: files, hearts: hearts, recorder: script.recorder,
                 distance: { _, _ in isMeasured ? script.distance : nil }, heart: { script.heart }, heartReference: { self.reference },
                 timeAlert: notice, timeIsUp: { self.rings += 1 },
                 claim: { self.claims.append($0) }, release: { self.claims.append("-" + $0) }, recorded: recorded, trial: trial,
@@ -173,6 +174,49 @@ struct LiveRunTests {
         await device.pass(run, through: 100)
         await run.finish()
         return run
+    }
+
+    // MARK: - The heart of a ride
+
+    private static let bike = WorkoutRecordingKind(activity: .cycling, isIndoor: true)
+    private static func beating(_ seconds: ClosedRange<Int>) -> [ScriptedRun.Heart] { seconds.map { .init(second: Double($0), beats: 150) } }
+
+    @Test("Every reading of a gym bike's ride is kept here through a closed app, and none of it is sent")
+    func heartIsKept() async throws {
+        let device = Device()
+        device.isMeasured = false
+        let run = device.open(heart: Self.beating(1...200))
+        #expect(await run.start(Self.bike, target: .none))
+        await device.pass(run, through: 200)
+        let again = device.open(heart: Self.beating(201...400))
+        await again.load()
+        await device.pass(again, through: 400)
+        await again.finish()
+        #expect(device.hearts.rides(scope: "one").isEmpty)
+        await again.save()
+        let ride = try #require(device.hearts.rides(scope: "one").first)
+        #expect(device.hearts.trace(of: ride, scope: "one")?.readings.map(\.raceSeconds) == (1...400).map(Double.init))
+        #expect(ride.raceSeconds == 400 && ride.averageBeats == 150)
+        #expect(ride.activityID == ActivityAwards.activityID(foundingRecordID: "health-" + ScriptedRecorder.healthID))
+        for sent in device.server.runs + device.server.tracks + device.server.outings {
+            #expect(!String(decoding: sent, as: UTF8.self).lowercased().contains("beats"))
+        }
+    }
+
+    @Test("Discarded, its heart rate goes, and a run outdoors never kept any")
+    func heartIsNotKept() async {
+        let device = Device(), ride = device.open(heart: Self.beating(1...20))
+        #expect(await ride.start(Self.bike, target: .none))
+        await device.pass(ride, through: 20)
+        #expect(device.kept(ride.body?.runID.uuidString.lowercased() ?? "?").count == 1)
+        let id = ride.body?.runID.uuidString.lowercased() ?? "?"
+        await ride.discard()
+        #expect(device.kept(id).isEmpty)
+        device.now = Self.start
+        let run = device.open(heart: Self.beating(1...20))
+        #expect(await run.start(Self.outdoors, target: .none))
+        await device.pass(run, through: 20)
+        #expect(device.kept(run.body?.runID.uuidString.lowercased() ?? "?").isEmpty)
     }
 
     // MARK: - Running

@@ -33,6 +33,7 @@ struct BackupListTests {
         // new iPhone could not send it: `LiveRunTests` and `SaveWorkoutTests` try that.
         "LiveWorkoutFiles": .leftOut,
         "RouteFile": .leftOut, // Where a run went.
+        "HeartTraceFiles": .leftOut, // Every heart-rate reading of a ride.
         "RunsToRace": .leftOut, // Past runs with their tracks.
         "MachineRawLogFile": .leftOut, "TrialRecordFile": .leftOut, // What a gym machine sent, and the times of a trial.
         "ReadSnapshotCache": .leftOut, // What the server said last, weight and workouts too.

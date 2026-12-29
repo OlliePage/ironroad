@@ -16,6 +16,13 @@ public struct HeartTrace: Codable, Sendable, Equatable {
             self.raceSeconds = raceSeconds
             self.beats = beats
         }
+
+        public init(_ reading: HeartRateReading, startedAt: Date) {
+            self.init(raceSeconds: reading.at.timeIntervalSince(startedAt), beats: reading.beats)
+        }
+
+        /// False before START, and for what is no heart rate.
+        public var isOne: Bool { raceSeconds.isFinite && raceSeconds >= 0 && beats.isFinite && beats > 0 }
     }
 
     /// The way it went, for a ghost.
@@ -44,13 +51,21 @@ public struct HeartTrace: Codable, Sendable, Equatable {
 
     public init() {}
 
+    /// From the disk, where the readings are in the order they were heard.
+    public init(readings: [Reading], pauses: [ClosedRange<Double>], raceSeconds: Double) {
+        readings.forEach { hear($0) }
+        self.pauses = pauses
+        self.raceSeconds = raceSeconds
+    }
+
     /// Takes in a reading. One that comes late goes to its own place, and one that was heard before is left out.
-    public mutating func hear(_ reading: HeartRateReading, startedAt: Date) {
-        let seconds = reading.at.timeIntervalSince(startedAt)
-        guard seconds.isFinite, seconds >= 0, reading.beats.isFinite, reading.beats > 0 else { return }
-        let place = readings.lastIndex { $0.raceSeconds <= seconds }
-        guard place.map({ readings[$0].raceSeconds < seconds }) ?? true else { return }
-        readings.insert(Reading(raceSeconds: seconds, beats: reading.beats), at: place.map { $0 + 1 } ?? 0)
+    public mutating func hear(_ reading: HeartRateReading, startedAt: Date) { hear(Reading(reading, startedAt: startedAt)) }
+
+    private mutating func hear(_ reading: Reading) {
+        guard reading.isOne else { return }
+        let place = readings.lastIndex { $0.raceSeconds <= reading.raceSeconds }
+        guard place.map({ readings[$0].raceSeconds < reading.raceSeconds }) ?? true else { return }
+        readings.insert(reading, at: place.map { $0 + 1 } ?? 0)
     }
 
     /// Takes its length and its pauses from the workout's own clock, which may

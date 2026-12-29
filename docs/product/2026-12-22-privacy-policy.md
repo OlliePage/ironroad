@@ -47,9 +47,15 @@ on to your own iPad while you train there, and your iPad tells it how that worko
 with a key that only your devices hold. iCloud Keychain carries the key between them, and I never see it. The switch is off
 until you turn it on, and turning it off deletes the key.
 
-Each reading shows for ten seconds and is not kept. During a run or a walk your iPhone or iPad also counts how long you
+Each reading shows for ten seconds. During a run or a walk your iPhone or iPad also counts how long you
 spend in each of five heart-rate zones, and deletes that once the run is saved to my server or you discard it. My server
 gets neither, and none of these messages go through it.
+
+**On a gym bike, or on a machine you run or walk on,** your iPhone keeps every heart-rate reading of the workout, so that you
+can race it later by how hard your heart worked. They stay on that iPhone. My server never gets them, and they are in no
+backup. It keeps the newest 100 such workouts. The readings go when you discard the workout, when you delete it from the Log
+on that iPhone, and when you delete your account or somebody else signs in there. Deleting the workout on another device
+does not reach them.
 
 | Switch | What my server gets | What it never gets |
 |---|---|---|
