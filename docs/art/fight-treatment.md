@@ -20,6 +20,14 @@ where this page and they differ. The numbers live in the code named here.
 At the 200 points a traveller has in a fight the line is about 1.2 points wide. An
 opponent drawn for the same stage wants the same line in points, whatever its size.
 
+**Whoever stands opposite with the traveller's own body** (a former self) is drawn by the
+same shader, camera and light, and turned 162° about the upright axis
+(`TravellerTreatment.opposite`). They look down to the left, at the traveller. On their
+mark they are 0.86 of the size, and grow to full size as they come to strike. The light
+does not turn with them: only the edge that catches the other's colour changes sides.
+The stand-in body has no face, so until one comes the skin is one dark tone and the kit
+shows through it at just over half its own light.
+
 **Measured on `design/style/character.png`** (29 December 2026), as shares of the light
 that white paper gives back:
 

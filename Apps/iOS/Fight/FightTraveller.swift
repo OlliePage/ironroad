@@ -1,6 +1,5 @@
 import IronroadCore
 import RealityKit
-import simd
 import SwiftUI
 
 /// What a traveller looks like: the body the player has built and what they
@@ -139,11 +138,8 @@ final class FightTravellerStage {
             }
             guard let figure else { return }
             switch fighter {
-            case .character:
-                figure.treatment = .fight(rim: rim)
-            case .enemy:
-                figure.treatment = .opposite(rim: rim, inShadow: !figure.wardrobe.hasFace)
-                figure.entity.orientation = simd_quatf(angle: TravellerTreatment.turn, axis: SIMD3(0, 1, 0))
+            case .character: figure.treatment = .fight(rim: rim)
+            case .enemy: figure.treatment = .opposite(rim: rim, inShadow: !figure.wardrobe.hasFace)
             }
             let equipped = looks.equipped.compactMap { ItemCatalog.item($0) }
             let dress = figure.wardrobe.dress(channels: looks.channels, equipped: equipped)

@@ -7,7 +7,8 @@ import UIKit
 ///
 /// Whoever shows the traveller puts `entity` where they stand, turns its +Z the
 /// way they face, and says each frame how things stand (`advance` on the road,
-/// `stayOnGuard` in a fight). It knows nothing of the road, the camera or the light.
+/// `stayOnGuard` in a fight). It knows nothing of the road, the camera or the
+/// light. In a fight the treatment says which way they are turned.
 @MainActor
 final class TravellerFigure {
     /// On the ground between the traveller's own feet.
@@ -152,7 +153,9 @@ final class TravellerFigure {
             }
             outlines[thing]?.isEnabled = isFight
         }
-        if isFight { entity.addChild(ellipse) } else { ellipse.removeFromParent() }
+        guard isFight else { return ellipse.removeFromParent() }
+        entity.addChild(ellipse)
+        entity.orientation = simd_quatf(angle: treatment.turned, axis: SIMD3(0, 1, 0))
     }
 
     // MARK: How they stand

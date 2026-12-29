@@ -152,7 +152,10 @@ struct TravellerWardrobe: Sendable {
                 case .skin(let marked): dress.build.skin(marked: marked, under: body.materials[piece.material].picture)
                 case .painted(let stuff): stuff.paint
                 }
-                return Self.part(piece, owner: "body", material, positions: grown, normals: normals, triangles: corners)
+                // Skin painted as something else shows the grain of that, and not a picture of skin.
+                return Self.part(
+                    piece, owner: "body", material, positions: grown, normals: normals, triangles: corners,
+                    hasPicture: material.picture != nil)
             }
         }
     }
@@ -231,7 +234,7 @@ struct TravellerWardrobe: Sendable {
     /// Only the corners these triangles use, numbered afresh.
     private static func part(
         _ piece: TravellerModel.Piece, owner: String, _ material: TravellerModel.Material,
-        positions: [SIMD3<Float>], normals: [SIMD3<Float>], triangles: [UInt32]
+        positions: [SIMD3<Float>], normals: [SIMD3<Float>], triangles: [UInt32], hasPicture: Bool = true
     ) -> TravellerFigureMesh.Part {
         var numbers = [UInt32?](repeating: nil, count: positions.count)
         var kept: [Int] = []
@@ -245,8 +248,7 @@ struct TravellerWardrobe: Sendable {
         return TravellerFigureMesh.Part(
             name: piece.name, owner: owner, material: material, positions: kept.map { positions[$0] },
             normals: kept.map { normals[$0] },
-            // Skin painted as something else has no picture, and shows its grain.
-            onPicture: piece.onPicture.isEmpty || material.picture == nil ? [] : kept.map { piece.onPicture[$0] },
+            onPicture: piece.onPicture.isEmpty || !hasPicture ? [] : kept.map { piece.onPicture[$0] },
             grain: kept.map { Self.grain(at: piece.positions[$0]) },
             joints: piece.joints.isEmpty ? [] : kept.map { piece.joints[$0] },
             weights: piece.weights.isEmpty ? [] : kept.map { piece.weights[$0] }, triangles: renumbered)

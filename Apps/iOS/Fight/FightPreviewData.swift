@@ -13,7 +13,8 @@ extension FightSession {
     ) -> FightSession {
         var levels = Dictionary(uniqueKeysWithValues: Skill.allCases.map { ($0, level) })
         levels[.prayer] = prayerLevel
-        return preview(of: species, character: CombatStatistics.project(levelsBySkill: levels, weapon: nil), revealState: revealState)
+        let character = CombatStatistics.project(levelsBySkill: levels, weapon: nil)
+        return preview(of: species, character: character, revealState: revealState)
     }
 
     /// The same against the player's own former self: heavy above, with legs
