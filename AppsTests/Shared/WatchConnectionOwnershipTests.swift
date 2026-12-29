@@ -526,6 +526,83 @@ struct WatchConnectionOwnershipTests {
         try #require(WatchConnectionTransfer.parse(makeContext(host: host, generation: generation, revision: revision, clear: clear)))
     }
 
+    // MARK: The Watch's own sign-in with Apple
+
+    @MainActor private final class Own {
+        var signIn: WatchCompanionConnectionConfiguration?
+        static let tag = String(repeating: "a1", count: 32)
+        static func keys(_ word: String) -> WatchCompanionConnectionConfiguration {
+            .init(serverURL: "https://ironroad.fly.dev", readKey: "irk1_\(word)", notificationWriteKey: "irk1_notice-\(word)",
+                  connectivityGeneration: 0, accountTag: tag)
+        }
+    }
+
+    private func watch(_ own: Own, _ storage: MemoryWatchConnectionStore) -> WatchConnectionOwnershipModel {
+        .init(profile: .init(serverURL: "", readKey: "", notificationWriteKey: "", connectivityGeneration: 0), snapshot: .initial(),
+              hasPersistedProfile: false, ownSignIn: { own.signIn }, persist: { storage.store($0) })
+    }
+
+    @Test("A Watch that has never met an iPhone signs in by itself, keeps it over a restart, and signs out")
+    func watchSignsInAlone() throws {
+        let own = Own(), storage = MemoryWatchConnectionStore()
+        let model = watch(own, storage)
+        own.signIn = Own.keys("watch")
+        #expect(model.ownSignInChanged())
+        #expect(model.profile.readKey == "irk1_watch" && model.profile.connectionSource == .local)
+
+        let saved = try JSONDecoder().decode(WatchNotificationConnectionProfile.self, from: #require(storage.data))
+        let again = WatchConnectionOwnershipModel(profile: saved, snapshot: .initial(), hasPersistedProfile: true,
+                                                  ownSignIn: { own.signIn }, persist: { storage.store($0) })
+        _ = again.resumeAutomaticPhoneUpdates()
+        #expect(again.profile.readKey == "irk1_watch")
+        #expect(again.configurationRevision == 0, "a restart must not look like a new connection")
+
+        own.signIn = nil
+        #expect(again.ownSignInChanged())
+        #expect(again.profile.activeConfiguration.isEmpty)
+        let emptied = try JSONDecoder().decode(WatchNotificationConnectionProfile.self, from: #require(storage.data))
+        #expect(emptied.isValid)
+    }
+
+    @Test("The iPhone's connection comes first, and when it signs out the Watch goes on by itself")
+    func watchOutlivesItsPhone() throws {
+        let own = Own(), storage = MemoryWatchConnectionStore()
+        let model = watch(own, storage)
+        #expect(model.receive(try transfer(host: "phone", generation: 5, revision: 1)))
+        let phones = model.profile
+        own.signIn = Own.keys("watch")
+        #expect(model.ownSignInChanged())
+        #expect(model.profile == phones, "signing in here must not take the Watch off its iPhone")
+
+        #expect(model.receive(try transfer(host: "phone", generation: 6, revision: 2, clear: true)))
+        #expect(model.profile.readKey == "irk1_watch")
+        let revision = model.configurationRevision
+        _ = model.resumeAutomaticPhoneUpdates()
+        #expect(model.configurationRevision == revision)
+
+        #expect(model.receive(try transfer(host: "phone", generation: 7, revision: 3)))
+        #expect(model.profile.connectionSource == .iPhone && model.profile.readKey == phones.readKey)
+    }
+
+    @Test("When the server refuses the iPhone's keys the Watch uses its own, whether it had them already or signs in next",
+          arguments: [true, false])
+    func watchOutlivesRefusedKeys(hadThem: Bool) throws {
+        let own = Own(), storage = MemoryWatchConnectionStore()
+        let model = watch(own, storage)
+        #expect(model.receive(try transfer(host: "phone", generation: 5, revision: 1)))
+        if hadThem { own.signIn = Own.keys("watch") }
+        #expect(model.keyWasRefused() == hadThem)
+        own.signIn = Own.keys("watch")
+        #expect(model.ownSignInChanged())
+        #expect(model.profile.readKey == "irk1_watch")
+        _ = model.receive(try transfer(host: "phone", generation: 5, revision: 1))
+        #expect(model.profile.readKey == "irk1_watch", "the refused keys came back")
+        #expect(model.receive(try transfer(host: "phone", generation: 6, revision: 2)))
+        #expect(model.profile.connectionSource == .iPhone)
+        #expect(model.keyWasRefused() && model.profile.readKey == "irk1_watch")
+        #expect(model.receive(try transfer(host: "phone", generation: 7, revision: 3)))
+    }
+
     private func makeModel(_ profile: WatchNotificationConnectionProfile, snapshot cached: RecoveryEnergyDeviceSnapshot? = nil,
                            storage: MemoryWatchConnectionStore, hasPersisted: Bool = true) -> WatchConnectionOwnershipModel {
         WatchConnectionOwnershipModel(profile: profile, snapshot: cached ?? snapshot(revision: 1),
