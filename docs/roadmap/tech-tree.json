@@ -12514,6 +12514,19 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-release-check-follows",
+      "area": "platform",
+      "title": "A release check that names every fault, and a second try that does not start again",
+      "status": "active",
+      "size": "S",
+      "summary": "When one part of a release's tests fails, the others still run to their end, so that one try names every fault. A second try can be told which run it follows, and leaves out what that run showed and nobody has touched since. It says so on the receipt.",
+      "session": "claude/pl-release-check-follows — writing it for version 58",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "The release tool's own speed. No release waits for it."
+    },
+    {
       "id": "pl-release-1223",
       "area": "platform",
       "title": "December release: server and TestFlight build",

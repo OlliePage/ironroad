@@ -18,9 +18,10 @@ import urllib.parse
 import urllib.request
 
 import update_push
+import app_check_follows
 from app_check import SETTINGS
 from release_progress import Progress
-from update_apps import UpdateError, atomic_json, now, run_concurrently, state_directory
+from update_apps import Cancelled, UpdateError, atomic_json, now, run_concurrently, state_directory
 
 API = 'https://api.appstoreconnect.apple.com/v1'
 
@@ -358,8 +359,30 @@ def release_tests(source, run, execute, *, package_cache, cancel=None, app_check
         execute([sys.executable, '-B', source / 'scripts/app_check.py',
                  '--output', run / 'app-check', '--package-cache', package_cache],
                 cwd=source, timeout=3600, build=True, keep=SETTINGS, stdin=subprocess.DEVNULL, cancel=cancel)
-    lanes = [python_tests, swift_tests] + ([app_tests] if app_check else [])
-    run_concurrently(cancel or threading.Event(), lanes)
+    lanes = {'script tests': python_tests, 'package tests': swift_tests}
+    if app_check:
+        lanes['app check'] = app_tests
+    run_to_the_end(cancel or threading.Event(), lanes)
+
+
+def run_to_the_end(cancel, lanes):
+    """Runs the tests side by side, each kind to its end, so that one try names every fault. On
+    29 December 2026 a fault in one kind stopped the others, and the next try found the next fault.
+    Only `cancel` stops them early: the archive beside them failed, or somebody gave up."""
+    faults = {}
+    def to_its_end(name, lane):
+        try:
+            lane()
+        except Exception as error:
+            faults[name] = error
+            if not isinstance(error, Cancelled):
+                print(f'Release tests: the {name} FAILED. The others run on to their end.', flush=True)
+    run_concurrently(cancel, [lambda name=name, lane=lane: to_its_end(name, lane) for name, lane in lanes.items()])
+    real = {name: error for name, error in faults.items() if not isinstance(error, Cancelled)}
+    if real:
+        raise UploadError(' '.join(f'The {name} failed: {error}' for name, error in real.items())) from next(iter(real.values()))
+    if faults:
+        raise next(iter(faults.values()))
 
 
 # What the server's image is made from. A roadmap or app commit in between changes none of it.
@@ -463,8 +486,15 @@ def upload_run(run, tf, api, auth, *, resume=False, timeout=1800, execute=None, 
             else:
                 # An earlier try may have left it out.
                 state.pop('appCheckSkipped', None)
-            release_tests(source, run, execute, package_cache=tf.PACKAGE_CACHE, cancel=cancel,
-                          app_check=not skip_app_check)
+            state.pop('appCheckFollows', None)
+            try:
+                release_tests(source, run, execute, package_cache=tf.PACKAGE_CACHE, cancel=cancel,
+                              app_check=not skip_app_check)
+            finally:
+                follows = None if skip_app_check else app_check_follows.read_json(run / 'app-check' / app_check_follows.RECORD)
+                if follows:
+                    state['appCheckFollows'] = follows
+                    atomic_json(path, state)
             state['testedRevision'] = revision
             atomic_json(path, state)
 
@@ -757,6 +787,8 @@ def _main(tf, resume=None, *, timeout=1800, report, after_server=False, skip_app
                     result = upload_run(run, tf, Connect(auth.token), auth, resume=bool(resume), timeout=timeout,
                                         after_server=after_server, skip_app_check=skip_app_check)
                     print(f"TestFlight ready: {result['version']} ({result['buildNumber']}); Apple build: {result['appleBuildID']}")
+                    if result.get('appCheckFollows'):
+                        print(app_check_follows.summary(result['appCheckFollows']))
                     print('Server: unchanged (this command releases the apps only).')
                     print('Then move the cards it shipped to live: python3 tools/roadmap/shipped.py --help')
                     # The release has succeeded; a failed notice is reported and recorded, never fatal.
