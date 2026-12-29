@@ -25,7 +25,29 @@ struct PhoneSignInTests {
         let suite = "PhoneSignInTests." + UUID().uuidString
         var defaults: UserDefaults { UserDefaults(suiteName: suite)! }
 
-        deinit { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("PhoneSignInTests-" + UUID().uuidString, isDirectory: true)
+
+        deinit {
+            UserDefaults.standard.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+
+        /// A file of this player's, as a workout that has not been sent has it.
+        func draft(_ scope: String) -> URL {
+            folder.appendingPathComponent("Train/\(SHA256.hexDigest(Array(scope.utf8)))/unsent-1.json")
+        }
+
+        /// The same for a page's saved copy, which nobody would miss.
+        func copy(_ scope: String) -> URL {
+            folder.appendingPathComponent("ReadSnapshots/skills-\(SHA256.hexDigest(Array(scope.utf8))).json")
+        }
+
+        func write(_ url: URL) throws {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("{}".utf8).write(to: url)
+        }
+
+        func has(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
 
         @MainActor func launch(bundled: ServerWorldCredentials? = nil) -> ConnectionSettings {
             let keychain = keychain
@@ -35,7 +57,8 @@ struct PhoneSignInTests {
                     keychain.isLocked ? .unavailable(errSecInteractionNotAllowed) : keychain.profile.map { .found($0) } ?? .missing
                 },
                 phoneProfileWriter: { if keychain.refuses { return errSecDecode }; keychain.profile = $0; return errSecSuccess },
-                keychainItems: .init(load: { keychain.items[$0] }, store: { keychain.items[$1] = $0; return errSecSuccess }))
+                keychainItems: .init(load: { keychain.items[$0] }, store: { keychain.items[$1] = $0; return errSecSuccess }),
+                playersFolder: folder)
         }
     }
 
@@ -448,6 +471,161 @@ struct PhoneSignInTests {
         #expect(settings.configuration?.key == "irk1_read2")
         #expect(settings.accountScope == scope)
     }
+
+    // MARK: - A different person on the same device
+
+    @Test("Somebody else starts clean: the last player's files and settings go, and the device takes a new name")
+    func startsClean() async throws {
+        let phone = Phone()
+        let settings = phone.launch()
+        let signIn = signIn(settings, Server([.tag(Self.tag), .tag(Self.otherTag)]), on: phone)
+        #expect(await signIn.signIn(to: .production) == .signedIn)
+        #expect(!settings.newPlayerNeedsInstallation)
+        let first = settings.accountScope
+        try phone.write(phone.copy(first))
+        phone.defaults.set("fox", forKey: "ironroad.activePet." + first)
+        phone.defaults.set(FirstRunLaunchPolicy.currentVersion, forKey: FirstRunLaunchPolicy.completedKey)
+
+        #expect(await signIn.signIn(to: .production) == .replacesSomebody)
+        #expect(signIn.question?.lines == [ConnectionCopy.signInReplaceHint(on: DeviceWords.kind)])
+        #expect(phone.has(phone.copy(first)), "nothing goes before the player has said so")
+        #expect(signIn.replace() == .signedIn)
+
+        #expect(!phone.has(phone.copy(first)))
+        #expect(phone.defaults.object(forKey: "ironroad.activePet." + first) == nil)
+        #expect(settings.newPlayerNeedsInstallation)
+        #expect(phone.defaults.integer(forKey: FirstRunLaunchPolicy.completedKey) == FirstRunLaunchPolicy.owedToNewPlayer)
+
+        // A page that was still saving put one back.
+        try phone.write(phone.copy(first))
+        try phone.write(phone.copy(settings.accountScope))
+        let relaunched = phone.launch()
+        #expect(!phone.has(phone.copy(first)))
+        #expect(phone.has(phone.copy(relaunched.accountScope)))
+        // Once: what is under that name from now on is there for a reason.
+        try phone.write(phone.copy(first))
+        _ = phone.launch()
+        #expect(phone.has(phone.copy(first)))
+    }
+
+    @Test("The same player keeps everything, through new keys and after signing out", arguments: [true, false])
+    func samePlayerKeepsAll(signsOut: Bool) async throws {
+        let phone = Phone()
+        let settings = phone.launch()
+        let signIn = signIn(settings, Server([.tag(Self.tag), .tag(Self.tag)]), on: phone)
+        #expect(await signIn.signIn(to: .production) == .signedIn)
+        let scope = settings.accountScope
+        try phone.write(phone.draft(scope))
+        if signsOut { #expect(await signIn.signOut()) }
+        #expect(await signIn.signIn(to: .production) == .signedIn)
+        _ = phone.launch()
+        #expect(settings.accountScope == scope && phone.has(phone.draft(scope)))
+        #expect(!settings.newPlayerNeedsInstallation)
+    }
+
+    @Test("The owner, connected with the shared keys, keeps everything when they sign in as themselves")
+    func ownerKeepsAll() async throws {
+        let phone = Phone()
+        let settings = phone.launch()
+        save(shared, in: settings)
+        let scope = settings.accountScope
+        try phone.write(phone.draft(scope))
+        let owner = SHA256.hexDigest(Array("shared-read".utf8))
+        #expect(await signIn(settings, Server([.tag(owner)]), on: phone).signIn(to: .production) == .signedIn)
+        _ = phone.launch()
+        #expect(phone.has(phone.draft(scope)))
+        #expect(!settings.newPlayerNeedsInstallation)
+    }
+
+    @Test("Another server, or a setup code, takes nobody's place")
+    func onlyASignInOnThatServer() async throws {
+        let phone = Phone()
+        let settings = phone.launch()
+        save(shared, in: settings)
+        let owner = settings.accountScope
+        try phone.write(phone.draft(owner))
+        let signIn = signIn(settings, Server([.tag(Self.tag)]), on: phone)
+        #expect(await signIn.signIn(to: .dev) == .replacesSomebody)
+        #expect(signIn.question?.lines == [ConnectionCopy.signInReplaceHint(on: DeviceWords.kind)])
+        #expect(signIn.replace() == .signedIn)
+        let tester = settings.accountScope
+        try phone.write(phone.draft(tester))
+        save(shared, in: settings)
+        _ = phone.launch()
+        #expect(phone.has(phone.draft(owner)) && phone.has(phone.draft(tester)))
+    }
+
+    @Test("Something unsent is said first, even on a phone nobody is signed in to, and stays if the answer is no")
+    func asksOverUnsent() async throws {
+        let phone = Phone()
+        let server = Server([.tag(Self.tag), .tag(Self.otherTag), .tag(Self.otherTag)])
+        let settings = phone.launch()
+        let signIn = signIn(settings, server, on: phone)
+        #expect(await signIn.signIn(to: .production) == .signedIn)
+        let first = settings.accountScope
+        try phone.write(phone.draft(first))
+        #expect(await signIn.signOut())
+
+        #expect(await signIn.signIn(to: .production) == .replacesSomebody)
+        #expect(signIn.question?.title == ConnectionCopy.startCleanTitle)
+        #expect(signIn.question?.lines == [ConnectionCopy.signInUnsentHint(on: DeviceWords.kind)])
+        await signIn.keepCurrentConnection()
+        #expect(settings.isSignedOut && phone.has(phone.draft(first)))
+
+        #expect(await signIn.signIn(to: .production) == .replacesSomebody)
+        #expect(signIn.replace() == .signedIn)
+        #expect(!phone.has(phone.draft(first)))
+    }
+
+    @Test("A sign-in that cannot be saved clears nothing, now or later")
+    func unsavedSignInClearsNothing() async throws {
+        let phone = Phone()
+        let settings = phone.launch()
+        let signIn = signIn(settings, Server([.tag(Self.tag), .tag(Self.otherTag)]), on: phone)
+        #expect(await signIn.signIn(to: .production) == .signedIn)
+        let first = settings.accountScope
+        try phone.write(phone.draft(first))
+        phone.defaults.set(FirstRunLaunchPolicy.currentVersion, forKey: FirstRunLaunchPolicy.completedKey)
+        #expect(await signIn.signIn(to: .production) == .replacesSomebody)
+        phone.keychain.refuses = true
+        guard case .failed = signIn.replace() else { Issue.record("it was saved"); return }
+        #expect(settings.accountScope == first && !settings.newPlayerNeedsInstallation)
+        #expect(phone.defaults.integer(forKey: FirstRunLaunchPolicy.completedKey) == FirstRunLaunchPolicy.currentVersion)
+        _ = phone.launch()
+        #expect(phone.has(phone.draft(first)))
+    }
+
+    #if os(iOS)
+        @Test("Somebody new on a phone that was played on before is welcomed, and only once")
+        func welcomesTheNext() async {
+            let phone = Phone()
+            let settings = phone.launch()
+            let signIn = signIn(settings, Server([.tag(Self.tag), .tag(Self.otherTag)]), on: phone)
+            #expect(await signIn.signIn(to: .production) == .signedIn)
+            #expect(!opensOnWelcome(phone))
+            #expect(await signIn.signOut())
+            #expect(await signIn.signIn(to: .production) == .signedIn)
+            #expect(opensOnWelcome(phone))
+            PhoneFirstRunHost.markCompleted(phone.defaults)
+            #expect(!opensOnWelcome(phone))
+        }
+
+        @Test("The welcome never signs in over something unsent: it says where to go on")
+        func welcomeLeavesUnsent() async throws {
+            let phone = Phone()
+            let server = Server([.tag(Self.tag), .tag(Self.otherTag)])
+            let settings = phone.launch()
+            let signIn = signIn(settings, server, on: phone)
+            #expect(await signIn.signIn(to: .dev) == .signedIn)
+            let first = settings.accountScope
+            try phone.write(phone.draft(first))
+            let joining = FirstRunJoining(world: .dev, settings: settings, signIn: signIn)
+            #expect(await joining.ask() == .failed(ConnectionCopy.signInUnsentElsewhere(on: DeviceWords.kind)))
+            #expect(settings.accountScope == first && phone.has(phone.draft(first)))
+            // The keys it was given and will not use are handed back.
+            #expect(await server.signedOut == ["irk1_app2"])
+        }
+    #endif
 
     /// Lets a notification delivered on the main queue arrive.
     private func onMainQueue() async {

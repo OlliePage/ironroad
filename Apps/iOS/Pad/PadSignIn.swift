@@ -9,11 +9,11 @@ struct PadSignIn: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if signIn.isWaitingToReplace {
-                PadSettingsWords(ConnectionCopy.replaceTitle, size: PadPanes.Size.button, colour: IronroadStyle.figure)
-                PadSettingsWords(ConnectionCopy.signInReplaceHint(on: DeviceWords.kind))
+            if let question = signIn.question {
+                PadSettingsWords(question.title, size: PadPanes.Size.button, colour: IronroadStyle.figure)
+                ForEach(question.lines, id: \.self) { PadSettingsWords($0) }
                 HStack(spacing: 10) {
-                    Button(ConnectionCopy.replaceAction) { if signIn.replace() == .signedIn { onSignedIn() } }
+                    Button(question.action) { if signIn.replace() == .signedIn { onSignedIn() } }
                         .buttonStyle(SettingsButtonStyle())
                         .accessibilityIdentifier("phone.settings.sign-in.confirm-replacement")
                     Button(SettingsCopy.cancel) { Task { await signIn.keepCurrentConnection() } }

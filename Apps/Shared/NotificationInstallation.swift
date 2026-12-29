@@ -350,6 +350,17 @@ actor NotificationInstallation {
         return snapshot(for: next)
     }
 
+    /// A different person plays here now. The server is to know this device by a
+    /// new name, and nothing of the last player's registration is carried over.
+    @discardableResult
+    func renew() async throws -> NotificationInstallationSnapshot {
+        let current = try await loadOrCreate()
+        let next = PersistedState(installationID: makeUUID().uuidString.lowercased(), currentToken: current.currentToken,
+                                  notificationsDesired: current.notificationsDesired)
+        try await commit(next)
+        return snapshot(for: next)
+    }
+
     /// Makes the current token pending again when the server holds something
     /// else for this device, and returns whether it did. Judged against the
     /// record as it is now, not as it was when the server was asked: a token
