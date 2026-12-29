@@ -683,10 +683,8 @@ struct JourneyWalkTests {
             JourneyWalkCopy.cannotAfford(affordableLegs: 2, destination: "The Pedlar"),
             JourneyPileCopy.lostWithTheRoad(boss: "The Anvil"),
             JourneyWalkCopy.regionOpened(region, after: region, movePointsPerLeg: 2),
-            "Found 2 × Bread.",
-            FinishedRegionsPresentation.title, FinishedRegionsPresentation.open, FinishedRegionsPresentation.close,
-            FinishedRegionsPresentation.nothingLost, FinishedRegionsPresentation.lostForGood
-        ] + FinishedRegionsPresentation(archive: try openedJourney().archive ?? []).rows.flatMap { [$0.ended, $0.legs] }
+            "Found 2 × Bread."
+        ]
         for sample in samples {
             #expect(DisplayCopyPolicy.violations(in: sample).isEmpty, "\(sample)")
             #expect(FightSurfaceStyle.violations(in: sample).isEmpty, "\(sample)")

@@ -25,5 +25,10 @@ struct FinishedRegionsPresentationTests {
         #expect(page.rows.map(\.lost) == [[], lost])
         let abroad = FinishedRegionsPresentation(archive: archive, timeZone: try #require(TimeZone(identifier: "Europe/Paris")))
         #expect(abroad.rows.last?.ended == "The Anvil was beaten on 15 June 2027.")
+
+        let words = [FinishedRegionsPresentation.title, FinishedRegionsPresentation.open, FinishedRegionsPresentation.close]
+        for line in words + page.rows.flatMap({ [$0.ended, $0.legs, $0.lossTitle] }) {
+            #expect(DisplayCopyPolicy.violations(in: line).isEmpty, "\(line)")
+        }
     }
 }
