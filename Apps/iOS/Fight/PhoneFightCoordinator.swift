@@ -63,6 +63,14 @@ final class PhoneFightCoordinator: ObservableObject {
     }
 
     @Published private(set) var phase: Phase = .idle
+    /// The last blow, and what comes of it, is still on the stage.
+    @Published private(set) var isPlayingOut = false
+
+    /// What may be shown over the stage. The server is told of an ending at
+    /// once; the page that says what came of it waits until it has been seen.
+    var shownPhase: Phase {
+        if isPlayingOut, let session { .fighting(session) } else { phase }
+    }
 
     private let makeClient: (() throws -> SkillsAPIClient)?
     private let isDemo: Bool
@@ -199,6 +207,7 @@ final class PhoneFightCoordinator: ObservableObject {
 
     private func mutate(_ body: (inout FightSession) throws -> Void) {
         guard case .fighting(var session) = phase else { return }
+        let before = session
         do {
             try body(&session)
         } catch {
@@ -208,6 +217,12 @@ final class PhoneFightCoordinator: ObservableObject {
         }
         phase = .fighting(session)
         if session.isOver {
+            isPlayingOut = true
+            let ending = FightPassage(from: before, to: session).seconds
+            Task {
+                try? await Task.sleep(for: .seconds(ending))
+                isPlayingOut = false
+            }
             Task { await submit(session) }
         }
     }

@@ -1850,7 +1850,7 @@ struct PhoneRootScreen: View {
     /// and an open failure. Nothing while idle or mid-fight.
     @ViewBuilder
     private var fightOverlay: some View {
-        switch fight.phase {
+        switch fight.shownPhase {
         case .opening:
             ProgressView().tint(IronroadStyle.cream)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

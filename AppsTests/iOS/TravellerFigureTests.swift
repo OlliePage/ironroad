@@ -141,6 +141,19 @@ final class TravellerFigureTests: XCTestCase {
         let before = try XCTUnwrap(figure.body).jointTransforms
         for _ in 0..<30 { stage.tick(1.0 / 60) }
         XCTAssertNotEqual(try XCTUnwrap(figure.body).jointTransforms, before)
+        XCTAssertEqual(Set(figure.carried.filter { $0.value.isEnabled }.keys), ["weapon"])
+        // Beaten, they lie where they fell, however long nobody touches anything.
+        var fight = FightSession.preview()
+        for _ in 0..<100 where !fight.isOver { try fight.endTurn() }
+        XCTAssertEqual(fight.outcome, .knockedOut)
+        stage.reel = FightReel(opening: fight, at: .now)
+        stage.tick(1.0 / 60, at: .now.addingTimeInterval(60))
+        let body = try XCTUnwrap(figure.body)
+        let hips = try XCTUnwrap(body.jointNames.firstIndex { $0.hasSuffix("hips") })
+        XCTAssertGreaterThan(abs(body.jointTransforms[hips].rotation.imag.x), 0.5)
+        stage.reel = nil
+        stage.tick(1.0 / 60)
+        XCTAssertLessThan(abs(body.jointTransforms[hips].rotation.imag.x), 0.2)
         // The same figure in new kit, not another one.
         await stage.show(TravellerLooks(channels: channels(41), equipped: []), rim: SIMD3(1, 0.45, 0.12))
         XCTAssertTrue(stage.figure === figure)
