@@ -718,7 +718,8 @@ private struct Step: Sendable {
         "/equipment-discoveries", "/events", "/fights/open", "/fights/records", "/forecast/holding?timeZone=Europe/London", "/forecast/plans",
         "/forecast/exercise?activity=running&indoor=false&metres=5000", "/forecast/past-sessions?timeZone=Europe/London",
         "/forecast/routines?timeZone=Europe/London", "/forecast?from=2027-02-01T00:00:00Z&to=2027-02-28T00:00:00Z&timeZone=Europe/London",
-        "/friends", "/item-log", "/journey", "/notification-preferences", "/outcomes?state=unseen&limit=50", "/pets", "/pile", "/quests",
+        "/friends", "/item-log", "/journey", "/journey/region", "/notification-preferences", "/outcomes?state=unseen&limit=50", "/pets", "/pile",
+        "/quests",
         "/shop", "/skills", "/strength-standards", "/sync", "/train?timeZone=Europe/London", "/watch/character", "/workout-sources", "/workouts"
     ].map { uri in
         let halves = uri.split(separator: "?", maxSplits: 1).map(String.init)

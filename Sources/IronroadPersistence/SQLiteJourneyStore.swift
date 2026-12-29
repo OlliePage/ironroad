@@ -84,7 +84,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
                 regionID: road.regionID, awards: awards, spends: spends,
                 standing: standing, bossDefeated: bossDefeated, recentGathers: recentGathers,
                 recentEncounters: try store.lastWalkEncounters(db, regionID: road.regionID, for: user),
-                region: road.region, archive: try self.regions.archive(db, for: user)
+                region: road.region, archive: try self.regions.archive(db, for: user), document: road.document
             )
         }
     }
@@ -171,7 +171,8 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         recentGathers: [JourneyRecentGatherPayload]? = nil,
         recentEncounters: [JourneyRecentEncounterPayload]? = nil,
         region: JourneyRegionPayload? = nil,
-        archive: [JourneyArchivedRegionPayload]? = nil
+        archive: [JourneyArchivedRegionPayload]? = nil,
+        document: JourneyRegionDocumentKey? = nil
     ) -> JourneyStatePayload {
         let balance = Journey.balance(awards: awards, spends: spends)
         let spendable = constants.movePointsPerLeg > 0
@@ -186,11 +187,29 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             lastSpendOrdinal: spends.map(\.ordinal).max() ?? 0,
             movePointsPerLeg: constants.movePointsPerLeg,
             bossDefeated: bossDefeated, recentEncounters: recentEncounters, region: region,
-            furthestLeg: Journey.furthestLeg(in: regionID, spends: spends), archive: archive
+            furthestLeg: Journey.furthestLeg(in: regionID, spends: spends), archive: archive,
+            regionDocument: document
         )
     }
 
     // MARK: The road the player is on
+
+    public func regionDocument(for user: UserID) async throws -> String {
+        try await database.writer.read { db in try self.regions.document(db, for: user) }
+    }
+
+    /// The kinds of country the player has walked a leg of, on every road of
+    /// theirs: `WorldBiome` ids. A region has two to four, and what is only
+    /// ahead of them is left out.
+    public func walkedBiomes(for user: UserID) async throws -> Set<String> {
+        try await database.writer.read { db in
+            let spends = try self.readSpends(db, for: user)
+            return try self.regions.roads(db, for: user).reduce(into: Set<String>()) { walked, road in
+                let furthest = Journey.furthestLeg(in: road.regionID, spends: spends)
+                walked.formUnion(road.constants.regionWilds[road.regionID]?.biomes(walkedTo: furthest) ?? [])
+            }
+        }
+    }
 
     /// Opens what wins from before `IRONROAD_REGION_TIERS` went on have earned.
     /// For start-up; does nothing while it is off. `failed` counts players

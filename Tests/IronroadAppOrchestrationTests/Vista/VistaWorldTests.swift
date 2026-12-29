@@ -75,6 +75,24 @@ struct VistaWorldTests {
         #expect(try await things(.pile, at: den, VistaStops(pile: den, reached: den - 1)).count == 1)
     }
 
+    @Test("A region a beaten boss opened is drawn from its document, with the chart's stops, within what a phone has",
+          arguments: [1, 3])
+    func anotherRegion(index: Int) async throws {
+        let made = try WorldRegionOpening.region(index: index, for: .owner, levels: [:])
+        let region = try WorldRegion(document: WorldJSON.parse(made.document.committedText))
+        let world = try VistaWorld(region: region)
+        let opened = try OpenedRegion(document: made.document).payload
+        for (stop, sent) in opened.stops.enumerated() where stop == 0 || ["den", "gather", "boss"].contains(sent.kind) {
+            let picture = try await world.picture(
+                alongMM: world.route.alongMM(stop: stop), time: noon, viewport: .approved, stops: VistaStops(reached: stop))
+            let cost = VistaCost.of(things: picture.scene.things, tiles: picture.ground.map(\.tile), register: .empty)
+            #expect(cost.fits(.limit), "\(cost) at \(sent.name)")
+            if sent.kind == "den" {
+                #expect(picture.scene.things.contains { $0.kind == .monster && $0.asset == sent.speciesID }, "at \(sent.name)")
+            }
+        }
+    }
+
     @Test("The day is the player's own, not Greenwich's")
     func civilDay() {
         var london = Calendar(identifier: .gregorian)

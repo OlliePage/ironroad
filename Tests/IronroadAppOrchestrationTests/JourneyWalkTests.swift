@@ -596,7 +596,8 @@ struct JourneyWalkTests {
             balance: 40, position: 0, regionID: opened.id, spendable: 40 / opened.movePointsPerLeg,
             lastSpendOrdinal: 7, movePointsPerLeg: opened.movePointsPerLeg, bossDefeated: false, region: opened.payload,
             furthestLeg: 0, archive: [JourneyArchivedRegionPayload(
-                index: 0, regionID: "lowlands", name: nil, bossSpeciesID: "anvil", endedAt: Self.dropped)]
+                index: 0, regionID: "lowlands", name: nil, bossSpeciesID: "anvil", endedAt: Self.dropped, legs: 11, lost: [])],
+            regionDocument: made.documentKey
         )
     }
 
@@ -640,6 +641,7 @@ struct JourneyWalkTests {
         guard case .walked(let after, _) = outcome else { Issue.record("expected a walk, got \(outcome)"); return }
         #expect(after.position == 1 && after.region == journey.region)
         #expect(after.archive == journey.archive && after.furthestLeg == 1)
+        #expect(after.regionDocument == journey.regionDocument)
     }
 
     @Test("A knock-out says what it cost: where the traveller wakes, how far back, and the price of the way up again")
@@ -681,8 +683,10 @@ struct JourneyWalkTests {
             JourneyWalkCopy.cannotAfford(affordableLegs: 2, destination: "The Pedlar"),
             JourneyPileCopy.lostWithTheRoad(boss: "The Anvil"),
             JourneyWalkCopy.regionOpened(region, after: region, movePointsPerLeg: 2),
-            "Found 2 × Bread."
-        ]
+            "Found 2 × Bread.",
+            FinishedRegionsPresentation.title, FinishedRegionsPresentation.open, FinishedRegionsPresentation.close,
+            FinishedRegionsPresentation.nothingLost, FinishedRegionsPresentation.lostForGood
+        ] + FinishedRegionsPresentation(archive: try openedJourney().archive ?? []).rows.flatMap { [$0.ended, $0.legs] }
         for sample in samples {
             #expect(DisplayCopyPolicy.violations(in: sample).isEmpty, "\(sample)")
             #expect(FightSurfaceStyle.violations(in: sample).isEmpty, "\(sample)")

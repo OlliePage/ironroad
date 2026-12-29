@@ -241,6 +241,12 @@ public enum Journey {
             legCountry[leg] ?? Country(biome: biome, encounterPerMille: encounterPerMille)
         }
 
+        /// The kinds of country somebody has been through who has walked as far
+        /// as `leg`. Empty for one who has not left the entrance.
+        public func biomes(walkedTo leg: Int) -> Set<String> {
+            leg > 0 ? Set((1...leg).map { country(onLeg: $0).biome }) : []
+        }
+
         /// Lowland moor at tier 1 (D13). The seed is the FNV-1a 64 of
         /// "lowlands", written out because nothing may ever recompute it.
         public static let lowlands = Wilds(

@@ -147,11 +147,70 @@ struct SQLiteJourneyRegionsTests {
         #expect(fallen.archive == [])
 
         _ = try await walk(world, to: 11, in: "lowlands", ordinal: 2, at: 4)
-        #expect(try await world.fights.pile(at: Self.minute(5), for: .owner).piles?.map(\.isReached) == [true])
+        let pile = try await world.fights.pile(at: Self.minute(5), for: .owner)
+        #expect(pile.piles?.map(\.isReached) == [true])
+        let left = pile.remaining
         try await fight(world, to: .won, at: 5)
         #expect(try await world.fights.pile(at: Self.minute(7), for: .owner) == .empty)
         #expect(try await world.fights.recoverPile(at: Self.minute(7), for: .owner) == .empty)
-        #expect(try await world.journey.state(for: .owner).furthestLeg == 0)
+        let after = try await world.journey.state(for: .owner)
+        #expect(after.furthestLeg == 0)
+        // The finished road says what it kept.
+        #expect(after.archive?.map(\.legs) == [11])
+        #expect(Set(after.archive?.first?.lost ?? []) == Set(left) && !left.isEmpty)
+    }
+
+    @Test("A pile picked up late has lost to the road only what had rotted, and one picked up in time nothing",
+          arguments: [(0.0, 0), (4.0, 1)])
+    func aFinishedRoadCountsWhatRotted(days: Double, rotted: Int) async throws {
+        let world = World(try await fundedDatabase(), tiers: true)
+        try await SQLiteFightStoreTests.farmPurse(
+            world.fights, above: CombatRules.default.keptItemsOnDeath + 3,
+            openedAt: Self.minute(0), submittedAt: Self.minute(0), for: .owner)
+        _ = try await walk(world, to: 11, in: "lowlands", ordinal: 1, at: 1)
+        try await fight(world, to: .knockedOut, at: 2)
+        _ = try await walk(world, to: 11, in: "lowlands", ordinal: 2, at: 4)
+        let later = 5 + days * 24 * 60
+        #expect(try await world.fights.recoverPile(at: Self.minute(later), for: .owner) != .empty)
+        try await fight(world, to: .won, at: later + 1)
+
+        let lost = try #require(try await world.journey.state(for: .owner).archive?.first).lost
+        #expect(lost.reduce(0) { $0 + $1.quantity } == rotted)
+    }
+
+    @Test("Each player is given the region they are in, as it was stored, under the name the journey gives it")
+    func theRegionToDraw() async throws {
+        let friend = try UserID("friend")
+        let world = World(try await fundedDatabase(for: [.owner, friend]), tiers: true)
+        try await fight(world, to: .won, at: 1)
+
+        for (user, index) in [(UserID.owner, 1), (friend, 0)] {
+            let state = try await world.journey.state(for: user)
+            let document = try WorldJSON.parse(try await world.journey.regionDocument(for: user))
+            let region = try WorldRegion(document: document)
+            #expect(region.id == state.regionID && region.params.regionIndex == index)
+            #expect(state.regionDocument == region.documentKey && document.canonicalSHA256 == region.canonicalSHA256)
+        }
+        let switchedOff = try await World(world.database, tiers: false).journey.regionDocument(for: .owner)
+        #expect(try WorldRegion(document: WorldJSON.parse(switchedOff)) == .lowlands)
+    }
+
+    /// `fi-compendium` lists what lives in country the player has been through.
+    @Test("Country is walked once a leg through it is, on the player's own roads, and stays walked")
+    func countryWalked() async throws {
+        let friend = try UserID("friend")
+        let world = World(try await fundedDatabase(for: [.owner, friend]), tiers: true)
+        #expect(try await world.journey.walkedBiomes(for: .owner).isEmpty)
+        _ = try await walk(world, to: 11, in: "lowlands", ordinal: 1, at: 0)
+        #expect(try await world.journey.walkedBiomes(for: .owner) == ["lowland_moor"])
+
+        try await fight(world, to: .won, at: 1)
+        #expect(try await world.journey.walkedBiomes(for: .owner) == ["lowland_moor"], "nothing of the next road yet")
+        let state = try await world.journey.state(for: .owner)
+        let region = try WorldRegion(document: WorldJSON.parse(try await world.journey.regionDocument(for: .owner)))
+        _ = try await walk(world, to: 1, in: state.regionID, ordinal: 2, at: 5)
+        #expect(try await world.journey.walkedBiomes(for: .owner) == ["lowland_moor", region.biome(atDepth: 0).id])
+        #expect(try await world.journey.walkedBiomes(for: friend).isEmpty)
     }
 
     /// Boss choice repeats from the tenth region on (D19). The second region's

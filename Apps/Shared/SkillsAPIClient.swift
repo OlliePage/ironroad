@@ -338,6 +338,24 @@ struct SkillsAPIClient: Sendable {
         try await sendAPI(readRequest(path: ["journey"]), as: JourneyStatePayload.self)
     }
 
+    /// The document `journey()`'s `regionDocument` names, as it was sent:
+    /// `RegionDocumentFiles` checks and reads it.
+    func regionDocument() async throws -> Data {
+        let request = readRequest(path: ["journey", "region"])
+        let (data, response): (Data, URLResponse)
+        do {
+            (data, response) = try await transport(request)
+        } catch {
+            throw SkillsAPIError.transport
+        }
+        guard let http = response as? HTTPURLResponse else { throw SkillsAPIError.malformedResponse }
+        switch http.statusCode {
+        case 200: return data
+        case 401, 403: throw SkillsAPIError.unauthorised
+        default: throw SkillsAPIError.server(status: http.statusCode)
+        }
+    }
+
     /// Walks the road. Both refusals are 409, so the error code decides which;
     /// every refusal wrote nothing.
     func spendJourney(_ spend: JourneySpendRequest) async throws -> JourneySpendReply {

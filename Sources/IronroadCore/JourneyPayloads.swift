@@ -58,6 +58,9 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
     /// walked again. Empty before the first; nil from a server that opens no
     /// regions, where nothing is ever closed.
     public let archive: [JourneyArchivedRegionPayload]?
+    /// Which document `GET /journey/region` holds now: what the 3D road is
+    /// drawn from, in the Lowlands as anywhere. Optional on the wire.
+    public let regionDocument: JourneyRegionDocumentKey?
 
     public init(
         balance: Int, position: Int, regionID: String, spendable: Int,
@@ -66,7 +69,7 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         lastSpendOrdinal: Int64? = nil, movePointsPerLeg: Int? = nil,
         bossDefeated: Bool? = nil, recentEncounters: [JourneyRecentEncounterPayload]? = nil,
         region: JourneyRegionPayload? = nil, furthestLeg: Int? = nil,
-        archive: [JourneyArchivedRegionPayload]? = nil
+        archive: [JourneyArchivedRegionPayload]? = nil, regionDocument: JourneyRegionDocumentKey? = nil
     ) {
         self.balance = balance
         self.position = position
@@ -82,6 +85,24 @@ public struct JourneyStatePayload: Codable, Sendable, Equatable {
         self.region = region
         self.furthestLeg = furthestLeg
         self.archive = archive
+        self.regionDocument = regionDocument
+    }
+}
+
+/// What a region's document is known by. A region is never made again, so a
+/// phone asks for each one once.
+public struct JourneyRegionDocumentKey: Codable, Sendable, Hashable {
+    /// Sixteen hexadecimal digits.
+    public let seed: String
+    public let generatorVersion: String
+    /// Of the document's canonical bytes (the world contract, 8.3). Two servers
+    /// can have made different regions from one seed, for different levels.
+    public let sha256: String
+
+    public init(seed: String, generatorVersion: String, sha256: String) {
+        self.seed = seed
+        self.generatorVersion = generatorVersion
+        self.sha256 = sha256
     }
 }
 
@@ -93,13 +114,22 @@ public struct JourneyArchivedRegionPayload: Codable, Sendable, Equatable {
     public let name: String?
     public let bossSpeciesID: String
     public let endedAt: Date
+    /// From its entrance to its boss.
+    public let legs: Int
+    /// What was dropped there in lost fights and never got back: rotted, or
+    /// still lying there when the road closed.
+    public let lost: [ItemStack]
 
-    public init(index: Int, regionID: String, name: String?, bossSpeciesID: String, endedAt: Date) {
+    public init(
+        index: Int, regionID: String, name: String?, bossSpeciesID: String, endedAt: Date, legs: Int, lost: [ItemStack]
+    ) {
         self.index = index
         self.regionID = regionID
         self.name = name
         self.bossSpeciesID = bossSpeciesID
         self.endedAt = endedAt
+        self.legs = legs
+        self.lost = lost
     }
 }
 

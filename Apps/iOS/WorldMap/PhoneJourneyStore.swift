@@ -54,6 +54,7 @@ final class PhoneJourneyStore: ObservableObject {
     private var owner: String
     private var pendingStore: JourneyPendingSpendStore
     private let makePendingStore: (String) -> JourneyPendingSpendStore
+    private let documents = RegionDocumentFiles()
     private let isDemo: Bool
     private var queue: [JourneyArrivalStep] = []
     private var noticeAfterWalk: String?
@@ -99,7 +100,7 @@ final class PhoneJourneyStore: ObservableObject {
         displayedLeg = clamped
         state = JourneyStatePayload(
             balance: region.legCount, position: clamped, regionID: region.id, spendable: region.legCount,
-            lastSpendOrdinal: 0, movePointsPerLeg: 1
+            lastSpendOrdinal: 0, movePointsPerLeg: 1, regionDocument: WorldRegion.lowlands.documentKey
         )
     }
 
@@ -127,6 +128,14 @@ final class PhoneJourneyStore: ObservableObject {
         if let read = try? await client.journey(), asker == player() { accept(read) }
         // One asked for before a pile was picked up would put it back.
         if let read = await dropped, timesPickedUp == pickedUpBefore, asker == player() { fallen = read }
+    }
+
+    /// The region itself, as the server keeps it: what the 3D road is drawn from.
+    func land(_ key: JourneyRegionDocumentKey) async throws -> WorldRegion {
+        // With no server to ask, the first region is the only one there is.
+        if isDemo { return .lowlands }
+        let client = try client()
+        return try await documents.region(key, of: player()) { try await client.regionDocument() }
     }
 
     /// What lies on the road from lost fights, for the plate on the map.

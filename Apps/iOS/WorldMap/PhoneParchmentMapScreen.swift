@@ -7,15 +7,17 @@ struct PhoneParchmentMapScreen: View {
     var bossDefeated: Bool? = nil
     var furthestLeg: Int? = nil
     var checkpointLeg: Int? = nil
+    var finished = FinishedRegionsPresentation(archive: [])
+    @State private var showsFinished = false
     @State private var zoom: CGFloat = 1
     @State private var pan = CGSize.zero
     @State private var dragStart: CGSize?
     @State private var selectedNodeID: String?
     @GestureState private var magnification: CGFloat = 1
 
-    private let ink = Color(red: 0.30, green: 0.21, blue: 0.12)
-    private let paper = Color(red: 0.89, green: 0.80, blue: 0.63)
-    private let seal = Color(red: 0.51, green: 0.23, blue: 0.16)
+    private let ink = ParchmentPaint.ink
+    private let paper = ParchmentPaint.paper
+    private let seal = ParchmentPaint.seal
     private var chart: ParchmentMapProjection {
         ParchmentMapProjection(region: region, avatarLegIndex: avatarLegIndex, bossDefeated: bossDefeated,
                                furthestLeg: furthestLeg, checkpointLeg: checkpointLeg)
@@ -83,6 +85,15 @@ struct PhoneParchmentMapScreen: View {
                         pan = bounded(pan, in: size)
                     })
                 .overlay(alignment: .bottomTrailing) { controls(in: size).padding(8) }
+                .overlay { if showsFinished, !finished.rows.isEmpty { FinishedRegionsView(page: finished) } }
+                .overlay(alignment: .topTrailing) {
+                    if !finished.rows.isEmpty {
+                        FinishedRegionsTab(
+                            title: showsFinished ? FinishedRegionsPresentation.close : FinishedRegionsPresentation.open
+                        ) { showsFinished.toggle() }
+                        .padding(8)
+                    }
+                }
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(IronroadStyle.muted.opacity(0.7)))
                 .overlay(alignment: .topLeading) {

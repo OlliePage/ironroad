@@ -1596,7 +1596,8 @@ struct PhoneRootScreen: View {
                 PhoneParchmentMapScreen(
                     region: journey.region, avatarLegIndex: journey.displayedLeg,
                     bossDefeated: journey.state?.bossDefeated, furthestLeg: journey.state?.furthestLeg,
-                    checkpointLeg: journey.state?.respawnLeg
+                    checkpointLeg: journey.state?.respawnLeg,
+                    finished: FinishedRegionsPresentation(archive: journey.state?.archive ?? [])
                 )
             } else {
                 PhoneClosedWorldView()
@@ -1919,15 +1920,22 @@ struct PhoneRootScreen: View {
     /// an encounter, which the fight's overlay shows.
     @available(iOS 27.0, *)
     private var vista: some View {
+        VistaDoor(document: journey.state?.regionDocument, read: journey.land, askAgain: journey.refresh) { land in
+            vista(on: land)
+        }
+    }
+
+    @available(iOS 27.0, *)
+    private func vista(on land: WorldRegion) -> some View {
         VistaView(
-            region: .lowlands, music: worldMusic.mix, stop: journey.displayedLeg,
+            region: land, music: worldMusic.mix, stop: journey.displayedLeg,
             purse: journey.state.map { VistaPurse($0, sentFor: journey.sentFor) },
             stops: VistaStops(bossDefeated: journey.state?.bossDefeated == true, pile: journey.pile?.leg),
             dress: VistaReview.dress(levels: liveSkillLevels, worn: liveWornItems.compactMapValues { $0 }),
             isActive: shell.isShowingJourney && !shellOverlayVisible && scenePhase == .active,
             onTapRoad: { touched in
                 guard journey.phase == .idle, fight.phase == .idle else { return }
-                let (region, here) = (WorldMapRegion.lowlands, journey.displayedLeg)
+                let (region, here) = (journey.region, journey.displayedLeg)
                 // Whatever lives where they stand may be fought again, unless a mark was meant.
                 if touched == nil,
                    let speciesID = region.node(atLegIndex: here)?.speciesToFight(bossDefeated: journey.state?.bossDefeated) {
