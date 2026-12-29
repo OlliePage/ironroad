@@ -3828,16 +3828,20 @@
       "id": "pl-one-xp-figure",
       "area": "platform",
       "title": "Rehearse with the body mass the copy was scored with",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "On a copy, GET /skills gave two totals because the boot check set a made-up body mass of 80. It now takes the one the copy's own workouts recorded, so both totals agree. The live server never had the fault.",
-      "session": "claude/pl-one-xp-figure — the boot check reads the body mass from the copy",
       "depends": [
         "pl-delete-one-workout"
       ],
-      "evidence": [],
+      "evidence": [
+        "Sources/IronroadPersistence/SQLiteProjectedSessionDrops.swift",
+        "Tests/IronroadPersistenceTests/WorkoutDeletionTests.swift",
+        "scripts/snapshot_rehearsal.py"
+      ],
       "updated": "2026-12-29",
-      "releaseExemption": "A release tool: players receive nothing from it."
+      "releaseExemption": "A release tool: players receive nothing from it.",
+      "branch": "claude/pl-one-xp-figure"
     },
     {
       "id": "pl-accounts",

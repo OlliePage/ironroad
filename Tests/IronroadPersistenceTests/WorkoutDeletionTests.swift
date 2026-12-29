@@ -150,6 +150,24 @@ struct WorkoutDeletionTests {
         }
     }
 
+    @Test("Two deleted one after the other leave no draw behind, nor does working it all out again")
+    func twoInTurn() async throws {
+        try await shared.played { database, set in
+            let user = Fixture.friend, ids = [Sort.lift, .hevys].map { $0.id(of: user) }
+            for id in ids { try await delete(id, set, user) }
+            try await replay(set, user)
+            let left = try await database.writer.read { db in
+                try DeletedSessions.ofItsWinnings.filter { table, column in
+                    try ids.contains {
+                        try Bool.fetchOne(db, sql: "SELECT EXISTS (SELECT 1 FROM \(table) WHERE user_id = ? AND \(column) = ?)",
+                                          arguments: [user.rawValue, $0]) ?? false
+                    }
+                }.map(\.table)
+            }
+            #expect(left == [])
+        }
+    }
+
     @Test("Nothing goes when something has changed since the question")
     func changedSinceAsked() async throws {
         try await shared.played { database, set in
