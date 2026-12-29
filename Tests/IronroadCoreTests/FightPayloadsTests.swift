@@ -272,13 +272,14 @@ struct FightPayloadsTests {
     @Test("The current decoder reads an old server's compendium, and one without the retired keys")
     func currentPhoneDecodesEitherServer() throws {
         let anvil = SpeciesRegistry.species("anvil")!
+        let weakness = try #require(anvil.weakness)
         let oldServer = PreCeilingCompendium(
             records: [PreCeilingCompendium.Record(
                 speciesID: "anvil", art: anvil.art, isBoss: true, revealState: .killed,
                 fought: 1, killed: 1, killedYou: 0,
                 card: PreCeilingCompendium.Card(
                     name: anvil.name, kind: anvil.kind, tier: anvil.tier, lean: anvil.lean,
-                    weakness: anvil.weakness, resistances: anvil.resistances, maxHit: anvil.maxHit,
+                    weakness: weakness, resistances: anvil.resistances, maxHit: anvil.maxHit,
                     accuracy: anvil.accuracy, defence: anvil.defence, hitPoints: anvil.hitPoints,
                     escapeThreshold: anvil.escapeThreshold,
                     moves: anvil.moves.map { PreCeilingCompendium.Move(name: $0.name, power: $0.power, tell: nil) },
@@ -295,7 +296,7 @@ struct FightPayloadsTests {
 
         let withoutRetiredKeys = SpeciesCardPayload(
             name: anvil.name, kind: anvil.kind, tier: anvil.tier, lean: anvil.lean,
-            weakness: anvil.weakness, resistances: anvil.resistances, accuracy: anvil.accuracy,
+            weakness: weakness, resistances: anvil.resistances, accuracy: anvil.accuracy,
             defence: anvil.defence, hitPoints: anvil.hitPoints, escapeThreshold: anvil.escapeThreshold,
             ceiling: MaxHit.ceiling(of: anvil),
             moves: anvil.moves.map { BestiaryMovePayload(name: $0.name, tell: nil, ceiling: nil) },
@@ -318,6 +319,19 @@ struct FightPayloadsTests {
         #expect(try decoded(bag).liftingXPMultiplier == nil)
         let object = try #require(try JSONSerialization.jsonObject(with: APIJSONCoding.encode(bag.withLiftingXPMultiplier(nil))) as? [String: Any])
         #expect(Set(object.keys) == ["stacks", "worn", "coins"])
+    }
+
+    @Test("A bag says what the worn Prayer and Endurance gear raises, and keeps it beside everything else")
+    func bagSkillGear() throws {
+        func decoded(_ bag: BagPayload) throws -> BagPayload { try APIJSONCoding.decode(BagPayload.self, from: APIJSONCoding.encode(bag)) }
+        let bag = BagPayload(stacks: [], worn: [WornItemPayload(slot: "body", itemID: "abbey_robe")], coins: 0)
+        let boosts: [SkillGearBoost] = [.init(skill: .prayer, activity: nil, multiplier: 1.05),
+                                        .init(skill: .endurance, activity: .swimming, multiplier: 1.1)]
+        let full = bag.withSkillGear(boosts).withLiftingXPMultiplier(1.5).withMixingAvailable(true)
+        #expect(try decoded(full) == full && full.skillGear == boosts && full.liftingXPMultiplier == 1.5)
+        // Nothing on is not the same as a server that does not count it.
+        #expect(try decoded(bag.withSkillGear([])).skillGear == [])
+        #expect(try decoded(bag).skillGear == nil)
     }
 
     @Test("Payloads round-trip through the API coding")

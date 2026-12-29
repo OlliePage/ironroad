@@ -202,7 +202,7 @@ struct TwoPlayersEveryRouteTests {
                     let keys = try await world.signIn(user), mine = Belongings(user: user, database: world.database)
                     for step in world.steps {
                         let answer = try await world.ask(step, step.uri(for: mine), step.body?(mine, user), keys)
-                        let isRight = step.notFor == user ? answer.status == 403
+                        let isRight = step.isRefusedToTheOwner && user == .owner ? answer.status == 403
                             : 200..<300 ~= answer.status || step.or.contains(answer.status)
                         if !isRight { notes.add("\(step.route) answered \(user) with \(answer.status): \(answer.text.prefix(200))") }
                     }
@@ -344,20 +344,25 @@ struct TwoPlayersEveryRouteTests {
             diariesEnabled: true, diaryPushEnabled: true, mixingEnabled: true, refreshExerciseTemplates: { AccountDataFixture.templates })
         let settings = ServerSettings(
             webhookSecret: "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8", webhookPath: "/webhooks/hevy", readAPIKey: nil,
-            appWriteAPIKey: nil, signIn: .friends, publicURL: "https://ironroad.test", bodyMassKilograms: 80,
-            failedIngestRetryInterval: .seconds(300), energyXPDeadlinePolicy: .default,
-            archiveDirectory: URL(fileURLWithPath: path + "-archive"), activityScoringEnabled: true)
-        let hevy = HevyConnections(
-            store: set.hevyConnections, vault: try #require(HevyKeyVault(secret: Data(repeating: 7, count: HevyKeyVault.secretBytes))),
-            ownersKey: Step.hevyKey(of: .owner), makeCalls: { _ in Step.hevy },
-            makeTemplates: { set.exerciseTemplates(for: $0, refresh: $1) }, now: { clock.now }, logger: logger)
+            appWriteAPIKey: nil, signIn: .friends, publicURL: "https://ironroad.test", bodyMassKilograms: 80, failedIngestRetryInterval: .seconds(300),
+            energyXPDeadlinePolicy: .default, archiveDirectory: URL(fileURLWithPath: path + "-archive"), activityScoringEnabled: true)
         let forecast = XPForecastService(
             store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }, mixingEnabled: true),
             templates: set.exerciseTemplates,
             fetchLibrary: { HevyRoutineLibrary(routines: [Step.hevyRoutine], folders: [], fetchedAt: $0) },
             connection: "test", configuredBodyMassKilograms: 80, now: { clock.now }, bonusWeekends: set.bonusWeekends,
-            playerTemplates: set.stores.playerTemplates.reading { try await hevy.templates(for: $0) },
-            ownRoutines: set.ownRoutines, workouts: set.loggedWorkouts, playersRoutines: { try await hevy.routines(for: $0) })
+            playerTemplates: set.stores.playerTemplates, ownRoutines: set.ownRoutines, workouts: set.loggedWorkouts)
+        // It takes any key, and there is nothing in it: what a player's own Hevy
+        // brings in is `PlayersOwnHevyTests`' to compare.
+        let hevy = HevyConnections(
+            store: set.hevyConnections, vault: try #require(HevyKeyVault(secret: Data(repeating: 7, count: 32))), ownersKey: nil,
+            makeCalls: { _ in
+                HevyCalls(newestWorkout: { nil }, workout: { throw HevyError.workoutNotFound(id: $0) },
+                          workouts: { page, _ in HevyPage(page: page, pageCount: 0, items: []) },
+                          workoutEvents: { _, page, _ in HevyPage(page: page, pageCount: 0, items: []) }, exerciseTemplates: { [] },
+                          routineLibrary: { HevyRoutineLibrary(routines: [], folders: [], fetchedAt: $0) })
+            },
+            makeTemplates: { set.exerciseTemplates(for: $0, refresh: $1) }, now: { clock.now }, logger: logger)
         let composition = try await ServerComposition.build(
             stores: set.stores, settings: settings, fetchWorkout: { _ in throw CancellationError() },
             currentUser: SingleOwnerUserResolver(), hevyConnections: hevy, now: { clock.now }, diariesEnabled: true, diaryPushEnabled: true,
@@ -492,10 +497,9 @@ private struct Step: Sendable {
     let route: String
     /// What it may tell its own player besides yes.
     let or: Set<Int>
-    /// Who is told that it is not for them. The owner's Hevy is one of the server's
-    /// settings, and their account no button's to delete. The friend has no Hevy
-    /// for the switch to turn off.
-    let notFor: UserID?
+    /// The owner's Hevy key is one of the server's settings, and not theirs to
+    /// give or take back in the app.
+    let isRefusedToTheOwner: Bool
     /// One run, walk or workout is one account's, whoever sends it next. So its
     /// id may be refused beside the player who has it, and taken without them.
     let meetsTheOthers: Bool
@@ -505,9 +509,10 @@ private struct Step: Sendable {
     let parts: @Sendable (Belongings) throws -> [String]
     let body: Body?
 
-    init(_ route: String, or: Set<Int> = [], notFor: UserID? = nil, meetsTheOthers: Bool = false, takes: Set<String> = [],
-         query: String = "", parts: @escaping @Sendable (Belongings) throws -> [String] = { _ in [] }, body: Body? = nil) {
-        (self.route, self.or, self.notFor) = (route, or, notFor)
+    init(_ route: String, or: Set<Int> = [], refusedToTheOwner: Bool = false, meetsTheOthers: Bool = false,
+         takes: Set<String> = [], query: String = "", parts: @escaping @Sendable (Belongings) throws -> [String] = { _ in [] },
+         body: Body? = nil) {
+        (self.route, self.or, isRefusedToTheOwner) = (route, or, refusedToTheOwner)
         (self.meetsTheOthers, self.takes) = (meetsTheOthers, takes)
         (self.query, self.parts, self.body) = (query, parts, body)
     }
@@ -538,15 +543,6 @@ private struct Step: Sendable {
     private static let start = AccountDataFixture.day(31)
     static func json(_ object: [String: Any]) throws -> Data { try JSONSerialization.data(withJSONObject: object) }
     static func wire(_ value: some Encodable) throws -> Data { try APIJSONCoding.encode(value) }
-
-    /// Not a real one's: Hevy is made up here too, and has nothing new in it.
-    static func hevyKey(of user: UserID) -> String { "made-up-key-of-\(user)" }
-    static let hevy = HevyCalls(
-        newestWorkout: { nil }, workout: { throw HevyError.workoutNotFound(id: $0) },
-        workouts: { page, _ in HevyPage(page: page, pageCount: 1, items: []) },
-        workoutEvents: { _, page, _ in HevyPage(page: page, pageCount: 1, items: []) },
-        exerciseTemplates: { AccountDataFixture.templates },
-        routineLibrary: { HevyRoutineLibrary(routines: [], folders: [], fetchedAt: $0) })
 
     static let hevyRoutine = HevyRoutine(id: "routine-owner", title: "Plan of owner", exercises: [
         HevyRoutineExercise(index: 0, title: "Bench Press", exerciseTemplateID: "bench", restSeconds: 90)
@@ -759,11 +755,12 @@ private struct Step: Sendable {
                           sets: [LoggedSet(kind: "normal", weightKilograms: 60, repetitions: 8)])
                 ]))
         }),
-        Step("PUT /workout-sources", notFor: AccountDataFixture.friend, body: { _, _ in try wire(WorkoutSourcesRequest(hevyIsOn: true)) }),
-        // The owner's key is refused to anybody else as in use. Taking it back comes
-        // at once, so that everything here is asked by somebody with no Hevy.
-        Step("PUT /hevy/connection", notFor: .owner, body: { mine, _ in try json(["schemaVersion": 1, "key": hevyKey(of: mine.user)]) }),
-        Step("DELETE /hevy/connection", notFor: .owner),
+        // Taken back first, so that there is one from here on.
+        Step("DELETE /hevy/connection", refusedToTheOwner: true),
+        Step("PUT /hevy/connection", refusedToTheOwner: true, body: { mine, _ in
+            try json(["schemaVersion": 1, "key": "made-up-hevy-key-by-\(mine.user)"])
+        }),
+        Step("PUT /workout-sources", body: { _, _ in try wire(WorkoutSourcesRequest(hevyIsOn: true)) }),
         Step("DELETE /workouts/{workoutID}", parts: {
             [try $0.first("""
                 SELECT workout_id FROM workout_log WHERE user_id = :user AND deleted_at IS NULL
@@ -778,9 +775,10 @@ private struct Step: Sendable {
         "/account", "/activities/history?kind=running", "/bag", "/body-mass", "/collection-log", "/decay/pause", "/decay/speed", "/diaries", "/drops",
         "/energy/reading", "/energy/workout-cost-revisions", "/energy/workout-debits", "/energy/xp-challenges", "/equipment",
         "/equipment-discoveries", "/events", "/fights/open", "/fights/records", "/forecast/holding?timeZone=Europe/London", "/forecast/plans",
+        "/hevy/connection",
         "/forecast/exercise?activity=running&indoor=false&metres=5000", "/forecast/past-sessions?timeZone=Europe/London",
         "/forecast/routines?timeZone=Europe/London", "/forecast?from=2027-02-01T00:00:00Z&to=2027-02-28T00:00:00Z&timeZone=Europe/London",
-        "/friends", "/hevy/connection", "/item-log", "/journey", "/notification-preferences", "/outcomes?state=unseen&limit=50", "/pets", "/pile", "/quests",
+        "/friends", "/item-log", "/journey", "/notification-preferences", "/outcomes?state=unseen&limit=50", "/pets", "/pile", "/quests",
         "/shop", "/skills", "/strength-standards", "/sync", "/train?timeZone=Europe/London", "/watch/character", "/workout-sources", "/workouts"
     ].map { uri in
         let halves = uri.split(separator: "?", maxSplits: 1).map(String.init)
@@ -811,13 +809,9 @@ private struct Step: Sendable {
         Step("GET /train/routines/{routineID}/hevy", or: [404], parts: ownRoutine)
     ]
 
-    /// Last, because the second ends the keys. Nothing is deleted without a note
-    /// from Apple, and `AccountDeletionRouteTests` and `TwoPlayersTests` have one.
-    private static let leaving = [
-        Step("POST /account/delete", or: [409], notFor: .owner, body: { _, _ in
-            let note = ["{\"alg\":\"RS256\",\"kid\":\"none\"}", "{}", "none"].map { Data($0.utf8).base64EncodedString().prefix { $0 != "=" } }
-            return try json(["schemaVersion": 1, "ticket": "not.one.ofOurs", "identityToken": note.joined(separator: ".")])
-        }),
-        Step("POST /auth/sign-out", body: { _, _ in try json(["schemaVersion": 1, "reason": "player"]) })
-    ]
+    /// Last, because it ends the keys. No account is deleted by what is not a note
+    /// from Apple: `AccountDeletionRouteTests` has those that are.
+    private static let leaving = [Step("POST /account/delete", or: [403], body: { _, _ in
+        try json(["schemaVersion": 1, "ticket": "no ticket", "identityToken": "no note"])
+    }), Step("POST /auth/sign-out", body: { _, _ in try json(["schemaVersion": 1, "reason": "player"]) })]
 }

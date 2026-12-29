@@ -200,6 +200,10 @@ struct PlayersOwnHevyTests {
                 store: SQLiteXPForecastStore(database: database, bodyMassResolver: { _, _, _ in 80 }), templates: set.exerciseTemplates,
                 fetchLibrary: { try await owners.routineLibrary($0) }, connection: "owner", configuredBodyMassKilograms: 80,
                 now: { clock.now },
+                playerTemplates: set.stores.playerTemplates.reading { user in
+                    guard takesKeys else { return nil }
+                    return try await hub.templates(for: user)
+                },
                 playersRoutines: { user in
                     guard takesKeys else { return nil }
                     return try await hub.routines(for: user)
@@ -497,8 +501,69 @@ struct PlayersOwnHevyTests {
             let looked = world.set.stores.playerTemplates.reading { try await world.hub.templates(for: $0) }
             for (user, named) in [(Self.sam, ["bench", "custom-sam"]), (Self.kit, ["bench"])] {
                 let found = try await looked.knownTemplates(forIDs: wanted, for: user)
-                #expect(try await looked.shown(found, lifted: [], to: user).keys.sorted() == named)
+                #expect(try await looked.shown(found, to: user).keys.sorted() == named)
             }
+        }
+    }
+
+    @Test("A player can plan what they made up in their own Hevy, and nobody can plan what somebody else did, the owner included")
+    func madeUpByItself() async throws {
+        try await inWorld { world in
+            func canPlan(_ id: String, _ user: UserID) async throws -> Bool {
+                let asked = XPForecastPlanCreateRequest(templateID: id, plannedAt: Self.six.addingTimeInterval(Self.day), timeZone: "Europe/London")
+                do {
+                    _ = try await world.forecasts.createPlan(asked, for: user)
+                    return true
+                } catch let error as XPForecastServiceError where error == .invalidRequest("templateID") {
+                    return false
+                }
+            }
+            _ = try await world.hub.connect(Self.samsKey, for: Self.sam)
+            _ = try await world.hub.connect(Self.kitsKey, for: Self.kit)
+            let people: [(name: String, user: UserID)] = [("owner", .owner), ("sam", Self.sam), ("kit", Self.kit)]
+            for maker in people {
+                // The maker first, so that it is in the list when the others ask.
+                #expect(try await canPlan("custom-\(maker.name)", maker.user))
+                for other in people where other.user != maker.user {
+                    let could = try await canPlan("custom-\(maker.name)", other.user)
+                    #expect(!could, "\(other.name) planned what \(maker.name) made up")
+                }
+                #expect(try await canPlan("bench", maker.user))
+            }
+            // With no key left there is only the list that has everybody's in it.
+            for user in [Self.sam, Self.kit] { _ = try await world.hub.disconnect(user) }
+            #expect(try await canPlan("custom-sam", Self.sam))
+            #expect(try await canPlan("custom-sam", Self.kit) == false)
+        }
+    }
+
+    @Test("Another player's Hevy changes nothing in the list Ironroad fills, and a new start changes nothing of theirs")
+    func ironroadsOwnList() async throws {
+        try await inWorld { world in
+            func rows(_ sql: String) async throws -> [String] {
+                try await world.database.writer.read { db in try Row.fetchAll(db, sql: sql).map(\.description) }
+            }
+            let list = "SELECT * FROM exercise_template WHERE is_custom = 0 ORDER BY id"
+            let made = "SELECT * FROM hevy_custom_exercise JOIN exercise_template ON id = template_id"
+            try await SQLiteExerciseTemplateCache.fill(world.database)
+            let filled = try await rows(list)
+            #expect(filled.count == ExerciseLibrary.templates.count)
+            #expect(try await rows(made).isEmpty)
+
+            let bench = "79D0BB3A"
+            let renamed = HevyExerciseTemplate(id: bench, title: "Changed by Sam", type: "duration", primaryMuscleGroup: .calves,
+                                               secondaryMuscleGroups: [], isCustom: true)
+            _ = try await world.hub.connect(Self.samsKey, for: Self.sam)
+            let sams = world.set.exerciseTemplates(for: Self.sam) { [renamed, Self.custom("sam")] }
+            let seen = try await sams.knownTemplates(forIDs: [bench, "custom-sam"]).mapValues(\.title)
+            #expect(seen == [bench: "Bench Press (Barbell)", "custom-sam": "Typed by sam"])
+            #expect(try await rows(list) == filled)
+
+            let theirs = try await rows(made)
+            #expect(theirs.count == 1)
+            try await SQLiteExerciseTemplateCache.fill(world.database)
+            #expect(try await rows(list) == filled)
+            #expect(try await rows(made) == theirs)
         }
     }
 

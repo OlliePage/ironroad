@@ -77,6 +77,11 @@ paid, and no permission asked for: `TrainClientTests` and `LiveWorkoutStoreTests
 asks `LiveWorkoutStore.canLog` first. `IronroadJourneyTests/testALiftFromStartToPaid` plays a workout against a practice server
 ("Play a whole workout" in [the QA rig](docs/operations/qa-rig.md)): the XP on the finish must be what the server paid.
 
+**ONE COMMAND RUNS THE JOURNEYS, 2026-12-28 (`qa-practice-server-command`).** The tests that need a practice server skip
+themselves in every other run, so they went stale unseen. `python3 tools/qa/check_train.py journeys` runs those whose code the
+branch changed, with a server, a player and a Simulator each, and says in one line what failed and where. A new test that calls
+`PracticeServer()` gets a row in `tools/qa/journeys.py`.
+
 **EVERY WORKOUT COUNTS, 2026-12-28 (`sh-train-any-exercise`, server half `in-train-sources`).** Settings › Every workout counts
 (it was "Workouts from Health") shows the latest four workouts from every app and a switch each for Apple Health and Hevy.
 The rules of a source that is off, which a later change must keep:
@@ -2281,8 +2286,8 @@ that session owed were then run here, on Xcode 26.6, in its order:
    35 unit tests and 8 UI tests, including `testDemoFightShowsTheHandAndSwapsMapForBag`
    and the new `testTappingTheDenUnderTheAvatarReachesTheFight`; on the Apple
    Watch Series 11 (46mm) simulator, 12 unit tests. All passed.
-3. **The fight, played from the phone** (Task 10 Step 7) as
-   `scripts/fight-acceptance.sh`, against the QA rig: `IronroadFightAcceptanceTests`
+3. **The fight, played from the phone** (Task 10 Step 7) against the QA rig, by a
+   script that `check_train.py journeys` has since replaced: `IronroadFightAcceptanceTests`
    points Settings at `https://localhost:8443`, launches on the moor den's leg,
    taps the den, plays attack-or-breathe to the ending, then opens a second
    fight to flee. On a fresh rig (total level 15) the ledger was **knocked
@@ -3438,11 +3443,12 @@ here.
 **Skill pets on the server.** `GET /pets` exists: read key, nothing written,
 503 when the server was composed without the store, same shape as
 `/collection-log` and `/strength-standards`. Every scored session rolls, for
-each skill it earned XP in, for that skill's pet, with the spec's conditional
-probability over the skill's **peak earned XP**: `F(x) = min(1,
-x / SkillPetConstants.xpForCertainty)`, certain at the level-99 total
-(`LevelCurve.xp(forLevel: 99)`), and `P(a → b) = (F(b) − F(a)) / (1 − F(a))`
-for one session's move from `a` to `b`. The roll is one more draw from the
+each skill it earned XP in, for that skill's pet, with the spec's odds over the
+skill's **peak earned XP**. Since 28 December 2026 that is `SkillPetRules.v2`:
+`1 − e^(−(b − a) / X)` for one session's move from `a` to `b`, where `X` is the
+level-99 total. It is the same at every level and never certain (EP2). Until then
+v1 climbed to certainty at level 99; pets found under it stay, and no session is
+rolled again. The roll is one more draw from the
 same injected `dropRoll` the Ironbound Barbell uses, one per skill with base
 earned XP in the session, in `Skill.allCases` order, after the Barbell's own
 roll — so a test scripts every roll and production stays uniformly random. A
@@ -3461,21 +3467,12 @@ pending, and the spec's "the pet curve reads earned XP only" is what makes
 this the natural reading; and pets are **pending-hidden like the Barbell**
 rather than revealed immediately, which is not spelled out for pets
 specifically but keeps one reveal rule across every server-authoritative
-drop. **The cost of this first assumption, for Ollie to weigh before
-this ships:** the level a skill shows the player is computed from
-Energy-projected XP -- fresh legs ×1.1, low energy ×0.75, exhausted ×0.25
--- but `F(x)` reads the raw, pre-Energy ledger sum, and the two diverge. A
-user who always trains on fresh legs reaches level 99 with `F` only at
-90.9 %, not the certainty the spec's table promises at 99; one who is always
-exhausted reaches `F = 1` -- the pet already certain -- at level 85; one
-always at low energy reaches it at level 96; and because the payload's
-`cumulativeProbability` is computed from that same raw ledger sum, it can
-disagree with the level shown beside it. The alternative -- rolling at
-Energy finalisation on the projected XP rather than at ingest -- was
-rejected in the plan because it would split one session's rewards across two
-transactions and two moments; that trade-off, not this paragraph, is what
-Ollie should overturn if the divergence above is unacceptable, and nothing
-here changes the shipped code's behaviour on that basis alone.
+drop. **The cost of the first assumption:** the level a skill shows is computed
+from Energy-projected XP, while the odds read the raw, pre-Energy ledger sum, so
+a player who always trains tired has a slightly better chance than their level
+suggests, and one always on fresh legs a slightly worse one. Rolling at Energy
+finalisation instead was rejected in the plan because it would split one
+session's rewards across two transactions and two moments.
 *Deliberately absent:* the watch/phone complication; any reveal
 in the outcome payload — `reward` stays `null`, exactly as it does for the
 Barbell; and the wider drop table the spec describes alongside pets —

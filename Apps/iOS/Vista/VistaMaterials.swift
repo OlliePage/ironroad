@@ -1,0 +1,70 @@
+import IronroadCore
+import Metal
+import RealityKit
+
+/// The surfaces of the 3D road, all in the same air.
+@available(iOS 27.0, *)
+@MainActor
+struct VistaMaterials {
+    let land: CustomMaterial
+    let water: CustomMaterial
+    let block: CustomMaterial
+    private let modelShader: CustomMaterial.SurfaceShader
+    private let haze: VistaLook.Haze
+
+    enum Fault: Error { case noShaders }
+
+    init(haze: VistaLook.Haze) throws {
+        guard let library = MTLCreateSystemDefaultDevice()?.makeDefaultLibrary() else { throw Fault.noShaders }
+        func shader(_ name: String) -> CustomMaterial.SurfaceShader { .init(named: name, in: library) }
+        self.haze = haze
+        modelShader = shader("vista_model")
+        land = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_land"), lightingModel: .lit), haze)
+        block = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_block"), lightingModel: .lit), haze)
+        var water = Self.inAir(try CustomMaterial(surfaceShader: shader("vista_water"), lightingModel: .lit), haze)
+        water.blending = .transparent(opacity: 1.0)
+        self.water = water
+    }
+
+    /// A model's own material, brought into the scene's air. One that cannot be
+    /// is drawn as it came, clear of the haze, rather than not at all.
+    func model(from source: any RealityKit.Material) -> any RealityKit.Material {
+        guard let material = try? CustomMaterial(from: source, surfaceShader: modelShader) else { return source }
+        return Self.inAir(material, haze)
+    }
+
+    private static func inAir(_ material: CustomMaterial, _ haze: VistaLook.Haze) -> CustomMaterial {
+        var material = material
+        material.withMutableUniforms(ofType: VistaLook.Haze.self, stage: .surfaceShader) { uniforms, _ in uniforms = haze }
+        return material
+    }
+}
+
+@available(iOS 27.0, *)
+extension VistaMeshData {
+    private static let attributes: [LowLevelMesh.Attribute] = [
+        .init(semantic: .position, format: .float3, offset: MemoryLayout<Vertex>.offset(of: \.position)!),
+        .init(semantic: .normal, format: .float3, offset: MemoryLayout<Vertex>.offset(of: \.normal)!),
+        .init(semantic: .color, format: .float4, offset: MemoryLayout<Vertex>.offset(of: \.colour)!),
+    ]
+
+    @MainActor
+    func resource() throws -> MeshResource {
+        let mesh = try LowLevelMesh(descriptor: .init(
+            vertexCapacity: vertices.count, vertexAttributes: Self.attributes,
+            vertexLayouts: [.init(bufferIndex: 0, bufferStride: MemoryLayout<Vertex>.stride)],
+            indexCapacity: indices.count, indexType: .uint32))
+        mesh.withUnsafeMutableBytes(bufferIndex: 0) { bytes in
+            vertices.withUnsafeBytes { bytes.copyMemory(from: $0) }
+        }
+        mesh.withUnsafeMutableIndices { bytes in
+            indices.withUnsafeBytes { bytes.copyMemory(from: $0) }
+        }
+        let bounds = bounds ?? (.zero, .zero)
+        mesh.parts.replaceAll([
+            LowLevelMesh.Part(
+                indexCount: indices.count, topology: .triangle, bounds: BoundingBox(min: bounds.low, max: bounds.high)),
+        ])
+        return try MeshResource(from: mesh)
+    }
+}

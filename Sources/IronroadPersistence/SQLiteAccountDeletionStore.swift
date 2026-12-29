@@ -30,7 +30,8 @@ public struct SQLiteAccountDeletionStore: AccountDeletionStore {
                                                 arguments: [user.rawValue]) else { return .closedAlready }
             guard (linked["apple_subject"] as String?) == subject.value else { return .notTheirs }
             try SQLiteSignInStore.endAll(for: user, because: .closed, at: date, in: db)
-            // Before the rest is erased, so that their Hevy is not read once more.
+            // Their Hevy key does not wait for the erase, which can fail and be
+            // done again a day later. Without it the server stops reading.
             try SQLiteHevyConnectionStore.delete(for: user, in: db)
             // The name Ollie gave them goes at once too. The rest of the row says
             // nothing about them.

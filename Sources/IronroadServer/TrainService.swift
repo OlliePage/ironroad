@@ -363,7 +363,7 @@ public struct TrainService: Sendable {
     private func figures(ids: [String], templates: [String: HevyExerciseTemplate], last: [String: TrainLastSets], rests: [String: Int],
                          startedAt: Date?, at instant: Date, energy: RecoveryEnergyXPTier?, for user: UserID) async throws
         -> TrainFiguresPayload {
-        let templates = try await self.templates.shown(templates, lifted: Set(last.keys), to: user)
+        let templates = try await self.templates.shown(templates, to: user)
         let (player, scoring) = try await forecasts.scoringFigures(for: ids, templates: templates, startedAt: startedAt, at: instant,
                                                                    energy: energy, for: user)
         let marks = try await records?.recordMarks(templateIDs: Set(ids), historyEnabled: historyEnabled, for: user) ?? [:]

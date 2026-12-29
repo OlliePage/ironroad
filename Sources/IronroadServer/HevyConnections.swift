@@ -63,13 +63,14 @@ public actor HevyConnections {
     nonisolated let changes: AsyncStream<Void>
     private nonisolated let changed: AsyncStream<Void>.Continuation
 
-    /// - Parameter ownersKey: Only to know it again if a player gives it.
-    public init(store: any HevyConnectionStore, vault: HevyKeyVault, ownersKey: String, makeCalls: @escaping MakeCalls,
+    /// - Parameter ownersKey: Only to know it again if a player gives it. Nil
+    ///   where the owner has no Hevy.
+    public init(store: any HevyConnectionStore, vault: HevyKeyVault, ownersKey: String?, makeCalls: @escaping MakeCalls,
                 makeTemplates: @escaping MakeTemplates, now: @escaping @Sendable () -> Date = Date.init,
                 logger: Logger = Logger(label: "ironroad.hevy-connections")) {
         self.store = store
         self.vault = vault
-        self.ownersFingerprint = HevyKey(ownersKey).map(vault.fingerprint(of:))
+        self.ownersFingerprint = ownersKey.flatMap { HevyKey($0) }.map(vault.fingerprint(of:))
         self.makeCalls = makeCalls
         self.makeTemplates = makeTemplates
         self.now = now

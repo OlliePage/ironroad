@@ -82,6 +82,17 @@ struct DeathResolutionTests {
         #expect(PileRot.remaining(dropped: dropped, droppedAt: droppedAt, now: droppedAt.addingTimeInterval(interval * 3))
             == [])
         #expect(PileRot.remaining(dropped: dropped, droppedAt: droppedAt, now: droppedAt.addingTimeInterval(-day)) == dropped)
+
+        // The moment the player is told is the moment the next unit goes.
+        for elapsed in [-day, 0, interval - 1, interval, interval * 1.5] {
+            let now = droppedAt.addingTimeInterval(elapsed)
+            let next = PileRot.nextLoss(droppedAt: droppedAt, now: now)
+            func units(_ at: Date) -> Int {
+                PileRot.remaining(dropped: dropped, droppedAt: droppedAt, now: at).map(\.quantity).reduce(0, +)
+            }
+            #expect(units(next.addingTimeInterval(-1)) == units(now))
+            #expect(units(next) == units(now) - 1)
+        }
     }
 
     @Test("A lamp (sellPrice 0) is the bag's least valuable unit and drops before anything with a price")

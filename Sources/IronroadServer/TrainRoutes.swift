@@ -142,13 +142,12 @@ extension WebhookRouter {
                 var recording = try await service.workouts.recording(of: sent.id, body: body, for: user)
                 if recording == nil {
                     let submission = try LoggedWorkouts.validate(sent, now: receivedAt)
-                    if !submission.keepBoth, let there = try await service.workouts.liftInLog(
-                        sharing: DateInterval(start: submission.startedAt, end: submission.endedAt), except: workoutID, for: user) {
-                        return try apiJSONResponse(.conflict, AlreadyInLogPayload(
-                            error: .init(code: "already_in_log", message: "This workout is already in your Log."),
-                            workoutID: there.workoutID, title: there.title, startedAt: there.startedAt, endedAt: there.endedAt))
-                    }
                     recording = try await service.workouts.record(submission, body: body, receivedAt: receivedAt, for: user)
+                }
+                if case .alreadyInLog(let there)? = recording {
+                    return try apiJSONResponse(.conflict, AlreadyInLogPayload(
+                        error: .init(code: "already_in_log", message: "This workout is already in your Log."),
+                        workoutID: there.workoutID, title: there.title, startedAt: there.startedAt, endedAt: there.endedAt))
                 }
                 guard recording != .conflict else {
                     return apiError(.conflict, code: "logged_workout_conflict", message: "A different workout already has this ID.")

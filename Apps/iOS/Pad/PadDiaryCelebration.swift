@@ -45,7 +45,6 @@ extension PhoneDiaryCelebrationView {
 
     func padTierHero(_ page: DiaryCelebrationTierPage, elapsed: Double, window: DiaryCelebrationLayout) -> some View {
         let times = HeroTimes(page)
-        let gold = page.tier == .elite || page.isDiaryComplete
         let crestSize = window.crestSize
         let halves = window.standsInHalves
         // One arrangement or the other round the same two groups, so turning
@@ -59,7 +58,7 @@ extension PhoneDiaryCelebrationView {
                 arrangement {
                     VStack(spacing: 20) {
                         heroKicker(page, elapsed: elapsed, at: times.kicker)
-                        crest(glyph: PixelSprite.glyph(forDiaryIcon: page.icon), gold: gold, scale: window.crestScale,
+                        crest(glyph: PixelSprite.glyph(forDiaryIcon: page.icon), gold: page.isGold, scale: window.crestScale,
                               elapsed: elapsed, at: times.crest, drop: true, dropDuration: times.crestDuration)
                             .frame(width: crestSize, height: crestSize)
                             .background { heroShow(page, elapsed: elapsed, times: times, window: window) }

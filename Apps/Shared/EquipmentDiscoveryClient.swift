@@ -392,6 +392,15 @@ final class EquipmentDiscoveryStore: ObservableObject {
         }
     }
 
+    /// Puts the find on, and gives the notice to show for it: nil when nothing was put on.
+    func equip() async -> SmallCelebrationNotice? {
+        guard let find = selected, !find.isEquipped else { return nil }
+        let version = settings.configurationVersion
+        guard await choose(.equip), version == settings.configurationVersion,
+              let worn = selected, worn.id == find.id, worn.isEquipped else { return nil }
+        return SmallCelebrationNotice.worn(itemID: worn.item.id, configurationVersion: version)
+    }
+
     /// Whether the server confirmed it.
     @discardableResult
     func choose(_ choice: EquipmentDiscoveryChoice) async -> Bool {

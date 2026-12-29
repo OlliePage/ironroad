@@ -491,13 +491,10 @@ public struct XPForecastService: Sendable {
     /// One lift as a routine of its own, with the sets TRAIN would start it with.
     private func lift(_ templateID: String, for user: UserID) async throws -> HevyRoutine {
         guard !templateID.isEmpty, templateID.count <= 128,
-              let template = try await templates.knownTemplates(forIDs: [templateID], for: user)[templateID] else {
+              let template = try await templates.shown(templateID, to: user) else {
             throw XPForecastServiceError.invalidRequest("templateID")
         }
         let title = template.title ?? templateID, last = try await workouts?.lastSets(templateIDs: [templateID], for: user)[templateID]
-        guard try await !templates.shown([templateID: template], lifted: last == nil ? [] : [templateID], to: user).isEmpty else {
-            throw XPForecastServiceError.invalidRequest("templateID")
-        }
         let sets = LiveWorkout.usualSets(last: last?.sets ?? [], kind: OfferedSets.kind(template)).enumerated().map { index, set in
             HevyRoutineSet(index: Double(index), type: HevySetType(rawValue: set.kind), weightKg: set.weightKilograms, reps: set.repetitions.map(Double.init),
                            distanceMeters: set.distanceMetres, durationSeconds: set.durationSeconds)
@@ -794,6 +791,9 @@ public struct XPForecastService: Sendable {
         let energyAssumption: XPForecast.Assumption
         let boosts: [EquipmentXPBoost]
         let outfit: [WornOutfitPiece]
+        /// What is worn, and what of it raises Prayer or Endurance now.
+        let worn: [WornSlot: ItemID]
+        let skillGear: [SkillGearBoost]
         let version: ScoringVersion
         /// The version an activity from the phone is scored under. A server that
         /// counts outfits stamps its own; without them the phone's stands,
@@ -818,7 +818,7 @@ public struct XPForecastService: Sendable {
                             version: ScoringVersion? = nil) -> RoutinePlanAdapter.Context {
             .init(sessionID: sessionID, plannedAt: plannedAt, version: version ?? self.version, bodyMassKilograms: bodyMass,
                   energyMultiplier: energyMultiplier, energyAssumption: energyAssumption, equipmentBoosts: boosts, outfit: outfit,
-                  bonusWeekend: bonusWeekend, startsAt: startsAt)
+                  bonusWeekend: bonusWeekend, startsAt: startsAt, worn: worn)
         }
 
         /// The same activity again, priced under the version the real one will be.
@@ -871,6 +871,7 @@ public struct XPForecastService: Sendable {
                                                     kind: XPForecastScoringContextPayload.kindName($0.kind)) })
             }
         }
+        let levels = folded.state.accumulator.currentTotals.mapValues(\.peakLevel)
         return PlanningContext(
             state: state, standings: folded.standings, credits: folded.credits, titles: inputs.titlesByEntryID,
             kineticsForged: inputs.kineticsForgedByEntryID,
@@ -879,8 +880,9 @@ public struct XPForecastService: Sendable {
             bonusWeekend: try await bonusWeekends?.live(at: asOf),
             energyMultiplier: multiplier, energyAssumption: energy == nil ? .energyUnknown : .energyAtTodaysTier,
             boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts },
-            outfit: outfits?.wornPieces(
-                inputs.wornItems, levelsBySkill: folded.state.accumulator.currentTotals.mapValues(\.peakLevel)) ?? [],
+            outfit: outfits?.wornPieces(inputs.wornItems, levelsBySkill: levels) ?? [],
+            worn: inputs.wornItems,
+            skillGear: scoringVersion.skillGear?.boosts(worn: inputs.wornItems, levelsBySkill: levels) ?? [],
             version: scoringVersion, activityVersion: outfits == nil ? .current : scoringVersion,
             assumptions: assumptions, previous: previous)
     }
@@ -898,7 +900,10 @@ public struct XPForecastService: Sendable {
         let tomorrow = calendar.end(of: today)
         let plans = try await store.plans(for: user)
         let todays = plans.filter { $0.plannedAt >= today.start && $0.plannedAt < tomorrow }
+        // Begun from last night's plan and finished after midnight, it was that plan and none of today's.
+        let earlier = Set(plans.filter { $0.plannedAt < today.start }.map(\.id))
         let finished = todays.isEmpty ? [] : try await store.pastSessions(from: today.start, to: asOf, for: user)
+            .filter { !earlier.contains($0.planID ?? "") }
         // Which routine it was matters only where there is more than one plan to choose from.
         let standing = todays.count > 1 && finished.contains { $0.routineID != nil } ? try await currentLibrary(for: user)?.standing ?? [:] : [:]
         let waiting = Set(Self.waiting(todays, after: finished, standing: standing).map(\.id))

@@ -43,7 +43,7 @@ public struct SQLiteCollectionLogStore: CollectionLogStore {
             )
         }
         return CollectionLog.build(
-            templates: templates,
+            templates: templates.filter { statistics[$0.id] != nil || !ExerciseLibrary.replacedIDs.contains($0.id) },
             statistics: statistics,
             constants: constants
         )

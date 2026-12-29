@@ -144,8 +144,11 @@ public struct ServerConfiguration: Sendable, Equatable {
         public static let `default` = Constants()
     }
 
-    /// Hevy API key. Server-side only; it never reaches the device.
-    public let hevyAPIKey: String
+    /// The owner's Hevy API key. Server-side only; it never reaches the device.
+    /// Nil with `IRONROAD_HEVY=false`: such a server asks Hevy nothing for the
+    /// owner. It has Ironroad's own list of exercises and takes the workouts
+    /// logged in Ironroad.
+    public let hevyAPIKey: String?
     /// What players' own Hevy keys are sealed with, from
     /// `HEVY_KEY_ENCRYPTION_KEY_BASE64`. Nil takes nobody's, and the owner's
     /// Hevy is read with `hevyAPIKey` either way.
@@ -323,6 +326,10 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// `ShopRules.validate()` was unreachable in production and every
     /// deployment ran `.default` regardless of what an operator set.
     public let shopRules: ShopRules
+    /// `IRONROAD_SHOP_OPEN` (`wd-move-point-economy`): whether the shop trades.
+    /// Unset means **off**. The stall shows its door whenever this is on, so it
+    /// waits until its gear has pictures and the world has opened.
+    public let shopOpen: Bool
 
     /// The event node's one configurable rule, read from
     /// `IRONROAD_JOURNEY_EVENT_LAMP_PER_MILLE` — without this,
@@ -337,7 +344,7 @@ public struct ServerConfiguration: Sendable, Equatable {
     public let archiveDirectory: URL
 
     public init(
-        hevyAPIKey: String,
+        hevyAPIKey: String?,
         hevyKeyVault: HevyKeyVault? = nil,
         webhookSecret: String,
         bodyMassKilograms: Double,
@@ -387,6 +394,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         workoutImportIntervalSeconds: Int = Int(WorkoutImportConstants.default.intervalSeconds),
         activitySettlementIntervalSeconds: Int = Constants.default.defaultActivitySettlementIntervalSeconds,
         shopRules: ShopRules = .default,
+        shopOpen: Bool = false,
         journeyNodeRules: JourneyNodeRules = .default,
         host: String,
         port: Int,
@@ -443,6 +451,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.workoutImportIntervalSeconds = workoutImportIntervalSeconds
         self.activitySettlementIntervalSeconds = activitySettlementIntervalSeconds
         self.shopRules = shopRules
+        self.shopOpen = shopOpen
         self.journeyNodeRules = journeyNodeRules
         self.host = host
         self.port = port
@@ -493,14 +502,23 @@ public struct ServerConfiguration: Sendable, Equatable {
             return value
         }
 
-        let apiKey = try required(
+        // No Hevy only when somebody says so. A key that went missing by accident
+        // must still stop the server, or Hevy's workouts are lost without a word.
+        let hasHevy: Bool
+        switch environment["IRONROAD_HEVY"]?.lowercased() ?? "true" {
+        case "true", "1": hasHevy = true
+        case "false", "0": hasHevy = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_HEVY", reason: "Use true, false, 1 or 0.")
+        }
+        let apiKey: String? = try hasHevy ? required(
             "HEVY_API_KEY",
-            "Generate one at hevy.com/settings?developer (requires Hevy Pro) and set it as a deployment secret."
-        )
-        let secret = try required(
+            "Generate one at hevy.com/settings?developer (requires Hevy Pro) and set it as a deployment secret. To run without Hevy, set IRONROAD_HEVY to false."
+        ) : nil
+        // Without Hevy it is one that nobody knows, so its webhook lets nobody in.
+        let secret: String = try hasHevy ? required(
             "HEVY_WEBHOOK_SECRET",
             "This is the authorization header value you configured alongside the webhook URL in Hevy."
-        )
+        ) : UUID().uuidString + UUID().uuidString
 
         let problems = WebhookAuthenticator.validateSecretStrength(secret)
         let allowWeak = environment["ALLOW_WEAK_WEBHOOK_SECRET"] == "1"
@@ -1030,6 +1048,12 @@ public struct ServerConfiguration: Sendable, Equatable {
             rotationSeconds: shopRotationSeconds,
             buyPriceMultiplier: shopBuyPriceMultiplier
         )
+        let shopOpen: Bool
+        switch environment["IRONROAD_SHOP_OPEN"]?.lowercased() ?? "false" {
+        case "true", "1": shopOpen = true
+        case "false", "0": shopOpen = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_SHOP_OPEN", reason: "Use true, false, 1 or 0.")
+        }
 
         // The event node's one configurable rule (`docs/superpowers/plans/
         // 2026-09-06-node-behaviours.md` fixer pass, item M5): read here so
@@ -1111,6 +1135,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             workoutImportIntervalSeconds: importInterval,
             activitySettlementIntervalSeconds: activitySettlementInterval,
             shopRules: shopRules,
+            shopOpen: shopOpen,
             journeyNodeRules: journeyNodeRules,
             // 0.0.0.0 rather than localhost: inside a container, binding the
             // loopback makes the server unreachable from outside it.
@@ -1166,18 +1191,23 @@ extension ServerConfiguration {
     ) -> URL? {
         let value = environment["HEALTH_HEARTBEAT_URL"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !value.isEmpty else { return nil }
-        // `URL` would quietly encode a space inside a mangled paste, and takes
-        // two addresses that crash the client: a host that is nothing but
-        // brackets, and a numeric host with a port no machine has.
+        guard let url = httpsAddress(value) else {
+            logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
+            return nil
+        }
+        return url
+    }
+
+    /// `URL` would quietly encode a space inside a mangled paste, and takes
+    /// two addresses that crash the client: a host that is nothing but
+    /// brackets, and a numeric host with a port no machine has.
+    static func httpsAddress(_ value: String) -> URL? {
         guard !value.contains(where: \.isWhitespace),
               let url = URL(string: value),
               url.scheme?.lowercased() == "https",
               url.host?.contains(where: { $0 != "[" && $0 != "]" }) == true,
               (1...65_535).contains(url.port ?? 443)
-        else {
-            logger.error("HEALTH_HEARTBEAT_URL is not a complete https address, so no heartbeat will be sent")
-            return nil
-        }
+        else { return nil }
         return url
     }
 }

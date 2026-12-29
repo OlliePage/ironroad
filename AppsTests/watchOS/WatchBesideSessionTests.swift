@@ -355,6 +355,18 @@ struct WatchBesideSessionTests {
         #expect(bench.helper.road.instant(at: bench.now) == nil)
     }
 
+    @Test("A beat that is handed over late begins its zone at its own second")
+    func lateBeat() async throws {
+        let bench = HelpingBench()
+        try await bench.helping()
+        await bench.beat(110)
+        await bench.pass(20)
+        bench.session.latest = WatchPulse(beatsPerMinute: 170, at: bench.now)
+        bench.practice.now += 40
+        await bench.settle()
+        #expect(bench.helper.zoneSeconds(at: bench.now) == [20, 0, 0, 40, 0])
+    }
+
     @Test("With no leave to read the heart it helps all the same: clock, rest, and the word that there is none")
     func noHeart() async throws {
         let bench = HelpingBench()
