@@ -80,16 +80,21 @@ struct VistaWorldTests {
         #expect(try await things(.pile, at: den, VistaStops(pile: den, reached: den - 1)).count == 1)
     }
 
-    @Test("A region a beaten boss opened is drawn from its document, with the chart's stops, within what a phone has",
+    @Test("A region a beaten boss opened is drawn from its document, with the chart's stops by either way of a fork, within what a phone has",
           arguments: [1, 3])
     func anotherRegion(index: Int) async throws {
         let made = try WorldRegionOpening.region(index: index, for: .owner, levels: [:])
         let region = try WorldRegion(document: WorldJSON.parse(made.document.committedText))
         let world = try VistaWorld(region: region)
         let opened = try OpenedRegion(document: made.document).payload
-        for (stop, sent) in opened.stops.enumerated() where stop == 0 || ["den", "gather", "boss"].contains(sent.kind) {
+        // By the main road, and then what is on the other way of each fork.
+        let stops = opened.stops.enumerated().map { (route: world.route, stop: $0, sent: $1) }
+            + (opened.forks ?? []).flatMap { fork in
+                fork.ways[1].stops.enumerated().map { (route: world.route(by: [fork.ways[1].id]), stop: fork.fromLeg + 1 + $0, sent: $1) }
+            }
+        for (route, stop, sent) in stops where stop == 0 || ["den", "gather", "boss"].contains(sent.kind) {
             let picture = try await world.picture(
-                alongMM: world.route.alongMM(stop: stop), time: noon, viewport: .approved, stops: VistaStops(reached: stop),
+                alongMM: route.alongMM(stop: stop), on: route, time: noon, viewport: .approved, stops: VistaStops(reached: stop),
                 without: [])
             let cost = VistaCost.of(things: picture.scene.things, tiles: picture.ground.map(\.tile), register: .empty)
             #expect(cost.fits(.limit), "\(cost) at \(sent.name)")
@@ -102,9 +107,14 @@ struct VistaWorldTests {
     /// `wd-shortcuts`
     @Test("A short cut's gate stands where it leaves the road, locked until the player's level opens it")
     func aGate() async throws {
-        let made = try WorldRegionOpening.region(index: 1, for: .owner, levels: [:])
+        // The first of these players whose road has one.
+        var found: (road: WorldRegion, gate: JourneyRegionPayload.Shortcut)?
+        for player in 0..<40 where found == nil {
+            let road = try WorldRegionOpening.region(index: 1, for: UserID("player-\(player)"), levels: [:])
+            found = try OpenedRegion(document: road.document).payload.shortcuts?.first.map { (road, $0) }
+        }
+        let (made, gate) = try #require(found)
         let world = try VistaWorld(region: WorldRegion(document: WorldJSON.parse(made.document.committedText)))
-        let gate = try #require(try OpenedRegion(document: made.document).payload.shortcuts?.first)
         for isOpen in [false, true] {
             let state: WorldThing.State? = isOpen ? .open : .locked
             let picture = try await world.picture(
