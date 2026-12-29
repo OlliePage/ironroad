@@ -1509,7 +1509,7 @@
       "title": "Gear degrades with use",
       "status": "active",
       "size": "M",
-      "summary": "Worn gear wears out, which is what a campfire repairs and what gives Move Points a sink besides walking. The record pulls both ways: the world map design takes gear out of the game through death alone, and its 6 September amendment has campfires repairing it. No rule says what wears, how fast or what a worn-out item does. Question 28 asks Ollie whether wear is still wanted; Claude suggests dropping it.",
+      "summary": "Gear wears out as Barrows armour does in RuneScape (Ollie, 29 December 2026). A piece reads 100, 75, 50, 25, then 0, and works in full until 0: 20 sessions for gear that raises XP, 40 fights for the rest. Then it breaks, comes off the body, and the result of the workout that broke it says so. Only Kinetics repair it, on the piece's own page on iPhone and iPad; a whole outfit is 15 in Leather, 40 in Ironbound, 100 in Plate and 240 in Blackiron. It starts from the day it runs, past XP never changes, and there is no switch.",
       "depends": [
         "it-catalogue"
       ],
@@ -1923,7 +1923,7 @@
       "title": "Campfire services",
       "status": "designed",
       "size": "S",
-      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, at a price, so mending competes with walking; which currency waits for question 34. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. The respawn half is built: a knock-out wakes at the last campfire. The repair half waits for question 28, whether gear should wear out at all.",
+      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs worn gear, at a price. It does not restore Energy, because Energy is a real-world cooldown and recovery is not the world's to write. The respawn half is built: a knock-out wakes at the last campfire. Gear wears out since December 2026 and is repaired for Kinetics on its own page in the bag (it-degradation); once the world opens, a campfire may repair it as well, at the same prices.",
       "depends": [
         "it-degradation",
         "wd-nodes"
