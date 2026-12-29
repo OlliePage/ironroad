@@ -1433,6 +1433,18 @@ struct XPForecastDayRuleTests {
         #expect(week.sessions.map(\.planID) == (thursdayIsAhead ? [thursday] : []))
     }
 
+    @Test("Last night's plan, finished after midnight, leaves today's plans ahead")
+    func finishedAfterMidnight() async throws {
+        let fixture = try await TodayFixture()
+        let wednesday = try await fixture.plan("legs", at: "2026-10-07T21:00:00Z")
+        let thursday = try await fixture.plan("legs", at: "2026-10-08T17:00:00Z")
+        // Thursday 00:30 in London.
+        try await fixture.finishHere(plan: wednesday, routine: "legs", endingAt: "2026-10-07T23:30:00Z")
+        #expect(try await fixture.ahead(at: "2026-10-07T23:40:00Z") == [thursday])
+        try await fixture.finishHere(plan: thursday, routine: "legs", endingAt: "2026-10-08T18:00:00Z")
+        #expect(try await fixture.ahead(at: "2026-10-08T18:10:00Z").isEmpty)
+    }
+
     @Test("A plan added or moved to today after the workout stays ahead, until a workout of its own settles it")
     func savedAfterTheWorkout() async throws {
         let fixture = try await TodayFixture()
