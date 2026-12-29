@@ -148,8 +148,8 @@ Health. Rules a later change must keep
   27 December. Nobody has tried it on a real Watch yet: [the evening with the iPhone switched
   off](docs/superpowers/plans/2026-12-26-watch-phone-off-test-evening.md) does that.
 
-**THREE HEALTH VISITORS ARE BUILT AND SWITCHED OFF, 2026-12-29 (`it-random-events-health`).** The Floating Llama,
-the Stoker and the Willow wait behind `HEALTH_VISITORS_ENABLED` for names and pictures. `RandomEventVisitorNames` holds
+**THREE HEALTH VISITORS ARE BUILT AND PAINTED, 2026-12-29 (`it-random-events-health`).** The Floating Llama,
+the Stoker and the Withy (id `willow`) have their paintings and wait behind `HEALTH_VISITORS_ENABLED` for the app that shows them. `RandomEventVisitorNames` holds
 every visitor's name, one line each. The phone judges by `RandomEventHealthProof` and the server judges again from its own
 record (`provesMinutes`); both take an outing's skill from `RandomEventOuting.mainSkill`, so they cannot disagree. The
 phone answers for each visitor by the setting it judges them from, and only for those `GET /events` names in

@@ -4266,6 +4266,7 @@
         "it-quests-ui",
         "it-random-events-health",
         "it-random-events-ui",
+        "it-visitors-three-pictures",
         "it-roadwarden-live",
         "it-roadwarden-native-acceptance",
         "it-scroll-rules",
@@ -12245,6 +12246,21 @@
         "teardown 2026-10-15: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "it-visitors-three-pictures",
+      "area": "items",
+      "title": "Pictures and keepsakes for the three Health visitors",
+      "status": "active",
+      "size": "S",
+      "summary": "The Floating Llama, the Withy (the Willow until now) and the Stoker each get a painting, and the first two a keepsake drawn as they wear it; the Stoker's gauntlets come from it-cosmetics. Nobody is switched on without a picture.",
+      "session": "claude/it-visitors-three-pictures — painting the last three visitors and their keepsakes",
+      "depends": [
+        "it-random-events-ui",
+        "it-random-events-health"
+      ],
+      "evidence": [],
+      "updated": "2026-12-28"
     },
     {
       "id": "tf-diary-task-examples",

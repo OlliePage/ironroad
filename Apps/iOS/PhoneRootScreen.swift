@@ -1192,7 +1192,8 @@ struct PhoneRootScreen: View {
         guard let event = randomEvents.currentEvent else { return nil }
         return RandomEventNotice(event: event, bestMetres: randomEvents.bestMetres,
             checking: randomEvents.checking, isDeparture: randomEvents.isDepartureFarewell,
-            measuredHere: event.visitorID == .floatingLlama ? prayerStore.isEnabled : cardioStore.enabled)
+            measuredHere: event.visitorID == .floatingLlama ? prayerStore.isEnabled : cardioStore.enabled,
+            quickestMinutes: randomEvents.payload?.quickestMinutes(ofVisit: event.id))
     }
 
     private var canPresentRandomEvent: Bool {
@@ -1853,16 +1854,18 @@ struct PhoneRootScreen: View {
             if shellLayout.style == .pad {
                 PadChallengesPage(diaries: diaries, presentation: $challengesPresentation, place: place.challenges,
                                   isActive: isActive, openDiaryID: $pendingDiaryPushRoute,
-                                  notice: randomEventNotice, stage: stage, continueVisit: continueVisit)
+                                  notice: randomEventNotice, stage: stage, continueVisit: continueVisit,
+                                  record: randomEvents.record)
             } else {
                 PhoneNoticeBoardScreen(diaries: diaries, presentation: $challengesPresentation,
                                        place: place.challenges, isActive: isActive,
                                        openDiaryID: $pendingDiaryPushRoute) {
                     if let notice = randomEventNotice {
                         PhoneRandomEventBoard(notice: notice, stage: stage,
-                            artwork: RandomEventArtwork(visitorID: notice.visitorID), continueAction: continueVisit)
+                            artwork: RandomEventArtwork(visitorID: notice.visitorID), continueAction: continueVisit,
+                            record: randomEvents.record)
                     } else {
-                        PhoneRandomEventBoard(notice: nil, continueAction: {})
+                        PhoneRandomEventBoard(notice: nil, continueAction: {}, record: randomEvents.record)
                     }
                 }
             }

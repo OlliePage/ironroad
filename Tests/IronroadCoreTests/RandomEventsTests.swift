@@ -842,8 +842,8 @@ struct RandomEventHealthVisitorTests {
         let texts = RandomEventVisitors.all.flatMap { [$0.arrivalLine, $0.farewellLine] }
         for line in ["A llama drifts down beside you, a little above the ground.", "The llama drifts off into the mist. Till next time.",
                      "A roadwarden falls into step with you and eyes the horizon.", "The roadwarden moves on. Till next time.",
-                     "A stoker looks up from the furnace and hands you the poker.", "The stoker banks the furnace and moves on. Till next time.",
-                     "A willow bends low over the path, though there is no wind.", "The willow straightens and moves on. Till next time."] {
+                     "A stoker looks up from the furnace and hands you the shovel.", "The stoker banks the furnace and moves on. Till next time.",
+                     "A withy bends low over the path, though there is no wind.", "The withy straightens and moves on. Till next time."] {
             #expect(texts.contains(line), "\(line)")
         }
         #expect(RandomEventCopy.called(.floatingLlama) == "the llama")

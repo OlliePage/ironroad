@@ -16820,7 +16820,7 @@ enum BuiltInContent {
           "ledgerSide" : false,
           "logGroup" : "visitors",
           "logWhenFound" : false,
-          "name" : "Willow Wreath",
+          "name" : "Withy Wreath",
           "position" : 480,
           "potionPercent" : 0,
           "sellPrice" : 3,

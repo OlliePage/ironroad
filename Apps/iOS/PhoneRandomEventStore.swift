@@ -70,6 +70,12 @@ final class PhoneRandomEventStore: ObservableObject {
                 && RandomEventFarewellPolicy.shouldPresent($0, at: instant, seen: document.seenFarewells ?? [:]) }
     }
 
+    /// Every visit that has ended, as the server keeps and counts them. Empty with an older server.
+    var record: RandomEventRecordPage {
+        guard activeScope == currentScope, let records = payload?.records else { return .init() }
+        return .init(records)
+    }
+
     var isDepartureFarewell: Bool {
         guard let event = currentEvent, let instant = presentationNow else { return false }
         if let openPage, openPage.id == event.id, !openPage.saysFarewell { return false }

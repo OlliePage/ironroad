@@ -4,7 +4,7 @@
 see "Ollie's answers, 2026-09-24" below. The pure rules are built and tested in
 `IronroadCore`; the two lifting visitors are drawn, judged and paid on the
 server behind `LIFTING_VISITORS_ENABLED` (on with the release that carries their
-paintings; see "The first two names and paintings"). The Roadwarden's phone
+paintings; see "Names and paintings"). The Roadwarden's phone
 encounter is merged (`it-roadwarden-native`), with its production switch enabled on 27 September 2026. Other visitor
 switches remain off; this phone-board implementation does not activate them or
 change historical awards.
@@ -39,17 +39,20 @@ The Watch glance and five missing visitor paintings remain separate acceptance
 gates. The generic board uses neutral parchment until each approved scene ships;
 it never portrays a different visitor with the Roadwarden's character.
 
-## The first two names and paintings — 28 December 2026
+## Names and paintings — 28 December 2026
 
-Ollie saw both paintings and said "you can decide and ship". The lead chose:
+Ollie saw the first two paintings and said "you can decide and ship". The lead chose:
 
 | Was | Now | Keepsake | Painting |
 |---|---|---|---|
 | The Quarryman | **The Drystone Waller** | Waller's Ring | `VisitorQuarrymanBackdrop` |
 | The Ironbelly | **The Gatepost** | Gatepost Sash | `VisitorIronbellyBackdrop` |
+| The Willow | **The Withy** | Withy Wreath | `VisitorWillowBackdrop` |
+| The Floating Llama | the same | Llama Wool Scarf | `VisitorFloatingLlamaBackdrop` |
+| The Stoker | the same | Stoker's Gauntlets | `VisitorStokerBackdrop` |
 
 Only what is shown changed. The stored ids are still `quarryman`, `ironbelly`,
-`quarryman_ring` and `ironbelly_sash`, so a visit or a keepsake from before keeps
+`willow`, `quarryman_ring`, `ironbelly_sash` and `willow_wreath`, so a visit or a keepsake from before keeps
 its place. Older parts of this page, and code, still use the old words for them.
 The Roadwarden keeps the name.
 
@@ -59,13 +62,31 @@ The Roadwarden keeps the name.
 - **The notice.** An arrival is not a workout result. A tap on its notice opens
   the visitors' board on the iPhone, and Challenges on the Watch, which says who is
   here and what they ask. Rewards are still opened on the iPhone.
-- **The other three.** The Floating Llama, the Stoker and the Willow can be judged
-  now (`it-random-events-health`) and wait for names and pictures. First pictures
-  and name ideas are in `design/concepts/random-events/2026-12-28-visitor-choices/`.
+- **The other three.** The Floating Llama, the Stoker and the Withy are judged from
+  Apple Health (`it-random-events-health`) and share one switch, `HEALTH_VISITORS_ENABLED`.
 - **Open: Apple's terms.** The pictures were made with Apple Image Playground, and
   nobody has read Apple's terms for using such pictures in an app. Only Ollie
   plays today. Read them before anybody else is let in; `PROVENANCE.md` beside the
   pictures says more.
+
+## No soft landings — 28 December 2026
+
+Ollie: "this whole soft parenting thing where you win participation trophies and
+you can never lose is just so pathetic. If you're weaker than you were 90 days ago,
+then you should be shown that". So a visitor who leaves unmet says so plainly. What
+the server keeps is under "Departure" below; this is what the player sees.
+
+- **On the farewell page,** iPhone and iPad: "Challenge failed", what was asked, how far
+  it got and "You lost: Greater lamp". A keepsake is named only if this visit would have
+  given it. Then the visitor crows (`failureLine`), and then come its last words
+  (`farewellLine`), which Ollie asked for in September.
+- **On the Watch:** the same facts in Challenges, for three days or until a device has
+  shown them.
+- **On the visitors' board:** every visit that has ended, met or failed, and how often
+  each visitor's challenge was met. The server keeps and counts them; the board only
+  shows what it is sent (`records` in `GET /events`, `RandomEventRecordPage`).
+- **Unchanged:** nothing already earned is taken, and a departure sends no push.
+- **No figure is made up.** Where nobody knows how far a visit got, it says only "Failed".
 
 ## Ollie's answers, 2026-09-24
 
@@ -211,7 +232,7 @@ lamp with a chance of its own cosmetic. Nothing is ticked by hand.
 | **The Stoker** | Conditioning | Give the stoker *n* minutes of Conditioning in one outing | phone, Health workout | Stoker's Gauntlets (hands) |
 | **The Drystone Waller** (was the Quarryman) | Push (chest, shoulders, triceps), Pull (back, biceps, forearms) or Lower (quads, hamstrings, glutes, calves) | Lift *w* kg for *r* reps in one set on a *skill* exercise (2026-09-24, replaces the total-weight goal — see below); log *n* scored efforts for *skill* in one sitting; log *n* scored efforts across the whole group in one sitting | server, set trace | Waller's Ring (ring) |
 | **The Gatepost** (was the Ironbelly) | Core | Log *n* scored efforts for Core in one sitting; hold for *s* seconds in total across Core efforts in one sitting | server, set trace | Gatepost Sash (cape) |
-| **The Willow** | Flexibility | Give the willow *n* minutes of Flexibility in one outing | phone, Health workout | Willow Wreath (head) |
+| **The Withy** (was the Willow) | Flexibility | Give the withy *n* minutes of Flexibility in one outing | phone, Health workout | Withy Wreath (head) |
 
 Ollie's "try a new type of meditation" is not here: Health records a mindful
 session's minutes and source app, not its kind, so it cannot be judged without a

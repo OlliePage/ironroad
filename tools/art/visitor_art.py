@@ -1,28 +1,35 @@
-"""Put the approved visitor pictures into the app: two scenes, and two rewards cut from their backgrounds.
+"""Put the approved visitor pictures into the app: the scenes, and the rewards cut from their backgrounds.
 
     uv run --no-project --with pillow python tools/art/visitor_art.py
 
 Nothing is repainted. A scene goes in as it is. A reward was painted on flat cream inside a dark outline, so the cream is
-filled away from the edges and from the holes named below, and the outline's soft edge is kept. Running it again gives the
+filled away from the edges and from the holes named below, and the outline's soft edge is kept. The scarf and the wreath
+come with a clear background already. Running it again gives the
 same files. Needs Pillow; it is not part of the test gate.
 """
 from collections import deque
 import hashlib
 import json
 from pathlib import Path
+import struct
 
 from PIL import Image, ImageCms
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "design/concepts/random-events/2026-12-28-visitor-choices"
 RECORD = SOURCE / "exports.json"
-SCENES = {"drystone-waller": "VisitorQuarrymanBackdrop", "gatepost": "VisitorIronbellyBackdrop"}
+SCENES = {"drystone-waller": "VisitorQuarrymanBackdrop", "gatepost": "VisitorIronbellyBackdrop",
+          "floating-llama": "VisitorFloatingLlamaBackdrop", "withy": "VisitorWillowBackdrop", "stoker": "VisitorStokerBackdrop"}
 # The picture, and a point inside each hole that the background shows through.
 REWARDS = {
     "reward-ring": ("Item_quarryman_ring", [(539, 601)]),
     "reward-sash": ("Item_ironbelly_sash", [(410, 316), (594, 310)]),
+    "reward-scarf": ("Item_llama_wool_scarf", None),        # made on a clear background by visitor_keepsakes.py
+    "reward-wreath": ("Item_willow_wreath", None),
 }
-SRGB = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+SRGB = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
+SRGB[24:36] = struct.pack(">6H", 2026, 12, 28, 23, 29, 11)      # one fixed date, so that running it again gives the same files
+SRGB = bytes(SRGB)
 NEAR = 30       # how far a pixel may be from the background and still be background
 FILL = 0.80     # how much of the canvas the longer side of a reward takes, as the other items do
 
@@ -94,7 +101,7 @@ def export():
         record.append({"asset": asset, "source": source.name, "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(), "files": [made]})
     for name, (asset, holes) in REWARDS.items():
         source = SOURCE / f"{name}.png"
-        item = cut_out(Image.open(source), holes)
+        item = Image.open(source).convert("RGBA") if holes is None else cut_out(Image.open(source), holes)
         item = item.crop(item.getchannel("A").point(lambda a: 255 if a > 16 else 0).getbbox())
         folder = ROOT / f"Apps/Shared/SkillAssets.xcassets/Items/{asset}.imageset"
         made, images = [], []

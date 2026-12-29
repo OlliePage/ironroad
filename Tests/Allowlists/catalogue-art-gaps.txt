@@ -21,10 +21,6 @@ chain_hauberk
 chain_coif
 chain_leggings
 
-# Two visitors' rewards.
-llama_wool_scarf
-willow_wreath
-
 # Coins are retired as an item (it-coins-removed): the bag draws the
 # Kinetics pouch for currency, so no coin picture is owed.
 coins

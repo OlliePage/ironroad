@@ -1,0 +1,6 @@
+origin: composed
+tool: tools/art/visitor_keepsakes.py (files only: no image model and no app)
+date: 2026-12-29
+subject: it-visitors-three-pictures, the Llama Wool Scarf
+status: exported into the app under Ollie's "you can decide and ship"
+prompt: none. Cut out of floating-llama.png along the painting's own outline, with one even dark line round it. The llama's neck hid the far side of the top loop, so that side is the near side turned over and put in shade.
