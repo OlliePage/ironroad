@@ -59,6 +59,8 @@ struct TravellerWardrobe: Sendable {
     let rig: TravellerRig
     private let body: TravellerModel
     private let things: [String: TravellerModel]
+    /// How whatever is worn lies on the body, for each thing that bends with it.
+    private let layers: [String: TravellerLayers]
 
     enum Fault: Error, Equatable { case nothingCalled(String), noBody }
 
@@ -67,10 +69,14 @@ struct TravellerWardrobe: Sendable {
 
     /// - Parameter read: the file with a name, wherever they are kept.
     init(things names: [String], read: (String) throws -> Data) throws {
-        body = try TravellerModel(read("base_body"))
+        let body = try TravellerModel(read("base_body"))
         guard body.pieces.count == 1 else { throw Fault.noBody }
+        self.body = body
         rig = try TravellerRig(body: body, movements: TravellerModel(read("clips")))
-        things = try Dictionary(uniqueKeysWithValues: Set(names + Self.campThings).map { ($0, try TravellerModel(read($0))) })
+        let things = try Dictionary(uniqueKeysWithValues: Set(names + Self.campThings).map { ($0, try TravellerModel(read($0))) })
+        self.things = things
+        let bends = things.filter { thing in thing.value.sockets.isEmpty && thing.value.pieces.allSatisfy { !$0.joints.isEmpty } }
+        layers = bends.mapValues { TravellerLayers(body: body.pieces[0], garment: $0.pieces) }
     }
 
     /// Whether the body has a face. The stand-in has none, and shows it only
@@ -92,20 +98,18 @@ struct TravellerWardrobe: Sendable {
     /// The whole figure for one appearance. It takes a few milliseconds and
     /// changes only when a level or a piece of kit does: never while a frame waits.
     func figure(_ dress: TravellerDress) throws -> TravellerFigureMesh {
+        let laid = laid(dress)
         let worn = dress.worn.sorted { $0.key < $1.key }.compactMap { slot, id in things[id].map { (slot: slot, thing: $0) } }
-        var soft = skin(dress, hiding: Set(worn.flatMap { $0.thing.hides }))
+        var soft = skin(dress, laid.skin, hiding: Set(worn.flatMap { $0.thing.hides }))
         var carried: [String: TravellerFigureMesh.Carried] = [:]
         for (slot, thing) in worn {
             if let socket = thing.sockets.first {
                 carried[slot] = try hold(thing, at: socket.name, as: slot)
             } else {
-                soft += thing.pieces.map { piece in
-                    let out = (Self.standsOut[slot] ?? 0) / 1_000
-                    let grown = Self.grown(piece, dress.build)
-                    let normals = Self.normals(grown, piece.triangles)
-                    return Self.part(
-                        piece, owner: slot, thing.materials[piece.material],
-                        positions: zip(grown, normals).map { $0 + $1 * out }, normals: normals, triangles: piece.triangles)
+                soft += zip(thing.pieces, laid.worn[slot] ?? []).map { piece, layer in
+                    Self.part(
+                        piece, owner: slot, thing.materials[piece.material], positions: layer.positions, normals: layer.normals,
+                        triangles: piece.triangles, joints: layer.joints, weights: layer.weights)
                 }
             }
         }
@@ -117,6 +121,33 @@ struct TravellerWardrobe: Sendable {
         }
         let capeHidesHalo = dress.worn["cape"].flatMap { things[$0] }?.occludes.contains("halo") ?? false
         return TravellerFigureMesh(soft: soft, carried: carried, showsHalo: dress.worn["head"] == nil && !capeHidesHalo)
+    }
+
+    /// The body at this build and, slot by slot, every piece of what bends with
+    /// it, each where it lies. In camp and in hand nothing lies on anything.
+    func laid(_ dress: TravellerDress) -> (skin: TravellerLayers.Layer, worn: [String: [TravellerLayers.Layer]]) {
+        func layer(_ piece: TravellerModel.Piece, out: Float) -> TravellerLayers.Layer {
+            let grown = Self.grown(piece, dress.build)
+            // Taken before anything is hidden, or the edge of the skin would show at a collar.
+            let normals = Self.normals(grown, piece.triangles)
+            return TravellerLayers.Layer(piece, positions: zip(grown, normals).map { $0 + $1 * out }, normals: normals)
+        }
+        var skin = layer(body.pieces[0], out: 0)
+        var worn: [String: [TravellerLayers.Layer]] = [:]
+        for (slot, id) in dress.worn.sorted(by: { $0.key < $1.key }) {
+            guard let thing = things[id], let lies = layers[id] else { continue }
+            let out = (Self.standsOut[slot] ?? 0) / 1_000
+            var all = [skin] + thing.pieces.map { layer($0, out: out) }
+            lies.lay(&all)
+            skin = all[0]
+            worn[slot] = zip(thing.pieces, all.dropFirst()).map { piece, laid in
+                var laid = laid
+                // What was lifted faces another way than it did.
+                laid.normals = Self.normals(laid.positions, piece.triangles)
+                return laid
+            }
+        }
+        return (skin, worn)
     }
 
     private func hold(_ thing: TravellerModel, at socket: String, as owner: String) throws -> TravellerFigureMesh.Carried {
@@ -131,17 +162,15 @@ struct TravellerWardrobe: Sendable {
     private enum Finish: Hashable { case skin(marked: Bool), painted(TravellerStuff) }
 
     /// The body, without what is out of sight beneath the kit.
-    private func skin(_ dress: TravellerDress, hiding hidden: Set<Int>) -> [TravellerFigureMesh.Part] {
+    private func skin(_ dress: TravellerDress, _ laid: TravellerLayers.Layer, hiding hidden: Set<Int>) -> [TravellerFigureMesh.Part] {
         let piece = body.pieces[0]
-        let grown = Self.grown(piece, dress.build)
-        // Taken before anything is hidden, or the edge of the skin would show at a collar.
-        let normals = Self.normals(grown, piece.triangles)
+        let hem = dress.worn["body"].flatMap { layers[$0]?.hem }
         var triangles: [Finish: [UInt32]] = [:]
         for at in stride(from: 0, to: piece.triangles.count, by: 3) {
             let corners = piece.triangles[at..<(at + 3)]
             if !hidden.isEmpty, corners.allSatisfy({ hidden.contains(Int($0)) }) { continue }
             let middle = corners.reduce(SIMD3<Double>.zero) { $0 + SIMD3<Double>(piece.positions[Int($1)]) } / 3
-            let stuff = TravellerZone.at(middle, among: dress.painted.keys).flatMap { dress.painted[$0] }
+            let stuff = TravellerZone.at(middle, among: dress.painted.keys, beneath: hem).flatMap { dress.painted[$0] }
             let finish = stuff.map(Finish.painted) ?? .skin(marked: Self.isMarked(middle, dress.build.weathering))
             triangles[finish, default: []] += corners
         }
@@ -154,8 +183,8 @@ struct TravellerWardrobe: Sendable {
                 }
                 // Skin painted as something else shows the grain of that, and not a picture of skin.
                 return Self.part(
-                    piece, owner: "body", material, positions: grown, normals: normals, triangles: corners,
-                    hasPicture: material.picture != nil)
+                    piece, owner: "body", material, positions: laid.positions, normals: laid.normals, triangles: corners,
+                    hasPicture: material.picture != nil, joints: laid.joints, weights: laid.weights)
             }
         }
     }
@@ -231,10 +260,12 @@ struct TravellerWardrobe: Sendable {
         }
     }
 
-    /// Only the corners these triangles use, numbered afresh.
+    /// Only the corners these triangles use, numbered afresh. They move as the
+    /// piece says, unless something lies on them.
     static func part(
         _ piece: TravellerModel.Piece, owner: String, _ material: TravellerModel.Material,
-        positions: [SIMD3<Float>], normals: [SIMD3<Float>], triangles: [UInt32], hasPicture: Bool = true
+        positions: [SIMD3<Float>], normals: [SIMD3<Float>], triangles: [UInt32], hasPicture: Bool = true,
+        joints: [SIMD4<UInt16>]? = nil, weights: [SIMD4<Float>]? = nil
     ) -> TravellerFigureMesh.Part {
         var numbers = [UInt32?](repeating: nil, count: positions.count)
         var kept: [Int] = []
@@ -250,7 +281,7 @@ struct TravellerWardrobe: Sendable {
             normals: kept.map { normals[$0] },
             onPicture: piece.onPicture.isEmpty || !hasPicture ? [] : kept.map { piece.onPicture[$0] },
             grain: kept.map { Self.grain(at: piece.positions[$0]) },
-            joints: piece.joints.isEmpty ? [] : kept.map { piece.joints[$0] },
-            weights: piece.weights.isEmpty ? [] : kept.map { piece.weights[$0] }, triangles: renumbered)
+            joints: piece.joints.isEmpty ? [] : kept.map { (joints ?? piece.joints)[$0] },
+            weights: piece.weights.isEmpty ? [] : kept.map { (weights ?? piece.weights)[$0] }, triangles: renumbered)
     }
 }
