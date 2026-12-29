@@ -1,14 +1,16 @@
-"""The checks beside the rehearsal of Server v60 (2026-12-29-night-2-note.md, section 3).
+"""The checks beside the rehearsal of Server v59 (2026-12-29-night-2-note.md, section 3).
 
     copy BEFORE AFTER TODAY   three databases of the rehearsal: did the deploy itself change anything of the player's?
     delete AFTER FIGURES      deletes workouts on the PRACTICE server `ironroad-figures`, and holds each answer to its question
     left AFTER FIGURES        after `docker stop`: what is left of them, their names too, in the practice server's own folder
-    back                      the same database under v59's image, on the practice server again
+    own REHEARSAL             v58's own settings beside the rehearsal, for the practice server and for a real way back. It prints that command
+    back                      the same database under v58's image with v58's own settings, on the practice server again
 
 It prints names of tables, names of skills and counts: never a workout's name, an id, a key or a figure of a player's.
 It has no address but the practice container's, which has no network.
 """
 import json, os, sqlite3, subprocess, sys, time
+from pathlib import Path
 from urllib.parse import quote
 
 NAME = "ironroad-figures"
@@ -73,7 +75,7 @@ def power(levels):
 
 
 def standing(ask, s):
-    """For each player: the levels now, the best that v59 names (all that was ever paid) and the best really stood at."""
+    """For each player: the levels now, the best that v58 names (all that was ever paid) and the best really stood at."""
     players = {}
     for user, at, skill, part, xp in ask(ENTRIES.format(s)):
         players.setdefault(user, []).append((at, skill, part, xp))
@@ -175,8 +177,18 @@ def alike(one, two):
     return abs(total(one) - total(two)) < 3 and levels(one) == levels(two) and purse(one) == purse(two)
 
 
+def switched():
+    """What the three settings of this release turn on: stretches, the two lifting visitors and the three of Apple Health."""
+    (one, train), (two, events) = http("GET", "train"), http("GET", "events")
+    if (one, two) != (200, 200):
+        say(False, "/train and /events answer", f"status {one} and {two}")
+        return None
+    return train["parts"].get("stretch", False), events.get("liftingEnabled", False), sorted(events.get("healthVisitors") or {})
+
+
 def delete(after, figures):
     ask = opened(a=after)
+    say(switched() == (True, True, ["floating_llama", "stoker", "willow"]), "stretches and the five visitors are on")
     ids = lambda sql, *values: [r[0] for r in ask(sql, *values)]
     newest = lambda more: ids(f"""SELECT l.workout_id FROM a.workout_log l JOIN a.kinetics_forge k ON k.user_id = l.user_id
         AND k.workout_id = l.workout_id AND k.current_units > 0 WHERE l.deleted_at IS NULL AND {more} ORDER BY l.ended_at DESC""")
@@ -340,13 +352,34 @@ def left(after, figures):
     say(not ask("PRAGMA f.foreign_key_check") and ask("PRAGMA f.integrity_check") == [("ok",)], "foreign keys, no damage")
 
 
+def own(folder):
+    sys.path.insert(0, "scripts")
+    import snapshot_rehearsal as tool
+    folder = Path(folder).resolve()
+    state = json.load(open(folder / "state.json"))
+    commit, looks = state["settings_commit"], state["predeploy_checks"] or []
+    if not commit:
+        sys.exit("STOP: the rehearsal does not know which commit v58's settings are from")
+    for name in ("v58.toml", "v58.env"):
+        (folder / name).unlink(missing_ok=True)
+    tool.private_file(folder / "v58.toml", subprocess.run(["git", "show", f"{commit}:fly.toml"], capture_output=True, text=True, check=True).stdout)
+    tool.boot_environment(folder / "v58.env", commit, keys_from=Path(state["bootcheck"]["directory"]) / "boot.env")
+    has = tool.server_settings(commit)
+    say("stretch" not in has["IRONROAD_TRAIN_PARTS"].split(",") and not {"LIFTING_VISITORS_ENABLED", "HEALTH_VISITORS_ENABLED"} & set(has),
+        "v58's settings have no stretches and none of the five visitors", f"commit {commit[:9]}")
+    print("Only to undo Server v59, after `docker logout registry.fly.io`, and before any workout is deleted in the new app:\n ",
+          tool.deploy_command(state, only_machines=not any(look.get("flyctl_only_machines") is False for look in looks),
+                              image=tool.rehearsal_run_image(state), settings=str(folder / "v58.toml")))
+
+
 def back():
     page = skills()
-    say(len(page["skills"]) == 15 and page["kinetics"]["balance"] >= 0, "v59 reads what v60 wrote")
-    say(http("GET", "workouts")[0] == 200, "v59 shows the Log")
-    say(http("GET", "my-data/workouts/none")[0] == 404, "v59 deletes nothing when the new app asks it to")
+    say(len(page["skills"]) == 15 and page["kinetics"]["balance"] >= 0, "v58 reads what v59 wrote")
+    say(http("GET", "workouts")[0] == 200, "v58 shows the Log")
+    say(switched() == (False, False, []), "stretches and the five visitors are off")
+    say(http("GET", "my-data/workouts/none")[0] == 404, "v58 deletes nothing when the new app asks it to")
 
 
 if __name__ == "__main__":
-    {"copy": copy, "delete": delete, "left": left, "back": back}[sys.argv[1]](*sys.argv[2:])
+    {"copy": copy, "delete": delete, "left": left, "own": own, "back": back}[sys.argv[1]](*sys.argv[2:])
     print("GO" if not bad else "DO NOT DEPLOY: " + "; ".join(bad))
