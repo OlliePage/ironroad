@@ -8,13 +8,15 @@ struct WorkoutDeletionQuestion: ViewModifier {
     /// The server has it no more.
     let deleted: (String) -> Void
 
+    /// The workout that is asked about. Closing its page keeps the workout.
+    private var subject: Binding<WorkoutDeletionStore.Subject?> {
+        Binding(get: { store.isAskingAboutOne ? store.subject : nil }, set: { if $0 == nil { store.keep() } })
+    }
+
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: Binding(get: { store.isAskingAboutOne }, set: { if !$0 { store.keep() } })) {
-                WorkoutDeletionSheet(store: store)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
-                    .interactiveDismissDisabled(store.stage == .deleting)
+            .inFrameDetail(item: subject, identifier: "phone.workout.deletion", title: { _ in "" }, hasOwnBack: true) { _ in
+                WorkoutDeletionPage(store: store)
             }
             .onChange(of: store.stage) { _, stage in
                 guard stage == .done, case .one(let id)? = store.subject else { return }
@@ -24,27 +26,29 @@ struct WorkoutDeletionQuestion: ViewModifier {
     }
 }
 
-private struct WorkoutDeletionSheet: View {
+private struct WorkoutDeletionPage: View {
     @ObservedObject var store: WorkoutDeletionStore
 
     var body: some View {
         VStack(spacing: 0) {
+            // While it is being deleted, `keep` leaves the page open.
+            PhonePanelBackRow { store.keep() }
+            // The buttons follow the losses, so a long list is read on the way to them.
+            // The shell gives every scrolling page its room at the foot.
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     if let problem = store.problem {
                         PadSettingsWords(problem, colour: IronroadStyle.decayText).accessibilityIdentifier("phone.workout.deletion.problem")
                     }
                     words
+                    VStack(spacing: 10) { buttons }.padding(.top, 10)
                 }
-                .padding(EdgeInsets(top: 30, leading: 20, bottom: 12, trailing: 20))
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(EdgeInsets(top: 8, leading: 20, bottom: 16, trailing: 20))
+                .frame(maxWidth: 560, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
-            VStack(spacing: 10) { buttons }.padding(EdgeInsets(top: 8, leading: 20, bottom: 16, trailing: 20))
         }
-        .background(IronroadStyle.background)
-        .containerIdentifier("phone.workout.deletion")
-        .preferredColorScheme(.dark)
     }
 
     @ViewBuilder
