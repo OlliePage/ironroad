@@ -1373,6 +1373,7 @@
 		DF0CD27DBFEE4DBB51043A8B /* WatchResultBoxStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F66A24BB078F80570764704 /* WatchResultBoxStore.swift */; };
 		DF3CD36FE4361C1AC4C2E78C /* UserNotificationsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 280BE26F75E3C921F87713BE /* UserNotificationsUI.framework */; };
 		DF8161A6C798BC6261CD66F9 /* RecordedRuns.swift in Sources */ = {isa = PBXBuildFile; fileRef = A916D8062FFD242861B7F725 /* RecordedRuns.swift */; };
+		DFCF49F03EF16E0A21A32CFA /* FormerSelfFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = E753B5D27B07CFDE8123B9C2 /* FormerSelfFigure.swift */; };
 		DFEC8A1F70F3070DC0B1B1BC /* HomeRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07005ACFC9A5258FD1A095DE /* HomeRoutes.swift */; };
 		DFF0EE04D7F0E372C6D071C5 /* GPSDistanceSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A3BF72BFCB501F075601671 /* GPSDistanceSource.swift */; };
 		DFFB5AA15B6C9A078E47C89C /* FadingArrow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1019FE70849767031C161BC1 /* FadingArrow.swift */; };
@@ -2636,6 +2637,7 @@
 		E6B0A10B913B9F2902669423 /* WatchTrainTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTrainTests.swift; sourceTree = "<group>"; };
 		E6C8FB95CF4D3FDD04AB25A6 /* spruce_wind_2.usdz */ = {isa = PBXFileReference; lastKnownFileType = file.usdz; path = spruce_wind_2.usdz; sourceTree = "<group>"; };
 		E7344BCC11C2260A6C18318D /* FriendsPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsPresentation.swift; sourceTree = "<group>"; };
+		E753B5D27B07CFDE8123B9C2 /* FormerSelfFigure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormerSelfFigure.swift; sourceTree = "<group>"; };
 		E78A157560024599CEE0A501 /* PhoneLampRitualDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneLampRitualDrawer.swift; sourceTree = "<group>"; };
 		E7C3EA7F4E8426AB213EBFFF /* WhetstoneBookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhetstoneBookTests.swift; sourceTree = "<group>"; };
 		E8249EE31DC55C633391730B /* ParchmentMapProjection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParchmentMapProjection.swift; sourceTree = "<group>"; };
@@ -3489,6 +3491,7 @@
 				719E17EF0340367A67E014CE /* FightTellLine.swift */,
 				49E25E5E452196B99151091F /* FightTraveller.swift */,
 				14A78F252C8CA95F29C5E2EE /* FightYourPlate.swift */,
+				E753B5D27B07CFDE8123B9C2 /* FormerSelfFigure.swift */,
 				0BAD07017259FD287F4B8814 /* PhoneFightCoordinator.swift */,
 			);
 			path = Fight;
@@ -5876,6 +5879,7 @@
 				97B5D6013E6E0F8C123D3B4D /* ForgeHaptics.swift in Sources */,
 				3B593FFDDE68337286506565 /* ForgeScene.swift in Sources */,
 				5223E08AD877BF2F51C00509 /* ForgeSounds.swift in Sources */,
+				DFCF49F03EF16E0A21A32CFA /* FormerSelfFigure.swift in Sources */,
 				989A8424633C20AA7C5A36BA /* FriendsCopy.swift in Sources */,
 				614B2F4AC25E6F66A2360E5B /* FriendsPieces.swift in Sources */,
 				6FFD8181EA11FEB62E3CA558 /* FriendsPlace.swift in Sources */,
