@@ -48,7 +48,9 @@ struct PlayersOwnHevyTests {
 
             func log(event: LogEvent) {
                 let error = event.error.map { " \($0)" } ?? ""
-                let line = "\(event.level) \(event.message) \(metadata) \(event.metadata ?? [:])\(error)"
+                // In the order of their names: a dictionary's own differs from one line to the next.
+                let told = (event.metadata ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }.joined(separator: ", ")
+                let line = "\(event.level) \(event.message) \(metadata) [\(told)]\(error)"
                 log.lock.withLock { log.written.append(line) }
             }
         }
@@ -204,6 +206,7 @@ struct PlayersOwnHevyTests {
                     guard takesKeys else { return nil }
                     return try await hub.templates(for: user)
                 },
+                ownRoutines: set.ownRoutines, workouts: set.loggedWorkouts,
                 playersRoutines: { user in
                     guard takesKeys else { return nil }
                     return try await hub.routines(for: user)
@@ -641,20 +644,27 @@ struct PlayersOwnHevyTests {
                 await sams.turn(.well)
                 let connected = try await world.hub.connect(Self.samsKey, for: Self.sam)
                 said.append("\(connected)")
+                // Their first look, whose moment is what "after they connected" is held against.
+                _ = try await world.set.workoutImport.connect(at: world.clock.now, for: Self.sam)
                 // One done after they connected, so it is asked for by itself.
                 world.clock.advance(by: 7_200)
                 await sams.add(Self.lift("late-\(said.count)", hoursAgo: -1))
                 await sams.turn(mood)
                 let calls = await sams.calls
+                func errors() async throws -> [String] {
+                    try await world.database.writer.read { try String.fetchAll($0, sql: "SELECT error FROM ingest WHERE error IS NOT NULL") }
+                }
                 try await world.reading { _ in
                     #expect(try await soon { await sams.calls > calls })
+                    // What Hevy said of the workout it lost, which is what could give the key away.
+                    if mood == .losesWorkouts { #expect(try await soon { try await errors().contains { $0.contains("HTTP 500") } }) }
                     try await Task.sleep(for: .milliseconds(300))
                 }
                 let status = try await world.hub.status(for: Self.sam)
                 said.append("\(status)")
-                let errors = try await world.database.writer.read { try String.fetchAll($0, sql: "SELECT error FROM ingest WHERE error IS NOT NULL") }
-                #expect(errors.contains { $0.contains("HTTP 500") } == (mood == .losesWorkouts), "\(errors)")
-                said += errors
+                let kept = try await errors()
+                #expect(kept.contains { $0.contains("HTTP 500") } == (mood == .losesWorkouts), "\(kept)")
+                said += kept
                 let file = folder.appendingPathComponent("export-\(said.count).json")
                 let exported = try SQLiteAccountExport(database: world.database).write(for: Self.sam, to: file.path, at: Self.six)
                 #expect(exported.rowsByTable["hevy_connection"] == 1)
@@ -722,8 +732,15 @@ struct PlayersOwnHevyTests {
                 for case let service as WorkoutReconciliationService in world.server.services { await service.runOnePass() }
                 #expect(try await world.paid(.owner) == ["owners"])
                 var answers: [String] = []
-                for uri in ["/sync", "/skills", "/workout-sources", "/reconciliation"] { answers.append(try await world.ask(uri)) }
-                let lines = world.log.lines.dropFirst(others).map { $0.replacingOccurrences(of: folder.path, with: "") }
+                for uri in ["/sync", "/skills", "/workout-sources", "/reconciliation"] {
+                    // Every value as it was sent. Only the order of the keys, which Swift draws afresh each time, is made the same.
+                    let answer = try JSONSerialization.jsonObject(with: Data(try await world.ask(uri).utf8))
+                    answers.append(String(decoding: try JSONSerialization.data(withJSONObject: answer, options: .sortedKeys), as: UTF8.self))
+                }
+                // What a workout finds is drawn by lot each time it is scored, friends or none, so what was won is no difference.
+                let luck = ["Session drop rolled", "Clue scroll roll won", "Clue scroll win capped", "Skill pet won", "Gear drop won"]
+                let lines = world.log.lines.dropFirst(others).filter { line in !luck.contains { line.hasPrefix("info \($0) ") } }
+                    .map { $0.replacingOccurrences(of: folder.path, with: "") }
                 return Seen(xp: try await world.xp(.owner), answers: answers, lines: lines,
                             services: world.server.services.map { "\(type(of: $0))" }.filter { $0 != "HevyPlayersService" })
             }
