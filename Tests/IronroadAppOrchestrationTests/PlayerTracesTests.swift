@@ -52,7 +52,6 @@ struct PlayerTracesTests {
             device.defaults.set("fox", forKey: "ironroad.activePet." + scope)
             device.defaults.set(true, forKey: "ironroad.train.medal-ghosts.\(Self.digest(scope)).run")
         }
-        device.defaults.set([Self.leaver: true, Self.other: false], forKey: "ironroad.sleepRecoveryChoices.v1")
         device.defaults.set("coin", forKey: "ironroad.sound.phone.v1")
 
         #expect(device.traces.clear(Self.leaver))
@@ -63,9 +62,56 @@ struct PlayerTracesTests {
         let kept = device.defaults.dictionaryRepresentation().keys
         #expect(!kept.contains { $0.contains(Self.leaver) || $0.contains(Self.digest(Self.leaver)) })
         #expect(device.defaults.string(forKey: "ironroad.activePet." + Self.other) == "fox")
-        #expect(device.defaults.dictionary(forKey: "ironroad.sleepRecoveryChoices.v1") as? [String: Bool] == [Self.other: false])
         #expect(device.defaults.string(forKey: "ironroad.sound.phone.v1") == "coin")
         #expect(device.traces.clear(Self.leaver), "there is nothing left, which is no fault")
+    }
+
+    private static let bests = "ironroad.personal-best.sheen-history.v1"
+
+    /// The settings that hold a part for each player under one name, written as the apps write them.
+    private static func shareSettings(on device: Device) throws {
+        var bests = PersonalBestSheenHistory()
+        for (scope, night) in [(leaver, 1.0), (other, 2.0)] {
+            MorningEnergyMemory.record(.restored, at: Date(timeIntervalSince1970: night), account: scope, in: device.defaults)
+            SleepRecoverySettingPolicy.update(in: device.defaults) { $0.recordTap(true, scope: scope) }
+            _ = bests.claim(workoutID: "bench", hasNewBest: true, accountScope: scope)
+        }
+        device.defaults.set(try JSONEncoder().encode(bests), forKey: Self.bests)
+        device.defaults.set(try JSONEncoder().encode([leaver: Data("theirs".utf8), other: Data("another's".utf8)]), forKey: PlayerTraces.waitingRubs)
+    }
+
+    private static func rubs(on device: Device) throws -> [String: Data] {
+        let saved = try #require(device.defaults.data(forKey: PlayerTraces.waitingRubs))
+        return try JSONDecoder().decode([String: Data].self, from: saved)
+    }
+
+    @Test("A setting with a part for every player loses theirs and keeps the others', a waiting lamp rub included")
+    func sharedSettings() throws {
+        let device = Device()
+        try Self.shareSettings(on: device)
+        #expect(device.traces.clear(Self.leaver))
+
+        #expect(MorningEnergyMemory.shown(account: Self.leaver, in: device.defaults) == .init())
+        #expect(MorningEnergyMemory.shown(account: Self.other, in: device.defaults).night == Date(timeIntervalSince1970: 2))
+        #expect(SleepRecoverySettingPolicy(defaults: device.defaults).choices == [Self.other: true])
+        #expect(try Self.rubs(on: device) == [Self.other: Data("another's".utf8)])
+        let saved = try #require(device.defaults.data(forKey: Self.bests))
+        var bests = try JSONDecoder().decode(PersonalBestSheenHistory.self, from: saved)
+        #expect(bests.accountCount == 1 && bests.retainedWorkoutCount == 1)
+        let isNews = bests.claim(workoutID: "bench", hasNewBest: true, accountScope: Self.other)
+        #expect(!isNews)
+
+        #expect(device.traces.clear(Self.leaver))
+        #expect(device.defaults.data(forKey: Self.bests) == saved, "with nothing of theirs in it, it is left as it was")
+    }
+
+    @Test("A device that cannot ask keeps a lamp rub with no answer yet, and no other setting of theirs")
+    func keepsRub() throws {
+        let device = Device()
+        try Self.shareSettings(on: device)
+        #expect(device.traces.clear(Self.leaver, keepingUnsent: true))
+        #expect(try Self.rubs(on: device).keys.sorted() == [Self.leaver, Self.other])
+        #expect(SleepRecoverySettingPolicy(defaults: device.defaults).choices == [Self.other: true])
     }
 
     @Test("A copy of the server's answer that the Watch named after a page as well goes by what it says inside")
@@ -130,12 +176,12 @@ struct PlayerTracesTests {
     func keepsWorkouts() throws {
         let device = Device()
         for path in Self.files(Self.leaver) { try device.write(path) }
-        #expect(device.traces.clear(Self.leaver, keepingUnsentWorkouts: true))
+        #expect(device.traces.clear(Self.leaver, keepingUnsent: true))
         #expect(Self.files(Self.leaver).filter(device.has).isEmpty, "with nothing unsent it all goes")
 
         let workout = ["Train/\(Self.digest(Self.leaver))/unsent-1.json", "Train/ToSend/\(Self.digest(Self.leaver))/copy-unsent-1.json"]
         for path in Self.files(Self.leaver) + workout { try device.write(path) }
-        #expect(device.traces.clear(Self.leaver, keepingUnsentWorkouts: true))
+        #expect(device.traces.clear(Self.leaver, keepingUnsent: true))
         #expect(workout.allSatisfy(device.has))
         #expect(!device.has("RecoveryEnergy/energy-\(PlayerTraces.token(Self.leaver)).json"))
         #expect(device.traces.clear(Self.leaver))

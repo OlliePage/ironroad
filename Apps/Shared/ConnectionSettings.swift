@@ -1966,8 +1966,9 @@ final class ConnectionSettings: NSObject, ObservableObject {
             }
             guard savedAccountScope != scope else { return }
             lastPlayers[server] = nil
+            defaults.set(scope, forKey: Keys.deletedPlayer)
             startClean(after: [scope])
-            clearLeftPlayers(keepingUnsentWorkouts: false)
+            clearLeftPlayers()
         }
     #endif
 
@@ -2006,17 +2007,18 @@ final class ConnectionSettings: NSObject, ObservableObject {
         }
     }
 
-    /// - Parameter keepingUnsentWorkouts: A Watch has nowhere to ask first.
-    private func clearLeftPlayers(isLaunch: Bool = false, keepingUnsentWorkouts: Bool = ConnectionSettings.isWatch) {
+    /// A Watch has nowhere to ask first, so it keeps what a player has not sent,
+    /// unless their account is deleted: then there is nobody to send it for.
+    private func clearLeftPlayers(isLaunch: Bool = false) {
         guard !playersToClear.isEmpty else { return }
         if !isLaunch {
             // These are kept for whoever plays here, and by now that is somebody new.
             defaults.removeObject(forKey: PlayerTraces.anyPlayersWalk)
             URLCache.shared.removeAllCachedResponses()
         }
-        let traces = PlayerTraces(folder: playersFolder, defaults: defaults)
+        let traces = PlayerTraces(folder: playersFolder, defaults: defaults), deleted = defaults.string(forKey: Keys.deletedPlayer)
         for scope in playersToClear where scope != savedAccountScope {
-            let isClear = traces.clear(scope, keepingUnsentWorkouts: keepingUnsentWorkouts)
+            let isClear = traces.clear(scope, keepingUnsent: Self.isWatch && scope != deleted)
             if isClear, isLaunch { playersToClear.removeAll { $0 == scope } }
         }
     }
