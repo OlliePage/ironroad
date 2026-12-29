@@ -350,6 +350,23 @@ struct PlayerDataDeletionTests {
         }
     }
 
+    /// They have no switch to turn off first.
+    @Test("A friend who took their Hevy key back can delete what came from it, and not while the key is here")
+    func hevyKeyTakenBack() async throws {
+        try await played { database, set in
+            let friend = Fixture.friend
+            _ = try await set.workoutSources.setHevy(on: true, at: Self.now, for: friend)
+            _ = try await set.hevyConnections.save(sealedKey: Data([1]), fingerprint: "friends", newestWorkoutIDs: [], at: Self.now, for: friend)
+            await #expect(throws: PlayerDataRefusal.hevyIsOn) { try await set.playerData.preview(.all(.hevy), at: Self.now, for: friend) }
+
+            try await set.hevyConnections.delete(for: friend)
+            #expect(try await set.workoutSources.keepsHevys(for: friend))
+            let asked = try await set.playerData.preview(.all(.hevy), at: Self.now, for: friend)
+            _ = try await set.playerData.delete(.all(.hevy), stamp: asked.stamp, at: Self.now, for: friend)
+            #expect(try await !set.workoutSources.keepsHevys(for: friend))
+        }
+    }
+
     @Test("A mindful sitting stays out too")
     func mindfulness() async throws {
         try await played { database, set in

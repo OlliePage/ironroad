@@ -17,14 +17,14 @@ struct DataDeletionControl: View {
     var body: some View { DataDeletionQuestion(store: store, target: .all(kind), deleted: deleted) }
 }
 
-/// Only for a player whose Hevy this server has read.
+/// Only for a player whose Hevy this server reads, or has read.
 struct HevyDataDeletion: View {
     @ObservedObject var hevy: PhoneHevySwitchStore
     let settings: ConnectionSettings
     let deleted: () async -> Void
 
     var body: some View {
-        if hevy.isOn != nil { DataDeletionControl(.hevy, settings: settings, deleted: deleted) }
+        if hevy.isOn != nil || hevy.keepsHevys { DataDeletionControl(.hevy, settings: settings, deleted: deleted) }
     }
 }
 

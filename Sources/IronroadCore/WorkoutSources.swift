@@ -35,8 +35,11 @@ public struct WorkoutSourcesPayload: Codable, Sendable, Equatable {
     public let schemaVersion: Int
     /// Nil for a player whose Hevy this server does not read.
     public let hevy: Hevy?
+    /// True for one whose Hevy it used to read and who still has something from
+    /// there, which they can delete with no switch to turn off first.
+    public let keepsHevys: Bool?
 
-    public init(hevy: Hevy?) { schemaVersion = 1; self.hevy = hevy }
+    public init(hevy: Hevy?, keepsHevys: Bool? = nil) { schemaVersion = 1; self.hevy = hevy; self.keepsHevys = keepsHevys }
 }
 
 /// `PUT /workout-sources`.
