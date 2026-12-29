@@ -13,3 +13,11 @@ public enum WorkoutCoverPolicy {
         !workoutInFront || (what == .tabKeys && railShows)
     }
 }
+
+/// What comes up by itself as the app is opened, first to last. Every device
+/// asks here, so the order is decided in this list and nowhere else.
+public enum OpeningMoment: Int, CaseIterable, Sendable {
+    case morning, levelsLost, visitor, diary
+
+    public func mayComeUp(waiting: Set<OpeningMoment>) -> Bool { waiting.allSatisfy { $0.rawValue >= rawValue } }
+}

@@ -762,6 +762,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "en-morning-straight",
+      "area": "energy",
+      "title": "The morning says how the night really was",
+      "status": "active",
+      "size": "S",
+      "summary": "The morning moment comes after every measured night: restored, a poor night with its figures and a usual one beside it, or Energy already full. A night nobody recorded is said to be that, and never a bad one.",
+      "session": "claude/en-morning-straight — The morning moment, straight: every measured night, the poor ones named, the unrecorded ones too",
+      "depends": [
+        "en-polish"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "en-debits",
       "area": "energy",
       "title": "Server workout debits",
@@ -4275,10 +4289,11 @@
         "sh-small-faults-dec",
         "sh-small-faults-next",
         "sh-december-test-finds",
-        "sh-body-weight-retry"
+        "sh-body-weight-retry",
+        "en-morning-straight"
       ],
       "evidence": [],
-      "updated": "2026-12-23"
+      "updated": "2026-12-29"
     },
     {
       "id": "go-living-world",
