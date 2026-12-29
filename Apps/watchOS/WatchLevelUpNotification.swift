@@ -44,9 +44,9 @@ struct WatchLevelUpNotificationView: View {
             WatchLevelUpNotificationCard(preview: preview)
         } else {
             VStack(spacing: 6) {
-                Text(state.envelope.title)
+                IronroadStyle.wordsText(state.envelope.title, size: 17)
                     .font(IronroadStyle.gameFont(size: 17))
-                Text(state.envelope.body)
+                IronroadStyle.wordsText(state.envelope.body, size: 16)
                     .font(IronroadStyle.gameFont(size: 16))
             }
             .multilineTextAlignment(.center)

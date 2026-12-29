@@ -20,7 +20,9 @@ public struct InkedMapLayout: Equatable, Sendable {
     /// The peaks asked for, with those there was no room for.
     private let asked: Set<String>
 
-    public static func make(course: MapCourse, height: Double, peaks: [MapPeak] = [], seed: UInt64, previous: InkedMapLayout? = nil) -> InkedMapLayout {
+    /// `written` is where something else will be written over the map. A level stands clear of it wherever there is room to.
+    public static func make(course: MapCourse, height: Double, peaks: [MapPeak] = [], written: PageBox? = nil, seed: UInt64,
+                            previous: InkedMapLayout? = nil) -> InkedMapLayout {
         let height = min(4_000, max(300, height.isFinite ? height : 300))
         // Every run on the painted road is through the same country, so it is known again the next time.
         let seed = course.ground == .route ? seed : paintedSeed
@@ -34,7 +36,7 @@ public struct InkedMapLayout: Equatable, Sendable {
         if let before, before.way == laid.way, before.asked == asked { return before }
 
         var land = MapLand(way: laid.way, roads: laid.roads, height: height, seed: seed, tip: isGrowing ? laid.way.points.last : nil,
-                           paintedLake: course.ground == .route ? nil : lake(on: laid.page))
+                           paintedLake: course.ground == .route ? nil : lake(on: laid.page), written: written)
         if let before { land.keep(before.country, peaks) } else { land.lay(peaks) }
         let roads = land.roads.map { MapGeometry.evenly($0, gap: MapRoad.step) }
         return InkedMapLayout(page: laid.page, ground: course.ground, way: laid.way, roads: roads, patches: patches(roads, height: height),

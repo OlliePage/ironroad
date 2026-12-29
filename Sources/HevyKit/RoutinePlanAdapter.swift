@@ -161,18 +161,16 @@ public enum RoutinePlanAdapter {
 
         // Cardio first, as ingest founds activities before it adapts lifting.
         var activities: [XPForecast.PlannedActivity] = []
-        var usesFlexibility = false
         var estimatedIndices: Set<Int> = []
         let rows = context.version.activity == nil ? [] : HevyActivityAdapter.rows(
             workout: workout, workoutID: context.sessionID, occurredAt: context.plannedAt, templates: templates)
         for row in rows {
             let title = exercises[row.sourceExerciseIndex].title ?? ActivityDisplayCopy.title(for: row.record.activity)
-            // Flexibility is assumed to be the first of its day.
-            let score = try? ActivityScoring.score(row.record.evidence(), version: context.version)
+            let evidence = row.record.evidence()
+            let score = try? ActivityScoring.score(evidence, version: context.version)
             if let score, score.baseXP > 0, !score.skillShares.isEmpty {
                 activities.append(.init(key: "a\(row.sourceExerciseIndex)", title: title, baseXPBySkill: score.skillShares,
-                                        activity: row.record.activity))
-                if row.record.activity.isFlexibility { usesFlexibility = true }
+                                        activity: row.record.activity, evidence: evidence))
                 estimatedIndices.insert(row.sourceExerciseIndex)
             } else {
                 notEstimated.append(.init(exerciseTitle: title,
@@ -268,7 +266,6 @@ public enum RoutinePlanAdapter {
         if hasFailureSet { assumptions.append(.failureSetAtPlannedReps) }
         if usesBodyMass { assumptions.append(.latestBodyMass) }
         if bareBodyweight { assumptions.append(.noAddedWeightPlanned) }
-        if usesFlexibility { assumptions.append(.flexibilityFirstOfDay) }
         if !overrides.isEmpty { assumptions.append(.plannedOverride) }
 
         var titles: [String: String] = [:]
@@ -333,9 +330,8 @@ public enum RoutinePlanAdapter {
         var notEstimated: [XPForecast.NotEstimated] = []
         let score = context.version.activity == nil ? nil : try? ActivityScoring.score(evidence, version: context.version)
         if let score, score.baseXP > 0, !score.skillShares.isEmpty {
-            activities.append(.init(key: "a0", title: title, baseXPBySkill: score.skillShares, activity: evidence.activity))
+            activities.append(.init(key: "a0", title: title, baseXPBySkill: score.skillShares, activity: evidence.activity, evidence: evidence))
             if score.method == .heartRateFallback { assumptions.append(.heartRateEffortRepeated) }
-            if evidence.activity.isFlexibility { assumptions.append(.flexibilityFirstOfDay) }
         } else {
             let explanation = score?.explanation
             let reason = explanation == .noEvidenceRecorded ? noTarget : (explanation ?? .noEvidenceRecorded).message

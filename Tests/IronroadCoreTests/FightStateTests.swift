@@ -12,7 +12,7 @@ struct FightStateTests {
     static func input(
         level: Int, weapon: ItemID? = nil, armourDefence: Int = 0,
         species: SpeciesID, seed: UInt64 = 1, bag: [ItemStack] = [],
-        prayers: [PrayerID] = [], rules: CombatRules = .default
+        prayers: [PrayerID] = [], rules: CombatRules = .v6
     ) -> FightInput {
         FightInput(
             character: CombatStatistics.project(levelsBySkill: uniform(level), weapon: weapon, rules: rules),
@@ -175,7 +175,7 @@ struct FightStateTests {
     func stamina() throws {
         // The Anvil has 120 hit points, so one turn of punches cannot end the fight.
         var state = try FightState(input: Self.input(level: 30, species: "anvil", seed: 4))
-        let rules = CombatRules.default
+        let rules = CombatRules.v6
         let maximum = state.input.character.stamina
         var spent = 0
         while state.stamina >= rules.punchStaminaCost, !state.isOver {
@@ -220,7 +220,7 @@ struct FightStateTests {
     @Test("Block absorbs the enemy's next hit, can only be raised once a turn, and a full block can stagger")
     func block() throws {
         let state = try FightState(input: Self.input(level: 40, species: "moor_bandit"))
-        let rules = CombatRules.default
+        let rules = CombatRules.v6
         #expect(state.blockValue == FightHand.blockValue(defence: 40, armourDefence: 0, rules: rules))
         #expect(state.staggerChancePercent == min(rules.maximumStaggerChancePercent, 40 / 2))
 
@@ -283,7 +283,7 @@ struct FightStateTests {
     func catchBreath() throws {
         // Against the Anvil so that spending every punch cannot end the fight.
         var state = try FightState(input: Self.input(level: 30, species: "anvil", seed: 4))
-        let rules = CombatRules.default
+        let rules = CombatRules.v6
         try state.apply(.play(.attack(0)))
         #expect(throws: FightError.catchBreathNotFirst) { try state.apply(.play(.catchBreath)) }
         try state.apply(.endTurn)
@@ -325,7 +325,7 @@ struct FightStateTests {
         var state = try FightState(input: Self.input(
             level: 30, species: "moor_bandit", seed: 4, bag: [ItemStack(itemID: "stew", quantity: 1)]
         ))
-        let rules = CombatRules.default
+        let rules = CombatRules.v6
         while state.characterHitPoints == state.input.character.hitPoints, !state.isOver {
             try state.apply(.endTurn)
         }
@@ -350,7 +350,7 @@ struct FightStateTests {
             level: 30, species: "moor_bandit", seed: 4,
             bag: [ItemStack(itemID: "strength_draught", quantity: 1)]
         ))
-        let turns = CombatRules.default.buffDurationTurns
+        let turns = CombatRules.v6.buffDurationTurns
         let events = try state.apply(.play(.drink("strength_draught")))
         #expect(events.contains(.drank(item: "strength_draught", effect: .strength, percent: 20, turns: turns)))
         #expect(state.activeBuffPercent(.strength) == 20)

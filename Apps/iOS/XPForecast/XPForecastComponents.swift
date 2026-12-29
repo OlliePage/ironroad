@@ -246,14 +246,15 @@ struct XPForecastDayTile: View {
             Spacer(minLength: 0)
             icon
             Spacer(minLength: 0)
-            if tile.levels > 0 {
-                Text("+\(tile.levels)")
-                    .font(IronroadStyle.gameFont(size: 13))
-                    .foregroundStyle(IronroadStyle.progress)
-            } else if !compact {
+            // The levels a day brings have the place of its date only where there is none.
+            if !compact {
                 Text("\(tile.day.day)")
                     .font(IronroadStyle.gameFont(size: 15))
                     .foregroundStyle(tile.isToday ? IronroadStyle.figure : IronroadStyle.cream)
+            } else if tile.levels > 0 {
+                Text("+\(tile.levels)")
+                    .font(IronroadStyle.gameFont(size: 13))
+                    .foregroundStyle(IronroadStyle.progress)
             }
         }
         .padding(.vertical, 6)
@@ -378,6 +379,8 @@ struct XPForecastScreen<Content: View>: View {
     let title: String
     var subtitle: String?
     let identifier: String
+    /// Above the first of what it shows.
+    var top: CGFloat = 14
     @ViewBuilder let content: () -> Content
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPhoneShellOverlay) private var isOverlay
@@ -398,7 +401,8 @@ struct XPForecastScreen<Content: View>: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) { content() }
                     .padding(.horizontal, 12)
-                    .padding(.vertical, isPane ? 4 : 14)
+                    .padding(.top, isPane ? 4 : top)
+                    .padding(.bottom, isPane ? 4 : 14)
                     .frame(maxWidth: isPane ? .infinity : 520)
                     .frame(maxWidth: .infinity)
             }

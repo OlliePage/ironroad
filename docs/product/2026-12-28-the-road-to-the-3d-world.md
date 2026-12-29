@@ -113,6 +113,11 @@ Every "next" was chosen by eye from the sheet of 29 December and none has been t
 | | a bough's card at its foot, middle and tip | `cards.spruce`, `edge` | 0.70, 1.0, 0.55 | 0.48, 0.94, 0.36 | 0 |
 | | the dark inside, how wide | `cards.spruce`, second `tube` | 0.42, 0.21 | 0.52, 0.28 | 0 |
 
+The campfire keeps the flame it has. Two others failed on 29 December: painted cards, whose white heart the logs cut
+into a hole, and three closed shells, which looked like an app's icon. A next one needs what the approved picture has:
+five or more thin tongues that part at their tips, bright inside with no hard bands, lit logs, a warm glow on the stones
+round it, and no shadow of its own.
+
 Should the count pass 160,000, grass for each tile comes down first. Should the spruces look thin with nine rows, the
 boughs' `BOUGH` goes from 0.86 to 0.94 before a row comes back.
 

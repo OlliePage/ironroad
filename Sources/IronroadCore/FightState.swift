@@ -57,6 +57,9 @@ public struct FightState: Sendable, Equatable {
     private var quickenedThisMove = false
     private var temperedThisTurn = false
     private var stoneSkinsPlayed = 0
+    /// True from a boss's opening blow until its next turn: what it does then
+    /// lands hard on somebody with no Block up, and nothing on the screen says so.
+    private var secondBlowComes = false
 
     /// With no rules given, the fight runs under the rules its input names,
     /// so a log replays under the version it was opened with whatever the
@@ -522,6 +525,8 @@ public struct FightState: Sendable, Equatable {
             return heaviestOrOther(enemyTurn % rounds == 0)
         case .heaviestFirst:
             return heaviestOrOther(enemyTurn == 1)
+        case .heaviestFirstThenEvery(let rounds):
+            return heaviestOrOther((enemyTurn - 1) % rounds == 0)
         }
     }
 
@@ -538,6 +543,9 @@ public struct FightState: Sendable, Equatable {
     private mutating func enemyActs() {
         // Held against the move that comes now, whether or not the enemy makes it.
         let stoneSkin = release(PrayerRegistry.stoneSkin)
+        // An opening it was staggered out of has no second blow.
+        let isSecondBlow = secondBlowComes
+        secondBlowComes = false
         if enemyStaggered {
             enemyStaggered = false
             if stoneSkin { events.append(.prayerSnuffed(PrayerRegistry.stoneSkin)) }
@@ -546,19 +554,24 @@ public struct FightState: Sendable, Equatable {
         }
         guard let intent else { return }
         let move = species.moves[intent]
+        let isHeavy = intent == species.heaviestMoveIndex
+        secondBlowComes = species.secondBlowPercent != nil && isHeavy && enemyTurn == 1
         if stoneSkin {
             events.append(.negated(move: move.name))
             return
         }
+        let arithmetic = DamageArithmetic(rules: rules)
+        let unguardedPercent = isHeavy ? rules.unguardedHeavyPercent
+            : isSecondBlow ? species.secondBlowPercent ?? 100 : 100
         let result = resolve(
             power: move.power,
             attackerMaxHit: move.maxHit ?? species.maxHit,
             attackerAccuracy: species.accuracy,
             defenderDefence: input.character.defence,
             defenderRating: input.character.defence + input.armourDefence,
-            multipliersPercent: DamageArithmetic(rules: rules)
-                .enemyMultipliersPercent(defenceBuffPercent: activeBuffPercent(.defence)),
-            alwaysLands: rules.heavyMoveAlwaysLands && intent == species.heaviestMoveIndex
+            multipliersPercent: arithmetic.enemyMultipliersPercent(
+                defenceBuffPercent: activeBuffPercent(.defence), unguardedPercent: block == 0 ? unguardedPercent : 100),
+            alwaysLands: rules.heavyMoveAlwaysLands && (isHeavy || isSecondBlow)
         )
         var damage = result.damage
         var absorbed = 0

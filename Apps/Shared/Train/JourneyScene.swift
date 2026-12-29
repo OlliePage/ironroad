@@ -172,6 +172,9 @@ struct JourneyScene: View {
 
     // MARK: - What is said on it
 
+    /// Of `corner`: the switch under the map, what is between them, and the round corner of the map's frame.
+    private static let underMap: CGFloat = 76
+
     /// Where the road ends for something written this far down.
     private func end(_ size: CGSize, at top: CGFloat) -> CGFloat { top < corner.height ? size.width - corner.width : size.width }
 
@@ -282,7 +285,9 @@ struct JourneyScene: View {
         let gap = context.resolve(IronroadStyle.numberText(RaceWords.gap(instant.gap), size: 22).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(colour))
         let room = CGSize(width: size.width / 2, height: 40), first = name.measure(in: room), second = gap.measure(in: room)
         let text = max(first.width, second.width), width = 72 + text, height = 54.0
-        let top: CGFloat = max(8, size.height - Sizes.of(size).away)
+        // Beside the map it ends where the frame's round corner begins, or it would stick out under it.
+        let straight = isBehind || corner.height == 0 ? size.height : corner.height - Self.underMap
+        let top: CGFloat = max(8, min(size.height - Sizes.of(size).away, straight - height))
         let box = whole(CGRect(x: isBehind ? 0 : end(size, at: top) - width, y: top, width: width, height: height))
         let shape = UnevenRoundedRectangle(topLeadingRadius: isBehind ? 0 : 21, bottomLeadingRadius: isBehind ? 0 : 21,
                                            bottomTrailingRadius: isBehind ? 21 : 0, topTrailingRadius: isBehind ? 21 : 0)

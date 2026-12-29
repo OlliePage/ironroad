@@ -3,19 +3,6 @@ import GRDB
 import IronroadCore
 import IronroadServer
 
-public enum ActivityDay {
-    /// [ASSUMPTION] The flexibility day curve resets at local midnight in
-    /// this zone for every source until a per-user zone is decided.
-    public static let timeZoneIdentifier = "Europe/London"
-
-    static func bounds(containing date: Date) -> (start: Date, end: Date) {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: timeZoneIdentifier)!
-        let start = calendar.startOfDay(for: date)
-        return (start, calendar.date(byAdding: .day, value: 1, to: start)!)
-    }
-}
-
 enum SQLiteActivityAwardError: Error, Equatable {
     case unknownStoredActivity(String)
 }

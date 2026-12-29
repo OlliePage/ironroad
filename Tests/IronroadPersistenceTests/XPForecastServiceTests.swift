@@ -34,13 +34,18 @@ private let runTemplate = HevyExerciseTemplate(
 private let treadmillTemplate = HevyExerciseTemplate(
     id: "243710DE", title: "Treadmill", type: "distance_duration", primaryMuscleGroup: .cardio,
     secondaryMuscleGroups: [], isCustom: false)
+private let yogaTemplate = HevyExerciseTemplate(
+    id: "8C9D2928", title: "Yoga", type: "duration", primaryMuscleGroup: .fullBody, secondaryMuscleGroups: [], isCustom: false)
+private let pilatesTemplate = HevyExerciseTemplate(
+    id: "EC2510CD", title: "Pilates", type: "duration", primaryMuscleGroup: .fullBody, secondaryMuscleGroups: [], isCustom: false)
 /// A player's own exercise, which the scorer never pays.
 private let customTemplate = HevyExerciseTemplate(
     id: "CUSTOM", title: "My Own Flow", type: "weight_reps", primaryMuscleGroup: .chest,
     secondaryMuscleGroups: [], isCustom: true)
 private let templateValues = ["BENCH": benchTemplate, "SQUAT": squatTemplate, "B60A678F": swimTemplate,
                               "527DA061": stretchTemplate, "CUSTOM": customTemplate,
-                              "AC1BB830": runTemplate, "243710DE": treadmillTemplate]
+                              "AC1BB830": runTemplate, "243710DE": treadmillTemplate,
+                              "8C9D2928": yogaTemplate, "EC2510CD": pilatesTemplate]
 
 private struct FixedTemplates: ExerciseTemplateProviding {
     func templates(forIDs ids: [String]) async throws -> [String: HevyExerciseTemplate] {
@@ -867,9 +872,9 @@ private func recordHealthSwim(_ database: IronroadDatabase, uuid: String, ending
                               as activity: ActivityType = .swimming, outfits: OutfitLadder? = nil, planID: String? = nil) async throws -> ActivityRecord {
     let submission = HealthActivitySubmission(
         submissionID: "health-" + uuid, workoutUUID: uuid, sourceRevision: 1, activity: activity,
-        startedAt: end.addingTimeInterval(-2_100), endedAt: end, activeSeconds: activeSeconds,
+        startedAt: end.addingTimeInterval(-max(2_100, activeSeconds)), endedAt: end, activeSeconds: activeSeconds,
         distanceMetres: distanceMetres, averageWatts: nil,
-        method: heartRateBaseXP == nil ? .performanceDistance : .heartRateFallback,
+        method: heartRateBaseXP != nil ? .heartRateFallback : activity.isFlexibility ? .flexibilityMinutes : .performanceDistance,
         heartRateBaseXP: heartRateBaseXP, formulaVersion: ScoringVersion.current.id)
     var record = try HealthActivities.validate(submission, now: end.addingTimeInterval(60))
     record.planID = planID
@@ -1902,6 +1907,102 @@ private struct OlderPlanRecord: Decodable {
     let overrides: [RoutinePlanOverride]
     let kind: OlderPlanList.Plan.Kind?
     let pastSession: PastSession?
+}
+
+@Suite("XP forecast: stretches, which one day pays less and less")
+struct XPForecastStretchTests {
+    /// Fifty minutes on Monday and thirty on Tuesday, for planning again.
+    private let fixture: TodayFixture, long: String, short: String
+
+    init() async throws {
+        fixture = try await TodayFixture(routines: [
+            HevyRoutine(id: "mat", title: "Mat", folderID: 1, updatedAt: "r1", exercises: [yogaTemplate, pilatesTemplate].enumerated().map {
+                .init(index: Double($0), title: $1.title, exerciseTemplateID: $1.id, sets: [.init(index: 0, type: .normal, durationSeconds: 3_000)])
+            })
+        ])
+        long = try await Self.stretch(fixture.database, 1, minutes: 50, endingAt: "2026-10-05T07:00:00Z")
+        short = try await Self.stretch(fixture.database, 2, minutes: 30, endingAt: "2026-10-06T07:00:00Z")
+    }
+
+    /// One recorded by the phone, and the id it is paid under.
+    private static func stretch(_ database: IronroadDatabase, _ number: Int, minutes: Double, endingAt time: String) async throws -> String {
+        let record = try await recordHealthSwim(database, uuid: "a000000\(number)-2222-4333-8444-555555555555", endingAt: instant(time),
+                                                activeSeconds: minutes * 60, distanceMetres: nil, as: .stretching)
+        return ActivityAwards.activityID(foundingRecordID: record.recordID)
+    }
+
+    private func plan(_ activityID: String, at time: String) async throws -> String {
+        try await fixture.forecasts.createPlan(.init(pastSessionID: "activity:" + activityID, plannedAt: instant(time), timeZone: london), for: .owner).id
+    }
+
+    /// The minutes a planned stretch is paid for in full.
+    private func minutes(_ session: XPForecastSessionPayload) throws -> Double {
+        let rate = try #require(ScoringVersion.current.activity).flexibilityXPPerMinute
+        return (session.activities.flatMap(\.skills).reduce(0) { $0 + $1.xp } / rate * 1_000).rounded() / 1_000
+    }
+
+    @Test("Fifty, thirty and thirty minutes planned for one day are each forecast at what they are then paid")
+    func threeInOneDay() async throws {
+        // Added in another order than they are done in.
+        let evening = try await plan(short, at: "2026-10-08T17:00:00Z")
+        let morning = try await plan(long, at: "2026-10-08T07:00:00Z")
+        let noon = try await plan(short, at: "2026-10-08T12:00:00Z")
+        let week = try await fixture.week(at: "2026-10-07T12:00:00Z").sessions
+        try #require(week.map(\.planID) == [morning, noon, evening])
+        #expect(try week.map(minutes) == [50, 20, 5])
+        let line = XPForecast.Assumption.flexibilityEarlierThatDay.copy
+        #expect(week.map { $0.assumptions.contains(line) } == [false, true, true])
+
+        for (index, session) in week.enumerated() {
+            let done = try await Self.stretch(fixture.database, 3 + index, minutes: [50, 30, 30][index],
+                                              endingAt: ["2026-10-08T07:00:00Z", "2026-10-08T12:00:00Z", "2026-10-08T17:00:00Z"][index])
+            let paid = try await creditedXP(done, fixture.database)
+            #expect(paid > 0 && abs(session.xp - paid) < 1e-6, "session \(index): \(session.xp) against \(paid)")
+        }
+    }
+
+    @Test("A stretch saved in the morning leaves less for that evening's, on every screen, and tomorrow's pays in full")
+    func savedInTheMorning() async throws {
+        _ = try await Self.stretch(fixture.database, 3, minutes: 50, endingAt: "2026-10-07T07:30:00Z")
+        let evening = try await plan(short, at: "2026-10-07T17:00:00Z"), tomorrow = try await plan(short, at: "2026-10-08T17:00:00Z")
+        let week = try await fixture.week(at: "2026-10-07T12:00:00Z").sessions
+        try #require(week.map(\.planID) == [evening, tomorrow])
+        #expect(try week.map(minutes) == [20, 30])
+        let page = try await fixture.forecasts.routineDetail(routineID: nil, planID: evening, plannedAt: nil, timeZone: london, energy: .normal, for: .owner)
+        for shown in [page.session?.xp, page.exercises.first?.xp] { #expect(abs((shown ?? 0) - week[0].xp) < 1e-6) }
+
+        // Another fifty minutes picked for the same time comes after both.
+        let picker = try await fixture.forecasts.pastSessions(plannedAt: instant("2026-10-07T17:00:00Z"), weekStart: nil, weekEnd: nil,
+                                                              timeZone: london, energy: .normal, for: .owner)
+        let row = try #require(picker.sessions.first { $0.source == .activity })
+        let preview = try await fixture.forecasts.routineDetail(routineID: nil, planID: nil, pastSessionID: row.id, plannedAt: instant("2026-10-07T17:00:00Z"),
+                                                                timeZone: london, energy: .normal, for: .owner)
+        let session = try #require(preview.session)
+        #expect(try minutes(session) == 5)
+        #expect(row.estimate?.xp == session.xp)
+
+        let done = try await Self.stretch(fixture.database, 4, minutes: 30, endingAt: "2026-10-07T17:00:00Z")
+        #expect(abs(try await creditedXP(done, fixture.database) - week[0].xp) < 1e-6)
+    }
+
+    @Test("Two in one workout do not count against each other in the plan, as they do not when the workout is paid")
+    func twoInOneWorkout() async throws {
+        let mat = try await fixture.plan("mat", at: "2026-10-08T17:00:00Z")
+        let session = try #require(try await fixture.week(at: "2026-10-07T12:00:00Z").sessions.first { $0.planID == mat })
+        let time = instant("2026-10-08T17:00:00Z"), stamp = ISO8601DateFormatter()
+        try await score(fixture.database, HevyWorkout(
+            id: "mat-done", title: "Mat", startTime: stamp.string(from: time.addingTimeInterval(-6_000)), endTime: stamp.string(from: time),
+            exercises: [yogaTemplate, pilatesTemplate].map {
+                HevyExercise(title: $0.title, exerciseTemplateID: $0.id, sets: [HevySet(type: .normal, durationSeconds: 3_000)])
+            }), at: time)
+        let paid = try await fixture.database.writer.read { db in
+            try Double.fetchAll(db, sql: "SELECT founding_base_xp FROM activity WHERE occurred_at = ? ORDER BY activity_id", arguments: [time.timeIntervalSince1970])
+        }
+        let planned = session.activities.map { $0.skills.reduce(0) { $0 + $1.xp } }
+        try #require(paid.count == 2 && planned.count == 2)
+        for (one, other) in zip(paid, planned) { #expect(abs(one - other) < 1e-6) }
+        #expect(try minutes(session) == 100)
+    }
 }
 
 @Suite("XP forecast: an exercise by itself")

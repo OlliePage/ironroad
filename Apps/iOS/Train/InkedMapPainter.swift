@@ -86,7 +86,7 @@ private struct InkedMapDrawing {
         // A new route's road is where somebody has run, and it is drawn on the screen as it grows.
         if layout.isWhole { roads(land) }
         for bridge in country.bridges { deck(bridge, land) }
-        if layout.ground == .water { dots(land) }
+        if layout.ground == .water { dashes(land) }
         try stand(land, over)
         for bridge in country.bridges { rail(bridge, isNear: true, over) }
         edges(land)
@@ -242,11 +242,10 @@ private struct InkedMapDrawing {
         }
     }
 
-    /// On the lake the way is a row of dots.
-    private func dots(_ pen: InkedMapPen) {
-        for index in stride(from: 0, to: layout.way.points.count, by: 2) {
-            pen.dot(layout.way.points[index], 1.7, .ink, 0.75)
-        }
+    /// On the lake the way is a line of thin dashes, eight units long and twenty apart.
+    private func dashes(_ pen: InkedMapPen) {
+        let way = layout.way.points
+        for index in stride(from: 1, to: way.count - 3, by: 5) { pen.line(Array(way[index...index + 2]), 3.6, .ink, 0.75, ends: .butt) }
     }
 
     // MARK: ink
@@ -410,12 +409,13 @@ private final class InkedMapPen {
 
     // MARK: strokes
 
-    func line(_ points: [PagePoint], _ wide: Double, _ ink: Ink, _ alpha: Double = 1, isClosed: Bool = false) {
+    func line(_ points: [PagePoint], _ wide: Double, _ ink: Ink, _ alpha: Double = 1, isClosed: Bool = false, ends: CGLineCap = .round) {
         guard points.count > 1 else { return }
         context.beginPath()
         context.addLines(between: points.map(\.spot))
         if isClosed { context.closePath() }
         context.setLineWidth(wide)
+        context.setLineCap(ends)
         context.setStrokeColor(ink.colour(alpha))
         context.strokePath()
     }
@@ -426,11 +426,6 @@ private final class InkedMapPen {
         context.closePath()
         context.setFillColor(ink.colour(alpha))
         context.fillPath(using: .winding)
-    }
-
-    func dot(_ point: PagePoint, _ radius: Double, _ ink: Ink, _ alpha: Double = 1) {
-        context.setFillColor(ink.colour(alpha))
-        context.fillEllipse(in: CGRect(x: point.x - radius, y: point.y - radius, width: 2 * radius, height: 2 * radius))
     }
 
     /// A road whose edges waver a little: a row of rounds, one at each point.

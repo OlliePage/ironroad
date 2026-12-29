@@ -113,9 +113,9 @@ final class RunsToRace {
     /// What they are won at.
     var medalKind: MedalKind? { MedalKind(activity, isIndoor: isIndoor) }
 
-    /// The medals at today's distance, or at the nearest that has any. Nil before the first run.
+    /// The medals at today's distance, or that today's time stands for, or at the nearest that has any. Nil before the first run.
     var medals: MedalOffer? {
-        medalKind.flatMap { GhostChoices.medals(from: ranked, plannedMetres: target.metres, kind: $0) }
+        medalKind.flatMap { GhostChoices.medals(from: ranked, target: target, kind: $0) }
     }
 
     /// Runs indoors and out share their medals, and rides do not.

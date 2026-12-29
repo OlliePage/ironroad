@@ -118,6 +118,50 @@ shoot $WATCH watch  pets WatchPet
 The friends' screens open with `--ironroad-open=skills/friends`, and with `/player`, `/name`, `/passed`, `/alone` or `/failed` after it, from a build with
 `claude/sh-friends` in it. Reading has answered all ten lines of their drawing.
 
+## Block 4: only from a build with `claude/qa-train-stone` in it, 26 photographs
+
+```
+shoot $PHONE   iphone       3  RestRoadStart RestRoadMid RestRoadEnd RestFirstSet
+shoot $PHONE   iphone       6  RunDoneRun RunSavedRun RunDonePlain RunDoneWalk RunSavedWalk KinForge KinForged
+shoot $PHONE   iphone       7  RunPause
+shoot $PHONE   iphone       14 RowPause
+shoot $PHONE   iphone       15 RidePause RideLevel
+shoot $PHONE   iphone       17 MedalDone
+shoot $PHONE   iphone       25 ExerciseRun
+shoot $PAD     ipad         3  PadRestStart PadRestReady
+shoot $PAD     ipad         14 PadRowPause
+shoot $PAD     ipad         15 PadRunPause PadRidePause
+shoot $UPRIGHT ipad-upright 3  PadRestTall
+```
+
+The last three are no screens of the contract, so `capture` does not know them. Open each by hand, wait seven seconds and photograph it:
+
+```
+xcrun simctl launch --terminate-running-process $PHONE uk.co.ollie.ironroad --ironroad-train-state PhotoRidePickNoRides
+xcrun simctl launch --terminate-running-process $PHONE uk.co.ollie.ironroad --ironroad-train-state PhotoMachineWhoBike
+xcrun simctl launch --terminate-running-process $PHONE uk.co.ollie.ironroad --ironroad-train-state PhotoChoiceFoot
+```
+
+| Screens | What the picture has to show |
+|---|---|
+| `RideLevel` | The milestone with a clean edge: hills, wall and grass right up to the stone, and no straight side |
+| `RidePause`, `PadRidePause` | "Paused 0:42", with the ghost still 54 m behind at 30.0 km/h |
+| `RunPause` | "Paused 0:46", with "Last time +14 m" |
+| `PadRunPause` | "Paused 0:42", with "Last time +14 m" |
+| `RowPause`, `PadRowPause` | "Paused 0:42", with "Last time +10 m" |
+| `RunDoneWalk`, `RunSavedWalk` | No "Stopped at" under the figures |
+| `ExerciseRun` | "Your best 5 km", 14 November, 5:19, and "Your usual" 5:45. Only once `claude/qa-train-plan-mends` is in the build too |
+| `RunDoneRun`, `RunSavedRun`, `MedalDone`, `KinForge`, `KinForged` | Two red mountains with flags, Calves 48 and Endurance 62 |
+| `RunDonePlain` | A finished run with no route: the drawn road, and not a map |
+| `RestRoadStart`, `RestRoadMid`, `RestRoadEnd` | 80 × 7 beside the 4, and the year-old 62.5 kg × 8 only in "Did you know?" |
+| `RestFirstSet` | 80 × 8 beside the 1 |
+| `PadRestStart`, `PadRestReady`, `PadRestTall` | As before: only what they are fed has changed |
+| `PhotoRidePickNoRides` | "No rides to race yet. This one will be here next time." |
+| `PhotoMachineWhoBike` | "The machine is going again. Is it you?" with Yes and No |
+| `PhotoChoiceFoot` | The end of the page, clear of the edge |
+
+`PadRestNarrow` is fed the same, and comes from the test of block 2.
+
 ## After
 
 - Look at the folder once: 30 files and `COMMIT.txt` after block 1, 12 more after block 2 and 27 after block 3. A black or half-risen screen is taken again with `--only <State> --wait 12`.

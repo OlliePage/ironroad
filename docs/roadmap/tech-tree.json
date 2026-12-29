@@ -4846,7 +4846,8 @@
         "ch-gear-wear-places",
         "ch-pet-tortoise",
         "ch-pet-road-mends",
-        "ch-cuirass-gaps"
+        "ch-cuirass-gaps",
+        "fi-fights-souls"
       ],
       "evidence": [],
       "updated": "2026-12-29"
@@ -7008,6 +7009,20 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "Reference and documentation retirement only; no gameplay, production assets or runtime renderer changes."
+    },
+    {
+      "id": "fi-fights-souls",
+      "area": "fights",
+      "title": "Fights hard enough to be worth winning",
+      "status": "active",
+      "size": "M",
+      "summary": "Fight rules v7 measured with the engine and tuned until careless play always loses, a known boss is won about half the time and an ordinary creature three times in four; then new fights open under it.",
+      "session": "claude/fi-fights-souls — tuning rules v7 with the engine",
+      "depends": [
+        "qa-fights-hard"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "fi-former-self",
@@ -12306,6 +12321,26 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "xp-stretch-forecast",
+      "area": "progression",
+      "title": "A second stretch on one day is forecast at what it pays",
+      "status": "branch",
+      "size": "S",
+      "summary": "A day pays its first hour of flexibility in full, the next half hour at half and then nothing. The forecast priced every planned stretch as the first of its day; it now counts what was stretched that day and what is planned before it, by the scorer's own rule.",
+      "depends": [
+        "pr-xp-forecast-on",
+        "sh-train-stretches"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/XPForecast.swift",
+        "Tests/IronroadCoreTests/XPForecastTests.swift",
+        "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A fault in the forecast of an addition Ollie asked for on 27 December 2026, put right on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/xp-stretch-forecast"
+    },
+    {
       "id": "tf-log-tabs-blur",
       "area": "shell",
       "title": "Log tabs stay sharp in every navigation sequence",
@@ -13786,6 +13821,20 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "qa-train-stone",
+      "area": "quality",
+      "title": "The milestone cut clean, and the photographs' figures",
+      "status": "active",
+      "size": "S",
+      "summary": "The milestone on the road has an outline of its own. The photograph states that showed other figures than their boards are mended, and four that were missing are added.",
+      "session": "claude/qa-train-stone — Cutting the milestone out of its painted background, and mending the photograph states",
+      "depends": [
+        "qa-train-compare"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "qa-train-replay",
       "area": "quality",
       "title": "Every Train workout replayed together",
@@ -13852,6 +13901,22 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "qa-train-last-faults",
+      "area": "quality",
+      "title": "Three faults the photographs found",
+      "status": "branch",
+      "size": "S",
+      "summary": "A level's mountain keeps clear of the medal on a run's finish, the cyclist fits inside its box, and Settings has whole commas.",
+      "depends": [
+        "qa-train-compare"
+      ],
+      "evidence": [
+        "Tests/IronroadCoreTests/InkedMapLayoutTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/qa-train-last-faults"
+    },
+    {
       "id": "qa-train-lift-agreed",
       "area": "quality",
       "title": "Ollie agrees five Train screens as built",
@@ -13881,6 +13946,34 @@
         "docs/operations/2026-12-29-night-1-note.md",
         "teardown 2026-12-29: freed 0.0 GB; worktree removed"
       ],
+      "updated": "2026-12-29"
+    },
+    {
+      "id": "qa-train-plan-mends",
+      "area": "quality",
+      "title": "Planning, routines and pet banners as drawn",
+      "status": "active",
+      "size": "S",
+      "summary": "What a checker found different between the agreed drawings and the built screens of planning, the routine list and the pet banners, mended.",
+      "session": "claude/qa-train-plan-mends — mending what the checker found in planning, the routine list and the pet banners",
+      "depends": [
+        "qa-train-compare"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
+      "id": "qa-train-pad-mends",
+      "area": "quality",
+      "title": "Train on iPad and Watch as drawn",
+      "status": "active",
+      "size": "S",
+      "summary": "What a second look at the built app beside its drawings found on iPad and Watch, mended: the rest road's size, the exercise pictures, the dashes still to row, and five small ones.",
+      "session": "claude/qa-train-pad-mends — mending what the comparison of 106771ee1 found on iPad and Watch",
+      "depends": [
+        "qa-train-compare"
+      ],
+      "evidence": [],
       "updated": "2026-12-29"
     },
     {

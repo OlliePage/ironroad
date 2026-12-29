@@ -10,6 +10,8 @@ struct TrainChooser: View {
     /// Nil on a server where only the ten exercises can be done.
     let model: ChooserModel?
     /// Beside the workout it is about, on an iPad.
+    var isBeside = false
+    /// In a column so narrow that the rows are closer.
     var isTight = false
     var hasHeader = false
     /// The ten exercises can be recorded on this device, and on this server.
@@ -22,13 +24,15 @@ struct TrainChooser: View {
     let refresh: () -> Void
     let press: (ChooserModel) -> Void
 
+    @Environment(\.shellLayout) private var shellLayout
+
     /// There is one workout at a time, so none of the others is offered while one is going.
     private var hasExercises: Bool { store.workout == nil && (records || stretches || !store.exerciseList.exercises.isEmpty) }
 
     var body: some View {
         if let model {
             if model.groups.isEmpty, place.search.isEmpty, place.list == .routines || !hasExercises {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: shellLayout.chooserGap) {
                     if hasHeader { ChooserHeader(words: model.topLine, make: make) }
                     if hasExercises { ChooserSwitch(list: $place.list) }
                     ScrollView {
@@ -60,19 +64,19 @@ struct TrainChooser: View {
     private var exercises: some View {
         VStack(spacing: 10) {
             ScrollView {
-                ExercisesList(chosen: isTight && !place.run.isStretching ? place.run.aim.kind : nil, isPlanned: { model?.planned($0) != nil },
-                              isStretching: isTight && place.run.isStretching, records: records, open: { kind in
+                ExercisesList(chosen: isBeside && !place.run.isStretching ? place.run.aim.kind : nil, isPlanned: { model?.planned($0) != nil },
+                              isStretching: isBeside && place.run.isStretching, records: records, open: { kind in
                     let plan = model?.planned(kind)
-                    if isTight { place.run.choose(kind, plan: plan) } else { place.run.setUp(kind, plan: plan) }
+                    if isBeside { place.run.choose(kind, plan: plan) } else { place.run.setUp(kind, plan: plan) }
                 },
                               // Beside the list only where the page of an exercise is there too.
-                              stretch: stretches ? { if isTight, records { place.run.chooseStretches() } else { place.run.setUpStretches() } } : nil,
+                              stretch: stretches ? { if isBeside, records { place.run.chooseStretches() } else { place.run.setUpStretches() } } : nil,
                               openAll: store.exerciseList.exercises.isEmpty ? nil : { place.isEveryExerciseOpen = true })
-                    .padding(.bottom, isTight ? 0 : 20)
+                    .padding(.bottom, isBeside ? 0 : 20)
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            if isTight, records {
+            if isBeside, records {
                 Button(WorkoutLogCopy.start, action: place.run.start)
                     .buttonStyle(TrainStartButtonStyle(height: 60, text: 26))
                     .accessibilityIdentifier("train.run.start")
@@ -82,7 +86,7 @@ struct TrainChooser: View {
 
     private var look: ChooserLook {
         ChooserLook(hasHeader: hasHeader, hasPast: forecast?.pastSessions != nil, readAt: forecast?.library?.fetchedAt,
-                    isRefreshing: store.isRefreshingRoutines, updateWords: store.updateWords, isTight: isTight)
+                    isRefreshing: store.isRefreshingRoutines, updateWords: store.updateWords, isBeside: isBeside, isTight: isTight)
     }
 }
 
