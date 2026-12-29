@@ -94,8 +94,8 @@ public enum MedalWords {
             MedalEffort(id: "\(day)", workoutID: "\(day)", startedAt: now + Double(day) * 86_400, raceSeconds: seconds, metres: 6_000)
         }
         let medals = Medals(runs, kind: .running)
-        let pushed = medals.win(ofWorkout: "4").map { self.pushed(by: $0, now: now, calendar: .current) } ?? []
-        return pushed + medals.lost.values.map { until($0, now: now, calendar: .current) }
+        let taken = medals.win(ofWorkout: "4").map { Self.pushed(by: $0, now: now, calendar: .current) } ?? []
+        return taken + medals.lost.values.map { Self.until($0, now: now, calendar: .current) }
     }()
 
     private static func down(from was: String) -> String { "Down from \(was) last time" }

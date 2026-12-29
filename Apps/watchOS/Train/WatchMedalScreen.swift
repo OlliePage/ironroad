@@ -36,7 +36,7 @@ struct WatchMedalScreen: View {
                 .placed(scale, 8, 180, 192, 26)
                 .accessibilityIdentifier("watch.run.medal.story")
             VStack(spacing: 0) {
-                ForEach(pushed, id: \.self) { WatchTrainLine(words: $0, sizes: [15, 14, 13], scale: scale).frame(height: scale(16)) }
+                ForEach(pushed, id: \.self) { WatchTrainLine(words: $0, sizes: [15, 14, 13, 12], scale: scale).frame(height: scale(16)) }
             }
             .foregroundStyle(WatchTrainColour.amber)
             .placed(scale, 14, 205, 180, 32, alignment: .top)
