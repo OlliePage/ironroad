@@ -5,7 +5,8 @@ import Foundation
 /// would need kinetics to repair them"). A piece reads 100, 75, 50, 25, then 0.
 /// It gives everything it has until 0. Then it is off the body until Kinetics
 /// repair it. Nothing else restores it, a second copy included, and rest never
-/// wears it (`docs/product/2026-12-28-points-and-wear.md`).
+/// wears it (`docs/product/2026-12-28-points-and-wear.md`). A new one from the
+/// shop is whole, and its price holds the repair (`KineticsPrices.buy`).
 public enum GearWear {
     /// What wears a piece by one.
     public enum Use: String, Sendable, CaseIterable {
@@ -83,6 +84,13 @@ public struct GearConditionPayload: Codable, Sendable, Equatable {
         self.itemID = itemID
         self.left = left
         self.repairThousandths = repairThousandths
+    }
+
+    /// A piece after so many uses. Nil while it still reads 100, and for
+    /// something that never wears out.
+    public init?(_ itemID: ItemID, after uses: Int) {
+        guard let use = GearWear.use(of: itemID), let price = GearWear.repairThousandths(itemID, after: uses) else { return nil }
+        self.init(itemID: itemID, left: GearWear.left(after: uses, of: use), repairThousandths: price)
     }
 }
 

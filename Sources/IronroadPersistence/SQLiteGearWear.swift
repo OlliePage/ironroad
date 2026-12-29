@@ -93,9 +93,7 @@ func readGear(in db: Database, for user: UserID) throws -> GearPayload? {
     guard !uses.isEmpty else { return nil }
     let held = try heldGear(in: db, for: user)
     let pieces = ItemCatalog.all.compactMap { item -> GearConditionPayload? in
-        guard held.contains(item.id), let use = GearWear.use(of: item.id), let count = uses[item.id],
-              let price = GearWear.repairThousandths(item.id, after: count) else { return nil }
-        return GearConditionPayload(itemID: item.id, left: GearWear.left(after: count, of: use), repairThousandths: price)
+        held.contains(item.id) ? GearConditionPayload(item.id, after: uses[item.id] ?? 0) : nil
     }
     guard !pieces.isEmpty else { return nil }
     return GearPayload(kineticsThousandths: try kineticsWallet(in: db, for: user).balanceThousandths, pieces: pieces)
@@ -126,9 +124,16 @@ func repairGear(_ request: GearRepairRequest, at date: Date, in db: Database, fo
     guard try kineticsBalanceThousandths(in: db, for: user) >= price else { return .refused(.notEnoughKinetics) }
     try recordKinetics(KineticsLedgerEntry(kind: .repair, itemID: request.itemID, quantity: 1, thousandths: -price),
                        transactionID: request.transactionID, at: date, in: db, for: user)
-    try db.execute(sql: "INSERT INTO gear_wear (user_id, item_id, source_kind, source_id, worn_at) VALUES (?, ?, 'repair', ?, ?)",
-                   arguments: [user.rawValue, request.itemID, request.transactionID, date.timeIntervalSince1970])
+    try startGearWearAgain(piece, transactionID: request.transactionID, at: date, in: db, for: user)
     return .repaired(try bagReadBag(db, for: user))
+}
+
+/// From here the piece reads 100, whether the campfire repaired it or the shop
+/// sold the player a new one. The shop's trade is kept as a repair too, because
+/// v116 has no other word for it; `kinetics_ledger` says which it was.
+func startGearWearAgain(_ piece: ItemID, transactionID: String, at date: Date, in db: Database, for user: UserID) throws {
+    try db.execute(sql: "INSERT INTO gear_wear (user_id, item_id, source_kind, source_id, worn_at) VALUES (?, ?, 'repair', ?, ?)",
+                   arguments: [user.rawValue, piece.rawValue, transactionID, date.timeIntervalSince1970])
 }
 
 /// What a workout's result says broke in it, the activities it holds included,

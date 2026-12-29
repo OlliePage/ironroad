@@ -39,6 +39,8 @@ public enum ShopReply: Sendable, Equatable {
         /// It cannot be sold now: too few are held, one is worn, or a fight
         /// needs it.
         case notSellable
+        /// It reads 0. It broke after the stall was read.
+        case broken
         /// The server could not read the trade, or knows its id as another one.
         case notTaken
     }
@@ -60,16 +62,16 @@ public enum ShopReply: Sendable, Equatable {
             }
             return .success(.traded(response))
         case 400:
-            return code(body) == "shop_request_invalid" ? .success(.refused(.notTaken)) : .failure(.server(status: status))
+            return error(body)?.code == "shop_request_invalid" ? .success(.refused(.notTaken)) : .failure(.server(status: status))
         case 401, 403:
             return .failure(.unauthorised)
         case 409:
-            switch code(body) {
+            switch error(body)?.code {
             case "shop_closed": return .success(.refused(.closed))
             case "shop_price_changed": return .success(.refused(.priceChanged))
             case "not_in_stock": return .success(.refused(.notInStock))
             case "insufficient_kinetics": return .success(.refused(.insufficientKinetics))
-            case "shop_refuses": return .success(.refused(.notSellable))
+            case "shop_refuses": return .success(.refused(error(body)?.reason == "broken" ? .broken : .notSellable))
             case "shop_transaction_conflict": return .success(.refused(.notTaken))
             default: return .failure(.otherConflict)
             }
@@ -78,12 +80,15 @@ public enum ShopReply: Sendable, Equatable {
         }
     }
 
-    private static func code(_ body: Data) -> String? {
-        (try? JSONDecoder().decode(ErrorBody.self, from: body))?.error.code
+    private static func error(_ body: Data) -> ErrorBody.Detail? {
+        (try? JSONDecoder().decode(ErrorBody.self, from: body))?.error
     }
 
     private struct ErrorBody: Decodable {
-        struct Detail: Decodable { let code: String }
+        struct Detail: Decodable {
+            let code: String
+            let reason: String?
+        }
         let error: Detail
     }
 }

@@ -7,13 +7,17 @@ public struct ShopStockEntryPayload: Codable, Sendable, Equatable {
     public let itemID: String
     public let name: String
     public let kind: String
-    /// Both prices are for one, in thousandths of a Kinetic.
+    /// Both prices are for one, in thousandths of a Kinetic, and for a whole one.
     public let buyThousandths: Int64
     public let sellThousandths: Int64
     public let staple: Bool
+    /// How much of `buyThousandths` is there because this player has worn the
+    /// piece down (`KineticsPrices.buy`). Nil when none of it is.
+    public let wearThousandths: Int64?
 
     public init(
-        itemID: String, name: String, kind: String, buyThousandths: Int64, sellThousandths: Int64, staple: Bool
+        itemID: String, name: String, kind: String, buyThousandths: Int64, sellThousandths: Int64, staple: Bool,
+        wearThousandths: Int64? = nil
     ) {
         self.itemID = itemID
         self.name = name
@@ -21,6 +25,7 @@ public struct ShopStockEntryPayload: Codable, Sendable, Equatable {
         self.buyThousandths = buyThousandths
         self.sellThousandths = sellThousandths
         self.staple = staple
+        self.wearThousandths = wearThousandths
     }
 }
 
@@ -30,40 +35,48 @@ public struct ShopSellablePayload: Codable, Sendable, Equatable {
     public let itemID: String
     public let quantity: Int
     public let sellThousandths: Int64
+    /// What a worn piece reads: 75, 50 or 25. Nil for anything whole.
+    public let left: Int?
 
-    public init(itemID: String, quantity: Int, sellThousandths: Int64) {
+    public init(itemID: String, quantity: Int, sellThousandths: Int64, left: Int? = nil) {
         self.itemID = itemID
         self.quantity = quantity
         self.sellThousandths = sellThousandths
+        self.left = left
     }
 }
 
 /// `GET /shop`'s read model.
 public struct ShopPayload: Codable, Sendable, Equatable {
-    /// Whether trades are taken. Shut, `sellable` is empty.
+    /// Whether trades are taken. Shut, `sellable` is empty and `broken` is nil.
     public let isOpen: Bool
     public let day: Int64
     public let rotatesAt: Date
     public let stock: [ShopStockEntryPayload]
     public let sellable: [ShopSellablePayload]
+    /// What would sell if it were not broken, and what repairing it costs. Nil
+    /// when there is nothing.
+    public let broken: [GearConditionPayload]?
     /// What the player has to spend, in thousandths of a Kinetic. Never below
     /// zero, whatever the server knows.
     public let balanceThousandths: Int64
 
     public init(
         isOpen: Bool, day: Int64, rotatesAt: Date, stock: [ShopStockEntryPayload], sellable: [ShopSellablePayload],
-        balanceThousandths: Int64
+        broken: [GearConditionPayload]? = nil, balanceThousandths: Int64
     ) {
         self.isOpen = isOpen
         self.day = day
         self.rotatesAt = rotatesAt
         self.stock = stock
         self.sellable = sellable
+        self.broken = broken
         self.balanceThousandths = balanceThousandths
     }
 
     /// Builds today's payload from the pure stock list plus the caller's
-    /// current balance and holdings — the one place `ShopStockEntry` (the domain list
+    /// current balance, holdings and wear (`uses`, which outlives a piece that has
+    /// been sold) — the one place `ShopStockEntry` (the domain list
     /// `ShopStock.stock` returns) becomes the wire shape a client reads. A
     /// stocked id with no price or no catalogue row is dropped rather than
     /// crashing a read.
@@ -72,6 +85,7 @@ public struct ShopPayload: Codable, Sendable, Equatable {
         at date: Date,
         balanceThousandths: Int64,
         holdings: [ItemID: ShopHolding] = [:],
+        uses: [ItemID: Int] = [:],
         isOpen: Bool = false,
         rules: ShopRules = .default
     ) -> ShopPayload {
@@ -79,24 +93,34 @@ public struct ShopPayload: Codable, Sendable, Equatable {
         let entries = ShopStock.stock(userSeed: userSeed, day: day, rules: rules)
         let stock = entries.compactMap { entry -> ShopStockEntryPayload? in
             guard let item = ItemCatalog.item(entry.itemID), let sell = KineticsPrices.sell(item.id),
-                  let buy = KineticsPrices.buy(item.id, rules: rules) else { return nil }
+                  let whole = KineticsPrices.buy(item.id, rules: rules),
+                  let buy = KineticsPrices.buy(item.id, after: uses[item.id] ?? 0, rules: rules) else { return nil }
             return ShopStockEntryPayload(
                 itemID: item.id.rawValue,
                 name: item.name,
                 kind: item.kind.rawValue,
                 buyThousandths: buy,
                 sellThousandths: sell,
-                staple: entry.staple
+                staple: entry.staple,
+                wearThousandths: buy > whole ? buy - whole : nil
             )
         }
-        let sellable = !isOpen ? [] : ItemCatalog.all.compactMap { item -> ShopSellablePayload? in
-            guard let holding = holdings[item.id],
-                  case .success(let sale) = ShopStock.sale(of: item.id, from: holding) else { return nil }
-            return ShopSellablePayload(itemID: item.id.rawValue, quantity: sale.most, sellThousandths: sale.thousandths)
+        var sellable: [ShopSellablePayload] = [], broken: [GearConditionPayload] = []
+        for item in ItemCatalog.all where isOpen {
+            guard let holding = holdings[item.id] else { continue }
+            switch ShopStock.sale(of: item.id, from: holding) {
+            case .success(let sale):
+                sellable.append(ShopSellablePayload(
+                    itemID: item.id.rawValue, quantity: sale.most, sellThousandths: sale.thousandths,
+                    left: GearConditionPayload(item.id, after: holding.uses)?.left))
+            case .failure(.broken(let repair)):
+                broken.append(GearConditionPayload(itemID: item.id, left: 0, repairThousandths: repair))
+            case .failure: continue
+            }
         }
         return ShopPayload(
             isOpen: isOpen, day: day, rotatesAt: ShopStock.rotatesAt(day: day, rules: rules),
-            stock: stock, sellable: sellable, balanceThousandths: balanceThousandths
+            stock: stock, sellable: sellable, broken: broken.isEmpty ? nil : broken, balanceThousandths: balanceThousandths
         )
     }
 }

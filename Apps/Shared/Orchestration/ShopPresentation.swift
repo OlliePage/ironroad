@@ -7,7 +7,8 @@ public struct ShopPresentation: Sendable, Equatable {
     public struct Good: Sendable, Equatable, Identifiable {
         public let id: ItemID
         public let name: String
-        /// What it does and the level it asks for.
+        /// What it does, the level it asks for, and what the player's own wear
+        /// adds to its price.
         public let lines: [String]
         public let thousandths: Int64
         public let canAfford: Bool
@@ -24,11 +25,23 @@ public struct ShopPresentation: Sendable, Equatable {
         public let quantity: Int
         /// What the merchant pays for one.
         public let thousandths: Int64
+        /// What a worn piece reads: 75, 50 or 25. Nil for anything whole.
+        public let left: Int?
 
         public func price(of count: Int) -> String {
             KineticsFormat.amount(KineticsPrices.total(thousandths, quantity: count) ?? thousandths)
         }
-        public var title: String { quantity == 1 ? name : "\(name) × \(CountFormat.whole(quantity))" }
+        /// "Iron Maul 25", as the piece is named on its own page.
+        var named: String { left.map { GearWearCopy.named(name, left: $0) } ?? name }
+        public var title: String { quantity == 1 ? named : "\(named) × \(CountFormat.whole(quantity))" }
+    }
+
+    /// One thing the merchant would buy if it were not broken.
+    public struct Broken: Sendable, Equatable, Identifiable {
+        public let id: ItemID
+        public let title: String
+        /// Why it is refused, and what the repair costs.
+        public let line: String
     }
 
     /// A trade as the player is asked about it.
@@ -44,6 +57,7 @@ public struct ShopPresentation: Sendable, Equatable {
     public let balanceThousandths: Int64
     public let goods: [Good]
     public let spares: [Spare]
+    public let broken: [Broken]
     /// When the stall's stock changes.
     public let changesAt: Date
 
@@ -61,12 +75,18 @@ public struct ShopPresentation: Sendable, Equatable {
                   worldIsOpen || item.kind == .weapon || item.kind == .armour else { return nil }
             return Good(
                 id: item.id, name: item.name,
-                lines: Self.lines(for: item, worldIsOpen: worldIsOpen, outfitsCount: outfitsCount),
+                lines: Self.lines(for: item, worldIsOpen: worldIsOpen, outfitsCount: outfitsCount)
+                    + [entry.wearThousandths.map(ShopCopy.wear)].compactMap { $0 },
                 thousandths: entry.buyThousandths, canAfford: entry.buyThousandths <= shop.balanceThousandths)
         }
         spares = shop.sellable.compactMap { entry in
             guard let item = ItemCatalog.item(ItemID(rawValue: entry.itemID)), entry.quantity > 0 else { return nil }
-            return Spare(id: item.id, name: item.name, quantity: entry.quantity, thousandths: entry.sellThousandths)
+            return Spare(id: item.id, name: item.name, quantity: entry.quantity, thousandths: entry.sellThousandths, left: entry.left)
+        }
+        broken = (shop.broken ?? []).compactMap { piece in
+            ItemCatalog.item(piece.itemID).map {
+                Broken(id: $0.id, title: GearWearCopy.named($0.name, left: piece.left), line: ShopCopy.broken(piece.repairThousandths))
+            }
         }
     }
 
@@ -86,7 +106,7 @@ public struct ShopPresentation: Sendable, Equatable {
     public func offer(selling spare: Spare, quantity: Int) -> Offer? {
         guard (1...spare.quantity).contains(quantity),
               let total = KineticsPrices.total(spare.thousandths, quantity: quantity) else { return nil }
-        return offer(.sell, spare.id, spare.name, quantity: quantity, total: total, leaves: balanceThousandths + total)
+        return offer(.sell, spare.id, spare.named, quantity: quantity, total: total, leaves: balanceThousandths + total)
     }
 
     private func offer(
@@ -128,6 +148,7 @@ public enum ShopCopy {
         case .notInStock: "That is no longer on the stall. Nothing was traded."
         case .insufficientKinetics: "You don't have enough Kinetics. Nothing was traded."
         case .notSellable: "You can't sell that right now. Nothing was traded."
+        case .broken: "That piece is broken. Nothing was traded."
         case .notTaken: "The merchant couldn't take that trade. Nothing was traded."
         }
     }
@@ -141,6 +162,16 @@ public enum ShopCopy {
     public static func traded(_ trade: ShopTrade) -> String {
         "\(trade.kind == .buy ? "Bought" : "Sold") \(what(ItemCatalog.name(of: trade.itemID), trade.request.quantity)) "
             + "for \(KineticsFormat.named(trade.request.thousandths))."
+    }
+
+    /// Beside a broken piece.
+    public static func broken(_ repairThousandths: Int64) -> String {
+        "Broken. The merchant won't buy it. The repair costs \(KineticsFormat.named(repairThousandths))."
+    }
+
+    /// Under a price that the player's own wear has raised.
+    public static func wear(_ thousandths: Int64) -> String {
+        "\(KineticsFormat.named(thousandths)) of this is for the wear on your last one"
     }
 
     public static func leaves(_ thousandths: Int64) -> String { "You will have \(KineticsFormat.named(thousandths))." }
@@ -178,7 +209,7 @@ public enum ShopCopy {
             let lines = priced.filter { $0.kind == .weapon || $0.kind == .armour }.flatMap { item in
                 [false, true].flatMap { ShopPresentation.lines(for: item, worldIsOpen: false, outfitsCount: $0) }
             }
-            return fixed + [leaves(1_234_750), newStock(at: Date(timeIntervalSince1970: 0), in: .gmt)]
+            return fixed + [leaves(1_234_750), broken(16_000), wear(1_000), wear(16_000), newStock(at: Date(timeIntervalSince1970: 0), in: .gmt)]
                 + Set(trades + lines).sorted()
         }
     }
