@@ -112,6 +112,31 @@ struct TravellerMotionTests {
         #expect(try movements(to: .restless).last == "idle_restless")
     }
 
+    @Test("On guard they stand on the ground with their arms and legs clear of the body, whatever their build")
+    func onGuard() throws {
+        let rig = try TravellerModels.wardrobe.get().rig
+        for (mass, lean) in [(0, 0), (1000, 0), (0, 1000), (500, 500)] {
+            let build = TravellerBuild(
+                AvatarChannels(massUpper: mass, massLower: mass, lean: lean, bearing: mass, weathering: 0, prayer: 0))
+            var heads: [Double] = []
+            for seconds in stride(from: 0.0, to: 4, by: 0.37) {
+                let stance = rig.stance(try rig.guarding(at: seconds, build: build))
+                func place(_ joint: String) throws -> SIMD3<Double> { stance.places[try #require(rig.number(of: joint))] }
+                let toes = try [place("toes_L"), place("toes_R")]
+                let resting = rig.joints[try #require(rig.number(of: "toes_L"))].rest.y
+                #expect(abs(min(toes[0].y, toes[1].y) - resting) < 1e-9)
+                // Neither foot floats.
+                #expect(abs(toes[0].y - toes[1].y) < 0.02)
+                #expect(toes[0].x - toes[1].x > 0.6)
+                #expect(try place("hand_L").x > 0.4)
+                #expect(try place("hand_R").x < -0.5)
+                heads.append(try place("head").y)
+            }
+            // They breathe, and do not bob.
+            #expect(try #require(heads.max()) - #require(heads.min()) < 0.02)
+        }
+    }
+
     @Test("A cape hangs still in still air, trails a walk, leans with the wind, and bears any gale")
     func cape() throws {
         func hang(speed: Double, wind: SIMD2<Double>, seconds: Double = 6) -> [TravellerCape] {

@@ -1,12 +1,13 @@
 import IronroadCore
 import RealityKit
 import simd
+import UIKit
 
 /// The traveller as RealityKit draws them.
 ///
 /// Whoever shows the traveller puts `entity` where they stand, turns its +Z the
-/// way they face, and says each frame how things stand (`advance`). It knows
-/// nothing of the road, the camera or the light.
+/// way they face, and says each frame how things stand (`advance` on the road,
+/// `stayOnGuard` in a fight). It knows nothing of the road, the camera or the light.
 @MainActor
 final class TravellerFigure {
     /// On the ground between the traveller's own feet.
@@ -29,9 +30,20 @@ final class TravellerFigure {
     private var motion = TravellerMotion()
     private let materials: TravellerMaterials
     private var surfaces: [ObjectIdentifier: [TravellerMaterials.Surface]] = [:]
+    /// The line drawn around each thing in a fight: the thing itself, once more.
+    private var outlines: [ObjectIdentifier: ModelEntity] = [:]
+    /// All the shadow there is in a fight: one hard ellipse under their feet.
+    private lazy var ellipse: ModelEntity = {
+        let ellipse = ModelEntity(
+            mesh: .generatePlane(width: 1, depth: 1, cornerRadius: 0.5),
+            materials: [UnlitMaterial(color: UIColor(red: 0.10, green: 0.06, blue: 0.04, alpha: 0.6))])
+        ellipse.scale = SIMD3(1.1, 1, 0.9)
+        ellipse.position = SIMD3(0, 0.002, 0.06)
+        return ellipse
+    }()
 
     var treatment = TravellerTreatment.world(wet: 0) {
-        didSet { if treatment != oldValue { redraw() } }
+        didSet { if treatment != oldValue { try? light() } }
     }
 
     enum Fault: Error, Equatable { case noFile(String), differentJoints([String]) }
@@ -67,12 +79,8 @@ final class TravellerFigure {
             guard dress == wanted else { return }
             var surfaces: [ObjectIdentifier: [TravellerMaterials.Surface]] = [:]
             func draw(_ parts: [TravellerFigureMesh.Part], rig: TravellerRig?) throws -> ModelEntity {
-                let made = try parts.map { try TravellerMaterials.Surface($0.material) }
-                let drawn = ModelEntity(
-                    mesh: try .traveller(parts, rig: rig), materials: try made.map { try materials.material($0, treatment) })
-                // The ground darkens under them even where the sun casts nothing.
-                drawn.components.set(GroundingShadowComponent(castsShadow: true))
-                surfaces[ObjectIdentifier(drawn)] = made
+                let drawn = ModelEntity(mesh: try .traveller(parts, rig: rig), materials: [])
+                surfaces[ObjectIdentifier(drawn)] = try parts.map { try TravellerMaterials.Surface($0.material) }
                 return drawn
             }
             let body = try draw(mesh.soft, rig: rig)
@@ -88,6 +96,8 @@ final class TravellerFigure {
             self.carried = carried
             self.order = order
             self.surfaces = surfaces
+            outlines = [:]
+            try light()
             worn = dress
             joints = mesh.carried.mapValues(\.joint)
             showsHalo = mesh.showsHalo
@@ -108,14 +118,26 @@ final class TravellerFigure {
         for (name, thing) in carried { thing.isEnabled = names.contains(name) }
     }
 
-    /// The same figure in another light.
-    private func redraw() {
+    /// The same figure in whatever light it is in now.
+    private func light() throws {
+        var isFight = false
+        if case .fight = treatment { isFight = true }
         for drawn in [body].compactMap(\.self) + Array(carried.values) {
-            guard let made = surfaces[ObjectIdentifier(drawn)],
-                  let changed = try? made.map({ try materials.material($0, treatment) })
-            else { continue }
-            drawn.model?.materials = changed
+            let thing = ObjectIdentifier(drawn)
+            guard let made = surfaces[thing], let mesh = drawn.model?.mesh else { continue }
+            drawn.model?.materials = try made.map { try materials.material($0, treatment) }
+            // The ground darkens under them even where the sun casts nothing.
+            drawn.components.set(GroundingShadowComponent(castsShadow: !isFight))
+            if isFight, outlines[thing] == nil {
+                let ink = try materials.outline()
+                let outline = ModelEntity(mesh: mesh, materials: made.map { _ in ink })
+                if !drawn.jointNames.isEmpty { outline.jointTransforms = drawn.jointTransforms }
+                drawn.addChild(outline)
+                outlines[thing] = outline
+            }
+            outlines[thing]?.isEnabled = isFight
         }
+        if isFight { entity.addChild(ellipse) } else { ellipse.removeFromParent() }
     }
 
     // MARK: How they stand
@@ -133,6 +155,14 @@ final class TravellerFigure {
         if shows != shown { show(shows) }
     }
 
+    /// One frame of a fight, so many seconds into it: weapon in hand, and the pack put by.
+    func stayOnGuard(at seconds: Double) throws {
+        guard let worn else { return }
+        hold(try wardrobe.rig.guarding(at: seconds, build: worn.build))
+        let hands: Set = ["weapon", "shield"]
+        if shown != hands { show(hands) }
+    }
+
     /// A wind across the world, in metres a second, as the traveller feels it
     /// the way they face: `TravellerMotion.Moment.wind`.
     func feels(_ wind: SIMD3<Float>) -> SIMD2<Double> {
@@ -146,6 +176,7 @@ final class TravellerFigure {
         let rig = wardrobe.rig
         let places = rig.offsets(in: pose)
         body.jointTransforms = order.map { Transform(rotation: simd_quatf(pose.turns[$0]), translation: SIMD3<Float>(places[$0])) }
+        outlines[ObjectIdentifier(body)]?.jointTransforms = body.jointTransforms
         let stance = rig.stance(pose)
         for (name, thing) in carried {
             guard let joint = joints[name] else { continue }

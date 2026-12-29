@@ -104,6 +104,49 @@ final class TravellerFigureTests: XCTestCase {
         XCTAssertEqual(felt.y, 3, accuracy: 0.001)
     }
 
+    func testAFightDrawsTheSameShapeWithALineAroundIt() async throws {
+        let figure = try TravellerFigure(await TravellerFigure.wardrobe())
+        try await figure.wear(dress(70, ["body": "cuirass_iron", "weapon": "spear_ash"]))
+        let body = try XCTUnwrap(figure.body)
+        let mesh = try XCTUnwrap(body.model).mesh
+        XCTAssertTrue(body.children.isEmpty)
+
+        figure.treatment = .fight(rim: SIMD3(1, 0.45, 0.12))
+        try figure.stayOnGuard(at: 0)
+        XCTAssertTrue(figure.body === body)
+        XCTAssertTrue(body.model?.mesh === mesh)
+        for material in try XCTUnwrap(body.model).materials {
+            XCTAssertEqual(try XCTUnwrap(material as? CustomMaterial).lightingModel, .unlit)
+        }
+        // The line is the very same shape, and moves with it.
+        let line = try XCTUnwrap(body.children.first as? ModelEntity)
+        XCTAssertTrue(line.model?.mesh === mesh)
+        try figure.stayOnGuard(at: 1.3)
+        XCTAssertEqual(line.jointTransforms, body.jointTransforms)
+        XCTAssertEqual(try XCTUnwrap(figure.carried["weapon"]).children.count, 1)
+        XCTAssertEqual(Set(figure.carried.filter { $0.value.isEnabled }.keys), ["weapon"])
+
+        // The road has no lines.
+        figure.treatment = .world(wet: 0)
+        XCTAssertFalse(line.isEnabled)
+        XCTAssertEqual(figure.entity.children.count, 1 + figure.carried.count)
+    }
+
+    func testTheFightShowsTheirOwnTraveller() async throws {
+        let stage = FightTravellerStage()
+        await stage.show(TravellerLooks(channels: channels(40), equipped: ["ash_spear", "leather_jerkin"]), rim: SIMD3(1, 0.45, 0.12))
+        XCTAssertTrue(stage.isReady)
+        let figure = try XCTUnwrap(stage.figure)
+        XCTAssertNotNil(figure.carried["weapon"])
+        let before = try XCTUnwrap(figure.body).jointTransforms
+        for _ in 0..<30 { stage.tick(1.0 / 60) }
+        XCTAssertNotEqual(try XCTUnwrap(figure.body).jointTransforms, before)
+        // The same figure in new kit, not another one.
+        await stage.show(TravellerLooks(channels: channels(41), equipped: []), rim: SIMD3(1, 0.45, 0.12))
+        XCTAssertTrue(stage.figure === figure)
+        XCTAssertNil(figure.carried["weapon"])
+    }
+
     private func entityBounds(_ figure: TravellerFigure) -> BoundingBox {
         figure.show([])
         return figure.body?.visualBounds(relativeTo: figure.entity) ?? BoundingBox()

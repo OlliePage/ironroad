@@ -375,6 +375,7 @@ struct PhoneRootScreen: View {
                                             endTurn: { fight.endTurn() },
                                             flee: { fight.flee() }
                                         )
+                                        .environment(\.travellerLooks, travellerLooks)
                                     } else {
                                         WorldMapView(
                                             region: .lowlands,
@@ -2044,6 +2045,14 @@ struct PhoneRootScreen: View {
     private var liveWornItems: [String: String?] {
         guard let weapon = equipmentModel.equippedWeapon else { return [:] }
         return ["weapon": weapon.item.id.rawValue]
+    }
+
+    /// The traveller as they are now, for whatever draws them live.
+    private var travellerLooks: TravellerLooks {
+        var worn = bagStore.worn
+        if let weapon = equipmentModel.equippedWeapon { worn[.weapon] = weapon.item.id }
+        return TravellerLooks(
+            channels: AvatarChannels(levels: liveSkillLevels), equipped: worn.values.sorted { $0.rawValue < $1.rawValue })
     }
 
     private var liveAppearanceKey: String {
