@@ -15,7 +15,7 @@ struct LiveRunTests {
     private final class Server: @unchecked Sendable {
         enum Answer { case ok, pending, another, conflict, invalid, noSignal, lost }
         private let lock = NSLock()
-        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = []
+        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = []
 
         private func with<Value>(_ body: () -> Value) -> Value { lock.withLock(body) }
         var answer: Answer { get { with { _answer } } set { with { _answer = newValue } } }
@@ -23,6 +23,8 @@ struct LiveRunTests {
         var medal: MedalWin? { get { with { _medal } } set { with { _medal = newValue } } }
         /// The status a track is answered with.
         var track: Int { get { with { _track } } set { with { _track = newValue } } }
+        /// The status an outing is answered with. Nil while the server has no diaries.
+        var outing: Int? { get { with { _outing } } set { with { _outing = newValue } } }
         var hasFigures: Bool { get { with { _figures } } set { with { _figures = newValue } } }
         var runs: [Data] { with { _runs } }
         var tracks: [Data] { with { _tracks } }
@@ -61,7 +63,8 @@ struct LiveRunTests {
                 return reply(track)
             case "/diaries/outings":
                 with { _outings.append(body) }
-                return reply(503)
+                if let outing { return reply(outing, Data(#"{"recorded":1,"duplicates":0,"conflicts":[],"newlyCompleted":[]}"#.utf8)) }
+                return reply(503, Data(#"{"error":{"code":"diaries_unavailable","message":"No."}}"#.utf8))
             default: return reply(404)
             }
         }
@@ -86,6 +89,8 @@ struct LiveRunTests {
         let defaults = UserDefaults(suiteName: "run-\(UUID().uuidString)")!
         let server = Server()
         var scope = "one", now = start
+        /// Another sign-in of the same player.
+        var newKey = ""
         var isMeasured = true, reference: CardioXP.HeartRateReference?
         private(set) var claims: [String] = []
         let notice = Notice()
@@ -104,7 +109,7 @@ struct LiveRunTests {
             self.script = script
             return LiveRun(.init(
                 client: {
-                    SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: self.scope, appWriteKey: "key-\(self.scope)",
+                    SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: self.scope, appWriteKey: "key-\(self.scope)\(self.newKey)",
                                     transport: { try await server.respond($0) })
                 }, scope: { self.scope }, now: { self.now }, defaults: defaults, files: files, recorder: script.recorder,
                 distance: { _, _ in isMeasured ? script.distance : nil }, heart: { script.heart }, heartReference: { self.reference },
@@ -769,25 +774,106 @@ struct LiveRunTests {
         #expect(receipt.linkState == .pending && device.claims.last?.hasPrefix("-") == true && device.kept("run-").isEmpty)
     }
 
-    @Test("A track the server cannot take now is sent again; one it will never take is let go", arguments: [(503, 1), (429, 1), (404, 0), (422, 0)])
+    @Test("A track the server cannot take now is sent again; one it will never take is let go", arguments: [
+        (503, 1), (429, 1), (401, 1), (404, 0), (422, 0),
+    ])
     func trackAnswers(status: Int, kept: Int) async {
         let device = Device(), run = await finished(device)
         device.server.track = status
         await run.save()
         #expect(device.kept("run-").count == kept && run.unsent.isEmpty)
         device.server.track = 201
+        device.now += 86_400
         await run.sendUnsent()
         #expect(device.kept("run-").isEmpty && device.server.tracks.count == 1 + kept && device.server.runs.count == 1)
     }
 
+    @Test("So is its outing for the diary, and neither the run nor its track goes a second time", arguments: [(503, 1), (401, 1), (400, 0)])
+    func outingAnswers(status: Int, kept: Int) async {
+        let device = Device(), run = await finished(device)
+        device.server.outing = status
+        await run.save()
+        #expect(device.kept("run-").count == kept && run.unsent.isEmpty)
+        device.server.outing = 200
+        device.now += 86_400
+        await run.sendUnsent()
+        #expect(device.kept("run-").isEmpty && device.server.outings.count == 1 + kept && Set(device.server.outings).count == 1)
+        #expect(device.server.runs.count == 1 && device.server.tracks.count == 1)
+    }
+
+    @Test("A refused key loses neither, however long: it is tried once a day, and another key at once", arguments: [401, 403], [true, false])
+    func keyRefused(status: Int, isTrack: Bool) async {
+        let device = Device(), run = await finished(device)
+        if isTrack { device.server.track = status } else { device.server.outing = status }
+        func asked() -> Int { isTrack ? device.server.tracks.count : device.server.outings.count }
+        await run.save()
+        await run.sendUnsent()
+        // Also by the app opened again.
+        await device.open().sendUnsent()
+        #expect(asked() == 1)
+        for day in 1...35 {
+            device.now += 86_400
+            await run.sendUnsent()
+            await run.sendUnsent()
+            #expect(asked() == 1 + day && device.kept("run-").count == 1)
+        }
+        // Signed in again, on a day that was tried already.
+        (device.server.track, device.server.outing, device.newKey) = (201, 200, "-again")
+        await run.sendUnsent()
+        #expect(asked() == 37 && device.kept("run-").isEmpty && device.server.runs.count == 1)
+    }
+
+    @Test("A server that is away loses them after a month, and never before ten days of asking", arguments: [true, false], [true, false])
+    func serverAway(isTrack: Bool, inADrawer: Bool) async {
+        let device = Device(), run = await finished(device)
+        if isTrack { device.server.track = 503 } else { device.server.outing = 503 }
+        await run.save()
+        // The first day it was away was the run's own.
+        for day in inADrawer ? Array(40...48) : Array(1...30) {
+            #expect(device.kept("run-").count == 1, "before day \(day)")
+            device.now = Self.start + 100 + Double(day) * 86_400
+            for _ in 0..<3 { await run.sendUnsent() }
+        }
+        #expect(device.kept("run-").isEmpty && device.server.runs.count == 1)
+    }
+
     @Test("One the server will never take is kept, said, and not sent for ever")
-    func setAside() async {
+    func setAside() async throws {
         let device = Device(), run = await finished(device)
         device.server.answer = .conflict
         await run.save()
         #expect(run.saved == .setAside(RunSender.conflict))
         await run.sendUnsent()
         #expect(device.server.runs.count == 1 && run.unsent.count == 1)
+        // It does not stand in the Log for ever: the player may take it away.
+        run.removeUnsent(try #require(run.unsent.first?.runID))
+        #expect(run.unsent.isEmpty && device.kept("run-").isEmpty)
+    }
+
+    @Test("One that only waits cannot be taken away")
+    func waitingStays() async throws {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .noSignal
+        await run.save()
+        run.removeUnsent(try #require(run.unsent.first?.runID))
+        #expect(run.unsent.count == 1 && device.kept("run-").count == 1)
+    }
+
+    @Test("A finished run that cannot be read is told of, as a lift is, and stays on the disk", arguments: [
+        (#"{"schemaVersion":1,"kind":"run""#, false), (#"{"schemaVersion":2,"kind":"run"}"#, true),
+    ])
+    func unreadableRun(text: String, isNewer: Bool) async throws {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .noSignal
+        await run.save()
+        let files = FileManager.default.enumerator(at: device.folder, includingPropertiesForKeys: nil)?.allObjects as? [URL]
+        let file = try #require(files?.first { $0.lastPathComponent.hasPrefix("run-") })
+        try Data(text.utf8).write(to: file)
+        let lift = device.lift()
+        lift.load()
+        #expect(lift.unreadable == [.init(file: file.lastPathComponent, isFromANewerApp: isNewer)])
+        lift.removeUnreadable(try #require(lift.unreadable.first))
+        #expect(lift.unreadable.isEmpty == !isNewer && device.kept(isNewer ? "run-" : "damaged-run-").count == 1)
     }
 
     @Test("A phone's fast clock is waited for, for a day")

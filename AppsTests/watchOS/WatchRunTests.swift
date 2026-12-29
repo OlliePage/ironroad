@@ -363,6 +363,17 @@ struct WatchRunTests {
         #expect(run.live.unsent.isEmpty)
     }
 
+    @Test("Its outing waits for a server that is away, with the track sent once, and not for one with no diaries", arguments: [(503, 1), (nil, 0)] as [(Int?, Int)])
+    func outingAnswers(status: Int?, kept: Int) async throws {
+        let practice = WatchTrainPractice(), (_, run) = try await started(practice)
+        practice.runs.outing = status
+        await go(run, practice, 60, metres: { $0 * 3 })
+        await run.finish()
+        await save(run, practice)
+        #expect(try practice.files.unsentRuns(scope: practice.scope).count == kept)
+        #expect(practice.runs.tracks.count == 1 && run.live.unsent.isEmpty)
+    }
+
     @Test("With changes switched off the run is kept, and says why")
     func changesOff() async throws {
         let practice = WatchTrainPractice(), (train, run) = try await started(practice)

@@ -144,32 +144,26 @@ final class RunSender {
                     continue
                 }
                 guard let client = services.client() else { return false }
+                guard mayAsk(run, client) else { return true }
                 do {
                     try await client.saveActivityTrack(Self.track(run.body, recordID: recordID))
                     note(.track, .ok, of: run.body)
-                } catch is TrackRefused {
-                    note(.track, .dropped, of: run.body)
-                } catch SkillsAPIError.transport {
-                    note(.track, .noSignal, of: run.body)
-                    return false
                 } catch {
-                    note(.track, .serverError, of: run.body)
-                    return true
+                    if let goesOn = waits(run, after: error, at: .track, client, scope) { return goesOn }
                 }
                 guard let next = write(run, .trackSent, scope) else { return true }
                 run = next
             case .trackSent:
                 // Health's own copy brings it as well where the player lets
                 // Ironroad read workouts, so a refusal is not asked about again.
-                if let client = services.client(), let outing = Self.outing(run.body) {
+                if let outing = Self.outing(run.body) {
+                    guard let client = services.client() else { return false }
+                    guard mayAsk(run, client) else { return true }
                     do {
                         _ = try await client.diarySubmitOutings([outing])
                         note(.diary, .ok, of: run.body)
-                    } catch SkillsAPIError.transport {
-                        note(.diary, .noSignal, of: run.body)
-                        return false
                     } catch {
-                        note(.diary, .dropped, of: run.body)
+                        if let goesOn = waits(run, after: error, at: .diary, client, scope) { return goesOn }
                     }
                 }
                 guard let next = write(run, .done, scope) else { return true }
@@ -183,6 +177,35 @@ final class RunSender {
         }
     }
 
+    // MARK: - After the run is paid
+
+    private func mayAsk(_ run: RunDraft, _ client: SkillsAPIClient) -> Bool {
+        run.body.turnedAway?.mayAsk(with: client.signInMark, at: services.now()) != false
+    }
+
+    /// Whether the next run may go while this one waits for its track or its
+    /// place in the diary. Nil where the server will never take that, and then
+    /// the run goes on without it.
+    private func waits(_ run: RunDraft, after error: any Error, at step: TrialEvent.Step, _ client: SkillsAPIClient, _ scope: String) -> Bool? {
+        var turned = run.body.turnedAway ?? TurnedAway()
+        switch error {
+        case SkillsAPIError.transport:
+            note(step, .noSignal, of: run.body)
+            return false
+        case SkillsAPIError.unauthorised, SkillsAPIError.writeNotConfigured:
+            turned.keyWasRefused(client.signInMark, at: services.now())
+        case SkillsAPIError.server(let status) where status == 408 || status == 429 || status >= 500:
+            turned.serverWasAway(at: services.now())
+            if turned.isLetGo(ranAt: run.body.end(at: services.now()), now: services.now()) { fallthrough }
+        default:
+            note(step, .dropped, of: run.body)
+            return nil
+        }
+        note(step, .serverError, of: run.body)
+        try? services.files.writeUnsent(run.with { $0.turnedAway = turned }, scope: scope)
+        return true
+    }
+
     private func setAside(_ run: RunDraft, _ reason: String, _ scope: String) -> Bool {
         try? services.files.writeUnsent(run.with { $0.setAsideReason = reason }, scope: scope)
         services.changed()
@@ -191,7 +214,10 @@ final class RunSender {
 
     /// Nil when it is not on the disk, and then the next step may not begin.
     private func write(_ run: RunDraft, _ step: RunSaveStep, _ scope: String) -> RunDraft? {
-        let next = run.with { $0.save = step }
+        let next = run.with {
+            $0.save = step
+            $0.turnedAway = nil
+        }
         do { try services.files.writeUnsent(next, scope: scope) } catch { return nil }
         services.changed()
         return next
