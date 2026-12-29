@@ -397,6 +397,7 @@ final class TrainRunTests: XCTestCase {
         tap("chooser.exercises")
         plan("train.exercises.all")
         see("train.list.search")
+        element("train.list.equipment.barbell").tap()
         element("train.list.search").tap()
         element("train.list.search").typeText("Bench\n")
         photograph("plan-5 every exercise")
