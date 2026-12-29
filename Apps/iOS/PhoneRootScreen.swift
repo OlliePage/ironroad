@@ -892,12 +892,12 @@ struct PhoneRootScreen: View {
         .modifier(workoutLifecycle)
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
                                     openConnection: openConnection(to:saying:)))
-        // After the welcome's line, for a player can sign in there before there is a game.
+        .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
+        // Not on the game itself: a player can sign in on the welcome before there is one.
         .onChange(of: settings.configurationVersion) {
             place.clear()
             liveWorkout.accountChanged()
         }
-        .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
         .onChange(of: showsTrain, initial: true) { _, shows in
             keyboard?.showsTrain = shows
             // Its tab has gone, so nothing would say which page this is.
