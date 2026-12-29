@@ -99,7 +99,10 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
 
     /// The bar of the figures cuts the river off, and whoever is behind needs room at the left.
     @Test func onTheWristABoatStandsRightOfTheMiddleAndClearOfTheBar() {
-        func frame(_ kit: JourneyKit, width: Double, height: Double) -> JourneyFrame { JourneyFrame(RaceInstant(you: 0), kit: kit, width: width, height: height) }
+        // At rest, for each pull moves a boat on and back.
+        var instant = RaceInstant(you: 0)
+        instant.isStanding = true
+        func frame(_ kit: JourneyKit, width: Double, height: Double) -> JourneyFrame { JourneyFrame(instant, kit: kit, width: width, height: height) }
         #expect(frame(.rowing, width: 208, height: 143).yourMiddle == 122 && frame(.cycling, width: 208, height: 143).yourMiddle == 122)
         #expect(frame(.running, width: 208, height: 143).yourMiddle == 104)
         #expect(frame(.rowing, width: 208, height: 143).yourTop == frame(.rowing, width: 402, height: 318).yourTop + 16)
