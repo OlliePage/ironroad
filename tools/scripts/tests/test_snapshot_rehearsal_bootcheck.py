@@ -38,8 +38,11 @@ OLD_TAG = "registry.fly.io/ironroad:deployment-old"
 # What production was built from, once its image came from this script too.
 TODAY = "d" * 12
 TODAY_TAG = f"registry.fly.io/ironroad:rehearsed-{TODAY}"
+# Without the file's name Fly would use the settings that the live server has now, and say nothing.
+CONFIG = "--config game/deploy/fly.toml"
+BUILD_ONLY = ["deploy", *CONFIG.split(), "--build-only"]
 GO_BACK = (
-    f"fly deploy -a ironroad --image {OLD_TAG} --only-machines serving01 "
+    f"fly deploy -a ironroad --image {OLD_TAG} {CONFIG} --only-machines serving01 "
     "--ha=false --strategy immediate"
 )
 
@@ -1191,7 +1194,7 @@ class SettingsReleaseTests(BootCheckCase):
         answer = self.answer_in(self.step("report"))
         self.assertIn("is PROVEN", answer)
         self.assertIn("with this release's settings, and leaves", answer)
-        self.assertNotIn("--config", answer)
+        self.assertIn(CONFIG, answer)
 
     def test_predeploy_passes_before_and_after_as_for_any_release(self):
         self.host.settings["IRONROAD_OLD_SWITCH"] = "true"
@@ -1234,7 +1237,7 @@ class WayBackAnswerTests(BootCheckCase):
         self.step("freshsnapshot")
         report, before = self.step("report"), self.predeploy()
         self.assertIn("The newest snapshot, vs_fresh1, is ", before)
-        self.assertIn(f"--image {NEW_TAG} --only-machines serving01", before)
+        self.assertIn(f"--image {NEW_TAG} {CONFIG} --only-machines serving01", before)
         self.deploy()
         after = self.predeploy()
         self.assertIn("Post-deploy check passed", after)
@@ -1284,7 +1287,7 @@ class WayBackAnswerTests(BootCheckCase):
         # Nothing is asked of flyctl after the deploy, so the last answer stands.
         self.deploy()
         for output in (self.predeploy(), self.step("report")):
-            self.assertIn(f"--image {OLD_TAG} --ha=false", self.answer_in(output))
+            self.assertIn(f"--image {OLD_TAG} {CONFIG} --ha=false", self.answer_in(output))
 
     def test_a_server_that_does_not_start_leaves_only_the_snapshot(self):
         self.host.servers[OLD_DIGEST] = server_that_exits
@@ -1525,7 +1528,7 @@ class DeployNobodyPlannedTests(BootCheckCase):
         fly = self.host.fly
 
         def fly_that_deploys(arguments):
-            if arguments[:2] == ["deploy", "--build-only"]:
+            if arguments[:4] == BUILD_ONLY:
                 self.deploy()
                 return 0, ""
             return fly(arguments)

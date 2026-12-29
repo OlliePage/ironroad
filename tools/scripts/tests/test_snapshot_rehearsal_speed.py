@@ -185,7 +185,7 @@ class EarlyImageBuildTests(SpeedCase):
         original = self.host.fly
 
         def fly(arguments):
-            if arguments[:2] == ["deploy", "--build-only"]:
+            if arguments[:4] == boot.BUILD_ONLY:
                 self.builds.append(arguments)
                 if self.deployed_by_mistake:
                     self.host.serving = {"digest": boot.NEW_DIGEST, "version": 38, "tag": boot.NEW_TAG}
@@ -296,7 +296,7 @@ class EarlyImageBuildTests(SpeedCase):
         original = self.host.fly
 
         def fly(arguments):
-            if arguments[:2] == ["deploy", "--build-only"]:
+            if arguments[:4] == boot.BUILD_ONLY:
                 release.wait(10)
                 order.append("image built")
             return original(arguments)
