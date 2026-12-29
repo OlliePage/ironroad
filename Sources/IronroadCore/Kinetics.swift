@@ -15,6 +15,12 @@ public enum Kinetics {
         return Int64(units)
     }
 
+    /// What is carried towards the next Kinetic, as every page writes it: rounded as all XP
+    /// is, so that it agrees with the XP beside it, and never the whole of one not made yet.
+    public static func wholeXP(carried xp: Double) -> Int {
+        Int(min(Double(xpPerCoin - 1), max(0, xp).rounded(.toNearestOrEven)))
+    }
+
     public static func forge(xp: Double, bankedUnits: Int64) throws -> KineticsForgeReceipt {
         guard bankedUnits >= 0 else { throw Error.invalidXP }
         let earned = try units(forXP: xp)
@@ -31,6 +37,7 @@ public struct KineticsWallet: Codable, Sendable, Equatable {
     public let balance: Int64
     public let remainderUnits: Int64
     public var progressXP: Double { Double(remainderUnits) / Double(Kinetics.unitsPerXP) }
+    public var wholeXP: Int { Kinetics.wholeXP(carried: progressXP) }
     public var progress: Double { Double(remainderUnits) / Double(Kinetics.unitsPerCoin) }
     public init(balance: Int64, remainderUnits: Int64) {
         self.balance = balance
