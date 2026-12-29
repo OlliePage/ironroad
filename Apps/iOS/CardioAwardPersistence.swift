@@ -28,7 +28,7 @@ enum CardioAwardConnectionState: String, Codable, Sendable, Equatable {
         case .enabledNoData:
             "Apple Health access is on. The next workout recorded there will be scored."
         case .active:
-            "Heart-rate readings stay on this \(device). Your server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used."
+            "Heart-rate readings stay on this \(device). Ironroad's server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used."
         case .needsAttention:
             "The last read from Apple Health failed. Check Health access for Ironroad in Settings."
         case .unavailable:

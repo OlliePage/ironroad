@@ -8,9 +8,9 @@ enum HealthAwardCopy {
     static func credited(_ kind: HealthAwardKind) -> String {
         switch kind {
         case .mindfulSession:
-            "Credited from a mindful session recorded in Apple Health. Your server gets its ID, start and finish times, the minutes credited and the XP, but not which app recorded it."
+            "Credited from a mindful session recorded in Apple Health. Ironroad's server gets its ID, start and finish times, the minutes credited and the XP, but not which app recorded it."
         case .mobilitySession:
-            "Credited from a mobility session recorded in Apple Health. Your server gets its ID, start and finish times, the minutes credited and the XP, but not which app recorded it."
+            "Credited from a mobility session recorded in Apple Health. Ironroad's server gets its ID, start and finish times, the minutes credited and the XP, but not which app recorded it."
         case .recordedWorkout:
             "Scored from the heart rate of a workout recorded in Apple Health. The readings were never sent."
         }
@@ -19,7 +19,7 @@ enum HealthAwardCopy {
     static let mindfulRecord = mindfulRecord(on: DeviceWords.kind)
 
     static func mindfulRecord(on device: String) -> String {
-        "Read from Apple Health on this \(device). The app and device that recorded it stay here. Your server gets the ID, the start and finish times, the minutes credited and the XP."
+        "Read from Apple Health on this \(device). The app and device that recorded it stay here. Ironroad's server gets the ID, the start and finish times, the minutes credited and the XP."
     }
 }
 

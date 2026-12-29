@@ -732,9 +732,10 @@ asks for them for TestFlight alone.
    data. Then release the way to correct or delete [one kind of information](#deleting-one-kind-of-data), which is
    built.
 9. **Prepare for Apple's TestFlight review.** Friends need a build that is not internal-only, which
-   `prepare_testflight.py:117` does not make yet (`pl-friend-build`). Apple asks for a description, a
-   feedback email, a contact name, email and phone number, notes, and a way in for the reviewer, such as a
-   made-up player. The first build of a version gets a full review, and builds last 90 days.
+   `make update-for-friends` makes. Apple asks for a description, a feedback email, a contact name, email and phone
+   number, notes, and a way in for the reviewer. The words are ready in
+   [A friend comes in](../operations/a-friend-comes-in.md#apples-review), with the script that makes the way in. The
+   first build of a version gets a full review, and builds last 90 days.
 10. **Ask Apple three things before friends' Hevy keys are built:** whether Hevy counts as a social network,
     whose keys may not be kept off the phone (5.1.1(v)); whether TestFlight is allowed with no App Store plan
     (2.2); and whether an app with health data must come from a company, not a person (5.1.1(ix)).

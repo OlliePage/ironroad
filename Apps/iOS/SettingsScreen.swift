@@ -149,7 +149,13 @@ struct SettingsScreen: View {
                     }
                     .foregroundStyle(IronroadStyle.muted)
                     .padding(.horizontal, 4)
+                    .contentShape(Rectangle())
+                    .onTapGesture { form.tapBuildNumber() }
                     .accessibilityIdentifier("phone.settings.app-version")
+                    if let note = form.developerNote {
+                        Text(note).font(IronroadStyle.font(.body, size: 14))
+                            .foregroundStyle(IronroadStyle.muted).padding(.horizontal, 4)
+                    }
                 }
                 .padding(14)
                 .frame(maxWidth: 520)
@@ -342,6 +348,7 @@ struct SettingsScreen: View {
                     }
                     .listRowBackground(IronroadStyle.inset)
                 }
+                if form.offersDeveloperSettings {
                 Section {
                     Button {
                         form.showsDeveloperSettings.toggle()
@@ -424,6 +431,7 @@ struct SettingsScreen: View {
                     }
                 }
                 .listRowBackground(IronroadStyle.inset)
+                }
             if form.showsDeveloperSettings {
                 Section {
                     HStack {
