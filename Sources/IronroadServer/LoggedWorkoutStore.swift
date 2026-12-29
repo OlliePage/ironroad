@@ -3,8 +3,9 @@ import HevyKit
 import IronroadCore
 
 /// What became of a workout the app sent: kept, kept already with the very same
-/// bytes, or refused because something else has its ID.
-public enum LoggedWorkoutRecording: Sendable, Equatable { case recorded, duplicate, conflict }
+/// bytes, refused because something else has its ID, or not kept because this
+/// lift is in the Log already.
+public enum LoggedWorkoutRecording: Sendable, Equatable { case recorded, duplicate, conflict, alreadyInLog(LiftInLog) }
 
 /// A workout logged here, as sent, with the times it was accepted under. The
 /// end may be a little earlier than the one sent (`LoggedWorkouts.validate`).
@@ -66,6 +67,8 @@ public struct RoutineRun: Sendable, Equatable {
 /// reads them from here in place of asking Hevy.
 public protocol LoggedWorkoutStore: Sendable {
     /// `submission` is the validated form of `body`: its times are the ones kept.
+    /// Looks for the same lift (`liftInLog`), unless `keepBoth`, and keeps this one
+    /// in one step: of two devices that send it at once, only the first gets in.
     func record(_ submission: LoggedWorkoutSubmission, body: Data, receivedAt: Date, for user: UserID) async throws
         -> LoggedWorkoutRecording
     /// What `record` would find for this submission's ID. Nil when nothing has it.
