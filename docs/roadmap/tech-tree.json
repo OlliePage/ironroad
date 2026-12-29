@@ -2032,7 +2032,7 @@
       "id": "wd-generator-window",
       "area": "world",
       "title": "The generator reads ninety days",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "generate(seed, levels[15]) becomes a function of the last ninety days of XP by skill rather than lifetime totals, so a maxed grid still has shape and a winter of swimming brings a coast; the app records the window vector and the document hash at region start. The compendium may say afterwards what a biome follows, never before. Decisions 33 and 34. Question 37 has to be answered first.",
       "depends": [
@@ -2044,7 +2044,8 @@
         "docs/product/2026-09-06-grill-session-decisions.md#33-the-world-generator-reads-a-rolling-90-day-window",
         "docs/product/2026-09-06-grill-session-decisions.md#34-the-world-may-explain-itself-retrospectively-never-prospectively"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/wd-generator-window — The next region follows the last ninety days of training"
     },
     {
       "id": "wd-hero-meshes",
