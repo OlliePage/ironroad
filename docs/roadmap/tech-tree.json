@@ -3518,7 +3518,7 @@
       "status": "active",
       "size": "M",
       "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
-      "session": "claude/b3-m — Group m: reads the heaviest package suites that never ran on version 58 and mends what no longer holds",
+      "session": "claude/b3-h — Batch 3, group h: the four journeys and the unread iPhone suites, read against the app",
       "depends": [
         "pl-train-next"
       ],
@@ -14217,11 +14217,13 @@
         "pl-train-tonight"
       ],
       "evidence": [
-        "Apps/Shared/Orchestration/ServerRefusedKey.swift",
+        "Apps/iOS/AvatarProof/AvatarProofConfiguration.swift",
+        "Apps/iOS/IronroadApp.swift",
+        "Tests/IronroadPersistenceTests/OwnRoutineLibraryTests.swift",
         "docs/operations/2026-12-29-train-next-note.md"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-v57-closed-door"
+      "branch": "claude/pl-v57-door-on-the-phone"
     },
     {
       "id": "pl-train-release-route",

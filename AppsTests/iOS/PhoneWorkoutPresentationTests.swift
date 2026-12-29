@@ -913,7 +913,11 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
     func testSavedReadIdentityClearsRenderedStatsBeforeReplacementReturns() async throws {
         let fixture = try WorkoutRefreshFixture()
         defer { fixture.close() }
-        let host = try WorkoutViewHost(root(fixture).environment(\.scenePhase, .active))
+        // With Apple Health on the device, its question for the new account would cover the page read here.
+        let cardio = CardioAwardStore(settings: fixture.reads.settings,
+            persistence: CardioAwardPersistence(rootOverride: fixture.reads.directory.appendingPathComponent("cardio")),
+            healthKit: NoEventHealth())
+        let host = try WorkoutViewHost(root(fixture, cardioStore: cardio).environment(\.scenePhase, .active))
         defer { host.close() }
         try await settle()
         try await fixture.clock.waitForSleeps(1)
@@ -949,7 +953,8 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
         _ fixture: WorkoutRefreshFixture,
         notifications: PhoneNotificationCoordinator? = nil,
         runsLiveRefreshes: Bool = true,
-        initialDestination: ShellDestination = .skills
+        initialDestination: ShellDestination = .skills,
+        cardioStore: CardioAwardStore? = nil
     ) -> PhoneRootScreen {
         PhoneRootScreen(
             viewModel: fixture.coordinator.skills,
@@ -961,7 +966,8 @@ final class PhoneWorkoutPresentationTests: XCTestCase {
             lampSpends: PhoneLampSpendBook(settings: fixture.reads.settings),
             runsLiveRefreshes: runsLiveRefreshes,
             workoutCoordinator: fixture.coordinator,
-            initialDestination: initialDestination
+            initialDestination: initialDestination,
+            cardioStore: cardioStore
         )
     }
 
