@@ -106,7 +106,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 sql: """
                     INSERT INTO fight (user_id, species_id, seed, rules_version, input_json, opened_at, region_id, leg,
                         lost_if_open_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                 arguments: [
                     user.rawValue, speciesID.rawValue, SeedHex.encode(seed), rules.schemaVersion,
