@@ -14337,12 +14337,12 @@
     {
      "id": "number",
      "kind": "layout",
-     "text": "\"15\" is the largest thing on the page, in gold with a small \"min\", between a minus and a plus of the same size."
+     "text": "\"15 min\" is the largest thing on the page, all of it in gold and of one size, between a minus and a plus of the same size."
     },
     {
      "id": "usual",
      "kind": "words",
-     "text": "Under it \"About 2.6 km at your usual pace\" is in muted letters."
+     "text": "\"About 2.6 km at your usual pace\" is in muted letters at the right end of the \"Run with\" line, as on RidePick. (The picture has it under the number and no medals. The app has the three medals under the six rows, and with a pace open there are 4 points to spare on an iPhone 17 Pro. The line needs 20 of its own, which would put the medals under START; left on 29 December 2026.)"
     },
     {
      "id": "who",
@@ -14387,7 +14387,7 @@
     {
      "id": "clock",
      "kind": "layout",
-     "text": "The time is the largest thing on the screen, \"10:30\" in gold where a run for a distance has its kilometres, with a muted \"of 15 min\" under it."
+     "text": "The time is the largest thing on the screen, \"10:30\" in gold where a run for a distance has its kilometres, with a muted \"of 15 min\" beside its foot."
     },
     {
      "id": "three-figures",

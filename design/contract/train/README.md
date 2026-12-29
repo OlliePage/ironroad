@@ -150,6 +150,7 @@ disagreed, the app was mended to the drawing, but for these, where the line was 
 | `foot` of `PadUpdate` | Move to a folder and Delete routine at the foot of the card | Both on the routine's own page, one press away |
 | `worth` of `PlanBike` | No line of XP | What the ride would pay, over the button |
 | `how` of `PlanBike` | "Enter the distance when you finish." | "Enter the distance and watts when you finish.", because an indoor ride is paid by its watts |
+| `usual` of `ExerciseRun` | "About 2.6 km at your usual pace" under the number, and no medals | At the right end of the "Run with" line, as on `RidePick`: under the number it would push the medals under START when a pace is open |
 | `who` of `PadExercises` | Six rows of "Run with" for an outdoor run | The runner's picture and no rows, because an iPad cannot measure one |
 | The three states above | The big card and its tiles | The list, with the same words, card and rosette |
 
