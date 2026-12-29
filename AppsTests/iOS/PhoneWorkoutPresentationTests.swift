@@ -1101,8 +1101,6 @@ final class WorkoutViewHost {
         window.isHidden = true
         window.rootViewController = nil
         previousKeyWindow?.makeKeyAndVisible()
-        // A release opens the app as a new install does on this same simulator, once these are over.
-        UserDefaults.standard.removeObject(forKey: FirstRunLaunchPolicy.completedKey)
     }
 
     func scrollMainContentToBottom() throws {
