@@ -203,19 +203,20 @@ struct LiveRunTests {
     }
 
     @Test("Discarded, its heart rate goes, and a run outdoors never kept any")
-    func heartIsNotKept() async {
+    func heartIsNotKept() async throws {
         let device = Device(), ride = device.open(heart: Self.beating(1...20))
         #expect(await ride.start(Self.bike, target: .none))
         await device.pass(ride, through: 20)
-        #expect(device.kept(ride.body?.runID.uuidString.lowercased() ?? "?").count == 1)
-        let id = ride.body?.runID.uuidString.lowercased() ?? "?"
+        let id = try #require(ride.body).runID.uuidString.lowercased()
+        #expect(device.kept(id).count == 1)
         await ride.discard()
         #expect(device.kept(id).isEmpty)
         device.now = Self.start
         let run = device.open(heart: Self.beating(1...20))
         #expect(await run.start(Self.outdoors, target: .none))
         await device.pass(run, through: 20)
-        #expect(device.kept(run.body?.runID.uuidString.lowercased() ?? "?").isEmpty)
+        let runID = try #require(run.body).runID.uuidString.lowercased()
+        #expect(device.kept(runID).isEmpty)
     }
 
     // MARK: - Running
