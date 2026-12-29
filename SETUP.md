@@ -151,7 +151,7 @@ To see it in the app, make a setup code with
 One server is for one person. Accounts for several players are not finished, so don't
 share yours with someone else.
 
-[The server reference](docs/server-reference.md) lists every setting. Back up the
+[The server reference](docs/technical-guide.md) lists every setting. Back up the
 database from time to time: it holds your whole training history.
 
 ## Stage 4: on your iPhone and Watch

@@ -30,7 +30,7 @@ import export_friends_copy as export  # noqa: E402
 
 OWNERS = ("uk.co.ollie.ironroad", "4YXXQUP56L", "ironroad.fly.dev", "ironroad-dev.fly.dev")
 FRIENDS = ("--bundle-id", "com.example.ironroad", "--team-id", "ABCDE12345", "--fly-app", "jo-practice")
-# These name the old values on purpose (KEEP and SKIP in overlay/scripts/personalise.py).
+# These name the old values on purpose (KEEP and SKIP in scripts/personalise.py).
 STILL_NAMED = {"README.md", "SETUP.md", "CLAUDE.md", "AGENTS.md", "scripts/personalise.py", "AppsTests/Shared/SetupCodeTests.swift"}
 
 # Files that name something left behind and do well without it. Look before adding one: a test

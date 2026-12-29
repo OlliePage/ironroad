@@ -4,121 +4,133 @@
 
 <h1 align="center">Ironroad</h1>
 
-<h3 align="center">You already did the workout. Now get the XP.</h3>
+<h3 align="center">The gym is the controller.</h3>
 
 <p align="center">
-  A role-playing game for iPhone, iPad and Apple Watch, played with your real training.<br>
-  Every rep, every mile and every early night makes your character stronger.
+  A role-playing game for iPhone, iPad and Apple Watch that you play by training.
 </p>
 
 <p align="center">
-  <img src="docs/images/brochure/hero.jpg" alt="The same kind of run on iPhone, iPad and Apple Watch: a pixel-art runner racing the ghosts of earlier runs">
+  <img src="docs/images/brochure/hero.jpg" alt="A run on iPhone, iPad and Apple Watch: a pixel-art runner racing the ghosts of earlier runs">
 </p>
 
-## Remember when levelling up felt amazing?
+If you ever lost a weekend to RuneScape, you know what it's like to do one more tree because the next
+level is close. Ironroad does that with your bench press.
 
-You would do *one more* rock, *one more* fish, *one more* tree, just to see that number tick over.
+You finish a set and it's worth 1,747 XP. Chest goes up to level 56. There's a chest to open at the end,
+and it might have something good in it.
 
-Now imagine the number is **your chest**. Or your legs. Or your lungs.
+[Quick start](#quick-start) · [What's still locked](#whats-still-locked) · [Licence](#licence)
 
-You rack the bar, and before you've sat down your phone says **+1,747 XP**. Three more sets and
-you're level 56. You were going to stop there. You're not stopping there.
-
-**That's Ironroad.** The gym is the controller.
-
-## Every set lands
+## Lifting
 
 <p align="center">
-  <img src="docs/images/brochure/gym.jpg" alt="Four iPhone screens: a set landing for 1,747 XP, resting by the road, a new record, and a finished workout worth 12,450 XP with a chest to open">
+  <img src="docs/images/brochure/gym.jpg" alt="iPhone: a set landing for 1,747 XP, the rest timer, a new record, and a finished workout with a chest to open">
 </p>
 
-Pick the reps and see what each one is worth *before* you lift. See the exact set that would beat your
-record. Rest on a hillside while the sun comes up behind the clock. Then finish, watch the bars fill, and
-**open the chest**.
+Every rep count shows its XP before you pick the bar up, and a rosette marks the one that would be a record.
+While you rest, your character sits on a wall and waits for you.
 
-## Race yourself. Literally.
+## Running, riding and rowing
 
 <p align="center">
-  <img src="docs/images/brochure/road.jpg" alt="Four iPhone screens: a run drawn on a parchment map, a bike ride beside a ghost, a rowing race on a lake, and a gold medal for 6 km">
+  <img src="docs/images/brochure/road.jpg" alt="iPhone: a run on a parchment map, a bike ride, a rowing race and a gold medal for 6 km">
 </p>
 
-Your last run is on the road with you, as a ghost. So are your bronze, silver and gold. Run, ride or row,
-and watch yourself pull ahead, metre by metre, on a hand-drawn map of the route you're really on.
+You race your own ghost: last time, your best, or a pace you choose. Your three fastest runs at a distance hold
+the gold, silver and bronze, and they come along too. If the ghost beats you, it cheers and tells you by
+how much.
 
-Beat your best and you take the top step. Fall short and your ghost cheers. It keeps score, too.
+Outdoors, your route is inked onto a paper map as you go.
 
-## Fifteen skills. One body.
+## Skills and loot
 
 <p align="center">
-  <img src="docs/images/brochure/progress.jpg" alt="Three iPhone screens: the fifteen skills, a workout in the log, and an opened loot box">
+  <img src="docs/images/brochure/progress.jpg" alt="iPhone: the fifteen skills, a workout in the log, and an opened loot box">
 </p>
 
-Chest, back, quads, endurance, flexibility, even prayer for the quiet minutes. Fifteen skills, from 1 to a
-legendary **99**, which takes 13,034,431 XP. Nobody gets there by accident.
+There are fifteen skills: eleven muscle groups, plus endurance, conditioning, flexibility and prayer. They
+run from 1 to 99 on the RuneScape curve, so 99 takes 13,034,431 XP. That is a lot of squats.
 
-- **Loot** drops from real workouts: gear, lamps, potions, outfits and very rare pets.
-- **Energy** comes back with rest and sleep, so a good night is a power-up.
-- **Skills rust** if you leave them, and come back faster than they first grew. Just like you.
-- **99 has a cape.** You'll want the cape.
+Workouts drop gear, lamps, potions and, very rarely, a pet. Sleep refills your energy, and tired workouts pay
+less. Skip a muscle for long enough and its level drops, though it comes back quicker the second time.
 
-## Not one app on three screens. Three ways to play.
+There are no streaks, and the app never tells you what to train.
 
-### Apple Watch: leave your phone at home
+## On each device
+
+**Apple Watch.** Leave your phone at home. You can log sets, race your ghost, open loot and change your gear
+from your wrist.
 
 <p align="center">
-  <img src="docs/images/brochure/watch.jpg" alt="Five Apple Watch screens: the honeycomb home, logging a set, XP landing, a rest timer and a rowing race">
+  <img src="docs/images/brochure/watch.jpg" alt="Apple Watch: the home screen, logging a set, XP landing, the rest timer and a rowing race">
 </p>
 
-Log your sets, race your ghost, open your loot and change your gear, all from your wrist. It signs in by
-itself and works by itself. Turn the crown for the weight, tap, lift.
-
-### iPad: the big screen by the rack
+**iPad.** Prop it by the rack and you can read the rest timer from the other side of the gym. The rest of the
+app is laid out for the bigger screen: drag workouts onto the days of your week, or drag gear onto your
+character.
 
 <p align="center">
-  <img src="docs/images/brochure/ipad.jpg" alt="Two iPad screens: a rest timer that says Ready for 82.5 kg by 8, readable from across the room, and a workout being planned">
+  <img src="docs/images/brochure/ipad.jpg" alt="iPad: the rest timer saying Ready for 82.5 kg by 8, and a workout being planned">
 </p>
 
-A rest clock you can read from across the gym. Your whole workout on one page. Drag next week's
-sessions onto the days you want, and drag your new kit straight onto your body.
+**iPhone.** Everything, plus your next set on the Lock Screen and your skills in a widget.
 
-### iPhone: the whole adventure in your pocket
+It's the same character on all three. If you already log in [Hevy](https://www.hevyapp.com) or record workouts
+with Apple Health, those count too.
 
-Plan it, train it, relive it. Your next set is on the Lock Screen, your skills are on the Home Screen, and
-your heart rate comes straight from your Watch.
-
-**One character on all three.** Same skills, same bag, same XP.
-
-## What it will never do
-
-- **Nag you.** There are no streaks here. Rest days are part of the game.
-- **Tell you what to train.** It's your body and your plan. Ironroad just makes it count.
-- **Make you type everything twice.** Log in Ironroad, or keep using [Hevy](https://www.hevyapp.com) and
-  Apple Health. Every workout counts.
-
-## And there's a world coming
-
-Beyond the closed gate there's a road through the hills, with things living on it that do not care how much
-you bench. Fights, bosses, a campfire and a shop are built, and stay shut until the 3D world is ready for
-your character to walk into.
-
----
-
-<h3 align="center">You're going to train this week anyway.<br>You might as well level up.</h3>
+## What's still locked
 
 <p align="center">
-  Ironroad is in private testing through TestFlight, and isn't on the App Store yet.
+  <img src="docs/images/brochure/gate.jpg" alt="The locked gate in the app today, the design for the fight screen, and the design for the bestiary">
 </p>
 
-## Look inside
+Ironroad isn't finished. Behind the Map tab there's a locked gate, and behind that is half the game. The gate
+is the real app. The fight and the bestiary beside it are designs.
 
-It's all here: native Swift apps for three devices, the server behind them, and every rule of the game.
+| | |
+|---|---|
+| **You can play now** | Lifting, running, riding and rowing. Skills, loot, gear, pets, achievements and random visitors. iPhone, iPad and Watch. |
+| **Being tested** | Joining gym treadmills, bikes and rowers, so the distance comes from the machine. |
+| **Built, behind the gate** | The road, the map, campfires, the shop, and turn-based fights with what you've trained as your strength. |
+| **Still to make** | Your character in 3D, with the muscles you've trained. Art for eighteen creatures, nine of them bosses. |
+| **Then** | Letting other people in. It's in private testing on TestFlight and isn't on the App Store. |
 
-- **Run it or change it:** start with the [technical guide](docs/technical-guide.md).
-- **Know the rules:** every formula is in [the spec](ironroad-app-spec.md).
-- **See what's next:** the [roadmap](docs/roadmap/README.md) shows what's live and what's being built.
+The gate opens when the 3D world is good enough to walk around in. There's no date. The
+[full roadmap](docs/roadmap/README.md) has every piece of it.
 
-**Licence:** free to use, change and share for anything that isn't commercial, under the
-[PolyForm Noncommercial License 1.0.0](LICENSE.md). It may not be sold. [NOTICE.md](NOTICE.md) says what
-that leaves out: the name, the icon, the font and some of the pictures.
+## Quick start
 
-<sub>The pictures are real screens from the app, filled with sample training.</sub>
+**The game's server, with a sample workout.** You need [Docker](https://www.docker.com) running, and no accounts
+or keys.
+
+```sh
+git clone --depth 1 https://github.com/OlliePage/ironroad.git
+cd ironroad
+./scripts/try-it.sh
+```
+
+It's a big download, and the first build takes 10 to 30 minutes. When it's done it scores one real gym session and
+prints the levels.
+
+**The app.** You need a Mac with Xcode 26 or later. Open `Ironroad.xcodeproj`, pick an iPhone simulator and
+press Run. To connect it to your server, follow stage 2 of [SETUP.md](SETUP.md).
+
+**The whole thing, on your own phone.** [SETUP.md](SETUP.md) goes on to a server of your own and the app on
+your iPhone and Watch. You'll need Hevy Pro and a paid Apple Developer account.
+
+**Using a coding agent?** Most people will. Open the folder in it and paste this:
+
+> Read SETUP.md and get Ironroad running for me. Start with stage 1 and show me it working before you go on.
+> Stop and ask whenever you need an account, a payment, a password or my phone.
+
+Want to change something? The [technical guide](docs/technical-guide.md) covers how it's built, and
+[the spec](ironroad-app-spec.md) has every formula.
+
+## Licence
+
+You can use it, change it and share it, but you can't sell it. That's the
+[PolyForm Noncommercial License](LICENSE.md). It doesn't cover the name, the icon, the font or some of the
+pictures: see [NOTICE.md](NOTICE.md).
+
+<sub>Screenshots show sample training.</sub>
