@@ -8036,16 +8036,18 @@
       "id": "pl-public-tidy",
       "area": "platform",
       "title": "Nothing personal left lying about",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The current files no longer say where Ollie trains, the tool that made a private copy for friends is gone, and merged branches are deleted.",
-      "session": "claude/pl-public-tidy — Tidying what a visitor can see",
       "depends": [
         "pl-tidy-root"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/research/2026-12-27-gym-machines.md"
+      ],
       "updated": "2026-12-29",
-      "releaseExemption": "Ollie asked for it on 29 December 2026, once the repository was public; the iPhone game does not wait for it."
+      "releaseExemption": "Ollie asked for it on 29 December 2026, once the repository was public; the iPhone game does not wait for it.",
+      "branch": "claude/pl-public-tidy"
     },
     {
       "id": "pl-device-updater-watch-delivery",
