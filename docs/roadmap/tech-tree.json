@@ -4117,7 +4117,8 @@
         "pl-train-tonight",
         "pl-train-next",
         "pl-night-1",
-        "pl-join-train"
+        "pl-join-train",
+        "pl-rehearsal-settings"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -12865,6 +12866,22 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-rehearsal-settings",
+      "area": "platform",
+      "title": "The way back from a release that only changes settings",
+      "status": "branch",
+      "size": "S",
+      "summary": "A release can change nothing but settings: the same server with something switched on. The rehearsal then called the way back untested, or tested it with the new settings, which undoes nothing. It now starts the server as it runs today, with the settings it has today, on the upgraded copy, and prints a command that puts both back.",
+      "depends": [
+        "pl-rehearsal-rollback"
+      ],
+      "evidence": [
+        "scripts/tests/test_snapshot_rehearsal_bootcheck.py"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-rehearsal-settings"
+    },
+    {
       "id": "pl-release-20-minutes",
       "area": "platform",
       "title": "A release takes 20 minutes at most",
@@ -12891,6 +12908,21 @@
         "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktrees and build output of this work were removed by hand after the release"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-release-check-follows",
+      "area": "platform",
+      "title": "A release check that names every fault, and a second try that does not start again",
+      "status": "branch",
+      "size": "S",
+      "summary": "When one part of a release's tests fails, the others still run to their end, so that one try names every fault. A second try can be told which run it follows, and leaves out what that run showed and nobody has touched since. It says so on the receipt.",
+      "depends": [],
+      "evidence": [
+        "scripts/tests/test_app_check_follows.py"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "The release tool's own speed. No release waits for it.",
+      "branch": "claude/pl-release-check-follows"
     },
     {
       "id": "pl-release-1223",
