@@ -7,9 +7,9 @@ Captured Hevy workouts, one per file, encoded as `HevyWorkout` by
 the QA server's real webhook.
 
 These files are the owner's own training sessions and are committed on
-purpose: the repository is private and single-user, and an uncommitted fixture
-directory exists on one machine until it does not. The Hevy API key never
-enters a fixture. Reversing the decision is gitignoring this directory and
+purpose: an uncommitted fixture directory exists on one machine until it does
+not. The Hevy API key never enters a fixture, and nor does anybody's name: give
+the workout a plain title, such as "Full Body B", before committing it. Reversing the decision is gitignoring this directory and
 removing the files from history.
 
 `Tests/IronroadQATests/CommittedFixturesTests.swift` decodes every `*.json`

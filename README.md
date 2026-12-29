@@ -1111,3 +1111,9 @@ Both shares are tunable via `MuscleGroupAttribution.Constants`.
 - Webhooks are registered manually at `hevy.com/settings?developer`; the public
   API exposes no webhook-management endpoints. A completion delivery contains
   `{"workoutId":"…"}` at top level.
+
+## Licence
+
+Free to use, change and share for anything that is not commercial, under the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md). It may not be sold. [NOTICE.md](NOTICE.md) says what
+that leaves out: the name, the icon, the font and some of the pictures.
