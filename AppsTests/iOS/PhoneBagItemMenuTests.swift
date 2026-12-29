@@ -44,6 +44,26 @@ struct PhoneBagItemMenuTests {
         #expect(barbell.map(\.verb) == ["Repair", "Drop", "Examine", "Cancel"])
     }
 
+    @Test("While repairs are stopped a broken piece's menu does not offer one, and its page has no button")
+    @MainActor func brokenWhileRepairsAreStopped() throws {
+        let hood = try #require(PhoneBagItemMenu.wearRows(for: "leather_hood", isUpdating: false, isBroken: true, canRepair: false))
+        #expect(hood.map(\.action) == [.examine, .cancel])
+        let barbell = PhoneBagItemMenu.rows(itemName: "Ironbound Barbell", equipVerb: "Wield", isUpdating: false, isBroken: true, canRepair: false)
+        #expect(barbell.map(\.action) == [.drop, .examine, .cancel])
+
+        let settings = ConnectionSettings.preview()
+        func button(stopped: Bool?) -> String? {
+            var bag = InventoryBag(viewModel: PhoneEquipmentViewModel(settings: settings), skills: SkillGridViewModel(settings: settings),
+                                   settings: settings, lampSpends: PhoneLampSpendBook(settings: settings),
+                                   clueScrolls: PhoneClueScrollStore(settings: settings), place: KitPlace())
+            bag.gear = GearPayload(kineticsThousandths: 9_000, pieces: [
+                .init(itemID: "leather_hood", left: 0, repairThousandths: 6_000)], repairsStopped: stopped)
+            return bag.repairVerb("leather_hood")?.title
+        }
+        #expect(button(stopped: nil) == "Repair for 6 Kinetics")
+        #expect(button(stopped: true) == nil)
+    }
+
     @Test("Wear disables while a wear is in flight; Examine and Cancel stay available")
     func wearDisablesWhileUpdating() throws {
         let rows = try #require(PhoneBagItemMenu.wearRows(for: "wayfarer_boots", isUpdating: true))
