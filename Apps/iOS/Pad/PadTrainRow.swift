@@ -208,7 +208,8 @@ struct PadZoneBars: View {
                         .frame(height: max(4, tall * zone.share))
                     if !isBare {
                         Text(String(zone.number)).font(IronroadStyle.gameFont(size: 20))
-                        Text(zone.time).font(IronroadStyle.gameFont(size: 17)).lineLimit(1).minimumScaleFactor(0.6)
+                        // Ten minutes are set smaller, and the bar over them stands level with the rest.
+                        Text(zone.time).font(IronroadStyle.gameFont(size: 17)).lineLimit(1).minimumScaleFactor(0.6).frame(height: 17, alignment: .bottom)
                     }
                 }
                 .foregroundStyle(zone.isNow ? colour : IronroadStyle.muted)

@@ -17,12 +17,56 @@ struct RestRoadScreenTests {
     func fits(size: CGSize) {
         for displayScale in [CGFloat(2), 3] {
             let layout = RestRoadLayout.make(size: size, displayScale: displayScale), view = CGRect(origin: .zero, size: size)
-            #expect(layout.frame(of: CGRect(origin: .zero, size: layout.painting.size)).insetBy(dx: -0.01, dy: -0.01).contains(view))
+            // The painting and what carries its edge on, side by side with nothing between them.
+            let painted = [layout.frame(of: CGRect(origin: .zero, size: layout.painting.size)).intersection(view)] + layout.carriedOn(over: size).map(\.seen)
+            #expect(abs(painted.reduce(0) { $0 + $1.width * $1.height } - size.width * size.height) < 1)
             let heavy = PlateRule.load(303.75).eachSide
             for piece in [LiftKit.barbell, .dumbbells, .stretching].flatMap({ layout.painting.pieces($0, plates: heavy) }) {
                 #expect(view.contains(layout.frame(of: piece.frame)), "\(piece.name) at \(displayScale)")
             }
         }
+    }
+
+    /// What each device's road comes to, worked out by hand: how many of the screen's pixels one of the painting's covers, how
+    /// many the painting is short of the view, how large the figure stands in points and where the milestone begins.
+    struct Device: CustomTestStringConvertible, Sendable {
+        let name: String, size: CGSize, displayScale: CGFloat
+        let pixels: CGFloat, short: CGSize, figure: CGSize, stone: CGFloat
+        /// The −15 button and the arrow under it (`PadTrainRest`), between which the sun shows by day. Nil where no drawing has it so.
+        var sun: ClosedRange<CGFloat>?
+        var testDescription: String { name }
+    }
+
+    @Test("Every device has the road at the nearest whole size, with the milestone and the sun as drawn", arguments: [
+        Device(name: "iPhone 17 Pro", size: CGSize(width: 402, height: 600), displayScale: 3,
+               pixels: 6, short: .zero, figure: CGSize(width: 92, height: 168), stone: 14),
+        Device(name: "iPad Pro 11-inch on its side", size: CGSize(width: 1_210, height: 834), displayScale: 2,
+               pixels: 6, short: CGSize(width: 32, height: 0), figure: CGSize(width: 186, height: 339), stone: 30, sun: 223...246),
+        Device(name: "iPad Pro 11-inch upright", size: CGSize(width: 834, height: 1_210), displayScale: 2,
+               pixels: 8, short: CGSize(width: 60, height: 20), figure: CGSize(width: 184, height: 336), stone: 28),
+        Device(name: "the boards' iPad on its side", size: CGSize(width: 1_194, height: 834), displayScale: 2,
+               pixels: 6, short: .zero, figure: CGSize(width: 186, height: 339), stone: 30, sun: 223...246),
+        Device(name: "iPad mini on its side", size: CGSize(width: 1_133, height: 744), displayScale: 2,
+               pixels: 6, short: .zero, figure: CGSize(width: 186, height: 339), stone: 12),
+        // The painting is a little too narrow here for the milestone and the figure both, and the figure comes first.
+        Device(name: "iPad mini upright", size: CGSize(width: 744, height: 1_133), displayScale: 2,
+               pixels: 8, short: .zero, figure: CGSize(width: 184, height: 336), stone: -12),
+        Device(name: "an iPad's narrow window", size: CGSize(width: 507, height: 576), displayScale: 2,
+               pixels: 5, short: CGSize(width: 9, height: 0), figure: CGSize(width: 115, height: 210), stone: 17.5),
+    ])
+    func devices(_ device: Device) throws {
+        let layout = RestRoadLayout.make(size: device.size, displayScale: device.displayScale), isWide = layout.painting == .wide
+        #expect(abs(layout.scale * device.displayScale - device.pixels) < 0.001)
+        let painting = layout.frame(of: CGRect(origin: .zero, size: layout.painting.size))
+        #expect(abs(max(0, device.size.width - painting.maxX) * device.displayScale - device.short.width) < 0.01)
+        #expect(abs(max(0, painting.minY) * device.displayScale - device.short.height) < 0.01)
+        #expect(abs(painting.maxY - device.size.height) < 0.01)
+        let figure = layout.frame(of: try #require(layout.painting.pieces(.stretching, plates: []).first).frame)
+        #expect(abs(figure.width - device.figure.width) < 0.5 && abs(figure.height - device.figure.height) < 0.5)
+        // As they are painted.
+        let stone = layout.frame(of: isWide ? CGRect(x: 10, y: 143, width: 75, height: 107) : CGRect(x: 7, y: 162, width: 35, height: 53))
+        #expect(abs(stone.minX - device.stone) < 0.01)
+        if let gap = device.sun { #expect(gap.contains(layout.frame(of: CGRect(x: 41, y: 67, width: 25, height: 25)).midY)) }
     }
 
     @Test("The bar on the road has the plates of the next set, each end the other's mirror, and a heavy one's stay on it")
