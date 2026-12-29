@@ -2693,7 +2693,7 @@
       "title": "Compendium and bestiary cards",
       "status": "active",
       "size": "M",
-      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The bestiary is written on iPhone and iPad, in the Log's Collections under the pets, and so is the line saying what a land follows once it has been walked (decision 34). It is there only while the world is open. A plain silhouette stands for every creature until they are drawn (fi-creature-art).",
+      "summary": "Four reveal states derived from the registry, with creature idle/wind-up drawings as cards. Learned move information and true versioned Max Hit ceilings, not raw offensive scaling stats; retrospective biome explanation after discovery only. The bestiary is written on iPhone and iPad, in the Log's Collections under the pets, and so is the line saying what a land follows once it has been walked (decision 34). It is there only while the world is open. Each creature's card keeps the score: won, lost, fled and walked past; and every meeting with a former self is listed with its margin and date. A plain silhouette stands for every creature until they are drawn (fi-creature-art).",
       "depends": [
         "fi-core",
         "fi-bestiary-max-hit"

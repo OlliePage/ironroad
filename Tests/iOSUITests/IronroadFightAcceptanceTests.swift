@@ -90,7 +90,7 @@ final class IronroadFightAcceptanceTests: XCTestCase {
             XCTAssertEqual(XCTWaiter.wait(for: [answered], timeout: 30), .completed, "the press did nothing in \(before)")
         }
         let outcome = waitForTheEnding()
-        XCTAssertEqual(outcome, "YOU GET AWAY")
+        XCTAssertEqual(outcome, "YOU FLED")
         leaveTheEndingAndFindTheDenAgain()
     }
 
@@ -205,7 +205,7 @@ final class IronroadFightAcceptanceTests: XCTestCase {
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.3))
         }
         XCTAssertTrue(cont.isEnabled, "the ending is recorded, not still submitting")
-        for banner in ["SPOILS", "YOU WERE KNOCKED OUT", "YOU GET AWAY"] where app.staticTexts[banner].exists {
+        for banner in ["SPOILS", "YOU WERE KNOCKED OUT", "YOU FLED"] where app.staticTexts[banner].exists {
             return banner
         }
         return ""

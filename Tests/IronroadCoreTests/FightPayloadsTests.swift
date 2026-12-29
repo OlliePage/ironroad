@@ -105,6 +105,13 @@ struct FightPayloadsTests {
             SpeciesRecordCounts(speciesID: "anvil", fought: 1, killed: 0, killedYou: 1, dropsSeen: []),
             SpeciesRecordCounts(speciesID: "anvil", fought: 2, killed: 1, killedYou: 0, dropsSeen: ["coins"])
         ])
+        let fled = Compendium.build(records: [
+            SpeciesRecordCounts(speciesID: "fell_wolf", fought: 6, killed: 2, killedYou: 1, dropsSeen: [], walkedPast: 1),
+            SpeciesRecordCounts(speciesID: "fell_wolf", fought: 1, killed: 0, killedYou: 0, dropsSeen: [], walkedPast: 2)
+        ]).records.first { $0.speciesID == "fell_wolf" }
+        #expect(fled?.fled == 4)
+        #expect(fled?.walkedPast == 3)
+
         let anvil = merged.records.first { $0.speciesID == "anvil" }!
         #expect(anvil.fought == 3 && anvil.killed == 1 && anvil.killedYou == 1)
         #expect(anvil.revealState == .killedRepeatedly)

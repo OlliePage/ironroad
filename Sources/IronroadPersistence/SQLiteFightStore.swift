@@ -19,8 +19,8 @@ enum FightAbandonment: String {
     /// Its stored input no longer decodes or names a species the registry
     /// knows, so it can be neither resumed nor replayed.
     case unreadable = "unreadable"
-    /// A former self met on a walk and never fought before the next one. The
-    /// row is written closed, and only for the bestiary to remember it by.
+    /// Something met on a walk and never fought before the next one. The row
+    /// is written closed, and only for the bestiary to count it by.
     case walkedPast = "walked_past"
 }
 
@@ -391,15 +391,16 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 db,
                 sql: """
                     SELECT species_id,
-                        COUNT(*) AS fought,
+                        COUNT(submitted_at) AS fought,
                         SUM(CASE WHEN outcome = 'won' THEN 1 ELSE 0 END) AS killed,
-                        SUM(CASE WHEN outcome = 'knocked_out' THEN 1 ELSE 0 END) AS killed_you
+                        SUM(CASE WHEN outcome = 'knocked_out' THEN 1 ELSE 0 END) AS killed_you,
+                        SUM(CASE WHEN submitted_at IS NULL THEN 1 ELSE 0 END) AS walked_past
                     FROM fight
-                    WHERE user_id = ? AND submitted_at IS NOT NULL
+                    WHERE user_id = ? AND (submitted_at IS NOT NULL OR abandoned_reason = ?)
                     GROUP BY species_id
                     ORDER BY species_id
                     """,
-                arguments: [user.rawValue]
+                arguments: [user.rawValue, FightAbandonment.walkedPast.rawValue]
             )
             var records: [SpeciesRecordCounts] = []
             for row in rows {
@@ -418,7 +419,7 @@ public struct SQLiteFightStore: FightStore, Sendable {
                 records.append(SpeciesRecordCounts(
                     speciesID: SpeciesID(rawValue: speciesID),
                     fought: row["fought"], killed: row["killed"], killedYou: row["killed_you"],
-                    dropsSeen: drops
+                    dropsSeen: drops, walkedPast: row["walked_past"]
                 ))
             }
             return records

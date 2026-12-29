@@ -465,6 +465,40 @@ struct SQLiteJourneyKnockOutTests {
         #expect(try await world.journey.state(for: .owner).recentEncounters == nil)
     }
 
+    @Test("What a walk met and nobody fought is counted once, as the next walk sets off")
+    func walkingPastIsCounted() async throws {
+        let world = try await makeWorld()
+        func bandits(for user: UserID = .owner) async throws -> SpeciesRecordCounts? {
+            try await world.fights.records(for: user).first { $0.speciesID == "moor_bandit" }
+        }
+        try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        #expect(try await bandits() == nil, "both can still be fought")
+        _ = try await fight(world, onLeg: 7, level: 99, seed: 5, at: Self.minute(2), for: .owner)
+
+        // Sent twice, the second walk still leaves only the one on leg 1 behind.
+        try await walk(world, to: 9, ordinal: 2, at: Self.minute(3))
+        #expect(try await world.journey.spend(
+            regionID: "lowlands", toLeg: 9, ordinal: 2, at: Self.minute(4), for: .owner) == .wrongOrdinal)
+        let counted = try #require(try await bandits())
+        #expect(counted.fought == 1 && counted.walkedPast == 1)
+        let bandit = try #require(Compendium.build(records: [counted]).records.first { $0.speciesID == "moor_bandit" })
+        #expect(bandit.walkedPast == 1)
+        #expect(try await world.fights.openEncounter(for: .owner) == nil)
+        #expect(try await bandits(for: try UserID("friend")) == nil)
+    }
+
+    @Test("Nobody walks past what was further on than the knock-out that ended the walk")
+    func aKnockOutEndsWhatIsMet() async throws {
+        let world = try await makeWorld()
+        try await walk(world, to: 8, ordinal: 1, at: Self.minute(1))
+        try await knockOut(world, onLeg: 4, at: Self.minute(2))
+        try await walk(world, to: 3, ordinal: 2, at: Self.minute(3))
+        let records = try await world.fights.records(for: .owner)
+        #expect(records.first { $0.speciesID == "moor_bandit" }?.walkedPast == 1, "the one on leg 1, not the one on leg 7")
+        let reeve = try #require(records.first { $0.speciesID == "reeve" })
+        #expect(reeve.killedYou == 1 && reeve.walkedPast == 0)
+    }
+
     @Test("What is met on a leg takes nothing from what the leg's stop pays")
     func anEncounterAndAStopOnOneLeg() async throws {
         var constants = Journey.Constants.default

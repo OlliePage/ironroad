@@ -70,14 +70,7 @@ public enum JourneyPileCopy {
 
     /// Before a fight: what lies out there, and that losing takes it.
     public static func atStake(_ pile: JourneyPile, place: String) -> String {
-        "You left \(contents(pile)) at \(place). Fall here and it is gone for good."
-    }
-
-    static func contents(_ pile: JourneyPile) -> String {
-        pile.items.map { stack in
-            let name = ItemCatalog.name(of: stack.itemID)
-            return stack.quantity == 1 ? name : "\(stack.quantity) × \(name)"
-        }.joined(separator: ", ")
+        "You left \(ItemCatalog.names(of: pile.items)) at \(place). Fall here and it is gone for good."
     }
 
     /// The plate on the map: how far on it is, or that it is in reach.

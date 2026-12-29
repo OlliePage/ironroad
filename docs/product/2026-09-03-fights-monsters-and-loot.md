@@ -556,6 +556,13 @@ with the skills it follows ("Follows Quads, Calves and Hamstrings."), or a line
 saying that it follows none. The server sends a land only once a leg of it has
 been walked, and nothing says that there are others.
 
+**The score (29 December 2026).** Every card counts the fights won, lost and fled,
+and how often the creature was met in the wild and walked past, all four in one
+row. Walking past stays free. It teaches nothing, so a creature never fought is
+still a dark shape, but the count stands under it. The server writes one down as
+the next walk sets off, while it could still have been fought before that. A den
+or a boss is not counted: it waits where it is.
+
 What a species card shows, mapped from the model cards of Baldur's Gate 3:
 
 | Card element | Ironroad |
@@ -571,7 +578,7 @@ What a species card shows, mapped from the model cards of Baldur's Gate 3:
 | Attributes | Not carried over: Flee stopped using the escape threshold in rules v4, and no creature has a size |
 | Saving throws | Not carried over |
 | Drops | Gated by reveal state |
-| Record | Times fought, times killed, times it has killed you |
+| Record | Won, lost, fled and walked past |
 
 Layout is a design task and is not decided here.
 

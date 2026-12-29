@@ -131,8 +131,9 @@ struct SQLiteFormerSelfTests {
         #expect(records.last?.totalLevel == former.totalLevel && records.last?.totalLevelNow == former.totalLevelNow)
         #expect(try await fights.formerSelves(for: try UserID("friend")).isEmpty)
         #expect(try await open(at: 4) == .bossDefeated)
-        // The walk that met it still says so: that is what it met.
-        #expect(try await journey.state(for: .owner).recentEncounters?.last?.speciesID == "former_self")
+        // Fought out, it is not met again on the walk that met it.
+        let left = try await journey.state(for: .owner).recentEncounters ?? []
+        #expect(!left.contains { $0.speciesID == "former_self" })
 
         try await knockOut(at: 5)
         let past = try await walk(to: Self.leg, ordinal: 3, at: 6)
@@ -167,7 +168,7 @@ struct SQLiteFormerSelfTests {
         let records = try await fights.formerSelves(for: .owner)
         #expect(records.map(\.ending) == [.walkedPast] && records.first?.date == Self.day(0))
         #expect(try await fights.hasOpenFight(for: .owner) == false)
-        #expect(try await fights.records(for: .owner).isEmpty, "it is no fight fought")
+        #expect(try await fights.records(for: .owner).allSatisfy { $0.fought == 0 }, "it is no fight fought")
         #expect(try await open(at: 1.5) == .unknownSpecies)
 
         // Not on the last leg of the next region, where a new one would wait,

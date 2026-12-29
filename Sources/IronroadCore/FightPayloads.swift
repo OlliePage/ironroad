@@ -321,13 +321,18 @@ public struct SpeciesRecordCounts: Codable, Sendable, Equatable {
     public let killed: Int
     public let killedYou: Int
     public let dropsSeen: [ItemID]
+    /// Met on the road and not fought. No part of `fought`.
+    public let walkedPast: Int
 
-    public init(speciesID: SpeciesID, fought: Int, killed: Int, killedYou: Int, dropsSeen: [ItemID]) {
+    public init(
+        speciesID: SpeciesID, fought: Int, killed: Int, killedYou: Int, dropsSeen: [ItemID], walkedPast: Int = 0
+    ) {
         self.speciesID = speciesID
         self.fought = fought
         self.killed = killed
         self.killedYou = killedYou
         self.dropsSeen = dropsSeen
+        self.walkedPast = walkedPast
     }
 }
 
@@ -436,11 +441,17 @@ public struct SpeciesRecordPayload: Codable, Sendable, Equatable {
     public let fought: Int
     public let killed: Int
     public let killedYou: Int
+    /// Fights got away from: every fight ends in one of the three.
+    public var fled: Int { max(0, fought - killed - killedYou) }
+    /// How often it was met on the road and not fought. It teaches nothing, so
+    /// it moves no reveal state. Optional on the wire: an older server does not
+    /// count it.
+    public let walkedPast: Int?
     public let card: SpeciesCardPayload?
 
     public init(
         speciesID: String, art: String, isBoss: Bool, revealState: RevealState,
-        fought: Int, killed: Int, killedYou: Int, card: SpeciesCardPayload?
+        fought: Int, killed: Int, killedYou: Int, walkedPast: Int? = nil, card: SpeciesCardPayload?
     ) {
         self.speciesID = speciesID
         self.art = art
@@ -449,6 +460,7 @@ public struct SpeciesRecordPayload: Codable, Sendable, Equatable {
         self.fought = fought
         self.killed = killed
         self.killedYou = killedYou
+        self.walkedPast = walkedPast
         self.card = card
     }
 }
@@ -530,7 +542,8 @@ public enum Compendium {
                 fought: first.fought + second.fought,
                 killed: first.killed + second.killed,
                 killedYou: first.killedYou + second.killedYou,
-                dropsSeen: first.dropsSeen + second.dropsSeen.filter { !first.dropsSeen.contains($0) }
+                dropsSeen: first.dropsSeen + second.dropsSeen.filter { !first.dropsSeen.contains($0) },
+                walkedPast: first.walkedPast + second.walkedPast
             )
         })
         var payloads: [SpeciesRecordPayload] = []
@@ -580,7 +593,7 @@ public enum Compendium {
             payloads.append(SpeciesRecordPayload(
                 speciesID: species.id.rawValue, art: species.art, isBoss: species.isBoss,
                 revealState: state, fought: counts.fought, killed: counts.killed,
-                killedYou: counts.killedYou, card: card
+                killedYou: counts.killedYou, walkedPast: counts.walkedPast, card: card
             ))
         }
         return CompendiumPayload(

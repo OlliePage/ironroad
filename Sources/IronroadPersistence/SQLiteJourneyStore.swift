@@ -133,7 +133,7 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
             // the last of them at the earliest, it can never read as undone,
             // even if the clock stopped or went back in between.
             let spentAt = knockOuts.map { $0.occurredAt.addingTimeInterval(0.001) }.reduce(date, max)
-            try self.recordFormerSelfWalkedPast(db, at: date, for: user)
+            try self.recordWalkedPast(db, at: date, for: user)
             try db.execute(
                 sql: """
                     INSERT INTO journey_spend
@@ -424,26 +424,36 @@ public struct SQLiteJourneyStore: JourneyStore, Sendable {
         _ db: Database, regionID: String, for user: UserID
     ) throws -> [JourneyRecentEncounterPayload]? {
         guard let walk = try walkStillOn(db, for: user), walk.regionID == regionID else { return nil }
-        // One the server had to close itself was never fought out.
-        let fought = Set(try Int.fetchAll(
-            db,
-            sql: """
-                SELECT leg FROM fight
-                WHERE user_id = ? AND opened_at >= ? AND leg IS NOT NULL AND abandoned_at IS NULL
-                """,
-            arguments: [user.rawValue, walk.spentAt.timeIntervalSince1970]
-        ))
-        let formerSelf = try self.formerSelf(db, for: user)
-        let legs = Journey.arrivals(from: walk.fromLeg, to: walk.toLeg).filter { !fought.contains($0) }
-        let met = legs.compactMap { leg -> JourneyRecentEncounterPayload? in
-            let wild: SpeciesID? = leg == formerSelf?.leg
-                ? FormerSelf.speciesID
-                : Journey.wildEncounter(regionID: regionID, leg: leg, ordinal: walk.ordinal, constants: constants)
-            return wild.map {
-                JourneyRecentEncounterPayload(leg: leg, speciesID: $0.rawValue, spendOrdinal: walk.ordinal)
-            }
+        let met = try unfought(on: walk, formerSelf: try formerSelf(db, for: user), db, for: user).map {
+            JourneyRecentEncounterPayload(leg: $0.leg, speciesID: $0.speciesID.rawValue, spendOrdinal: walk.ordinal)
         }
         return met.isEmpty ? nil : met
+    }
+
+    /// What the latest walk met on the road and has not fought, in the order it
+    /// met them. A knock-out ended the walk where it was, so nothing was met
+    /// past there. `formerSelf` is the one that walk met, if any.
+    func unfought(
+        on walk: JourneyWalkRow, formerSelf: FormerSelfMeeting?, _ db: Database, for user: UserID
+    ) throws -> [(leg: Int, speciesID: SpeciesID)] {
+        // One the server had to close itself was never fought out.
+        let fights = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT species_id, leg, outcome FROM fight
+                WHERE user_id = ? AND opened_at >= ? AND leg IS NOT NULL AND abandoned_at IS NULL
+                ORDER BY id
+                """,
+            arguments: [user.rawValue, walk.spentAt.timeIntervalSince1970]
+        ).map { (speciesID: SpeciesID(rawValue: $0["species_id"]), leg: $0["leg"] as Int, outcome: $0["outcome"] as String?) }
+        let end = fights.first { $0.outcome == "knocked_out" }?.leg ?? walk.toLeg
+        return Journey.arrivals(from: walk.fromLeg, to: min(end, walk.toLeg)).compactMap { leg in
+            let met = leg == formerSelf?.leg
+                ? FormerSelf.speciesID
+                : Journey.wildEncounter(regionID: walk.regionID, leg: leg, ordinal: walk.ordinal, constants: constants)
+            guard let met, !fights.contains(where: { $0.leg == leg && $0.speciesID == met }) else { return nil }
+            return (leg, met)
+        }
     }
 
     /// The latest walk, unless a knock-out since has taken the traveller off it.

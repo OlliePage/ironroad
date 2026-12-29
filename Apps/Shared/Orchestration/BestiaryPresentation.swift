@@ -25,14 +25,19 @@ public struct BestiaryPresentation: Sendable, Equatable {
         /// does not open, and neither what is beside it nor where it stands
         /// says more, not even that it is a boss.
         public let card: Card?
+        /// "Walked past 3", in place of the name of a creature seen on the road
+        /// and never fought. Nil once it has a card, which counts them itself.
+        public let walkedPast: String?
 
         init(_ record: SpeciesRecordPayload, winsNeeded: Int) {
             id = record.speciesID
             art = record.art
             card = record.card.map { Card(record, $0, winsNeeded: winsNeeded) }
+            let passed = record.walkedPast ?? 0
+            walkedPast = card == nil && passed > 0 ? "\(Card.walkedPast) \(CountFormat.whole(passed))" : nil
         }
 
-        var visibleText: [String] { card?.visibleText ?? [] }
+        var visibleText: [String] { card?.visibleText ?? [walkedPast].compactMap(\.self) }
     }
 
     /// A label and what goes beside it.
@@ -62,8 +67,10 @@ public struct BestiaryPresentation: Sendable, Equatable {
         public let stats: [Fact]
         /// Nil when the server is too old to send it.
         public let maxHit: String?
-        /// Fought, beaten and knocked you out.
+        /// Won, lost, fled and walked past. The last is left out for a boss,
+        /// which nobody can walk past, and by a server too old to count it.
         public let record: [Fact]
+        static let walkedPast = "Walked past"
         /// The wins so far and how many it takes. Nil once everything is known,
         /// and always for a boss, whose first win teaches all of it.
         public let progress: String?
@@ -78,9 +85,9 @@ public struct BestiaryPresentation: Sendable, Equatable {
             traitLine = FightCopy.traitText(for: FightSession.TraitLine(card))
             stats = [Fact("Hit points", card.hitPoints), Fact("Accuracy", card.accuracy), Fact("Defence", card.defence)]
             maxHit = card.ceiling.map(FightCopy.maxHitLine)
-            self.record = [
-                Fact("Fought", record.fought), Fact("Beaten", record.killed), Fact("Knocked you out", record.killedYou)
-            ]
+            let endings = [Fact("Won", record.killed), Fact("Lost", record.killedYou), Fact("Fled", record.fled)]
+            let passed = record.isBoss ? nil : record.walkedPast.map { Fact(Self.walkedPast, $0) }
+            self.record = endings + [passed].compactMap(\.self)
             progress = known || record.isBoss
                 ? nil : "\(CountFormat.whole(record.killed)) / \(CountFormat.whole(winsNeeded)) wins to learn the rest"
             moves = card.moves.map { Move($0, known: known) }
@@ -263,7 +270,8 @@ public struct BestiaryPresentation: Sendable, Equatable {
     public static let preview = book([
         SpeciesRecordCounts(speciesID: "anvil", fought: 3, killed: 1, killedYou: 2, dropsSeen: ["iron_maul", "stew"]),
         SpeciesRecordCounts(speciesID: "moor_bandit", fought: 2, killed: 0, killedYou: 1, dropsSeen: []),
-        SpeciesRecordCounts(speciesID: "bog_zombie", fought: 4, killed: 2, killedYou: 1, dropsSeen: ["bread"]),
+        SpeciesRecordCounts(speciesID: "bog_zombie", fought: 4, killed: 2, killedYou: 1, dropsSeen: ["bread"], walkedPast: 3),
+        SpeciesRecordCounts(speciesID: "quarry_ghoul", fought: 0, killed: 0, killedYou: 0, dropsSeen: [], walkedPast: 2),
         SpeciesRecordCounts(speciesID: "fell_wolf", fought: 9, killed: 6, killedYou: 2, dropsSeen: ["quarry_blade", "stew"])
     ])
 
@@ -274,9 +282,12 @@ public struct BestiaryPresentation: Sendable, Equatable {
         DisplayCopyRegistry.register(context: "bestiary") {
             let books = [0, 1, CombatRules.default.killedRepeatedlyThreshold].map { won in
                 book(SpeciesRegistry.all.map {
-                    SpeciesRecordCounts(speciesID: $0.id, fought: won + 1, killed: won, killedYou: 1, dropsSeen: [])
+                    SpeciesRecordCounts(speciesID: $0.id, fought: won + 1, killed: won, killedYou: 1, dropsSeen: [],
+                                        walkedPast: 1)
                 })
-            }
+            } + [book(SpeciesRegistry.all.map {
+                SpeciesRecordCounts(speciesID: $0.id, fought: 0, killed: 0, killedYou: 0, dropsSeen: [], walkedPast: 1)
+            })]
             let words = books.flatMap { [$0.metText] + $0.slots.flatMap(\.visibleText) }
             return [title, landsTitle, movesTitle, formerSelvesTitle] + Set(words).sorted()
         }

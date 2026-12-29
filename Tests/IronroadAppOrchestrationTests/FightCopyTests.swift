@@ -259,6 +259,7 @@ struct FightCopyTests {
         #expect(ending(.won, then: 512, now: 553) == ["Outgrown", "Beaten by 41 total levels."])
         #expect(ending(.won, then: 512, now: 513) == ["Outgrown", "Beaten by 1 total level."])
         #expect(ending(.won, then: 553, now: 512) == ["Won", "41 total levels down."], "still weaker, whatever the cards did")
+        #expect(ending(.fled, then: 553, now: 512) == ["Fled", "41 total levels down."])
         #expect(FightCopy.formerSelfStandsAgain(at: "The Causeway")
             == "It stands on the road again, on the way to The Causeway.")
 
@@ -270,6 +271,18 @@ struct FightCopyTests {
         for text in [FightCopy.formerSelfLine, FightCopy.formerSelfTotals(former), traits] {
             #expect(FightSurfaceStyle.violations(in: text).isEmpty, "\(text)")
         }
+    }
+
+    @Test("Fleeing says what it took, in plain words", arguments: [
+        (stamina: 5, used: [], line: "Fleeing took 5 Stamina."),
+        (stamina: 10, used: [ItemStack(itemID: "stew", quantity: 2), ItemStack(itemID: "bread", quantity: 1)],
+         line: "Fleeing took 10 Stamina. You used up 2 × Stew, Bread."),
+        (stamina: 0, used: [ItemStack(itemID: "stew", quantity: 1)], line: "You used up Stew."),
+        (stamina: 0, used: [], line: "It cost you nothing but the fight.")
+    ] as [(stamina: Int, used: [ItemStack], line: String)])
+    func flightCost(stamina: Int, used: [ItemStack], line: String) {
+        #expect(FightCopy.flightCost(stamina: stamina, used: used) == line)
+        #expect(FightSurfaceStyle.violations(in: line).isEmpty)
     }
 
     @Test("registerDisplayStrings() samples every FightCopy.line event kind, across every species, into the fightCopy context, and every sample passes the app-wide speech rule")
