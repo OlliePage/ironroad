@@ -46,7 +46,8 @@ public struct RaceResult: Codable, Sendable, Equatable {
     public var ghostWon: Bool { stop != nil || gapSeconds < 0.05 }
     /// Only a race run to its end against the ghost you set off with.
     public var counts: Bool { change == nil }
-    public var isThrashing: Bool { gapSeconds < 0 && -gapSeconds >= max(10, Self.thrashing * raceSeconds) }
+    /// Whoever won did so by a long way.
+    public var isThrashing: Bool { (gapSeconds < 0) == ghostWon && abs(gapSeconds) >= max(10, Self.thrashing * raceSeconds) }
 
     /// How wild its party is, from 0 to 1. The bigger the gap, or the more of it you left undone, the bigger.
     public var joy: Double {
@@ -139,9 +140,12 @@ public struct RacedRun: Codable, Sendable, Equatable {
     public let startedAt: Date
     /// Nil where it was no race: with nobody, or against a ghost that was changed on the way.
     public let ghostWon: Bool?
+    /// Those indoors have a score of their own, as they have ghosts of their own.
+    public let isIndoor: Bool
 
-    public init(startedAt: Date, ghostWon: Bool?) {
+    public init(startedAt: Date, isIndoor: Bool = false, ghostWon: Bool?) {
         self.startedAt = startedAt
+        self.isIndoor = isIndoor
         self.ghostWon = ghostWon
     }
 

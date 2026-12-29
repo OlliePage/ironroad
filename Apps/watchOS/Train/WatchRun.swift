@@ -63,6 +63,8 @@ final class WatchRun {
     /// Done was pressed before any XP came, with a medal still to be shown.
     private var isLeaving = false
     private(set) var question: ActivityQuestionPayload?
+    /// RACE IT AGAIN was pressed. Its page opens as the finish is left.
+    private var again: Rematch?
     /// When the crown last moved the ghost, which slides to its new place.
     private(set) var turnedAt: Date?
 
@@ -133,6 +135,12 @@ final class WatchRun {
         return made
     }
 
+    /// Whoever is chosen, a run that is to be raced again among them.
+    func chosenOffer(_ activity: ActivityType) -> GhostOffer? {
+        let races = runsToRace(activity)
+        return races.offers.first { $0.row == races.chosen }
+    }
+
     /// Any past run is picked on the iPhone, where there is room for the list.
     func offers(_ activity: ActivityType) -> [GhostOffer] { runsToRace(activity).offers.filter { $0.row != .history } }
 
@@ -154,7 +162,9 @@ final class WatchRun {
         (isChoosing, startProblem) = (false, nil)
         let races = runsToRace(activity)
         (races.target, races.isIndoor) = (aim.target, aim.kind.isIndoor)
-        if let kept = services.defaults.string(forKey: place("with", activity)), let offer = offers(activity).first(where: { "\($0.row)" == kept }) {
+        if races.rematch?.kind == aim.kind {
+            // Whoever is to be raced again is chosen already.
+        } else if let kept = services.defaults.string(forKey: place("with", activity)), let offer = offers(activity).first(where: { "\($0.row)" == kept }) {
             races.choose(offer.row)
         }
         lightFirst()
@@ -235,6 +245,7 @@ final class WatchRun {
             startProblem = live.problem == .couldNotOpen ? WorkoutLogCopy.couldNotOpen(on: "Watch") : nil
             return
         }
+        races.forgetRematch()
         close()
     }
 
@@ -327,6 +338,8 @@ final class WatchRun {
         guard !isSaving, live.isFinishing, let reading = self.reading(at: now), RunFinish(reading).canSave else { return }
         isSaving = true
         forgetFinish()
+        // The server keeps how it went, and this Watch who won.
+        runsToRace(reading.body.activity).keep(raceOf: reading.body, at: reading.now)
         await live.save()
         isSaving = false
         sendRecord()
@@ -373,7 +386,33 @@ final class WatchRun {
         leave()
     }
 
-    // What a saved run shows, one after another: its XP, its medal, its Kinetics. Each says whether anything comes after it.
+    // What a saved run shows, one after another: the winner of its race, its XP, its medal, its Kinetics. Each says whether anything comes after it.
+
+    /// How the race of the run just saved ended. Nil before Save.
+    var raceFinish: RaceFinish? { live.ending.map { runsToRace($0.activity).finish(of: $0, at: now) } }
+
+    /// The winner's page, for as long as it is due.
+    var racePage: RaceFinish.Page? { live.owesRace ? raceFinish?.page : nil }
+
+    func partyIsAt(_ cue: GhostParty.Cue, of end: RaceEnd) {
+        services.haptic(cue == .pass ? .overtake : end.moment == .ghostWins ? .ghostWins : .record)
+    }
+
+    func raceIsSeen() {
+        live.raceSeen()
+        // The XP may have come meanwhile, and is counted out from now.
+        if result != nil { resultAt = now }
+    }
+
+    /// The next one is against the same ghost and as far.
+    func raceAgain(_ against: RaceResult) {
+        if let body = live.ending {
+            let next = Rematch(body, against: against)
+            runsToRace(body.activity).raceAgain(next)
+            again = next
+        }
+        raceIsSeen()
+    }
 
     var kinetics: KineticCard? { KineticCard(result?.workoutOutcome?.kinetics, isForged: true) }
 
@@ -408,6 +447,13 @@ final class WatchRun {
     func leave() {
         live.leaveFinish()
         forgetFinish()
+        guard let next = again else { return }
+        again = nil
+        open(next.kind.activity)
+        aim?.kind = next.kind
+        aim?.target = next.target
+        aimed()
+        lightFirst()
     }
 
     private func forgetFinish() { (result, resultAt, hasWaited, question, hasPoured, isLeaving) = (nil, nil, false, nil, false, false) }

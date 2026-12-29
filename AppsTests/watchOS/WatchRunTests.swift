@@ -639,7 +639,7 @@ struct WatchRunTests {
 
     // MARK: - On the way
 
-    @Test("Going past is felt once, and being passed never")
+    @Test("Going past is felt once, and so is being passed, which is heavier")
     func overtaking() async throws {
         let practice = WatchTrainPractice()
         practice.runs.history = WatchRunServer.past
@@ -658,7 +658,7 @@ struct WatchRunTests {
         await go(run, practice, 50, metres: { $0 * ghost + ($0.truncatingRemainder(dividingBy: 10) == 0 ? 2 : -2) })
         #expect(practice.haptics == [.overtake])
         await go(run, practice, 60, metres: { [last = 2 + 150 * ghost] in max(last, $0 * ghost - 20) })
-        #expect(practice.haptics == [.overtake])
+        #expect(practice.haptics == [.overtake, .overtaken])
     }
 
     @Test("Paused, the crown moves the ghost by round fives, and back to his own pace leaves him where he was")

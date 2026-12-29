@@ -45,7 +45,7 @@ struct JourneyArt: Sendable {
         }.value
     }
 
-    private static func picture(_ name: String) -> UIImage {
+    static func picture(_ name: String) -> UIImage {
         #if os(watchOS)
         UIImage(named: name) ?? UIImage()
         #else
@@ -53,7 +53,7 @@ struct JourneyArt: Sendable {
         #endif
     }
 
-    private static func strip(_ name: String, of count: Int) -> [UIImage] {
+    static func strip(_ name: String, of count: Int) -> [UIImage] {
         let row = picture(name), width = row.size.width / CGFloat(count)
         return (0..<count).map { cut(row, CGRect(x: CGFloat($0) * width, y: 0, width: width, height: row.size.height)) }
     }

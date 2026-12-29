@@ -12,7 +12,11 @@ struct WatchRunFinish: View {
     private static let skills: [Skill] = [.endurance, .conditioning, .calves, .quads, .hamstrings, .glutes]
 
     var body: some View {
-        if let win = run.wonMedal {
+        if let page = run.racePage {
+            // Whoever won the race has it before everything else.
+            WatchGhostScreen(page: page, heldAt: run.isPosed ? 9 : nil, felt: { run.partyIsAt($0, of: page.end) }, again: { run.raceAgain(page.end.result) },
+                             goOn: { run.raceIsSeen() })
+        } else if let win = run.wonMedal {
             WatchMedalScreen(win: win, kind: medalKind, heldAt: run.isPosed ? WatchMedalScreen.boardMoment : nil, isUp: { run.medalIsUp() }) {
                 if run.wonMedal != nil, !run.medalIsDone() { leave(run.result?.workoutOutcome) }
             }
@@ -132,13 +136,27 @@ struct WatchRunFinish: View {
                 .accessibilityIdentifier("watch.run.separate")
         } else {
             four(finish, scale)
+            if let race = run.raceFinish {
+                // Who won, and where the run stands.
+                VStack(spacing: 0) {
+                    if let line = race.line {
+                        WatchTrainLine(words: line, sizes: [14, 13, 12, 11, 10, 9], scale: scale)
+                            .foregroundStyle(race.isLost ? WatchTrainColour.amber : WatchTrainColour.done)
+                    }
+                    if let place = race.place, run.live.win == nil {
+                        WatchTrainLine(words: place, sizes: [14, 13, 12, 11, 10, 9], scale: scale).foregroundStyle(WatchTrainColour.cream)
+                    }
+                }
+                .placed(scale, 6, 128, 196, 30)
+                .accessibilityIdentifier("watch.run.race")
+            }
             if let words {
                 VStack(spacing: scale(3)) {
                     IronroadStyle.wordsText(words.words, size: scale(18)).font(IronroadStyle.gameFont(size: scale(18))).foregroundStyle(WatchTrainColour.done)
                     if let note = words.note { Text(note).font(IronroadStyle.gameFont(size: scale(14))).foregroundStyle(WatchTrainColour.quiet) }
                 }
                 .multilineTextAlignment(.center).minimumScaleFactor(0.7)
-                .placed(scale, 10, 132, 188, 62)
+                .placed(scale, 10, 158, 188, 40)
                 WatchDoneButton(scale: scale) { if !run.pressedDone() { leave(nil) } }
             } else {
                 ProgressView().tint(WatchTrainColour.gold).placed(scale, 84, 144, 40, 40)

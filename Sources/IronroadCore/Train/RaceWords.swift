@@ -85,7 +85,7 @@ public enum RaceWords {
         return "Last \(words[min(max(runs, 2), 10) - 2]) \(outing(activity))s"
     }
 
-    private static func outing(_ activity: ActivityType) -> String {
+    static func outing(_ activity: ActivityType) -> String {
         switch activity {
         case .walking: "walk"
         case .rowing: "row"

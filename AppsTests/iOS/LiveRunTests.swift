@@ -254,7 +254,7 @@ struct LiveRunTests {
         #expect(await run.start(Self.outdoors, target: .none, against: ghost))
         #expect(told.count == 2 && told.last == .turned)
         await device.pass(run, through: 60)
-        #expect(told.filter { $0 == .tookTheLead }.count == 1 && told.filter { $0 == .tick }.count >= 55)
+        #expect(told.filter { $0 == .tookTheLead }.count == 1 && !told.contains(.lostTheLead) && told.filter { $0 == .tick }.count >= 55)
         told = []
         run.pause()
         run.resume()
