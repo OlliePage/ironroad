@@ -20,6 +20,11 @@ The build makes the other two files in the folder (`<id>.glb`,
 `<id>.manifest.json`) and you commit all four. `<id>` is lower-case letters,
 digits and underscores, and it is the item's permanent name in the game.
 
+What is still to be made is listed in `Tests/Allowlists/traveller-model-gaps.txt`:
+every item that can be worn or held and has no model, with what the 3D traveller
+is drawn in meanwhile. The app finds a new model by the item's id, so a garment
+that is finished takes its own line off that list and needs no other change.
+
 You do **not** rig, weight-paint or sculpt shape keys. The build derives all of
 that from the body. Your job is the mesh and the spec.
 

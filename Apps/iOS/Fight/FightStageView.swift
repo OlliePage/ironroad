@@ -12,43 +12,57 @@ struct FightStageView: View {
         GeometryReader { proxy in
             let size = proxy.size
             ZStack {
-                backdrop
-                Ellipse()
-                    .fill(IronroadStyle.lagging.opacity(0.28))
-                    .frame(width: size.width * 0.42, height: size.height * 0.10)
-                    .blur(radius: 6)
-                    .position(x: size.width * 0.66, y: size.height * 0.62)
-                enemyFigure
-                    .frame(width: size.width * 0.34, height: size.height * 0.56)
-                    .position(x: size.width * 0.66, y: size.height * 0.40)
-                characterFigure
-                    .frame(width: size.width * 0.26, height: size.height * 0.50)
-                    .position(x: size.width * 0.30, y: size.height * 0.60)
-                // Splashes are siblings positioned in stage coordinates, not
-                // overlays on the figures, so they sit above each head.
-                if let splash = enemySplash {
-                    FightSplash(text: splash.text, tint: splash.tint)
-                        .position(x: size.width * 0.66, y: size.height * 0.12)
-                }
-                if let splash = characterSplash {
-                    FightSplash(text: splash.text, tint: splash.tint)
-                        .position(x: size.width * 0.30, y: size.height * 0.32)
-                }
-                VStack {
-                    Spacer()
-                    HStack(alignment: .bottom) {
-                        FightYourPlate(session: session)
-                        Spacer()
-                        FightIntentPanel(panel: session.intentPanel)
-                    }
-                    .padding(8)
-                }
+                ground(size).id(session.state.events.count)
+                // Between the two, and never made afresh for a turn.
+                FightTraveller(rim: session.species.rim)
+                    .frame(width: size.width * 0.56, height: size.height * 0.66)
+                    .position(x: size.width * 0.30, y: size.height * 0.54)
+                overlay(size).id(session.state.events.count)
             }
-            .id(session.state.events.count)
             .animation(.easeOut(duration: 0.25), value: session.state.events.count)
         }
         .clipped()
         .containerIdentifier("phone.fight.stage")
+    }
+
+    /// The place, and the enemy in it.
+    private func ground(_ size: CGSize) -> some View {
+        ZStack {
+            backdrop
+            Ellipse()
+                .fill(IronroadStyle.lagging.opacity(0.28))
+                .frame(width: size.width * 0.42, height: size.height * 0.10)
+                .blur(radius: 6)
+                .position(x: size.width * 0.66, y: size.height * 0.62)
+            enemyFigure
+                .frame(width: size.width * 0.34, height: size.height * 0.56)
+                .position(x: size.width * 0.66, y: size.height * 0.40)
+        }
+    }
+
+    /// What is said over them.
+    private func overlay(_ size: CGSize) -> some View {
+        ZStack {
+            // Splashes are siblings positioned in stage coordinates, not
+            // overlays on the figures, so they sit above each head.
+            if let splash = enemySplash {
+                FightSplash(text: splash.text, tint: splash.tint)
+                    .position(x: size.width * 0.66, y: size.height * 0.12)
+            }
+            if let splash = characterSplash {
+                FightSplash(text: splash.text, tint: splash.tint)
+                    .position(x: size.width * 0.30, y: size.height * 0.22)
+            }
+            VStack {
+                Spacer()
+                HStack(alignment: .bottom) {
+                    FightYourPlate(session: session)
+                    Spacer()
+                    FightIntentPanel(panel: session.intentPanel)
+                }
+                .padding(8)
+            }
+        }
     }
 
     private var backdrop: some View {
@@ -74,13 +88,6 @@ struct FightStageView: View {
         .scaleEffect(pose.scale, anchor: .bottom)
         .rotationEffect(.degrees(pose.leanDegrees), anchor: .bottom)
         .opacity(pose.opacity)
-    }
-
-    private var characterFigure: some View {
-        Image("WorldMapAvatar")
-            .resizable()
-            .interpolation(.none)
-            .scaledToFit()
     }
 
     private struct Splash: Equatable {
