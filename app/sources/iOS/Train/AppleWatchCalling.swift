@@ -21,6 +21,12 @@ protocol SharedWatchSession: AnyObject {
     func send(_ data: Data) async throws
     /// Ends it on the Watch as well.
     func end()
+    /// Not Apple's, but the other way (`BesideWire`). The Watch asks for it when it hears nothing by the first.
+    var isOtherWay: Bool { get }
+}
+
+extension SharedWatchSession {
+    var isOtherWay: Bool { false }
 }
 
 enum SharedWatchEvent: Sendable { case heard(Data), lost }
@@ -30,13 +36,28 @@ final class AppleWatchCalling: WatchCalling {
     let sessions: AsyncStream<any SharedWatchSession>
     private let health = HKHealthStore()
     private let presence: () -> WatchPresence?
+    private let voice: AsyncStream<any SharedWatchSession>.Continuation
+    private weak var wire: (any BesideWire)?
+    private var wired: WiredWatchSession?
 
     /// Made as the app starts: iOS may have started it unseen, only to hand a session over.
-    init(presence: @escaping () -> WatchPresence?) {
+    init(wire: (any BesideWire)? = nil, presence: @escaping () -> WatchPresence?) {
         self.presence = presence
         let (sessions, voice) = AsyncStream.makeStream(of: (any SharedWatchSession).self)
-        self.sessions = sessions
+        (self.sessions, self.voice, self.wire) = (sessions, voice, wire)
         health.workoutSessionMirroringStartHandler = { voice.yield(MirroredWatchSession($0)) }
+        wire?.listen { [weak self] in self?.hear($0) }
+    }
+
+    /// A Watch that hears nothing says so. One that was helping when this app was closed only sends its heart.
+    private func hear(_ data: Data) {
+        guard let wire else { return }
+        if data == BesideState.hello || wired == nil {
+            let session = WiredWatchSession(wire)
+            wired = session
+            voice.yield(session)
+        }
+        if data != BesideState.hello { wired?.heard(data) }
     }
 
     var hasWatch: Bool? { presence().map { $0.isPaired && $0.hasIronroad } }
@@ -81,4 +102,23 @@ extension MirroredWatchSession: HKWorkoutSessionDelegate {
     }
 
     func workoutSession(_ workoutSession: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: (any Error)?) { voice.yield(.lost) }
+}
+
+/// The Watch by the other way. It is never said to be lost: a message that does not go is what tells.
+@MainActor
+final class WiredWatchSession: SharedWatchSession {
+    let events: AsyncStream<SharedWatchEvent>
+    let isOtherWay = true
+    private let voice: AsyncStream<SharedWatchEvent>.Continuation
+    private let wire: any BesideWire
+
+    init(_ wire: any BesideWire) {
+        (events, voice) = AsyncStream.makeStream(of: SharedWatchEvent.self)
+        self.wire = wire
+    }
+
+    func heard(_ data: Data) { voice.yield(.heard(data)) }
+    func send(_ data: Data) async throws { try await wire.tell(data) }
+    /// Apple's session is the Watch's own, which it ends when it is told, or after hearing nothing for a while.
+    func end() {}
 }

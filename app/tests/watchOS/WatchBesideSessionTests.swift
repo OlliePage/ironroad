@@ -4,6 +4,16 @@ import IronroadCore
 import Testing
 @testable import Ironroad
 
+/// The other way to the iPhone.
+@MainActor
+private final class ScriptedWire: BesideWire {
+    private(set) var told: [Data] = []
+    private var heard: (@MainActor (Data) -> Void)?
+    func listen(_ heard: @escaping @MainActor (Data) -> Void) { self.heard = heard }
+    func tell(_ data: Data) async throws { told.append(data) }
+    func say(_ state: BesideState) { if let data = state.data { heard?(data) } }
+}
+
 /// A Watch, its own workouts, and what the iPhone says to it.
 @MainActor
 private final class HelpingBench {
@@ -12,6 +22,7 @@ private final class HelpingBench {
     let session = ScriptedWatchSession()
     let train: WatchTrain
     let trial: TrialRecordFile
+    let wire = ScriptedWire()
     /// Whether a workout with this mark, or with none, is of this Watch's player.
     var isThisPlayers: (String?) -> Bool = { _ in true }
     private(set) var haptics: [WatchOutcomeHaptic] = []
@@ -19,7 +30,7 @@ private final class HelpingBench {
     private var revision = 0
     static let id = "5c0e7a52-0000-4000-8000-00000000b001"
 
-    init() {
+    init(hasWire: Bool = false) {
         train = practice.make()
         trial = TrialRecordFile(directory: FileManager.default.temporaryDirectory.appendingPathComponent("beside-" + UUID().uuidString, isDirectory: true))
         train.lend(session, .init(
@@ -27,7 +38,7 @@ private final class HelpingBench {
             sleep: { [weak self] in try await self?.sleep($0) },
             isThisPlayers: { [weak self] in self?.isThisPlayers($0) ?? true },
             haptic: { [weak self] in self?.haptics.append($0) },
-            trial: trial))
+            trial: trial, wire: hasWire ? wire : nil))
     }
 
     var now: Date { practice.now }
@@ -435,5 +446,32 @@ struct WatchBesideSessionTests {
         let row = HKWorkoutConfiguration()
         (row.activityType, row.locationType) = (.rowing, .outdoor)
         #expect(WorkoutConfiguration.kind(row) == WorkoutRecordingKind(activity: .rowing, isIndoor: true))
+    }
+
+    // MARK: - The other way to the iPhone
+
+    @Test("A Watch that hears nothing asks the other way after three seconds, and then the heart goes back by it")
+    func otherWay() async throws {
+        let bench = HelpingBench(hasWire: true)
+        let isHelping = await bench.helper.asked(.init(activity: .rowing, isIndoor: true))
+        #expect(isHelping && bench.helper.activity == .rowing)
+        await bench.pass(2)
+        #expect(bench.wire.told.isEmpty)
+        await bench.pass(1.5)
+        #expect(bench.wire.told == [BesideState.hello])
+        bench.wire.say(BesideState(workoutID: HelpingBench.id, revision: 1, kind: .row, startedAt: bench.now, metres: 12, race: .init(plannedMetres: 5_000, metresPerSecond: 4)))
+        await bench.settle()
+        #expect(bench.helper.state?.metres == 12 && bench.helper.road.share(at: bench.now) != nil)
+        await bench.beat(131)
+        await bench.settle()
+        #expect(bench.wire.told.compactMap(BesidePulse.init).map(\.beatsPerMinute) == [131])
+    }
+
+    @Test("While Apple's session is heard, the other way is left alone")
+    func otherWayUnused() async throws {
+        let bench = HelpingBench(hasWire: true)
+        try await bench.helping()
+        for _ in 0..<5 { await bench.pass(2) }
+        #expect(bench.wire.told.isEmpty)
     }
 }

@@ -68,32 +68,38 @@ public struct JourneyFrame: Sendable, Equatable {
 
     /// Where you run, in points from the left: in the middle, or a little to the left of it on a wide road, as the iPad's boards have it.
     public var middle: Double { Self.middle(size.width) }
-    public var isOnWrist: Bool { scale == 1 }
+    public var isOnWrist: Bool { fillsWrist || scale == 1 }
+    /// The road is the whole of a Watch's screen, and not a window at the top of it.
+    public let fillsWrist: Bool
     /// Points to one pixel of the hills. The wrist has them at half size, or the
     /// clock would stand on bare rock and no sky would show.
-    public var hillsScale: Double { isOnWrist ? 0.5 : scale }
+    public var hillsScale: Double { fillsWrist ? 1 : isOnWrist ? 0.5 : scale }
     /// Points up from the bottom of the road to the top of the hills.
     public var hillsTop: Double { isOnWrist ? size.height + 2 : 188 * scale }
 
     /// `yourCycles` is for a machine that counts strokes or turns. On foot the
     /// stride comes from the metres, so that a foot on the ground stays there.
     /// `covered` is how much of the road's right end something stands over: nobody is drawn under it.
-    public init(_ instant: RaceInstant, kit: JourneyKit, yourCycles: Double? = nil, width: Double, height: Double, covered: Double = 0) {
+    public init(_ instant: RaceInstant, kit: JourneyKit, yourCycles: Double? = nil, width: Double, height: Double, covered: Double = 0,
+                fillsWrist: Bool = false) {
         size = (width, height)
         let middle = Self.middle(width)
-        scale = Self.scale(width: width, height: height)
+        self.fillsWrist = fillsWrist
+        let pixel = fillsWrist ? Self.wholeWristScale(width: width, height: height) : Self.scale(width: width, height: height)
+        scale = pixel
         let gone = max(0, instant.you) * kit.roadPixels
         ground = gone.truncatingRemainder(dividingBy: Self.groundLength)
         hills = (gone / Self.hillsSlower).truncatingRemainder(dividingBy: Self.hillsLength)
         dusk = instant.dusk
         let cycles = yourCycles ?? instant.you / kit.metresPerCycle
-        let isAfloat = kit.figure == .boat, squeeze = kit.metresToOne, pixel = Self.scale(width: width, height: height)
-        let aside = Self.aside(kit, width: width, height: height)
+        let isAfloat = kit.figure == .boat, squeeze = kit.metresToOne
+        let aside = fillsWrist ? 6 : Self.aside(kit, width: width, height: height)
         // The wrist's river is cut off under the bar, so its boats float higher up it, clear of that.
-        let raised = isAfloat && width < Self.widestWrist ? 16.0 : 0
+        let raised = isAfloat && width < Self.widestWrist ? (fillsWrist ? 6.0 : 16.0) : 0
         /// Points right of where a figure is, and art pixels up.
         func place(_ cycles: Double, isStanding: Bool) -> (x: Double, y: Double) {
-            guard isAfloat else { return (aside, 0) }
+            // On a Watch's whole screen a head would be under the name of whoever is raced.
+            guard isAfloat else { return (aside, fillsWrist ? -8 : 0) }
             let surge = isStanding ? (x: 0, y: 0) : kit.surge(cycles)
             return (aside + surge.x * pixel, raised + surge.y)
         }
@@ -165,6 +171,11 @@ public struct JourneyFrame: Sendable, Equatable {
     /// 2 on iPhone and 2.5 on iPad. On the wrist it is 1, or two would not fit.
     public static func scale(width: Double, height: Double) -> Double {
         width < widestWrist ? 1 : [2, 2.5].first { 188 * $0 >= height } ?? 3
+    }
+
+    /// Of a Watch's whole screen. It goes by halves, so that a pixel of the art is a whole number of the screen's.
+    static func wholeWristScale(width: Double, height: Double) -> Double {
+        max(1, (min(width / 208, height / 248) * 3).rounded() / 2)
     }
 
     /// The medals run a little further up the road than the one you run with, and on the wrist's low road by a little less. A boat is

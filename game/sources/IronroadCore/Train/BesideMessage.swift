@@ -156,6 +156,9 @@ public struct BesideState: Codable, Equatable, Sendable {
     /// It is short, because a message must be, and tells one player from another and no more.
     public static func mark(of scope: String) -> String { String(SHA256.hexDigest(Array(scope.utf8)).prefix(16)) }
 
+    /// Watch to iPhone, the other way (`BesideWire`): nothing has come, say how the workout stands.
+    public static let hello = Data("ironroad-beside".utf8)
+
     /// To a Watch that helps with a workout this iPhone does not have.
     public static func nothing(at now: Date) -> BesideState { .init(workoutID: "", kind: .lift, startedAt: now, ended: true) }
 

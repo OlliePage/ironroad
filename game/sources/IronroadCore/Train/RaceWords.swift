@@ -4,6 +4,8 @@ import Foundation
 public enum RaceWords {
     public static let lastTime = "Last time", usual = "Your usual", setPace = "Set a pace", nobody = "Nobody", justAhead = "Just ahead"
     public static let history = "History"
+    /// On a Watch that helps, until the iPhone has told it of the race.
+    public static let finding = "Finding your race"
     public static let inFront = "You are past it", behind = "Your ghost is past you", withYou = "With you", stepsOfPace = "5 seconds at a time"
     /// How far one press takes "Set a pace".
     public static func steps(of unit: PaceUnit) -> String {
@@ -39,7 +41,7 @@ public enum RaceWords {
     public static func nearest(_ metres: Double, _ activity: ActivityType = .running) -> String { "Nearest \(distance(metres, activity))" }
 
     /// Every sentence there is, for the check on what the app says.
-    public static let all = [lastTime, usual, setPace, nobody, justAhead, history, with(.running), with(.walking), with(.rowing), with(.cycling), alone(.running), alone(.rowing), inFront, behind,
+    public static let all = [finding, lastTime, usual, setPace, nobody, justAhead, history, with(.running), with(.walking), with(.rowing), with(.cycling), alone(.running), alone(.rowing), inFront, behind,
                              withYou, stepsOfPace, steps(of: .kilometresPerHour), noRides, count(3, activity: .cycling),
                              alsoOnTheWay(.running), alsoOnTheWay(.rowing), toWin,
                              usualShort, bestShort, slower, faster, newest, fastest, nearest(6_000), nearest(5_000, .rowing), steps(of: .per500Metres),
