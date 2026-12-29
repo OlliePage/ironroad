@@ -3559,9 +3559,9 @@
         "Tests/IronroadPersistenceTests/SQLiteAccountDeletionStoreTests.swift",
         "docs/operations/production-runbook.md#retiring-the-three-shared-keys"
       ],
-      "updated": "2026-12-28",
+      "updated": "2026-12-29",
       "branch": "claude/pl-auth-rest",
-      "session": "claude/pl-auth-rest — a second person on one phone, deleting an account, and the shared keys made ready to retire (steps 21 to 25 and 17)"
+      "session": "claude/pl-auth-rest — a second person on one phone, deleting an account (now tested as a whole: two players, one iPhone, one deleted), and the shared keys made ready to retire (steps 21 to 25 and 17)"
     },
     {
       "id": "pl-hevy-per-user",
