@@ -150,6 +150,40 @@ struct SQLiteJourneyRegionsTests {
         #expect(try await rows(world).map(\.index) == [1, 2])
     }
 
+    /// `fi-former-self` meets one in every region. Beaten in the Lowlands, it
+    /// is on the next road too.
+    @Test("The next road has a former self of its own, met and fought there")
+    func formerSelfOnTheNextRoad() async throws {
+        // 1 May 2027, so that what was worn 90 days before is known.
+        let may = 348_380.0, day = 1_440.0
+        let database = try IronroadDatabase.inMemory()
+        for (id, xp, minute) in [("then", 20_000.0, may - 91 * day), ("since", 40_000.0, may - day)] {
+            let source = try #require(DerivedAwardSources.source(id: "healthkit.workout.endurance"))
+            _ = try await SQLiteDerivedAwardStore(
+                database: database, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 }
+            ).record(
+                DerivedAwardRequest(awardID: "derived-\(id)", source: source.id, skill: .endurance, xp: xp,
+                                    occurredAt: Self.minute(minute), formulaVersion: 1),
+                source: source, receivedAt: Self.minute(minute), for: .owner)
+        }
+        let world = World(database, tiers: true)
+        _ = try await walk(world, to: 10, in: "lowlands", ordinal: 1, at: may)
+        try await fight(world, "former_self", to: .won, at: may + 1)
+        try await fight(world, to: .won, at: may + 3)
+
+        let state = try await world.journey.state(for: .owner)
+        let stops = try #require(state.region).stops
+        let leg = try #require(stops.lastIndex { !["den", "boss"].contains($0.kind) })
+        let arrived = try await walk(world, to: leg, in: state.regionID, ordinal: 2, at: may + 5)
+        #expect(arrived.arrivals.last?.wildSpeciesID == "former_self")
+        #expect(try await world.journey.state(for: .owner).recentEncounters?.last?.speciesID == "former_self")
+        try await fight(world, "former_self", to: .won, at: may + 6)
+        #expect(try await world.fights.open(
+            speciesID: "former_self", levelsBySkill: SQLiteFightStoreTests.uniform(99), seed: 8,
+            at: Self.minute(may + 8), for: .owner) == .bossDefeated)
+        #expect(try await rows(world).count == 1, "it is not the boss at the end of the road")
+    }
+
     @Test("A region's row holds all it takes to make the same region again")
     func theRecordRebuildsItsRegion() async throws {
         let world = World(try await fundedDatabase(), tiers: true)

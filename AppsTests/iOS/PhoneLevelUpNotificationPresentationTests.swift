@@ -325,6 +325,25 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertNil(text.range(of: "[vy]iew levels", options: .regularExpression), text)
     }
 
+    func testNinetyNineIsFeltAsTheLargestRewardAndThePowerAfterItIsNot() async throws {
+        let outcome = try phoneLevelUpFixture(chestLevel: 99)
+        let sequence = PhoneLevelUpSequence()
+        let feedback = CelebrationFeedbackRecorder()
+        let host = try WorkoutViewHost(PhoneOutcomeBanner(content: .canonical(outcome),
+            renderIdentity: .init(readScope: "ninety-nine", configurationVersion: 0, generation: 0),
+            open: {}, dismiss: {}, didRenderCanonical: { _ in }, levelUps: sequence)
+            .environment(\.celebrationFeedback, feedback))
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(200))
+        let chest = try XCTUnwrap(sequence.currentPage)
+        XCTAssertEqual(chest.gain.after, 99)
+        XCTAssertEqual(feedback.sizes, [.large])
+        XCTAssertFalse(sequence.dismissNotice(chest))
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(sequence.currentPage?.gain.subject, .fitness)
+        XCTAssertEqual(feedback.sizes, [.large, .medium])
+    }
+
     func testBannerSequenceEndsWithTheFitnessCongratulations() async throws {
         // Chest alone to level 60 lifts weighted Power from 1 to 7.
         let outcome = try phoneLevelUpFixture(chestLevel: 60)
@@ -354,6 +373,31 @@ final class PhoneLevelUpNotificationPresentationTests: XCTestCase {
         XCTAssertFalse(second.contains("chest") || second.contains("xp"), second)
         XCTAssertTrue(sequence.dismissNotice(fitness), "Fitness is the last notice.")
         XCTAssertNil(sequence.currentPage)
+    }
+
+    /// Every level first, with its medium feel, and then the pet, which has the large one once.
+    func testAWonPetFollowsTheLevelAndIsFeltOnce() async throws {
+        let outcome = try phoneLevelUpFixture(petWins: [.chest, .conditioning])
+        let sequence = PhoneLevelUpSequence(), feedback = CelebrationFeedbackRecorder()
+        var owed = true
+        let host = try WorkoutViewHost(PhoneOutcomeBanner(content: .canonical(outcome),
+            renderIdentity: .init(readScope: "won-pet", configurationVersion: 0, generation: 0),
+            open: {}, dismiss: {}, didRenderCanonical: { _ in }, celebratesPets: { defer { owed = false }; return owed }, levelUps: sequence)
+            .padding(16).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(IronroadStyle.background)
+            .environment(\.celebrationFeedback, feedback)
+            .environment(\.scenePhase, .active))
+        defer { host.close() }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(feedback.sizes, [.medium])
+        XCTAssertFalse(sequence.dismissNotice(try XCTUnwrap(sequence.currentPage)))
+        let text = try await host.renderedText(test: self, name: "phone-banner-won-pet", until: { $0.contains("chest pet found") })
+        XCTAssertTrue(text.contains("chest pet found"), text)
+        XCTAssertEqual(feedback.sizes, [.medium, .large])
+        XCTAssertFalse(sequence.dismissNotice(try XCTUnwrap(sequence.currentPetPage)))
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(sequence.currentPetPage?.pet, .conditioning)
+        XCTAssertEqual(feedback.sizes, [.medium, .large])
     }
 
     func testTrayRowNamesTheFitnessLevelLast() async throws {

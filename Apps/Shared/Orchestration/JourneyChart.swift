@@ -19,8 +19,8 @@ extension RouteGraph {
 extension RouteChart {
     /// The chart of the region somebody is in, from what the server last said. Where they have been is every stop as far as the
     /// one they stand on: the journey does not say how far they had got before a fight sent them back. While the server has them
-    /// in another region than this one, nothing is shown.
-    public init(of region: WorldMapRegion, at leg: Int, state: JourneyStatePayload?) {
+    /// in another region than this one, nothing is shown. `pile` is the leg where what they dropped still lies.
+    public init(of region: WorldMapRegion, at leg: Int, state: JourneyStatePayload?, pile: Int? = nil) {
         let isElsewhere = state.map { $0.regionID != region.id } ?? false
         let said = isElsewhere ? nil : state
         let stops = region.nodes.filter { $0.legIndex <= leg }.sorted { $0.legIndex < $1.legIndex }
@@ -28,6 +28,7 @@ extension RouteChart {
             graph: RouteGraph(road: region, price: said?.movePointsPerLeg),
             trail: RouteTrail(stood: isElsewhere || region.node(atLegIndex: leg) == nil ? [] : stops.map(\.id),
                               camp: said?.respawnLeg.flatMap(region.node(atLegIndex:))?.id,
+                              pile: pile.flatMap(region.node(atLegIndex:))?.id,
                               used: said?.bossDefeated == true ? Set(region.nodes.filter { $0.kind == .boss }.map(\.id)) : []),
             sight: WorldMapReveal.defaultRevealLegs)
     }

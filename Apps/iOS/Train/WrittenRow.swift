@@ -85,7 +85,7 @@ final class WrittenRow: RunSource {
     func runsToRace(_ activity: ActivityType) -> RunsToRace? { activity == .rowing ? runs : nil }
     func answer(_ answer: ActivityAnswer) {}
     func say(isOurs: Bool) { unclaimed = nil }
-    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost]) async {}
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async {}
 
     func reading(at now: Date) -> RunReading? {
         guard let body else { return nil }

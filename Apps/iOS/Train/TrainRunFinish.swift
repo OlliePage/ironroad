@@ -105,7 +105,7 @@ struct TrainRunFinish: View {
     @Environment(\.scenePhase) private var scenePhase
 
     /// What the player may have to say.
-    private enum Field { case distance, watts }
+    private enum Field { case distance, watts, minutes }
 
     private var isTyping: Bool { typing != nil }
     private static let space = "run.finish"
@@ -181,7 +181,7 @@ struct TrainRunFinish: View {
         VStack(spacing: 0) {
             picture(sizes)
                 // The question of how far needs the room.
-                .frame(height: page.asksHowFar || page.asksWatts ? sizes.picture - (page.asksWatts ? 86 : 68) : sizes.picture)
+                .frame(height: sizes.picture - (page.asksWatts ? 86 : page.asksHowFar ? 68 : 0) - (page.leftGoing == nil ? 0 : 108))
                 // A medal and its words take its place.
                 .overlay(alignment: .bottomLeading) { if win == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
                 .padding(.bottom, 8)
@@ -252,6 +252,14 @@ struct TrainRunFinish: View {
                     .foregroundStyle(IronroadStyle.muted)
                     .accessibilityIdentifier("train.run.both-times")
             }
+            if let words = page.leftGoing {
+                IronroadStyle.wordsText(words, size: sizes.both)
+                    .font(IronroadStyle.gameFont(size: sizes.both))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("train.run.left-going")
+                beside(.minutes, RunCopy.howLongWasIt, sizes)
+            }
             if page.asksHowFar, page.asksWatts {
                 HStack(alignment: .top, spacing: 12) {
                     under(.distance, RunCopy.howFarDidYouGo, sizes)
@@ -304,12 +312,12 @@ struct TrainRunFinish: View {
         let kept = written(field), isOpen = typing == field, shape = RoundedRectangle(cornerRadius: 8)
         let words = isOpen ? typed ?? kept : kept, prompt = kept.isEmpty ? field == .watts ? RunCopy.noPace : "0" : kept
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            // The row is measured by these words, which are not seen. A field tells its own width late, and what stands after it was
-            // then placed by the width it had before, over its last figure.
-            Text(verbatim: words.isEmpty ? prompt : words)
+            // The row is measured by these words, which are not seen. Their width is fixed after the least width, not before it: a frame
+            // that has only a least gives way down to it, and "5.00" beside "km" was then "...", or under it.
+            IronroadStyle.numberText(words.isEmpty ? prompt : words, size: sizes.typed)
                 .font(IronroadStyle.gameFont(size: sizes.typed))
-                .fixedSize()
                 .frame(minWidth: 40, alignment: .trailing)
+                .fixedSize()
                 .hidden()
                 .overlay {
                     TextField("", text: Binding(get: { isOpen ? typed ?? kept : kept }, set: { if typing == field { change($0, field) } }),
@@ -318,16 +326,16 @@ struct TrainRunFinish: View {
                         .foregroundStyle(IronroadStyle.figure)
                         .tint(IronroadStyle.figure)
                         .multilineTextAlignment(.trailing)
-                        .keyboardType(isPad ? .numbersAndPunctuation : field == .watts ? .numberPad : .decimalPad)
+                        .keyboardType(isPad ? .numbersAndPunctuation : field == .distance ? .decimalPad : .numberPad)
                         .autocorrectionDisabled()
                         .fixedSize(horizontal: false, vertical: true)
                         .focused($typing, equals: field)
                         .onSubmit { typing = nil }
-                        .accessibilityIdentifier(field == .watts ? "train.run.typed-watts" : "train.run.typed")
+                        .accessibilityIdentifier(identifier(field))
                         // Room for the cursor, and for a figure as it is typed.
                         .padding(.leading, -10)
                 }
-            Text(field == .watts ? RunCopy.wattsHead : page.unit).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.muted)
+            Text(unit(field)).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.muted)
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: isWide ? .infinity : nil)
@@ -337,10 +345,27 @@ struct TrainRunFinish: View {
         .onTapGesture { typing = field }
     }
 
+    private func identifier(_ field: Field) -> String {
+        switch field {
+        case .distance: "train.run.typed"
+        case .watts: "train.run.typed-watts"
+        case .minutes: "train.run.typed-minutes"
+        }
+    }
+
+    private func unit(_ field: Field) -> String {
+        switch field {
+        case .distance: page.unit
+        case .watts: RunCopy.wattsHead
+        case .minutes: RunCopy.minutesHead
+        }
+    }
+
     private func written(_ field: Field) -> String {
         switch field {
         case .distance: reading.body.typedMetres.map { RunFinish.typed($0, reading.body.activity) } ?? (hasCleared ? "" : page.suggested ?? "")
         case .watts: reading.body.typedWatts.map { "\(Int($0.rounded()))" } ?? ""
+        case .minutes: page.minutes
         }
     }
 
@@ -358,6 +383,7 @@ struct TrainRunFinish: View {
             }
         // Without them the ride is paid by its time, so taking them away again is an answer too.
         case .watts: actions.typeWatts(RunFinish.watts(words))
+        case .minutes: if let seconds = RunFinish.seconds(words) { actions.typeSeconds(seconds) }
         }
     }
 
@@ -391,6 +417,13 @@ struct TrainRunFinish: View {
                         .offset(y: 4 - 130 * (1 - down))
                         .opacity(down)
                         .allowsHitTesting(false)
+                } else if let frame, let pet = frame.pet {
+                    let down = PourMotion.bannerDown(frame.petElapsed, of: WorkoutPourPlan.petTime)
+                    PourBanner(pet: pet, isPad: isPad)
+                        .padding(.horizontal, 12)
+                        .offset(y: 4 - 130 * (1 - down))
+                        .opacity(down)
+                        .allowsHitTesting(false)
                 }
             }
             .coordinateSpace(.named(Self.space))
@@ -401,15 +434,21 @@ struct TrainRunFinish: View {
             }, including: isTyping || pour.map { !$0.isOver } == true ? .all : .subviews)
             .onChange(of: frame?.isFinished, initial: true) { _, isFinished in if isFinished == true { poured() } }
             .onChange(of: frame?.banner, initial: true) { _, banner in
-                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(.medium) }
+                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(.forLevel(banner.finalLevel)) }
             }
+            .onChange(of: frame?.pet, initial: true) { _, pet in if pet != nil { celebratePets() } }
         }
     }
 
     private func poured() {
         guard moment == nil, let pour else { return }
         pour.finishNow()
+        celebratePets()
         if !forges { seen(pour.outcome) }
+    }
+
+    private func celebratePets() {
+        if pour?.celebratesPets() == true { feedback.celebrate(.large) }
     }
 
     private func total(_ frame: WorkoutPourPlan.Frame?, _ sizes: RunFinishSizes) -> some View {
@@ -435,7 +474,7 @@ struct TrainRunFinish: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, page.bothTimes == nil && !page.asksHowFar || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
+        .padding(.top, page.bothTimes == nil && !page.asksHowFar && page.leftGoing == nil || sizes.totalTop > 40 ? sizes.totalTop : sizes.totalTop / 2)
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.space)).maxY }) { totalFoot = $0 }
     }
 
@@ -468,6 +507,12 @@ struct TrainRunFinish: View {
         Group {
             if let frame {
                 VStack(spacing: 10) {
+                    // It comes with the end of the pour: until then the last skills have its place.
+                    if frame.isFinished, let pets = pour?.outcome.petWins, !pets.isEmpty {
+                        PetWinCard(pets: pets, look: isPad ? .padFinish : .run).modifier(FinishCardGround())
+                            // An iPad's chest that stands alone is taller than its line.
+                            .padding(.bottom, isPad && card == nil && hasChest ? 8 : 0)
+                    }
                     HStack(alignment: .bottom, spacing: 14) {
                         if let card { RunKineticCard(card: card, sizes: sizes) }
                         // It comes after the forge. Until then the card has the whole width.

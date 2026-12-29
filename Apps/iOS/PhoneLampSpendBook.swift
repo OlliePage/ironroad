@@ -245,8 +245,8 @@ final class PhoneLampSpendBook: ObservableObject {
             storedResponse = response
             // A replayed answer confirms a rub the player already felt (or
             // whose reply was lost); it is not a new reward.
-            if !relayed, !response.duplicate, let grade = LampGrade(itemID: ItemID(rawValue: response.itemID)) {
-                feedback.celebrate(CelebrationSize.forLamp(grade))
+            if !relayed, !response.duplicate, let size = CelebrationSize.forRub(response) {
+                feedback.celebrate(size)
             }
         } catch is LampSpendRefusal {
             guard accepts(token, identity: identity), settle(identity.scope) else { return }

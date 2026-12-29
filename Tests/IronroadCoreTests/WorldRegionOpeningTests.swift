@@ -31,6 +31,16 @@ struct WorldRegionOpeningTests {
             try road.validate()
             #expect(road.regionLegCount(for: region.id) == stops.count && road.regionLegCount(for: "lowlands") == nil)
             #expect(stops.allSatisfy { ($0.kind == "den") == ($0.speciesID != nil) || $0.kind == "boss" })
+
+            // Each leg rolls for what lives in the country it crosses.
+            let wilds = try #require(road.regionWilds[region.id])
+            #expect(wilds.seed == UInt64(region.seed, radix: 16) && wilds.tier == min(3, 1 + index / 3))
+            let depths = Dictionary(uniqueKeysWithValues: region.nodes.map { ($0.id, $0.depth) })
+            for drawn in region.legs {
+                let leg = try #require(depths[drawn.to])
+                #expect(wilds.legIDs[leg] == drawn.id)
+                #expect(wilds.country(onLeg: leg).biome == region.biome(atDepth: leg - 1).id)
+            }
         }
     }
 

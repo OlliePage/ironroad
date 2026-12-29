@@ -805,7 +805,7 @@ struct SQLiteFightStoreTests {
         ))
         #expect(preview.character.hitPoints == 264)
         guard case .opened(let ticket) = try await store.open(
-            speciesID: "moor_bandit", levelsBySkill: Self.uniform(50), bodyMassKilograms: 120, rules: .v5,
+            speciesID: "moor_bandit", onLeg: nil, levelsBySkill: Self.uniform(50), bodyMassKilograms: 120, rules: .v5,
             seed: 7, at: Self.openedAt, for: .owner
         ) else { Issue.record("expected a fresh v5 fight"); return }
         #expect(ticket.input.rulesVersion == 5)

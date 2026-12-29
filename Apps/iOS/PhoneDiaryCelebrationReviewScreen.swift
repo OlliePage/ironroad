@@ -11,7 +11,8 @@ import SwiftUI
 /// with no simulator interaction.
 ///
 /// `IRONROAD_DIARY_CELEBRATION_REVIEW_KIND` picks `task` (default), `session`
-/// (a 3-task workout), `tier`, `elite`, `diary` or `catchUp`.
+/// (a 3-task workout), `tier`, `elite`, `diary`, `catchUp` or `rank` (a task
+/// that reaches a new rank: `next@1` in the steps turns to its page).
 /// `IRONROAD_DIARY_CELEBRATION_REVIEW_MS` picks the frozen elapsed time
 /// (defaults to a representative mid-fireworks instant per kind).
 /// `IRONROAD_DIARY_CELEBRATION_REVIEW_TIER` (`easy`, `medium`, `hard` or
@@ -118,7 +119,7 @@ struct PhoneDiaryCelebrationReviewScreen: View {
             let name = index < named.count ? named[index] : ("\(diary)-\(tier.rawValue)-\(index)", "Sample \(tier.rawValue) task \(index + 1)")
             let completedAt: Date? = index < done ? Date() : nil
             return DiaryTaskPayload(id: name.0, text: name.1, detail: nil, completedAt: completedAt,
-                                    evidence: completedAt == nil ? nil : "done", progress: nil, strike: nil)
+                                    evidence: completedAt == nil ? nil : "done", progress: nil, strike: nil, points: 10)
         }
         let lamp = lamps[tier]!
         var items = [DiaryRewardItemPayload(itemID: lamp.0, name: lamp.1, quantity: 1)]
@@ -153,6 +154,8 @@ struct PhoneDiaryCelebrationReviewScreen: View {
         case "elite": return eliteBook()
         case "diary": return diaryCompleteBook()
         case "catchUp": return catchUpBook()
+        case "rank":
+            return singleTaskBook().scoring(AchievementScore.payload(points: 610, reached: 3, isNew: true))
         default: return singleTaskBook()
         }
     }

@@ -101,14 +101,27 @@ public enum TrainExerciseOrder {
         }.map(\.0)
     }
 
-    /// Every word of `search` is somewhere in the title. Those done or made before
-    /// come first, newest first, then the rest by name.
-    public static func matching(_ search: String, skill: Skill? = nil, in all: [TrainExerciseListing]) -> [TrainExerciseListing] {
+    /// Every word of `search` is somewhere in the title, or begins a word for its
+    /// equipment or a main muscle: "barbell" finds Front Squat. Those done or made
+    /// before come first, newest first. Of the rest, those whose title has every
+    /// word come first, then by name.
+    public static func matching(_ search: String, skill: Skill? = nil, equipment: ExerciseEquipment? = nil,
+                                in all: [TrainExerciseListing]) -> [TrainExerciseListing] {
         let words = plain(search).split(whereSeparator: \.isWhitespace)
-        return all.filter { listing in
+        let found = all.compactMap { listing -> (listing: TrainExerciseListing, isNamed: Bool)? in
+            if let skill, !listing.mainSkills.contains(skill) { return nil }
+            if let equipment, listing.equipment != equipment { return nil }
             let title = plain(listing.title)
-            return words.allSatisfy { title.contains($0) } && (skill.map { listing.mainSkills.contains($0) } ?? true)
-        }.sorted { $0.newestAt == $1.newestAt ? isEarlierByName($0, $1) : isNewer($0, $1) }
+            let others = words.filter { !title.contains($0) }
+            if others.isEmpty { return (listing, true) }
+            let known = listing.alsoFoundBy
+            guard others.allSatisfy({ word in known.contains { $0.hasPrefix(word) } }) else { return nil }
+            return (listing, false)
+        }
+        return found.sorted { first, second in
+            if first.listing.newestAt != second.listing.newestAt { return isNewer(first.listing, second.listing) }
+            return first.isNamed == second.isNamed ? isEarlierByName(first.listing, second.listing) : first.isNamed
+        }.map { $0.listing }
     }
 
     private static func isNewer(_ first: TrainExerciseListing, _ second: TrainExerciseListing) -> Bool {

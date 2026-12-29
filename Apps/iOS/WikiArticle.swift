@@ -134,7 +134,8 @@ enum WikiArticle {
             ])
         ] + (showsOutfits ? [
             Section(heading: "Lifting outfits", paragraphs: OutfitCopy.guide(), kind: .outfits,
-                    identifier: "phone.wiki.outfits")
+                    identifier: "phone.wiki.outfits"),
+            Section(heading: "Prayer and Endurance gear", paragraphs: SkillGearCopy.guide(), identifier: "phone.wiki.skill-gear")
         ] : []) + (showsMixing ? [
             Section(heading: "Mixing", paragraphs: [
                 "Choose Use on an ingredient, then tap another item in your inventory. Each recipe uses one of each ingredient. Mixing gives no XP or Kinetics, and shakes never pause atrophy."

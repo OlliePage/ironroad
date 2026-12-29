@@ -24,8 +24,13 @@ public struct SignInRoutes: Sendable {
     private let mode: SignInMode
     private let apple: Apple?
     private let store: (any SignInStore)?
-    private let now: @Sendable () -> Date
-    private let logger: Logger
+    /// The rest is for `AccountDeletion` too, which uses the same notes.
+    let deletions: (any AccountDeletionStore)?
+    /// Nil if this server has no key to ask Apple with.
+    let removal: AppleRemoval?
+    let runner: any BackgroundRunner
+    let now: @Sendable () -> Date
+    let logger: Logger
 
     /// Signs nobody in or out.
     public init() {
@@ -34,9 +39,11 @@ public struct SignInRoutes: Sendable {
 
     /// - Parameters:
     ///   - publicURL: This server's own address, exactly as the app has it.
-    ///   - transport: The one call to Apple.
+    ///   - transport: The call to Apple for its public keys.
     public init(
         mode: SignInMode, publicURL: String?, transport: ApplePublicKeys.Transport?, store: (any SignInStore)?,
+        deletions: (any AccountDeletionStore)? = nil, removal: AppleRemoval? = nil,
+        runner: any BackgroundRunner = DetachedBackgroundRunner(),
         now: @escaping @Sendable () -> Date, logger: Logger
     ) {
         var apple: Apple?
@@ -48,19 +55,25 @@ public struct SignInRoutes: Sendable {
         } else if mode == .owner || mode == .friends {
             logger.error("Sign-in is on, but this server has no way to check a note from Apple, so nobody can sign in")
         }
-        self.init(mode: mode, apple: apple, store: store, now: now, logger: logger)
+        self.init(mode: mode, apple: apple, store: store, deletions: deletions, removal: removal, runner: runner,
+                  now: now, logger: logger)
     }
 
     init(
-        mode: SignInMode, apple: Apple?, store: (any SignInStore)?, now: @escaping @Sendable () -> Date, logger: Logger
+        mode: SignInMode, apple: Apple?, store: (any SignInStore)?, deletions: (any AccountDeletionStore)? = nil,
+        removal: AppleRemoval? = nil, runner: any BackgroundRunner = DetachedBackgroundRunner(),
+        now: @escaping @Sendable () -> Date, logger: Logger
     ) {
         (self.mode, self.apple, self.store, self.now, self.logger) = (mode, apple, store, now, logger)
+        (self.deletions, self.removal, self.runner) = (deletions, removal, runner)
     }
 
     func mount(on router: Router<BasicRequestContext>, players: PlayerRoutes) {
         router.post("/auth/apple/challenge") { _, _ in Self.unstored(await challenge()) }
         router.post("/auth/apple/sign-in") { request, _ in Self.unstored(await signIn(request)) }
-        players.post("/auth/sign-out", .appWrite) { request, _, caller in await signOut(request, caller) }
+        players.post("/auth/sign-out", .appWrite, watch: .ordinary) { request, _, caller in await signOut(request, caller) }
+        players.get("/account", .read) { _, _, caller in account(caller) }
+        players.post("/account/delete", .appWrite) { request, _, caller in await deleteAccount(request, caller) }
     }
 
     /// These answers hold keys, or the means to get some.
@@ -89,6 +102,8 @@ public struct SignInRoutes: Sendable {
         let schemaVersion: Int
         let ticket: String
         let identityToken: String
+        /// Not sent by apps from before December 2026's second release.
+        let device: SignInDevice?
     }
 
     private struct SignedIn: Encodable {
@@ -96,8 +111,21 @@ public struct SignInRoutes: Sendable {
         let status = "signedIn"
         let accountTag: String
         let readKey: String
-        let appWriteKey: String
+        /// Nil for a Watch, which gets `watchKey` in its place.
+        let appWriteKey: String?
         let notificationWriteKey: String
+        let watchKey: String?
+
+        init(accountTag: String, keys: DeviceKeys) {
+            self.accountTag = accountTag
+            switch keys {
+            case .phone(let keys):
+                (readKey, appWriteKey, notificationWriteKey, watchKey)
+                    = (keys.read.text, keys.appWrite.text, keys.notificationWrite.text, nil)
+            case .watch(let read, let notificationWrite, let changes):
+                (readKey, appWriteKey, notificationWriteKey, watchKey) = (read.text, nil, notificationWrite.text, changes.text)
+            }
+        }
     }
 
     private struct Waiting: Encodable {
@@ -109,25 +137,26 @@ public struct SignInRoutes: Sendable {
     private func signIn(_ request: Request) async -> Response {
         guard let apple = openDoor, let store else { return Self.shut }
         let note: Note
-        switch await Self.body(Note.self, of: request, keys: ["schemaVersion", "ticket", "identityToken"], version: \.schemaVersion) {
+        switch await Self.body(Note.self, of: request, keys: ["schemaVersion", "ticket", "identityToken"],
+                               optionalKeys: ["device"], version: \.schemaVersion) {
         case .success(let body): note = body
         case .failure(let refusal): return refusal.response
         }
 
+        let device = note.device ?? .iPhone
         let accepted: AcceptedAppleNote
         do {
-            accepted = try await apple.noteCheck.check(note: note.identityToken, ticket: note.ticket)
+            accepted = try await apple.noteCheck.check(note: note.identityToken, ticket: note.ticket, from: device)
         } catch {
             return Self.answer(error.answer)
         }
 
         let response: Response
         do {
-            switch try await store.signIn(with: accepted.subject, onlyOwner: mode == .owner, at: now()) {
+            switch try await store.signIn(with: accepted.subject, on: device, onlyOwner: mode == .owner, at: now()) {
             case .signedIn(let user, let accountTag, let keys):
                 log("Signed in", user)
-                response = Self.json(.ok, SignedIn(accountTag: accountTag, readKey: keys.read.text,
-                    appWriteKey: keys.appWrite.text, notificationWriteKey: keys.notificationWrite.text))
+                response = Self.json(.ok, SignedIn(accountTag: accountTag, keys: keys))
             case .waiting(let words):
                 log("Asked to be let in")
                 response = Self.json(.accepted, Waiting(words: words))
@@ -174,7 +203,10 @@ public struct SignInRoutes: Sendable {
             // Naming the sign-in leaves alone one that has taken its place since
             // the key was looked up. Either way this key is finished with.
             let reason: SignInEnd = switch body.reason { case .player: .signedOut; case .apple: .apple }
-            if try await store.end(signInID, for: caller.user, because: reason, at: now()) { log("Signed out", caller.user) }
+            let hasEnded = caller.isWatch
+                ? try await store.endWatch(signInID, for: caller.user, because: reason, at: now())
+                : try await store.end(signInID, for: caller.user, because: reason, at: now())
+            if hasEnded { log("Signed out", caller.user) }
             return Response(status: .noContent)
         } catch {
             logger.error("Could not sign a player out", metadata: ["error": .string(String(describing: error))])
@@ -186,22 +218,22 @@ public struct SignInRoutes: Sendable {
 
     /// Nil while nobody can sign in: when it is switched off or closed, or this
     /// server lacks a part.
-    private var openDoor: Apple? {
+    var openDoor: Apple? {
         switch mode {
         case .off, .closed: nil
         case .owner, .friends: apple
         }
     }
 
-    private static var shut: Response {
+    static var shut: Response {
         apiError(.serviceUnavailable, code: "sign_in_unavailable", message: "Signing in is not available.")
     }
 
-    private static var broken: Response {
+    static var broken: Response {
         apiError(.serviceUnavailable, code: "service_unavailable", message: "The service is temporarily unavailable.")
     }
 
-    private static func answer(_ answer: SignInFailure.Answer) -> Response {
+    static func answer(_ answer: SignInFailure.Answer) -> Response {
         switch answer {
         case .refused:
             apiError(.unauthorized, code: "sign_in_refused", message: "That sign-in was not accepted.")
@@ -212,33 +244,37 @@ public struct SignInRoutes: Sendable {
         }
     }
 
-    private static func json(_ status: HTTPResponse.Status, _ value: some Encodable) -> Response {
+    static func json(_ status: HTTPResponse.Status, _ value: some Encodable) -> Response {
         (try? apiJSONResponse(status, value)) ?? broken
     }
 
-    private struct Refusal: Error { let response: Response }
+    struct Refusal: Error { let response: Response }
 
-    /// Strict JSON of at most 16 KB, with exactly these fields.
-    private static func body<Value: Decodable>(
-        _ type: Value.Type, of request: Request, keys: Set<String>, version: KeyPath<Value, Int>
+    /// Strict JSON of at most 16 KB, with these fields and no others.
+    static func body<Value: Decodable>(
+        _ type: Value.Type, of request: Request, keys: Set<String>, optionalKeys: Set<String> = [],
+        version: KeyPath<Value, Int>
     ) async -> Result<Value, Refusal> {
         do {
             let buffer = try await request.body.collect(upTo: maximumBodyBytes)
-            let value = try decodeExactJSON(type, from: Data(buffer.readableBytesView), keys: keys)
+            let value = try decodeExactJSON(type, from: Data(buffer.readableBytesView), keys: keys, optionalKeys: optionalKeys)
             guard value[keyPath: version] == 1 else { throw StrictJSONError.invalid }
             return .success(value)
         } catch is NIOTooManyBytesError {
             return .failure(Refusal(response: apiError(.contentTooLarge, code: "payload_too_large",
                 message: "The request is too large.")))
         } catch {
-            return .failure(Refusal(response: apiError(.badRequest, code: "invalid_request",
-                message: "The request does not match the schema-v1 contract.")))
+            return .failure(Refusal(response: badRequest))
         }
+    }
+
+    static var badRequest: Response {
+        apiError(.badRequest, code: "invalid_request", message: "The request does not match the schema-v1 contract.")
     }
 
     /// One line for each good note. Never the note, its ticket or nonce, a key,
     /// the words, or who Apple says it is.
-    private func log(_ result: Logger.Message, _ user: UserID? = nil) {
+    func log(_ result: Logger.Message, _ user: UserID? = nil) {
         logger.info(result, metadata: user.map { ["account": .string($0.rawValue)] })
     }
 }
