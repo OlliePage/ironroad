@@ -49,8 +49,10 @@ struct NextWearablePresentationTests {
             }
         }
         #expect(NextWearablePresentation(skill: .forearms, peakLevel: 1)?.items.map(\.name).contains("Stack-Pin Dirk") == true)
-        // The best level in any lifting skill decides for outfit pieces.
-        #expect(NextWearablePresentation(skill: .chest, peakLevel: 1, bestLiftingLevel: 60)?.items.map(\.name).sorted()
+        // The best level in any lifting skill decides for outfit pieces. The
+        // Blued-Steel Barbell, at 25, is the chest's own last weapon before them.
+        #expect(NextWearablePresentation(skill: .chest, peakLevel: 24, bestLiftingLevel: 60)?.items.map(\.name) == ["Blued-Steel Barbell"])
+        #expect(NextWearablePresentation(skill: .chest, peakLevel: 25, bestLiftingLevel: 60)?.items.map(\.name).sorted()
             == ["Blackiron Gauntlets", "Blackiron Helm"])
     }
 
