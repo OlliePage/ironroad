@@ -201,7 +201,7 @@ private struct FormerSelfCheer: View {
                     .rotationEffect(.degrees(poses[beat].leanDegrees), anchor: .bottom)
                     .offset(y: -poses[beat].rise * height)
             } animation: { beat in
-                poses[beat].rise > 0 ? .easeOut(duration: 0.2) : .easeIn(duration: 0.18)
+                poses[beat].rise > 0 ? Animation.easeOut(duration: 0.2) : Animation.easeIn(duration: 0.18)
             }
             // Room for the leaps, so that nothing under it moves.
             .padding(.top, 36)
