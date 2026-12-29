@@ -3548,17 +3548,17 @@
       "id": "sh-race-heading-comma",
       "area": "shell",
       "title": "A race's heading draws its comma",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "You stopped at 4,150 m could read as 4.150 in a race's heading. The comma is drawn there, and the Vibration switch uses the same label as the other settings.",
       "depends": [
         "sh-row-report-fixes"
       ],
       "evidence": [
+        "app/sources/Shared/releases.json",
         "app/sources/iOS/Train/RaceEndHead.swift"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/sh-row-report-fixes",
       "releaseExemption": "Two slips on looks, found on 29 December 2026 after the row report's fixes; the game's release does not wait for them."
     },
     {
@@ -3601,18 +3601,18 @@
       "id": "sh-friends-own-name",
       "area": "shell",
       "title": "Your own name on the Total level page",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Your row on the Total level page shows the name you chose, still lit, instead of You. Reported by Ollie on 29 December 2026.",
       "depends": [
         "sh-friends"
       ],
       "evidence": [
+        "app/sources/Shared/releases.json",
         "game/tests/IronroadAppOrchestrationTests/FriendsPresentationTests.swift"
       ],
       "updated": "2026-12-29",
-      "releaseExemption": "Something Ollie asked for on 29 December 2026; the game's release does not wait for it.",
-      "branch": "claude/sh-row-report-fixes"
+      "releaseExemption": "Something Ollie asked for on 29 December 2026; the game's release does not wait for it."
     },
     {
       "id": "sh-leaderboard",
