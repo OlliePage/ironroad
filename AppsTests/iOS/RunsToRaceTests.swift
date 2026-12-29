@@ -129,6 +129,7 @@ struct RunsToRaceTests {
             var body = RunBody(runID: UUID(), activity: .running, isIndoor: false, plannedMetres: 6_000, startedAt: start, distanceSource: .gps, figures: nil)
             body.race = RaceState(activity: .running, plannedMetres: 6_000, ghost: runs.ghost)
             body.reach(6_000, at: start + seconds)
+            body.reachRace(at: start + seconds)
             body.clock.pause(at: start + seconds)
             body.finishPressedAt = start + seconds
             return body
