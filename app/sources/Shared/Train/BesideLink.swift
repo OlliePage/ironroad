@@ -28,6 +28,15 @@ protocol BesideLink: HeartRateSource {
     func end(_ state: BesideState) async
 }
 
+/// The other way between an iPhone and its Watch, beside Apple's shared workout session. The same messages go by it.
+@MainActor
+protocol BesideWire: AnyObject {
+    /// Whoever listens last is the one that hears.
+    func listen(_ heard: @escaping @MainActor (Data) -> Void)
+    /// Throws when it was not taken at the other end.
+    func tell(_ data: Data) async throws
+}
+
 extension BesideLink {
     /// The heart as it is now, by when the reading was taken and not by when it came.
     func heart(at now: Date) -> HeartRateReading? { latest.flatMap { $0.isFresh(at: now) ? $0 : nil } }

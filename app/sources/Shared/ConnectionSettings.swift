@@ -646,6 +646,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
 
     private let defaults: UserDefaults
     private(set) var connectivitySession: WCSession?
+    /// Hears what comes of a workout in hand on the other device (`BesideWire`).
+    var besideHeard: (@MainActor (Data) -> Void)?
     /// The values known to have reached durable storage. Keeping this separate
     /// from the editable published values means an unchanged credential never
     /// has to be written to Keychain again just to close Settings.
@@ -2395,7 +2397,29 @@ final class ConnectionSettings: NSObject, ObservableObject {
     }
 }
 
+extension ConnectionSettings: BesideWire {
+    func listen(_ heard: @escaping @MainActor (Data) -> Void) { besideHeard = heard }
+
+    func tell(_ data: Data) async throws {
+        guard let session = connectivitySession, session.activationState == .activated, session.isReachable else { throw WCError(.notReachable) }
+        try await withCheckedThrowingContinuation { (went: CheckedContinuation<Void, any Error>) in
+            Self.send(data, by: session, went)
+        }
+    }
+
+    /// Apple answers on a queue of its own.
+    nonisolated private static func send(_ data: Data, by session: WCSession, _ went: CheckedContinuation<Void, any Error>) {
+        session.sendMessageData(data, replyHandler: { _ in went.resume() }, errorHandler: { went.resume(throwing: $0) })
+    }
+}
+
 extension ConnectionSettings: WCSessionDelegate {
+    /// Only a workout in hand is told as bare data.
+    nonisolated func session(_ session: WCSession, didReceiveMessageData messageData: Data, replyHandler: @escaping (Data) -> Void) {
+        replyHandler(Data())
+        Task { @MainActor [weak self] in self?.besideHeard?(messageData) }
+    }
+
     nonisolated func session(
         _ session: WCSession,
         activationDidCompleteWith activationState: WCSessionActivationState,

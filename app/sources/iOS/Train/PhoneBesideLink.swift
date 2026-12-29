@@ -122,6 +122,8 @@ final class PhoneBesideLink: BesideLink {
     /// A Watch shows its session: it was asked, or it was helping when this app
     /// was closed, or it has come back into reach.
     private func take(_ session: any SharedWatchSession) {
+        // The Watch asked for the other way because this one told it nothing.
+        if !session.isOtherWay, self.session?.isOtherWay == true, state == .helping { return }
         let standing = services.standing()
         guard standing != .none || workout != nil else {
             // The workout has gone meanwhile.
@@ -288,7 +290,7 @@ final class BesideHost {
     static func make(settings: ConnectionSettings, store: LiveWorkoutStore, run: LiveRun?) -> BesideHost? {
         guard RunRecording.measures, HKHealthStore.isHealthDataAvailable() else { return nil }
         let inHand = WorkoutInHand(store: store, run: run, tellsRace: true)
-        let watch = AppleWatchCalling { settings.watchPresence }
+        let watch = AppleWatchCalling(wire: settings) { settings.watchPresence }
         return BesideHost(inHand, link: PhoneBesideLink(watch: watch, services: .init(
             standing: { inHand.standing },
             player: {

@@ -18,6 +18,10 @@ in `game/deploy/fly.toml`. Rules a later change must keep:
 - **A Watch follows its iPhone's connection while there is one, and its own sign-in when there is none**
   (`WatchConnectionOwnershipModel`, `WatchSignIn`). It never gets the iPhone's full key: its sign-in gives a Watch key
   of its own, which stands beside the one the iPhone asks for. "Watch can make changes" off ends both.
+- **The Watch is a second screen in a row or a ride** (`sh-train-watch-second-screen`, 29 December): the river fills it,
+  with the heart rate and the ghost over it, and night with the wrist down. The iPhone also tells it by WatchConnectivity
+  (`BesideWire`) when Apple's shared session carries nothing, which happened on 29 December. The boards `WatchRow` and
+  `WatchRide` are superseded by [the design](superpowers/specs/2026-12-29-watch-second-screen-design.md).
 - **A Watch that is signed in by itself takes nothing from an iPhone that somebody else plays on**, its connection
   included (`sh-watch-own-settings`, 29 December). A message is whoever's connection is in it. A workout in hand on the
   iPhone has no connection in it, so it carries a mark (`BesideState.player`). Add nothing to the pair's link that goes

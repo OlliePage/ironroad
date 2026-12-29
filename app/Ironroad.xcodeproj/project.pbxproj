@@ -1331,6 +1331,7 @@
 		D00AE1C053AB9A7EBA5789D5 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FB2B0B6F62793BA7F73CA88B /* WidgetKit.framework */; };
 		D01EE319B704E8042E1591C3 /* TrialRecordFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 705CA81B9D454C23F20A1B4A /* TrialRecordFile.swift */; };
 		D04D1D0E3D0F7F1F95DD53EC /* AppleWorkoutRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3BED06D0CB1712A5A3992CD /* AppleWorkoutRecorder.swift */; };
+		D05F3D71A2BB6F07FBD21395 /* WatchBesideRiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF48CBD9F6185F2A34CE263 /* WatchBesideRiver.swift */; };
 		D0693C33D3DCD7212A440B19 /* LiveRunTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E03A57EB29A902C900DC50F /* LiveRunTests.swift */; };
 		D080C96C04671E14F5BCB538 /* PetCollection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CC4F927EBC80DFCA421451E /* PetCollection.swift */; };
 		D08793AFC6E22D3F83B64BBB /* TrainPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A8963D56CFB3B58AA0789A /* TrainPlace.swift */; };
@@ -2226,6 +2227,7 @@
 		6E10C6C4DCF28BBEC51C37D2 /* IronroadWatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IronroadWatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6E22A240790243B781A52C0C /* PhoneBagMixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneBagMixTests.swift; sourceTree = "<group>"; };
 		6E2807CC9B5F807BADE2738F /* RouteChartScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteChartScreen.swift; sourceTree = "<group>"; };
+		6EF48CBD9F6185F2A34CE263 /* WatchBesideRiver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBesideRiver.swift; sourceTree = "<group>"; };
 		6F075E206E9E8D7B509FB65C /* MedalArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedalArt.swift; sourceTree = "<group>"; };
 		6F1F86FD5F67F02B76542120 /* shrub_1.usdz */ = {isa = PBXFileReference; lastKnownFileType = file.usdz; path = shrub_1.usdz; sourceTree = "<group>"; };
 		6F76EE0A0A6AA54B26E580AB /* TrainRunStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainRunStrip.swift; sourceTree = "<group>"; };
@@ -3131,6 +3133,7 @@
 			isa = PBXGroup;
 			children = (
 				4C2868A6C50B6C69C73C1DDD /* WatchBesidePractice.swift */,
+				6EF48CBD9F6185F2A34CE263 /* WatchBesideRiver.swift */,
 				8D9EEDD6D4E38006CF32FFE5 /* WatchBesideScreen.swift */,
 				187A2C9C4BB673EAED847B61 /* WatchBesideSession.swift */,
 				A1760E09F0C7A628F2931045 /* WatchDistanceSource.swift */,
@@ -5835,6 +5838,7 @@
 				8BA62573E31342485A50EA4E /* WatchActivityQuestion.swift in Sources */,
 				D5762244189BF835D0AB8509 /* WatchActivityReceiptView.swift in Sources */,
 				B32DBBE43B59D3DDF7CEA7A3 /* WatchBesidePractice.swift in Sources */,
+				D05F3D71A2BB6F07FBD21395 /* WatchBesideRiver.swift in Sources */,
 				1095FD1D793F789D34C37604 /* WatchBesideScreen.swift in Sources */,
 				BA045BFA65D93D7497E3668A /* WatchBesideSession.swift in Sources */,
 				3E9066A3DA9BEE8698E66DC9 /* WatchBoxProof.swift in Sources */,

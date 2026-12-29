@@ -439,4 +439,28 @@ struct PhoneBesideLinkTests {
         #expect(link.ended.first?.ended == true && link.state == .helping)
         link.hangs = false
     }
+
+    @Test("A Watch that asks the other way is told by it, and its heart is heard, with no session of Apple's")
+    func otherWay() async throws {
+        let bench = AskingBench(), wire = LoopWire(), link = bench.open()
+        link.tell(bench.lift())
+        await bench.settle()
+        let session = WiredWatchSession(wire)
+        bench.watch.show(session)
+        await bench.settle()
+        #expect(link.state == .helping && wire.told.compactMap(BesideState.init).last?.workoutID == AskingBench.id)
+        // Apple's comes late. The Watch said that it hears nothing by that one.
+        let late = ScriptedSharedSession()
+        bench.watch.show(late)
+        await bench.settle()
+        #expect(link.state == .helping && late.sent.isEmpty)
+    }
+}
+
+/// Keeps what it is told.
+@MainActor
+private final class LoopWire: BesideWire {
+    private(set) var told: [Data] = []
+    func listen(_ heard: @escaping @MainActor (Data) -> Void) {}
+    func tell(_ data: Data) async throws { told.append(data) }
 }

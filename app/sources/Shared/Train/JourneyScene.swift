@@ -27,7 +27,8 @@ extension JourneyKit.Figure {
 struct JourneyArt: Sendable {
     fileprivate let kit: JourneyKit, body: OwnBody?
     fileprivate let far: UIImage, ground: UIImage, stone: UIImage
-    fileprivate let stride: FigureArt, fireworks: [UIImage]
+    fileprivate let stride: FigureArt
+    let fireworks: [UIImage]
     fileprivate let coins: [Medal: UIImage]
     /// Somebody standing, above and below the waist. A boat at rest is the last of its strokes, and a bicycle whichever turn it stopped at.
     fileprivate let standing: (body: UIImage, legs: UIImage, margin: CGFloat)?
@@ -105,6 +106,8 @@ struct JourneyScene: View {
     var isBare = false
     /// At the top right, where something else stands: the map in the corner of an iPad. What is written keeps clear of it, and so does everybody.
     var corner = CGSize.zero
+    /// The whole of a Watch's screen.
+    var fillsWrist = false
     @Environment(\.displayScale) private var displayScale
 
     static let ghostName = Color(hex: 0xCFE0EE)
@@ -113,7 +116,7 @@ struct JourneyScene: View {
 
     var body: some View {
         Canvas { context, size in
-            let frame = JourneyFrame(instant, kit: kit, yourCycles: turns, width: size.width, height: size.height, covered: corner.width)
+            let frame = JourneyFrame(instant, kit: kit, yourCycles: turns, width: size.width, height: size.height, covered: corner.width, fillsWrist: fillsWrist)
             context.clip(to: Path(CGRect(origin: .zero, size: size)))
             scenery(frame, size, context)
             for stone in frame.stones { draw(stone, frame, size, context) }
