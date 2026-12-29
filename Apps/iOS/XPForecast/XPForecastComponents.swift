@@ -196,7 +196,15 @@ struct XPForecastCross: View {
     let size: CGFloat
 
     var body: some View {
-        Image(systemName: "xmark").font(.system(size: size, weight: .black)).foregroundStyle(IronroadStyle.lagging)
+        Path { path in
+            for (from, to) in [(CGPoint.zero, CGPoint(x: size, y: size)), (CGPoint(x: size, y: 0), CGPoint(x: 0, y: size))] {
+                path.move(to: from)
+                path.addLine(to: to)
+            }
+        }
+        .stroke(IronroadStyle.lagging, lineWidth: size * 0.24)
+        .frame(width: size, height: size)
+        .padding(size * 0.1)
     }
 }
 
