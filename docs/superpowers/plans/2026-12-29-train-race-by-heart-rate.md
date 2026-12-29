@@ -32,7 +32,7 @@ kilometres, because it has none.
 ### Three things for Ollie to decide
 
 1. **May the iPhone keep heart rate from these workouts?** It keeps none today, and the ghost cannot exist without it. *Recommended: yes, on
-   the iPhone alone, one figure every ten seconds, never sent to the server and never in a backup.* The privacy policy changes to say so.
+   the iPhone alone, every reading for the whole ride, never sent to the server and never in a backup.* The privacy policy changes to say so.
 2. **How far in front is a win?** Heart rate moves by a few beats from day to day for the same work, so a very close finish does not say who
    worked harder. *Recommended: a win needs 3 per cent of the time, which is about 3 beats a minute, or 54 seconds in half an hour. Anything
    closer is a tie, and by your rule a tie is the ghost's.* The page says before START what it takes to win. Without a yes, one tenth of a
@@ -110,7 +110,7 @@ Only `sh-train-heart-race` is on the roadmap now, as `designed`. The other two a
 ## Files
 
 New in `game/sources/IronroadCore/Train/`: `HeartRoad.swift` (speed), `HeartTrace.swift` (what is kept, its road and its gaps),
-`HeartRaceResult.swift`. New in `app/sources/Shared/Train/`: `HeartTraceFiles.swift`, `HeartRacesToRace.swift`.
+`HeartRaceResult.swift`. Changed there: `Ghost.swift`. New in `app/sources/Shared/Train/`: `HeartTraceFiles.swift`, `HeartRacesToRace.swift`.
 Changed: `RunBody.swift`, `RunBody+Race.swift`, `BesideRace.swift`, `GhostWords.swift`, `RunCopy.swift`, `LiveRun.swift`,
 `LiveWorkoutFiles.swift`, `RunSender.swift`, `RaceFinish.swift`, `RunPresentation.swift`, `ExercisePage.swift`, `TrainRunRace.swift`,
 `TrainRunFinish.swift`, `HealthKitWorkoutClient.swift`, `PlayerTraces`, the two privacy documents, `releases.json`.
@@ -134,19 +134,22 @@ public enum HeartRoad {
     public static func speed(beats: Double, reference: CardioXP.HeartRateReference, constants: CardioXP.Constants, usual: Double) -> Double
 }
 public struct HeartTrace: Codable, Sendable, Equatable {
-    public struct Point: Codable, Sendable, Equatable { public let beats: Int?; public let activeSeconds: Int }  // beats nil: nobody heard
-    public static let stepSeconds = 10
-    public private(set) var points: [Point]            // by race time, pauses and all, as a run's track is
+    public struct Reading: Codable, Sendable, Equatable { public let raceSeconds: Double; public let beats: Double }
+    public private(set) var readings: [Reading]        // each as it came, by the time it was measured and not by when it arrived
+    public private(set) var pauses: [ClosedRange<Double>]      // in race time
     public mutating func hear(_ reading: HeartRateReading, clock: ActiveClock)
     /// Of the time that was not paused, how much has a reading. 0 to 1.
     public var heard: Double { get }
-    /// The total at every ten seconds, for `Ghost.track`, with gaps filled.
+    /// The total at every second of race time, for a ghost's `track`, with gaps filled.
     public func road(reference: CardioXP.HeartRateReference, constants: CardioXP.Constants, usual: Double) -> [Double]
     public var averageBeats: Double? { get }
 }
 ```
-A point's `beats` is the average of what was heard in its ten seconds, and it earns `speed x activeSeconds`. A gap between two readings is
-filled in a straight line. Before the first reading and after the last, the nearest one holds for 60 seconds, and beyond that nothing is
+**Every reading is kept,** and nothing is averaged (Ollie asked for it, 29 December 2026). The Watch sends the iPhone one a second at most, and only when it has a new
+one, so the trace is as fine as the Watch is. How often a real Watch measures is written down at Task 7. The ten seconds of a run's track are there
+to keep down what the server gets, and this goes to no server. Between two readings the heart goes in a straight line, and `road` adds up each
+second of it that was not paused.
+`Ghost` steps by ten seconds today. It gains `stepSeconds`, 1 for a heart race and 10 when missing, so that every other ghost stays as it is. Before the first reading and after the last, the nearest one holds for 60 seconds, and beyond that nothing is
 earned. A trace is raced again only if `heard` is 0.8 or more and it lasts five minutes.
 
 - [ ] Failing `HeartRoadTests`, resting 55, maximum 190, usual 25 km/h: 82 beats 0; 88.75 is 1.488 m/s; 95.5 is 2.976; 122.5 is 4.960;
@@ -154,20 +157,24 @@ earned. A trace is raced again only if `heard` is 0.8 or more and it lasts five 
   than 0.23 m/s.
 - [ ] Failing `HeartTraceTests`: 150 for 1,800 s is 12,566 m and 155 is 13,228 m, to the metre. `aPauseEarnsNothing`: 170 beats, then a
   pause of 120 s with beats falling to 95, earns nothing in it. A gap of 120 s between 150 and 160 is the straight line. 70 s with nothing
-  after the last reading earns 60 s. `heard` with 300 s of 1,800 missing is 0.833. Encode, decode, carry on.
+  after the last reading earns 60 s. `heard`, the active time within 10 s
+  of a reading, is 0.833 with 300 s of 1,800 missing. Readings that arrive late or out of order land at the time they were measured, and one heard
+  twice counts once. A jump from 130 to 160 in 5 s is in the road at those 5 s. Encode, decode, carry on.
+- [ ] Failing `GhostTests`: a ghost with a step of 1 is right at 0.5, 1 and 1.5 s and at its end; every test of a ten-second ghost still passes; one
+  kept by an older app decodes with a step of 10.
 - [ ] `swift test --package-path game --filter 'HeartRoadTests|HeartTraceTests'`, see it fail, implement, pass, commit.
 
 ### Task 2: Keeping it on the iPhone
 
-`HeartTraceFiles` keeps `heart-<runID>.jsonl` beside the run's route, one line for each point, written as the ride goes on, so that a closed app
+`HeartTraceFiles` keeps `heart-<runID>.jsonl` beside the run's route, one line for each reading and each pause, written as the ride goes on, so that a closed app
 takes it up again. It is outside backups, as routes are. With the ride saved, it stays with its kind, start, race time and active time.
-The newest 100 are kept. It goes when the ride is discarded, when that workout is deleted from the Log on this iPhone, and with the account.
+The newest 100 are kept, which is about 5 MB if each is an hour with a reading every second. It goes when the ride is discarded, when that workout is deleted from the Log on this iPhone, and with the account.
 A workout deleted elsewhere takes its trace at the next refresh of the Log.
 `RunBody` never holds beats. The copy for a backup drops `race` when `raceBy` is `.heart`, because the ghost in it was made from beats.
 Recording is for an indoor ride and a treadmill run or walk, from START, whenever a fresh reading comes, whether or not that workout is
 being raced by heart. So release 2 begins with ghosts ready.
 
-- [ ] Failing `HeartTraceFilesTests`: written, app closed, carried on, no point twice; the 101st puts out the oldest; discard, delete and account
+- [ ] Failing `HeartTraceFilesTests`: written, app closed, carried on, no reading twice; the 101st puts out the oldest; discard, delete and account
   deletion each leave no file; two players on one iPhone never see each other's. `aBackupHasNoHeart`: the copy of an unsent heart race has no
   beats, zones, ghost or trace. `ActivityTrackSubmission` and the trial record are byte for byte what they are today.
 - [ ] Change the privacy policy, `PrivacyCopy` and the audit's "Kept: no reading". Commit. Merge as `dark`.
@@ -234,7 +241,8 @@ Watch to race."
 
 - [ ] One short check on the simulator: a ride, the app closed part way, finish, save, then a second ride against the first.
 - [ ] `releases.json`: "On a gym bike with your Watch on, race your last ride by how hard your heart works."
-- [ ] On a real bike Ollie tries: two steady rides of 15 minutes on different days, one pause, and the iPhone locked for five minutes. Asked
+- [ ] On a real bike Ollie tries: two steady rides of 15 minutes on different days, one pause, and the iPhone locked for five minutes. How
+  far apart the readings came, unlocked and locked, is read off the trace on the iPhone. Asked
   after: did the road feel as if it followed you, and was the winner the right one?
 
 ### Task 8: The treadmill, release 2
