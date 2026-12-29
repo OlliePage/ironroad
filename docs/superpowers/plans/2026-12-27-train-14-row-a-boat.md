@@ -123,7 +123,7 @@ and `tools/qa/practice_world.py`;
   figures? Is slice 11b in? Its run panel left rows' units to this slice (Task 9).
 - [ ] On a simulator with Health allowed, is `HKWorkout.totalDistance` filled for a row saved with `distanceRowing` samples? If
   not, Task 7 mends `HealthWorkoutMapping`, or a copy sent first by another device is paid by time until ours arrives.
-- [ ] The gym is David Lloyd in Bristol. Read `docs/research/2026-12-27-david-lloyd-bristol-machines.md`, which the programme
+- [ ] Read `docs/research/2026-12-27-gym-machines.md`, which the programme
   names: which rowing machine is there, and with which monitor?
 - [ ] Claim `in-train-machine-bytes`, open the draft pull request, draw the pictures. Tasks 2 to 5 do not wait for them.
 - [ ] Before 14b: slice 13 is on master. Read `JourneyScene`, `JourneyFrame` and `WatchRunRoadPage` again as it left them.
@@ -136,7 +136,7 @@ written, and their boxes stay open until their tests have run:
 - The overlap question (`ActivityMatching.sameSourceDouble`) treats rowing like running. `machines` is a part in `TrainPart`, and off by default.
 - The race clock never stops for a pause, and a track goes by it (`raceSeconds`). Where Task 9 says "active seconds" for the points of a
   back-dated row, read race seconds.
-- The gym: Concept2 rowers at Long Ashton and Westbury, likely at Emersons Green; WaterRowers too, which will be typed.
+- The gym: Concept2 rowers, and WaterRowers too, which will be typed.
 - Concept2's document (revision 0.34) agrees with every layout below. It lays `0032` and `0033` out differently inside the shared message
   `0080`, which is never listened to. The Bluetooth SIG lists resistance as one byte today and version 1.0 of the service had two.
 - Give the odometer every reading, not only the merged ones: a machine that shares no distance never makes a merged one.

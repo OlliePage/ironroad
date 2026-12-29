@@ -1,4 +1,4 @@
-# Machines at David Lloyd's Bristol clubs, and how a locked iPhone can say rest is over
+# Gym machines that share their distance, and how a locked iPhone can say rest is over
 
 Read on 27 December 2026 from public pages, then checked a second time by somebody who tried to prove the first answer wrong. This is
 the checked version. "Proven", "likely" and "unknown" mean what they say. No machine has been touched yet: slice 17 does that.
@@ -7,49 +7,18 @@ the checked version. "Proven", "likely" and "unknown" mean what they say. No mac
 whose Bluetooth name starts "LF" as well, reads distance where it is sent, and never depends on the make of a treadmill. Typed distance
 works on every machine. Slice 11 uses the ordinary notification until the scheduled Lock Screen card has passed on a real, locked iPhone.
 
-## What the three clubs have
+## What a large gym has
 
-In short: the mix of machines is well evidenced at all three clubs. The make of the ordinary motorised treadmills is not stated for any of them, and no badge can be read. I reopened the club pages and looked at the photographs again on 27 December 2026.
+Read from the public pages of one British chain of clubs, 110 of them.
 
-### Long Ashton
-- Proven, the club publishes this list: 18 treadmills, 2 Woodway Curve treadmills, 11 cross trainers, 5 upright bikes, 3 recumbent bikes, 5 Wattbikes, 5 "Concept rowers", 2 WaterRowers, 2 Octane bikes and 2 Octane laterals. The list is undated and still mentions old "Bilt by Agassi" kit, so it may be out of date.
-- Weak, a guess only: the treadmills and exercise bikes are Life Fitness. This rests on a 2014 supply contract and a photo in which Life Fitness is readable on the weight machines. The photo is not labelled Long Ashton, and the site says its pictures may be of another club. The earlier "likely" was too strong.
-- Unknown: when the gym was last re-equipped.
-Source: https://www.davidlloyd.co.uk/clubs/bristol-long-ashton/club-facilities/gym/
-
-### Westbury (best evidence for current kit)
-- Proven, from the club's gym page: Woodway Curve treadmills, Wattbikes, rowing machines, WaterRowers, cross trainers and Octane machines, with no counts. I read this list directly in the page, so it moves up from "likely".
-- Proven, from photos named for this club, with the brand readable: Concept2 rowers and SkiErgs, Wattbikes, an Assault bike and Woodway treadmills. At least three Woodway-type curved treadmills stand in one row. The photos are undated.
-- Proven: the club says it has spent £5 million and that the gym has "a range of brand new equipment".
-- Possible to likely, not proven: the ordinary treadmills are Precor. Precor is readable on a weight machine beside them. The treadmills visible in that photo have simple lit-number displays, not touchscreens. The Precor supply deal of September 2024 names no Bristol club that I could find.
-Sources: https://www.davidlloyd.co.uk/clubs/bristol-westbury/club-facilities/gym/ ; https://www.davidlloyd.co.uk/clubs/bristol-westbury/ ; https://imagelibrary.davidlloyd.co.uk/transform/ca8be6e6-0d4b-4328-b1d6-02a1c8c6e356/Bristol-Westbury-Facility-027 ; https://imagelibrary.davidlloyd.co.uk/transform/9f898e44-ecb8-4aea-b528-e24a477416d0/Bristol-Westbury-Facility-031
-
-### Emersons Green
-- Proven, from the club's gym page: Woodway Curve treadmills, Wattbikes, Assault bikes, rowing machines, cross trainers and Octane machines, with no counts.
-- The earlier research says press photos from the November 2019 opening show Concept2 machines. I did not recheck those photos.
-- Weak to possible: the ordinary treadmills are Life Fitness. A photo on the club's page shows a row of touchscreen treadmills, but no badge is readable and the photo is not labelled as this club.
-- Unknown: whether the 2019 kit has been replaced. Only unofficial membership-guide sites say so.
-Source: https://www.davidlloyd.co.uk/clubs/bristol-emersons-green/club-facilities/gym/
-
-### What is safe to assume
-- Wattbikes and Woodway curved treadmills are at all three clubs: proven.
-- Concept2 rowers: proven at Long Ashton (as "Concept rowers") and at Westbury. Likely at Emersons Green.
-- Do not build anything that depends on the make of an ordinary treadmill. One photo of the badge and screen on a treadmill and a bike would settle it.
-- I found no Technogym or Matrix cardio named at any Bristol club. That does not prove there is none.
-- Which of the three clubs is used is still unknown to me.
+- Wattbikes are named at 108 clubs and Woodway curved treadmills at 86. WaterRowers are named at 45 and Concept2 rowers at 25.
+- Life Fitness is named at 15, Precor at 8, Technogym at 3 and Matrix at none. Many pages just say "treadmills", so a missing brand proves nothing.
+- No page names the make of its ordinary motorised treadmills. Do not build anything that depends on it. One photo of the badge and screen
+  on a treadmill and a bike would settle it for a club.
 
 ## Which machines can send live distance
 
 In short: build for the Concept2 rower first. Support the common Bluetooth fitness standard (called FTMS) second. Keep typed-in distance everywhere. Do not promise treadmills until one has been scanned in the actual club.
-
-### What David Lloyd fits
-I repeated the count on 27 December 2026. The club list has 164 addresses; 110 gym pages loaded and 54 did not.
-- Wattbike is named on 108 pages and Woodway on 86.
-- WaterRower is named on 45, and Concept2 on 25 (24 was a slight undercount: Long Ashton writes "Concept rowers").
-- Life Fitness is named on 15, Precor on 8, Technogym on 3 and Matrix on none.
-- Many pages just say "treadmills", so a missing brand proves nothing.
-- There is no single supplier. Life Fitness had a four-year contract reported in 2014. Precor announced a deal for "a number of" clubs in September 2024. I found no newer group-wide deal.
-Sources: https://www.davidlloyd.co.uk/clubs/ ; https://www.healthclubmanagement.co.uk/health-club-management-press-releases/Precor-forms-partnership-with-David-Lloyd-Clubs/354158 ; https://attractionsmanagement.com/index.cfm?codeID=312800&pagetype=news
 
 ### Make by make
 

@@ -8033,6 +8033,21 @@
       "releaseExemption": "Build repair for already-merged work; the deliverables it unblocks (pr-pause, pr-flex-prayer) carry the release path."
     },
     {
+      "id": "pl-public-tidy",
+      "area": "platform",
+      "title": "Nothing personal left lying about",
+      "status": "active",
+      "size": "S",
+      "summary": "The current files no longer say where Ollie trains, the tool that made a private copy for friends is gone, and merged branches are deleted.",
+      "session": "claude/pl-public-tidy — Tidying what a visitor can see",
+      "depends": [
+        "pl-tidy-root"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29",
+      "releaseExemption": "Ollie asked for it on 29 December 2026, once the repository was public; the iPhone game does not wait for it."
+    },
+    {
       "id": "pl-device-updater-watch-delivery",
       "area": "platform",
       "title": "Let the iPhone deliver the Watch app during updates",
@@ -14919,19 +14934,18 @@
       "id": "pl-friends-copy",
       "area": "platform",
       "title": "A clean copy of Ironroad for friends",
-      "status": "active",
+      "status": "out",
       "size": "S",
-      "summary": "One command writes a snapshot of the repository that friends can be given: the code, its tests and the design records, with a front-page README, a setup guide an agent can follow and one script that swaps in their own names. It leaves out the working history, release receipts, reviews and anything tied to one person's machine.",
+      "summary": "Dropped on 29 December 2026: the repository itself is public, so friends fork it and need no copy. One command writes a snapshot of the repository that friends can be given: the code, its tests and the design records, with a front-page README, a setup guide an agent can follow and one script that swaps in their own names. It leaves out the working history, release receipts, reviews and anything tied to one person's machine.",
       "depends": [
         "pl-fly"
       ],
       "evidence": [
-        "tools/share/README.md"
+        "docs/setup.md"
       ],
       "updated": "2026-12-28",
       "releaseExemption": "A copy of the source for friends to run themselves; the installable friend build is pl-friend-build.",
-      "branch": "claude/pl-friends-copy",
-      "session": "claude/pl-friends-copy — the last two trial runs, as far as they go without a build, and one command for the rest"
+      "branch": "claude/pl-friends-copy"
     },
     {
       "id": "pl-account-usage",
