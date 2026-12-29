@@ -40,6 +40,20 @@ class InventoryTests(unittest.TestCase):
             problems, _ = inventory.file_problems(inventory.shipped(), ledger)
         self.assertTrue(any("not the file that was recorded" in p for p in problems))
 
+    def test_a_picture_from_an_image_model_that_does_not_say_so_is_refused(self):
+        self.assertEqual(inventory.picture_label.problems(), [])
+        with mock.patch.object(inventory.picture_label, "read", return_value=None):
+            found = inventory.picture_label.problems()
+        self.assertTrue(any("VisitorStokerBackdrop" in p for p in found), found)
+        self.assertFalse(any("willow_wreath" in p for p in found), "our own script drew the wreath")
+
+    def test_terms_that_leave_a_sale_open_are_said_as_that_and_not_as_unclear(self):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
+            inventory.run([])
+        self.assertIn("open before it is sold: Five visitors", said.getvalue())
+        self.assertNotIn("no clear right: Five visitors", said.getvalue())
+
     def test_developer_pictures_are_not_counted_as_shipped(self):
         self.assertTrue(inventory.left_out("AvatarProofBody.usdz"))
         self.assertTrue(inventory.left_out("Bakes"))

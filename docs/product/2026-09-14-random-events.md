@@ -64,10 +64,10 @@ The Roadwarden keeps the name.
   here and what they ask. Rewards are still opened on the iPhone.
 - **The other three.** The Floating Llama, the Stoker and the Withy are judged from
   Apple Health (`it-random-events-health`) and share one switch, `HEALTH_VISITORS_ENABLED`.
-- **Open: Apple's terms.** The pictures were made with Apple Image Playground, and
-  nobody has read Apple's terms for using such pictures in an app. Only Ollie
-  plays today. Read them before anybody else is let in; `PROVENANCE.md` beside the
-  pictures says more.
+- **Apple's terms** were read on 29 December 2026 (macOS 27 licence, clause 6E). By our
+  reading they allow these pictures in a free game among friends. Selling the game
+  stays open, for Ollie. Each file says inside it that an image model made it;
+  `PROVENANCE.md` beside the pictures says more.
 
 ## No soft landings — 28 December 2026
 
