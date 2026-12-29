@@ -142,8 +142,8 @@ public struct FightSession: Sendable, Equatable {
         }
 
         /// A former self that has won, beat by beat: four leaps, to one side
-        /// and then the other, each landing where it began. Its weapon is
-        /// raised once it is drawn with one (`fi-former-self-art`).
+        /// and then the other, each landing where it began. Its weapon is up
+        /// all the while, when it is drawn with one.
         public static let cheer: [StagePose] = {
             let right = StagePose(scale: 1.12, leanDegrees: 9, opacity: 1, rise: 0.18)
             let left = StagePose(scale: 1.12, leanDegrees: -9, opacity: 1, rise: 0.18)

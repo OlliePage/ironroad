@@ -89,7 +89,8 @@ struct VistaWorldTests {
         let opened = try OpenedRegion(document: made.document).payload
         for (stop, sent) in opened.stops.enumerated() where stop == 0 || ["den", "gather", "boss"].contains(sent.kind) {
             let picture = try await world.picture(
-                alongMM: world.route.alongMM(stop: stop), time: noon, viewport: .approved, stops: VistaStops(reached: stop))
+                alongMM: world.route.alongMM(stop: stop), time: noon, viewport: .approved, stops: VistaStops(reached: stop),
+                without: [])
             let cost = VistaCost.of(things: picture.scene.things, tiles: picture.ground.map(\.tile), register: .empty)
             #expect(cost.fits(.limit), "\(cost) at \(sent.name)")
             if sent.kind == "den" {
@@ -108,7 +109,7 @@ struct VistaWorldTests {
             let state: WorldThing.State? = isOpen ? .open : .locked
             let picture = try await world.picture(
                 alongMM: world.route.alongMM(stop: gate.fromLeg), time: noon, viewport: .approved,
-                stops: VistaStops(reached: gate.fromLeg, openGates: isOpen ? [gate.id] : []))
+                stops: VistaStops(reached: gate.fromLeg, openGates: isOpen ? [gate.id] : []), without: [])
             #expect(picture.scene.things.filter { $0.kind == .gate }.map(\.state) == [state])
         }
     }

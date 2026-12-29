@@ -26,6 +26,20 @@ func migrateGearWear(in db: Database) throws {
         """)
 }
 
+/// `IRONROAD_GEAR_WEAR`, as this server's connections answer it. Nothing in the
+/// file asks: it is no part of any table, view or trigger.
+func gearWearsFunction(_ isOn: Bool) -> DatabaseFunction {
+    DatabaseFunction("gear_wears", argumentCount: 0) { _ in isOn }
+}
+
+/// Whether sessions wear gear out and repairs can be paid for. Off, what is
+/// worn or broken stays as it is. What arrives then is not charged for once it
+/// is on again, because a session is counted once, as it settles. That is as
+/// it arrives, but for one that waits for the player to call it separate.
+func gearWears(in db: Database) throws -> Bool {
+    try Bool.fetchOne(db, sql: "SELECT gear_wears()") ?? false
+}
+
 /// How many uses each piece has behind it since it was new or last repaired.
 /// Deleting a workout takes its XP back, and its wear with it.
 func readGearUses(in db: Database, for user: UserID) throws -> [ItemID: Int] {
@@ -52,6 +66,7 @@ func readGearUses(in db: Database, for user: UserID) throws -> [ItemID: Int] {
 @discardableResult
 func wearGear(_ pieces: some Sequence<ItemID>, by use: GearWear.Use, id: String, at date: Date,
               in db: Database, for user: UserID) throws -> [ItemID] {
+    guard try gearWears(in: db) else { return [] }
     var worn: [ItemID] = []
     for piece in Set(pieces) where GearWear.use(of: piece) == use {
         try db.execute(sql: """
@@ -98,7 +113,8 @@ func readGear(in db: Database, for user: UserID) throws -> GearPayload? {
         return GearConditionPayload(itemID: item.id, left: GearWear.left(after: count, of: use), repairThousandths: price)
     }
     guard !pieces.isEmpty else { return nil }
-    return GearPayload(kineticsThousandths: try kineticsWallet(in: db, for: user).balanceThousandths, pieces: pieces)
+    return GearPayload(kineticsThousandths: try kineticsWallet(in: db, for: user).balanceThousandths, pieces: pieces,
+                       repairsStopped: try gearWears(in: db) ? nil : true)
 }
 
 /// The bag's pieces, and the Barbells, which are kept apart from it.
@@ -117,6 +133,7 @@ func repairGear(_ request: GearRepairRequest, at date: Date, in db: Database, fo
         guard first.kind == .repair, first.itemID == request.itemID, first.thousandths == -request.thousandths else { return .conflict }
         return .repaired(try bagReadBag(db, for: user))
     }
+    guard try gearWears(in: db) else { return .refused(.repairsStopped) }
     let piece = ItemID(rawValue: request.itemID)
     guard try heldGear(in: db, for: user).contains(piece) else { return .refused(.notHeld) }
     guard let price = GearWear.repairThousandths(piece, after: try readGearUses(in: db, for: user)[piece] ?? 0) else {

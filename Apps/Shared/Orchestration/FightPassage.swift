@@ -9,7 +9,7 @@ import IronroadCore
 ///
 /// Creatures have no attack animations (decision 36): one comes forward to
 /// strike, is thrown back when it is struck, and fades when it is beaten. The
-/// traveller has a body, and does all of it.
+/// traveller has a body, and does all of it. So does the one they were.
 struct FightPassage: Sendable, Equatable {
     /// From this time the plates say this, until the next.
     struct Cue: Sendable, Equatable {
@@ -28,6 +28,9 @@ struct FightPassage: Sendable, Equatable {
     private(set) var traveller: FightTrack<FightPlace>
     private(set) var posture: FightTrack<FightPosture>
     private(set) var opponent: FightTrack<FightPlace>
+    /// What an opponent with a body does with it. A creature is a drawing, and
+    /// shows none of this.
+    private(set) var opponentPosture: FightTrack<FightPosture>
     private(set) var closeness: FightTrack<Double>
 
     private let species: Species
@@ -85,6 +88,8 @@ struct FightPassage: Sendable, Equatable {
         opponent = FightTrack(FightPlace(forward: -0.3, opacity: 0))
         traveller.go(to: FightPlace(), at: 0, over: Self.entrance, .settling)
         opponent.go(to: stands, at: 0, over: Self.entrance, .settling)
+        opponentPosture = FightTrack(.guarding)
+        opponentPosture.go(to: Self.holds(board.enemyPose), at: 0, over: Self.entrance, .settling)
         // What it is about to do is in sight at once, so a card may be too.
         cue(takesPlays: true)
         now = Self.entrance
@@ -136,6 +141,7 @@ struct FightPassage: Sendable, Equatable {
         traveller = FightTrack(FightPlace())
         posture = FightTrack(.guarding)
         opponent = FightTrack(Self.stands(board.enemyPose))
+        opponentPosture = FightTrack(Self.holds(board.enemyPose))
         closeness = FightTrack(1)
         // A number that has just come off somebody goes on rising.
         if let leaving { splashes = leaving.splashes.map { $0.landing(at: $0.at - leaving.seconds) } }
@@ -164,6 +170,22 @@ struct FightPassage: Sendable, Equatable {
     static func stands(_ pose: FightSession.EnemyPose) -> FightPlace {
         let pose = FightSession.StagePose.placeholder(for: pose)
         return FightPlace(lean: pose.leanDegrees, scale: pose.scale, opacity: pose.opacity)
+    }
+
+    /// The same, for one with a body: the heavy blow is seen coming from the
+    /// weapon over the shoulder.
+    static func holds(_ pose: FightSession.EnemyPose) -> FightPosture {
+        switch pose {
+        case .idle: .guarding
+        case .windUp(.strike): .readied
+        case .windUp(.heavy): .drawn
+        case .staggered: .jolted
+        }
+    }
+
+    /// Nothing is said twice: somebody already so goes on being so.
+    private mutating func opponentHolds(_ posture: FightPosture, at time: Double, over: Double, _ ease: FightEase = .smooth) {
+        if opponentPosture.last != posture { opponentPosture.go(to: posture, at: time, over: over, ease) }
     }
 
     private mutating func cue(at time: Double? = nil, takesPlays: Bool) {
@@ -223,6 +245,7 @@ struct FightPassage: Sendable, Equatable {
             sways.lean = 5
             opponent.go(to: sways, at: now, over: 0.22)
             opponent.go(to: Self.stands(.idle), at: now + 0.22, over: 0.24)
+            opponentHolds(.guarding, at: now + 0.22, over: 0.24)
             board.enemyPose = .idle
             now += 0.46
             say()
@@ -235,6 +258,7 @@ struct FightPassage: Sendable, Equatable {
             // The new move is in sight from here, so a card can answer it.
             arrive()
             opponent.go(to: Self.stands(board.enemyPose), at: now, over: Self.settle)
+            opponentHolds(Self.holds(board.enemyPose), at: now, over: Self.settle)
             now += Self.settle
         case .ended(.won):
             win()
@@ -275,6 +299,8 @@ struct FightPassage: Sendable, Equatable {
         thrown.forward = hit ? -0.06 - 0.08 * share : -0.07
         thrown.lean = stood.lean + (hit ? 8 + 6 * share : 3)
         opponent.go(to: thrown, at: hit ? lands : lands - 0.06, over: 0.1, .settling)
+        let heldWas = opponentPosture.last
+        if hit { opponentHolds(.jolted, at: lands, over: 0.08, .settling) }
 
         board.enemyHitPoints = max(0, board.enemyHitPoints - damage)
         if wins { board.intent = nil }
@@ -288,7 +314,10 @@ struct FightPassage: Sendable, Equatable {
             board.intent = .staggered
             cue(takesPlays: !wins)
         }
-        if !wins { opponent.go(to: staggers ? Self.stands(.staggered) : stood, at: now, over: 0.3) }
+        if !wins {
+            opponent.go(to: staggers ? Self.stands(.staggered) : stood, at: now, over: 0.3)
+            opponentHolds(staggers ? .jolted : heldWas, at: now, over: 0.3)
+        }
         now = lands + held + max(blow.back, 0.34)
     }
 
@@ -312,6 +341,9 @@ struct FightPassage: Sendable, Equatable {
         opponent.go(to: ready, at: now, over: blow.ready)
         opponent.go(to: striking, at: now + blow.ready, over: blow.approach, .gathering)
         opponent.go(to: Self.stands(staggers ? .staggered : .idle), at: lands + held, over: blow.back)
+        opponentHolds(.drawn, at: now, over: blow.ready)
+        opponentHolds(.struck, at: now + blow.ready, over: blow.approach, .gathering)
+        opponentHolds(staggers ? .jolted : .guarding, at: lands + held, over: blow.back)
 
         if board.block > 0 || splash == nil { posture.go(to: .braced, at: now, over: blow.ready) }
         let share = Self.share(damage, of: hitPoints)
@@ -373,6 +405,9 @@ struct FightPassage: Sendable, Equatable {
             posture.go(to: next, at: now + 0.18 + 0.14 * Double(stride), over: 0.14)
         }
         traveller.go(to: Self.gone, at: now + 0.18, over: 0.7, .gathering)
+        // There is nobody left to strike.
+        opponent.go(to: Self.stands(.idle), at: now + 0.3, over: 0.4)
+        opponentHolds(.guarding, at: now + 0.3, over: 0.4)
         say()
         cue(at: now + 0.5, takesPlays: false)
         now += 1.1
@@ -393,10 +428,14 @@ struct FightPassage: Sendable, Equatable {
     static let held = (won: 1.1, lost: 0.6)
     static let cheers = 3
 
-    /// The opponent is thrown back and is gone, and the traveller stands over the place.
+    /// The opponent is thrown back and is gone, and the traveller stands over the
+    /// place. One with a body goes down as the traveller does, and stays there.
     private mutating func win() {
         let falls = opponent.steps.last?.ends ?? now
         opponent.go(to: Self.beaten, at: falls, over: 0.7, .gathering)
+        let kneels = max(falls, opponentPosture.steps.last?.ends ?? 0)
+        opponentHolds(.kneeling, at: kneels, over: 0.34, .gathering)
+        opponentHolds(.down, at: kneels + 0.46, over: 0.34, .gathering)
         let raises = max(now, falls + 0.45)
         posture.go(to: .raised, at: raises, over: 0.35, .settling)
         closeness.go(to: 1.05, at: raises, over: 0.9)
@@ -424,6 +463,8 @@ struct FightPassage: Sendable, Equatable {
         closeness.go(to: 1.1, at: comes, over: 1.2)
         opponent.go(to: Self.overThem, at: comes, over: 0.6)
         var time = comes + 0.6 + 0.1
+        // Its weapon goes up with the first of its cheers, and stays up.
+        opponentHolds(.raised, at: time, over: 0.17, .settling)
         for cheer in 0..<Self.cheers {
             var up = Self.overThem
             up.lift = 0.06
@@ -442,10 +483,12 @@ struct FightPassage: Sendable, Equatable {
         switch outcome {
         case .won?:
             opponent = FightTrack(Self.beaten)
+            opponentPosture = FightTrack(.down)
             posture = FightTrack(.raised)
             closeness = FightTrack(1.05)
         case .knockedOut?:
             opponent = FightTrack(Self.overThem)
+            opponentPosture = FightTrack(.raised)
             posture = FightTrack(.down)
             traveller = FightTrack(Self.fallen)
             closeness = FightTrack(1.1)
@@ -465,6 +508,7 @@ struct FightPassage: Sendable, Equatable {
         let time = min(max(time, 0), seconds)
         let place = traveller.span(at: time), foe = opponent.span(at: time)
         let stance = posture.span(at: time), close = closeness.span(at: time)
+        let theirs = opponentPosture.span(at: time)
         var stands = place.from.towards(place.to, place.part)
         var faces = foe.from.towards(foe.to, foe.part)
         var closeness = close.from + (close.to - close.from) * close.part
@@ -476,13 +520,14 @@ struct FightPassage: Sendable, Equatable {
             faces = leaving.opponent.towards(faces, part)
             closeness = leaving.closeness + (closeness - leaving.closeness) * part
             nudge += leaving.nudge * (1 - part)
-            cutting = FightMoment.Leaving(bearing: leaving.bearing, part: part)
+            cutting = FightMoment.Leaving(bearing: leaving.bearing, part: part, opponentBearing: leaving.opponentBearing)
         }
         return FightMoment(
             seconds: time, traveller: stands,
             bearing: FightMoment.Bearing(from: stance.from, to: stance.to, part: stance.part), leaving: cutting,
             opponent: faces, nudge: nudge, closeness: closeness,
-            splashes: splashes.filter { $0.opacity(at: time) > 0.01 })
+            splashes: splashes.filter { $0.opacity(at: time) > 0.01 },
+            opponentBearing: FightMoment.Bearing(from: theirs.from, to: theirs.to, part: theirs.part))
     }
 }
 

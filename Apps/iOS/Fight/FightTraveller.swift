@@ -2,11 +2,20 @@ import IronroadCore
 import RealityKit
 import SwiftUI
 
-/// What the traveller looks like now: the body the player has built and what
-/// they have equipped.
+/// What a traveller looks like: the body the player has built and what they
+/// have equipped, now or on another day.
 struct TravellerLooks: Equatable, Sendable {
     let channels: AvatarChannels
     let equipped: [ItemID]
+}
+
+extension TravellerLooks {
+    /// The player as they were on the day a former self comes from. Nil for one
+    /// met before a fight kept what it looked like.
+    init?(_ former: FormerSelf) {
+        guard let body = former.body, let kit = former.kit else { return nil }
+        self.init(channels: body, equipped: kit)
+    }
 }
 
 extension EnvironmentValues {
@@ -28,6 +37,35 @@ struct FightTraveller: View {
     @State private var stage = FightTravellerStage()
 
     var body: some View {
+        FightTravellerPicture(stage: stage, standing: standing)
+            .background {
+                if !stage.isReady {
+                    Image("WorldMapAvatar").resizable().interpolation(.none).scaledToFit()
+                        .frame(height: standing)
+                        .offset(y: -standing / 2)
+                }
+            }
+            .allowsHitTesting(false)
+            .onChange(of: reel.number, initial: true) { stage.reel = reel }
+            .task(id: Subject(looks: looks, rim: rim)) {
+                if let looks { await stage.show(looks, rim: rim) }
+            }
+    }
+
+    private struct Subject: Equatable {
+        let looks: TravellerLooks?
+        let rim: SIMD3<Float>
+    }
+}
+
+/// What a stage's camera sees, with nothing behind it. Its middle is the ground
+/// between their feet, and it is empty until they are ready.
+struct FightTravellerPicture: View {
+    let stage: FightTravellerStage
+    /// How high somebody of 1.8 metres is to be drawn.
+    let standing: CGFloat
+
+    var body: some View {
         RealityView { content in
             content.camera = .virtual
             content.renderingEffects.motionBlur = .disabled
@@ -44,23 +82,7 @@ struct FightTraveller: View {
         // Room for a weapon held overhead, and for a body lying at full length.
         .frame(width: standing * 2.06, height: standing * FightTravellerStage.pictureHeight / 1.8)
         .offset(y: -standing * FightTravellerStage.feetBelowMiddle / 1.8)
-        .background {
-            if !stage.isReady {
-                Image("WorldMapAvatar").resizable().interpolation(.none).scaledToFit()
-                    .frame(height: standing)
-                    .offset(y: -standing / 2)
-            }
-        }
         .allowsHitTesting(false)
-        .onChange(of: reel.number, initial: true) { stage.reel = reel }
-        .task(id: Subject(looks: looks, rim: rim)) {
-            if let looks { await stage.show(looks, rim: rim) }
-        }
-    }
-
-    private struct Subject: Equatable {
-        let looks: TravellerLooks?
-        let rim: SIMD3<Float>
     }
 }
 
@@ -72,7 +94,9 @@ final class FightTravellerStage {
     static let pictureHeight = 3.428
     static let feetBelowMiddle = 0.926
 
-    /// What is happening to them. Without one they stand on guard.
+    /// Whose mark they stand on. The one opposite faces the camera.
+    let fighter: FightActor
+    /// What is happening to them. Without one they hold what they last took.
     @ObservationIgnored var reel: FightReel?
     private(set) var isReady = false
     @ObservationIgnored let root = Entity()
@@ -80,10 +104,16 @@ final class FightTravellerStage {
     @ObservationIgnored private(set) var figure: TravellerFigure?
     @ObservationIgnored private var build: TravellerBuild?
     @ObservationIgnored private var seconds = 0.0
+    @ObservationIgnored private var bearing = FightMoment.Bearing.guarding
+    @ObservationIgnored private var tookAt = 0.0
 
-    init() {
+    init(_ fighter: FightActor = .character) {
+        self.fighter = fighter
+        // Two of them never breathe as one.
+        if fighter == .enemy { seconds = 1.7 }
         // From behind and to their left, with no perspective: they face up and
-        // to the right, where the enemy stands.
+        // to the right, where the enemy stands. It is the same for the enemy,
+        // who is turned round instead.
         let camera = Entity()
         var lens = OrthographicCameraComponent()
         lens.near = 0.05
@@ -107,7 +137,10 @@ final class FightTravellerStage {
                 }
             }
             guard let figure else { return }
-            figure.treatment = .fight(rim: rim)
+            switch fighter {
+            case .character: figure.treatment = .fight(rim: rim)
+            case .enemy: figure.treatment = .opposite(rim: rim, inShadow: !figure.wardrobe.hasFace)
+            }
             let equipped = looks.equipped.compactMap { ItemCatalog.item($0) }
             let dress = figure.wardrobe.dress(channels: looks.channels, equipped: equipped)
             try await figure.wear(dress)
@@ -119,6 +152,14 @@ final class FightTravellerStage {
         } catch {}
     }
 
+    /// How they hold themself while there is no fight to follow. They take a
+    /// moment to get there.
+    func take(_ posture: FightPosture) {
+        guard posture != bearing.to else { return }
+        bearing = FightMoment.Bearing(from: bearing.to, to: posture, part: 0)
+        tookAt = seconds
+    }
+
     func tick(_ passed: Double, at now: Date = .now) {
         guard isReady, let figure else { return }
         // A clock that stops while nobody is looking, and starts where it stopped.
@@ -127,12 +168,20 @@ final class FightTravellerStage {
     }
 
     private func hold(_ figure: TravellerFigure, at now: Date) throws {
-        guard let reel, let build else { return try figure.stayOnGuard(at: seconds) }
-        figure.hold(try figure.wardrobe.rig.fighting(reel.moment(at: now), at: seconds, build: build))
+        guard let build, reel != nil || bearing != .guarding else { return try figure.stayOnGuard(at: seconds) }
+        let rig = figure.wardrobe.rig
+        if let reel { return figure.hold(try rig.fighting(reel.moment(at: now), as: fighter, at: seconds, build: build)) }
+        let part = FightEase.settling.along(min(1, (seconds - tookAt) / 0.25))
+        let taking = FightMoment.Bearing(from: bearing.from, to: bearing.to, part: part)
+        figure.hold(try rig.holding(taking, at: seconds, build: build))
     }
 }
 
 extension Species {
+    /// What a traveller throws on whoever faces them, a former self too: plain
+    /// daylight. Neither has a colour of their own.
+    static let travellerRim = SIMD3<Float>(0.95, 0.85, 0.65)
+
     /// The colour a creature throws on whoever faces it: the one thing that
     /// ties the two into one scene.
     var rim: SIMD3<Float> {
@@ -142,7 +191,7 @@ extension Species {
         case "Witch", "Sprite": SIMD3(0.55, 0.85, 0.35)
         case "Revenant", "Zombie", "Ghoul": SIMD3(0.35, 0.80, 0.70)
         case "Wight": SIMD3(0.50, 0.70, 1.0)
-        default: SIMD3(0.95, 0.85, 0.65)
+        default: Self.travellerRim
         }
     }
 }

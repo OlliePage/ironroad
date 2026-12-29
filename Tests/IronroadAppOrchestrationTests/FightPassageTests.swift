@@ -123,7 +123,7 @@ struct FightPassageTests {
             }
             // Nobody is kept waiting for long: the hand is back in well under two seconds.
             if !played.after.isOver {
-                let opens = try #require(played.passage.cues.first(where: \.takesPlays)).at
+                let opens = try #require(played.passage.cues.first { $0.takesPlays }).at
                 #expect(opens < 1.9, "\(played.events)")
             }
         }
@@ -140,6 +140,7 @@ struct FightPassageTests {
             #expect(inOrder(passage.traveller, within: passage.seconds), "\(played.events)")
             #expect(inOrder(passage.posture, within: passage.seconds), "\(played.events)")
             #expect(inOrder(passage.opponent, within: passage.seconds), "\(played.events)")
+            #expect(inOrder(passage.opponentPosture, within: passage.seconds), "\(played.events)")
             #expect(inOrder(passage.closeness, within: passage.seconds), "\(played.events)")
             #expect(passage.knocks.allSatisfy { max(abs($0.push.x), abs($0.push.y)) <= FightKnock.limit })
             var last = passage.moment(at: 0)
@@ -160,6 +161,7 @@ struct FightPassageTests {
                 #expect(end.traveller == FightPlace())
                 #expect(end.bearing.to == .guarding && end.bearing.part == 1)
                 #expect(end.opponent == FightPassage.stands(played.after.enemyPose))
+                #expect(end.opponentBearing.to == FightPassage.holds(played.after.enemyPose) && end.opponentBearing.part == 1)
                 #expect(end.closeness == 1 && end.splashes.isEmpty)
             }
         }
@@ -240,6 +242,33 @@ struct FightPassageTests {
         #expect(played.passage.opponent.steps.allSatisfy { $0.value.forward == 0 })
     }
 
+    // MARK: One with a body
+
+    @Test("With a body, an opponent shows what is coming, strikes as the traveller does, and is thrown back when it is struck")
+    func opposite() throws {
+        #expect(FightPassage.holds(.idle) == .guarding && FightPassage.holds(.windUp(.strike)) == .readied)
+        #expect(FightPassage.holds(.windUp(.heavy)) == .drawn && FightPassage.holds(.staggered) == .jolted)
+
+        // Drawn all the way back, and through to the traveller as the bar drops.
+        let bears = try Self.first("its blow, and nothing else") {
+            $0.passage.splashes.map(\.over) == [.character] && $0.passage.splashes[0].hit && !$0.after.isOver
+        }.passage
+        let strikes = try #require(bears.opponentPosture.steps.first { $0.value == .struck })
+        #expect(abs(strikes.ends - bears.splashes[0].at) < 1e-9)
+        let drawn = bears.moment(at: strikes.at).opponentBearing
+        #expect(drawn.from == .drawn && drawn.part == 0)
+
+        // Struck, it is thrown back, and is then as ready as it was.
+        let hit = try Self.first("a blow that ends nothing") { played in
+            played.has(Self.struck(.character, hit: true)) && !played.after.isOver && !played.has { $0 == .staggered }
+                && FightPassage.holds(played.before.enemyPose) != .jolted
+        }
+        let was = FightPassage.holds(hit.before.enemyPose), lands = hit.passage.splashes[0].at
+        #expect(hit.passage.moment(at: lands - 0.01).opponentBearing.to == was)
+        #expect(hit.passage.opponentPosture.steps.map(\.value) == [.jolted, was])
+        #expect(hit.passage.opponentPosture.steps.first?.at == lands)
+    }
+
     // MARK: Endings
 
     @Test("Beaten, they go to their knees and to the ground and stay there, and what beat them cheers over them")
@@ -262,6 +291,11 @@ struct FightPassageTests {
         for step in stride(from: lies, through: passage.seconds, by: 0.05) {
             #expect(passage.moment(at: step).bearing.to == .down)
         }
+        // One with a weapon has it up from the first cheer to the last.
+        #expect(passage.moment(at: comes.at).opponentBearing.to != .raised)
+        let cheering = passage.moment(at: try #require(leaps.first).ends).opponentBearing
+        #expect(cheering.to == .raised && cheering.part == 1)
+        #expect(passage.moment(at: passage.seconds).opponentBearing.to == .raised)
         // The last of it is held before anything covers it.
         #expect(passage.seconds >= (passage.opponent.steps.last?.ends ?? 0) + 0.5)
         #expect(passage.moment(at: passage.seconds).opponent.forward > 0.3)
@@ -276,6 +310,9 @@ struct FightPassageTests {
         #expect(passage.moment(at: lands).opponent.opacity > 0.5)
         let end = passage.moment(at: passage.seconds)
         #expect(end.opponent.opacity == 0 && end.bearing.to == .raised && end.bearing.part == 1)
+        // One with a body goes to its knees and to the ground, and does not fade.
+        #expect(passage.opponentPosture.steps.suffix(2).map(\.value) == [.kneeling, .down])
+        #expect(end.opponentBearing.to == .down && end.opponentBearing.part == 1)
         #expect(try #require(passage.cues.first(where: { $0.board.enemyHitPoints == 0 })).at == lands)
         #expect(passage.cues.filter { $0.at >= lands }.allSatisfy { !$0.takesPlays })
 
@@ -320,6 +357,7 @@ struct FightPassageTests {
             #expect(found.traveller == seen.traveller && found.opponent == seen.opponent)
             #expect(abs(found.closeness - seen.closeness) < 1e-9)
             #expect(found.bearing.to == seen.bearing.to || played.after.outcome == .fled)
+            #expect(found.opponentBearing.to == seen.opponentBearing.to)
         }
     }
 
@@ -340,7 +378,7 @@ struct FightPassageTests {
         reel.take(plays[index + 1].after, at: cut)
         let after = reel.moment(at: cut)
         #expect(after.traveller == before.traveller && after.opponent == before.opponent)
-        #expect(after.leaving == FightMoment.Leaving(bearing: before.bearing, part: 0))
+        #expect(after.leaving == FightMoment.Leaving(bearing: before.bearing, part: 0, opponentBearing: before.opponentBearing))
         // The number that was rising goes on rising.
         #expect(after.splashes.map(\.text) == before.splashes.map(\.text))
         #expect(reel.passage.cues[0].board.enemyHitPoints == plays[index].after.enemyHitPoints.current)
@@ -385,6 +423,10 @@ struct FightPassageTests {
         #expect(far.x + FightMarks.opponentBox.x / 2 < 1 && far.x - FightMarks.opponentBox.x / 2 > near.x)
         let half = FightMarks.feet(of: .enemy, forward: 0.5)
         #expect(abs(half.x - (near.x + far.x) / 2) < 1e-9)
+        // One as tall as the traveller is smaller there, and as large beside them.
+        #expect(FightMarks.opponentHeight < FightMarks.travellerHeight && far.y - FightMarks.opponentHeight > 0)
+        #expect(FightMarks.nearness(forward: 0) == 1)
+        #expect(abs(FightMarks.opponentHeight * FightMarks.nearness(forward: 1) - FightMarks.travellerHeight) < 1e-9)
     }
 
     @Test("What comes off a fighter says what was done, in the words the fight has always used")
