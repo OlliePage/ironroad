@@ -103,6 +103,7 @@ struct BackupListTests {
         "SettingsLockScreenPanelRow": "whether the panel is on",
         "SettingsPlace": "whether this device shows Developer settings",
         "PhoneFirstRunHost": "whether the opening screens have been seen",
+        "WatchLampRitualStore": "a lamp's rub that waits for its answer, under the name in PlayerTraces",
         "ChooserBoards": "whether the player has planned before, for the drawings",
         "FightEndingView": "the sound switch", "PhoneDiaryCelebrationView": "the sound switch", "PhoneKineticsForgeView": "the sound switch",
         "GhostPartyPage": "the sound switch", "WorldMusicSpeaker": "the sound switch",
