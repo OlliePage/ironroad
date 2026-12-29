@@ -86,8 +86,10 @@ public struct AppleNoteCheck: Sendable {
     private static let maximumNoteBytes = 16 * 1024
     private static let algorithm = "RS256"
     private static let issuer = "https://appleid.apple.com"
-    /// The iPhone app's bundle id.
-    private static let audience = "uk.co.ollie.ironroad"
+    /// The bundle id of the app that asked Apple. The iPad's is the iPhone's.
+    static func audience(of device: SignInDevice) -> String {
+        device == .watch ? "uk.co.ollie.ironroad.watch" : "uk.co.ollie.ironroad"
+    }
     /// The end of the year 9999. An `exp` past this is a mistake, such as
     /// milliseconds, and not a time.
     private static let latestExpiry: Int64 = 253_402_300_799
@@ -123,9 +125,10 @@ public struct AppleNoteCheck: Sendable {
     /// - Parameters:
     ///   - note: The note exactly as the phone sent it.
     ///   - ticket: The ticket that came with it.
-    public func check(note: String, ticket: String) async throws(SignInFailure) -> AcceptedAppleNote {
+    ///   - device: What the app says it runs on. The note has to agree.
+    public func check(note: String, ticket: String, from device: SignInDevice = .iPhone) async throws(SignInFailure) -> AcceptedAppleNote {
         do {
-            return try await accept(note: note, ticket: ticket)
+            return try await accept(note: note, ticket: ticket, from: device)
         } catch {
             await refusals.record(error)
             throw error
@@ -133,7 +136,9 @@ public struct AppleNoteCheck: Sendable {
     }
 
     /// The table, in its order. The first row that fails is the one thrown.
-    private func accept(note: String, ticket ticketText: String) async throws(SignInFailure) -> AcceptedAppleNote {
+    private func accept(
+        note: String, ticket ticketText: String, from device: SignInDevice
+    ) async throws(SignInFailure) -> AcceptedAppleNote {
         guard note.utf8.count <= Self.maximumNoteBytes else { throw .tooLarge }
         let parts = note.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count == 3,
@@ -163,7 +168,7 @@ public struct AppleNoteCheck: Sendable {
 
         guard claims.issuer == Self.issuer else { throw .issuer }
 
-        guard claims.audience == Self.audience else { throw .audience }
+        guard claims.audience == Self.audience(of: device) else { throw .audience }
 
         guard let expiry = claims.expiry, expiry <= Self.latestExpiry,
               Date(timeIntervalSince1970: TimeInterval(expiry)) > realClock()

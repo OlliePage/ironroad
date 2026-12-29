@@ -106,7 +106,7 @@ final class WatchBeside {
     /// A tap on the grey heart.
     func askAgain() {
         guard hasHelped, link.state != .helping, link.state != .asking,
-              case .going(let state) = WorkoutInHand(store: store, run: run).standing else { return }
+              case .going(let state) = host.standing else { return }
         Task { [link] in await link.ask(state) }
     }
 

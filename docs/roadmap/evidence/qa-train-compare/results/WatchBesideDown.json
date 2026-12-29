@@ -1,0 +1,10 @@
+{
+ "no-seconds": {
+  "verdict": "match",
+  "note": "\"26 min\" and the next exercise, drawn once a minute, with no heart rate."
+ },
+ "dark": {
+  "verdict": "match",
+  "note": "Picture: black, with \"26 min\", \"Next\" and the name, and nothing else."
+ }
+}

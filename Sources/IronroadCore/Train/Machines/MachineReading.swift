@@ -32,8 +32,11 @@ public struct MachineReading: Equatable, Sendable {
         self.beatsPerMinute = beatsPerMinute
     }
 
-    /// Only Concept2 sends a phase. Any other machine moves when its speed says so.
-    public var isMoving: Bool { phase == .moving || phase == .unknown && (metresPerSecond ?? 0) > 0.1 }
+    /// Only Concept2 sends a phase. Any other machine moves when its speed says so, or its turns
+    /// or watts: some bikes send no speed, and some a speed that is always 0.
+    public var isMoving: Bool {
+        phase == .moving || phase == .unknown && ((metresPerSecond ?? 0) > 0.1 || (cadence ?? 0) > 0 || (watts ?? 0) > 0)
+    }
 
     /// Its own figures, and `other`'s where it has none.
     fileprivate func filled(from other: MachineReading) -> MachineReading {

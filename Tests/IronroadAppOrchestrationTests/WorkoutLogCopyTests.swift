@@ -1,3 +1,4 @@
+import Foundation
 import IronroadCore
 import Testing
 @testable import IronroadAppOrchestration
@@ -47,11 +48,28 @@ struct WorkoutLogCopyTests {
 
     @Test("A rest says the player's own past in one short sentence, with no exercise's name")
     func ownPast() {
-        let set = LoggedSet(kind: "normal", weightKilograms: 62.5, repetitions: 8)
-        #expect(WorkoutLogCopy.history(.yearAgo(set, isToday: true)) == "A year ago today your best here was 62.5 kg × 8.")
-        #expect(WorkoutLogCopy.history(.yearAgo(set, isToday: false)) == "A year ago this week your best here was 62.5 kg × 8.")
-        #expect(WorkoutLogCopy.history(.longGap(days: 43)) == "It is 43 days since you last did this.")
-        #expect(WorkoutLogCopy.history(.lastTime(set)) == "Last time your best here was 62.5 kg × 8.")
+        let now = Date(timeIntervalSince1970: 1_798_394_400) // 27 December 2026
+        func says(_ kind: LiftHistoryFact.Kind, daysAgo: Double = 0, _ kilograms: Double? = nil, _ count: Int? = nil) -> String? {
+            WorkoutLogCopy.history(LiftHistoryFact(kind, date: now.addingTimeInterval(-daysAgo * 86_400), weightKilograms: kilograms, repetitions: 8, count: count), now: now)
+        }
+        #expect(says(.timesDone, nil, 50) == "Today is the 50th day you have logged this.")
+        #expect(says(.yearAgo, 62.5, 0) == "A year ago today your best here was 62.5 kg × 8.")
+        #expect(says(.yearAgo, 62.5, 3) == "A year ago this week your best here was 62.5 kg × 8.")
+        #expect(says(.longGap, nil, 43) == "It is 43 days since you last logged this.")
+        #expect(says(.risingRun, nil, 4) == "Before today, your best here had gone up 4 times running.")
+        #expect(says(.lastTime, 81.25) == "Last time your best here was 81.25 kg × 8.")
+        #expect(says(.bestSet, daysAgo: 26, 90) == "Before today, your best here was 90 kg × 8, on 1 December.")
+        #expect(says(.addedSinceFirst, 22.5) == "Before today, you had added 22.5 kg since you first logged this.")
+        #expect(says(.firstTime, daysAgo: 365, 40) == "You first logged this on 27 December 2025, with 40 kg × 8.")
+        // Never more than was lifted.
+        #expect(says(.lifetimeWeight, 104_999) == "Before today, you had lifted 104 tonnes here.")
+        // A fact without its figure is not made up.
+        #expect(says(.bestSet) == nil && says(.longGap) == nil)
+        // What two lines of the strip hold.
+        let longest = LiftHistoryFact.Kind.allCases.compactMap { kind in
+            WorkoutLogCopy.history(LiftHistoryFact(kind, date: now.addingTimeInterval(-460 * 86_400), weightKilograms: 102.25, repetitions: 12, count: 150), now: now)
+        }
+        #expect(longest.count == LiftHistoryFact.Kind.allCases.count && longest.allSatisfy { $0.count <= 70 })
     }
 
     @Test("What the routine leaves out is not made up")

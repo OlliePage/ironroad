@@ -1,0 +1,26 @@
+{
+ "board": "1ef7319bb1deeb640cf458e39c516230cf67bcf387141d2df5481a87bf968927",
+ "source": "4cfcc0374584c59b179695c67a4b56febc3380275efc831b4dc5a85467c6f0fa",
+ "photo": "25936118408f09258c171f3f74a17b15cf423465ec149652a9d3de058a97c99f",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 11a",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-clock": {
+   "verdict": "match",
+   "note": "\"Rest\" small over the clock, both at the right, the clock in orange. It was running, and read 1:05 when it was photographed.",
+   "asked": "'Rest' stands small over the clock at the right, which reads '1:02' in orange."
+  },
+  "reps": {
+   "verdict": "match",
+   "note": "Body weight alone is no load to read, so the line is \"15 reps\".",
+   "asked": "With no weight the bold line reads '15 reps'."
+  },
+  "panel-same": {
+   "verdict": "match",
+   "note": "Dark, rounded and 160 points high, with the figure 64 across at the left. Apple's own question about Live Activities stands under it in this photograph.",
+   "asked": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+  }
+ }
+}

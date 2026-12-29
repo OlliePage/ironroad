@@ -1,0 +1,46 @@
+{
+ "board": "1cebb84b7706cf689ba9625e7d030f44978a836dbc40bca2018a085de3c13012",
+ "source": "221f08ab8b3800589d498199d756c30b4a5002392f22341f65a213127c06b48d",
+ "photo": "f71f9d0c7ec8e7089543e592be6017ab015da1e3d012698de2bab32b8322e902",
+ "commit": "eea754530",
+ "builtBy": "medals builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "one-list": {
+   "verdict": "match",
+   "note": "MedalGhostsTests.oneList, besideAStone and chart: all four are made from one moment.",
+   "asked": "The road, the strip, the numbers and the chart give the same metres at the same moment, and whoever has passed the level's stone on one has passed it on the other."
+  },
+  "passing": {
+   "verdict": "match",
+   "note": "0.7 s, one turn: MedalGhostsTests.passing. By the code no words, sound or buzz. Not filmed.",
+   "asked": "Passing one turns its coin over once in 0.7 seconds. There are no words, no sound and no buzz."
+  },
+  "ghost-is-a-medal": {
+   "verdict": "differs",
+   "note": "One runner, but its name wears the medal only when that medal is also switched on. By the code; this board has no such ghost. Mended after this build.",
+   "asked": "A ghost that is also a medal is one runner, and its name wears the medal."
+  },
+  "tinted": {
+   "verdict": "match",
+   "note": "Silver and gold, each faint in its own metal, a little further up the road, with a coin over the head and no name.",
+   "asked": "Each medal is the same runner, faint, in its own metal, a little further up the road than the ghost, with its coin over its head and no name."
+  },
+  "tab": {
+   "verdict": "match",
+   "note": "Bronze, +74 m in green, low at the left edge with its arrow.",
+   "asked": "One more than 48 m away is a small tab low at that edge: an arrow, its coin and its gap, \"+74 m\" in green for one behind."
+  },
+  "strip": {
+   "verdict": "match",
+   "note": "Gold over the line, silver and bronze under it, silver the nearer.",
+   "asked": "On the strip each coin is at its true distance. Those that would touch stand in a column: over the line when in front of you, under it when behind, the nearest one closest to it. None is moved sideways."
+  },
+  "chart": {
+   "verdict": "match",
+   "note": "A thin line in each metal with its coin at the end. That a line beyond the scale waits at the edge is held by MedalGhostsTests.chart.",
+   "asked": "The chart has a thin line for each in its own metal, with its coin at the end. The scale is the one it had: a line beyond it waits at the edge."
+  }
+ }
+}

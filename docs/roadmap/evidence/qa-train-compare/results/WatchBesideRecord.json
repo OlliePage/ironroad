@@ -1,0 +1,10 @@
+{
+ "rosette": {
+  "verdict": "match",
+  "note": "Picture: the blue rosette in its warm light, \"New record\" in yellow beneath, and no word of which. The page also had a back button that is not drawn; mended in 399c2b4e7, so a new photograph is due."
+ },
+ "leaves": {
+  "verdict": "match",
+  "note": "One tap, and the page for three seconds. WatchBesideScreenTests has it."
+ }
+}

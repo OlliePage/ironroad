@@ -1,0 +1,41 @@
+{
+ "board": "cd094acfe1724a62cbb00fcc293aabe86ab39f22da66fe2da0ebf3d0438384c4",
+ "source": "a25fd6c4d3df45b395158151628742965e38206b6a85768a3a82da499784ead0",
+ "photo": "9765f48db615398e60f6599440d618d3e95ba497595fcd64fdd7b2f8c661e42b",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-before": {
+   "verdict": "match",
+   "note": "Picture: picture, name, figures and rows stand where they stood on RunDoneWalk.",
+   "asked": "The picture, the name, the four figures and the rows stand exactly where they stood before saving (RunDoneWalk). Only what is named here has changed."
+  },
+  "caption-xp": {
+   "verdict": "match",
+   "note": "Code: \"XP waiting\" becomes \"XP\" when the server's result pours, as after a run.",
+   "asked": "The caption under the total now reads 'XP' and no longer 'XP waiting'."
+  },
+  "levels": {
+   "verdict": "match",
+   "note": "Measured: only Calves 48 is #4CE887; Endurance 61, Quads 55 and Glutes 51 stay gold.",
+   "asked": "Only Calves 48 is green #4CE887. Endurance 61, Quads 55 and Glutes 51 stay gold."
+  },
+  "gains-gold": {
+   "verdict": "match",
+   "note": "Picture: all four gains gold.",
+   "asked": "All the gains have turned from muted to gold."
+  },
+  "chest": {
+   "verdict": "differs",
+   "note": "Picture: a card \"Next Kinetic, 1,500 / 4,000 XP\" stands beside the chest, which is about 63 wide, over FORGE YOUR EFFORT; drawn is the chest alone, 71 wide, over OPEN THE CHEST. Code: OPEN THE CHEST comes after the forge, and \"Done\" with no chest (TrainRunFinish.swift). The board is older than the forge at a run's finish. For Ollie to say.",
+   "asked": "SAVE WORKOUT, Keep going and Discard have gone. In their place stand the drawn wooden chest, about 76 wide, and one button beneath, OPEN THE CHEST, which opens the chest page the game already has. With no chest to open there is only 'Done'."
+  },
+  "pour-same": {
+   "verdict": "match",
+   "note": "Code: the lifting finish's own WorkoutPourPlan: 0.3 s still, one skill at a time from the top at up to 1.2 s, a banner for each skill that rose, about 8 s at most (WorkoutPourPlanTests: theRowsPourFromTheTopDown, elevenSkillsStayShort). Here that is one banner, for Calves. Not filmed. These tests ran green on the M5 at 4b2bba648.",
+   "asked": "Save plays the lifting finish's own pour, as after a run (RunSavedRun: pour-motion): one skill at a time, with one banner, for Calves."
+  }
+ }
+}

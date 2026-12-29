@@ -1,0 +1,41 @@
+{
+ "board": "27c2a0ae83f1fd1ed4f13922fbf5a7bbbd891de04dbfd1a2844d03b4621efcd1",
+ "source": "c4fc9604baa9eb85d48e69bd56a80582261a69123cb5462f7f6844a6db0be963",
+ "photo": "0b72d5865c18770675bb939f5ae2ff145e2ed46f5658bc3e74fa310977114491",
+ "commit": "eea754530",
+ "builtBy": "race builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "marker-words": {
+   "verdict": "match",
+   "note": "Arrow, figure, name and the gap in green. The gap is +49 m and not +46 m, as the contract's own figures for this board allow: \"+46 m on the board; use whatever gap first puts the ghost off the screen\". That gap is the approved spec's: \"Ghosts further than 48 m are edge tabs, as before.\" (docs/superpowers/specs/2026-12-28-medal-ghosts-design.md, line 86). The spec's words, not Ollie's.",
+   "asked": "The marker holds an arrow pointing left, a small pale running figure, \"Last time\", and \"+46 m\" in green beneath the name."
+  },
+  "marker-side": {
+   "verdict": "match",
+   "note": "JourneyFrameTests.severalGhostsTheNearestDrawnLast.",
+   "asked": "The marker is on the side the ghost is on: left with a left arrow when you are far in front, right with a right arrow when you are far behind."
+  },
+  "edge-marker": {
+   "verdict": "match",
+   "note": "55 high, over your head and clear of you.",
+   "asked": "A dark marker about 54 high is joined to the left edge of the scene, square where it meets the edge and rounded at the right, with a pale outline. It sits above your runner's head and covers none of the figure."
+  },
+  "ghost-gone": {
+   "verdict": "match",
+   "note": "No part of it, and no badge.",
+   "asked": "No part of the ghost shows at the edge of the scene, and there is no badge over the road as well as the marker."
+  },
+  "chart-climbs": {
+   "verdict": "match",
+   "note": "As asked.",
+   "asked": "The chart is amber below the dotted line, then climbs steeply to green above it, ending in the gold square."
+  },
+  "rest-as-run": {
+   "verdict": "match",
+   "note": "As on Run.",
+   "asked": "Everything else matches Run: scene, you, xp-line, strip, distance, figures and controls."
+  }
+ }
+}

@@ -394,6 +394,14 @@ and speed, and the next level marks. `WatchBesideScreen` then shows slice 13's r
 `WatchRow` and
 `WatchRowPlain` draw them: one level badge on the strip, heart rate and zones its own, the drawing running on between messages for 3 s at
 most, as slice 7 does. With no `race`, or no distance shared, it stays slice 12's page.
+**As built (28 December 2026, node `sh-train-watch-row-ride`):** the iPhone fills `race` for a row and for a ride out of doors or in,
+once something has measured them. It is nil while they are paused, so slice 12's paused page shows and nothing is sent once a second,
+and nil from an iPad. Two fields were added, which an older app on either side passes over: `plannedSeconds`, so that the clock leads
+where a time was set, and `usualSpeed`, the speed to be quick by, which colours the pace. Speeds go to the thousandth, or "2:02" would
+be a second out. `ghostMetresPerSecond` is the ghost's speed just then, not its average. `BesideRoad` (core) runs both on for 3 s. While
+Apple says the iPhone is out of reach the page is slice 12's, with "Waiting for iPhone". A touch shows the way back for four seconds,
+as PAUSE comes up on the Watch's own run, because the boards have no room for it over the badge. A run or a walk on the iPhone keeps
+slice 12's page: no board draws one for them.
 - [ ] Failing `MachineSessionTests`, on the scripted link: `figureFollowsTheMachine`; `aThirtySecondDropKeepsTheRow` (same clock,
   missed metres counted, the track never falls); `rowingOnResumesAPause` at 10 m, not 9;
   `joinedPartWayMovesTheClockBack`: START on 1,000 m at 240 s reads 240 active seconds, with 24 track points ending at 1,000;

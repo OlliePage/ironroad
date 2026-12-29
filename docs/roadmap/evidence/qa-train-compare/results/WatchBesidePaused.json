@@ -1,0 +1,10 @@
+{
+ "paused": {
+  "verdict": "match",
+  "note": "\"Paused\" in amber where the zone was."
+ },
+ "stands": {
+  "verdict": "match",
+  "note": "The time is grey and is worked out to the moment of the pause, so it stands."
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "question": {
+  "verdict": "match",
+  "note": "The server's own question, sentence and two answers, the first gold and the second dark."
+ },
+ "answers": {
+  "verdict": "match",
+  "note": "Either is sent and shuts the finish. Left alone it is asked again in the Log."
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "nothing-moves": {
+  "verdict": "match",
+  "note": "The page has figures and bars and is drawn once a second. No road is under it."
+ },
+ "bars-by-time": {
+  "verdict": "match",
+  "note": "Each bar is its zone's time over the longest of the five, which has the whole height, worked out again each second."
+ },
+ "zone-times": {
+  "verdict": "match",
+  "note": "Every second of the run is put in one zone, so the five add up to its clock. A zone never entered says 0:00 with a thin dark line."
+ }
+}

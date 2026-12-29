@@ -1,0 +1,21 @@
+{
+ "board": "b1035e75d3fb67ad44d6ec6fe63580f5ba3780fafbd931ef890a96fed934121c",
+ "source": "adc1e090f620de53161d0a62f18733ca188e1f0989744fd627b27ca74940455b",
+ "photo": "22282b427344de154535d5670d54ac2774cab2283d97fb9671dfd079e8c5ca21",
+ "commit": "eea754530",
+ "builtBy": "the builder of runs from the Watch",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "question": {
+   "verdict": "match",
+   "note": "Picture: the question, its sentence and the two answers, \"Same run\" gold and \"Two runs\" dark. The question stands about 12 points lower than on the board and its sentence about 7, midway between the clock and the buttons.",
+   "asked": "The server's own question and sentence, and its two answers as two buttons: one gold, one dark."
+  },
+  "answers": {
+   "verdict": "match",
+   "note": "Either is sent and shuts the finish. Left alone it is asked again in the Log.",
+   "asked": "Either answer is sent and closes the finish. Left alone, it is asked again in the Log."
+  }
+ }
+}

@@ -68,7 +68,8 @@ extension WatchRun {
             obstacle: { keys.obstacle },
             sendRecord: record.send,
             isLifting: isLifting,
-            healthIsOff: { WatchWorkoutSession.isRefused }), session: session, live: .init(
+            healthIsOff: { WatchWorkoutSession.isRefused },
+            medals: { settings.medalSwitches?.medals($0) ?? [] }), session: session, live: .init(
             client: { keys.client },
             scope: { settings.accountScope },
             recorder: recorder,

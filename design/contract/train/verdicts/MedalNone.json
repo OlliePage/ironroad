@@ -1,0 +1,26 @@
+{
+ "board": "45355804b2030f605fc886c0a7b9d02f735490aa5be9d3adf65bd5c7482a8c7f",
+ "source": "4a126aa13c371d3afaa73fa51a796a45c070227dfc58a9f6058a9ba5478b34c9",
+ "photo": "cedb6c60318ceb20f6cae4d129b160736512b900928839218111bdd41259c1d0",
+ "commit": "eea754530",
+ "builtBy": "medals builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "words": {
+   "verdict": "differs",
+   "note": "Out of sight below START: you have to scroll to it. The choices over it stand lower than on the board. The words are in the code (MedalGhostsTests.words).",
+   "asked": "\"Run 6 km again\" and under it \"The faster of the two wins gold\". The verb is the workout's: \"Walk\", \"Row\", \"Ride\"."
+  },
+  "one-panel": {
+   "verdict": "differs",
+   "note": "Out of sight below START: you have to scroll to it. The choices over it stand lower than on the board.",
+   "asked": "In place of the switches is one dashed panel with three dark coins that overlap."
+  },
+  "no-distance": {
+   "verdict": "differs",
+   "note": "The heading is out of sight below START.",
+   "asked": "No distance is written beside \"Also on the road\"."
+  }
+ }
+}

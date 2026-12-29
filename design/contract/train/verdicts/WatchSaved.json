@@ -1,0 +1,51 @@
+{
+ "board": "ea482077af989f9566e1edcf6ec62de861101a8ebf70d3f86041710a78967ec2",
+ "source": "d1e0d8a46459677c11bd1de331fbf16a57cfdb09db1d1c6468a5fb7b451e120f",
+ "photo": "17eb1c97b5f684996daece0f144993d06a3a3795266fb98d5b02ad95271a445e",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "total-with-xp": {
+   "verdict": "match",
+   "note": "\"+12,450 XP\" at 30 points, the largest on the page.",
+   "asked": "The top line reads \"+12,450 XP\" in yellow, the largest text on the screen, letters XP included."
+  },
+  "skill-rows": {
+   "verdict": "match",
+   "note": "Picture: three rows, each with its framed picture, name and level, XP in yellow at the right and the bar beneath.",
+   "asked": "One row for each skill: framed muscle picture at the left, then name and level, the XP at the right in yellow, and a thin bar beneath name and XP."
+  },
+  "new-levels-green": {
+   "verdict": "match",
+   "note": "Picture: 56 and 51 green, 54 yellow.",
+   "asked": "A level that has just gone up is green (#4CE887), here Chest 56 and Triceps 51. One that has not is yellow (#FFE93F), here Shoulders 54."
+  },
+  "bars-true": {
+   "verdict": "match",
+   "note": "Picture: chest about a tenth, triceps barely begun, shoulders half, all green and clear of their pictures.",
+   "asked": "The bars are green and show how far into the present level each skill is: chest about a tenth, triceps barely started, shoulders half. No bar touches or crosses its picture."
+  },
+  "muscle-art": {
+   "verdict": "match",
+   "note": "Picture: chest, back of the arm and shoulder, the same drawings as on WatchStrike.",
+   "asked": "The three pictures are the app's own drawn muscles, the same as on WatchStrike."
+  },
+  "pours-in-turn": {
+   "verdict": "match",
+   "note": "One skill at a time, about 1.2 s each. Where a level comes the bar stops at full, the level lands, and the bar goes on from empty. The end is the board.",
+   "asked": "Photograph at 0 s, during the first bar, as it fills, and at the end. The bars fill one skill at a time. A bar that fills lands its new level, the number changes, then the bar carries on from empty. The end looks like the board."
+  },
+  "levels-only-here": {
+   "verdict": "match",
+   "note": "No page before this one names a level reached.",
+   "asked": "This is the first moment in the whole workout that a level is announced."
+  },
+  "done": {
+   "verdict": "match",
+   "note": "\"Done\" goes to the box where the workout brought one, and otherwise to the launcher.",
+   "asked": "One dark brown button at the foot says \"Done\". It leads to the unopened loot box if there is one, otherwise to the launcher."
+  }
+ }
+}

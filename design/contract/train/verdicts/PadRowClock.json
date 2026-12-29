@@ -1,0 +1,31 @@
+{
+ "board": "3f6b16db6c440dfeafcafa957f5b2821e013d98010acda477d6fe49fbe0fafa4",
+ "source": null,
+ "photo": "ae6f62af4992b49e28e7db7c2c0a8d45151900098ab40cf163f24c7c53e7b72a",
+ "commit": "ce66b8161",
+ "builtBy": "the builder of rowing",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "scene": {
+   "verdict": "match",
+   "note": "Picture: the river edge to edge, 460 high, on the same pixels as the drawing, over the bronze line of 4.",
+   "asked": "The river has the whole width and the top 460 points, on the scene's own pixels, with a bronze line of 4 under it."
+  },
+  "clock": {
+   "verdict": "match",
+   "note": "Measured: 23:28 in yellow at the left, 375 by 124.5, within half a point of the drawing. \"Rowing machine\" cream over \"5,000 m\" grey, both at 32, at the right edge.",
+   "asked": "The clock is yellow at 200 points at the left under the scene. At the right are 'Rowing machine' in cream and the distance that was set in grey, both at 32."
+  },
+  "nothing-made-up": {
+   "verdict": "match",
+   "note": "Picture: nothing but the clock, the name and 5,000 m. Code: with no distance there is no pace, XP, ghost or gap at all, so none can be 0 or a dash (tests \"With nothing to measure it there is a clock, and no figure that is 0 or a dash\", \"With no distance there is nobody to race\").",
+   "asked": "No distance covered, pace, XP, ghost or gap is shown."
+  },
+  "moves": {
+   "verdict": "match",
+   "note": "Code: with nothing to measure it the river goes at the pace that was set or the kit's usual one, and the oar keeps time with it; paused, everything stands (JourneyFrameTests: withNoDistanceTheRoadMovesAndNobodyIsRaced). Not filmed.",
+   "asked": "The river goes by at an ordinary pace for a row, as nothing measures this one, and the oar keeps time with it. It stands still while the row is paused."
+  }
+ }
+}

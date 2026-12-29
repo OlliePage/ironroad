@@ -1,0 +1,10 @@
+{
+ "gone": {
+  "verdict": "match",
+  "note": "Out of the list at once when the server has it. OwnExercisePageTests has it."
+ },
+ "undo": {
+  "verdict": "match",
+  "note": "\"Exercise removed\" with \"Undo\", in the same strip as a routine's, for six seconds."
+ }
+}

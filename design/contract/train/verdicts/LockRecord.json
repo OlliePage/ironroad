@@ -1,0 +1,26 @@
+{
+ "board": "69562df0e57f2ac9bf9bc071a1f4bacac145c85c979661ac26b331627e4ea075",
+ "source": "fa15b85607ae08b67d194498c3a687ddda8e2e7df6eb774a1ac9f41a8910120d",
+ "photo": "f865cedda95362480fdde4ec3def33962273d80e0eefed763f54d4a742c62f74",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 11b",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "one-line": {
+   "verdict": "match",
+   "note": "\"Bench Press\" in white and \"Best one-rep max, 104 kg\" in yellow, in one line with a gold edge.",
+   "asked": "One gold-edged line reads 'Bench Press' in white and 'Best one-rep max, 104 kg' in yellow. The lift's name stands where the app has a rosette."
+  },
+  "panel-same": {
+   "verdict": "match",
+   "note": "Dark, rounded and 160 points high, with the figure 64 across at the left. Apple's own question about Live Activities stands under it in this photograph.",
+   "asked": "The panel looks as on the board LockScreen: dark, rounded, at most 160 points high, with the figure 64 points across at the left, so that each of its drawn pixels covers three by three of the screen's."
+  },
+  "its-place": {
+   "verdict": "match",
+   "note": "The line stands where the bar would. The set, +1,747 XP, 80 kg × 8, the clock and all four buttons are there.",
+   "asked": "It takes the place of the bar and nothing else. The set, its XP, the reps, the clock and all four buttons are still there."
+  }
+ }
+}

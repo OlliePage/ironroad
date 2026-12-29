@@ -1,0 +1,51 @@
+{
+ "board": "6cbadf3f777df83407cb77b2a09a509e02771eaf47af2c125bbfbbe970fa32cc",
+ "source": null,
+ "photo": "cea028eabaaa139741aac117eb8762dea8496fcc4f3bf08607043ea9ac1b39d2",
+ "commit": "eea754530",
+ "builtBy": "the builder of sprints and the road inside a routine",
+ "checkedBy": "a comparing agent, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "place": {
+   "verdict": "differs",
+   "note": "Picture: the scene is 698 wide with round corners but 423 high and not 440: the app's own frame on this iPad is that much lower than the drawn one, and the scene gives way (SetRoadScreen.swift: at most 440). Swap and Finish are as they were. Under Sprints the dashed \"+ Add exercises\" stands, as on every workout's page; the board has nothing there.",
+   "asked": "The scene has the place of the sets, 698 by 440 with round corners. The exercises, Swap and Finish stay at the left as they were."
+  },
+  "clock": {
+   "verdict": "match",
+   "note": "Picture: 1:14 in yellow at the left under the scene, as large as drawn, and at the right 400 m in cream over \"Last 1:32\" in grey.",
+   "asked": "The clock is yellow at 148 points under the scene at the left. At the right are the distance in cream and last time in grey, both at 32."
+  },
+  "done": {
+   "verdict": "match",
+   "note": "Picture: one gold-edged DONE along the foot, 698 by 76.",
+   "asked": "One gold-edged DONE, 698 by 76, is along the foot, where a hold has its buttons."
+  },
+  "shrink": {
+   "verdict": "match",
+   "note": "Code: the arrow puts the sets back, where the same clock runs in the set's card, and the mark beside DONE there opens the scene again (LiveWorkoutScreen, LiveSetTable; IronroadJourneyTests goes both ways and finds the time gone on).",
+   "asked": "The down arrow at the top left of the scene goes back to the sets, where the clock runs on in the set's card."
+  },
+  "scene": {
+   "verdict": "match",
+   "note": "Picture: the road, the wall, the hills and the runner of a run on its own, at the same size, on the scene's own dots.",
+   "asked": "The road, the wall, the hills and the runner are those of a run on its own, and stand on the scene's own pixels."
+  },
+  "moves": {
+   "verdict": "match",
+   "note": "Code: the road goes by at last time's pace, from its metres and seconds, or the kit's usual one without them, and by the clock alone, so it cannot stop, turn or jump while the clock runs (SetRoadTests: theRoadPassesAtLastTimesPaceWhenThereIsOne, theRunnerMovesByTheClockAndRacesNobody). Not filmed.",
+   "asked": "The road goes by at the pace of last time, from left to right under the runner, who runs on the spot in the middle. With no last time it goes at an ordinary pace. It never stops, turns or jumps while the clock runs."
+  },
+  "no-race": {
+   "verdict": "match",
+   "note": "Code: the scene is given no ghost, name or gap, and the only distance is the set's own (SetRoadTests: theRunnerMovesByTheClockAndRacesNobody).",
+   "asked": "There is no ghost, no name over anyone and no distance covered, as nothing measures it. The only distance is the one the set asks for."
+  },
+  "done-logs": {
+   "verdict": "match",
+   "note": "Code: DONE logs the row with the clock's whole seconds and its XP, starts the rest and ends the clock, and the scene goes with it (LiveWorkoutTests: \"START NOW, then DONE twice, logs one distance and does not start the next\"; IronroadJourneyTests).",
+   "asked": "DONE stops the clock, writes the row with its time and XP, starts the rest and leaves the scene."
+  }
+ }
+}

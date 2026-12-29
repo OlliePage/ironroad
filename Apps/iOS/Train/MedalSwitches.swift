@@ -5,10 +5,11 @@ import SwiftUI
 /// run with. It stands under "Run with".
 struct TrainAlsoOnTheRoad: View {
     let runs: RunsToRace
+    var spacing: CGFloat = 6
 
     var body: some View {
         let offer = runs.medals, kind = runs.medalKind ?? .running
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: spacing) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(RaceWords.alsoOnTheRoad).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
                 Spacer(minLength: 0)

@@ -326,10 +326,12 @@ targets:
         # D4 follow-up (Ollie, 25 Sep): lets a content-available quiet-hours
         # wake-up reach `didReceiveRemoteNotification(_:)` even when this
         # app is backgrounded, not only foreground. Apple keeps a run's route
-        # going with the wrist down only for an app with `location` here.
+        # going with the wrist down only for an app with `location` here, and
+        # asks for `audio` of one that taps the wrist during a workout.
         UIBackgroundModes:
           - remote-notification
           - location
+          - audio
         # A lift or a run keeps the app awake on the wrist (`WatchWorkoutSession`).
         # Apple takes this key from a Watch app alone.
         WKBackgroundModes:

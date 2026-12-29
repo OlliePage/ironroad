@@ -1,0 +1,30 @@
+{
+ "drag": {
+  "verdict": "match",
+  "note": "The card lifts with a shadow and follows the finger, the others make way in 0.18 seconds, and the order stays. RoutineStoreTests has where it lands."
+ },
+ "no-save": {
+  "verdict": "match",
+  "note": "Every change is on disk as it is made and goes to the server by itself. RoutineStoreTests closes the app on one."
+ },
+ "tap-card": {
+  "verdict": "match",
+  "note": "Its sets open in the card."
+ },
+ "delete-undo": {
+  "verdict": "match",
+  "note": "It asks nothing first. The page closes and \"Routine deleted\" with Undo stands on the list for six seconds, once the server has said so. With no signal nothing is removed and it says that, as plan 9 has it. RoutineStoreTests has it."
+ },
+ "hevy-kept": {
+  "verdict": "match",
+  "note": "The badge stands beside the sets and minutes. \"Delete routine\" is there too: since 28 December any routine can be deleted, with Undo (the routine library, rule 5, approved by Ollie)."
+ },
+ "own-version": {
+  "verdict": "match",
+  "note": "The first change makes it the player's own, the badge goes from the page and the line says so. RoutineStoreTests has it."
+ },
+ "xp-counts": {
+  "verdict": "match",
+  "note": "It counts to the new figure in 0.4 seconds."
+ }
+}

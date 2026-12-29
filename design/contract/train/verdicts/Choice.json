@@ -1,0 +1,56 @@
+{
+ "board": "a6dddb43cbfa1b419055488fd1f1bb991ac99442a665d16b611a2eeb501480d8",
+ "source": "7a043cecb5dd95998135763e1323bbf1e1e6d57878b6d4721cd0e62b3a6a4423",
+ "photo": "e5eda6188d7d500f52b0bf3152f71edbb00f4c857e08d6af82b4dc6b8b092b7d",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 5",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "and-not-or": {
+   "verdict": "match",
+   "note": "Two switches that know nothing of each other, and logging here has none.",
+   "asked": "Apple Health and Hevy can both be on together, and logging in Ironroad goes on working with either, both or neither. Turning one on never turns another off."
+  },
+  "rest-cards": {
+   "verdict": "match",
+   "note": "\"Bring in the rest\", \"Swims, rides, anything your Watch records\" and \"Any workout you save there\", each with its switch.",
+   "asked": "'Bring in the rest' heads two cards, Apple Health with 'Swims, rides, anything your Watch records' and Hevy with 'Any workout you save there', each with its own switch."
+  },
+  "off-keeps": {
+   "verdict": "match",
+   "note": "What it brought is dimmed and stays, with its XP, and brightens again. EveryWorkoutCountsTests has it.",
+   "asked": "Turning Hevy or Apple Health off takes nothing away: its past workouts stay in the list with their XP, only dimmed, and brighten again when it is turned back on."
+  },
+  "switch-motion": {
+   "verdict": "match",
+   "note": "The knob slides and the ground changes in 0.2 seconds, from #1a150d to #2f8f56.",
+   "asked": "Tap a switch and photograph at 0, 100 and 250 ms: the knob slides from one end to the other within about 0.2 s and the ground turns from near-black #1a150d to green #2f8f56, or back."
+  },
+  "one-list": {
+   "verdict": "match",
+   "note": "One bordered list of four, newest first, from three sources.",
+   "asked": "One bordered list at the top holds exactly four rows, the latest four workouts from every source, newest first. It is not split into a list for each source."
+  },
+  "row-content": {
+   "verdict": "match",
+   "note": "Rows of 66: picture, name over its day, XP in gold, then the badge.",
+   "asked": "Each row (about 66 high) has a drawn picture at the left, the name with its day beneath, the XP in gold at the right and then the badge of the source it came from."
+  },
+  "badges": {
+   "verdict": "match",
+   "note": "The three marks, 34 across, at the end of each row.",
+   "asked": "The badges are Ironroad's own mark, the Apple Health heart and the Hevy mark, each about 34 points and at the end of its row."
+  },
+  "title": {
+   "verdict": "differs",
+   "note": "Gold, centred and on one line, but the list's rounded corners cut the E and the S. Mended after this photograph.",
+   "asked": "The title is 'EVERY WORKOUT COUNTS' in gold, centred above the list."
+  },
+  "ironroad-card": {
+   "verdict": "match",
+   "note": "Log here over one card with the brighter bronze edge and no switch. Its second line, Pays as you go, is under the pill here and was read in the code.",
+   "asked": "Under the list, 'Log here' heads a single Ironroad card with a brighter bronze #C89A4A border and the line 'Pays as you go'. It has no switch."
+  }
+ }
+}

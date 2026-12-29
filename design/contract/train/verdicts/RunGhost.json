@@ -1,0 +1,56 @@
+{
+ "board": "1e73dcb2e4f9d7d5ae8ed735c4e044b88c9858e9ee599c7aede9410ca737a8aa",
+ "source": "497bf0b082f0bda7f0ab7fc04813bf726585ca709e2b5f55a6d87907c2445a8b",
+ "photo": "8061db8318888d6ebfc129eb7ef35316329cc635822816295f6bed588c1600fc",
+ "commit": "eea754530",
+ "builtBy": "race builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "new-pace": {
+   "verdict": "match",
+   "note": "In pale blue.",
+   "asked": "The figure between Slower and Faster reads \"5:30 /km\" in pale blue."
+  },
+  "badge-new-name": {
+   "verdict": "match",
+   "note": "As asked.",
+   "asked": "The badge over the ghost now reads \"5:30 /km\" with \"−9 m\" in amber. It no longer says \"Last time\"."
+  },
+  "press": {
+   "verdict": "match",
+   "note": "GhostRaceTests.fiveSecondsAtATime.",
+   "asked": "From last time's 5:38, the first press of Faster gives 5:35 and the next 5:30, then it goes on in fives. Slower goes back up in fives, 5:30 to 5:35. Your own distance, time and XP do not change."
+  },
+  "slides": {
+   "verdict": "match",
+   "note": "0.45 s, begun while still paused: GhostRaceTests.aSlideHasBothEnds and JourneyFrameTests.whileYouStandTheGhostRunsOn. Not filmed.",
+   "asked": "While still paused, after each press photograph at 0, 150, 300 and 450 ms. The ghost and its badge slide together along the road to the new place and stop by 450 ms. They do not wait for RESUME, jump or fade."
+  },
+  "kept-or-put-back": {
+   "verdict": "match",
+   "note": "GhostRaceTests.aChangedOneWaitsNineMetresAheadUntilResume, theFirstOneComesBackToItsOwnPlace and choosingTheOneInUseTakesTheChangeBack.",
+   "asked": "RESUME keeps the new ghost, starting 9 metres in front. Pressing \"Last time\" before RESUME slides that ghost to where it has got to by then, with that gap, and it runs on."
+  },
+  "just-ahead": {
+   "verdict": "match",
+   "note": "GhostRaceTests.fasterFromJustAheadStartsFromYourOwnPace.",
+   "asked": "\"Just ahead\" slides the ghost to 9 metres in front, keeping your own speed. Slower and Faster stay beside it: a press turns it into a set pace, starting from your present one."
+  },
+  "none-chosen": {
+   "verdict": "match",
+   "note": "None of them.",
+   "asked": "None of the four choices beneath is filled brown, because the pace is one you made yourself."
+  },
+  "ghost-in-front": {
+   "verdict": "match",
+   "note": "As asked, your fist over its chest.",
+   "asked": "The ghost now stands just in front of you, to the right and partly overlapping, stretching, because one you have just changed to waits for RESUME."
+  },
+  "rest-as-runpause": {
+   "verdict": "match",
+   "note": "As on RunPause. The three medal switches under the choices came after this board: a run at a distance with medals has them, as MedalPause shows.",
+   "asked": "Everything else matches RunPause: headline, dusk, time-word, ghost-control, four-choices and buttons."
+  }
+ }
+}

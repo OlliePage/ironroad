@@ -49,19 +49,21 @@ public struct OpenWatchKey: Sendable, Equatable {
     }
 }
 
-/// Every player's Watch key, of which each has one at most. It also ends with
-/// the sign-in that made it, which `SignInStore` sees to.
+/// Every player's Watch keys: one at most that their iPhone asked for, and one
+/// at most from signing in on the Watch itself. Each also ends with the sign-in
+/// that made it, which `SignInStore` sees to.
 public protocol WatchKeyStore: Sendable {
     /// Nil if unknown, its sign-in has ended or run out, or the account is closed.
     func watchKey(fingerprint: Data, at date: Date) async throws -> OpenWatchKey?
-    /// Makes a player's key, in place of any earlier one. Nil if the caller's
+    /// Makes the key a player's iPhone asks for, in place of any earlier one. Nil if the caller's
     /// sign-in is no longer open or the account is closed, and then nothing has
     /// changed: a request that arrives late must not end the key of the sign-in
     /// that has taken its place.
     ///
     /// - Parameter madeBy: The fingerprint of the app-write key that asked.
     func makeWatchKey(for caller: Caller, madeBy: Data, at date: Date) async throws -> WatchKey?
-    func endWatchKey(for user: UserID) async throws
+    /// Ends both, and with its own the Watch's sign-in.
+    func endWatchKey(for user: UserID, at date: Date) async throws
     /// Notes that the player's key worked, at most once a day.
     func noteWatchKeyUse(for user: UserID, at date: Date) async throws
 }

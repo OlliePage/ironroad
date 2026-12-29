@@ -1,0 +1,18 @@
+{
+  "words": {
+    "verdict": "match",
+    "note": "Read. MedalClimbTests has both lines."
+  },
+  "steps": {
+    "verdict": "match",
+    "note": "Seen beside the board. You alone, on the highest step. The other two have a dark coin and no pace."
+  },
+  "page-dimmed": {
+    "verdict": "match",
+    "note": "Seen. Dark but there: the total, \"XP waiting\" and the five skills, none paid, and no button. The example's total is 36,426, as on RunSavedRun, and the board's 36,420."
+  },
+  "sharp": {
+    "verdict": "match",
+    "note": "Measured in the photograph: each pixel of the medal is 9 of the screen's, across and down. The figures and coins have hard edges."
+  }
+}

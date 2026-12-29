@@ -119,13 +119,19 @@ public struct SQLiteXPForecastStore: XPForecastStore {
         }
     }
 
+    public func usualSpeed(of kind: WorkoutRecordingKind, for user: UserID) async throws -> Double? {
+        try await database.writer.read { try readUsualSpeed(of: kind, in: $0, for: user) }
+    }
+
     public func pastSessions(from: Date, to: Date, for user: UserID) async throws -> [XPForecastPastSession] {
         try await database.writer.read { db in
             var sessions: [XPForecastPastSession] = []
             // Workouts, not activities' or legacy Health awards' own rows,
             // which keep no exercises.
             let workouts = try Row.fetchAll(db, sql: """
-                SELECT workout_id, title, ended_at FROM workout_log w
+                SELECT w.workout_id, w.title, w.ended_at, l.routine_id, json_extract(CAST(l.body AS TEXT), '$.planID') AS plan_id
+                FROM workout_log w
+                LEFT JOIN logged_workout l ON l.workout_id = w.workout_id AND l.user_id = w.user_id
                 WHERE w.user_id = ? AND w.deleted_at IS NULL AND w.ended_at >= ? AND w.ended_at <= ?
                   AND w.workout_id NOT LIKE 'activity-%' AND w.workout_id NOT LIKE 'derived-%'
                   AND EXISTS (SELECT 1 FROM workout_exercise e WHERE e.user_id = w.user_id AND e.workout_id = w.workout_id)
@@ -157,7 +163,8 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 sessions.append(XPForecastPastSession(
                     id: XPForecastPastSession.workoutID(workoutID), title: title,
                     occurredAt: Date(timeIntervalSince1970: row["ended_at"]),
-                    content: .workout(XPForecastPastSession.routine(workoutID: workoutID, title: title, exercises: exercises))))
+                    content: .workout(XPForecastPastSession.routine(workoutID: workoutID, title: title, exercises: exercises)),
+                    planID: row["plan_id"], routineID: row["routine_id"]))
             }
             // Activities only Health recorded, priced by the record that pays
             // them. One touched by a workout-app record is that workout's

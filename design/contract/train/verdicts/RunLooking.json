@@ -1,0 +1,21 @@
+{
+ "board": "ea90ade4d3ddb9ff39c19dd52be32290cc89abad582e850caa4856804054db0f",
+ "source": "0cf4af5a334390144a602d87a36de5dc21b002bb64c86691e1b7521e6855808a",
+ "photo": "abc67af47a935955dbe179b77e5740843b4f1126016b8ce02781508fc16d5ea1",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "looking": {
+   "verdict": "match",
+   "note": "Code: \"Looking for you\" in gold in the distance's place until the first fix (test \"Before the first fix it is looking, with no 0 anywhere\"; testARunFromTheTileToTheChest). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "'Looking for you' stands in gold where the distance will be."
+  },
+  "clock-goes": {
+   "verdict": "match",
+   "note": "Code: the page is drawn again every second with the time and nothing else until there is a fix (same test).",
+   "asked": "The time is under it and goes on. There is no distance, pace, XP or split, and none reads 0."
+  }
+ }
+}

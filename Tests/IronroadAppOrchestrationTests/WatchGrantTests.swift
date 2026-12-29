@@ -210,7 +210,7 @@ struct WatchGrantTests {
     @Test("When no key can be had, the switch says why, and what to do where there is something to do")
     func obstacles() {
         #expect(WatchChangesCopy.message(for: .needsFullCode)
-            == "To let your Watch make changes, reconnect with a full setup code in Settings → Connection.")
+            == "To let your Watch make changes, sign in with Apple in Settings → Connection.")
         #expect(WatchChangesCopy.message(for: .signedOut) == "To let your Watch make changes, sign in again.")
         #expect(WatchChangesCopy.message(for: .notOffered)
             == "Ironroad's server doesn't offer this yet. This iPhone will ask again.")

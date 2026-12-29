@@ -27,11 +27,16 @@ protocol LiftHealthKeeping: AnyObject {
 final class LiftsToHealth {
     private let health: any LiftHealthKeeping
     private let files: LiveWorkoutFiles
+    /// How long Health is given for each.
+    private let wait: Duration
     private var saving: Task<Void, Never>?
+    /// Those it has not answered about. None is asked about twice at once, or Health would have it twice.
+    private var unanswered: Set<String> = []
 
-    init(health: any LiftHealthKeeping, files: LiveWorkoutFiles) {
+    init(health: any LiftHealthKeeping, files: LiveWorkoutFiles, wait: Duration = .seconds(10)) {
         self.health = health
         self.files = files
+        self.wait = wait
     }
 
     /// START of a lift: the one time the player is asked.
@@ -56,18 +61,24 @@ final class LiftsToHealth {
     }
 
     private func saveAll(_ scope: String) async {
-        for lift in files.liftsForHealth(scope: scope) {
+        for lift in files.liftsForHealth(scope: scope) where !unanswered.contains(lift.id) {
             switch health.isAllowed {
             case nil: return
             case false?: break
             case true?:
-                do {
-                    // It may be there already: the app can close between the
-                    // saving and the next line, and a lost answer sends a lift twice.
-                    if try await !health.holds(lift.id) { try await health.save(lift) }
-                } catch {
-                    continue
+                unanswered.insert(lift.id)
+                let isThere = await RunSender.first(within: wait) { [self] () async -> Bool in
+                    defer { unanswered.remove(lift.id) }
+                    do {
+                        // It may be there already: the app can close between the
+                        // saving and the next line, and a lost answer sends a lift twice.
+                        if try await !health.holds(lift.id) { try await health.save(lift) }
+                        return true
+                    } catch {
+                        return false
+                    }
                 }
+                guard isThere == true else { continue }
             }
             files.removeLiftForHealth(id: lift.id, scope: scope)
         }

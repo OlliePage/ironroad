@@ -1,0 +1,46 @@
+{
+ "board": "c33730b4f8077299e66d180d7c74e7119cf49305e10f0b3327c0ddfcb0defb93",
+ "source": "53ae8891ccd2ff8cf6c1930195a992ae78c208d88d2ad0f5803b6194bada9c4b",
+ "photo": "bca6a90870a5e19682ec28e040b28fefcfe09809b0b6053bf1d35a62bd00e9c0",
+ "commit": "eea754530",
+ "builtBy": "the routines' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "long-name": {
+   "verdict": "match",
+   "note": "Read. Smaller, on as many lines as it needs. Never cut or in capitals.",
+   "asked": "'Shoulders, Arms and a Bit of Core' is shown whole, in smaller type or on more lines. It is not cut, dotted or in capitals."
+  },
+  "new-opens": {
+   "verdict": "match",
+   "note": "Read. Straight to the list of exercises, and named by what is put in it. RoutineStoreTests.newRoutine.",
+   "asked": "NEW ROUTINE opens the exercise list first, before any name is asked for."
+  },
+  "tap-opens": {
+   "verdict": "match",
+   "note": "Read. A tap opens its page and starts nothing.",
+   "asked": "Tapping a card opens that routine's page. It does not start a workout."
+  },
+  "cards": {
+   "verdict": "match",
+   "note": "Seen and measured: 123 high at the least, with the name in gold, the length and the pictures.",
+   "asked": "Each routine is one full-width card, at least 118 high: name in gold, sets and minutes beneath, then a row of its exercises' pictures."
+  },
+  "hevy-badge": {
+   "verdict": "match",
+   "note": "Seen. On Pull B and Legs only, 34 across, at the top right.",
+   "asked": "Only the routines that came from Hevy (Pull B and Legs) carry Hevy's white badge, about 34 points, at the top right. The player's own carry none."
+  },
+  "pictures": {
+   "verdict": "match",
+   "note": "Seen. Each card has its own exercises' pictures inside its edges. The example has three exercises in Legs and in Shoulders, where the board has five and four.",
+   "asked": "The pictures are the drawn ones for that routine's exercises, up to five in one row. None spills over the card's edge."
+  },
+  "new-routine": {
+   "verdict": "match",
+   "note": "Seen. 60 high at the foot. The fade is read.",
+   "asked": "NEW ROUTINE, gold-bordered and about 60 high, stays fixed at the foot while the list scrolls and fades out beneath it."
+  }
+ }
+}

@@ -56,7 +56,7 @@ final class IronroadPadTests: XCTestCase {
 
     // MARK: - Every page, turned and dragged on
 
-    private func routine(_ id: String) -> XCUIElement { element("phone.forecast.picker.routine.\(id)") }
+    private func routine(_ id: String) -> XCUIElement { element("chooser.row.routine.\(id)") }
 
     /// Picked up as a finger does it: held until it lifts, then let go once it is over the place.
     private func drag(_ from: XCUIElement, to: XCUIElement, line: UInt = #line) {
@@ -128,7 +128,6 @@ final class IronroadPadTests: XCTestCase {
         // In with Apple, and out. Nothing here reaches Apple or a server.
         launch()
         openConnection()
-        press("phone.settings.developer-disclosure")
         press("phone.settings.sign-in")
         see(element("phone.settings.sign-in.words"), "Nothing says that it is waiting to be let in")
         press("phone.settings.sign-in")
@@ -186,8 +185,8 @@ final class IronroadPadTests: XCTestCase {
         try server.connect(app, in: self)
         turn(.landscapeLeft)
         tap("phone.navigation.train")
-        tap("train.routine.r-legs-a")
-        tap("train.start")
+        app.routineRow("r-legs-a").tap()
+        tap("chooser.press")
         see(element("train.workout"), "START did not open the workout")
 
         log(8, rows: 1)

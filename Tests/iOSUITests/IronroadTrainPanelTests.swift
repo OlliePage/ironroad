@@ -16,13 +16,9 @@ final class IronroadTrainPanelTests: XCTestCase {
         app.launch()
         try server.connect(app)
         tap(app, "phone.navigation.train")
-        see(app, "train.start", 20)
-        if !element(app, "train.card.title").label.hasPrefix("Legs A") {
-            app.bringIntoView("train.routine.r-legs-a")
-            tap(app, "train.routine.r-legs-a")
-            app.bringIntoView("train.start")
-        }
-        tap(app, "train.start")
+        see(app, "chooser.press", 20)
+        app.routineRow("r-legs-a").tap()
+        tap(app, "chooser.press")
         allowHealth()
         tap(app, "train.rep.8")
         let allow = system.buttons["Allow"].firstMatch
@@ -122,7 +118,7 @@ final class IronroadTrainPanelTests: XCTestCase {
         app.launchArguments = ["--ironroad-home-first", "--ironroad-train-fixture", "--ironroad-train-records-runs"]
         app.launch()
         tap(app, "phone.navigation.train")
-        tap(app, "train.exercises.open")
+        tap(app, "chooser.exercises")
         tap(app, "train.exercises.running.outdoor")
         tap(app, "train.run.start")
         allowHealth()
@@ -154,11 +150,16 @@ final class IronroadTrainPanelTests: XCTestCase {
     /// `TEST_RUNNER_IRONROAD_LOCK_PHOTOS=<folder>`: one of each `Lock` board there.
     func testPhotographTheLockScreen() throws {
         let folder = try photographs()
+        // Apple's two questions stand over the panel until they are answered.
+        _ = open("LockScreen", seconds: 0)
+        lock()
+        wait(until: Date() + 2)
         for name in ["LockScreen", "LockRestOver", "LockNoRest", "LockAllDone", "LockWaiting", "LockHold", "LockLongName", "LockBodyWeight",
                      "LockRecord", "LockRecordNext", "RunLock", "RunLockBehind", "RunLockPlain", "RunLockNoHeart", "RunLockPause", "RunLockClock"] {
             let drawn = open(name, seconds: 10)
             lock()
-            wait(until: drawn)
+            // The empty bar comes some seconds after the rest is over.
+            wait(until: name == "LockRestOver" ? drawn + 5 : drawn)
             try save(name, in: folder)
         }
         // A run in the Dynamic Island, small and then held open.
@@ -168,6 +169,22 @@ final class IronroadTrainPanelTests: XCTestCase {
         try save("RunIsland", in: folder)
         holdTheIsland()
         try save("RunIslandOpen", in: folder)
+    }
+
+    /// Nobody writes to the panel once the app is closed, and two minutes later it says so. The home button would
+    /// open an iPhone that is still lit, so the picture is taken first.
+    func testPhotographThePanelOfAClosedApp() throws {
+        let folder = try photographs()
+        _ = open("RunLock", seconds: 0)
+        lock()
+        app.terminate()
+        XCTAssertTrue(system.staticTexts["Open Ironroad to carry on"].waitForExistence(timeout: 240), "It says nothing of the app having gone")
+        try save("RunLockOld", in: folder)
+        for _ in 1...2 {
+            XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+            wait(until: Date() + 1)
+        }
+        try save("RunLockOld-lit", in: folder)
     }
 
     private func photographs() throws -> URL {
@@ -196,8 +213,10 @@ final class IronroadTrainPanelTests: XCTestCase {
         }
         XCUIDevice.shared.press(.home)
         // The system asks once whether Ironroad may have a panel there.
-        let allow = system.buttons["Allow"].firstMatch
-        if allow.waitForExistence(timeout: 1) { allow.tap() }
+        for answer in ["Allow", "Always Allow"] {
+            let allow = system.buttons[answer].firstMatch
+            if allow.waitForExistence(timeout: 1) { allow.tap() }
+        }
     }
 
     private func save(_ name: String, in folder: URL) throws {

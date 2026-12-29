@@ -33,7 +33,7 @@ struct PhoneSignInSection: View {
                     .accessibilityIdentifier("phone.settings.sign-in.problem")
             }
         } footer: {
-            Text(FirstRunCopy.signInLine)
+            Text(world == .dev ? ConnectionCopy.signInTestWorld : FirstRunCopy.signInLine)
         }
         .listRowBackground(IronroadStyle.inset)
     }

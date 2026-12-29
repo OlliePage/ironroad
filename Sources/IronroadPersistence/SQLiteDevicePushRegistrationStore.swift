@@ -18,7 +18,8 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
         expectedRevision: Int?,
         appVersion: String,
         at: Date,
-        for user: UserID
+        for user: UserID,
+        signInID: String?
     ) async throws -> DevicePushRegistrationResult {
         try validatePushRegistrationInput(
             installationID: installationID,
@@ -85,8 +86,8 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
                 sql: """
                     INSERT INTO device_push_registration (
                         user_id, installation_id, platform, environment, topic, token,
-                        revision, app_version, enabled, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1, ?)
+                        revision, app_version, enabled, updated_at, sign_in_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1, ?, ?)
                     ON CONFLICT(installation_id, platform) DO UPDATE SET
                         user_id = excluded.user_id,
                         environment = excluded.environment,
@@ -96,7 +97,8 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
                         app_version = excluded.app_version,
                         enabled = 1,
                         disabled_reason = NULL,
-                        updated_at = excluded.updated_at
+                        updated_at = excluded.updated_at,
+                        sign_in_id = excluded.sign_in_id
                     """,
                 arguments: [
                     user.rawValue,
@@ -106,7 +108,8 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
                     platform.topic,
                     token.bytes,
                     appVersion,
-                    at.timeIntervalSince1970
+                    at.timeIntervalSince1970,
+                    signInID
                 ]
             )
             guard let stored = try readPushRegistration(
@@ -175,14 +178,28 @@ public struct SQLiteDevicePushRegistrationStore: DevicePushRegistrationStore {
         }
     }
 
-    /// Switches off every device the player has, whichever keys registered it.
-    /// A device in use registers again by itself after a sign-in.
-    static func switchOffAll(for user: UserID, at date: Date, in db: Database) throws {
+    /// Whose notices stop.
+    enum Registered {
+        /// Every device the player has, whichever keys registered it.
+        case any
+        case withSharedKey
+        case with(signInID: String)
+    }
+
+    /// Switches off some of the player's devices. One in use registers again by
+    /// itself after a sign-in.
+    static func switchOff(_ registered: Registered, for user: UserID, at date: Date, in db: Database) throws {
+        let (which, signInID): (String, String?) = switch registered {
+        case .any: ("TRUE OR sign_in_id IS :signIn", nil)
+        case .withSharedKey: ("sign_in_id IS :signIn", nil)
+        case .with(let id): ("sign_in_id IS :signIn", id)
+        }
         try db.execute(sql: """
             UPDATE device_push_registration
-            SET enabled = 0, revision = revision + 1, disabled_reason = ?, updated_at = ?
-            WHERE user_id = ? AND enabled = 1
-            """, arguments: [PushDisabledReason.signedOut.rawValue, date.timeIntervalSince1970, user.rawValue])
+            SET enabled = 0, revision = revision + 1, disabled_reason = :reason, updated_at = :now
+            WHERE user_id = :user AND enabled = 1 AND (\(which))
+            """, arguments: ["reason": PushDisabledReason.signedOut.rawValue, "now": date.timeIntervalSince1970,
+                             "user": user.rawValue, "signIn": signInID])
     }
 
     public func updateTimeZone(

@@ -1,0 +1,10 @@
+{
+ "two-seconds": {
+  "verdict": "match",
+  "note": "\"Ready\" for two seconds after the end, then the set's page. WatchBesideScreenTests has it."
+ },
+ "daylight": {
+  "verdict": "match",
+  "note": "Picture: daylight on the road and on the figure, and nothing left of the line."
+ }
+}

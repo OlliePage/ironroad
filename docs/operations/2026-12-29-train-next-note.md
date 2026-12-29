@@ -32,16 +32,18 @@ For Ollie, written on 29 December 2026. Train is still for the owner alone. The 
 
 # For whoever runs the release
 
-What it is: `claude/pl-train-next` (pull request 588), read here at `70b51d226`. The rehearsal takes the label `v57`. Fly's own number for the
-release is the one that counts: if it is not 57, change it in the commands and in the label.
+What it is: `claude/pl-train-next` (pull request 588), read here with master `de4ec6340` (v56 and its mends)
+joined. The rehearsal takes the label `v57`. Fly's own number for the release is the one that counts: if it is not 57, change it in the commands and in the label.
 
 **Before the go-ahead**
 
-1. Join `master` into the branch once v56 is merged. The branch does not have the sign-in work, and a server without `v102-sign-in-devices`
-   must not start on the live data after v56. Git joins the two without a clash (tried with `git merge-tree` against `97be9ee7e`).
-2. Compile it once. What came after `14ca97a1b` has only been parsed.
-3. Build the app into a new folder: saved types changed shape, and a build over an older one may crash.
-4. Mend the What's new lines as in section 4, and set `"label": "Server v57"` on the entry of 29 December.
+1. Compile it once, tests and all, before the merge. The M5 last compiled this branch at 23:55 on 28 December, just before
+   `deea421a8`. What came after, and all of it together with Sign in with Apple, has only been read and parsed.
+2. Build the app into a new folder: saved types changed shape, and a build over an older one may crash.
+3. If master has moved past `de4ec6340`, join it again.
+
+Done already: master with `v102-sign-in-devices` is in, the What's new lines are mended, their label is `Server v57`, the project file is the
+script's own, and the cards are on `branch`.
 
 ## 1. What changes on the server
 
@@ -162,10 +164,10 @@ The six lines at the top.
 
 ## 4. What's new
 
-The entry of 29 December has 24 lines. All are under 100 characters (the longest has 97), none stands twice, and none repeats a line of v55 or v56.
+The entry of 29 December has 23 lines and the label `Server v57`. All are under 100 characters (the longest has 97), none stands twice, and none
+repeats a line of the entry before it. The line about another player's diary is taken out: only the owner can sign in, so nobody can meet it. It
+goes in with the first friend.
 
-- **Take out:** "On a shared iPhone or iPad, your walks and runs no longer tick another player's diary." Nobody but the owner can sign in, so
-  nobody can meet it. It goes in with the first friend. That leaves 23.
 - **The date is right** if the release goes out on 29 December. If it goes out on the 30th, change the entry's date to that day.
 
 ## 5. The cards

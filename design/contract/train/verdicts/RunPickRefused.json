@@ -1,0 +1,21 @@
+{
+ "board": "dc0b5930b315e4ef5736aaffbf5505320fa14a2d0a8473bd83d0ccd9ee80cc16",
+ "source": "8108610d46a605043653e40fe80b6d2da06fde29b8d3f5e2f7aaba831fe75cde",
+ "photo": "21d9667cea22094b16307ffd1519f5d748ca0e3501856933e5f718cfd45f3496",
+ "commit": "eea754530",
+ "builtBy": "the builders of the run's pages",
+ "checkedBy": "independent checker of the runs and the rows, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "one-line-each": {
+   "verdict": "match",
+   "note": "Picture: both sentences word for word, muted and centred above START. They are set at 19 points and drawn at 17, so the second takes two lines where one is drawn, and \"Nobody\" is half hidden behind them until the rows are scrolled (ExercisePage.swift, line).",
+   "asked": "Above START, muted and centred: 'Location is off for Ironroad, so this iPhone can't measure how far you go.' and 'Apple Health is off for Ironroad, so this won't be in Health.'"
+  },
+  "start-still-there": {
+   "verdict": "match",
+   "note": "Picture: START as bright as on RunPick. Code: START never looks at the refusals, and a run with nothing to measure it goes by the clock (LiveRunTests: \"With nothing to measure it there is a clock, and the distance is typed\"). These tests ran green on the M5 at 4b2bba648.",
+   "asked": "START is as bright as ever and starts a run with a clock."
+  }
+ }
+}

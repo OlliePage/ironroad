@@ -157,7 +157,7 @@ final class WorkoutOutbox {
         guard let sent = try? APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: unsent.body),
               let body = try? APIJSONCoding.encode(LoggedWorkoutSubmission(
                 schemaVersion: sent.schemaVersion, id: sent.id, routineID: sent.routineID, title: sent.title, startedAt: sent.startedAt,
-                endedAt: sent.endedAt, keepBoth: true, exercises: sent.exercises)) else { return nil }
+                endedAt: sent.endedAt, keepBoth: true, exercises: sent.exercises, planID: sent.planID)) else { return nil }
         unsent.body = body
         unsent.question = nil
         guard (try? add(unsent)) != nil else { return nil }

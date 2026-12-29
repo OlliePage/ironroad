@@ -229,7 +229,7 @@ struct PhoneRootScreen: View {
         #endif
         _clueScrolls = StateObject(wrappedValue: clueStore)
         let sharedDiaries = diaries ?? PhoneDiaryStore(
-            settings: settings, healthEnabled: { sharedCardioStore.enabled }
+            settings: settings, healthEnabled: { sharedCardioStore.isOnForThisPlayer }
         )
         _diaries = StateObject(wrappedValue: sharedDiaries)
         _diaryCelebration = StateObject(wrappedValue: PhoneDiaryCelebrationQueue(diaries: sharedDiaries))
@@ -421,7 +421,7 @@ struct PhoneRootScreen: View {
                         layout: layout,
                         title: { title(for: $0, in: layout) },
                         // Each has a foot of its own, where nothing runs on under it.
-                        footFades: !(layout.style == .pad && (plansWeek || workoutIsInFront || isRoutineOpen)),
+                        footFades: !(trainHasFoot || planHasFoot || layout.style == .pad && plansWeek),
                         page: { page(for: $0, in: layout) },
                         onDismiss: { shell.dismiss() },
                         didDismiss: {
@@ -433,7 +433,7 @@ struct PhoneRootScreen: View {
                             }
                         },
                         accessory: { titleAccessory(for: $0) },
-                        trailing: { if $0 == .train, !workoutIsInFront { TrainProblemNotice(store: liveWorkout) } }
+                        trailing: { if $0 == .train, !workoutIsInFront { trainTrailing(layout) } }
                     ) { displayed, crossing in
                         ZStack {
                             ForEach(retainedPages(in: layout)) { destination in
@@ -583,8 +583,10 @@ struct PhoneRootScreen: View {
             }
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
-        .modifier(RoutineHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
+        .modifier(RoutineHost(store: liveWorkout, place: place.train, forecast: xpForecast, isPhone: shellLayout.style == .phone,
+                              isPlanOpen: place.plan.isOpen))
         .modifier(ExercisesHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
+        .modifier(PlanExerciseHost(store: xpForecast, live: liveWorkout, place: place, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
         .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,
@@ -969,6 +971,7 @@ struct PhoneRootScreen: View {
                 Task { await liveWorkout?.refreshHome() }
             }
             liveWorkout.onUpdate = { [weak xpForecast] in xpForecast?.updated($0) }
+            liveWorkout.onRoutinesSaved = { [weak xpForecast] in xpForecast?.routinesWereSaved() }
             bagStore.onPayChanged = { [weak xpForecast] in Task { await xpForecast?.refreshShown() } }
             workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
             randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
@@ -1343,10 +1346,10 @@ struct PhoneRootScreen: View {
         } else {
             // On iPad TRAIN's own tab leaves the workout for the page, a routine for
             // the list, and otherwise goes back to a workout that is going.
-            if destination == .train, shellLayout.style == .pad, liveWorkout.workout != nil || place.train.isRoutineOpen || place.train.isRoutineListOpen {
+            if destination == .train, shellLayout.style == .pad, liveWorkout.workout != nil || place.train.isPageOpenInTrain || place.train.isEveryExerciseOpen {
                 if workoutIsInFront { shrinkWorkout() }
-                else if place.train.isRoutineOpen, shell.openDestination == .train { place.train.closeRoutine(liveWorkout) }
-                else if place.train.isRoutineListOpen, shell.openDestination == .train { place.train.isRoutineListOpen = false }
+                else if place.train.isPageOpenInTrain, shell.openDestination == .train { place.train.closeRoutine(liveWorkout) }
+                else if place.train.isEveryExerciseOpen, shell.openDestination == .train { place.train.isEveryExerciseOpen = false }
                 else if liveWorkout.workout != nil { place.train.isWorkoutOpen = true }
                 if shell.openDestination != .train { shell.select(.train) }
                 return
@@ -1478,14 +1481,18 @@ struct PhoneRootScreen: View {
         return shellLayout.style == .phone || (fitnessGuideSource == nil && !outcomeInbox.isShowingInbox) ? count : nil
     }
 
-    private var isRoutineOpen: Bool { shell.openDestination == .train && (place.train.isRoutineOpen || place.train.isRoutineListOpen) }
+    /// TRAIN keeps START, or a list's own button, at its foot.
+    private var trainHasFoot: Bool { shell.openDestination == .train }
+
+    /// The iPhone's list for a day of the week has a button there too.
+    private var planHasFoot: Bool { shell.openDestination == .home && place.plan.pickerDay != nil }
 
     /// On iPad planning the week is a page of its own over Home, with its own name.
     private var plansWeek: Bool { shell.openDestination == .home && place.plan.isOpen }
 
     private func title(for destination: ShellDestination, in layout: ShellLayout) -> PhoneShellTitle? {
         // On an iPhone the board gives only TRAIN's name another size.
-        guard layout.style == .pad else { return destination == .train ? PhoneShellTitle(text: "TRAIN", size: 26) : nil }
+        guard layout.style == .pad else { return destination == .train ? PhoneShellTitle(text: WorkoutLogCopy.trainNow, size: 26) : nil }
         switch destination {
         case .home where place.plan.isOpen: return PhoneShellTitle(text: "PLAN YOUR WEEK")
         case .train:
@@ -1497,24 +1504,34 @@ struct PhoneRootScreen: View {
                 return PhoneShellTitle(text: workout.title, clockFrom: workout.startedAt, size: 34, colour: IronroadStyle.cream)
             }
             let size: CGFloat? = layout.panel.width < 760 ? nil : 36
-            if place.train.isRoutineOpen {
+            if place.train.isRoutineOpen, place.train.planningDay == nil {
                 let name = place.train.routineTitle(liveWorkout)
                 return PhoneShellTitle(text: name, field: AnyView(
                     RoutineName(store: liveWorkout.routines, title: name, size: size ?? 30, isPad: true) { place.train.closeRoutine(liveWorkout) }
                         .frame(maxWidth: 560)))
-            }
-            if place.train.isRoutineListOpen {
-                return PhoneShellTitle(text: WorkoutLogCopy.routines, field: AnyView(
-                    RoutineListTitle(size: 34) { place.train.isRoutineListOpen = false }))
             }
             return PhoneShellTitle(text: "TRAIN", size: size)
         default: return nil
         }
     }
 
+    /// What is wrong with the list, or else a new routine to put on it.
+    @ViewBuilder
+    private func trainTrailing(_ layout: ShellLayout) -> some View {
+        if liveWorkout.homeProblem != nil {
+            TrainProblemNotice(store: liveWorkout)
+        } else if layout.style == .phone, liveWorkout.canMakeRoutines {
+            NewRoutineButton { place.train.makeRoutine(liveWorkout) }
+        }
+    }
+
     @ViewBuilder
     private func titleAccessory(for destination: ShellDestination) -> some View {
         switch destination {
+        case .train:
+            if !workoutIsInFront, !place.train.isPageOpenInTrain, !place.train.isEveryExerciseOpen, liveWorkout.canMakeRoutines {
+                NewRoutineButton { place.train.makeRoutine(liveWorkout) }
+            }
         case .quests: PadChallengesSwitch(presentation: $challengesPresentation)
         case .adventureLog: PadLogTitleSwitch(place: place.log)
         default: EmptyView()
@@ -1551,6 +1568,7 @@ struct PhoneRootScreen: View {
         switch destination {
         case .train:
             TrainPage(store: liveWorkout, place: place.train, skills: viewModel,
+                      forecast: XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled ? xpForecast : nil,
                       openWorkout: { place.train.isWorkoutOpen = true })
                 // On iPad the workout is this page's own, drawn over it by its host.
                 .opacity(workoutIsInFront ? 0 : 1)

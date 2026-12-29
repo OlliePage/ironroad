@@ -1,0 +1,36 @@
+{
+ "board": "f6bb194d5afd660d9dee235638683a0dd54a49f7a25da5c53ad3f4c1850ad656",
+ "source": "6c7599ad5640f356719d936a935cfc4c86779603e39a59b0b967db9e83a7535b",
+ "photo": "70d618a70221c7441ee5f13d38de62ee0cedcc73e610ebd6f4d25f76cc0af983",
+ "commit": "eea754530",
+ "builtBy": "the builder of lifting from the Watch",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "rest-as-set": {
+   "verdict": "match",
+   "note": "Picture: drums, tick, arrows, rosette and stone are where WatchSet has them, at the same size.",
+   "asked": "Everything else matches WatchSet by its ids: drums, tick, arrows, rosette and stone are the same size and in the same place as with a short name."
+  },
+  "name-whole": {
+   "verdict": "match",
+   "note": "A name of more than 17 letters is set on two lines of 14 points in the same 26 points, with nothing cut off and no scrolling.",
+   "asked": "The whole name shows, brackets included, on two lines. No dots, no scrolling text, nothing cut at the edge."
+  },
+  "name-smaller": {
+   "verdict": "match",
+   "note": "Picture: two lines of smaller type between the back button and the drums, touching neither them nor the clock.",
+   "asked": "The long name is in smaller type (16 points against 22) in the same 26-point-high space, so it does not touch the drums or the clock."
+  },
+  "first-set-pips": {
+   "verdict": "match",
+   "note": "Picture: yellow, brown, brown, brown.",
+   "asked": "The blocks read yellow, brown, brown, brown: first set, none done."
+  },
+  "holds-at-40mm": {
+   "verdict": "match",
+   "note": "From the code, not a photograph: the whole page, its type included, is drawn by one scale (WatchBoardScale), so at 162 by 197 points it is this picture at 78 parts in 100.",
+   "asked": "On the smallest Watch (162 points wide) the same name is still whole and the tick is still on the screen without scrolling."
+  }
+ }
+}

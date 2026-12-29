@@ -1,0 +1,36 @@
+{
+ "board": "931308c9ea0144b3cea1f4f3b12049a688736c396662fa4187d0251012808c32",
+ "source": "eac4df43ae7c501afe10f73ba4c76ed44455f792ae8131f159cc5b8c5db60d07",
+ "photo": "487ec92274624c9759e6911bfee7608c3e49e26cd4df0bf773c468ee5f657023",
+ "commit": "eea754530",
+ "builtBy": "the builder of slice 17",
+ "checkedBy": "the checker of records, swap and the Lock Screen, who built none of them",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "three-each": {
+   "verdict": "match",
+   "note": "Gold, silver and bronze for the three quickest, and the slowest never has one, so one run alone has none. MedalsTests has it.",
+   "asked": "At most three medals at a distance, for its three quickest, and one run alone at a distance has none."
+  },
+  "every-order": {
+   "verdict": "match",
+   "note": "The medal belongs to the run, so it is there in each order. \"Fastest\" puts the distance that is set first. GhostRaceTests has the orders.",
+   "asked": "The medals are there in all three orders. \"Fastest\" puts the distance that is set first."
+  },
+  "medal-before-pace": {
+   "verdict": "match",
+   "note": "Each on its ribbon, 8 points before its pace. The paces end in one line, with a medal or without.",
+   "asked": "A winner's medal on its ribbon stands just before its pace. The paces stay in one column, with or without one."
+  },
+  "picker-rows": {
+   "verdict": "match",
+   "note": "Seen on MedalPick: silver on \"Last time\" and gold on \"Your best 6 km\", each before the pace.",
+   "asked": "Behind it \"Last time\" and \"Your best\" wear their medal in the same place, before the pace."
+  },
+  "rest-as-pickhist": {
+   "verdict": "match",
+   "note": "The panel, its heading, \"47 runs\", the three choices and the rows of 62 stand as drawn, a point or two higher. Behind it is the exercise's own page, which has taken the place of \"How far\".",
+   "asked": "Everything else matches PickHist."
+  }
+ }
+}

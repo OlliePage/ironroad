@@ -1,0 +1,10 @@
+{
+  "gone": {
+    "verdict": "match",
+    "note": "Read. Out of the list as soon as the server has it. OwnExercisePageTests, and IronroadTrainOwnExerciseTests on the screen."
+  },
+  "undo": {
+    "verdict": "match",
+    "note": "Read. \"Exercise removed\" with \"Undo\" in a routine's own strip, for six seconds."
+  }
+}

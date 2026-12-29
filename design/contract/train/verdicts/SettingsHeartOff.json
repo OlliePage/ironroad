@@ -1,0 +1,31 @@
+{
+ "board": "fb59ac1b5da565559e71fbe420e38d27273a03ae3a668dbcfc088a744754d9da",
+ "source": "918a4454fafddf62086712d7f0c136c1d0eb5dbb8f648fecba6004a804c23fcb",
+ "photo": "15699bf90393d9a28b33be35f7cfbd4343dd08932bab79e3ef923a5aec75b244",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "last-row": {
+   "verdict": "match",
+   "note": "Picture: the last row, under \"Lock Screen panel\": outlined heart, name in cream, grey line, switch at the right, as the rows above. The name fits one line where the board breaks it.",
+   "asked": "The last row of YOUR PREFERENCES, under 'Lock Screen panel': an outlined heart, 'Heart rate on your iPad' in cream, its line in grey beneath and the switch at the right, drawn as the rows above it."
+  },
+  "off-words": {
+   "verdict": "match",
+   "note": "\"From your Watch, through this iPhone nearby.\"",
+   "asked": "'From your Watch, through this iPhone nearby.' under the name. Nothing is cut and there are no dots."
+  },
+  "starts-off": {
+   "verdict": "match",
+   "note": "It is off until it is turned on, also where Bluetooth was allowed already. Off there is no key, and without a key neither device starts Bluetooth for it. NearbyRelayTests and PadBesideLinkTests have it.",
+   "asked": "The switch is off until the player turns it on, also where Bluetooth was already allowed for a machine in a gym. While it is off the iPhone does not advertise, the iPad does not look, and neither asks for Bluetooth for it."
+  },
+  "only-with-watch": {
+   "verdict": "match",
+   "note": "The row is there with a paired Watch and Watch workouts on. An iPad's Settings has none.",
+   "asked": "The row is there only on an iPhone with a paired Watch. An iPad has no such row."
+  }
+ }
+}

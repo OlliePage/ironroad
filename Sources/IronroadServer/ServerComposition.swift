@@ -504,6 +504,9 @@ public struct ServerComposition {
                                  ownExercises: stores.ownExercises,
                                  records: stores.liftRecords, historyEnabled: settings.liftHistoryImportEnabled, now: now)
         }
+        // Planning offers the ready-made routines to whom TRAIN does.
+        var planning = xpForecast
+        if let train { planning?.offersStarters = { train.parts(for: $0)[.lift] } }
 
         let router = WebhookRouter.build(
             ingest: ingest,
@@ -567,7 +570,7 @@ public struct ServerComposition {
             workoutImportConfigured: importConfigured,
             workoutXPFinalizationPolicy: settings.workoutXPFinalizationPolicy,
             scoringVersion: settings.scoringVersion,
-            xpForecast: xpForecast,
+            xpForecast: planning,
             xpForecastEnabled: xpForecastEnabled,
             train: train,
             activityTracks: stores.activityTracks,

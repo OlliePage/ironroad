@@ -1,0 +1,51 @@
+{
+ "board": "b289417e593bfeda760784bf0e5ae9d5b7a5e812a932d7a07a09fe485b59417d",
+ "source": "1fd7473f4e8e711615c413aa8ad313e53d99f33bf7ead1151a94144770577b46",
+ "photo": "84325d4b23374a139e87e067de9801dabde041c6dcf705bf1729d970d1f61ff8",
+ "commit": "eea754530",
+ "builtBy": "race builder",
+ "checkedBy": "independent checker of the race and its medals",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "panel-top": {
+   "verdict": "match",
+   "note": "As asked.",
+   "asked": "The top of the panel reads \"History\" in gold 30-point letters, at the left and \"47 runs\" at the right."
+  },
+  "pick-one": {
+   "verdict": "match",
+   "note": "By the code: a press picks the run and closes the panel, nothing between. No screen test.",
+   "asked": "Pressing a run closes the panel and makes that run the one chosen on the set-up screen. It opens nothing in between."
+  },
+  "close": {
+   "verdict": "match",
+   "note": "By the code: a press above the panel only closes it. No screen test.",
+   "asked": "Pressing the darkened part above the panel closes it and changes nothing."
+  },
+  "panel-rises": {
+   "verdict": "match",
+   "note": "By the code: it moves in from the bottom edge in 0.28 s and has no fade. Not filmed.",
+   "asked": "After pressing History, photograph at 0, 100, 200 and 300 ms. The whole panel slides up from the bottom edge and has stopped by 300 ms; it does not fade in."
+  },
+  "panel-shape": {
+   "verdict": "match",
+   "note": "Its top is 85 down, with the bronze line, the grab bar and the page dark behind it.",
+   "asked": "A dark panel covers all but about the top 84 of the screen, with rounded top corners, a bronze line along its top edge and a small grab bar. The set-up screen shows darkened behind it."
+  },
+  "three-sorts": {
+   "verdict": "match",
+   "note": "As asked.",
+   "asked": "Below that is one row of three equal choices: \"Newest\", \"Fastest\", \"Nearest 6 km\". The chosen one has a brown fill and gold letters. \"Newest\" is chosen at first."
+  },
+  "months": {
+   "verdict": "match",
+   "note": "December, then November. By the code a month stays at the top while its runs go under it.",
+   "asked": "Newest is grouped under gold month names, \"December\" then \"November\". A month name stays at the top of the list while its runs scroll beneath it."
+  },
+  "row": {
+   "verdict": "match",
+   "note": "62 high, nothing cut.",
+   "asked": "Each run is one row about 62 high: the day in 24-point letters with \"6 km in 33:48\" beneath it, and the pace in 30-point letters at the right. Nothing is cut off."
+  }
+ }
+}

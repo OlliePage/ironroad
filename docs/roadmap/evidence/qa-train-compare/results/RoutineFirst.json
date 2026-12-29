@@ -1,0 +1,22 @@
+{
+ "heading": {
+  "verdict": "match",
+  "note": "\"Three to start you off. Change anything you like.\" in cream at 26 points."
+ },
+ "card-words": {
+  "verdict": "match",
+  "note": "Sets and minutes only."
+ },
+ "make-own-opens": {
+  "verdict": "match",
+  "note": "It goes straight to the list of exercises. The routine is named by what is put in it."
+ },
+ "card-opens": {
+  "verdict": "match",
+  "note": "The routine's own page, with START on it."
+ },
+ "starters-leave": {
+  "verdict": "match",
+  "note": "The server sends them only to a player with no routine of any kind. OwnRoutineLibraryTests has it."
+ }
+}

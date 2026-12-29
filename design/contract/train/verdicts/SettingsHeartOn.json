@@ -1,0 +1,26 @@
+{
+ "board": "fca9f1a125d9b6f10d59a985dbe63cf0118ee2e5c8d537be465bf8b5719f564d",
+ "source": "1fc44a07945cea53beeb430fa654337404ace24f89985bbf94a89612d2465618",
+ "photo": "7299a18f48e624c4485d39d3ffcab33fea1c343396501cc5e438045579934e73",
+ "commit": "eea754530",
+ "builtBy": "the builder of Watch and iPhone together",
+ "checkedBy": "independent checker of the Watch's pages, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "on-words": {
+   "verdict": "match",
+   "note": "\"Keep this iPhone near. Both need iCloud Keychain.\"",
+   "asked": "'Keep this iPhone near. Both need iCloud Keychain.' under the name."
+  },
+  "bronze": {
+   "verdict": "match",
+   "note": "Picture: the same bronze switch as \"Lock Screen panel\" above it.",
+   "asked": "The switch is the bronze #8B6A35 of the others."
+  },
+  "asks-then": {
+   "verdict": "match",
+   "note": "Turning it on makes the key and starts Bluetooth, which is what asks. Off, it stops at once and the key is deleted from iCloud Keychain, and so from every device.",
+   "asked": "Turning it on is what asks for Bluetooth, and nothing asks before. Turning it off stops it at once and deletes the key from every device."
+  }
+ }
+}

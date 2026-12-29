@@ -1,0 +1,46 @@
+{
+ "board": "51ba4a524519efe543aefb6f7dde83c7864322c3417c771f83a552dd2a383827",
+ "source": null,
+ "photo": "1a3c33923201e7b26c749ef42130cec44c578a90c76b477be460ccd40e566ec8",
+ "commit": "eea754530",
+ "builtBy": "the builders of the treadmill and the bicycle",
+ "checkedBy": "independent checker of the rides, who built none of these screens",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "words": {
+   "verdict": "match",
+   "note": "Code: \"Gym bike\" in cream at 30 under the scene, and the distance that was set in grey at 30 under the clock, or nothing without one (TrainRunRace.unmeasured).",
+   "asked": "'Gym bike' is under the scene in cream at 30. Under the clock is the distance that was set, in grey at 30, or nothing for 'No target'."
+  },
+  "nothing-made-up": {
+   "verdict": "match",
+   "note": "Code: with no distance there is no figure for it at all, so none can be 0 or a dash (tests \"With nothing to measure it there is a clock, and no figure that is 0 or a dash\", \"With no distance there is nobody to race\"). The watts are asked for at the end.",
+   "asked": "No distance covered, speed, watts, XP, ghost or gap is shown, and none shows as 0 or a dash."
+  },
+  "heart": {
+   "verdict": "match",
+   "note": "Code: with a reading the heart stands at the right of the name, in a row that is 78 high with or without it, so nothing else moves (TrainRunRace.unmeasured).",
+   "asked": "With a reading, the heart and its beats stand at the right of the name and move nothing else."
+  },
+  "moves": {
+   "verdict": "match",
+   "note": "Code: the road goes at 25 km/h, the kit's ordinary speed, with pedals and wheels by the same metres, and stands while paused (JourneyFrameTests: withNoDistanceTheRoadMovesAndNobodyIsRaced). Not filmed.",
+   "asked": "The road goes by at an ordinary speed for a ride, as nothing measures this one, and the pedals and wheels turn with it. All of it stands still while the ride is paused."
+  },
+  "scene": {
+   "verdict": "match",
+   "note": "Picture: the scene has the whole width and ends in the bronze line at 318 points, with you on the red bicycle, the wall, the grass and the mountains. No exercise bike.",
+   "asked": "The scene has the whole width and the top 318 points, with a bronze line of 4 under it: you on the red bicycle on the road, with the stone wall, the grass and the mountains. No exercise bike is drawn."
+  },
+  "clock": {
+   "verdict": "match",
+   "note": "Measured: yellow, 345 of the page's 402 points wide, with the two-point edge that is a little lighter than the page's own black. It stands between the name and the buttons with the grey distance under it.",
+   "asked": "The clock is yellow at 180 points with a dark edge, nearly as wide as the page, midway between the name and the buttons."
+  },
+  "switch": {
+   "verdict": "match",
+   "note": "Picture: two parts, the drawn road, filled brown, and \"12\".",
+   "asked": "The switch at the top right has two parts: the drawn road, filled brown, and '12'."
+  }
+ }
+}

@@ -69,12 +69,47 @@ Its picture was drawn from the board's file with the app's own art. The answer b
 are still listed) is newer than two lines slice 1 was judged by, which say they are not: `last-exercise` of `SetsCable` and `comes-next`
 of `SetsDumbbell`. Whoever compares those two screens next answers both lines with it.
 
+With no distance Save is dim and there is no XP until the player has said how far, as `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk` says (Ollie,
+28 December 2026: "Ask for a distance first"). A ride on a gym bike alone is saved either way, as `neither-needed` of `RideDoneAsk` says (Ollie, later that day: "Save
+either way"), because its distance earns nothing. So `typed-if-no-machine` of `PadRideDone`, which has the distance asked for before it can be saved, is out of date:
+the page asks, what is typed still shows in the figures, and Save does not wait. The line of the same name on `PadRowDone` stands.
+
 The three of slice 20 were made from the boards' own files on 28 December 2026 and are not on the canvas yet either: `WatchChange` and
 `WatchRemoved` from `WatchSet`, and `SetRemoved` from `SetsFirst` with the strip of `OwnUndo`.
 
+The two of slice 23 (`MedalWatch`, `MedalWatchWon`) are on the canvas and move, so their pictures are one moment of them, drawn from the
+board's file with the app's own art: 4.30 km into the run, where gold is on the road, and the medal's page as its light has gone.
+The three of slice 21 (`PadDoneListed`, `PadDoneListedTall`, `PadDoneListedNarrow`) were made that day from `PadSetsAllDone`, `PadTrainPortrait`
+and `PadTrainNarrow` with the figures of `PadSetsDumbbell`, and are not on the canvas yet. They are newer than every older iPad board that shows a
+finished exercise in brown (`PadSetsDumbbell`, `PadSetsCable`, `PadSetsAllDone` and others): there the finished rows are now green with a tick, as here.
+
+`WatchSetResting` (a set looked at while the rest runs on, slice 8) was made the same day from `WatchSet`'s own file and is not on the canvas yet.
+The two dots of the rest's page are in its words, because the picture of `WatchRest` is older than they are.
+
+The three of slice 22 (`MedalRow`, `MedalPad`, `MedalMap`) are on the canvas. Their pictures were drawn from the boards' own files with the app's
+art. The pictures the canvas has for the map could not be read, so the country under `MedalMap` and in the square of `MedalPad` is pieced together
+from the pictures of `RunMap`, `RowMap`, `PadRun` and `PadRunDone` here and `design/concepts/train/09c-medals-watch-and-ipad.png`. Judge the medals,
+the words and the places by them, and the drawing of the map by `RunMap`.
+
 The eight rest screens and the twelve of a hold drawn on 28 December 2026 (AD-050 and AD-052 in the decision log), and the
 twenty of a run drawn that day for slice 6, the six of slice 4 (a lift's page, the finish with several records, the iPad's record
-in reach), three of the medals (`MedalPage`, `PadMedalGold`, `PadMedalDone`), the nine of a player's own exercise for slice 10, the Watch's two lists of exercises for slice 8 (`WatchSwap`, `WatchAdd`) and the four of a run and a row inside a routine (`SetsRoad`, `SetsRiver` and the iPad's two) and the three of a row that nothing measures (`RowClock`, `RowDoneAsk` and `PadRowClock`) and the three of a ride (`RidePick`, `RideClock` and `RideDoneAsk`) and the three of the switch in Settings for slice 12 (`SettingsHeartOff`, `SettingsHeartOn` and `SettingsHeartRefused`), are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.
+in reach), three of the medals (`MedalPage`, `PadMedalGold`, `PadMedalDone`), the nine of a player's own exercise for slice 10, the Watch's two lists of exercises for slice 8 (`WatchSwap`, `WatchAdd`) and the four of a run and a row inside a routine (`SetsRoad`, `SetsRiver` and the iPad's two) and the three of a row that nothing measures (`RowClock`, `RowDoneAsk` and `PadRowClock`) and the three of a ride (`RidePick`, `RideClock` and `RideDoneAsk`) and the six of joining a machine (`MachineList`, `MachineNone`, `MachineJoined`, `MachineWho`, `PadMachineList` and `PadMachineWho`) and the three of the switch in Settings for slice 12 (`SettingsHeartOff`, `SettingsHeartOn` and `SettingsHeartRefused`), are not on the canvas yet, so `live` calls them gone from it. Once they are there, take each one's file from the canvas and pin it again.
+
+## The playable boards, and the Kinetics
+
+Three boards of the canvas are played and not looked at. Their moments are screens here:
+
+| Board | Its moments | The motion between them is asked by |
+|---|---|---|
+| `RestRoad` | `RestRoadStart`, `RestRoadMid`, `RestRoadEnd`, `RestDumb`, `RestCable`, `RestSprint`; its sets are `SetsDumbbell`, `SetsCable`, `SetsSprint` | `opens-itself`, `strip-comes-later`, `dawn-moves`, `strip-moves-once`, `back-to-table`, `strip-gone`, `stays-until-logged` |
+| `PadRest` | `PadRestStart`, `PadRestMid`, `PadRestEnd`, `PadRestReady`; its sets are `PadSetsDumbbell`, `PadSetsCable`, `PadSetsSprint` | `sunrise-tells-time`, `ticker-strip`, `tap-shows-sets`, `ready-then-sets`, `strip-then-gone` |
+| `RunDone` | `RunDoneRun`, `RunDoneWalk`, `RunDoneRow`, `RunSavedRun`, `RunSavedWalk`, `RunSavedRow` | `pour-motion`. The board fills all the bars together, and that line, which is newer, fills one at a time |
+
+`KinForge` is a run's finish with its Kinetics, before the forge and, as `KinForged`, after it. `KinShort` is one too short to make any, and `WatchRunKinetics`
+is the canvas's `KinWatch`. The boards' files are the canvas's own. Their pictures were drawn from those files on 28 December 2026 with the app's own art, the
+two of `KinForge` and the one of `KinShort` under the map of `RunSavedRun`. They are newer than two lines, which have the chest as soon as the XP is in: `chest`
+of `RunSavedRun` and its like, and `chest-after` of `PadRunDone`. The order is medal, XP, forge, chest
+(`docs/superpowers/specs/2026-12-28-medal-ghosts-design.md`, "Kinetics at the finish").
 
 `RunPickKind`, `RowPick` and `RowPickKind` were taken out on 28 December 2026: the kind is chosen from the ten Exercises, and each has a page
 of its own. Those pages are drawn in `design/concepts/2026-12-28-one-routine-screen/` (13, 15, 17 and 19), which Ollie approved that day.

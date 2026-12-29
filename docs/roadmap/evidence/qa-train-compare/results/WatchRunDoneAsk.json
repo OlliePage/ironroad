@@ -1,0 +1,14 @@
+{
+ "asks": {
+  "verdict": "match",
+  "note": "\"How far did you go?\" over a lit drum that opens at the distance set before START."
+ },
+ "crown": {
+  "verdict": "match",
+  "note": "Each notch is a tenth of a kilometre, and the pace and the XP are worked out again with it."
+ },
+ "needs-one": {
+  "verdict": "differs",
+  "note": "From the code of this build: at 0.00 \"Save workout\" stays bright with XP over it, and pressing it does nothing. RunFinish.canSave asks only for a second of time (RunPresentation.swift:483), while WatchRun.save wants more than 0 metres (WatchRun.swift:319). Ollie said on 28 December 2026 \"Ask for a distance first\", so the line stands as drawn and the app is to be mended."
+ }
+}

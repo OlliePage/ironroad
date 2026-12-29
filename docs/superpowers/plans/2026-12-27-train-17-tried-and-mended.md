@@ -196,8 +196,9 @@ fails the same way, change the adapter, run every recording, one pull request.
 | Distance right but the figure jumps or lags | The gliding between readings, never the saved figure |
 | Over 30 per cent of battery in an hour [ASSUMPTION: the limit is Claude's] | Road at 15 pictures a second instead of 30, on that device |
 
-- [ ] `aReplayedSavePaysOnce` on the practice server: the exact bytes of each saved workout sent twice, and for a run its Health copy after them,
-      leave one award.
+- [x] `aReplayedSavePaysOnce` on the practice server (`TwoPlayersTests`, 28 December, `qa-train-second-player`): the exact bytes of a lift, a run and
+      its track sent twice, and then Health's copy of the run, under the run's own ID and under another. No row of the player's changes after the
+      first sending, and there is one award for each.
 - [ ] A fault on a screen, not an adapter: `capture`, `pair`, a fresh checker's `record`, then `gate --slice` with the slice that built it.
 - [ ] Release the mends together by the runbook. Say to Ollie what works now that did not.
 
@@ -210,7 +211,14 @@ fails the same way, change the adapter, run every recording, one pull request.
 
 ### Task 6: 1.0
 
-- [ ] Claim `qa-train-hands-on`. **Failing tests.** Server: `theOwnerHasEveryPart`; `aSecondPlayerGetsNoLifting`: `parts(for:)` gives a second
+- [x] The two server rules and their tests, on 28 December under a card of their own (`qa-train-second-player`), written and not yet run. Still to do
+      here: photograph TRAIN as that player sees it. **As built:** `aSecondPlayerGetsNoLifting` and `aSecondPlayersRunIsPriced` are steps of
+      `TwoPlayersTests`' `nothingCrosses`, because two players who both have a run and a weight are there already. With `run` on, two more things
+      open to a second player, each only on their own records: the runs to race with their tracks, and medals. The asking for the runs, walks and
+      rides of all the years before Ironroad (`wantsOlderOutings`) stays the owner's, because the privacy policy says Ironroad looks back to the first
+      scored session, or 30 days if there is none. The
+      practice server leaves `lockScreen` off, so the parts there are `run`, `watchRun` and `machines`.
+- [ ] Claim `qa-train-hands-on`. The rules, as they were asked for. Server: `theOwnerHasEveryPart`; `aSecondPlayerGetsNoLifting`: `parts(for:)` gives a second
       player `run`, `lockScreen`, `watchRun` and `machines` true, `lift` and `watch` false, and `POST /train/workouts` and `GET /train/figures`
       with `ids` still answer them 403. `aSecondPlayersRunIsPriced`: `GET /train/figures` with no `ids` answers any player who has `run`,
       `watchRun` or `machines` 200, with their own totals, multipliers and body mass and an empty list, and `RunPreview` gives their run a

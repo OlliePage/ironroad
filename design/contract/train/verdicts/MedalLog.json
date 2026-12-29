@@ -1,0 +1,36 @@
+{
+ "board": "8da7c5dbbd9e703ec166c0133ce5c6053f8dfc8d88e851bc69d6497ff6502e66",
+ "source": "0307e22ab1eb8fb2c6689f245afb49da9123e54c9ed8ac7a5dc3da4c4dc875ed",
+ "photo": "3fc22de747ebe98b02a175960d190aaf6104544dd799835640b0a4ed601e48e6",
+ "commit": "eea754530",
+ "builtBy": "the medals' builder",
+ "checkedBy": "independent checker of the routines, own exercise and medals, who built none of it",
+ "checkedOn": "2026-12-28",
+ "results": {
+  "no-words": {
+   "verdict": "match",
+   "note": "Read. The row gains the coin and nothing else.",
+   "asked": "Nothing else is added to the row: no pace, no distance and no \"Silver\"."
+  },
+  "best-one": {
+   "verdict": "match",
+   "note": "Read. The server puts the first of its medals on the row (MedalReplies), and they come best first. MedalsTests.theBetterOfTwoPlays.",
+   "asked": "A workout that holds several medals shows its best."
+  },
+  "coin-by-name": {
+   "verdict": "match",
+   "note": "Seen. Straight after the name: silver 2 on the run, gold 1 on the swim.",
+   "asked": "The medal's coin, 22 wide, stands just after the workout's name, where a lift has its rosette. Silver 2 for the run and gold 1 for the swim."
+  },
+  "rosette-stays": {
+   "verdict": "match",
+   "note": "Seen. Push A has the blue rosette. With neither, nothing is laid out there (read).",
+   "asked": "Push A keeps the blue rosette of lifting. A workout with no medal has neither, and no gap for one."
+  },
+  "rest-as-log": {
+   "verdict": "match",
+   "note": "Seen beside LogRowIronroad. The row is the same. It shows all five skills of the run, where the board stops at four. The pill under it had 100 and 12 for 82 and 15, mended on this branch.",
+   "asked": "Everything else in the row matches LogRowIronroad."
+  }
+ }
+}

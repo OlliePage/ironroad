@@ -34,8 +34,8 @@ struct MachineLinkRulesTests {
     @Test("Forty minutes without the machine, and the row goes on from where it was")
     func aDropNeverEndsTheRow() {
         let lost = run([.dropped(mine)], from: .joined(mine))
-        #expect(lost.commands == [.rejoin(mine), .look])
-        let waited = run(Array(repeating: MachineLinkInput.tick, count: 2_400) + [.close, .heard(other), .failed(mine), .picked(other)], from: lost.state, at: 1)
+        #expect(lost.commands == [.rejoin(mine), .lookAgain])
+        let waited = run(Array(repeating: MachineLinkInput.tick, count: 2_400) + [.close, .heard(other), .failed(mine, .noAnswer), .picked(other)], from: lost.state, at: 1)
         guard case .reconnecting(mine, _) = waited.state else { Issue.record("gave up: \(waited.state)"); return }
         #expect(Set(waited.commands.map { "\($0)" }) == ["\(MachineLinkCommand.rejoin(mine))"])
         #expect(run([.heard(mine)], from: waited.state).commands == [.join(mine)])
@@ -43,11 +43,19 @@ struct MachineLinkRulesTests {
         #expect(back.state == .joined(mine) && back.commands == [.stopLooking])
     }
 
+    @Test("One that comes back without its figures is let go of and asked afresh, and the workout is still joined to it")
+    func backWithoutItsFigures() {
+        let away = MachineLinkState.reconnecting(mine, since: Self.start)
+        let failed = run([.failed(mine, .noFigures)], from: away, at: 5)
+        #expect(failed.state == .reconnecting(mine, since: Self.start + 5) && failed.commands == [.leave(mine), .lookAgain])
+        #expect(run([.tick], from: failed.state, at: 15).commands == [.rejoin(mine)])
+    }
+
     @Test("A tap that is not answered in ten seconds goes back to the list, and so does one that fails")
     func anUnansweredTapGoesBack() {
         let joining = MachineLinkState.joining(mine, since: Self.start)
         #expect(run([.tick], from: joining, at: 9.9).state == joining)
-        for (input, seconds) in [(MachineLinkInput.tick, 10.0), (.failed(mine), 2), (.dropped(mine), 2)] {
+        for (input, seconds) in [(MachineLinkInput.tick, 10.0), (.failed(mine, .noAnswer), 2), (.dropped(mine), 2)] {
             let back = run([input], from: joining, at: seconds)
             #expect(back.state == .looking(since: Self.start + seconds) && back.commands == [.leave(mine), .look])
         }
@@ -57,10 +65,10 @@ struct MachineLinkRulesTests {
     func radioOffThenOn() {
         let off = run([.blocked(.bluetoothOff), .tick], from: .joined(mine))
         #expect(off.state == .reconnecting(mine, since: Self.start) && off.commands.isEmpty)
-        #expect(run([.ready], from: off.state).commands == [.rejoin(mine), .look])
+        #expect(run([.ready], from: off.state).commands == [.rejoin(mine), .lookAgain])
         // The app was closed and opened again, and Bluetooth is still off.
         let opened = run([.resume(mine), .blocked(.bluetoothOff), .ready, .linked(mine)])
-        #expect(opened.state == .joined(mine) && opened.commands == [.startRadio, .rejoin(mine), .look, .stopLooking])
+        #expect(opened.state == .joined(mine) && opened.commands == [.startRadio, .rejoin(mine), .lookAgain, .stopLooking])
     }
 
     @Test("Each reason for no Bluetooth is told, and the list looks by itself once it can", arguments: [
@@ -101,6 +109,13 @@ struct NearbyMachinesTests {
         machines.heard(id: third, name: nil, isConcept2: false, signal: -20, at: Self.start + 1)
         #expect(machines.rows(known: [], now: Self.start + 1.5).map(\.title) == ["Bike", "Treadmill", "Machine"])
         #expect(machines.rows(known: [], now: Self.start + 2).map(\.id) == [third, far, near])
+    }
+
+    @Test("Everything about is heard, and only what says that it is a gym machine, or is called LF, is listed")
+    func aNameStartingLFIsListed() {
+        #expect(NearbyMachines.belongs(name: "LF 1234", services: []) && NearbyMachines.belongs(name: nil, services: ["180D", "1826"]))
+        #expect(NearbyMachines.belongs(name: "PM5 430501610 Row", services: ["ce060000-43e5-11e4-916c-0800200c9a66"]))
+        for name in ["Elf lamp", "lf", nil] { #expect(!NearbyMachines.belongs(name: name, services: ["180D"])) }
     }
 
     @Test("One strong moment does not put a machine first")

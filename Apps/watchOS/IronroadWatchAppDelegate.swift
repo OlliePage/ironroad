@@ -118,8 +118,9 @@ final class IronroadWatchAppDelegate: NSObject, WKApplicationDelegate,
         guard !WatchCelebrationOutcomeProof.isRequested && !WatchNotificationRetryProof.isRequested && !EquipmentArtProof.isRequested && !EquipmentDiscoveryProof.isRequested else { completionHandler([]); return }
         #endif
         if TrainAlert.categories.contains(notification.request.content.categoryIdentifier) {
-            // The rest's or the run's own page is in front, and it taps the wrist.
-            completionHandler([])
+            // Once, by whichever knows of it: the page in front, or else this notice.
+            let isTapped = Self.train?.taps(for: notification.request.content.categoryIdentifier, at: Date()) ?? true
+            completionHandler(isTapped ? [] : [.banner, .list, .sound])
             return
         }
         if notification.request.content.categoryIdentifier == AppBuildInfo.updateNotificationCategory

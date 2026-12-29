@@ -1,0 +1,18 @@
+{
+ "the-road": {
+  "verdict": "match",
+  "note": "Picture: the same painting and light as WatchRest, the figure at the lower right, the amber line round the edge."
+ },
+ "beside-back": {
+  "verdict": "match",
+  "note": "Picture: the back button with the heart and 121 beside it, clear of the clock."
+ },
+ "green": {
+  "verdict": "match",
+  "note": "The picture has 121 in cream, over where the last set began. WatchBesideReady's has 109 in green, and WatchBesideScreenTests the rule."
+ },
+ "one-tap": {
+  "verdict": "match",
+  "note": "One tap as the rest ends, by its date, so also with the iPhone out of reach. While the Watch is heard the iPhone says nothing. WatchBesideSessionTests and RestEndAnnouncerTests have both."
+ }
+}

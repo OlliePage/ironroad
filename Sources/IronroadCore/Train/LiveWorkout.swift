@@ -131,6 +131,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
 
     public let id: UUID
     public let routineID: String?
+    /// The plan it was started from. Optional, as older drafts have none.
+    public let planID: String?
     public let title: String
     public let startedAt: Date
     /// What this routine paid last time.
@@ -159,6 +161,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// The line for the rest that is running (`chooseRestLine`).
     public internal(set) var restLine: RestLine?
     /// Every line this workout has shown, by its ID, so that none comes twice.
+    /// One of the player's past is here by its words too.
     public internal(set) var linesShown: [String]?
     /// The records already said, by set and kind, with their figures. Optional,
     /// as a draft of an earlier version has none.
@@ -174,6 +177,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     public init(_ start: TrainStartPayload, id: UUID, at: Date, makeID: () -> UUID = UUID.init) {
         self.id = id
         routineID = start.routineID.isEmpty ? nil : start.routineID
+        planID = start.planID
         title = start.title
         startedAt = at
         lastXP = start.lastXP
@@ -536,7 +540,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         guard !exercises.isEmpty else { return nil }
         return LoggedWorkoutSubmission(
             schemaVersion: LoggedWorkouts.schemaVersion, id: id.uuidString.lowercased(), routineID: routineID, title: title,
-            startedAt: startedAt(finishedAt: finishedAt), endedAt: endedAt(finishedAt: finishedAt), keepBoth: keepBoth, exercises: exercises)
+            startedAt: startedAt(finishedAt: finishedAt), endedAt: endedAt(finishedAt: finishedAt), keepBoth: keepBoth, exercises: exercises,
+            planID: planID)
     }
 }
 
