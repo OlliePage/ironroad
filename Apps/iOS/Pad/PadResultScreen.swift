@@ -49,6 +49,7 @@ extension PhoneWorkoutOutcomeScreen {
                         .padArrives(displayedPhase >= 1)
                 }
                 petCard(outcome).padArrives(displayedPhase >= 1)
+                BrokenGearPanel(items: outcome.brokenGear, picture: 96, size: 28).padArrives(displayedPhase >= 1)
                 savedPanel(outcome).padArrives(displayedPhase >= 1)
                 if !outcome.skillAwards.isEmpty {
                     PadSkillXP(title: Self.xpHeading(outcome), awards: outcome.skillAwards, width: width)

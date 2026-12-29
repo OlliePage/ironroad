@@ -973,8 +973,11 @@ struct PhoneRootScreen: View {
             })
             outcomeInbox.setSmallXPActive(scenePhase == .active)
             equipmentModel.onBarbellWriteFinished = { [weak bagStore] in await bagStore?.refresh() }
-            workoutCoordinator.onNewWorkouts = { [weak energyStore] _ in
+            workoutCoordinator.onNewWorkouts = { [weak energyStore, weak bagStore, weak equipmentModel] _ in
                 Task { await energyStore?.refresh() }
+                // A workout wears what was worn, and what broke is off the body.
+                Task { await bagStore?.refresh() }
+                Task { await equipmentModel?.refresh() }
             }
             xpForecast.follow(workoutCoordinator)
             xpForecast.onUpdate = { [weak liveWorkout] library in
@@ -1788,6 +1791,7 @@ struct PhoneRootScreen: View {
                 bagItems: bagStore.items, bagReady: bagStore.ready,
                 bagReadStartedAt: bagStore.lastSuccessfulReadStartedAt, bagIsLoading: bagStore.isLoading,
                 bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier, skillGear: bagStore.skillGear,
+                gear: bagStore.gear,
                 // Rubbing a lamp or opening a clue casket changes the bag
                 // on the server.
                 onBagChanged: {
@@ -1808,6 +1812,7 @@ struct PhoneRootScreen: View {
                 // read follows, whatever the wear's outcome.
                 onWear: { itemID, slot in await changeKit(itemID, in: slot) },
                 onTakeOff: { slot in await changeKit(nil, in: slot) },
+                onRepair: { itemID, price in await repairGear(itemID, for: price) },
                 wearIsUpdating: bagStore.isUpdating,
                 mixingAvailable: bagStore.mixingAvailable,
                 mixNeedsRecovery: bagStore.needsMixRecovery,
@@ -1845,7 +1850,7 @@ struct PhoneRootScreen: View {
         case .wornEquipment:
             PhoneEquipmentScreen(
                 viewModel: equipmentModel, bagWorn: bagStore.worn, liftingXPMultiplier: bagStore.liftingXPMultiplier,
-                skillGear: bagStore.skillGear,
+                skillGear: bagStore.skillGear, gear: bagStore.gear,
                 bagIsUpdating: bagStore.isUpdating,
                 onTakeOff: { slot in await changeKit(nil, in: slot) },
                 onRefreshBag: { await bagStore.refresh() })
@@ -1863,6 +1868,14 @@ struct PhoneRootScreen: View {
     private func changeKit(_ itemID: ItemID?, in slot: WornSlot) async -> String? {
         let notice = await bagStore.wearAndCatchUp(itemID, in: slot)
         if slot == .weapon || slot == .shield { await equipmentModel.refresh() }
+        return notice
+    }
+
+    /// The one repair behind the piece's own page and the campfire. The skills
+    /// are read after it, for they hold the Kinetics every other page shows.
+    private func repairGear(_ itemID: ItemID, for price: Int64) async -> String? {
+        let notice = await bagStore.repair(itemID, for: price)
+        await viewModel.refresh()
         return notice
     }
 
@@ -2000,9 +2013,24 @@ struct PhoneRootScreen: View {
                 pile: pile, place: journey.title(ofLeg: pile.leg), warning: journey.pileWarning, failure: nil, isWorking: true,
                 pickUp: {}, leave: {}
             )
+        case .camp(let leg):
+            JourneyCampPage(
+                bag: bagStore, leg: leg, state: journey.state, region: journey.region,
+                repair: { await repairGear($0, for: $1) }, leave: { Task { await journey.leaveCamp() } }
+            )
         case .idle:
-            if fight.phase == .idle, let pile = journey.pile {
-                JourneyPilePlate(pile: pile, place: journey.title(ofLeg: pile.leg)) { journey.openPile() }
+            if fight.phase == .idle {
+                VStack(spacing: 8) {
+                    if let pile = journey.pile {
+                        JourneyPilePlate(pile: pile, place: journey.title(ofLeg: pile.leg)) { journey.openPile() }
+                    }
+                    if let camp = journey.camp {
+                        JourneyCampPlate(name: journey.title(ofLeg: camp)) { journey.openCamp() }
+                    }
+                    Spacer()
+                }
+                .padding(.top, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         case .walking:
             EmptyView()

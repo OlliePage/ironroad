@@ -390,7 +390,7 @@ struct JourneyWalkTests {
 
     // MARK: Arrivals
 
-    @Test("Arrivals come back in leg order: waypoints pass, a den stops for its encounter, outcomes are notices")
+    @Test("Arrivals come back in leg order: waypoints pass, a den stops for its encounter, a campfire for its page, outcomes are notices")
     func arrivalsAreSequencedInLegOrder() throws {
         let arrivals = [
             JourneyArrivalPayload(leg: 8, kind: "den"),
@@ -403,7 +403,7 @@ struct JourneyWalkTests {
         #expect(steps[0].show == .notice(JourneyArrivalNotice(title: "The Cairn", lines: [JourneyWalkCopy.clueScroll])))
         #expect(steps[1].show == nil)
         #expect(steps[2].show == .encounter(speciesID: "moor_bandit"))
-        #expect(steps[3].show == .notice(JourneyArrivalNotice(title: "The Shallows", lines: [JourneyWalkCopy.rested])))
+        #expect(steps[3].show == .camp)
     }
 
     @Test("Every outcome kind reads as its own notice, and the boss stops for its encounter")
@@ -442,7 +442,7 @@ struct JourneyWalkTests {
         #expect(steps == [
             JourneyArrivalStep(leg: 7, show: .encounter(speciesID: "moor_bandit")),
             JourneyArrivalStep(leg: 9, show: .encounter(speciesID: "moor_bandit")),
-            JourneyArrivalStep(leg: 9, show: .notice(JourneyArrivalNotice(title: "The Shallows", lines: [JourneyWalkCopy.rested])))
+            JourneyArrivalStep(leg: 9, show: .camp)
         ])
     }
 

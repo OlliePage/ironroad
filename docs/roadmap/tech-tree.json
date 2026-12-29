@@ -1523,14 +1523,15 @@
       "id": "it-degradation",
       "area": "items",
       "title": "Gear degrades with use",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Worn gear wears out, which is what a campfire repairs and what gives Move Points a sink besides walking. The record pulls both ways: the world map design takes gear out of the game through death alone, and its 6 September amendment has campfires repairing it. No rule says what wears, how fast or what a worn-out item does. Question 28 asks Ollie whether wear is still wanted; Claude suggests dropping it.",
       "depends": [
         "it-catalogue"
       ],
       "evidence": [],
-      "updated": "2026-12-22"
+      "updated": "2026-12-28",
+      "session": "claude/it-degradation — the wear rule, mending behind the closed world, and the study with wear"
     },
     {
       "id": "it-cosmetics",
@@ -1956,9 +1957,9 @@
       "id": "wd-campfire-services",
       "area": "world",
       "title": "Campfire services",
-      "status": "designed",
+      "status": "active",
       "size": "S",
-      "summary": "Settled 2026-09-06: a campfire sets the respawn point and repairs degraded gear, at a price, so mending competes with walking; which currency waits for question 34. It does not restore Energy — Energy is a real-world cooldown and recovery is not the world's to write. The respawn half is built: a knock-out wakes at the last campfire. The repair half waits for question 28, whether gear should wear out at all.",
+      "summary": "A campfire has a page of its own: where a fall wakes you and how far back that is, the food you carry, and your worn gear, repaired there for Kinetics by the same route and at the same price as on the piece's own page in the inventory (Ollie: gear wears out, and only Kinetics repair it). It restores neither Energy nor hit points, and nothing is free or cheaper there. Closed with the world.",
       "depends": [
         "it-degradation",
         "wd-nodes"
@@ -1966,7 +1967,8 @@
       "evidence": [
         "docs/product/2026-09-02-world-map-and-journey-progression.md#nodes"
       ],
-      "updated": "2026-12-22"
+      "updated": "2026-12-29",
+      "session": "claude/wd-campfire-services — The page at a campfire: where a fall brings you back to, the food you carry, and your gear repaired for Kinetics"
     },
     {
       "id": "wd-region-lifecycle",

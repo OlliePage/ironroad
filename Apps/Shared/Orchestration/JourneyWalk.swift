@@ -194,6 +194,8 @@ public struct JourneyArrivalStep: Sendable, Equatable {
         case encounter(speciesID: String)
         /// What a lost fight left here.
         case pile(JourneyPile)
+        /// A campfire, where the traveller rests (`JourneyCamp`).
+        case camp
         case notice(JourneyArrivalNotice)
     }
 
@@ -242,6 +244,7 @@ public enum JourneyArrivalSteps {
         if let speciesID = node?.speciesToFight(bossDefeated: bossDefeated) {
             return .encounter(speciesID: speciesID)
         }
+        if arrival.outcome?.rest == true { return .camp }
         guard let outcome = arrival.outcome, let lines = JourneyWalkCopy.lines(for: outcome) else { return nil }
         let title = node.map { chart.title(for: $0) } ?? region.name
         return .notice(JourneyArrivalNotice(title: title, lines: lines))
@@ -494,7 +497,7 @@ public enum JourneyWalkCopy {
         return words.joined(separator: " ")
     }
 
-    private static func counted(_ count: Int, _ thing: String) -> String {
+    static func counted(_ count: Int, _ thing: String) -> String {
         "\(count) \(thing)\(count == 1 ? "" : "s")"
     }
 
@@ -507,7 +510,6 @@ public enum JourneyWalkCopy {
 
     /// Nil for an outcome with nothing to say.
     public static func lines(for outcome: JourneyArrivalOutcomePayload) -> [String]? {
-        if outcome.rest == true { return [rested] }
         if let item = outcome.item { return ["Found \(itemPhrase(item))."] }
         if outcome.clueScroll != nil { return [clueScroll] }
         if outcome.shop == true { return [merchant] }

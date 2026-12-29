@@ -609,6 +609,9 @@ private struct Step: Sendable {
             try wire(ItemDrinkRequest(requestID: mine.uuid(23), itemID: "creatine_shake"))
         }),
         Step("PUT /bag/worn/{slot}", parts: { _ in ["ammunition"] }, body: { _, _ in try wire(WornSlotUpdateRequest(itemID: nil)) }),
+        Step("POST /bag/repairs", or: [409], body: { mine, _ in
+            try wire(GearRepairRequest(transactionID: GearRepairRequest.transactionIDPrefix + mine.uuid(35), itemID: "strongmans_harness", thousandths: 1_000))
+        }),
         Step("POST /bag/lamps/spend", or: [409], body: { mine, _ in
             try wire(LampSpendRequest(requestID: "lamp-\(mine.uuid(25))", itemID: "lamp_lesser", skill: .chest, quantity: 1))
         }),

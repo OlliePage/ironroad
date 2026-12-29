@@ -2792,6 +2792,9 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v115-journey-shortcut") { db in
             try migrateJourneyShortcuts(in: db)
         }
+        migrator.registerMigration("v116-gear-wear") { db in
+            try migrateGearWear(in: db)
+        }
         return migrator
     }
 }

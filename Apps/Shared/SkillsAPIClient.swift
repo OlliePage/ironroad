@@ -450,6 +450,13 @@ struct SkillsAPIClient: Sendable {
         )
     }
 
+    /// `POST /bag/repairs`: the bag, with the piece whole again. A refusal
+    /// comes in the server's words, as a wear's does.
+    func repair(_ request: GearRepairRequest) async throws -> BagPayload {
+        try await sendAPI(try writeRequest(path: ["bag", "repairs"], method: "POST", body: request),
+                          as: BagPayload.self, identifiesWearRefusal: true)
+    }
+
     /// `GET /drops`. The route writes RFC 3339 dates, so it decodes through
     /// `sendAPI`; the plain `get` path would reject every bundle.
     func drops() async throws -> SessionDropsPayload {
