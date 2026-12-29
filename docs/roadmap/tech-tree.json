@@ -2046,7 +2046,7 @@
       "id": "wd-stage-props",
       "area": "world",
       "title": "Script-authored stage props",
-      "status": "open",
+      "status": "active",
       "size": "M",
       "summary": "Trail stone, fire, bedroll, anvil, stall, chest, cairn, gate and the tree and rock families: 200-1500 triangles each, needed as families with variation, so written as Blender scripts rather than generated. The other half of the sorting table.",
       "depends": [
@@ -2054,7 +2054,8 @@
         "ch-mesh-inputs"
       ],
       "evidence": [],
-      "updated": "2026-09-07"
+      "updated": "2026-12-29",
+      "session": "claude/wd-stage-props — Ten models for the Lowlands road, shaped and painted by script"
     },
     {
       "id": "ch-contract",
