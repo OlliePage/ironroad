@@ -17,6 +17,8 @@ public struct PlayerTraces {
 
     /// Older builds kept a walk nobody had answered under this name for any player.
     public static let anyPlayersWalk = "ironroad.journey.pendingSpend"
+    /// Every player's lamp rub on this Watch that waits for the server's answer (`WatchLampRitualStore`).
+    public static let waitingRubs = "ironroad.lampRelay.outstandingByScope.v1"
     /// Copies of what the server said, some named after more than the scope.
     static let copies = "ReadSnapshots"
     static let workouts = "Train"
@@ -90,21 +92,20 @@ public struct PlayerTraces {
     /// Clears everything of theirs. False if something would not go, which is
     /// a reason to try again when the app next opens.
     ///
-    /// - Parameter keepingUnsentWorkouts: For a device that cannot ask first. A
-    ///   workout nobody has sent then stays under its own player's name, where
-    ///   nobody else sees it.
+    /// - Parameter keepingUnsent: For a device that cannot ask first. A workout
+    ///   nobody has sent, and a lamp rub with no answer yet, then stay under
+    ///   their own player's name, where nobody else sees them.
     @discardableResult
-    public func clear(_ scope: String, keepingUnsentWorkouts: Bool = false) -> Bool {
+    public func clear(_ scope: String, keepingUnsent: Bool = false) -> Bool {
         guard scope != RecoveryEnergyScopeIdentity.unconfigured else { return true }
         for (key, value) in defaults.dictionaryRepresentation() {
             if Self.names(key, scope) {
                 defaults.removeObject(forKey: key)
-            } else if var choices = value as? [String: Any], choices[scope] != nil {
-                choices[scope] = nil
-                defaults.set(choices, forKey: key)
+            } else if !(keepingUnsent && key == Self.waitingRubs), let rest = Self.rest(of: value, without: scope) {
+                defaults.set(rest, forKey: key)
             }
         }
-        let keeps = keepingUnsentWorkouts && holdsUnsentWorkout(scope)
+        let keeps = keepingUnsent && holdsUnsentWorkout(scope)
         var isClear = true
         for url in files(of: scope) {
             if keeps, [Self.workouts, Self.toSend].contains(url.deletingLastPathComponent().lastPathComponent) { continue }
@@ -117,6 +118,37 @@ public struct PlayerTraces {
             }
         }
         return isClear
+    }
+
+    /// One setting can hold a part for each player, as it is or written as JSON.
+    /// This is what is left of it without theirs, and nil if none of it was.
+    private static func rest(of value: Any, without scope: String) -> Any? {
+        if var parts = value as? [String: Any] {
+            guard parts.removeValue(forKey: scope) != nil else { return nil }
+            return parts
+        }
+        guard let data = value as? Data, says(scope, in: data), let kept = try? JSONSerialization.jsonObject(with: data) else { return nil }
+        var isFound = false
+        let rest = dropping(scope, from: kept, &isFound)
+        guard isFound else { return nil }
+        return try? JSONSerialization.data(withJSONObject: rest)
+    }
+
+    /// `kept` without what stands under their name, and without the name in a list.
+    private static func dropping(_ scope: String, from kept: Any, _ isFound: inout Bool) -> Any {
+        if var parts = kept as? [String: Any] {
+            if parts.removeValue(forKey: scope) != nil { isFound = true }
+            for (name, part) in parts { parts[name] = dropping(scope, from: part, &isFound) }
+            return parts
+        }
+        if let list = kept as? [Any] {
+            var others: [Any] = []
+            for part in list {
+                if part as? String == scope { isFound = true } else { others.append(dropping(scope, from: part, &isFound)) }
+            }
+            return others
+        }
+        return kept
     }
 
     /// Their files, and their folders whole.
@@ -137,7 +169,11 @@ public struct PlayerTraces {
     /// The Watch names some copies after the scope and a page together, and
     /// each says inside whose it is.
     private static func isCopy(_ url: URL, of scope: String) -> Bool {
-        guard let data = try? Data(contentsOf: url) else { return false }
-        return [scope, scope.replacingOccurrences(of: "/", with: "\\/")].contains { data.range(of: Data($0.utf8)) != nil }
+        (try? Data(contentsOf: url)).map { says(scope, in: $0) } ?? false
+    }
+
+    /// JSON may write a slash as it is or with a backslash before it.
+    private static func says(_ scope: String, in data: Data) -> Bool {
+        [scope, scope.replacingOccurrences(of: "/", with: "\\/")].contains { data.range(of: Data($0.utf8)) != nil }
     }
 }

@@ -7520,6 +7520,23 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "pl-key-change-truth",
+      "area": "platform",
+      "title": "A key change and a deleted player leave nothing wrong behind",
+      "status": "branch",
+      "size": "S",
+      "summary": "The runbook says that the owner's name for their files stops following READ_API_KEY once their Apple Account is linked, and what to do instead. The server says so in its log. A deleted player's waiting lamp rub goes from the Watch too, and what one setting held for every player, Sleep recovery's switch and the new bests already shown, goes with each player who leaves.",
+      "depends": [
+        "pl-sign-in-every-device"
+      ],
+      "evidence": [
+        "Tests/IronroadAppOrchestrationTests/PlayerTracesTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "Truth in the runbook and a smaller mend of the clean start, found on 29 December 2026; the game's release does not wait for it.",
+      "branch": "claude/pl-key-change-truth"
+    },
+    {
       "id": "pl-legacy-deployment-retirement",
       "area": "platform",
       "title": "Retire the obsolete deployment",

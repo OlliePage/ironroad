@@ -78,6 +78,17 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
         XCTAssertTrue(try hasClaim(defaults, account: "account-b"))
     }
 
+    func testSheenStoreNeverWritesBackAPlayerWhoWasCleared() throws {
+        let (defaults, name) = try isolatedDefaults()
+        let store = PhonePersonalBestSheenStore(defaults: defaults, key: Self.key)
+        XCTAssertTrue(store.claim(workoutID: "same-workout", hasNewBest: true, accountScope: "account-a"))
+        let nowhere = FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: true)
+        XCTAssertTrue(PlayerTraces(folder: nowhere, defaults: defaults).clear("account-a"))
+        XCTAssertTrue(store.claim(workoutID: "same-workout", hasNewBest: true, accountScope: "account-b"))
+        XCTAssertFalse(try hasClaim(defaults))
+        XCTAssertTrue(try hasClaim(defaults, account: "account-b"))
+    }
+
     func testSheenTaskIdentityIncludesEvidenceAndAccount() {
         let before = PhonePersonalBestSheen(workoutID: "same-workout", hasNewBest: false, accountScope: "a")
         let arrived = PhonePersonalBestSheen(workoutID: "same-workout", hasNewBest: true, accountScope: "a")
