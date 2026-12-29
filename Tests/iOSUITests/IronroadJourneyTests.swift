@@ -518,7 +518,7 @@ final class IronroadJourneyTests: XCTestCase {
         tapInView("phone.forecast.plan.add")
         see("chooser")
         photograph("The routines while planning")
-        let search = app.textFields["Search routines and past sessions"].firstMatch
+        let search = app.textFields["chooser.search"].firstMatch
         check(search.waitForExistence(timeout: 10), "There is no search")
         if !isLost {
             search.tap()

@@ -59,7 +59,9 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(app.buttons["train.run.forge"].waitForExistence(timeout: 40), "The XP did not end on the forge")
         XCTAssertEqual(element("train.finish.caption").label, "XP")
         photograph("06 Poured")
-        // A press while the XP is still landing ends the pour. The next opens the forge.
+        // The button is there before it is drawn. A press on the page while the XP is still landing ends the pour, and the next opens the forge.
+        element("train.finish.caption").tap()
+        sleep(1)
         app.buttons["train.run.forge"].tap()
         sleep(3)
         if app.buttons["train.run.forge"].exists, !app.buttons["phone.forge.skip"].exists { photograph("07a Pressed once"); app.buttons["train.run.forge"].tap(); sleep(3) }
