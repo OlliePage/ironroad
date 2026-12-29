@@ -48,6 +48,29 @@ private func replayTotals(_ extra: [ProjectionEntry], through date: Date) throws
     try Projection.replay(stream: history + extra, versions: versions, evaluateDecayThrough: date).totals
 }
 
+/// A planned stretch, priced as the first of its day, as the adapter prices it.
+private func stretch(_ id: String, at date: Date, minutes: Double, startsAt: Date? = nil,
+                     turn: XPForecast.PlannedSession.Turn? = nil) throws -> XPForecast.PlannedSession {
+    let evidence = ActivityEvidence(activity: .stretching, source: .health, activeSeconds: minutes * 60)
+    let priced = XPForecast.PlannedActivity(
+        key: "a0", title: "Stretching", baseXPBySkill: try ActivityScoring.score(evidence, version: version).skillShares,
+        activity: .stretching, evidence: evidence)
+    return .init(id: id, title: id, plannedAt: date, scoringVersion: version.id, exercises: [], bodyMassKilograms: 80,
+                 activities: [priced], energyMultiplier: 1,
+                 coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, notEstimated: []), startsAt: startsAt, turn: turn)
+}
+
+/// The minutes each planned stretch is paid for in full, with `earlier` already done today.
+private func paidMinutes(_ sessions: [XPForecast.PlannedSession], earlier: Double = 0) throws -> [String: Double] {
+    var before = try state()
+    before.flexibilityMinutesEarlierToday = earlier
+    let rate = try #require(version.activity).flexibilityXPPerMinute
+    let forecast = try XPForecast.forecast(state: before, sessions: sessions, horizon: day(60))
+    return Dictionary(uniqueKeysWithValues: forecast.sessions.map { session in
+        (session.id, (session.activities[0].baseXPBySkill.total / rate * 1_000).rounded() / 1_000)
+    })
+}
+
 @Suite("XP forecast")
 struct XPForecastTests {
 
@@ -216,6 +239,47 @@ struct XPForecastTests {
         }
         #expect(dressed.plan.end.xpBySkill[.endurance]! > bare.plan.end.xpBySkill[.endurance]! + 100)
         #expect(abs(dressed.plan.end.xpBySkill[.quads]! - bare.plan.end.xpBySkill[.quads]!) < 1e-6)
+    }
+
+    @Test("A day pays its planned stretches as it pays real ones: an hour in full, half an hour at half, then nothing")
+    func stretchesOfOneDay() throws {
+        let sessions = [
+            try stretch("third", at: day(50.12), minutes: 30), try stretch("first", at: day(50.04), minutes: 50),
+            try stretch("fourth", at: day(50.16), minutes: 10), try stretch("tomorrow", at: day(51), minutes: 50),
+            try stretch("second", at: day(50.08), minutes: 30),
+        ]
+        #expect(try paidMinutes(sessions) == ["first": 50, "second": 20, "third": 5, "fourth": 0, "tomorrow": 50])
+        let forecast = try XPForecast.forecast(state: try state(), sessions: sessions, horizon: day(60)).sessions
+        #expect(forecast.map(\.id) == ["first", "second", "third", "fourth", "tomorrow"])
+        // Each that pays less says why, and the one that pays nothing is no gap in the estimate.
+        #expect(forecast.map { $0.assumptions.contains(.flexibilityEarlierThatDay) } == [false, true, true, true, false])
+        #expect(forecast[3].xp == 0 && forecast[3].coverage.isComplete)
+        // One horizon or another, a session is worth the same.
+        let alone = try XPForecast.forecast(state: try state(), sessions: sessions, horizon: day(50.08)).sessions
+        #expect(alone.map(\.xp) == forecast.prefix(2).map(\.xp))
+    }
+
+    @Test("What was stretched today counts before what is planned today, and for no other day")
+    func stretchedToday() throws {
+        let sessions = [try stretch("evening", at: day(50.12), minutes: 30), try stretch("tomorrow", at: day(51), minutes: 30)]
+        #expect(try paidMinutes(sessions) == ["evening": 30, "tomorrow": 30])
+        #expect(try paidMinutes(sessions, earlier: 50) == ["evening": 20, "tomorrow": 30])
+        #expect(try paidMinutes(sessions, earlier: 90) == ["evening": 0, "tomorrow": 30])
+    }
+
+    @Test("Of two stretches for one time the one added first counts first, one not yet in the plan last, and one that is overdue before all")
+    func stretchesInTheirOrder() throws {
+        let time = day(50.12), midnight = day(50).addingTimeInterval(9 * 3_600)
+        func turn(_ dueAt: Date, _ madeAt: Double) -> XPForecast.PlannedSession.Turn { .init(dueAt: dueAt, madeAt: day(madeAt)) }
+        // Their ids say the opposite.
+        let planned = [
+            try stretch("a new one", at: time, minutes: 30), try stretch("b second", at: time, minutes: 30, turn: turn(time, 49)),
+            try stretch("c first", at: time, minutes: 50, turn: turn(time, 48)),
+        ]
+        #expect(try paidMinutes(planned) == ["c first": 50, "b second": 20, "a new one": 5])
+        // Due this morning: it waits at the day's end and would begin now.
+        let overdue = try stretch("d overdue", at: midnight, minutes: 60, startsAt: now, turn: turn(day(49.9), 49.5))
+        #expect(try paidMinutes(planned + [overdue]) == ["d overdue": 60, "c first": 15, "b second": 0, "a new one": 0])
     }
 
     @Test("A past day cannot be planned, ids are unique, and sessions past the horizon wait")

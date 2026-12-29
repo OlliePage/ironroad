@@ -12109,6 +12109,26 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "xp-stretch-forecast",
+      "area": "progression",
+      "title": "A second stretch on one day is forecast at what it pays",
+      "status": "branch",
+      "size": "S",
+      "summary": "A day pays its first hour of flexibility in full, the next half hour at half and then nothing. The forecast priced every planned stretch as the first of its day; it now counts what was stretched that day and what is planned before it, by the scorer's own rule.",
+      "depends": [
+        "pr-xp-forecast-on",
+        "sh-train-stretches"
+      ],
+      "evidence": [
+        "Sources/IronroadCore/XPForecast.swift",
+        "Tests/IronroadCoreTests/XPForecastTests.swift",
+        "Tests/IronroadPersistenceTests/XPForecastServiceTests.swift"
+      ],
+      "updated": "2026-12-29",
+      "releaseExemption": "A fault in the forecast of an addition Ollie asked for on 27 December 2026, put right on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/xp-stretch-forecast"
+    },
+    {
       "id": "tf-log-tabs-blur",
       "area": "shell",
       "title": "Log tabs stay sharp in every navigation sequence",

@@ -40,7 +40,7 @@ extension XPForecastService {
             schemaVersion: 1, scoringVersion: context.version.id, instant: instant, bodyMassKilograms: context.bodyMass,
             energyMultiplier: context.energyMultiplier, trainingMultiplier: weekend == nil ? nil : BonusWeekend.multiplier,
             comebackMultiplier: comeback, drinkMultiplier: drink,
-            flexibilityMinutesEarlierToday: context.flexibilityMinutesEarlierToday, totalsBefore: scoring.totalsBefore,
+            flexibilityMinutesEarlierToday: context.state.flexibilityMinutesEarlierToday, totalsBefore: scoring.totalsBefore,
             skillGear: context.skillGear.isEmpty ? nil : context.skillGear), scoring)
     }
 
