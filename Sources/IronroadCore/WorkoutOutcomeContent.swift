@@ -354,7 +354,7 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
 
     public func content(for key: WorkoutOutcomeContentKey, arguments: WorkoutOutcomeContentArguments) throws -> WorkoutOutcomeContent {
         guard key == .sealedReward else {
-            return try EnglishWorkoutOutcomeContentV2().content(for: key, arguments: arguments)
+            return try regained(key, arguments) ?? EnglishWorkoutOutcomeContentV2().content(for: key, arguments: arguments)
         }
         guard case .sealed(_, let clueCasket)? = arguments.reward else {
             throw WorkoutOutcomeContentError.invalidFacts
@@ -374,6 +374,32 @@ public struct EnglishWorkoutOutcomeContentV3: WorkoutOutcomeContentProviding {
             actionIdentifier: .openLoot,
             actionTitle: clueCasket ? "Open casket" : "Open loot"
         )
+    }
+
+    /// Levels that were held before and lost. "Level up!" and "gained" are
+    /// only for new ones. Nil where there is none.
+    private func regained(_ key: WorkoutOutcomeContentKey, _ arguments: WorkoutOutcomeContentArguments) throws -> WorkoutOutcomeContent? {
+        guard key == .singleLevel || key == .multiLevel else { return nil }
+        let new = try EnglishWorkoutOutcomeContentV2().content(for: key, arguments: arguments)
+        func levels(_ count: Int) -> String { count == 1 ? "1 level" : "\(count) levels" }
+        let title: String, body: String
+        if key == .singleLevel {
+            guard let award = arguments.skillAwards.first(where: \.isRegained), let best = award.bestLevelBefore else { return nil }
+            let xp = EnglishWorkoutOutcomeContentV1.grouped(arguments.wholeXP), inside = EnglishWorkoutOutcomeContentV2.activityPart(of: arguments)
+            title = "Back to level \(award.levelAfter)"
+            body = "\(award.skill.displayName) is back to level \(award.levelAfter)" + (best > award.levelAfter ? ". Its best is \(best)." : ", its best.")
+                + (arguments.wholeXP > 0 ? " \(xp) XP earned from \(arguments.workoutTitle)\(inside)." : "")
+        } else {
+            let back = arguments.levelChanges.reduce(0) { count, change in
+                let best = arguments.skillAwards.first { $0.skill == change.skill }?.bestLevelBefore ?? change.levelBefore
+                return count + max(0, min(change.levelAfter, best) - change.levelBefore)
+            }
+            guard back > 0 else { return nil }
+            let gained = arguments.levelChanges.reduce(0) { $0 + $1.levelChange } - back
+            title = gained > 0 ? "\(levels(gained)) gained, \(back) won back" : "\(levels(back)) won back"
+            body = new.body
+        }
+        return WorkoutOutcomeContent(title: title, body: body, iconToken: new.iconToken, actionIdentifier: new.actionIdentifier, actionTitle: new.actionTitle)
     }
 }
 

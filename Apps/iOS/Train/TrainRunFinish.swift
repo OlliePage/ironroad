@@ -495,7 +495,7 @@ struct TrainRunFinish: View {
             }, including: isTyping || pour.map { !$0.isOver } == true ? .all : .subviews)
             .onChange(of: frame?.isFinished, initial: true) { _, isFinished in if isFinished == true { poured() } }
             .onChange(of: frame?.banner, initial: true) { _, banner in
-                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(.forLevel(banner.finalLevel)) }
+                if let banner, pour?.celebrates(banner) == true { feedback.celebrate(banner.isRegained ? .small : .forLevel(banner.finalLevel)) }
             }
             .onChange(of: frame?.pet, initial: true) { _, pet in if pet != nil { celebratePets() } }
         }

@@ -91,8 +91,10 @@ enum WatchOutcomeFeedback {
     static func haptic(for outcome: WorkoutOutcomePayload) -> WatchOutcomeHaptic {
         // A won pet is as large as level 99, whatever else the workout raised.
         if !outcome.petWins.isEmpty { return WatchOutcomeHaptic(.large) }
-        let levels = outcome.progression?.levelIncreases.map(\.levelAfter)
-            ?? outcome.skillAwards.filter { $0.levelAfter > $0.levelBefore }.map(\.levelAfter)
+        // A level climbed back to is felt as any workout is.
+        let back = Set(outcome.skillAwards.filter(\.isRegained).map(\.skill))
+        let levels = outcome.progression?.levelIncreases.filter { !back.contains($0.skill) }.map(\.levelAfter)
+            ?? outcome.skillAwards.filter { $0.levelAfter > $0.levelBefore && !$0.isRegained }.map(\.levelAfter)
         guard let highest = levels.max() else { return outcome.earnedXP ? .success : .none }
         return CelebrationSize.forLevel(highest) == .large ? WatchOutcomeHaptic(.large) : .levelUp
     }

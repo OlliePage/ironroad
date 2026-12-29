@@ -44,7 +44,7 @@ extension PhoneWorkoutOutcomeScreen {
                 if !isRaised { padHeader(.outcome(outcome)) }
                 if !raised.isEmpty {
                     PadLevelCards(rows: raised, width: width,
-                                  boosted: Set(outcome.skillAwards.filter { $0.muscleMemoryBonusXP > 0 }.map(\.skill)))
+                                  boosted: Set(outcome.skillAwards.filter { $0.muscleMemoryBonusXP > 0 }.map(\.skill)), bests: Self.bests(before: outcome))
                         .layoutPriority(-1)
                         .padArrives(displayedPhase >= 1)
                 }

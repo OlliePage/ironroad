@@ -30,6 +30,16 @@ struct CelebrationFeedbackTests {
         #expect(sounds.played.isEmpty)
     }
 
+    @Test("A level lost is always felt, and heard only with Sound on", arguments: [false, true])
+    func levelLost(soundOn: Bool) throws {
+        let (feedback, haptics, sounds) = try make(soundOn: soundOn)
+        var heard = 0
+        feedback.levelLost { heard += 1 }
+        #expect(haptics.played == [CelebrationHaptics.levelLost])
+        #expect(heard == (soundOn ? 1 : 0))
+        #expect(sounds.played.isEmpty)
+    }
+
     @Test("Sound on: medium plays its cue")
     func withSound() throws {
         let (feedback, _, sounds) = try make(soundOn: true)

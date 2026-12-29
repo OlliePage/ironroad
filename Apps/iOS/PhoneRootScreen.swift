@@ -59,6 +59,7 @@ struct PhoneRootScreen: View {
     @State private var presentsFind = false
     @State private var waitingBannerHeight: CGFloat = 0
     @State private var presentsRandomEvent = false
+    @State private var showsLevelsLost = false
     @State private var challengesPresentation = ChallengesPresentation()
     @State private var widgetDefersRandomEvent = false
     @State private var widgetPresentationRevision = 0
@@ -85,6 +86,8 @@ struct PhoneRootScreen: View {
     /// Missing from the review fixtures, which take no keyboard.
     @Environment(ShellKeyboard.self) private var keyboard: ShellKeyboard?
     @State private var firstRunHidesGame = false
+    /// Last night's Energy is on Home, or has yet to be looked for.
+    @State private var morningIsDue = true
 
     @State private var shell: ShellOverlayPresentation
     // Remains true throughout the panel's closing animation, not just while
@@ -547,7 +550,7 @@ struct PhoneRootScreen: View {
                         .environment(\.shellLayout, layout)
                 }
                 .overlay(alignment: .top) {
-                    PhoneMorningEnergyOverlay(store: energyStore, mayShow: mayShowMorning)
+                    PhoneMorningEnergyOverlay(store: energyStore, mayShow: mayShowMorning, isDue: $morningIsDue)
                         .shellNoticePlace(layout, isToast: false)
                         .shellNotice(layout, sides: 15)
                         .padding(.top, toastTop(in: layout, well: well))
@@ -706,6 +709,7 @@ struct PhoneRootScreen: View {
                     .environment(\.shellLayout, shellLayout)
             }
         }
+        .modifier(LevelsLostHost(skills: viewModel, mayPresent: canTellOfLevelsLost, layout: shellLayout, isPresented: $showsLevelsLost))
         // The diary celebration (nt-diary-celebration, DESIGN.md §2): never
         // covers the outcome sheet, the casket reveal, a random event, the
         // keyboard or a system sheet — the same top-level-panel gate the
@@ -1161,7 +1165,7 @@ struct PhoneRootScreen: View {
 
     private var canPresentRandomEvent: Bool {
         guard runsLiveRefreshes, allows(.visitor), randomEvents.currentEvent != nil, !presentsRandomEvent,
-              !widgetDefersRandomEvent else { return false }
+              !widgetDefersRandomEvent, OpeningMoment.visitor.mayComeUp(waiting: openingMomentsWaiting) else { return false }
         return RandomEventPresentationPolicy.mayArrive(isActive: scenePhase == .active,
             hasBlockingPresentation: keyboardVisible || fight.isInFight || fitnessGuideSource != nil
                 || outcomeInbox.presentedDetail != nil || outcomeInbox.isShowingInbox
@@ -1215,7 +1219,13 @@ struct PhoneRootScreen: View {
     }
 
     private var canPresentDiaryCelebration: Bool {
-        allows(.diary) && canPresentDiaryCelebration(on: shell.openDestination)
+        allows(.diary) && OpeningMoment.diary.mayComeUp(waiting: openingMomentsWaiting)
+            && canPresentDiaryCelebration(on: shell.openDestination)
+    }
+
+    private var canTellOfLevelsLost: Bool {
+        allows(.levelsLost) && !showsLevelsLost && OpeningMoment.levelsLost.mayComeUp(waiting: openingMomentsWaiting)
+            && canPresentDiaryCelebration(on: shell.openDestination)
     }
 
     /// Only the page open now keeps a tapped diary notification waiting.
@@ -1235,12 +1245,19 @@ struct PhoneRootScreen: View {
             || outcomeInbox.banner != nil || UIApplication.shared.eventHasSystemPresentation
     }
 
-    /// Last night's Energy comes up over Home and nowhere else, after anything
-    /// that has more to say.
+    /// Last night's Energy comes up over Home and nowhere else.
     private var mayShowMorning: Bool {
         allows(.morning) && shell.openDestination == .home && !plansWeek && !firstRunHidesGame && resultsWaiting == nil
-            && !diaryCelebration.isPresenting && !presentsRandomEvent && randomEventReservation == nil
+            && !diaryCelebration.isPresenting && !presentsRandomEvent && randomEventReservation == nil && !showsLevelsLost
             && scenePhase == .active && !pageIsCovered
+    }
+
+    /// What is about to come up by itself, or has.
+    private var openingMomentsWaiting: Set<OpeningMoment> {
+        var waiting: Set<OpeningMoment> = []
+        if mayShowMorning, morningIsDue || energyStore.morning != nil { waiting.insert(.morning) }
+        if showsLevelsLost || viewModel.levelsLost != nil { waiting.insert(.levelsLost) }
+        return waiting
     }
 
     private var diaryCelebrationPresentationKey: String {

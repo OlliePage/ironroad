@@ -343,6 +343,27 @@ struct SQLiteDecayDigestStoreTests {
         #expect(try await liveSnapshotRows(database) == afterReceipt)
     }
 
+    @Test("A live read names the levels lost from the day the page went out, and only to the player who lost them")
+    func levelFalls() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let trained = LevelFall.announcedFrom.addingTimeInterval(-10 * 86_400), later = LevelFall.announcedFrom.addingTimeInterval(20 * 86_400)
+        try await seed(database, at: trained)
+        let before = try await liveSnapshotRows(database)
+        let store = SQLiteDecayDigestStore(database: database, enabled: true)
+        func level(_ date: Date) async throws -> Int {
+            let live = try #require(try await store.skillsSnapshot(at: date, for: .owner))
+            return try #require(live.totals.first { $0.skill == .endurance }).level
+        }
+        let held = try await level(LevelFall.announcedFrom), left = try await level(later)
+        #expect(held > left)
+        let read = try #require(try await store.skillsSnapshot(at: later, for: .owner))
+        #expect(read.levelFalls.map(\.level) == Array(stride(from: held, to: left, by: -1)))
+        #expect(read.levelFalls.allSatisfy { $0.skill == .endurance && $0.lastTrainedAt == trained && ($0.sessionsToWinBack ?? 0) > 0 })
+        #expect(try await store.skillsSnapshot(at: LevelFall.announcedFrom, for: .owner)?.levelFalls.isEmpty == true)
+        #expect(try await store.skillsSnapshot(at: later, for: UserID("other"))?.levelFalls.isEmpty == true)
+        #expect(try await liveSnapshotRows(database) == before)
+    }
+
     @Test("Standing grace date follows canonical pause and version without writes", arguments: ScoringVersion.registry.keys.sorted())
     func standingGrace(version: Int) async throws {
         let database = try IronroadDatabase.inMemory()

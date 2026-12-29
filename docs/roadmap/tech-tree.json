@@ -762,6 +762,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "en-morning-straight",
+      "area": "energy",
+      "title": "The morning says how the night really was",
+      "status": "active",
+      "size": "S",
+      "summary": "The morning moment comes after every measured night: restored, a poor night with its figures and a usual one beside it, or Energy already full. A night nobody recorded is said to be that, and never a bad one.",
+      "session": "claude/en-morning-straight — The morning moment, straight: every measured night, the poor ones named, the unrecorded ones too",
+      "depends": [
+        "en-polish"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "en-debits",
       "area": "energy",
       "title": "Server workout debits",
@@ -1186,6 +1200,21 @@
         "docs/superpowers/plans/2026-09-09-watch-progression-receipts.md"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "sh-level-lost",
+      "area": "outcomes",
+      "title": "A level lost is announced",
+      "status": "active",
+      "size": "M",
+      "summary": "When a skill falls a level, the first opening afterwards says so on a page of its own, as large as a level gained: every level that fell, worst first, the old and the new number, why, what wins it back, and what the total level fell by. Climbing back to a level held before says Back to level 69, not Level up.",
+      "session": "claude/sh-level-lost — Back to level 69 first, then the page for a level lost",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "depends": [
+        "pr-decay"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
     },
     {
       "id": "nt-watch-level-up-surfaces",
@@ -4336,10 +4365,11 @@
         "sh-small-faults-dec",
         "sh-small-faults-next",
         "sh-december-test-finds",
-        "sh-body-weight-retry"
+        "sh-body-weight-retry",
+        "en-morning-straight"
       ],
       "evidence": [],
-      "updated": "2026-12-23"
+      "updated": "2026-12-29"
     },
     {
       "id": "go-living-world",

@@ -34,6 +34,28 @@ struct WorkoutOutcomeContentTests {
         }
     }
 
+    @Test("Level up and gained are only for levels never held before")
+    func regained() throws {
+        func words(_ awards: [WorkoutOutcomeSkillAward]) throws -> [String] {
+            let shown = try WorkoutOutcomePresenter.make(facts: .init(workoutTitle: "Workout", totalXP: 600, skillAwards: awards, reward: nil),
+                preferences: .defaults, content: EnglishWorkoutOutcomeContentV3()).presentation
+            #expect(shown.category == .levelUp && shown.actionIdentifier == .viewLevels)
+            return [shown.title, shown.body]
+        }
+        func award(_ skill: Skill, _ before: Int, _ after: Int, best: Int?) -> WorkoutOutcomeSkillAward {
+            .init(skill: skill, xpAwarded: 300, totalXPBefore: Double(LevelCurve.xp(forLevel: before)), totalXPAfter: Double(LevelCurve.xp(forLevel: after)),
+                  levelBefore: before, levelAfter: after, bestLevelBefore: best)
+        }
+        #expect(try words([award(.chest, 68, 69, best: 72)])
+            == ["Back to level 69", "Chest is back to level 69. Its best is 72. 600 XP earned from Workout."])
+        #expect(try words([award(.chest, 68, 69, best: 69)])[1] == "Chest is back to level 69, its best. 600 XP earned from Workout.")
+        #expect(try words([award(.chest, 68, 69, best: 68)])[0] == "Level up!")
+        #expect(try words([award(.chest, 68, 69, best: nil)])[0] == "Level up!")
+        #expect(try words([award(.chest, 5, 9, best: 9), award(.back, 1, 2, best: 1)])[0] == "1 level gained, 4 won back")
+        #expect(try words([award(.chest, 5, 9, best: 7)])[0] == "2 levels gained, 2 won back")
+        #expect(try words([award(.chest, 5, 7, best: 9)])[0] == "2 levels won back")
+    }
+
     @Test("More than two levelled skills are truncated with canonical ties")
     func truncation() throws {
         let awards: [WorkoutOutcomeSkillAward] = [

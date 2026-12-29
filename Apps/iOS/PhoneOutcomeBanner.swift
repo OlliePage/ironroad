@@ -52,10 +52,14 @@ struct PhoneOutcomeBanner: View {
 
     var body: some View {
         Group {
-            if let page = levelUpPage, let notice = try? LevelUpNotificationContent.make(
-                eventID: content.id, subject: page.gain.subject, finalLevel: page.gain.after) {
+            if let page = levelUpPage, let notice = notice(for: page) {
                 Button(action: open) {
-                    PhoneAnimatedBanner(page: page) { PhoneLevelUpBannerArt(notice: notice, frame: $0) }
+                    // One climbed back to has its words, and no ring, rays or sparks.
+                    if notice.isRegained {
+                        LevelUpNotice(subject: notice.subject, title: notice.title, bodyText: notice.body)
+                    } else {
+                        PhoneAnimatedBanner(page: page) { PhoneLevelUpBannerArt(notice: notice, frame: $0) }
+                    }
                 }
                 .accessibilityIdentifier("phone.outcome.banner.open")
             } else if let page = petPage {
@@ -133,7 +137,7 @@ struct PhoneOutcomeBanner: View {
         .containerIdentifier("phone.outcome.banner")
         .onChange(of: levelUpKey, initial: true) { _, key in
             guard let key, let page = levelUpPage, celebratedLevelUps.insert(key).inserted else { return }
-            feedback.celebrate(.forLevel(page.gain.after))
+            feedback.celebrate(notice(for: page)?.isRegained == true ? .small : .forLevel(page.gain.after))
         }
         .modifier(FeelsPetWin(isShown: petPage != nil, celebrates: celebratesPets))
         .task(id: renderTaskIdentity) {
@@ -159,6 +163,11 @@ struct PhoneOutcomeBanner: View {
     private var levelUpPage: PhoneLevelUpSequence.Page? {
         guard case .canonical(let outcome) = content else { return nil }
         return levelUps.page(for: outcome, identity: renderIdentity)
+    }
+
+    private func notice(for page: PhoneLevelUpSequence.Page) -> LevelUpNotificationPreview? {
+        guard case .canonical(let outcome) = content else { return nil }
+        return (try? LevelUpNotificationContent.notices(for: outcome))?.first { $0.subject == page.gain.subject }
     }
 
     /// Once no level is left, and at once for a workout that raised none.

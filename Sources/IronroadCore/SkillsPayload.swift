@@ -123,9 +123,12 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
     public let kinetics: KineticsWallet?
     public let bonusWeekend: BonusWeekend?
     public let decayForecast: SkillDecayForecastPayload?
+    /// Levels lost to atrophy, for each device to tell of once. Nil from an older server.
+    public let levelFalls: [LevelFall]?
 
     public init(skills: [SkillPayload], totalLevel: Int, kinetics: KineticsWallet? = nil,
-                decayForecast: SkillDecayForecastPayload? = nil, bonusWeekend: BonusWeekend? = nil) {
+                decayForecast: SkillDecayForecastPayload? = nil, bonusWeekend: BonusWeekend? = nil, levelFalls: [LevelFall]? = nil) {
+        self.levelFalls = levelFalls
         self.skills = skills
         self.totalLevel = totalLevel
         self.kinetics = kinetics
@@ -148,7 +151,7 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         }
     }
 
-    private enum CodingKeys: String, CodingKey { case skills, totalLevel, kinetics, decayForecast, bonusWeekend }
+    private enum CodingKeys: String, CodingKey { case skills, totalLevel, kinetics, decayForecast, bonusWeekend, levelFalls }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -157,6 +160,7 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         kinetics = try container.decodeIfPresent(KineticsWallet.self, forKey: .kinetics)
         decayForecast = try container.decodeIfPresent(SkillDecayForecastPayload.self, forKey: .decayForecast)
         bonusWeekend = try container.decodeIfPresent(BonusWeekend.self, forKey: .bonusWeekend)
+        levelFalls = try container.decodeIfPresent([LevelFall].self, forKey: .levelFalls)
         try validateDecayForecast()
     }
 
@@ -168,5 +172,6 @@ public struct SkillsPayload: Codable, Sendable, Equatable {
         try container.encodeIfPresent(kinetics, forKey: .kinetics)
         try container.encodeIfPresent(decayForecast, forKey: .decayForecast)
         try container.encodeIfPresent(bonusWeekend, forKey: .bonusWeekend)
+        try container.encodeIfPresent(levelFalls, forKey: .levelFalls)
     }
 }

@@ -1,7 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-/// Last night refilling Energy, over the launcher as the app opens. The iPhone
+/// Last night and what it did to Energy, over the launcher as the app opens. The iPhone
 /// sends the points and never how long the player slept, so neither is said.
 struct WatchMorningEnergy: View {
     let moment: MorningEnergyMoment
@@ -17,11 +17,14 @@ struct WatchMorningEnergy: View {
                                        track: WatchMasterStyle.raised)
                 }
                 .padding(.bottom, 4)
-                Text(MorningEnergyCopy.title).font(IronroadStyle.gameFont(size: 19)).foregroundStyle(WatchMasterStyle.gold)
-                Text(MorningEnergyCopy.line(moment))
-                    .font(IronroadStyle.gameFont(size: moment.isStandardNight ? 15 : 24)).foregroundStyle(WatchMasterStyle.cream)
-                if let topUp = MorningEnergyCopy.topUp(moment) {
-                    Text(topUp).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(WatchMasterStyle.cream)
+                Text(MorningEnergyCopy.title(moment)).font(IronroadStyle.gameFont(size: 19))
+                    .foregroundStyle(moment.kind == .restored || moment.kind == .alreadyFull ? WatchMasterStyle.gold : moment.titleColour)
+                if let line = MorningEnergyCopy.line(moment) {
+                    Text(line).foregroundStyle(WatchMasterStyle.cream)
+                        .font(IronroadStyle.gameFont(size: moment.isStandardNight || moment.kind == .unrecorded ? 15 : 24))
+                }
+                if let note = MorningEnergyCopy.note(moment) {
+                    Text(note).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(WatchMasterStyle.cream)
                 }
                 Text(MorningEnergyCopy.balance(moment)).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(WatchMasterStyle.muted)
             }
@@ -41,6 +44,10 @@ struct WatchMorningEnergy: View {
 struct WatchMorningEnergyOverlay: View {
     @ObservedObject var settings: ConnectionSettings
     let mayShow: Bool
+    /// True until the launcher has looked for one after the app was opened, and
+    /// has shown what it found. A level lost waits for it.
+    @Binding var isDue: Bool
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showing: MorningEnergyMoment?
 
     /// One look for each opening of the launcher and each word from the iPhone.
@@ -63,9 +70,13 @@ struct WatchMorningEnergyOverlay: View {
         .task(id: Look(mayShow: mayShow, account: settings.accountScope, revision: settings.recoveryEnergySnapshot.revision)) {
             guard mayShow, showing == nil else { return }
             do { try await Task.sleep(for: .seconds(Self.waits)) } catch { return }
-            guard let morning else { return }
+            guard let morning else {
+                isDue = false
+                return
+            }
+            isDue = true
             showing = morning
-            MorningEnergyMemory.record(at: Date(), account: settings.accountScope, in: .standard)
+            MorningEnergyMemory.record(morning.kind, at: Date(), account: settings.accountScope, in: .standard)
         }
         .task(id: showing) {
             guard showing != nil, held == nil else { return }
@@ -73,6 +84,8 @@ struct WatchMorningEnergyOverlay: View {
             showing = nil
         }
         .onChange(of: mayShow) { _, may in if !may { showing = nil } }
+        .onChange(of: showing == nil) { _, hasGone in if hasGone, mayShow { isDue = false } }
+        .onChange(of: scenePhase) { _, phase in if phase == .background { isDue = true } }
         .onChange(of: settings.accountScope) { showing = nil }
     }
 
@@ -83,9 +96,11 @@ struct WatchMorningEnergyOverlay: View {
         let snapshot = settings.recoveryEnergySnapshot
         guard snapshot.storeInstanceID != "uninitialised" else { return nil }
         return MorningEnergyMoment.latest(
-            in: snapshot.entries, readsSleep: snapshot.sleepState != .notEnabled && snapshot.sleepState != .unavailable,
-            lastShownAt: MorningEnergyMemory.lastShownAt(account: settings.accountScope, in: .standard),
-            asOf: snapshot.refreshedAt, now: Date())
+            in: snapshot.entries, usual: snapshot.usualNight,
+            readsSleep: snapshot.sleepState != .notEnabled && snapshot.sleepState != .unavailable,
+            sleepWasRead: snapshot.sleepState == .active || snapshot.sleepState == .enabledNoData,
+            shown: MorningEnergyMemory.shown(account: settings.accountScope, in: .standard),
+            asOf: snapshot.refreshedAt, now: Date(), timeZone: .current)
     }
 
     private var held: TimeInterval? {
@@ -98,7 +113,7 @@ struct WatchMorningEnergyOverlay: View {
 }
 
 #if DEBUG && canImport(PreviewsMacros)
-    #Preview("Morning · on its way") { WatchMorningEnergy(moment: .review, still: 1.2, putAway: {}) }
-    #Preview("Morning · full") { WatchMorningEnergy(moment: .review, still: 9, putAway: {}) }
-    #Preview("Morning · a standard night") { WatchMorningEnergy(moment: .reviewStandard, still: 9, putAway: {}) }
+    #Preview("Morning · on its way") { WatchMorningEnergy(moment: .good.asSentToTheWatch, still: 1.2, putAway: {}) }
+    #Preview("Morning · a poor night") { WatchMorningEnergy(moment: .poor.asSentToTheWatch, still: 9, putAway: {}) }
+    #Preview("Morning · nothing recorded") { WatchMorningEnergy(moment: .unrecorded, still: 9, putAway: {}) }
 #endif

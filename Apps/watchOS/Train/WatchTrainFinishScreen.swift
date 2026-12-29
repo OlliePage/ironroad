@@ -201,7 +201,7 @@ struct WatchSavedScreen: View {
                 .placed(scale, 20, 28, 176, 28, alignment: .leading)
             if let gain { onLastTime(gain, scale) }
             if let notice = frame.banner {
-                banner(notice.subject.skill, "\(notice.subject.skill?.displayName ?? HomeHeadline.primaryTitle) \(notice.finalLevel)", scale)
+                banner(notice.subject.skill, Self.words(notice), scale)
             } else if let pet = frame.pet {
                 banner(pet, PetWinPresentation.title(pet), scale)
             }
@@ -254,6 +254,12 @@ struct WatchSavedScreen: View {
             }
         }
         .frame(width: scale(180), height: scale(36))
+    }
+
+    /// Its picture says which skill. Power has none.
+    private static func words(_ notice: LevelUpNotificationPreview) -> String {
+        guard notice.isRegained else { return "\(notice.subject.skill?.displayName ?? HomeHeadline.primaryTitle) \(notice.finalLevel)" }
+        return notice.subject.skill == nil ? "\(notice.subject.displayName) back to \(notice.finalLevel)" : "Back to \(notice.finalLevel)"
     }
 
     private func banner(_ skill: Skill?, _ words: String, _ scale: WatchBoardScale) -> some View {

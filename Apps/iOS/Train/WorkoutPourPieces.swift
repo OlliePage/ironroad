@@ -260,12 +260,13 @@ struct PourSquares: View {
     }
 }
 
-/// "Your Chest level is now 56." or "Chest pet found" on the game's parchment.
-/// It hides the total and no row.
+/// "Your Chest level is now 56." or "Chest pet found" on the game's parchment,
+/// or "Back to level 56" in plain ink. It hides the total and no row.
 struct PourBanner: View {
     private let subject: LevelUpSubject
     private let title: String
     private let words: String
+    private let isRegained: Bool
     /// The won pet it names, drawn at the foot of its skill.
     private let pet: Skill?
     private let isPad: Bool
@@ -274,6 +275,7 @@ struct PourBanner: View {
         subject = notice.subject
         title = notice.title
         words = notice.body
+        isRegained = notice.isRegained
         pet = nil
         self.isPad = isPad
     }
@@ -282,6 +284,7 @@ struct PourBanner: View {
         subject = .skill(pet)
         title = PetWinPresentation.title(pet)
         words = PetWinPresentation.note(pets: 1)
+        isRegained = false
         self.pet = pet
         self.isPad = isPad
     }
@@ -297,7 +300,7 @@ struct PourBanner: View {
             .frame(width: icon, height: icon)
             VStack(alignment: .leading, spacing: 0) {
                 IronroadStyle.wordsText(title, size: isPad ? 36 : 28)
-                    .font(IronroadStyle.gameFont(size: isPad ? 36 : 28)).foregroundStyle(Color(hex: 0x1410C8))
+                    .font(IronroadStyle.gameFont(size: isPad ? 36 : 28)).foregroundStyle(isRegained ? IronroadStyle.darkLabel : Color(hex: 0x1410C8))
                 IronroadStyle.wordsText(words, size: isPad ? 27 : 21)
                     .font(IronroadStyle.gameFont(size: isPad ? 27 : 21)).foregroundStyle(IronroadStyle.darkLabel)
                     .accessibilityIdentifier("train.pour.banner")

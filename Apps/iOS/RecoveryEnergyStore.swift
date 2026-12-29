@@ -37,7 +37,7 @@ final class RecoveryEnergyStore: ObservableObject {
     @Published private(set) var sleepCountsElsewhere = false
     /// Health has shown no real night for a while, so standard ones count.
     @Published private(set) var nightsAreMissing = false
-    /// Last night, while it waits to be shown refilling Energy. Nil once it has been.
+    /// Last night, while it waits to be shown on Home. Nil once it has been.
     @Published private(set) var morning: MorningEnergyMoment?
 
     private struct SnapshotUploadCapture {
@@ -320,7 +320,8 @@ final class RecoveryEnergyStore: ObservableObject {
         guard let entries = try? document.replay().entries else { return nil }
         return MorningEnergyMoment.latest(
             in: entries, readsSleep: document.sleepRecoveryEnabled,
-            lastShownAt: MorningEnergyMemory.lastShownAt(account: account, in: preferences), asOf: asOf, now: now())
+            sleepWasRead: document.sleepRecoveryEnabled && !document.lastSleepRefreshFailed,
+            shown: MorningEnergyMemory.shown(account: account, in: preferences), asOf: asOf, now: now(), timeZone: timeZone())
     }
 
     /// The Watch can only tell how old its copy of Energy is, not that the
@@ -341,7 +342,7 @@ final class RecoveryEnergyStore: ObservableObject {
         morning = nil
         guard let activeScope else { return found } // Only a review has no account open.
         guard let current = latestMorning(of: activeScope, asOf: now()) else { return nil }
-        MorningEnergyMemory.record(at: now(), account: activeScope, in: preferences)
+        MorningEnergyMemory.record(current.kind, at: now(), account: activeScope, in: preferences)
         return current
     }
 
@@ -1635,7 +1636,8 @@ final class RecoveryEnergyStore: ObservableObject {
             entries: snapshot.entries,
             sleepState: sleepState,
             refreshedAt: snapshotDate,
-            sleepCountsElsewhere: sleepCountsElsewhere
+            sleepCountsElsewhere: sleepCountsElsewhere,
+            usualNight: MorningEnergyMoment.usualNight(in: snapshot.entries, timeZone: timeZone())
         )
         deviceSnapshot = replica
         nightsAreMissing = document.nightsAreMissing(at: instant)

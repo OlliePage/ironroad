@@ -19,6 +19,9 @@ Apps/iOS/PhoneRootScreen.swift: .fullScreenCover(item: $outcomeInbox.presentedDe
 Apps/iOS/PhoneRootScreen.swift: .fullScreenCover(isPresented: $presentsRandomEvent,
 Apps/iOS/PhoneRootScreen.swift: .fullScreenCover(isPresented: Binding(
 
+## a level lost has a page of its own; Ollie's answer of 29 December 2026
+Apps/iOS/LevelsLostPage.swift: .fullScreenCover(item: $shown, onDismiss: { isPresented = false }) { lost in
+
 ## the inventory's lamp, item and overflow presentations, outside the detail-screens work
 Apps/iOS/PhoneInventoryScreen.swift: .sheet(isPresented: $showsLampRecovery) {
 Apps/iOS/PhoneInventoryScreen.swift: .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable) }

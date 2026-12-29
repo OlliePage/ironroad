@@ -206,7 +206,7 @@ struct WorkoutPourScreen<List: View>: View {
                     celebratePets()
                 }
                 .onChange(of: frame.banner, initial: true) { _, banner in
-                    if let banner, model.celebrates(banner) { feedback.celebrate(.forLevel(banner.finalLevel)) }
+                    if let banner, model.celebrates(banner) { feedback.celebrate(banner.isRegained ? .small : .forLevel(banner.finalLevel)) }
                 }
                 .onChange(of: frame.pet, initial: true) { _, pet in if pet != nil { celebratePets() } }
         }
