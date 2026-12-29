@@ -10,8 +10,9 @@ import Testing
 @testable import IronroadCore
 @testable import IronroadPersistence
 
-/// Two players on one server, through every route that belongs to a player. A
-/// new route fails the first test until it has a step here.
+/// Two players on one server, through every route that belongs to a player. The
+/// list is the router's own, so a new route fails the first test, by its name,
+/// until it has a step here.
 ///
 /// A leak need not name anyone: it can be one too many in a count. So each
 /// answer is compared with the same server's had the other never joined. One
@@ -131,9 +132,17 @@ struct TwoPlayersEveryRouteTests {
         if let answers = try await leaderboards(in: both, and: one, keys) {
             names = Leaderboard.others(in: answers.0.text, alone: answers.1.text).compactMap { $0["name"] as? String }.map { "\"\($0)\"" }
         }
-        var before = try AccountDataFixture.rows(of: other, in: both.database)
+        var before = try AccountDataFixture.rows(of: other, in: both.database), saved: [(uri: String, sent: String)] = []
         for step in both.steps where !step.isRead {
-            let uri = try step.uri(for: theirs), body = try step.body?(theirs, asker)
+            let uri = try step.uri(for: theirs)
+            var body = try step.body?(theirs, asker)
+            if step.route == Step.savingARoutine {
+                // Under their id, and with the asker's title on it, so that a
+                // later answer shows whose it is: this one, or the one they have.
+                var routine = Step.routine(of: other)
+                routine.title = "Routine of \(asker)"
+                body = try Step.wire(RoutineSaveRequest(baseRevision: 0, routine: routine))
+            }
             let answers = try await (both.ask(step, uri, body, keys.0), one.ask(step, uri, body, keys.1))
             let after = try AccountDataFixture.rows(of: other, in: both.database)
             let changed = Set(AccountDataFixture.differences(before, after)).subtracting(step.takes)
@@ -144,8 +153,13 @@ struct TwoPlayersEveryRouteTests {
                 found.add("\(step.route) answered \(status), and \(alone) alone")
             }
             let sent = uri + String(decoding: body ?? Data(), as: UTF8.self)
-            let told = marks.filter { answers.0.text.contains($0) && !sent.contains($0) }
-                + names.filter { answers.0.text.contains($0) && !answers.1.text.contains($0) }
+            // What the asker saved under this very name comes back to them, as
+            // long as it does with nobody else there.
+            let own = saved.filter { uri.hasPrefix($0.uri) }.map { $0.sent }.joined(separator: "\n")
+            saved.append((uri, sent))
+            let told: [String] = marks.filter {
+                answers.0.text.contains($0) && !sent.contains($0) && !(own.contains($0) && answers.1.text.contains($0))
+            } + names.filter { answers.0.text.contains($0) && !answers.1.text.contains($0) }
             if !told.isEmpty { found.add("\(step.route) told of \(told)") }
         }
     }
@@ -324,8 +338,15 @@ struct TwoPlayersEveryRouteTests {
             currentUser: SingleOwnerUserResolver(), now: { clock.now }, diariesEnabled: true, diaryPushEnabled: true,
             xpForecast: forecast, xpForecastEnabled: true, trainParts: Set(TrainPart.allCases), mixingEnabled: true,
             fetchAppleKeys: { _ in throw CancellationError() }, logger: logger)
-        let notPlayers = ["GET /health", "POST /webhooks/hevy", "POST /content", "GET /health/report", "GET /reconciliation",
-                          "GET /operator/summary", "POST /auth/apple/challenge", "POST /auth/apple/sign-in"]
+        // Nobody's as a player. `PlayerRouteAccessTests` holds which key opens
+        // each, and `SignInServerTests` that a player's own opens no report.
+        let notPlayers = [
+            "GET /health", // Says that the server is up, and no more.
+            "POST /webhooks/hevy", // Takes Hevy's word alone.
+            "POST /content", // Takes the publishing key alone.
+            "GET /health/report", "GET /reconciliation", "GET /operator/summary", // The operator's.
+            "POST /auth/apple/challenge", "POST /auth/apple/sign-in" // How a player gets their keys, so there is none to ask with.
+        ]
         let routes = composition.router.routes
             .map { "\($0.method.rawValue) /\($0.path.components.map(\.description).joined(separator: "/"))" }
             .filter { !notPlayers.contains($0) }
@@ -506,6 +527,7 @@ private struct Step: Sendable {
         return isRead && route != "GET /fights/open" ? keys.read : keys.appWrite
     }
 
+    static let savingARoutine = "PUT /train/routines/{routineID}"
     private static let all = [devices, game, health, forecast, train, reads, readsOfOne, leaving].flatMap { $0 }
 
     /// The leaderboard comes with `sh-friends`, and is asked from that day on.
