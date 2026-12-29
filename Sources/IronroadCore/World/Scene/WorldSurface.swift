@@ -14,8 +14,8 @@ struct WorldSurface: Sendable {
     /// road's edge, which the approved camera would look straight down on.
     private static let hillsideMM = 12_000.0
     /// How far feet and wheels have worn the road's middle down, and how much
-    /// higher than the road the ground beside it lies. A causeway's water is 50
-    /// below its road, so the road may not sink that far.
+    /// higher than the road the ground beside it lies. The water of a causeway
+    /// or a coast is 50 below the road, so the road may not sink that far.
     private static let wornMM = 40.0
     private static let vergeMM = 75.0
 
@@ -51,8 +51,10 @@ struct WorldSurface: Sendable {
         let column = terrain.column(x: x, z: z, noise: noise)
         let leg = region.legs[column.leg]
         let fromMiddle = Self.fromMiddle(column)
-        // The road climbs between one sample and the next.
-        let road = Double(column.sampleY) + Self.rise(on: leg, atS: column.sMM) * column.along
+        // The road climbs between one sample and the next, and the water beside it
+        // with it: held level with the sample, it would stand over a road that falls.
+        let climb = Self.rise(on: leg, atS: column.sMM) * column.along
+        let road = Double(column.sampleY) + climb
 
         let stop = nearestStop(x: x, z: z)
         // Smooth inside a stop, the land's own again three metres further out.
@@ -68,7 +70,7 @@ struct WorldSurface: Sendable {
         let verge = Self.clamp((fromMiddle - 900) / 700)
         let height = road + wild * (
             Double(column.baseMM) * bank + column.swellMM * hill + Self.vergeMM * verge - Self.wornMM * trodden)
-        let water = column.water.map { WorldMath.mm($0) }
+        let water = column.water.map { WorldMath.mm($0 + climb) }
         let open = 0.8 * Self.clamp((stop.radius * 0.8 - stop.distance - 600 * ragged) / 1_500)
         return Corner(
             heightMM: height, waterMM: water.flatMap { Double($0) > height ? $0 : nil },
