@@ -3566,7 +3566,7 @@
       "status": "active",
       "size": "M",
       "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
-      "session": "claude/b3-e — Mends of version 58: the closed world's tests",
+      "session": "claude/b3-m — Group m: reads the heaviest package suites that never ran on version 58 and mends what no longer holds",
       "depends": [
         "pl-train-next"
       ],
@@ -14323,10 +14323,11 @@
         "pl-train-tonight"
       ],
       "evidence": [
+        "Apps/Shared/Orchestration/ServerRefusedKey.swift",
         "docs/operations/2026-12-29-train-next-note.md"
       ],
       "updated": "2026-12-29",
-      "branch": "claude/pl-v57-two-tests"
+      "branch": "claude/pl-v57-closed-door"
     },
     {
       "id": "pl-train-release-route",
