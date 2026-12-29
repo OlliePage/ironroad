@@ -147,16 +147,17 @@ public enum GearWearCopy {
     /// At the end of the session that broke it.
     public static func broke(_ name: String) -> String { "Your \(name) broke." }
 
-    /// One of a piece's own facts.
+    /// One of a piece's own facts. It counts the times and names no workout:
+    /// a sitting wears Prayer gear, and gear's words never name training.
     public static func lifetime(_ use: GearWear.Use) -> String {
         switch use {
-        case .workout: "Breaks after \(GearWear.lifetime(use)) sessions that it adds XP to"
+        case .workout: "Breaks after adding XP \(GearWear.lifetime(use)) times"
         case .fight: "Breaks after \(GearWear.lifetime(use)) fights"
         }
     }
 
     public static let broken = "Broken. It cannot be worn until it is repaired."
-    public static let repair = "Repair"
+    public static let repairWord = "Repair"
     public static let repairing = "Repairing…"
     /// The Watch shows a broken piece and repairs nothing.
     public static let repairOnPhone = "Broken. Repair it on your iPhone."
@@ -169,7 +170,7 @@ public enum GearWearCopy {
     public static let unconfirmed = "Couldn't confirm the repair. Try again: you will not pay twice."
 
     /// The button, price and all.
-    public static func repair(for thousandths: Int64) -> String { "\(repair) for \(kinetics(thousandths))" }
+    public static func repair(for thousandths: Int64) -> String { "\(repairWord) for \(kinetics(thousandths))" }
     public static func holding(_ thousandths: Int64) -> String { "You have \(kinetics(thousandths))" }
 
     /// The same beside a price, with what is missing when it is more.
@@ -178,7 +179,7 @@ public enum GearWearCopy {
     }
 
     /// The guide's paragraph.
-    public static let guide = "Every piece starts at 100 and breaks at 0, after \(GearWear.lifetime(.workout)) sessions that it adds XP to. It works in full until then. A broken piece comes off, and stays off until you repair it with Kinetics."
+    public static let guide = "Every piece starts at 100 and breaks at 0, once it has added XP \(GearWear.lifetime(.workout)) times. It works in full until then. A broken piece comes off, and stays off until you repair it with Kinetics."
 
     public static func refusal(_ refusal: GearRepairRefusal) -> String {
         switch refusal {
@@ -204,7 +205,7 @@ public enum GearWearCopy {
     }
 
     static func samples() -> [String] {
-        [named("Ironbound Harness", left: 0), broke("Ironbound Harness"), broken, repair, repairing, repairOnPhone, unconfirmed, guide,
+        [named("Ironbound Harness", left: 0), broke("Ironbound Harness"), broken, repairWord, repairing, repairOnPhone, unconfirmed, guide,
          repairsStopped, brokenAndStopped,
          repair(for: 1_000), repair(for: 96_000), paying(16_000, from: 16_000), paying(16_000, from: 2_250)]
             + GearWear.Use.allCases.map(lifetime) + GearRepairRefusal.allCases.map(refusal)

@@ -563,7 +563,7 @@ public enum JourneyWalkCopy {
             let cost = state.movePointsPerLeg.map {
                 ": \(counted(again.cost(movePointsPerLeg: $0), "Move Point")) to walk again"
             }
-            words.append("That is \(counted(back, "leg")) back\(cost ?? "").")
+            words.append("You lose \(counted(back, "leg"))\(cost ?? "").")
         }
         let beyond = JourneyRoute(from: max(fellOn, stop.legIndex), to: paidTo ?? 0, on: region.shortcuts)
         let unwalked = beyond.arrivals.count
@@ -577,7 +577,7 @@ public enum JourneyWalkCopy {
 
     /// Beating a boss closed `last` and opened `next`.
     public static func regionOpened(_ next: WorldMapRegion, after last: WorldMapRegion, movePointsPerLeg: Int?) -> String {
-        let goesOn = "There is no way back to \(last.name). The road goes on in \(next.name)"
+        let goesOn = "You cannot return to \(last.name). The road goes on in \(next.name)"
         guard let price = movePointsPerLeg else { return "\(goesOn)." }
         return "\(goesOn), at \(price) Move \(price == 1 ? "Point" : "Points") a leg."
     }

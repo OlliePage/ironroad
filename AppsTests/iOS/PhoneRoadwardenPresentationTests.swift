@@ -253,7 +253,8 @@ extension PhoneRoadwardenPresentationTests {
             .frame(width: 402, height: 1_400))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "visitors-record") { $0.contains("your record") }
-        XCTAssertTrue(text.contains("met 1 of 2"), text)
+        // The reader loses a space between a figure and a word.
+        XCTAssertTrue(text.replacingOccurrences(of: " ", with: "").contains("met1of2"), text)
         XCTAssertTrue(text.contains("failed"), text)
         XCTAssertTrue(text.replacingOccurrences(of: " ", with: "").contains("3/5efforts"), text)
     }

@@ -33,6 +33,10 @@ struct WorldRegionOpeningTests {
             try constants.validate()
             #expect(constants.regionLegCount(for: region.id) == stops.count && constants.regionLegCount(for: "lowlands") == nil)
             #expect(stops.allSatisfy { ($0.kind == "den") == ($0.speciesID != nil) || $0.kind == "boss" })
+            // Whoever the map shows at a den or at the end is who can be fought there.
+            for (leg, stop) in stops.enumerated() {
+                #expect(constants.resident(regionID: region.id, leg: leg)?.rawValue == stop.speciesID)
+            }
 
             // Cheaper than the road, round nothing the player would miss, and
             // shut until somebody's own level opens it.

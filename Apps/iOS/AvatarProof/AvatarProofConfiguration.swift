@@ -81,4 +81,18 @@ enum DeveloperLaunchMode {
     }
     static var isIsolated: Bool { isIsolated(ProcessInfo.processInfo.arguments) }
 }
+
+/// Stands before `URLSession.shared` in an isolated launch, so that nothing
+/// there reaches a server, whichever screen asks. The keys of such a launch are
+/// made up: a real server's 401 to one of them signed the app out in the middle
+/// of a screen test.
+final class ShutServerDoor: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { request.url?.scheme?.hasPrefix("http") == true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        print("Kept from a server: \(request.httpMethod ?? "GET") \(request.url?.path ?? "")")
+        client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+    }
+    override func stopLoading() {}
+}
 #endif

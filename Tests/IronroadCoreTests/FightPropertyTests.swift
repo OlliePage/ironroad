@@ -334,11 +334,12 @@ struct FightPropertyTests {
         #expect(mid.weapon == "braemar_hammer")
         #expect(mid.worn[.body] == "chain_hauberk")
         #expect(mid.worn[.feet] == "wayfarer_boots")
-        #expect(mid.worn[.shield] == "wayfarer_shield")
+        // The Iron Plate Targe (Endurance 30, defence 10) stops twice what the Wayfarer's Shield does.
+        #expect(mid.worn[.shield] == "iron_plate_targe")
         #expect(mid.worn[.neck] == "road_amulet")
         #expect(mid.worn[.hands] == "knurled_gauntlets")
         // The three pilot pieces and the gauntlets occupy new slots; canonical
         // Loadout counts their defence alongside the chain body, head and legs.
-        #expect(mid.armourDefence == 14 + 7 + 10 + 2 + 5 + 2 + 4)
+        #expect(mid.armourDefence == 14 + 7 + 10 + 2 + 10 + 2 + 4)
     }
 }
