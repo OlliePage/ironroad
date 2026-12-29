@@ -189,7 +189,7 @@ struct PhoneNotificationOverlay: View {
                 if item.presentation.category == .levelUp, !gains.isEmpty {
                     HStack(spacing: 7) {
                         unreadDot(isRead: isRead)
-                        Text(heading(of: item)).font(IronroadStyle.gameFont(size: isPad ? 20 : 19))
+                        IronroadStyle.wordsText(heading(of: item), size: isPad ? 20 : 19).font(IronroadStyle.gameFont(size: isPad ? 20 : 19))
                             .foregroundStyle(isRead ? IronroadStyle.muted : IronroadStyle.cream)
                     }
                     PhoneNotificationLevelTiles(gains: gains)
@@ -200,7 +200,7 @@ struct PhoneNotificationOverlay: View {
                         PhoneOutcomeIcon(token: item.presentation.iconToken)
                             .frame(width: 40, height: 40).opacity(isRead ? 0.7 : 1)
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(item.presentation.title).font(IronroadStyle.gameFont(size: isPad ? 20 : 19))
+                            IronroadStyle.wordsText(item.presentation.title, size: isPad ? 20 : 19).font(IronroadStyle.gameFont(size: isPad ? 20 : 19))
                                 .foregroundStyle(isRead ? IronroadStyle.muted : IronroadStyle.cream)
                             small(item.presentation.body)
                         }
