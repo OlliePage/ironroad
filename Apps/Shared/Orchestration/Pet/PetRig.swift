@@ -38,6 +38,9 @@ struct PetRig: Sendable {
     let brisket: Double
     /// How far a paw may be before or behind the middle of its steps, and still reach the ground.
     let halfStep: Double
+    /// What of it is highest in the approved picture of the road, which looks down
+    /// on it from behind at thirty-five degrees: the head of most, a shell's top.
+    let crown: SIMD3<Double>
     let manner: PetManner
 
     private let numbers: [String: Int]
@@ -45,11 +48,12 @@ struct PetRig: Sendable {
     enum Fault: Error, Equatable { case missing(String), cannotStep }
 
     init(_ model: TravellerModel, manner: PetManner = PetManner()) throws {
-        try self.init(joints: model.joints, sockets: model.sockets, manner: manner)
-    }
-
-    init(joints: [TravellerModel.Joint], sockets: [TravellerModel.Socket], manner: PetManner = PetManner()) throws {
+        let (joints, sockets) = (model.joints, model.sockets)
         self.manner = manner
+        let corners = model.pieces.flatMap(\.positions)
+        let highest = corners.max { Self.rise($0) < Self.rise($1) } ?? .zero
+        // It looks about, and lifts its head in a trot and in a stretch.
+        crown = SIMD3<Double>(highest) + SIMD3(0, Self.lift, 0)
         let numbers = Dictionary(joints.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { first, _ in first })
         func number(_ name: String) throws -> Int {
             guard let number = numbers[name] else { throw Fault.missing(name) }
@@ -102,6 +106,15 @@ struct PetRig: Sendable {
     }
 
     func number(of joint: String) -> Int? { numbers[joint] }
+
+    /// How much higher than at rest a pet's head comes, in metres.
+    static let lift = 0.06
+
+    /// How high in the approved picture a point is, in metres.
+    private static func rise(_ point: SIMD3<Float>) -> Float { 0.819 * point.y + 0.574 * point.z }
+
+    /// Metres a second at most, or nil for one that keeps up with anybody.
+    var pace: Double? { manner.strides.map { $0 * stride } }
 
     /// How much of the time each paw is on the ground in a trot.
     static let grounded = 0.58
@@ -236,6 +249,8 @@ struct PetManner: Sendable, Equatable {
     var kind = Kind.pawed
     /// It stretches when it has got up, one hind leg after the other.
     var stretches = false
+    /// How many strides a second it takes at most, and falls behind. Nil keeps up.
+    var strides: Double?
 }
 
 /// How a pet holds itself: a turn for each joint, how far the hips are from

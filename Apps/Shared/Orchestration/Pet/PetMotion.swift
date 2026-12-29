@@ -408,17 +408,3 @@ extension VistaLie {
         return SIMD3<Double>(apart.dot(SIMD3<Double>(left)), apart.dot(SIMD3<Double>(up)), apart.dot(way))
     }
 }
-
-extension VistaWorld {
-    /// Where the pet is while the traveller is at a place on the road (§8.8): it
-    /// goes the way they went, 0.90 m behind and 0.35 m to their left. So it stops
-    /// when they stop, and goes round a bend and over a rise after them. Every paw
-    /// is well inside the 1.2 m of road on that side, and clear of what stands at a stop.
-    nonisolated func pet(behindMM alongMM: Int) throws -> VistaLie? {
-        let trailing = alongMM - 900
-        guard let road = try lie(alongMM: max(0, trailing)) else { return nil }
-        // Before the road begins it stands straight behind.
-        let short = Float(min(0, trailing)) / 1_000
-        return road.moved(to: road.position + road.left * 0.35 + road.onward * short)
-    }
-}
