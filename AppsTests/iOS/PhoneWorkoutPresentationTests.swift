@@ -1045,6 +1045,8 @@ final class WorkoutViewHost {
     private let previousKeyWindow: UIWindow?
 
     init<Content: View>(_ content: Content) throws {
+        // The whole app hosted here is on keys that were never saved, so it would open on the welcome.
+        PhoneFirstRunHost.markCompleted(.standard)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
         window = UIWindow(windowScene: scene)

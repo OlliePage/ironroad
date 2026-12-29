@@ -100,6 +100,9 @@ struct PhoneFirstRunHost: ViewModifier {
             }
     }
 
+    /// Somebody already waiting to be let in has seen the opening screens.
+    static func start(waitingWords: [String]?) -> FirstRunStep { waitingWords == nil ? .gate : .waiting }
+
     /// An app that opens on the welcome has no game until the welcome lets go. One
     /// that was only out of sight would be at work as soon as the player is let in,
     /// and its visitor, result or diary would come up over the pages still to go:
@@ -121,15 +124,11 @@ struct PhoneFirstRunHost: ViewModifier {
         }
     }
 
-    /// Somebody already waiting to be let in has seen the opening screens.
-    static func start(waitingWords: [String]?) -> FirstRunStep { waitingWords == nil ? .gate : .waiting }
-
     /// Asks what is saved, not whether it works: keys the server has refused,
     /// or that have lost their player's name, still belong to somebody playing.
-    /// So do keys that work and are not saved, as in the tests of the whole app.
     static func opensOnLaunch(on settings: ConnectionSettings, defaults: UserDefaults, arguments: [String],
                               isOpen: Bool = FirstRunLaunchPolicy.isOpen) -> Bool {
-        opensOnLaunch(defaults: defaults, isConnected: !settings.isUnconnected || settings.configuration != nil,
+        opensOnLaunch(defaults: defaults, isConnected: !settings.isUnconnected,
                       isUnreadable: settings.isConnectionUnreadable, arguments: arguments, isOpen: isOpen)
     }
 
