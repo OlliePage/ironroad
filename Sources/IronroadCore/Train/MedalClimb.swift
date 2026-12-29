@@ -183,7 +183,9 @@ public struct MedalClimb: Sendable, Equatable {
         }
     }
 
-    private static let sky = Point(x: 22, y: 66), foot = Point(x: 22, y: 248)
+    private static let sky = Point(x: 22, y: 66)
+    /// Where the medal comes to rest, 46 wide.
+    public static let foot = Point(x: 22, y: 248)
 
     private func prize(_ t: Double) -> Frame.Prize? {
         guard t >= flies else { return nil }

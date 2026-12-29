@@ -147,6 +147,14 @@ struct MedalClimbPlace: Equatable {
 
     func whole(_ value: CGFloat) -> CGFloat { (value * pixels).rounded() / pixels }
 
+    /// The corner that the medal and its words end in, with a little air over them, in a picture of this size.
+    static func rest(in picture: CGSize, displayScale: CGFloat) -> CGRect {
+        let scale = MedalClimbPlace(picture: CGRect(origin: .zero, size: picture), figuresFoot: 0, displayScale: displayScale).scale
+        // "Bronze, Half marathon" is the longest: 200.
+        let width = (CGFloat(MedalClimb.foot.x) + 46 + 12 + 200) * scale, height = (foot - CGFloat(MedalClimb.foot.y) + 8) * scale
+        return CGRect(x: 0, y: picture.height - height, width: width, height: height)
+    }
+
     /// It ends in the picture's own corner.
     func corner(of prize: MedalClimb.Frame.Prize, settled: CGFloat) -> CGPoint {
         CGPoint(x: whole(prize.corner.x - left * settled), y: whole(prize.corner.y + drop * settled))

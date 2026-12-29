@@ -45,7 +45,7 @@ struct SettingsDecayPauseSection: View {
                     }
                 }
                 DisclosureGroup(SettingsCopy.aboutDecay) {
-                    Text(SettingsCopy.decayRule)
+                    IronroadStyle.wordsText(SettingsCopy.decayRule, size: IronroadStyle.TypeStyle.body.size)
                         .padding(.top, 4)
                 }
                 .tint(IronroadStyle.header)

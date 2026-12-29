@@ -10,7 +10,10 @@ struct TrainGhostPicker: View {
     var isClose = false
     /// The medals stand where they do with the pace open, so that opening it does not move them.
     var keepsPlace = true
+    /// The room a row has for whoever runs with you.
+    private static let place = CGSize(width: 76, height: 54)
     let openHistory: () -> Void
+    @Environment(\.displayScale) private var displayScale
 
     private var unit: PaceUnit { JourneyKit.kit(for: runs.activity).pace }
     private var stepperHeight: CGFloat { isClose ? 52 : 58 }
@@ -45,7 +48,7 @@ struct TrainGhostPicker: View {
                 if offer.row == .history { openHistory() } else { runs.choose(offer.row) }
             } label: {
                 HStack(spacing: 0) {
-                    figure(offer, isChosen: isChosen).frame(width: 76, height: 54)
+                    figure(offer, isChosen: isChosen).frame(width: Self.place.width, height: Self.place.height)
                     VStack(alignment: .leading, spacing: 0) {
                         IronroadStyle.wordsText(offer.name, size: 25).font(IronroadStyle.gameFont(size: 25))
                             .foregroundStyle(isChosen ? IronroadStyle.figure : IronroadStyle.cream)
@@ -84,9 +87,10 @@ struct TrainGhostPicker: View {
         // Until one is picked it is a list, and not somebody to race.
         case .history where offer.item == nil: Image("NavLog").resizable().interpolation(.none).scaledToFit().frame(width: 44, height: 44)
         default:
-            // A boat is longer than its place, at two of the screen's pixels to one of its own.
+            // A boat is longer than its place and a cyclist taller, so each has fewer of the screen's pixels to one of its own.
             let figure = JourneyKit.kit(for: runs.activity).figure
-            GhostFigure(figure: figure, scale: figure == .boat ? 2.0 / 3 : 1).opacity(isChosen ? 1 : 0.5)
+            let room = min(1, Self.place.width / CGFloat(figure.size.width), Self.place.height / CGFloat(figure.size.height))
+            GhostFigure(figure: figure, scale: max(1, (room * displayScale).rounded(.down)) / displayScale).opacity(isChosen ? 1 : 0.5)
         }
     }
 
