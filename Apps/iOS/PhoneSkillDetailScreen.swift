@@ -65,6 +65,7 @@ struct PhoneSkillDetailScreen: View {
                         PhoneSkillStanding(snapshot: snapshot, ledger: ledgerModel.payload,
                             isPaused: decayPause.presentation(at: context.date).isClosed, now: context.date)
                     }
+                    PhoneWhetstoneAtWork(skill: snapshot.skill)
                     PhoneSkillTrainingHistory(weeklyXP: ledgerModel.payload?.weeklyXP, chosenWeek: chosenWeek)
                     // A lifting skill's lifts replace the inline XP ledger
                     // (D9, plan 2026-09-27): the ledger moves one level down,

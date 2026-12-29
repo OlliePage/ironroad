@@ -2,13 +2,6 @@ import Combine
 import Foundation
 import IronroadCore
 
-/// What Apple hands over when a player signs in: a signed note for the server,
-/// and Apple's own name for them. Neither is ever logged.
-struct AppleNote: Sendable {
-    let identityToken: String
-    let user: String
-}
-
 /// Signs a player in to one of Ironroad's servers with Apple, and out again.
 ///
 /// `ConnectionSettings` keeps the connection and any sign-out the server has not
@@ -23,6 +16,8 @@ final class PhoneSignIn: ObservableObject {
         case cancelled
         /// Somebody else is on this phone. `replace` goes ahead.
         case replacesSomebody
+        /// The server is letting nobody new in, and trying again will not help.
+        case shut(String)
         case failed(String)
     }
 
@@ -81,6 +76,9 @@ final class PhoneSignIn: ObservableObject {
         asksToSignOut = false
     }
 
+    /// Repeats what the welcome was told when it sent the player here.
+    func say(_ problem: String?) { self.problem = problem }
+
     @discardableResult
     func signIn(to world: ServerWorld) async -> Outcome {
         guard !isAsking else { return .cancelled }
@@ -92,7 +90,10 @@ final class PhoneSignIn: ObservableObject {
     }
 
     private func tell(_ outcome: Outcome) -> Outcome {
-        if case .failed(let message) = outcome { problem = message }
+        switch outcome {
+        case .failed(let message), .shut(let message): problem = message
+        case .signedIn, .waiting, .cancelled, .replacesSomebody: break
+        }
         return outcome
     }
 
@@ -118,7 +119,8 @@ final class PhoneSignIn: ObservableObject {
         } catch is CancellationError {
             return .cancelled
         } catch {
-            return .failed((error as? SignInProblem ?? .appleFailed).message)
+            let problem = error as? SignInProblem ?? .appleFailed
+            return problem.isShut ? .shut(problem.message) : .failed(problem.message)
         }
     }
 
@@ -177,6 +179,6 @@ final class PhoneSignIn: ObservableObject {
     }
 
     private func exchange(_ address: String) -> SignInExchange {
-        SignInExchange(address: address, post: services.post(address))
+        SignInExchange(address: address, device: DeviceWords.kind == "iPad" ? .iPad : .iPhone, post: services.post(address))
     }
 }

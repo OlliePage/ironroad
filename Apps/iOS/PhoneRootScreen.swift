@@ -28,6 +28,7 @@ struct PhoneRootScreen: View {
     @ObservedObject private var lampSpends: PhoneLampSpendBook
     /// The app's too: a workout outlives any one screen.
     @State private var liveWorkout: LiveWorkoutStore
+    @State private var whetstones: WhetstoneBook
     @StateObject private var clueScrolls: PhoneClueScrollStore
     @StateObject private var diaries: PhoneDiaryStore
     /// Stage 5, Task 3: lets a `--ironroad-demo-activity-receipts` fixture
@@ -189,6 +190,7 @@ struct PhoneRootScreen: View {
         self.energyStore = energyStore
         self.notifications = notifications
         self.runsLiveRefreshes = runsLiveRefreshes
+        _whetstones = State(initialValue: WhetstoneBook(settings: settings))
         _liveWorkout = State(initialValue: liveWorkout
             ?? LiveWorkoutStore(.init(client: { nil }, scope: { "" }, energy: { nil }, isReady: false)))
         self.activityDetailRequest = activityDetailRequest
@@ -387,7 +389,7 @@ struct PhoneRootScreen: View {
                                                       fight.phase == .idle else { return }
                                                 if node.legIndex == journey.displayedLeg,
                                                    let speciesID = node.speciesToFight(bossDefeated: journey.state?.bossDefeated) {
-                                                    Task { await fight.beginEncounter(speciesID: speciesID) }
+                                                    Task { await fight.beginEncounter(speciesID: speciesID, leg: node.legIndex) }
                                                 } else {
                                                     Task { await journey.tap(node) }
                                                 }
@@ -666,7 +668,10 @@ struct PhoneRootScreen: View {
                 settings: settings,
                 readWorkout: readWorkout
             )
-            .onAppear { lastWorkoutName = Self.workoutName(for: detail) }
+            .onAppear {
+                lastWorkoutName = Self.workoutName(for: detail)
+                if runsLiveRefreshes { Task { await whetstones.refresh() } }
+            }
         }
         .modifier(PhoneDiscoveryNoticeModifier(settings: settings, dismissRevision: widgetPresentationRevision, layout: shellLayout,
                                                mayPresent: allows(.foundItem), leaveWorkout: shrinkWorkout,
@@ -821,6 +826,11 @@ struct PhoneRootScreen: View {
                 announcesRandomEvent = false
             }
         }
+        // Whatever changes the bag, or has it read again, may have used, won or run down a Whetstone.
+        .onChange(of: bagStore.lastSuccessfulReadStartedAt) {
+            guard runsLiveRefreshes else { return }
+            Task { await whetstones.refresh() }
+        }
         .onChange(of: randomEvents.completionRevision) { _, _ in
             guard runsLiveRefreshes else { return }
             Task { await equipmentModel.refresh(); await bagStore.refresh() }
@@ -887,6 +897,7 @@ struct PhoneRootScreen: View {
     var body: some View {
         shellPresentation
         .environment(place)
+        .environment(whetstones)
         .environment(liveWorkout)
         .environment(\.openConnection, { openConnection() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
@@ -895,7 +906,8 @@ struct PhoneRootScreen: View {
             liveWorkout.accountChanged()
         }
         .modifier(workoutLifecycle)
-        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame))
+        .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
+                                    openConnection: openConnection(to:saying:)))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
         .onChange(of: showsTrain, initial: true) { _, shows in
             keyboard?.showsTrain = shows
@@ -1378,6 +1390,13 @@ struct PhoneRootScreen: View {
         if shell.openDestination != .settings { shell.select(.settings) }
     }
 
+    /// The same page from the welcome, open at the setup code.
+    private func openConnection(to world: ServerWorld, saying problem: String?) {
+        openConnection()
+        place.settings.form(for: settingsPresentationID, on: shellLayout.style, opensConnection: true, settings: settings)
+            .openSetupCode(for: world, saying: problem)
+    }
+
     private func openDestination(_ destination: ShellDestination) {
         fitnessGuideSource = nil
         shrinkWorkout()
@@ -1802,7 +1821,8 @@ struct PhoneRootScreen: View {
                 bagIsLastKnown: bagStore.isLastKnown,
                 onDrink: { await bagStore.drink($0) },
                 stall: InventoryStall(store: shopStore, isReachable: bagStore.shopOpen || shopStore.pending != nil,
-                                      worldIsOpen: Self.previewsWorld))
+                                      worldIsOpen: Self.previewsWorld),
+                whetstones: whetstones)
             if place.kit.page(in: shellLayout.style) == .pad {
                 PadKitPage(bag: bag, itemLog: itemLogStore, isActive: isOpen,
                            opensAtBody: shell.openDestination == .wornEquipment)
@@ -1937,7 +1957,21 @@ struct PhoneRootScreen: View {
                     }
                 }
             }
-        case .idle, .walking:
+        case .pile(let pile, let failure):
+            JourneyPileCard(
+                pile: pile, place: journey.title(ofLeg: pile.leg), failure: failure, isWorking: false,
+                pickUp: { Task { await journey.pickUpPile() } }, leave: { Task { await journey.leavePile() } }
+            )
+        case .pickingUp(let pile):
+            JourneyPileCard(
+                pile: pile, place: journey.title(ofLeg: pile.leg), failure: nil, isWorking: true,
+                pickUp: {}, leave: {}
+            )
+        case .idle:
+            if fight.phase == .idle, let pile = journey.pile {
+                JourneyPilePlate(pile: pile, place: journey.title(ofLeg: pile.leg)) { journey.openPile() }
+            }
+        case .walking:
             EmptyView()
         }
     }
@@ -2115,9 +2149,9 @@ struct PhoneRootScreen: View {
 
 /// Joins the journey's walk to the map and the fight, kept apart from
 /// `PhoneRootScreen.body` so its modifier chain stays type-checkable: the
-/// avatar walks whenever the displayed leg moves, and a walk that stops on a
-/// den or boss opens its encounter card, walking on once the card or the
-/// fight has closed.
+/// avatar walks whenever the displayed leg moves, and a walk that stops for a
+/// den, a boss or something met on the road opens its encounter card, walking
+/// on once the card or the fight has closed, unless the fight was lost.
 private struct PhoneJourneyWalkBridge: ViewModifier {
     @ObservedObject var journey: PhoneJourneyStore
     @ObservedObject var fight: PhoneFightCoordinator
@@ -2129,17 +2163,17 @@ private struct PhoneJourneyWalkBridge: ViewModifier {
             .onChange(of: journey.displayedLeg) { oldValue, newValue in
                 legChanged(oldValue, newValue)
             }
-            .onChange(of: journey.waitingEncounter) { _, speciesID in
-                guard let speciesID else { return }
+            .onChange(of: journey.waitingEncounter) { _, waiting in
+                guard let waiting else { return }
                 if fight.phase == .idle {
-                    Task { await fight.beginEncounter(speciesID: speciesID) }
+                    Task { await fight.beginEncounter(speciesID: waiting.speciesID, leg: waiting.leg) }
                 } else {
                     Task { await journey.encounterClosed() }
                 }
             }
-            .onChange(of: fight.phase) { _, phase in
+            .onChange(of: fight.phase) { closed, phase in
                 guard phase == .idle, journey.waitingEncounter != nil else { return }
-                Task { await journey.encounterClosed() }
+                Task { await journey.encounterClosed(knockedOut: closed.isKnockOut) }
             }
             // A knock-out moves the avatar on the server and a win can close the
             // region's boss, so the journey is read again while the ending still

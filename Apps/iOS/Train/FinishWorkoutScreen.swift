@@ -295,7 +295,7 @@ private struct FinishPour<List: View>: View {
 
     var body: some View {
         WorkoutPourScreen(model: model, services: services, isPad: isPad, contentPadding: contentPadding, words: words, hasList: true,
-                          ended: { inbox.finishForge(model.outcome.id, identity: inbox.presentationIdentity) }, close: leave, list: list)
+                          ended: { inbox.finishPour(model.outcome.id, identity: inbox.presentationIdentity) }, close: leave, list: list)
             .task { await inbox.didRenderCanonical(.init(outcome: model.outcome, identity: inbox.presentationIdentity)) }
     }
 }

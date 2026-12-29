@@ -299,6 +299,7 @@ struct QAServerConfigurationTests {
     func invalidComebackGate() {
         expectSameErrorAsProduction(["IRONROAD_COMEBACK_BONUS": "yes"])
         expectSameErrorAsProduction(["IRONROAD_COMEBACK_BONUS": ""])
+        expectSameErrorAsProduction(["IRONROAD_WHETSTONE": "yes"])
     }
 
 
@@ -408,6 +409,17 @@ struct QAServerConfigurationTests {
             #expect(settings.watchKeysEnabled == isOn)
         }
         expectSameErrorAsProduction(["WATCH_KEYS_ENABLED": "on"])
+    }
+
+    @Test("Friends are off here too, unless they are switched on")
+    func friendsPassThrough() throws {
+        for (value, isOn) in [(nil, false), ("true", true), ("false", false)] as [(String?, Bool)] {
+            let settings = try QAServerConfiguration.fromEnvironment(
+                environment(extra: value.map { ["IRONROAD_FRIENDS": $0] } ?? [:]), fileExists: alwaysExists
+            ).serverSettings(for: .owner, energyXPDeadlinePolicy: .default)
+            #expect(settings.friendsEnabled == isOn)
+        }
+        expectSameErrorAsProduction(["IRONROAD_FRIENDS": "on"])
     }
 
     @Test("QA refuses every other sign-in setting that production refuses", arguments: [

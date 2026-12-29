@@ -65,19 +65,16 @@ struct UnsentWorkoutRow: View {
                 PhoneLinkChevron().padding(.top, look.isPad ? 0 : 15).padding(.leading, look.isPad ? 3 : 0).hidden()
             }
             if unsent.question != nil {
-                buttons(quiet: WorkoutLogCopy.keepBoth, "keep-both", { answer(saveBoth: true) },
-                        other: WorkoutLogCopy.keepOne, "keep-one", { answer(saveBoth: false) }, isGold: true)
-            } else if unsent.setAsideReason != nil {
-                if isRemoving {
-                    buttons(quiet: WorkoutLogCopy.keep(1), "keep", { isRemoving = false },
-                            other: WorkoutLogCopy.remove, "remove-now", { store.removeUnsent(unsent.id) }, isGold: false)
-                        // It comes up under the finger that pressed Remove.
-                        .modifier(TapsOnceStill())
-                } else {
-                    Button(WorkoutLogCopy.remove) { isRemoving = true }
-                        .buttonStyle(FinishDangerButtonStyle(height: 44, text: 20))
-                        .accessibilityIdentifier("train.unsent.remove")
+                HStack(spacing: 10) {
+                    Button(WorkoutLogCopy.keepBoth) { answer(saveBoth: true) }
+                        .buttonStyle(TrainQuietButtonStyle(height: 44, text: 20))
+                        .accessibilityIdentifier("train.unsent.keep-both")
+                    Button(WorkoutLogCopy.keepOne) { answer(saveBoth: false) }
+                        .buttonStyle(TrainStartButtonStyle(height: 44, text: 20))
+                        .accessibilityIdentifier("train.unsent.keep-one")
                 }
+            } else if unsent.setAsideReason != nil {
+                RemoveUnsentButtons(name: "train.unsent", isRemoving: $isRemoving) { store.removeUnsent(unsent.id) }
             }
         }
         .padding(look.isPad && !look.isCompact ? 14 : 12)
@@ -100,19 +97,30 @@ struct UnsentWorkoutRow: View {
     }
 
     private func answer(saveBoth: Bool) { Task { _ = await store.answer(unsent.id, saveBoth: saveBoth) } }
+}
 
-    private func buttons(quiet: String, _ quietName: String, _ quietly: @escaping () -> Void,
-                         other: String, _ otherName: String, _ otherwise: @escaping () -> Void, isGold: Bool) -> some View {
-        HStack(spacing: 10) {
-            Button(quiet, action: quietly)
-                .buttonStyle(TrainQuietButtonStyle(height: 44, text: 20))
-                .accessibilityIdentifier("train.unsent.\(quietName)")
-            let button = Button(other, action: otherwise).accessibilityIdentifier("train.unsent.\(otherName)")
-            if isGold {
-                button.buttonStyle(TrainStartButtonStyle(height: 44, text: 20))
-            } else {
-                button.buttonStyle(FinishDangerButtonStyle(height: 44, text: 20))
+/// Remove, and then the question, in a row of the Log that the server will never take.
+struct RemoveUnsentButtons: View {
+    let name: String
+    @Binding var isRemoving: Bool
+    let remove: () -> Void
+
+    var body: some View {
+        if isRemoving {
+            HStack(spacing: 10) {
+                Button(WorkoutLogCopy.keep(1)) { isRemoving = false }
+                    .buttonStyle(TrainQuietButtonStyle(height: 44, text: 20))
+                    .accessibilityIdentifier("\(name).keep")
+                Button(WorkoutLogCopy.remove, action: remove)
+                    .buttonStyle(FinishDangerButtonStyle(height: 44, text: 20))
+                    .accessibilityIdentifier("\(name).remove-now")
             }
+            // It comes up under the finger that pressed Remove.
+            .modifier(TapsOnceStill())
+        } else {
+            Button(WorkoutLogCopy.remove) { isRemoving = true }
+                .buttonStyle(FinishDangerButtonStyle(height: 44, text: 20))
+                .accessibilityIdentifier("\(name).remove")
         }
     }
 }

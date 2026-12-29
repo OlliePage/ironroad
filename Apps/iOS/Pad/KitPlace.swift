@@ -38,6 +38,8 @@ final class KitPlace {
     var showsOverflow = false
     var showsLampRecovery = false
     var showsStall = false
+    /// A Whetstone is out, and its skill being chosen.
+    var showsWhetstone = false
     /// Why the last change of kit did not happen, from the bag and from the body.
     var wearNotice: String?
     var takeOffNotice: String?
@@ -96,7 +98,7 @@ final class KitPlace {
 
     /// Whether something of the bag's is open or half done, beyond an item to look at.
     var isUnderWay: Bool {
-        casket != nil || rubbingLamp != nil || mixingFrom != nil || pendingDrop != nil || showsOverflow || showsLampRecovery || showsStall
+        casket != nil || rubbingLamp != nil || mixingFrom != nil || pendingDrop != nil || showsOverflow || showsLampRecovery || showsWhetstone || showsStall
     }
 
     /// Whether this page has just taken over from the other one.
@@ -119,6 +121,7 @@ final class KitPlace {
         showsOverflow = false
         showsLampRecovery = false
         showsStall = false
+        showsWhetstone = false
         wearNotice = nil
         takeOffNotice = nil
         selectedBagItem = nil

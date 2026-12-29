@@ -171,6 +171,7 @@ struct Entrypoint {
         do {
             try await SQLiteBonusWeekendStore(database: database).configure(enabled: configuration.bonusWeekendsEnabled, at: Date())
             try await SQLiteComebackStore(database: database).configure(enabled: configuration.comebackBonusEnabled, at: Date())
+            try await SQLiteWhetstoneStore(database: database).configure(enabled: configuration.whetstonesEnabled, at: Date())
             let schedule = try await SQLiteRecoveryEnergyRules.record(
                 version: configuration.energyRulesVersion, at: Date(), in: database)
             logger.info("Energy rules", metadata: [
@@ -474,6 +475,7 @@ struct Entrypoint {
             operatorAPIKey: configuration.operatorAPIKey,
             signIn: configuration.signIn,
             watchKeysEnabled: configuration.watchKeysEnabled,
+            friendsEnabled: configuration.friendsEnabled,
             publicURL: configuration.publicURL,
             bodyMassKilograms: configuration.bodyMassKilograms,
             failedIngestRetryInterval: .seconds(configuration.failedIngestRetryIntervalSeconds),

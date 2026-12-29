@@ -234,7 +234,7 @@ final class PhoneDiaryCelebrationQueue: ObservableObject {
         guard let book = diaries.book, diaries.answeredAt != previous else { return .openDiary(diaryID) }
         let built = DiaryCelebrationPlan.pages(notices: book.notices, book: book, workoutName: workoutName)
         guard let matchIndex = built.firstIndex(where: { page in
-            guard case .tier(let tierPage) = page else { return false }
+            guard case .tier(let tierPage) = page, tierPage.rank == nil else { return false }
             // `push.diary`/`push.tier` are the wire's raw strings (Core's
             // `DiaryTierPushPayload` post-merge, PR #240); compare raw
             // values rather than the typed `DiaryID`/`DiaryTier` (coordinator

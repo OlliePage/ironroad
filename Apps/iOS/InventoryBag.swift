@@ -79,6 +79,7 @@ struct InventoryBag {
     var onDrink: @MainActor (ItemID) async -> String? = { _ in nil }
     /// The merchant's stall, which the pouch opens while it can be reached.
     var stall: InventoryStall?
+    var whetstones: WhetstoneBook?
 
     /// An empty purse can still open the stall, to sell.
     var stallIsReachable: Bool { stall?.isReachable == true }
@@ -123,7 +124,8 @@ struct InventoryBag {
 
     /// The menu a tapped slot opens: equipment gets Equip/Drop/Examine, a
     /// lamp gets Rub/Examine, a bag stack with a worn slot gets Wear or
-    /// Wield/Examine. Other bag stacks open their detail directly.
+    /// Wield/Examine, a Whetstone gets Use/Examine. Other bag stacks open their
+    /// detail directly.
     func menuContent(for id: String?) -> (title: String, rows: [PhoneBagItemMenu.Row])? {
         if let item = equipment(id) {
             let verb = BagWearAction.verb(for: ItemID(rawValue: item.item.id.rawValue)) ?? "Equip"
@@ -142,6 +144,10 @@ struct InventoryBag {
         if let lamp = lamp(id) {
             let name = LampSpendPresentation.lampName(lamp.grade)
             return (name, PhoneBagItemMenu.lampRows(lampName: name))
+        }
+        if stack.itemID == Whetstone.itemID, whetstones?.canUse == true {
+            let name = ItemCatalog.name(of: stack.itemID)
+            return (name, PhoneBagItemMenu.whetstoneRows(name: name))
         }
         return nil
     }
@@ -176,8 +182,17 @@ struct InventoryBag {
             guard let lamp = lamp(id) else { return }
             place.menuIndex = nil
             place.rub(lamp.stack)
+        case .whetstone:
+            place.menuIndex = nil
+            place.showsWhetstone = true
         case .cancel: place.menuIndex = nil
         }
+    }
+
+    /// What the skill sheet does once the stone is at work.
+    func whetstoneWasUsed(_ words: String) async {
+        place.bagNotice = .other(words)
+        await onBagChanged()
     }
 
     /// With `swapping`, whatever comes off the body is put where this came from.

@@ -42,6 +42,10 @@ quarryman_ring
 ironbelly_sash
 willow_wreath
 
+# The Whetstone (it-charged-items). Its picture is described in
+# docs/superpowers/plans/2026-12-22-next-features/whetstone.md.
+whetstone
+
 # Coins are retired as an item (it-coins-removed): the bag draws the
 # Kinetics pouch for currency, so no coin picture is owed.
 coins

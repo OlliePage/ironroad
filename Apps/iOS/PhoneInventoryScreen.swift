@@ -17,6 +17,7 @@ struct PhoneInventoryScreen: View {
     @KitKept(sheet: \.showsOverflow) private var showsOverflow
     @KitKept(sheet: \.showsLampRecovery) private var showsLampRecovery
     @KitKept(\.showsStall) private var showsStall
+    @KitKept(sheet: \.showsWhetstone) private var showsWhetstone
     @KitKept(\.examinedCopyID) private var examinedCopyID
     @KitKept(\.menuIndex) private var menuIndex
     @KitKept(\.pendingDrop) private var pendingDrop
@@ -179,6 +180,9 @@ struct PhoneInventoryScreen: View {
                         Button { showsLampRecovery = false } label: { Text("Done").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
                     }
             }
+        }
+        .sheet(isPresented: $showsWhetstone) {
+            if let book = bag.whetstones { PhoneWhetstoneSheet(book: book, skills: skills, onUsed: bag.whetstoneWasUsed) }
         }
         .sheet(item: $selectedBagItem) { selection in PhoneBagItemDetail(stack: selection.stack, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable) }
         .fullScreenCover(item: $rubbingLamp) { selection in
@@ -389,6 +393,7 @@ enum PhoneBagItemMenu {
         case wear
         case drop
         case rub
+        case whetstone
         case examine
         case cancel
     }
@@ -456,6 +461,18 @@ enum PhoneBagItemMenu {
             Row(action: .rub, verb: LampSpendPresentation.menuVerb, itemName: lampName, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.rub"),
             Row(action: .examine, verb: "Examine", itemName: lampName, isEnabled: true,
+                accessibilityIdentifier: "phone.inventory.menu.examine"),
+            Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,
+                accessibilityIdentifier: "phone.inventory.menu.cancel")
+        ]
+    }
+
+    /// A Whetstone's (`it-charged-items`): Use opens the skill sheet.
+    static func whetstoneRows(name: String) -> [Row] {
+        [
+            Row(action: .whetstone, verb: Whetstone.verb, itemName: name, isEnabled: true,
+                accessibilityIdentifier: "phone.inventory.menu.whetstone"),
+            Row(action: .examine, verb: "Examine", itemName: name, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.examine"),
             Row(action: .cancel, verb: "Cancel", itemName: nil, isEnabled: true,
                 accessibilityIdentifier: "phone.inventory.menu.cancel")

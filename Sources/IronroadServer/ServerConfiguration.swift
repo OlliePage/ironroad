@@ -193,6 +193,12 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// told they are signed out.
     public let watchKeysEnabled: Bool
 
+    /// `IRONROAD_FRIENDS`: whether players may be friends and see each other's
+    /// levels (`sh-friends`). Unset means **off**, until the privacy policy says
+    /// so and every player has agreed to it. Off hides everything and deletes
+    /// nothing.
+    public let friendsEnabled: Bool
+
     /// `IRONROAD_PUBLIC_URL`: this server's address, letter for letter as the
     /// app has it (`ServerWorld`). Never nil when sign-in is on.
     public let publicURL: String?
@@ -247,6 +253,9 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// `IRONROAD_COMEBACK_BONUS` (`pr-comeback-neglect`). Off by default: the
     /// first session after a week or more without one pays the normal rate.
     public let comebackBonusEnabled: Bool
+    /// `IRONROAD_WHETSTONE` (`it-charged-items`). Off by default: none are
+    /// found or used, though one already in use goes on paying.
+    public let whetstonesEnabled: Bool
     public let xpForecastNudgesEnabled: Bool
     /// Roadwarden arrivals and proof completion require explicit server opt-in.
     /// The phone capability gate still applies independently.
@@ -342,6 +351,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         ownersReadKey: String?,
         signIn: SignInMode,
         watchKeysEnabled: Bool = true,
+        friendsEnabled: Bool = false,
         publicURL: String?,
         contentPublishAPIKey: String? = nil,
         operatorAPIKey: String? = nil,
@@ -357,6 +367,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         mixingEnabled: Bool = false,
         bonusWeekendsEnabled: Bool = false,
         comebackBonusEnabled: Bool = false,
+        whetstonesEnabled: Bool = false,
         xpForecastNudgesEnabled: Bool = false,
         roadwardenEnabled: Bool = false,
         activityScoringEnabled: Bool = false,
@@ -397,6 +408,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.ownersReadKey = ownersReadKey
         self.signIn = signIn
         self.watchKeysEnabled = watchKeysEnabled
+        self.friendsEnabled = friendsEnabled
         self.publicURL = publicURL
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
@@ -412,6 +424,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.trainParts = trainParts
         self.bonusWeekendsEnabled = bonusWeekendsEnabled
         self.comebackBonusEnabled = comebackBonusEnabled
+        self.whetstonesEnabled = whetstonesEnabled
         self.xpForecastNudgesEnabled = xpForecastNudgesEnabled
         self.roadwardenEnabled = roadwardenEnabled
         self.activityScoringEnabled = activityScoringEnabled
@@ -656,6 +669,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         default: throw ConfigurationError.invalid(variable: "WATCH_KEYS_ENABLED", reason: "Use true, false, 1 or 0.")
         }
 
+        let friendsEnabled: Bool
+        switch environment["IRONROAD_FRIENDS"]?.lowercased() ?? "false" {
+        case "true", "1": friendsEnabled = true
+        case "false", "0": friendsEnabled = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_FRIENDS", reason: "Use true, false, 1 or 0.")
+        }
+
         let decayDigestEnabled: Bool
         switch environment["DECAY_DIGEST_ENABLED"]?.lowercased() ?? "false" {
         case "true", "1": decayDigestEnabled = true
@@ -744,6 +764,12 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "true", "1": comebackBonusEnabled = true
         case "false", "0": comebackBonusEnabled = false
         default: throw ConfigurationError.invalid(variable: "IRONROAD_COMEBACK_BONUS", reason: "Use true, false, 1 or 0.")
+        }
+        let whetstonesEnabled: Bool
+        switch environment["IRONROAD_WHETSTONE"]?.lowercased() ?? "false" {
+        case "true", "1": whetstonesEnabled = true
+        case "false", "0": whetstonesEnabled = false
+        default: throw ConfigurationError.invalid(variable: "IRONROAD_WHETSTONE", reason: "Use true, false, 1 or 0.")
         }
         let xpForecastNudgesEnabled: Bool
         switch environment["IRONROAD_XP_FORECAST_NUDGES"]?.lowercased() ?? "false" {
@@ -1045,6 +1071,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             ownersReadKey: ownersReadKey,
             signIn: signIn,
             watchKeysEnabled: watchKeysEnabled,
+            friendsEnabled: friendsEnabled,
             publicURL: publicURL,
             contentPublishAPIKey: contentPublishKey,
             operatorAPIKey: operatorKey,
@@ -1060,6 +1087,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             mixingEnabled: mixingEnabled,
             bonusWeekendsEnabled: bonusWeekendsEnabled,
             comebackBonusEnabled: comebackBonusEnabled,
+            whetstonesEnabled: whetstonesEnabled,
             xpForecastNudgesEnabled: xpForecastNudgesEnabled,
             roadwardenEnabled: roadwardenEnabled,
             activityScoringEnabled: activityScoringEnabled,

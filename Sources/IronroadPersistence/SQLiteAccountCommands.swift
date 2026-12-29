@@ -81,7 +81,7 @@ public struct SQLiteAccountCommands: Sendable {
             guard !account.isToBeErased else { throw Refusal.toBeErased(user.rawValue) }
             let subject = try takeRequest(words, in: db)
             if replacing {
-                try SQLiteSignInStore.end(for: user, because: .operator, at: date, in: db)
+                try SQLiteSignInStore.endAll(for: user, because: .operator, at: date, in: db)
                 try db.execute(sql: "UPDATE account SET apple_subject = NULL WHERE user_id = ?", arguments: [user.rawValue])
             }
             try db.execute(sql: """
@@ -117,7 +117,7 @@ public struct SQLiteAccountCommands: Sendable {
         try write { db in
             let account = try account(user, in: db)
             let hadWatchKey = try Row.fetchOne(db, sql: "SELECT 1 FROM watch_key WHERE user_id = ?", arguments: [user.rawValue]) != nil
-            let ended = try SQLiteSignInStore.end(for: user, because: .operator, at: date, in: db)
+            let ended = try SQLiteSignInStore.endAll(for: user, because: .operator, at: date, in: db)
             return (ended ? "\(account.name) is signed out." : "\(account.name) was not signed in.")
                 + (hadWatchKey ? " Their Watch key was ended." : "") + (user == .owner ? Self.sharedKeys : "")
         }
@@ -134,7 +134,7 @@ public struct SQLiteAccountCommands: Sendable {
             // Every account, and not only those signed in, so that no device is
             // left getting notifications.
             let ended = try String.fetchAll(db, sql: "SELECT user_id FROM account").filter {
-                try SQLiteSignInStore.end(for: UserID($0), because: .operator, at: date, in: db)
+                try SQLiteSignInStore.endAll(for: UserID($0), because: .operator, at: date, in: db)
             }.count
             var text = ended == 1 ? "1 player was signed out." : "\(ended) players were signed out."
             if unlinking {
@@ -146,6 +146,13 @@ public struct SQLiteAccountCommands: Sendable {
                     \(db.changesCount == 1 ? "request" : "requests") cleared. Everyone has to sign in again and be given their own \
                     record with account-link, the owner first.
                     """
+                // The backup cannot say which friendships have ended since it
+                // was made, and would show somebody's levels to a person they
+                // had removed. One from before friends has no such tables.
+                if try db.tableExists("friendship") {
+                    try db.execute(sql: "DELETE FROM friend_invitation; DELETE FROM friendship")
+                    text += " Nobody is anybody's friend any more, so they have to invite each other again."
+                }
             }
             return text + (watchKeys == 1 ? " 1 Watch key was ended." : " \(watchKeys) Watch keys were ended.") + Self.sharedKeys
         }
@@ -158,7 +165,7 @@ public struct SQLiteAccountCommands: Sendable {
         return try write { db in
             let account = try account(user, in: db)
             guard !account.isClosed else { throw Refusal.alreadyClosed(user.rawValue) }
-            try SQLiteSignInStore.end(for: user, because: .closed, at: date, in: db)
+            try SQLiteSignInStore.endAll(for: user, because: .closed, at: date, in: db)
             try db.execute(sql: "UPDATE account SET apple_subject = NULL, closed_at = ? WHERE user_id = ?",
                            arguments: [date.timeIntervalSince1970, user.rawValue])
             return """
@@ -186,7 +193,7 @@ public struct SQLiteAccountCommands: Sendable {
 
     private func write(_ change: (Database) throws -> String) throws -> String {
         try database.writer.write { db in
-            guard try db.tableExists("watch_key") else { throw Refusal.olderDatabase }
+            guard try SQLiteSignInStore.keepsDevices(in: db) else { throw Refusal.olderDatabase }
             return try change(db)
         }
     }

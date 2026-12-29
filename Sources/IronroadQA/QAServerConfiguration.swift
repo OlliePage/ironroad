@@ -178,6 +178,8 @@ public struct QAServerConfiguration: Sendable, Equatable {
     public let signIn: SignInMode
     /// `WATCH_KEYS_ENABLED`, on here too unless it says otherwise.
     public let watchKeysEnabled: Bool
+    /// `IRONROAD_FRIENDS`, off here too unless it says otherwise.
+    public let friendsEnabled: Bool
     public let publicURL: String?
     /// `POST /content` (Task 7). Optional, exactly as production's own is:
     /// `nil` when the operator has not set one, so a QA server can boot
@@ -236,6 +238,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         ownersReadKey: String?,
         signIn: SignInMode,
         watchKeysEnabled: Bool,
+        friendsEnabled: Bool,
         publicURL: String?,
         contentPublishAPIKey: String?,
         operatorAPIKey: String?,
@@ -271,6 +274,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
         self.ownersReadKey = ownersReadKey
         self.signIn = signIn
         self.watchKeysEnabled = watchKeysEnabled
+        self.friendsEnabled = friendsEnabled
         self.publicURL = publicURL
         self.contentPublishAPIKey = contentPublishAPIKey
         self.operatorAPIKey = operatorAPIKey
@@ -355,6 +359,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             operatorAPIKey: operatorAPIKey,
             signIn: signIn,
             watchKeysEnabled: watchKeysEnabled,
+            friendsEnabled: friendsEnabled,
             publicURL: publicURL,
             bodyMassKilograms: bodyMassKilograms,
             failedIngestRetryInterval: .seconds(failedIngestRetryIntervalSeconds),
@@ -482,6 +487,7 @@ public struct QAServerConfiguration: Sendable, Equatable {
             ownersReadKey: base.ownersReadKey,
             signIn: base.signIn,
             watchKeysEnabled: base.watchKeysEnabled,
+            friendsEnabled: base.friendsEnabled,
             publicURL: base.publicURL,
             contentPublishAPIKey: base.contentPublishAPIKey,
             operatorAPIKey: base.operatorAPIKey,

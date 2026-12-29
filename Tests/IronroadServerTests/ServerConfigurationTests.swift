@@ -59,6 +59,12 @@ struct ServerConfigurationTests {
         #expect(configuration.mixingEnabled)
     }
 
+    @Test("The live server finds and takes Whetstones")
+    func productionRunsWhetstones() throws {
+        let live = try productionEnvironment().merging(["PUSH_ENABLED": "false"]) { _, new in new }
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: live)).whetstonesEnabled)
+    }
+
     /// Ollie, 27 December 2026: "Let's try and deliver a slice at a time". An
     /// unknown name here would stop the live server starting.
     @Test("The live server has Train's lifts, runs, Lock Screen, Watch, Watch runs and machines on, and nothing unbuilt")
@@ -93,6 +99,14 @@ struct ServerConfigurationTests {
         }
         #expect(throws: ServerConfiguration.ConfigurationError.self) {
             try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_COMEBACK_BONUS": "yes"]))
+        }
+    }
+
+    @Test func whetstonesRequireExplicitActivation() throws {
+        #expect(try !ServerConfiguration.fromEnvironment(environment()).whetstonesEnabled)
+        #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_WHETSTONE": "true"])).whetstonesEnabled)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_WHETSTONE": "yes"]))
         }
     }
 
@@ -963,6 +977,20 @@ struct ServerConfigurationTests {
             #expect(refused(environment(extra: ["WATCH_KEYS_ENABLED": value]), "\(value)") == "WATCH_KEYS_ENABLED")
         }
         #expect(try productionEnvironment()["WATCH_KEYS_ENABLED"] == "true")
+    }
+
+    /// Turned on only when the privacy policy says that friends see levels, and
+    /// every player has agreed to it.
+    @Test("Friends are off unless they are switched on, in production too, and anything but a yes or a no is refused")
+    func friends() throws {
+        #expect(try !ServerConfiguration.fromEnvironment(environment()).friendsEnabled)
+        for (value, expected) in [("true", true), ("TRUE", true), ("1", true), ("false", false), ("False", false), ("0", false)] {
+            #expect(try ServerConfiguration.fromEnvironment(environment(extra: ["IRONROAD_FRIENDS": value])).friendsEnabled == expected)
+        }
+        for value in ["", "on", "yes", "true "] {
+            #expect(refused(environment(extra: ["IRONROAD_FRIENDS": value]), "\(value)") == "IRONROAD_FRIENDS")
+        }
+        #expect(try productionEnvironment()["IRONROAD_FRIENDS"] == nil)
     }
 
     @Test("Push startup obeys the disabled and enabled credential truth table")

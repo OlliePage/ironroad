@@ -578,8 +578,8 @@ does the first one on a new builder.
 **What a release waits for.** Whatever protects the data or stops a broken app:
 
 - the package tests, the script tests, and every iPhone and Watch unit test;
-- two journeys through the iPhone app: the welcome and a first connection, and
-  every page with Settings and a fight;
+- three journeys through the iPhone app: the first launch of a new install, the
+  welcome and a first connection, and every page with Settings and a fight;
 - the migrations and the way back, tested on a copy of the live data by the
   exact images concerned, with a snapshot under 30 minutes old;
 - the checks on the live server afterwards.
@@ -1680,6 +1680,18 @@ and deploy the same image. Workouts already paid keep what they earned.
   the comeback bonus. If you go back to it before any workout is stamped version 9
   ("Gear engine", above), set `IRONROAD_COMEBACK_BONUS` to `"false"` first.
 
+### Whetstones: stop them with their switch
+
+Set `IRONROAD_WHETSTONE` to `"false"` in `fly.toml` and deploy the same image
+(`it-charged-items`). No session finds one and none can be used. One already at work
+goes on paying until it is finished, and what was paid stays: it is granted XP, which
+no rescore touches. Stones in the bag stay there.
+
+- What is at work: `SELECT user_id, skill, level, charge, remaining FROM whetstone_use WHERE finished_at IS NULL`.
+- What each session rolled, with its odds: `whetstone_roll`.
+- Never run a server from before migration `v110` once a stone has been found or used.
+  It does not know the item or the award.
+
 ### The shop: shut unless its switch says otherwise
 
 `IRONROAD_SHOP_OPEN` is not in `fly.toml`, which means shut: every trade is refused
@@ -1833,7 +1845,9 @@ selected snapshot.
    every Watch key, and the snapshot may have brought back the key of a lost Watch.
    Each iPhone asks for a new one by itself, once its Watch has been refused. It also
    switches off notifications on every device until Ironroad is next opened there, so
-   open it once on each after the restore. Do not promote the Machine if the command
+   open it once on each after the restore. It also ends every friendship, because the
+   snapshot has brought back any that ended since, so players invite each other
+   again. Do not promote the Machine if the command
    fails. A server older than the sign-in commands does
    not have it, and has no routes to sign in with either.
 

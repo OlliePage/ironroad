@@ -184,7 +184,7 @@ final class RunsToRace {
 
     // MARK: - On the device
 
-    private var paceKey: String { "ironroad.train.ghost-pace.\(activity.rawValue)" }
+    private var paceKey: String { "ironroad.train.ghost-pace.\(Self.name(services.scope())).\(activity.rawValue)" }
     private var lastPace: Double? { services.defaults.object(forKey: paceKey) as? Double }
 
     private static func medalsKey(_ activity: ActivityType, _ scope: String) -> String { "ironroad.train.medal-ghosts.\(name(scope)).\(activity.rawValue)" }

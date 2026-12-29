@@ -69,9 +69,12 @@ public protocol FightStore: Sendable {
     /// species is a boss the player has beaten in the region they are in. The
     /// checks and the insert share one write transaction. `bodyMassKilograms`
     /// is the seven-day average v5 reads for hit points (decision 19); nil
-    /// means the rules' reference mass.
+    /// means the rules' reference mass. `leg` is where the phone says the
+    /// fight is, kept only when the traveller could be there: a pile must
+    /// never lie somewhere they have not been.
     func open(
         speciesID: SpeciesID,
+        onLeg leg: Int?,
         levelsBySkill: [Skill: Int],
         bodyMassKilograms: Double?,
         rules: CombatRules,
@@ -119,9 +122,10 @@ public extension FightStore {
     /// routes never call these: they pass what the phone can play
     /// (`CombatRules.forClient`) and the player's body-mass average.
     func open(
-        speciesID: SpeciesID, levelsBySkill: [Skill: Int], seed: UInt64, at date: Date, for user: UserID
+        speciesID: SpeciesID, onLeg leg: Int? = nil, levelsBySkill: [Skill: Int], seed: UInt64, at date: Date,
+        for user: UserID
     ) async throws -> FightOpening {
-        try await open(speciesID: speciesID, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
+        try await open(speciesID: speciesID, onLeg: leg, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
                        rules: .default, seed: seed, at: date, for: user)
     }
 
@@ -129,7 +133,7 @@ public extension FightStore {
         speciesID: SpeciesID, levelsBySkill: [Skill: Int], rules: CombatRules, seed: UInt64,
         at date: Date, for user: UserID
     ) async throws -> FightOpening {
-        try await open(speciesID: speciesID, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
+        try await open(speciesID: speciesID, onLeg: nil, levelsBySkill: levelsBySkill, bodyMassKilograms: nil,
                        rules: rules, seed: seed, at: date, for: user)
     }
 
@@ -169,9 +173,10 @@ public protocol BagStore: Sendable {
         for user: UserID
     ) async throws -> BagUpdateResult
 
-    /// What is lying where the character last fell, after rot.
+    /// What is lying on the road from every fight lost, after rot.
     func pile(at date: Date, for user: UserID) async throws -> PilePayload
 
-    /// Moves what remains of every open pile into the bag.
+    /// Moves what remains of every pile the traveller has reached into the
+    /// bag, and answers with that. A pile still ahead stays where it is.
     func recoverPile(at date: Date, for user: UserID) async throws -> PilePayload
 }

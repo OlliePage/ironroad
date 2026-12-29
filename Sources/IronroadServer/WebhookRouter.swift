@@ -129,6 +129,9 @@ public enum WebhookRouter {
         // `POST /bag/lamps/spend`. Optional for the same reason every other
         // write here is: a router built without it serves the route as 503.
         lamps: (any LampStore)? = nil,
+        // `POST /bag/whetstones/use` and `GET /bag/whetstones`. Nil serves
+        // both as 503.
+        whetstones: (any WhetstoneStore)? = nil,
         journey: (any JourneyStore)? = nil,
         // `GET /reconciliation`'s read side. Optional for the same reason
         // every other read projection here is: a router built without it —
@@ -182,6 +185,9 @@ public enum WebhookRouter {
         train: TrainService? = nil,
         activityTracks: (any ActivityTrackStore)? = nil,
         workoutSources: (any WorkoutSourceStore)? = nil,
+        // `/friends`: 503 without the store, and while `IRONROAD_FRIENDS` is off.
+        friends: (any FriendStore)? = nil,
+        friendsEnabled: Bool = false,
         // The seed is issued here, never chosen by the phone, so luck cannot
         // be rerolled. Injected so tests and the QA server are deterministic.
         seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
@@ -247,6 +253,7 @@ public enum WebhookRouter {
         registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
         registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
         registerWorkoutSourceRoutes(on: players, sources: workoutSources, now: now, logger: logger)
+        registerFriendRoutes(on: players, store: friends, enabled: friendsEnabled, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
         @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {
@@ -1118,8 +1125,8 @@ public enum WebhookRouter {
             workoutHistory, equipment, equipmentDiscoveries, bodyMass, decayPause, decaySpeed, derivedAwards,
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
-            drinking, lamps, journey, shop, randomEvents, diaries, content, train, activityTracks,
-            workoutSources, train?.ownRoutines, train?.ownExercises
+            drinking, lamps, whetstones, journey, shop, randomEvents, diaries, content, train, activityTracks,
+            workoutSources, train?.ownRoutines, train?.ownExercises, friends
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
 
@@ -1852,7 +1859,8 @@ public enum WebhookRouter {
                     expectedRevision: update.expectedRevision,
                     appVersion: update.appVersion,
                     at: now(),
-                    for: caller.user
+                    for: caller.user,
+                    signInID: caller.signInID
                 )
                 switch result {
                 case .updated(let registration):
@@ -2095,10 +2103,12 @@ public enum WebhookRouter {
             guard let rules = clientFightRules(request) else { return rulesUnsupported() }
             do {
                 let data = try await collectFightBody(request)
-                let open = try decodeExactJSON(FightOpenRequest.self, from: data, keys: ["speciesID"])
+                let open = try decodeExactJSON(
+                    FightOpenRequest.self, from: data, keys: ["speciesID"], optionalKeys: ["leg"]
+                )
                 let user = caller.user
                 switch try await fights.open(
-                    speciesID: SpeciesID(rawValue: open.speciesID),
+                    speciesID: SpeciesID(rawValue: open.speciesID), onLeg: open.leg,
                     levelsBySkill: try await levels(for: user),
                     bodyMassKilograms: try await fightBodyMass(for: user), rules: rules,
                     seed: seedGenerator(), at: now(), for: user
@@ -2524,6 +2534,63 @@ public enum WebhookRouter {
             } catch {
                 logger.error("Could not rub lamps", metadata: ["error": .string(String(describing: error))])
                 return lampsUnavailable()
+            }
+        }
+
+        @Sendable func whetstonesUnavailable() -> Response {
+            apiError(.serviceUnavailable, code: "service_unavailable",
+                message: "Whetstones are temporarily unavailable.")
+        }
+
+        players.get("/bag/whetstones", .read) { _, _, caller -> Response in
+            guard let whetstones else { return whetstonesUnavailable() }
+            do {
+                return try apiJSONResponse(.ok, try await whetstones.whetstones(for: caller.user))
+            } catch {
+                logger.error("Could not read the Whetstones", metadata: ["error": .string(String(describing: error))])
+                return whetstonesUnavailable()
+            }
+        }
+
+        // Using a Whetstone (`it-charged-items`), under the lamps' idempotency
+        // contract: the same `requestID` and body answers `200` again with
+        // `duplicate: true`, and the same id under another body is refused.
+        players.post("/bag/whetstones/use", .appWrite) { request, _, caller -> Response in
+            guard let whetstones else { return whetstonesUnavailable() }
+            do {
+                let data = try await collectAppMutationBody(request)
+                let use = try decodeExactJSON(WhetstoneUseRequest.self, from: data, keys: ["requestID", "skill"])
+                guard Whetstone.isValidRequestID(use.requestID) else {
+                    return apiError(.badRequest, code: "whetstone_request_invalid",
+                        message: "requestID must be a lowercase UUID prefixed with 'whetstone-'.", reason: "requestID")
+                }
+                switch try await whetstones.use(use, at: now(), for: caller.user) {
+                case .used(let response):
+                    return try apiJSONResponse(.ok, response)
+                case .conflict:
+                    return apiError(.conflict, code: "whetstone_request_conflict",
+                        message: "This request id was already recorded with a different body.")
+                case .refused(.switchedOff):
+                    return apiError(.serviceUnavailable, code: "whetstones_unavailable",
+                        message: "Whetstones cannot be used yet.")
+                case .refused(.notHeld):
+                    return apiError(.conflict, code: "whetstone_not_held", message: "Your bag does not hold a Whetstone.")
+                case .refused(.alreadyAtWork):
+                    return apiError(.conflict, code: "whetstone_already_at_work",
+                        message: Whetstone.alreadyAtWorkMessage(on: use.skill))
+                case .refused(.skillAtMaximumLevel):
+                    return apiError(.conflict, code: "skill_at_maximum_level",
+                        message: Whetstone.skillAtMaximumLevelMessage(on: use.skill))
+                }
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large",
+                    message: "The request body exceeds 8 KiB.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "whetstone_request_invalid",
+                    message: "The request does not match the Whetstone contract.")
+            } catch {
+                logger.error("Could not use a Whetstone", metadata: ["error": .string(String(describing: error))])
+                return whetstonesUnavailable()
             }
         }
 

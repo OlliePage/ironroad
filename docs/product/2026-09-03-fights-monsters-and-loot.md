@@ -476,6 +476,11 @@ road during the walk. Engage or pass; passing is free and the encounter is gone.
 The roll is keyed to the spend log entry (region seed, leg id, spend ordinal) so
 replay reproduces every encounter and the app's projection rule holds.
 
+**As built (28 December 2026).** One window is one leg: every leg walked rolls
+once, except the road to a den or a boss, where something already waits. The
+encounter interrupts the walk, and comes before whatever the stop itself holds.
+A leg walked again after a knock-out is a new spend, so it rolls again.
+
 ### Gathering nodes
 
 A second new node kind, **gather**: an orchard, a spring, a herb patch, a
@@ -668,6 +673,12 @@ days**, lowest value first, and the pause toggle suspends rot on the same terms
 as decay. All of this is the world map document's design, kept. Only the Energy
 term in death risk is removed, since death is now a fight the user played and
 lost rather than a probability.
+
+**As built (28 December 2026).** A pile can be picked up once the traveller has
+come as far as the leg it lies on. The road only runs forward, so a pile that
+ends up behind them (they woke at a campfire past it, or walked by) stays in
+reach. Picking up takes every pile in reach. The pause toggle does not suspend
+rot yet.
 
 ### Campfires are far from bosses
 
@@ -949,9 +960,6 @@ None of these has evidence behind it and all must be configurable.
 
 ## Open questions
 
-- Whether a wild encounter interrupts the walk animation or waits at the next
-  node. Interrupting is truer to the tall grass; waiting is easier on a
-  projection that must be replayable.
 - Whether dens ever deplete or respawn on a timer. This document says never, on
   the grind precedent; a timer would be a clock in a design that has avoided
   them.

@@ -9,14 +9,15 @@ any of them. Don't start a stage until the one before it passes its check.
 | Stage | Result | Needs | Costs |
 |---|---|---|---|
 | 1 | The server scores a sample workout on your computer | Docker, curl, Python 3 | Nothing |
-| 2 | The app runs in the iPhone simulator | A Mac with Xcode 26 | Nothing |
+| 2 | The app runs in the iPhone simulator | A Mac with Xcode 26 or later | Nothing |
 | 3 | Your own server scores your own workouts | Hevy Pro and a host | Hevy Pro, and roughly a few pounds a month for the host |
 | 4 | The app is on your iPhone and Watch | An iPhone, and a paid Apple Developer account | Apple's yearly fee |
 
-**Tested so far:** stage 1 was run from start to finish on Linux when this copy was
-made, and the server was started with the settings stage 3 uses. Stages 2 and 4, and
+**Tested so far:** the practice server scored the sample workout on Linux in December
+2026, and the server started with the settings stage 3 uses. `try-it.sh`, which does
+stage 1 in one command, has not yet been run from start to finish. Stages 2 and 4, and
 putting stage 3 online, come from the owner's own working setup and have not been
-tried on anyone else's machine. Expect to fix a thing or two there.
+tried on anyone else's machine. Expect to fix a thing or two.
 
 **For the agent:** stop and ask before anything that creates an account, costs money
 or touches a phone. Never print a key or commit one. Never use the original owner's
@@ -44,8 +45,8 @@ Remove the server with `./scripts/try-it.sh stop`.
 
 ## Stage 2: the app in the simulator
 
-This stage needs a Mac with Xcode 26 and its iOS platform installed
-(`xcodebuild -downloadPlatform iOS`). The app only talks to `https` addresses, so here
+This stage needs a Mac with Xcode 26 or later and its iOS platform installed
+(`xcodebuild -downloadPlatform iOS`). The owner builds with Xcode 27.3. The app only talks to `https` addresses, so here
 the practice server runs directly on the Mac with a certificate made for it.
 
 1. Make the certificate and the practice keys. Use your own weight in kilograms:
