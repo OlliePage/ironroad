@@ -2067,6 +2067,23 @@
       "session": "claude/wd-region-tiers — a beaten boss opens the next region, with dens and gathering places, behind the closed world"
     },
     {
+      "id": "wd-route-forks",
+      "area": "world",
+      "title": "The road divides",
+      "status": "active",
+      "size": "L",
+      "summary": "A region a beaten boss opens has real forks: two ways that meet again before the boss, one plainly harder and better paid. Taking one closes the other for good, and the chart says so first; the server keeps which was taken.",
+      "session": "claude/wd-route-forks — real forks in the regions a beaten boss opens, which way was taken kept by the server, and the choice on the chart; behind the closed world",
+      "depends": [
+        "wd-route-map",
+        "wd-region-tiers",
+        "wd-shortcuts",
+        "wd-any-region-road"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "wd-move-point-economy",
       "area": "world",
       "title": "Kinetics is the priced currency (Ollie, 24 Sep), superseding decision 22's Move Points pricing",
