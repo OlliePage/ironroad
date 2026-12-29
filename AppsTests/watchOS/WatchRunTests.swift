@@ -452,9 +452,10 @@ struct WatchRunTests {
         await go(run, practice, 300, metres: { $0 * 3 })
         let instant = try #require(run.live.body?.race?.instant(atRaceSeconds: 300))
         #expect(instant.medals.map(\.medal) == (isOn ? [.gold] : []))
-        #expect(instant.ghosts.first { $0.isMain }?.medal == (isOn ? .silver : nil))
+        // Whoever you run with wears the medal they hold, switched on or not.
+        #expect(instant.ghosts.first { $0.isMain }?.medal == .silver)
         let reading = try #require(run.reading(at: practice.now))
-        #expect(reading.strip?.medals.count == (isOn ? 2 : 0))
+        #expect(reading.strip?.medals.count == (isOn ? 2 : 1))
     }
 
     @Test("The switches are the iPhone's, kept for this player, and an iPhone that says nothing of them changes none")
