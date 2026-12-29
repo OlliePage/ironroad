@@ -144,6 +144,7 @@ struct SQLiteLampStoreTests {
             return
         }
         #expect(response.xp == Self.share(Self.cost(after: 55), 100))
+        #expect(response.bestLevelBefore == 60)
         #expect(try await count(database, "SELECT COUNT(*) FROM muscle_memory_event") == bonusRowsBefore)
         let after = try await totals(database)
         #expect(after.earned == before.earned)

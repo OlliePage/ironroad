@@ -89,8 +89,10 @@ struct WatchOutcomeSkillAwardRow: View {
 
 enum WatchOutcomeFeedback {
     static func haptic(for outcome: WorkoutOutcomePayload) -> WatchOutcomeHaptic {
-        let hasIncrease = outcome.progression.map { !$0.levelIncreases.isEmpty }
-            ?? outcome.skillAwards.contains { $0.levelAfter > $0.levelBefore }
+        // A level climbed back to is felt as any workout is.
+        let back = Set(outcome.skillAwards.filter(\.isRegained).map(\.skill))
+        let hasIncrease = outcome.progression.map { $0.levelIncreases.contains { !back.contains($0.skill) } }
+            ?? outcome.skillAwards.contains { $0.levelAfter > $0.levelBefore && !$0.isRegained }
         if hasIncrease { return .levelUp }
         return outcome.earnedXP ? .success : .none
     }

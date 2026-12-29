@@ -1202,6 +1202,21 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "sh-level-lost",
+      "area": "outcomes",
+      "title": "A level lost is announced",
+      "status": "active",
+      "size": "M",
+      "summary": "When a skill falls a level, the first opening afterwards says so on a page of its own, as large as a level gained: every level that fell, worst first, the old and the new number, why, what wins it back, and what the total level fell by. Climbing back to a level held before says Back to level 69, not Level up.",
+      "session": "claude/sh-level-lost — Back to level 69 first, then the page for a level lost",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "depends": [
+        "pr-decay"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "nt-watch-level-up-surfaces",
       "area": "outcomes",
       "title": "Watch parchment level-ups and notification artwork",

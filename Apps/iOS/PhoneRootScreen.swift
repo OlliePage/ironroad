@@ -57,6 +57,7 @@ struct PhoneRootScreen: View {
     @State private var presentsFind = false
     @State private var waitingBannerHeight: CGFloat = 0
     @State private var presentsRandomEvent = false
+    @State private var showsLevelsLost = false
     @State private var challengesPresentation = ChallengesPresentation()
     @State private var widgetDefersRandomEvent = false
     @State private var widgetPresentationRevision = 0
@@ -700,6 +701,7 @@ struct PhoneRootScreen: View {
                     .environment(\.shellLayout, shellLayout)
             }
         }
+        .modifier(LevelsLostHost(skills: viewModel, mayPresent: canTellOfLevelsLost, layout: shellLayout, isPresented: $showsLevelsLost))
         // The diary celebration (nt-diary-celebration, DESIGN.md §2): never
         // covers the outcome sheet, the casket reveal, a random event, the
         // keyboard or a system sheet — the same top-level-panel gate the
@@ -1210,6 +1212,11 @@ struct PhoneRootScreen: View {
             && canPresentDiaryCelebration(on: shell.openDestination)
     }
 
+    private var canTellOfLevelsLost: Bool {
+        allows(.levelsLost) && !showsLevelsLost && OpeningMoment.levelsLost.mayComeUp(waiting: openingMomentsWaiting)
+            && canPresentDiaryCelebration(on: shell.openDestination)
+    }
+
     /// Only the page open now keeps a tapped diary notification waiting.
     private var mayLeaveForDiary: Bool { canPresentDiaryCelebration(on: .quests) && !lampIsAlight }
 
@@ -1230,13 +1237,16 @@ struct PhoneRootScreen: View {
     /// Last night's Energy comes up over Home and nowhere else.
     private var mayShowMorning: Bool {
         allows(.morning) && shell.openDestination == .home && !plansWeek && !firstRunHidesGame && resultsWaiting == nil
-            && !diaryCelebration.isPresenting && !presentsRandomEvent && randomEventReservation == nil
+            && !diaryCelebration.isPresenting && !presentsRandomEvent && randomEventReservation == nil && !showsLevelsLost
             && scenePhase == .active && !pageIsCovered
     }
 
     /// What is about to come up by itself, or has.
     private var openingMomentsWaiting: Set<OpeningMoment> {
-        mayShowMorning && (morningIsDue || energyStore.morning != nil) ? [.morning] : []
+        var waiting: Set<OpeningMoment> = []
+        if mayShowMorning, morningIsDue || energyStore.morning != nil { waiting.insert(.morning) }
+        if showsLevelsLost || viewModel.levelsLost != nil { waiting.insert(.levelsLost) }
+        return waiting
     }
 
     private var diaryCelebrationPresentationKey: String {

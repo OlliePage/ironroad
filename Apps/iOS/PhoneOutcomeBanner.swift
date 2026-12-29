@@ -48,10 +48,14 @@ struct PhoneOutcomeBanner: View {
 
     var body: some View {
         Group {
-            if let page = levelUpPage, let notice = try? LevelUpNotificationContent.make(
-                eventID: content.id, subject: page.gain.subject, finalLevel: page.gain.after) {
+            if let page = levelUpPage, let notice = notice(for: page) {
                 Button(action: open) {
-                    PhoneAnimatedLevelUpBanner(page: page, notice: notice)
+                    // One climbed back to has its words, and no ring, rays or sparks.
+                    if notice.isRegained {
+                        LevelUpNotice(subject: notice.subject, title: notice.title, bodyText: notice.body)
+                    } else {
+                        PhoneAnimatedLevelUpBanner(page: page, notice: notice)
+                    }
                 }
                 .accessibilityIdentifier("phone.outcome.banner.open")
             } else {
@@ -122,7 +126,7 @@ struct PhoneOutcomeBanner: View {
         .containerIdentifier("phone.outcome.banner")
         .onChange(of: levelUpKey, initial: true) { _, key in
             guard let key, celebratedLevelUps.insert(key).inserted else { return }
-            feedback.celebrate(.medium)
+            feedback.celebrate(levelUpPage.flatMap(notice)?.isRegained == true ? .small : .medium)
         }
         .task(id: renderTaskIdentity) {
             if let item = content.item {
@@ -147,6 +151,11 @@ struct PhoneOutcomeBanner: View {
     private var levelUpPage: PhoneLevelUpSequence.Page? {
         guard case .canonical(let outcome) = content else { return nil }
         return levelUps.page(for: outcome, identity: renderIdentity)
+    }
+
+    private func notice(for page: PhoneLevelUpSequence.Page) -> LevelUpNotificationPreview? {
+        guard case .canonical(let outcome) = content else { return nil }
+        return (try? LevelUpNotificationContent.notices(for: outcome))?.first { $0.subject == page.gain.subject }
     }
 
     @ViewBuilder

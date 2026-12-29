@@ -28,11 +28,14 @@ public enum LampRitualCopy {
     /// The Watch's reward button: the count stays in the title, as the approved W3 frame draws it.
     public static let watchRubAnother = "Use another lamp"
     public static let staticCopy = [prompt, holdToRub, rubbing, levelUpBadge, more, backToInventory, checkResult,
-                                    tryAgain, reloadRecovery, pending, notSent, unconfirmed, recoveryBlocked, checkNeedsWriteKey, earlierRubConfirmed,
+                                    tryAgain, reloadRecovery, pending, backTo(7), notSent, unconfirmed, recoveryBlocked, checkNeedsWriteKey, earlierRubConfirmed,
                                     watchUnspent, watchUnconfirmed, checking, watchRubAnother, levelCaption(7)]
 
     /// The same button on the page of another lamp than the one just rubbed: it leads to that page's own.
     public static func watchUse(_ grade: LampGrade) -> String { "Use a \(LampSpendPresentation.lampName(grade))" }
+
+    /// Over a level the skill had lost: "level up" is only for a new one.
+    public static func backTo(_ level: Int) -> String { "Back to level \(level)" }
 
     public static func levelCaption(_ level: Int) -> String { "Level \(level)" }
 
@@ -55,19 +58,21 @@ public enum LampRitualCopy {
 
     public static func gain(_ xp: Int) -> String { "+\(XPFormat.whole(xp)) XP" }
 
-    public static func resultHeadline(skill: Skill, levelBefore: Int, levelAfter: Int, duplicate: Bool) -> String {
+    public static func resultHeadline(skill: Skill, levelBefore: Int, levelAfter: Int, duplicate: Bool, isRegained: Bool = false) -> String {
         guard levelAfter > levelBefore else { return skill.displayName }
+        if isRegained, !duplicate { return "\(skill.displayName) back to level \(levelAfter)" }
         return duplicate ? "\(skill.displayName) is now level \(levelAfter)" : "\(skill.displayName) level \(levelAfter)!"
     }
 
     public static func rubAnother(left: Int) -> String { "Use another lamp (\(left) left)" }
 
-    public static func watchCardDetail(_ outcome: LampSpend.Outcome) -> String {
-        outcome.levelAfter > outcome.levelBefore ? "\(gain(outcome.xp)) · level up!" : gain(outcome.xp)
+    public static func watchCardDetail(_ outcome: LampSpend.Outcome, best: Int? = nil) -> String {
+        guard outcome.levelAfter > outcome.levelBefore else { return gain(outcome.xp) }
+        return "\(gain(outcome.xp)) · " + (outcome.levelAfter <= (best ?? outcome.levelBefore) ? "back to \(outcome.levelAfter)" : "level up!")
     }
 
-    public static func watchReached(skill: Skill, xp: Int, levelBefore: Int, levelAfter: Int) -> String {
-        levelAfter > levelBefore ? "\(skill.displayName) reached level \(levelAfter)" : "\(skill.displayName) \(gain(xp))"
+    public static func watchReached(skill: Skill, xp: Int, levelBefore: Int, levelAfter: Int, best: Int? = nil) -> String {
+        levelAfter > levelBefore ? "\(skill.displayName) \(levelAfter <= (best ?? levelBefore) ? "back to" : "reached") level \(levelAfter)" : "\(skill.displayName) \(gain(xp))"
     }
 }
 

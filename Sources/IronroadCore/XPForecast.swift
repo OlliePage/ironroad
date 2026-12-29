@@ -925,6 +925,39 @@ public enum XPForecast {
         }
     }
 
+    /// How many more of one session the XP left takes, at what that session pays.
+    /// Nil when it pays nothing.
+    static func repeats(remaining: Double, rate: Double) -> Int? {
+        rate > 0 ? max(1, Int((remaining / rate).rounded(.up))) : nil
+    }
+
+    /// What `entry` would credit, muscle memory included, if it were done again
+    /// at `date`: scored as a planned session is, at normal Energy, and with no
+    /// bonus weekend, comeback or drink.
+    static func creditedAgain(_ entry: ProjectionEntry, after accumulator: Projection.Accumulator, at date: Date) throws -> [Skill: Double] {
+        let again: ProjectionEntry
+        switch entry {
+        case .workout(let done):
+            again = .workout(WorkoutEntry(
+                id: entryID(done.id), occurredAt: date, scoringVersion: done.scoringVersion, exercises: done.exercises,
+                energyMultiplier: 1, bodyMassKilograms: done.bodyMassKilograms, deleted: false, frozen: done.frozen,
+                modifiersByExerciseID: done.modifiersByExerciseID))
+        case .derivedAward(let done):
+            again = .derivedAward(DerivedAwardEntry(
+                id: entryID(done.id), occurredAt: date, scoringVersion: done.scoringVersion, xpBySkill: done.xpBySkill, source: done.source))
+        case .grant: return [:]
+        }
+        var next = accumulator
+        let before = credited(next.currentTotals)
+        try next.append(again)
+        let after = credited(next.currentTotals)
+        return Dictionary(uniqueKeysWithValues: Skill.allCases.map { skill in
+            let earned: Double = (after.earned[skill] ?? 0) - (before.earned[skill] ?? 0)
+            let memory: Double = (after.memory[skill] ?? 0) - (before.memory[skill] ?? 0)
+            return (skill, earned + memory)
+        })
+    }
+
     private static func nextLevels(after: Standing, xp: [Skill: Double]) -> [Skill: NextLevel] {
         var result: [Skill: NextLevel] = [:]
         for skill in Skill.allCases {
@@ -933,7 +966,7 @@ public enum XPForecast {
             result[skill] = NextLevel(
                 level: (after.levelsBySkill[skill] ?? 1) + 1,
                 xpRemaining: remaining,
-                repeats: rate > 0 ? max(1, Int((remaining / rate).rounded(.up))) : nil
+                repeats: repeats(remaining: remaining, rate: rate)
             )
         }
         return result

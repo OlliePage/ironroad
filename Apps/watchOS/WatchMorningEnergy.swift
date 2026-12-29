@@ -44,6 +44,10 @@ struct WatchMorningEnergy: View {
 struct WatchMorningEnergyOverlay: View {
     @ObservedObject var settings: ConnectionSettings
     let mayShow: Bool
+    /// True until the launcher has looked for one after the app was opened, and
+    /// has shown what it found. A level lost waits for it.
+    @Binding var isDue: Bool
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showing: MorningEnergyMoment?
 
     /// One look for each opening of the launcher and each word from the iPhone.
@@ -66,7 +70,11 @@ struct WatchMorningEnergyOverlay: View {
         .task(id: Look(mayShow: mayShow, account: settings.accountScope, revision: settings.recoveryEnergySnapshot.revision)) {
             guard mayShow, showing == nil else { return }
             do { try await Task.sleep(for: .seconds(Self.waits)) } catch { return }
-            guard let morning else { return }
+            guard let morning else {
+                isDue = false
+                return
+            }
+            isDue = true
             showing = morning
             MorningEnergyMemory.record(morning.kind, at: Date(), account: settings.accountScope, in: .standard)
         }
@@ -76,6 +84,8 @@ struct WatchMorningEnergyOverlay: View {
             showing = nil
         }
         .onChange(of: mayShow) { _, may in if !may { showing = nil } }
+        .onChange(of: showing == nil) { _, hasGone in if hasGone, mayShow { isDue = false } }
+        .onChange(of: scenePhase) { _, phase in if phase == .background { isDue = true } }
         .onChange(of: settings.accountScope) { showing = nil }
     }
 

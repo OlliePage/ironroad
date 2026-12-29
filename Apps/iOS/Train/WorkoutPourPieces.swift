@@ -259,8 +259,8 @@ struct PourSquares: View {
     }
 }
 
-/// "Your Chest level is now 56." on the game's parchment. It hides the total
-/// and no row.
+/// "Your Chest level is now 56." on the game's parchment, or "Back to level
+/// 56" in plain ink. It hides the total and no row.
 struct PourBanner: View {
     let notice: LevelUpNotificationPreview
     let isPad: Bool
@@ -273,7 +273,7 @@ struct PourBanner: View {
             LevelUpSubjectIcon(subject: notice.subject).frame(width: icon, height: icon)
             VStack(alignment: .leading, spacing: 0) {
                 IronroadStyle.wordsText(notice.title, size: isPad ? 36 : 28)
-                    .font(IronroadStyle.gameFont(size: isPad ? 36 : 28)).foregroundStyle(Color(hex: 0x1410C8))
+                    .font(IronroadStyle.gameFont(size: isPad ? 36 : 28)).foregroundStyle(notice.isRegained ? IronroadStyle.darkLabel : Color(hex: 0x1410C8))
                 IronroadStyle.wordsText(notice.body, size: isPad ? 27 : 21)
                     .font(IronroadStyle.gameFont(size: isPad ? 27 : 21)).foregroundStyle(IronroadStyle.darkLabel)
                     .accessibilityIdentifier("train.pour.banner")

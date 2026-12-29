@@ -119,7 +119,7 @@ struct PhoneLampRitualResult: View {
                     .font(.subheadline).foregroundStyle(IronroadStyle.muted)
                     .frame(height: 22)
             }
-            Text(LampRitualCopy.resultHeadline(skill: outcome.skill, levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter, duplicate: outcome.duplicate))
+            Text(LampRitualCopy.resultHeadline(skill: outcome.skill, levelBefore: outcome.levelBefore, levelAfter: outcome.levelAfter, duplicate: outcome.duplicate, isRegained: outcome.isRegained))
                 .font(IronroadStyle.gameFont(size: 34)).foregroundStyle(celebrates ? IronroadStyle.figure : IronroadStyle.cream)
                 .frame(height: 38)
             if let freshBar {
@@ -139,7 +139,7 @@ struct PhoneLampRitualResult: View {
                 .lampRitualPanel()
                 .padding(.top, 10)
             }
-            if celebrates {
+            if celebrates, !outcome.isRegained {
                 Text(PhoneLevelUpSequence.Gain(skill: outcome.skill, before: outcome.levelBefore, after: outcome.levelAfter).congratulations)
                     .font(.footnote).multilineTextAlignment(.center).foregroundStyle(IronroadStyle.muted)
                     .frame(width: 334).padding(.top, 8)
