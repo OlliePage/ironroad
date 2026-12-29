@@ -60,6 +60,7 @@ public struct OpenedRegion: Sendable, Equatable {
     public let id: String
     public let movePointsPerLeg: Int
     public let payload: JourneyRegionPayload
+    let wilds: Journey.Wilds
 
     /// The road has no forks, so a stop's depth is its leg. Every gate is shut
     /// until a player's own levels are held up to it (`opened(by:)`).
@@ -70,7 +71,9 @@ public struct OpenedRegion: Sendable, Equatable {
               let width = document["content_size"]?["width"]?.intValue,
               let height = document["content_size"]?["height"]?.intValue,
               let boss = document["boss"]?["id"]?.stringValue,
-              let nodes = document["nodes"]?.arrayValue, let legs = document["legs"]?.arrayValue
+              let nodes = document["nodes"]?.arrayValue,
+              let legs = document["legs"]?.arrayValue, let bands = document["biome_bands"]?.arrayValue,
+              let seed = document["seed"]?.stringValue.flatMap({ UInt64($0, radix: 16) })
         else { throw WorldSpecError.malformed("an opened region lacks a field") }
 
         let stops = try nodes.map { node -> (depth: Int, stop: JourneyRegionPayload.Stop) in
@@ -106,6 +109,27 @@ public struct OpenedRegion: Sendable, Equatable {
             index: index, name: name, width: width, height: height, stops: stops.map(\.stop),
             shortcuts: shortcuts.isEmpty ? nil : shortcuts
         )
+
+        // A leg crosses the band of the stop it leaves (§4.3, step 13). A walk
+        // that comes to a stop by a short cut rolls as the road there does.
+        let country = try bands.map { band -> (until: Int, Journey.Wilds.Country) in
+            guard let until = band["to_depth"]?.intValue, let biome = band["biome"]?.stringValue,
+                  let rate = WorldRegistry.biomeRates.first(where: { $0.biome == biome })?.encounterPerMille
+            else { throw WorldSpecError.malformed("a band of an opened region lacks a field") }
+            return (until, Journey.Wilds.Country(biome: biome, encounterPerMille: rate))
+        }
+        guard let first = country.first?.1 else { throw WorldSpecError.malformed("an opened region has no country") }
+        var params = WorldGenParams.default
+        params.regionIndex = index
+        var wilds = Journey.Wilds(
+            seed: seed, biome: first.biome, tier: params.tier, encounterPerMille: first.encounterPerMille, legIDs: [:])
+        for leg in 1..<max(1, stops.count) {
+            wilds.legIDs[leg] = legs.first {
+                $0["kind"]?.stringValue == "road" && $0["to"]?.stringValue == stops[leg].stop.id
+            }?["id"]?.stringValue
+            wilds.legCountry[leg] = country.first { leg - 1 < $0.until }?.1
+        }
+        self.wilds = wilds
     }
 
     /// `base` with this region's road in place of the Lowlands'.
@@ -121,8 +145,10 @@ public struct OpenedRegion: Sendable, Equatable {
         road.regionLegCounts = [id: payload.stops.count]
         road.regionNodeKinds = [id: kinds]
         road.regionGatherTables = [id: gathers]
+        road.regionLegsGoneRound = [id: Set((payload.shortcuts ?? []).flatMap(\.skippedLegs))]
         road.regionBosses = [:]
         if let boss = payload.stops.last?.speciesID { road.regionBosses = [id: SpeciesID(rawValue: boss)] }
+        road.regionWilds = [id: wilds]
         return road
     }
 }

@@ -80,6 +80,64 @@ struct WatchTrainTests {
         #expect(practice.sent.count == 1 && practice.session.finished == 1 && practice.session.discarded == 0)
     }
 
+    @Test("Health that never answers START holds up neither this lift nor the next, and a late answer is the next one's", .timeLimit(.minutes(1)))
+    func startIsSilent() async throws {
+        let practice = WatchTrainPractice()
+        practice.healthWait = .milliseconds(20)
+        practice.session.hangsAtStart = true
+        defer { practice.session.hangsAtStart = false }
+        let train = try await begun(practice)
+        #expect(!train.isStarting && practice.session.state == .idle)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        #expect(train.workout?.setsDone == 1)
+        await train.discard()
+        await train.start("push-a")
+        let next = try #require(train.workout.map(LiveWorkoutStore.sentID))
+        practice.session.hangsAtStart = false
+        await eventually { practice.session.state == .running }
+        #expect(practice.session.state == .running && practice.session.workoutID == next)
+        #expect(practice.session.started.count == 2 && practice.session.discarded == 1)
+    }
+
+    @Test("A lift thrown away while Health is silent makes room for the next at once", .timeLimit(.minutes(1)))
+    func thrownAwayAtOnce() async throws {
+        let practice = WatchTrainPractice()
+        practice.healthWait = .seconds(30)
+        practice.session.hangsAtStart = true
+        defer { practice.session.hangsAtStart = false }
+        let train = practice.make()
+        await train.becameActive()
+        let first = Task { await train.start("push-a") }
+        while practice.session.started.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        let pressed = ContinuousClock.now
+        #expect(train.isStarting)
+        await train.discard()
+        await first.value
+        #expect(!train.isStarting && ContinuousClock.now - pressed < .seconds(10))
+        practice.session.hangsAtStart = false
+        await train.start("push-a")
+        #expect(train.workout != nil && practice.session.state == .running && practice.session.started.count == 2)
+    }
+
+    @Test("Opened again, a lift goes on though Apple is silent about its session, and thrown away it takes none up", .timeLimit(.minutes(1)))
+    func recoveryIsSilent() async throws {
+        let practice = WatchTrainPractice(), train = try await begun(practice)
+        train.open(try #require(train.workout?.blocks.first))
+        train.tick()
+        practice.healthWait = .milliseconds(20)
+        practice.session.appClosed()
+        (practice.session.canRecover, practice.session.hangsAtStart) = (true, true)
+        defer { practice.session.hangsAtStart = false }
+        let again = practice.make()
+        await again.becameActive()
+        #expect(again.workout?.setsDone == 1)
+        await again.discard()
+        practice.session.hangsAtStart = false
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(practice.session.state == .idle && practice.session.workoutID == nil && practice.session.started.count == 1)
+    }
+
     @Test("The wait for Health is over in its time, with no answer at all")
     func healthHasItsTime() async {
         let session = ScriptedWatchSession()
@@ -253,7 +311,8 @@ struct WatchTrainTests {
         await practice.pass(rest.endsAt.timeIntervalSince(practice.now) - 3)
         beat(96)
         await practice.pass(3.1)
-        #expect(practice.haptics == [.restOver] && train.page == .set(next) && train.pulseAtSet == 96)
+        #expect(practice.haptics == [.restOver])
+        #expect(train.page == .set(next) && train.pulseAtSet == 96)
         await practice.pass(RestRoad.secondsReady + 0.1)
         train.backToRest()
         #expect(train.restBehind(at: practice.now) == nil && train.page == .set(next) && practice.haptics == [.restOver])

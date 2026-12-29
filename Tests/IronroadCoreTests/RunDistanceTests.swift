@@ -159,9 +159,9 @@ struct RunDistanceFilterTests {
 @Suite("XP while running")
 struct RunPreviewTests {
     private static func player(version: Int = ScoringVersion.v9.id, weekend: Double? = nil, energy: Double = 1,
-                               totals: [XPForecastScoringContextPayload.Totals] = []) -> TrainPlayerFigures {
+                               totals: [XPForecastScoringContextPayload.Totals] = [], gear: [SkillGearBoost]? = nil) -> TrainPlayerFigures {
         .init(schemaVersion: 1, scoringVersion: version, instant: start, bodyMassKilograms: 80, energyMultiplier: energy,
-              trainingMultiplier: weekend, comebackMultiplier: nil, drinkMultiplier: 1.2, totalsBefore: totals)
+              trainingMultiplier: weekend, comebackMultiplier: nil, drinkMultiplier: 1.2, totalsBefore: totals, skillGear: gear)
     }
 
     private static func body(planned: Double? = nil, metres: Double?, seconds: Double, figures: TrainPlayerFigures? = player()) -> RunBody {
@@ -223,6 +223,17 @@ struct RunPreviewTests {
         let plain = try Self.figures(Self.body(metres: 3_000, seconds: 1_080), 1_080).total
         let weekend = try Self.figures(Self.body(metres: 3_000, seconds: 1_080, figures: Self.player(weekend: 1.5, energy: 0.5)), 1_080).total
         #expect(abs(weekend - plain * 1.5) < 0.001)
+    }
+
+    @Test("Endurance gear raises a run's Endurance as it goes, and a swimmer's goggles raise nothing")
+    func gear() throws {
+        func run(_ gear: [SkillGearBoost]?) throws -> [Skill: Double] {
+            try Self.figures(Self.body(planned: 5_000, metres: 3_000, seconds: 1_080, figures: Self.player(gear: gear)), 1_080).bySkill
+        }
+        let plain = try run(nil), geared = try run([.init(skill: .endurance, activity: nil, multiplier: 1.2)])
+        #expect(abs((geared[.endurance] ?? 0) - (plain[.endurance] ?? 0) * 1.2) < 0.001 && (plain[.endurance] ?? 0) > 0)
+        #expect(geared.filter { $0.key != .endurance } == plain.filter { $0.key != .endurance })
+        #expect(try run([.init(skill: .endurance, activity: .swimming, multiplier: 1.1)]) == plain)
     }
 
     @Test("What cannot be known is said, and is not a figure")
@@ -294,8 +305,23 @@ struct RunPreviewTests {
         #expect(try ride(had: need - paid * 1.1, metres: 400, seconds: 50).nextLevel == nil)
     }
 
-    @Test("With no distance it is paid by its time, and only once it is finished")
-    func paidByItsTime() throws {
+    @Test("With no distance it is worth nothing yet, finished or not, and less than ten metres is none")
+    func worthNothingYet() {
+        for (activity, isIndoor) in [(ActivityType.running, true), (.swimming, true), (.rowing, true), (.cycling, false)] {
+            for measured in [nil, 0, 9.9] as [Double?] {
+                var body = RunBody(runID: UUID(), activity: activity, isIndoor: isIndoor, plannedMetres: nil, startedAt: start, distanceSource: .typed,
+                                   figures: Self.player())
+                if let measured { body.reach(measured, at: start + 1_200) }
+                (body.finishPressedAt, body.typedWatts) = (start + 1_200, 150)
+                #expect(RunPreview.read(body, at: start + 1_200) == .noDistance && body.needsDistance && !body.isMeasured)
+                body.typedMetres = 1_000
+                #expect(!body.needsDistance && RunPreview.read(body, at: start + 1_200) != .noDistance)
+            }
+        }
+    }
+
+    @Test("What is typed is paid by it, but for a ride on a gym bike")
+    func paidByWhatIsTyped() throws {
         func total(_ activity: ActivityType, isIndoor: Bool, typed: Double?, seconds: Double) throws -> Double {
             var body = RunBody(runID: UUID(), activity: activity, isIndoor: isIndoor, plannedMetres: nil, startedAt: start, distanceSource: .typed,
                                figures: Self.player())
@@ -309,11 +335,10 @@ struct RunPreviewTests {
             #expect(score.method == method)
             return try WorkoutScoring.grade(baseXPBySkill: score.skillShares, version: .v9, totalsBefore: [:]).progressionBeforeEnergy.values.reduce(0, +)
         }
-        let swim = try total(.swimming, isIndoor: true, typed: nil, seconds: 1_200)
-        #expect(try swim > 0 && abs(swim - scored(.swimming, nil, 1_200, .durationEstimate)) < 0.001)
         #expect(try abs(total(.swimming, isIndoor: true, typed: 1_200, seconds: 1_680) - scored(.swimming, 1_200, 1_680, .performanceDistance)) < 0.001)
-        // How far a gym bike says it went is kept, and earns nothing.
-        #expect(try total(.cycling, isIndoor: true, typed: 8_000, seconds: 1_200) == total(.cycling, isIndoor: true, typed: nil, seconds: 1_200))
+        // How far a gym bike says it went is kept, and earns nothing, so it is worth as much with none.
+        let bike = try total(.cycling, isIndoor: true, typed: nil, seconds: 1_200)
+        #expect(try bike > 0 && bike == total(.cycling, isIndoor: true, typed: 8_000, seconds: 1_200))
         #expect(try total(.cycling, isIndoor: false, typed: 8_000, seconds: 1_200) != total(.cycling, isIndoor: true, typed: 8_000, seconds: 1_200))
     }
 

@@ -22,7 +22,7 @@ public struct ChooserModel: Equatable, Sendable {
         public let title, meta: String
         /// "≈ 9,738", or "?" when nothing in it could be estimated. Nil with no
         /// estimate.
-        public let xp: String?
+        public let xpText: String?
         /// Why TRAIN ticks it.
         public let reason: String?
         /// `reason` is that it is planned for today.
@@ -72,7 +72,7 @@ public struct ChooserModel: Equatable, Sendable {
     /// So can one lift, from All exercises.
     public let takesLifts: Bool
     /// What is planned by itself for today, wherever in the day it stands.
-    private let exercises: [PlannedExercisePayload]
+    private let exercises: [TrainPlannedToday]
     /// What is ticked, and the week with it. Nil without a reading.
     public let xp, week, weekKinetics: String?
     /// "THIS WEEK", or "THAT WEEK" for a day in a later one.
@@ -97,7 +97,7 @@ public struct ChooserModel: Equatable, Sendable {
         let everyPlan = isTraining ? (home?.planned ?? []).filter { calendar.day(containing: $0.plannedAt) == today } : []
         // A run by itself is in Exercises, and has no row among the routines.
         let plans = everyPlan.filter { $0.exercise == nil }
-        exercises = everyPlan.compactMap(\.exercise)
+        exercises = everyPlan.filter { $0.exercise != nil }
         opensExercise = everyPlan.first?.exercise == nil ? nil : everyPlan.first
         takesExercises = library?.takesExercises == true
         takesLifts = library?.takesLifts == true
@@ -142,7 +142,7 @@ public struct ChooserModel: Equatable, Sendable {
         func row(_ pick: ChooserPick, title: String, meta: String, skill: String? = nil, isFromHevy: Bool = false,
                  isNew: Bool = false, isNewer: Bool = false, hasPage: Bool) -> Row {
             let isPlanned = planned[pick] != nil, figure = worth[pick] ?? Figure()
-            return Row(id: pick, title: title, meta: meta, xp: figure.words,
+            return Row(id: pick, title: title, meta: meta, xpText: figure.xpText,
                        reason: isPlanned ? WorkoutLogCopy.plannedForToday : isTraining && pick == reasonForLongest ? WorkoutLogCopy.longestSince : nil,
                        isPlanned: isPlanned, topSkill: figure.estimate == nil ? skill : figure.estimate?.topSkill, isEstimated: figure.isEstimated,
                        isTicked: marks.contains(pick), isFromHevy: isFromHevy, isNew: isNew, isNewer: isNewer, hasPage: hasPage)
@@ -224,8 +224,8 @@ public struct ChooserModel: Equatable, Sendable {
         }
     }
 
-    /// What `kind` is set to in today's plan. Nil where it is not planned.
-    public func planned(_ kind: WorkoutRecordingKind) -> WorkoutTarget? { exercises.first { $0.kind == kind }?.target }
+    /// Today's plan of `kind` by itself. Nil where it is not planned.
+    public func planned(_ kind: WorkoutRecordingKind) -> TrainPlannedToday? { exercises.first { $0.exercise?.kind == kind } }
 
     /// Planning adds to what is ticked, or takes it out; training puts it in place.
     public static func tick(_ pick: ChooserPick, in ticked: Set<ChooserPick>, way: ChooserWay) -> Set<ChooserPick> {
@@ -239,7 +239,8 @@ public enum ChooserCopy {
     /// Under a START that does nothing.
     public static let cannotRecord = "Ironroad can't record this one yet"
 
-    public static func search(withPast: Bool) -> String { withPast ? "Search routines and past sessions" : "Search routines" }
+    /// As drawn: with "Search" before them the longer words are cut off on an iPhone.
+    public static func search(withPast: Bool) -> String { withPast ? "Routines and past sessions" : "Routines" }
     public static func nothingFound(_ search: String, withPast: Bool) -> String {
         "No routine\(withPast ? " or past session" : "") has \u{201C}\(search)\u{201D} in its name"
     }
@@ -271,7 +272,7 @@ private struct Figure {
     var plan: TrainPlannedToday?
 
     var xp: Double { plan.map { $0.xp ?? 0 } ?? estimate?.xp ?? 0 }
-    var words: String? {
+    var xpText: String? {
         if let plan { return plan.xp.map(XPForecastText.estimate) ?? "?" }
         return estimate.map { $0.coverage.estimatedExerciseCount == 0 ? "?" : XPForecastText.estimate($0.xp) }
     }

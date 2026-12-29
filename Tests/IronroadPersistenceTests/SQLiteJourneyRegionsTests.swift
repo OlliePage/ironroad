@@ -62,8 +62,8 @@ struct SQLiteJourneyRegionsTests {
     }
 
     @Test("A knock-out, an escape and a win in a den open nothing", arguments: [
-        ("anvil", SQLiteFightStoreTests.Ending.knockedOut), ("anvil", .fled), ("moor_bandit", .won)
-    ])
+        ("anvil", .knockedOut), ("anvil", .fled), ("moor_bandit", .won)
+    ] as [(String, SQLiteFightStoreTests.Ending)])
     func nothingElseOpensOne(species: String, ending: SQLiteFightStoreTests.Ending) async throws {
         let world = World(try await fundedDatabase(), tiers: true)
         try await fight(world, SpeciesID(rawValue: species), to: ending, at: 1)
@@ -179,11 +179,48 @@ struct SQLiteJourneyRegionsTests {
         guard case .spent(let arrived) = try await take(open) else { Issue.record("the gate is open"); return }
         #expect(arrived.position == open.toLeg)
         #expect(arrived.balance == 50 - open.fromLeg * 2 - open.cost)
-        #expect(arrived.arrivals.map(\.leg) == Array(1...open.fromLeg) + [open.toLeg])
-        let skipped = try await world.database.writer.read { db in
-            try String.fetchOne(db, sql: "SELECT skipped_legs FROM journey_spend")
+        #expect(arrived.arrivals.map(\.leg) == Array(1..<open.fromLeg + 1) + [open.toLeg])
+        // Its row alone says so too, for a phone that lost the answer.
+        let walked = try await world.database.writer.read { db in try journeyLastWalk(db, for: .owner)?.arrivals }
+        #expect(walked == arrived.arrivals.map(\.leg))
+    }
+
+    /// `fi-former-self` meets one in every region. Beaten in the Lowlands, it
+    /// is on the next road too.
+    @Test("The next road has a former self of its own, met and fought there")
+    func formerSelfOnTheNextRoad() async throws {
+        // 1 May 2027, so that what was worn 90 days before is known.
+        let may = 348_380.0, day = 1_440.0
+        let database = try IronroadDatabase.inMemory()
+        for (id, xp, minute) in [("then", 20_000.0, may - 91 * day), ("since", 40_000.0, may - day)] {
+            let source = try #require(DerivedAwardSources.source(id: "healthkit.workout.endurance"))
+            _ = try await SQLiteDerivedAwardStore(
+                database: database, dropRoll: { 0.999 }, gearRoll: { _ in 0.999 }, pilotDropRoll: { 0.999 }
+            ).record(
+                DerivedAwardRequest(awardID: "derived-\(id)", source: source.id, skill: .endurance, xp: xp,
+                                    occurredAt: Self.minute(minute), formulaVersion: 1),
+                source: source, receivedAt: Self.minute(minute), for: .owner)
         }
-        #expect(skipped == "\(Array(open.fromLeg + 1..<open.toLeg))")
+        let world = World(database, tiers: true)
+        _ = try await walk(world, to: 10, in: "lowlands", ordinal: 1, at: may)
+        try await fight(world, "former_self", to: .won, at: may + 1)
+        try await fight(world, to: .won, at: may + 3)
+
+        let state = try await world.journey.state(for: .owner)
+        let region = try #require(state.region)
+        // Where nobody can go round it.
+        let goneRound = (region.shortcuts ?? []).flatMap(\.skippedLegs)
+        let leg = try #require(region.stops.indices.last {
+            !["den", "boss"].contains(region.stops[$0].kind) && !goneRound.contains($0)
+        })
+        let arrived = try await walk(world, to: leg, in: state.regionID, ordinal: 2, at: may + 5)
+        #expect(arrived.arrivals.last?.wildSpeciesID == "former_self")
+        #expect(try await world.journey.state(for: .owner).recentEncounters?.last?.speciesID == "former_self")
+        try await fight(world, "former_self", to: .won, at: may + 6)
+        #expect(try await world.fights.open(
+            speciesID: "former_self", levelsBySkill: SQLiteFightStoreTests.uniform(99), seed: 8,
+            at: Self.minute(may + 8), for: .owner) == .bossDefeated)
+        #expect(try await rows(world).count == 1, "it is not the boss at the end of the road")
     }
 
     @Test("A region's row holds all it takes to make the same region again")

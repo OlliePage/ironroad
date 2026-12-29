@@ -15,7 +15,7 @@ struct LiveRunTests {
     private final class Server: @unchecked Sendable {
         enum Answer { case ok, pending, another, conflict, invalid, noSignal, lost }
         private let lock = NSLock()
-        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = []
+        private var _answer = Answer.ok, _medal: MedalWin?, _track = 201, _outing: Int?, _figures = true, _runs: [Data] = [], _tracks: [Data] = [], _outings: [Data] = [], _keys: [String] = [], _plans: [String?] = []
 
         private func with<Value>(_ body: () -> Value) -> Value { lock.withLock(body) }
         var answer: Answer { get { with { _answer } } set { with { _answer = newValue } } }
@@ -23,11 +23,15 @@ struct LiveRunTests {
         var medal: MedalWin? { get { with { _medal } } set { with { _medal = newValue } } }
         /// The status a track is answered with.
         var track: Int { get { with { _track } } set { with { _track = newValue } } }
+        /// The status an outing is answered with. Nil while the server has no diaries.
+        var outing: Int? { get { with { _outing } } set { with { _outing = newValue } } }
         var hasFigures: Bool { get { with { _figures } } set { with { _figures = newValue } } }
         var runs: [Data] { with { _runs } }
         var tracks: [Data] { with { _tracks } }
         var outings: [Data] { with { _outings } }
         var keys: [String] { with { _keys } }
+        /// The plan each run said it was.
+        var plans: [String?] { with { _plans } }
         func submissions() throws -> [HealthActivitySubmission] { try runs.map { try APIJSONCoding.decode(HealthActivitySubmission.self, from: $0) } }
 
         func respond(_ request: URLRequest) async throws -> (Data, URLResponse) {
@@ -41,7 +45,11 @@ struct LiveRunTests {
                 guard hasFigures else { return reply(500) }
                 return try reply(200, APIJSONCoding.encode(TrainFiguresPayload(player: LiveRunTests.player, exercises: [])))
             case "/activities/health":
-                with { _runs.append(body); _keys.append(request.value(forHTTPHeaderField: "Authorization") ?? "") }
+                with {
+                    _runs.append(body)
+                    _keys.append(request.value(forHTTPHeaderField: "Authorization") ?? "")
+                    _plans.append(request.value(forHTTPHeaderField: HealthActivities.planHeader))
+                }
                 let sent = try APIJSONCoding.decode(HealthActivitySubmission.self, from: body)
                 switch answer {
                 case .lost: throw URLError(.networkConnectionLost)
@@ -61,7 +69,8 @@ struct LiveRunTests {
                 return reply(track)
             case "/diaries/outings":
                 with { _outings.append(body) }
-                return reply(503)
+                if let outing { return reply(outing, Data(#"{"recorded":1,"duplicates":0,"conflicts":[],"newlyCompleted":[]}"#.utf8)) }
+                return reply(503, Data(#"{"error":{"code":"diaries_unavailable","message":"No."}}"#.utf8))
             default: return reply(404)
             }
         }
@@ -308,7 +317,59 @@ struct LiveRunTests {
         #expect(sent.metres.isEmpty && sent.distanceSource == .typed && sent.distanceMetres == 3_000 && sent.isIndoor)
     }
 
+    /// The first fix stood still, so it is 0 and not nothing.
+    @Test("With no distance it is not saved, and waits for one with the app closed and opened too", arguments: [nil, 0] as [Double?])
+    func waitsForADistance(measured: Double?) async throws {
+        let device = Device()
+        device.isMeasured = measured != nil
+        let run = device.open(measured.map { [ScriptedRun.Distance(second: 5, metres: $0)] } ?? [])
+        _ = await run.start(Self.outdoors, target: .seconds(1_200))
+        await device.pass(run, through: 90)
+        await run.finish()
+        #expect(run.asksHowFar && run.preview == .noDistance)
+        await run.save()
+        #expect(run.isFinishing && run.saved == nil && run.unsent.isEmpty && device.server.runs.isEmpty)
+
+        let again = device.open()
+        await again.load()
+        #expect(again.isFinishing && again.asksHowFar && again.body?.runID == run.body?.runID && again.body?.clock.activeSeconds(at: device.now) == 90)
+        again.type(metres: 300)
+        await again.save()
+        #expect(try device.server.submissions().map(\.distanceMetres) == [300])
+    }
+
+    @Test("Keep going takes back what was typed, and whatever was measuring it has the word again")
+    func keepsWhatMeasuresIt() async throws {
+        let device = Device(), run = device.open([.init(second: 5, metres: 0), .init(second: 30, metres: 60)])
+        #expect(await run.start(Self.outdoors, target: .metres(5_000)))
+        let source = run.body?.distanceSource
+        await device.pass(run, through: 10)
+        await run.finish()
+        run.type(metres: 5_000)
+        #expect(run.body?.distance == 5_000 && run.body?.distanceSource == .typed)
+        run.keepGoing()
+        await device.pass(run, through: 30)
+        #expect(run.body?.distance == 60 && run.body?.distanceSource == source && source != .typed)
+        await run.finish()
+        #expect(!run.asksHowFar)
+    }
+
     private static let bike = WorkoutRecordingKind(activity: .cycling, isIndoor: true)
+
+    @Test("A gym bike's ride is saved without its distance, and outdoors one is not", arguments: [true, false])
+    func rideWithNoDistance(isIndoor: Bool) async throws {
+        let device = Device()
+        device.isMeasured = false
+        let run = device.open()
+        _ = await run.start(.init(activity: .cycling, isIndoor: isIndoor), target: .seconds(1_800))
+        device.now = Self.start + 1_800
+        await run.finish()
+        #expect(run.asksHowFar)
+        await run.save()
+        guard isIndoor else { #expect(run.isFinishing && device.server.runs.isEmpty); return }
+        let paid = try #require(try device.server.submissions().first)
+        #expect(run.body == nil && paid.distanceMetres == nil && paid.averageWatts == nil && paid.method == .durationEstimate)
+    }
 
     @Test("A gym's bike is paid by its watts, and how far it went goes in its track alone")
     func indoorRide() async throws {
@@ -341,6 +402,7 @@ struct LiveRunTests {
         await run.finish()
         guard case .figures(let byItsTime) = run.preview else { Issue.record("No figures for its time"); return }
         run.type(metres: 20_000)
+        #expect(run.preview == .figures(byItsTime))
         run.type(watts: 5_000)
         #expect(run.asksHowFar && run.asksWatts && run.body?.typedWatts == nil)
         run.type(watts: watts)
@@ -395,9 +457,62 @@ struct LiveRunTests {
         #expect(device.recorder.asked.last == "discard" && device.server.runs.isEmpty && !run.hasPage)
     }
 
+    @Test("Health that never answers START holds up neither this run nor the next, whose session a late answer leaves alone",
+          .timeLimit(.minutes(1)), arguments: [ActivityType.running, .cycling, .rowing, .swimming])
+    func startIsSilent(_ activity: ActivityType) async throws {
+        let device = Device(), run = device.open(healthWait: .milliseconds(20)), kind = WorkoutRecordingKind(activity: activity, isIndoor: false)
+        let recorder = device.recorder
+        recorder.hangsAtStart = true
+        defer { recorder.hangsAtStart = false }
+        #expect(await run.start(kind, target: .none))
+        await run.discard()
+        #expect(run.body == nil && recorder.state == .idle)
+        #expect(await run.start(kind, target: .none))
+        let next = try #require(run.body?.runID)
+        recorder.hangsAtStart = false
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(run.body?.runID == next && run.health == .running && recorder.asked == ["start", "discard", "start"])
+        device.now += 60
+        await run.finish()
+        run.type(metres: 200)
+        await run.save()
+        #expect(device.server.runs.count == 1 && run.unsent.isEmpty)
+    }
+
+    @Test("A run thrown away while Health is silent makes room for the next at once", .timeLimit(.minutes(1)))
+    func thrownAwayAtOnce() async throws {
+        let device = Device(), run = device.open(healthWait: .seconds(30)), recorder = device.recorder
+        recorder.hangsAtStart = true
+        defer { recorder.hangsAtStart = false }
+        let first = Task { await run.start(Self.outdoors, target: .none) }
+        while recorder.asked.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        let pressed = ContinuousClock.now
+        await run.discard()
+        _ = await first.value
+        recorder.hangsAtStart = false
+        #expect(await run.start(Self.outdoors, target: .none))
+        #expect(ContinuousClock.now - pressed < .seconds(10))
+        #expect(run.body != nil && recorder.asked == ["start", "discard", "start"])
+    }
+
+    @Test("Opened again, it goes on though Health never says whether it still has the session", .timeLimit(.minutes(1)))
+    func recoveryIsSilent() async throws {
+        let device = Device(), run = device.open(Self.steady(60))
+        _ = await run.start(Self.outdoors, target: .none)
+        await device.pass(run, through: 60)
+        let id = run.body?.runID, again = device.open(healthWait: .milliseconds(20)), recorder = device.recorder
+        recorder.hangsAtStart = true
+        defer { recorder.hangsAtStart = false }
+        await again.load()
+        #expect(again.hasLooked && again.body?.runID == id)
+        #expect(recorder.asked == ["recover"] && recorder.state == .idle)
+    }
+
     @Test("One live workout on a device: a lift does not begin over a run, nor a run over a lift")
     func oneAtATime() async throws {
         let device = Device(), run = device.open()
+        // They come when they come, and are written into the draft.
+        device.server.hasFigures = false
         _ = await run.start(Self.outdoors, target: .none)
         let before = try device.files.readDraft(scope: "one")
         await #expect(throws: LiveWorkoutStore.RunIsGoing.self) { try await device.lift().start(routineID: "push-a") }
@@ -481,6 +596,80 @@ struct LiveRunTests {
         run.tick()
         #expect(run.body?.clock.activeSeconds(at: device.now) == 110 && run.body?.clock.raceSeconds(at: device.now) == 230)
         #expect(run.body?.save == .running && run.body?.finishPressedAt == nil)
+    }
+
+    @Test("Left going all night it ended half an hour after the last metre, and the player can say better, or go on", arguments: [false, true])
+    func leftGoing(isPaused: Bool) async throws {
+        let device = Device(), run = device.open(Self.steady(100))
+        #expect(await run.start(Self.outdoors, target: .none))
+        await device.pass(run, through: 100)
+        device.now += 9 * 3_600
+        // The app was away all night, or the first thing pressed in the morning is PAUSE.
+        run.tick()
+        if isPaused { run.pause() }
+        await run.finish()
+        #expect(run.asksHowLong && run.body?.clock.activeSeconds(at: device.now) == 1_900)
+        run.keepGoing()
+        #expect(!run.asksHowLong && run.body?.clock.activeSeconds(at: device.now) == 32_500)
+
+        await run.finish()
+        #expect(!run.asksHowLong)
+        run.type(seconds: 60)
+        #expect(run.body?.clock.activeSeconds(at: device.now) == 32_500, "they said they were at it all along")
+        await run.discard()
+    }
+
+    @Test("What is sent of one left going is as long as the player said, and so are its track and its place in Health")
+    func leftGoingIsSent() async throws {
+        let device = Device(), run = device.open(Self.steady(100))
+        #expect(await run.start(Self.outdoors, target: .none))
+        await device.pass(run, through: 100)
+        device.now += 9 * 3_600
+        await run.finish()
+
+        // The app is closed on the page, and opened.
+        let again = device.open()
+        await again.load()
+        #expect(again.asksHowLong)
+        again.type(seconds: 120)
+        await again.save()
+        let sent = try #require(try device.server.submissions().first)
+        let track = try APIJSONCoding.decode(ActivityTrackSubmission.self, from: try #require(device.server.tracks.first))
+        #expect(sent.activeSeconds == 120 && track.activeSeconds == 120 && track.metres.count == 12 && track.validate() == nil)
+        #expect(track.endedAt == Self.start + 120 && sent.distanceMetres == 300)
+    }
+
+    @Test("A run says which plan it was started from, with the app closed on the way and an answer lost, and any other says nothing")
+    func plan() async throws {
+        let device = Device(), run = device.open(Self.steady(60))
+        #expect(await run.start(Self.outdoors, target: .none, planID: "last-night"))
+        await device.pass(run, through: 60)
+        let again = device.open()
+        await again.load()
+        await again.finish()
+        device.server.answer = .lost
+        await again.save()
+        device.server.answer = .ok
+        await again.sendUnsent()
+        #expect(device.server.plans == ["last-night", "last-night"])
+        #expect(await again.start(Self.outdoors, target: .none))
+        device.now += 60
+        await again.finish()
+        again.type(metres: 300)
+        await again.save()
+        #expect(device.server.plans == ["last-night", "last-night", nil])
+    }
+
+    @Test("A heart at work is a sign that it goes on, and one at rest is none")
+    func heartAtWork() async {
+        let device = Device()
+        device.isMeasured = false
+        device.reference = .init(maximumHeartRate: 190, restingHeartRate: 60)
+        let run = device.open(heart: [.init(second: 10, beats: 150), .init(second: 60, beats: 62)])
+        _ = await run.start(.init(activity: .cycling, isIndoor: true), target: .none)
+        await device.pass(run, through: 70)
+        #expect((run.body?.signs?.last).map { $0 >= Self.start + 10 && $0 < Self.start + 60 } == true)
+        await run.discard()
     }
 
     @Test("Finish pressed and never saved is offered again, and never sent by itself")
@@ -569,6 +758,7 @@ struct LiveRunTests {
         #expect(await first.start(Self.outdoors, target: .none))
         device.now += 60
         await first.finish()
+        first.type(metres: 200)
         await first.save()
         #expect(first.unsent.count == 2)
         device.server.answer = .ok
@@ -662,7 +852,9 @@ struct LiveRunTests {
         #expect(receipt.linkState == .pending && device.claims.last?.hasPrefix("-") == true && device.kept("run-").isEmpty)
     }
 
-    @Test("A track the server cannot take now is sent again; one it will never take is let go", arguments: [(503, 1), (429, 1), (404, 0), (422, 0)])
+    @Test("A track the server cannot take now is sent again; one it will never take is let go", arguments: [
+        (503, 1), (429, 1), (401, 1), (404, 0), (422, 0),
+    ])
     func trackAnswers(status: Int, kept: Int) async {
         let device = Device(), run = await finished(device)
         device.server.track = status
@@ -673,14 +865,55 @@ struct LiveRunTests {
         #expect(device.kept("run-").isEmpty && device.server.tracks.count == 1 + kept && device.server.runs.count == 1)
     }
 
+    @Test("So is its outing for the diary, and neither the run nor its track goes a second time", arguments: [(503, 1), (401, 1), (400, 0)])
+    func outingAnswers(status: Int, kept: Int) async {
+        let device = Device(), run = await finished(device)
+        device.server.outing = status
+        await run.save()
+        #expect(device.kept("run-").count == kept && run.unsent.isEmpty)
+        device.server.outing = 200
+        await run.sendUnsent()
+        #expect(device.kept("run-").isEmpty && device.server.outings.count == 1 + kept && Set(device.server.outings).count == 1)
+        #expect(device.server.runs.count == 1 && device.server.tracks.count == 1)
+    }
+
     @Test("One the server will never take is kept, said, and not sent for ever")
-    func setAside() async {
+    func setAside() async throws {
         let device = Device(), run = await finished(device)
         device.server.answer = .conflict
         await run.save()
         #expect(run.saved == .setAside(RunSender.conflict))
         await run.sendUnsent()
         #expect(device.server.runs.count == 1 && run.unsent.count == 1)
+        // It does not stand in the Log for ever: the player may take it away.
+        run.removeUnsent(try #require(run.unsent.first?.runID))
+        #expect(run.unsent.isEmpty && device.kept("run-").isEmpty)
+    }
+
+    @Test("One that only waits cannot be taken away")
+    func waitingStays() async throws {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .noSignal
+        await run.save()
+        run.removeUnsent(try #require(run.unsent.first?.runID))
+        #expect(run.unsent.count == 1 && device.kept("run-").count == 1)
+    }
+
+    @Test("A finished run that cannot be read is told of, as a lift is, and stays on the disk", arguments: [
+        (#"{"schemaVersion":1,"kind":"run""#, false), (#"{"schemaVersion":2,"kind":"run"}"#, true),
+    ])
+    func unreadableRun(text: String, isNewer: Bool) async throws {
+        let device = Device(), run = await finished(device)
+        device.server.answer = .noSignal
+        await run.save()
+        let files = FileManager.default.enumerator(at: device.folder, includingPropertiesForKeys: nil)?.allObjects as? [URL]
+        let file = try #require(files?.first { $0.lastPathComponent.hasPrefix("run-") })
+        try Data(text.utf8).write(to: file)
+        let lift = device.lift()
+        lift.load()
+        #expect(lift.unreadable == [.init(file: file.lastPathComponent, isFromANewerApp: isNewer)])
+        lift.removeUnreadable(try #require(lift.unreadable.first))
+        #expect(lift.unreadable.isEmpty == !isNewer && device.kept(isNewer ? "run-" : "damaged-run-").count == 1)
     }
 
     @Test("A phone's fast clock is waited for, for a day")

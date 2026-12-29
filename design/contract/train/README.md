@@ -69,11 +69,17 @@ Its picture was drawn from the board's file with the app's own art. The answer b
 are still listed) is newer than two lines slice 1 was judged by, which say they are not: `last-exercise` of `SetsCable` and `comes-next`
 of `SetsDumbbell`. Whoever compares those two screens next answers both lines with it.
 
-A run, a row or a ride whose distance nobody knows can be saved, and is paid by its time (`docs/superpowers/plans/2026-12-28-exercises.md`, "Calls made without
-asking"; the server takes it). That is newer than `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk`, which say that it has no XP and that Save is dim.
+With no distance Save is dim and there is no XP until the player has said how far, as `needs-one` of `RunDoneAsk`, `RowDoneAsk` and `WatchRunDoneAsk` says (Ollie,
+28 December 2026: "Ask for a distance first"). A ride on a gym bike alone is saved either way, as `neither-needed` of `RideDoneAsk` says (Ollie, later that day: "Save
+either way"), because its distance earns nothing. So `typed-if-no-machine` of `PadRideDone`, which has the distance asked for before it can be saved, is out of date:
+the page asks, what is typed still shows in the figures, and Save does not wait. The line of the same name on `PadRowDone` stands.
 
 The three of slice 20 were made from the boards' own files on 28 December 2026 and are not on the canvas yet either: `WatchChange` and
 `WatchRemoved` from `WatchSet`, and `SetRemoved` from `SetsFirst` with the strip of `OwnUndo`.
+
+The six of a won pet (slice `pets`: `PetUp`, `PetDone`, `PadPetDone`, `PetBanner`, `PetResult` and `WatchPet`) were drawn on 28 December 2026
+from the app's own art and sizes and are not on the canvas yet. `PetBanner`, `PetResult` and `WatchPet` are the ordinary banner and result, outside
+TRAIN. `--ironroad-train-state` opens them too, on the real screens.
 
 The two of slice 23 (`MedalWatch`, `MedalWatchWon`) are on the canvas and move, so their pictures are one moment of them, drawn from the
 board's file with the app's own art: 4.30 km into the run, where gold is on the road, and the medal's page as its light has gone.
@@ -111,3 +117,7 @@ of `RunSavedRun` and its like, and `chest-after` of `PadRunDone`. The order is m
 
 `RunPickKind`, `RowPick` and `RowPickKind` were taken out on 28 December 2026: the kind is chosen from the ten Exercises, and each has a page
 of its own. Those pages are drawn in `design/concepts/2026-12-28-one-routine-screen/` (13, 15, 17 and 19), which Ollie approved that day.
+
+`RoutinePick` has one row more than its picture since 28 December 2026: equipment ("Barbell", "Dumbbell") under the muscles, in their boxes and
+colours, and both rows work together. The lead asked for it on Ollie's "you can decide and ship", and Ollie has not seen it drawn. It is not on the
+canvas yet, so `top` differs by that row alone, and the exercises begin 64 points lower.

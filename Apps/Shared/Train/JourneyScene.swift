@@ -74,7 +74,7 @@ struct JourneyScene: View {
     var turns: Double?
     /// Too small for a word: the road in the corner of an iPad's map.
     var isBare = false
-    /// At the top right, where something else stands: the map in the corner of an iPad. What is written keeps clear of it.
+    /// At the top right, where something else stands: the map in the corner of an iPad. What is written keeps clear of it, and so does everybody.
     var corner = CGSize.zero
     @Environment(\.displayScale) private var displayScale
 
@@ -84,7 +84,7 @@ struct JourneyScene: View {
 
     var body: some View {
         Canvas { context, size in
-            let frame = JourneyFrame(instant, kit: kit, yourCycles: turns, width: size.width, height: size.height)
+            let frame = JourneyFrame(instant, kit: kit, yourCycles: turns, width: size.width, height: size.height, covered: corner.width)
             context.clip(to: Path(CGRect(origin: .zero, size: size)))
             scenery(frame, size, context)
             for stone in frame.stones { draw(stone, frame, size, context) }
@@ -137,15 +137,18 @@ struct JourneyScene: View {
     }
 
     private func draw(_ stone: JourneyFrame.Stone, _ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
-        let pixel = frame.scale, width = 60 * pixel, height = 84 * pixel
+        // The far bank of the wrist's river is just under the clock, so the stone there is smaller, with its level alone on it.
+        let isSmall = frame.isOnWrist && kit.ground == .river
+        let pixel = isSmall ? 0.65 : frame.scale, width = 60 * pixel, height = 84 * pixel
         // Its foot is at the ghost's feet, and its top clear of the switch. On the wrist it is in the grass, and beside a river on the far bank.
-        let foot = (frame.isOnWrist || kit.ground == .river ? kit.ground.stoneFoot : 21.5) * pixel
+        let foot = (frame.isOnWrist || kit.ground == .river ? kit.ground.stoneFoot : 21.5) * frame.scale
         let box = whole(CGRect(x: stone.middle - width / 2, y: size.height - foot - height, width: width, height: height))
         context.draw(pixels(art.stone), in: box)
-        let level = Text(verbatim: "\(stone.level)").font(IronroadStyle.gameFont(size: 21 * pixel))
-        let place = CGPoint(x: box.midX, y: box.minY + 23 * pixel)
-        context.draw(level.foregroundStyle(.black), at: CGPoint(x: place.x + 2, y: place.y + 2))
+        let level = Text(verbatim: "\(stone.level)").font(IronroadStyle.gameFont(size: isSmall ? 16 : 21 * pixel))
+        let place = CGPoint(x: box.midX, y: box.minY + (isSmall ? 16.5 : 23 * pixel)), shadow: CGFloat = isSmall ? 1 : 2
+        context.draw(level.foregroundStyle(.black), at: CGPoint(x: place.x + shadow, y: place.y + shadow))
         context.draw(level.foregroundStyle(IronroadStyle.figure), at: place)
+        guard !isSmall else { return }
         let side = 18 * pixel * stone.skill.iconScale
         context.draw(Image(stone.skill.assetName).interpolation(.none),
                      in: CGRect(x: box.midX - side / 2, y: box.minY + 42 * pixel - side / 2, width: side, height: side))
@@ -233,7 +236,7 @@ struct JourneyScene: View {
         if let front {
             var pop = context
             pop.opacity = front.opacity
-            pop.translateBy(x: size.width / 2, y: size.height - min(sizes.up, size.height * 0.625) - front.lift)
+            pop.translateBy(x: frame.middle, y: size.height - min(sizes.up, size.height * 0.625) - front.lift)
             pop.scaleBy(x: front.scale, y: front.scale)
             let words = Text(RaceWords.inFront).font(IronroadStyle.gameFont(size: sizes.front))
             pop.draw(words.foregroundStyle(.black), at: CGPoint(x: 3, y: 3))

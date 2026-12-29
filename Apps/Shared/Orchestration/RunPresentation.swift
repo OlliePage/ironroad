@@ -319,6 +319,8 @@ public struct RunNumbers: Equatable, Sendable {
     /// "Paused 0:48". Nil while it goes.
     public let paused: String?
     public let pace: String?
+    /// What its pace is told in, which is one for each of a run, a row and a ride.
+    public let unit: PaceUnit
     /// "Pace /km", or "km/h": as the outing is told.
     public let paceHead: String
     public let isFast: Bool
@@ -343,6 +345,7 @@ public struct RunNumbers: Equatable, Sendable {
         title = body.isIndoor && [.rowing, .cycling].contains(body.activity) ? body.kind.name : body.kind.family
         let kit = JourneyKit.kit(for: body.activity), unit = kit.pace, isRow = body.activity == .rowing
         distanceHead = isRow ? RunCopy.metresHead : RunCopy.kilometresHead
+        self.unit = unit
         paceHead = RunCopy.head(unit)
         paceMark = RunCopy.mark(unit)
         lookingWords = body.distanceSource == .machine ? MachineCopy.joining : RunCopy.lookingForYou
@@ -452,10 +455,14 @@ public struct RunFinish: Equatable, Sendable {
     public let figures: [Figure]
     /// "33:48 running, 35:48 in all", after a pause.
     public let bothTimes: String?
-    /// Nothing measured it, so the player says how far it was.
+    /// Nothing measured it, so the player says how far it was. It is asked wherever Save waits for the answer, and of a gym bike, where it does not.
     public let asksHowFar: Bool
     /// Of a ride indoors that no machine told the watts of: there is room for the average the bike's screen shows.
     public let asksWatts: Bool
+    /// It was left going: what is said of it, and on the wrist. The player can then say how long it was.
+    public let leftGoing: String?, leftGoingOnWatch: String?
+    /// The time as that field has it.
+    public let minutes: String
     /// What the field shows until something is typed.
     public let suggested: String?
     /// Beside the field. A row and a swim are told in metres.
@@ -463,7 +470,7 @@ public struct RunFinish: Equatable, Sendable {
     /// Nil where it cannot be known: "XP waiting" then stands alone.
     public let total: String?
     public let skills: [SkillRow]
-    /// With no distance it is paid by its time. Less than a second is no workout.
+    /// With no distance it waits until the player has said how far, but for a gym bike's. Less than a second is no workout.
     public let canSave: Bool
     /// Under the total, and alone where there is none.
     public let caption: String?
@@ -474,9 +481,22 @@ public struct RunFinish: Equatable, Sendable {
     }
     /// Nil for what nobody holds, and for an empty field.
     public static func watts(_ typed: String) -> Double? { Double(typed).flatMap { RunBody.wattsAnybodyHolds.contains($0) ? $0 : nil } }
+    /// Seconds, of whole minutes. Nil for an empty field, and for more than a day.
+    public static func seconds(_ typed: String) -> Double? { Double(typed).flatMap { (1...1_440).contains($0) ? $0 * 60 : nil } }
     /// Metres. Nil for what is no distance, or is further than anybody goes.
     public static func metres(_ typed: String, _ activity: ActivityType) -> Double? {
         DistanceEntry.metres(typed).map { activity.isToldInMetres ? $0 : $0 * 1_000 }.flatMap { $0 <= 1_000_000 ? $0 : nil }
+    }
+
+    private static func leftGoing(_ body: RunBody, end: Date) -> (String?, String?) {
+        guard body.asksHowLong, let left = body.leftGoing else { return (nil, nil) }
+        let ended = RunCopy.timeOfDay(end)
+        return switch left.reason {
+        case .paused: (nil, nil)
+        case .neverMeasured: (RunCopy.neverMeasured(body.activity), RunCopy.howLongWasIt)
+        case .aDay: (RunCopy.leftForADay(body.activity, until: ended), RunCopy.ended(at: ended))
+        case .silent: (RunCopy.leftGoing(after: RunCopy.timeOfDay(left.last ?? end), until: ended), RunCopy.ended(at: ended))
+        }
     }
 
     /// A pause shorter than this says nothing about the run.
@@ -486,18 +506,20 @@ public struct RunFinish: Equatable, Sendable {
         let body = reading.body, end = body.end(at: reading.now)
         let active = body.clock.activeSeconds(at: end), all = body.clock.raceSeconds(at: end)
         name = body.kind.name
-        asksHowFar = body.metres == nil
+        asksHowFar = !body.isMeasured
         asksWatts = body.isPaidByPower && body.power?.averageWatts == nil
-        suggested = body.metres == nil ? body.plannedMetres.map { Self.typed($0, body.activity) } : nil
+        (leftGoing, leftGoingOnWatch) = Self.leftGoing(body, end: end)
+        minutes = "\(max(1, Int((active / 60).rounded())))"
+        suggested = asksHowFar ? body.plannedMetres.map { Self.typed($0, body.activity) } : nil
         unit = body.activity.isToldInMetres ? RunCopy.metresHead : RunCopy.kilometresHead
         let metres = body.distance
-        canSave = active >= 1
+        canSave = active >= 1 && !body.needsDistance
         var figures: [Figure] = []
-        if let metres, body.metres != nil {
+        if let metres, body.isMeasured {
             figures.append(.distance(RunCopy.distance(metres, body.activity), per: JourneyKit.kit(for: body.activity).pace))
         }
         figures.append(.time(WorkoutLogCopy.clock(active)))
-        if let metres, metres > 0 {
+        if let metres, metres > 0, body.hasDistance {
             let unit = JourneyKit.kit(for: body.activity).pace
             figures.append(.pace(unit.figure(active / metres * 1_000), per: unit))
             // Both by race time, which is what a ghost and a medal go by.

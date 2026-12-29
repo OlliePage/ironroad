@@ -21,20 +21,24 @@ public struct DiaryCelebrationChecklistRow: Identifiable, Sendable, Equatable {
     public let tier: DiaryTier
     public let taskText: String
     public var state: State
+    /// What the tick is worth; nil for nothing, and from a server without achievement points.
+    public let points: Int?
     /// Present once the row is current or done: "4 of 6 medium · 2 more for
     /// the Standard Lamp", or "Medium tier complete".
     public let progressLine: String
 
-    public init(id: String, diaryName: String, tier: DiaryTier, taskText: String, state: State, progressLine: String) {
+    public init(id: String, diaryName: String, tier: DiaryTier, taskText: String, state: State, points: Int? = nil,
+                progressLine: String) {
         self.id = id
         self.diaryName = diaryName
         self.tier = tier
         self.taskText = taskText
         self.state = state
+        self.points = points
         self.progressLine = progressLine
     }
 
-    public var rowLabel: String { DiaryCopy.checklistRowLabel(diaryName: diaryName, tier: tier) }
+    public var rowLabel: String { DiaryCopy.checklistRowLabel(diaryName: diaryName, tier: tier, points: points) }
 }
 
 /// A single or multi-task checklist page (DESIGN.md §1 and §3, "Task card").
@@ -82,6 +86,18 @@ public struct DiaryCelebrationTierPage: Sendable, Equatable {
     /// checklist row (DESIGN.md §1: "A task that finishes a tier never
     /// gets its own card"), but still owed an acknowledgement.
     public let finishingTaskID: String
+    /// The rank this page celebrates in place of a tier.
+    public var rank: DiaryCelebrationRank?
+
+    public var kicker: String { rank == nil ? "\(diaryName.uppercased()) DIARY" : DiaryCopy.newRank }
+    /// Whether the crest is the gold one.
+    public var isGold: Bool { tier == .elite || isDiaryComplete || rank != nil }
+}
+
+/// A new rank among all there are, for the bar under the crest.
+public struct DiaryCelebrationRank: Sendable, Equatable {
+    public let number: Int
+    public let count: Int
 }
 
 /// More than three tiers waiting at once collapse into one page: a small
@@ -107,7 +123,8 @@ public enum DiaryCelebrationPage: Identifiable, Sendable, Equatable {
     public var id: String {
         switch self {
         case .task(let page): "task.\(page.pageNumber).\(page.rows.map(\.id).joined(separator: ","))"
-        case .tier(let page): "tier.\(page.diaryID.rawValue).\(page.tier.rawValue)"
+        case .tier(let page):
+            page.rank.map { "rank.\($0.number)" } ?? "tier.\(page.diaryID.rawValue).\(page.tier.rawValue)"
         case .catchUp(let page): "catchUp." + page.items.map(\.id).joined(separator: ",")
         }
     }
@@ -178,7 +195,23 @@ public enum DiaryCelebrationPlan {
                 pages.append(.tier(tierPage(for: notice, book: book, highestTierByDiary: highestTierByDiary)))
             }
         }
+        if let page = rankPage(in: book) { pages.append(.tier(page)) }
         return pages
+    }
+
+    /// A new rank ends the session, on the page a finished tier has: the gold
+    /// crest, a bar with a part for each rank, and nothing to claim. It needs no
+    /// task beside it: one missed when the app closed comes alone at the next opening.
+    private static func rankPage(in book: DiariesPayload) -> DiaryCelebrationTierPage? {
+        guard let score = book.score, let newRankID = score.newRankID, let name = score.rankName, score.rank > 0,
+              score.rankCount >= score.rank, let diary = book.diaries.first else { return nil }
+        return .init(
+            diaryID: diary.id, diaryName: "", icon: "book", tier: .elite,
+            intensity: score.rank == score.rankCount ? .eliteOrDiary : .tier, isDiaryComplete: false,
+            headline: name.uppercased(), chatLine: DiaryCopy.rankNotice(name), secondChatLine: nil,
+            lastTaskText: "\(DiaryCopy.score(score.points)) · \(DiariesPresentation.nextRank(score))",
+            rewardItems: [], alreadyClaimed: true, tierMarkers: [], finishingTaskID: newRankID,
+            rank: .init(number: score.rank, count: score.rankCount))
     }
 
     // MARK: - Task pages
@@ -231,10 +264,12 @@ public enum DiaryCelebrationPlan {
     private static func row(for notice: DiaryNoticePayload, book: DiariesPayload, state: DiaryCelebrationChecklistRow.State,
                             laterTicks: Int) -> DiaryCelebrationChecklistRow {
         let diaryName = book.diaries.first { $0.id == notice.diary }?.name ?? notice.diary.rawValue.capitalized
-        let taskText = task(id: notice.taskID, in: book)?.text ?? notice.message
+        let task = Self.task(id: notice.taskID, in: book)
+        let taskText = task?.text ?? notice.message
         let progress = progressLine(diary: notice.diary, tier: notice.tier, book: book, laterTicks: laterTicks)
         return .init(id: notice.taskID, diaryName: diaryName, tier: notice.tier, taskText: taskText,
-                     state: state, progressLine: progress)
+                     state: state, points: task?.points.flatMap { $0 > 0 ? $0 : nil },
+                     progressLine: progress)
     }
 
     // MARK: - Tier / Elite / diary pages

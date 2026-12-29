@@ -372,10 +372,29 @@ struct RunPresentationTests {
         var body = run(isIndoor: true, planned: 3_000, metres: nil, seconds: 0)
         body.finishPressedAt = at(1_200)
         var page = RunFinish(.init(body: body, now: at(1_200), signal: nil))
-        #expect(page.asksHowFar && page.suggested == "3.00" && page.canSave && page.figures.map(\.words) == ["20:00"])
+        #expect(page.asksHowFar && page.suggested == "3.00" && !page.canSave && page.figures.map(\.words) == ["20:00"])
         body.typedMetres = 3_200
         page = RunFinish(.init(body: body, now: at(1_200), signal: nil))
         #expect(page.asksHowFar && page.canSave && page.figures.map(\.words) == ["20:00", "6:15"])
+    }
+
+    @Test("One that was left going says when it ended and why, and has a field for its minutes")
+    func leftGoing() {
+        var body = run(metres: 6_000, seconds: 2_000)
+        body.finish(at: at(30_000))
+        var page = RunFinish(.init(body: body, now: at(30_000), signal: .lost))
+        let last = RunCopy.timeOfDay(at(2_000)), end = RunCopy.timeOfDay(at(3_800))
+        #expect(page.leftGoing == "Nothing was measured after \(last), so it ended at \(end)." && page.leftGoingOnWatch == "Ended at \(end)")
+        #expect(page.minutes == "63" && page.canSave && page.figures.map(\.words).prefix(2) == ["6.00", "1:03:20"])
+        body.put(activeSeconds: RunFinish.seconds("33") ?? 0)
+        page = RunFinish(.init(body: body, now: at(30_000), signal: .lost))
+        #expect(page.minutes == "33" && page.figures.map(\.words).prefix(2) == ["6.00", "33:00"] && page.leftGoing != nil)
+        #expect(["", "0", "1441", "90"].map(RunFinish.seconds) == [nil, nil, nil, 5_400])
+
+        var ride = run(.cycling, isIndoor: true, metres: nil, seconds: 0)
+        ride.finish(at: at(30_000))
+        page = RunFinish(.init(body: ride, now: at(30_000), signal: nil))
+        #expect(page.leftGoing == RunCopy.neverMeasured(.cycling) && page.minutes == "500" && page.asksWatts)
     }
 
     @Test("A row is typed in metres, with its pace for 500 m")
@@ -385,7 +404,7 @@ struct RunPresentationTests {
         let going = RunNumbers(.init(body: body, now: at(60), signal: nil))
         #expect(going.title == "Rowing machine" && going.planned == "5,000 m" && going.distance == nil && !going.isLooking)
         var page = RunFinish(.init(body: body, now: at(1_360), signal: nil))
-        #expect(page.name == "Rowing machine" && page.suggested == "5000" && page.unit == "m" && page.canSave)
+        #expect(page.name == "Rowing machine" && page.suggested == "5000" && page.unit == "m" && !page.canSave)
         body.typedMetres = RunFinish.metres("5000", .rowing)
         page = RunFinish(.init(body: body, now: at(1_360), signal: nil))
         #expect(page.canSave && page.figures.map(\.words) == ["22:40", "2:16"] && page.figures.last?.caption == "Pace /500 m")
@@ -399,6 +418,7 @@ struct RunPresentationTests {
         body.finishPressedAt = at(2_372)
         var page = RunFinish(.init(body: body, now: at(2_372), signal: nil))
         #expect(page.asksHowFar && page.asksWatts && page.suggested == "20.0" && page.canSave)
+        #expect(page.figures.map(\.words) == ["39:32"] && page.caption == "XP waiting")
         body.typedMetres = RunFinish.metres("20", .cycling)
         page = RunFinish(.init(body: body, now: at(2_372), signal: nil, before: history(metres: 20_000, race: 2_400)))
         #expect(page.canSave && page.figures.map(\.words) == ["39:32", "30.4", "+233 m"] && page.figures[1].caption == "km/h")
@@ -437,16 +457,40 @@ struct RunPresentationTests {
         #expect(end.figures.first?.words == "3,483" && end.figures.first?.caption == "m")
     }
 
-    @Test("A swim with no distance is saved, and shows what its time is worth")
-    func aSwimWithNoDistanceIsSaved() {
+    /// Every kind there is, by distance, by time and with no target, and with a first fix that never moved.
+    @Test("With no distance Save waits and no XP is shown, but for a gym bike, and the page always asks how far",
+          arguments: Array(WorkoutRecordingKind.exercises.joined()), [nil, 0, 9.9] as [Double?])
+    func savedOnceItSaysHowFar(kind: WorkoutRecordingKind, measured: Double?) {
+        for planned in [nil, 2_000] as [Double?] {
+            var body = run(kind.activity, isIndoor: kind.isIndoor, planned: planned, metres: measured, seconds: 1_200)
+            body.finishPressedAt = at(1_200)
+            body.figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: 1, instant: Self.start, bodyMassKilograms: 80, energyMultiplier: 1,
+                                              trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: [])
+            let worth = RunWorth(total: 9_000, bySkill: [.endurance: 9_000], next: nil)
+            var page = RunFinish(.init(body: body, now: at(1_200), signal: .good, worth: worth))
+            let isGymBike = kind.activity == .cycling && kind.isIndoor
+            #expect(page.asksHowFar && page.canSave == isGymBike && page.total == (isGymBike ? "9,000" : nil))
+            #expect((page.caption != nil) == isGymBike && page.skills.isEmpty == !isGymBike)
+            #expect(page.figures.map(\.caption) == ["Time"] && (page.suggested == nil) == (planned == nil))
+            body.typedMetres = 1_500
+            page = RunFinish(.init(body: body, now: at(1_200), signal: .good, worth: worth))
+            #expect(page.canSave && page.asksHowFar && page.total == "9,000" && page.figures.count == 2)
+        }
+    }
+
+    @Test("A swim is asked for its metres, and then shows what it is worth")
+    func aSwimIsAskedForItsMetres() {
         var body = run(.swimming, isIndoor: true, planned: nil, metres: nil, seconds: 0)
         body.finishPressedAt = at(1_680)
         body.figures = TrainPlayerFigures(schemaVersion: 1, scoringVersion: 1, instant: Self.start, bodyMassKilograms: 80, energyMultiplier: 1,
                                           trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: [])
         let worth = RunWorth(total: 9_000, bySkill: [.back: 2_000, .conditioning: 4_000, .shoulders: 2_000, .triceps: 1_000], next: nil)
-        let page = RunFinish(.init(body: body, now: at(1_680), signal: nil, worth: worth))
-        #expect(page.name == "Pool swim" && page.asksHowFar && page.canSave && page.suggested == nil && page.unit == "m")
-        #expect(page.figures.map(\.words) == ["28:00"] && page.total == "9,000" && page.caption == "XP waiting")
+        var page = RunFinish(.init(body: body, now: at(1_680), signal: nil, worth: worth))
+        #expect(page.name == "Pool swim" && page.asksHowFar && !page.canSave && page.suggested == nil && page.unit == "m")
+        #expect(page.figures.map(\.words) == ["28:00"] && page.total == nil && page.caption == nil)
+        body.typedMetres = RunFinish.metres("1200", .swimming)
+        page = RunFinish(.init(body: body, now: at(1_680), signal: nil, worth: worth))
+        #expect(page.canSave && page.figures.map(\.words) == ["28:00", "2:20"] && page.total == "9,000" && page.caption == "XP waiting")
         // Those of a run first, and then the most first, the same every time.
         #expect(page.skills.map(\.skill) == [.conditioning, .back, .shoulders, .triceps])
     }
@@ -454,7 +498,7 @@ struct RunPresentationTests {
     @Test("One pressed by mistake is not saved")
     func nothingYet() {
         var body = run(.swimming, isIndoor: true, planned: nil, metres: nil, seconds: 0)
-        body.finishPressedAt = at(0)
+        (body.finishPressedAt, body.typedMetres) = (at(0), 1_000)
         #expect(!RunFinish(.init(body: body, now: at(0), signal: nil)).canSave)
     }
 

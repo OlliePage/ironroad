@@ -43,6 +43,18 @@ struct WorldRegionOpeningTests {
                 #expect(shortcut.toLeg < stops.count - 1)
             }
             if opened.payload.shortcuts != nil { shortcuts += 1 }
+            let formerSelf = try #require(constants.formerSelfLeg(for: region.id))
+            #expect(!(opened.payload.shortcuts ?? []).contains { $0.skippedLegs.contains(formerSelf) })
+
+            // Each leg rolls for what lives in the country it crosses.
+            let wilds = try #require(constants.regionWilds[region.id])
+            #expect(wilds.seed == UInt64(region.seed, radix: 16) && wilds.tier == min(3, 1 + index / 3))
+            let depths = Dictionary(uniqueKeysWithValues: region.nodes.map { ($0.id, $0.depth) })
+            for drawn in road {
+                let leg = try #require(depths[drawn.to])
+                #expect(wilds.legIDs[leg] == drawn.id)
+                #expect(wilds.country(onLeg: leg).biome == region.biome(atDepth: leg - 1).id)
+            }
         }
         #expect(shortcuts >= 6, "nearly every road should have one")
     }
