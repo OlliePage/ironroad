@@ -3518,7 +3518,7 @@
       "status": "active",
       "size": "M",
       "summary": "One branch for what the night of 28 to 29 December 2026 finishes: guided stretches, the morning moment, a pet that says so, gear for Prayer and Endurance, and the proof that two players stay apart, with one build and one sweep of tests before their release.",
-      "session": "claude/b3-h — Batch 3, group h: the four journeys and the unread iPhone suites, read against the app",
+      "session": "claude/b3-comma — Version 58's comma scan: the names that carried grouped figures into other files, mended where they start",
       "depends": [
         "pl-train-next"
       ],
@@ -4117,7 +4117,8 @@
         "pl-train-tonight",
         "pl-train-next",
         "pl-night-1",
-        "pl-join-train"
+        "pl-join-train",
+        "pl-rehearsal-settings"
       ],
       "evidence": [],
       "updated": "2026-12-28"
@@ -12877,6 +12878,22 @@
         "teardown 2026-12-23: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-rehearsal-settings",
+      "area": "platform",
+      "title": "The way back from a release that only changes settings",
+      "status": "branch",
+      "size": "S",
+      "summary": "A release can change nothing but settings: the same server with something switched on. The rehearsal then called the way back untested, or tested it with the new settings, which undoes nothing. It now starts the server as it runs today, with the settings it has today, on the upgraded copy, and prints a command that puts both back.",
+      "depends": [
+        "pl-rehearsal-rollback"
+      ],
+      "evidence": [
+        "scripts/tests/test_snapshot_rehearsal_bootcheck.py"
+      ],
+      "updated": "2026-12-29",
+      "branch": "claude/pl-rehearsal-settings"
     },
     {
       "id": "pl-release-20-minutes",
