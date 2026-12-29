@@ -2785,6 +2785,13 @@ public struct IronroadDatabase: Sendable {
             try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN planned_metres DOUBLE")
             try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN planned_seconds DOUBLE")
         }
+        // `nt-ghost-score-shared`: who won the race that a run was, so that every
+        // device tells the same score. NULL on a run from before this, and from
+        // an app that does not say. Additive column, no CHECK; see
+        // `MigrationPortabilityTests`.
+        migrator.registerMigration("v119-race-winner") { db in
+            try db.execute(sql: "ALTER TABLE activity_track ADD COLUMN won_by TEXT")
+        }
         return migrator
     }
 }

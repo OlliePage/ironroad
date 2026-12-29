@@ -40,4 +40,19 @@ struct ActivityTrackTests {
         #expect(body.count < ActivityTrackSubmission.maximumBodyBytes)
         #expect(try APIJSONCoding.decode(ActivityTrackSubmission.self, from: body) == longest)
     }
+
+    /// A server from before a word was added refuses a track with that word in it, and the run would have none for ever.
+    @Test("Who won and what was set go beside the track, whose bytes are as they always were")
+    func besideTheTrack() throws {
+        let plain = Self.track()
+        var told = plain
+        told.wonBy = .ghost
+        told.target = .metres(5_000)
+        #expect(try APIJSONCoding.encode(told) == APIJSONCoding.encode(plain))
+        let object = try JSONSerialization.jsonObject(with: APIJSONCoding.encode(told)) as? [String: Any]
+        #expect(object.map { Set($0.keys) } == ActivityTrackSubmission.keys)
+        // The list of runs from such a server says nothing of who won.
+        let item = Data(#"{"id":"a","title":"Run","startedAt":"2026-12-22T18:00:00Z","activeSeconds":1,"raceSeconds":1,"distanceMetres":1,"hasTrack":true,"source":"health"}"#.utf8)
+        #expect(try APIJSONCoding.decode(RunHistoryItem.self, from: item).wonBy == nil)
+    }
 }

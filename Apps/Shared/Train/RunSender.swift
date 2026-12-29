@@ -260,6 +260,7 @@ final class RunSender {
             // Where it had to be told, the part that was measured is not the whole of it.
             metres: body.typedMetres == nil && metres > 0 ? body.track : [])
         track.target = body.target
+        track.wonBy = body.raceWinner(at: end)
         return track
     }
 

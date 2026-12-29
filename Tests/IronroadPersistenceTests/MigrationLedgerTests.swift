@@ -120,7 +120,8 @@ struct MigrationLedgerTests {
         "v103-player-name",
         "v109-fight-leg",
         "v112-planned-outing",
-        "v117-outing-target"
+        "v117-outing-target",
+        "v119-race-winner"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

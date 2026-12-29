@@ -17,7 +17,7 @@ struct WatchRunFinish: View {
             WatchGhostScreen(page: page, heldAt: run.isPosed ? 9 : nil, felt: { run.partyIsAt($0, of: page.end) }, again: { run.raceAgain(page.end.result) },
                              goOn: { run.raceIsSeen() })
         } else if let win = run.wonMedal {
-            WatchMedalScreen(win: win, kind: medalKind, heldAt: run.isPosed ? WatchMedalScreen.boardMoment : nil, isUp: { run.medalIsUp() }) {
+            WatchMedalScreen(win: win, kind: medalKind, pushed: pushed(win), heldAt: run.isPosed ? WatchMedalScreen.boardMoment : nil, isUp: { run.medalIsUp() }) {
                 if run.wonMedal != nil, !run.medalIsDone() { leave(run.result?.workoutOutcome) }
             }
         } else if let outcome = run.result?.workoutOutcome {
@@ -44,6 +44,13 @@ struct WatchRunFinish: View {
 
     /// Who won, where that had no page, and where the run stands.
     private var notes: [String] { run.raceFinish?.notes(hasMedal: run.live.win != nil) ?? [] }
+
+    /// Whose place its medal took. There is room for one, and the rest are in History on the iPhone.
+    private func pushed(_ win: MedalWin) -> [String] {
+        guard let lost = win.pushed.first else { return [] }
+        let words = MedalWords.pushed(lost, now: run.time(.now), calendar: .current)
+        return [words.whose, words.became]
+    }
 
     private var medalKind: MedalKind { run.live.ending.flatMap { MedalKind($0.activity, isIndoor: $0.isIndoor) } ?? .running }
 

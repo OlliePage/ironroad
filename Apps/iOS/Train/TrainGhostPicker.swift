@@ -184,11 +184,12 @@ struct TrainRunHistoryPanel: View {
     private var list: some View {
         let list = RunHistoryList(runs.alike, order: order, plannedMetres: runs.target.metres, activity: runs.activity, isIndoor: runs.isIndoor,
                                   now: still ?? .now, calendar: .current)
+        let lost = runs.lostMedals
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                 ForEach(list.sections) { section in
                     Section {
-                        ForEach(section.rows) { row($0) }
+                        ForEach(section.rows) { row($0, lost: lost[$0.id]) }
                     } header: {
                         if let heading = section.heading {
                             IronroadStyle.wordsText(heading, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.figure)
@@ -203,13 +204,19 @@ struct TrainRunHistoryPanel: View {
         .id(order)
     }
 
-    private func row(_ row: RunHistoryList.Row) -> some View {
+    private func row(_ row: RunHistoryList.Row, lost: MedalLost?) -> some View {
         let isChosen = runs.chosen == .history && row.id == runs.pickedID, shape = RoundedRectangle(cornerRadius: 8), colour = isChosen ? IronroadStyle.figure : IronroadStyle.cream
         return Button { shut { runs.pick(row.item) } } label: {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: row.day).font(IronroadStyle.gameFont(size: 24)).foregroundStyle(colour)
                     IronroadStyle.wordsText(RaceWords.run(row.item, runs.activity), size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                    if let lost {
+                        IronroadStyle.wordsText(MedalWords.until(lost, now: still ?? .now, calendar: .current), size: 16)
+                            .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(TrainPalette.rest)
+                            .multilineTextAlignment(.leading)
+                            .accessibilityIdentifier("train.run.history.lost")
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
@@ -217,7 +224,7 @@ struct TrainRunHistoryPanel: View {
                 Text(verbatim: unit.figure(row.item.secondsPerKilometre)).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(colour)
                     .fixedSize()
             }
-            .padding(.horizontal, 12).frame(minHeight: 62)
+            .padding(.horizontal, 12).padding(.vertical, lost == nil ? 0 : 4).frame(minHeight: 62)
             .background { if isChosen { shape.fill(Color(hex: 0x2B2417)).strokeBorder(IronroadStyle.figure, lineWidth: 2) } }
             .contentShape(shape)
         }

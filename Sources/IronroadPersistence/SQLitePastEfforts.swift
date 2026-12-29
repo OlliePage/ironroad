@@ -25,6 +25,8 @@ struct PastEffort {
     let isIndoor: Bool
     /// It only marks its place, so that a page asked for after it still follows on.
     let isDeleted: Bool
+    /// Who won its race, where an app has said.
+    var wonBy: RaceWinner?
 }
 
 /// Every effort of one kind, newest first, each run once. An activity the
@@ -56,7 +58,7 @@ private func readActivityOutings(_ kind: ActivityType, in db: Database, for user
     let records = try Dictionary(grouping: Row.fetchAll(db, sql: """
         SELECT own.activity_id, own.record_id, own.source, own.window_end - own.window_start AS elapsed, own.link_state = 'pending' AS is_pending,
                parent.workout_id AS parent_id, track.metres_json <> '[]' AS has_points, exercise.template_id, own.distance_metres,
-               track.is_indoor, track.distance_metres AS track_metres, outing.kind AS outing_kind, outing.distance_metres AS outing_metres,
+               track.is_indoor, track.won_by, track.received_at, track.distance_metres AS track_metres, outing.kind AS outing_kind, outing.distance_metres AS outing_metres,
                -- As it was logged. Several are not one ride.
                (SELECT CASE COUNT(*) WHEN 1 THEN MAX(logged.distance_metres) END FROM workout_set logged
                 WHERE logged.user_id = exercise.user_id AND logged.workout_id = exercise.workout_id AND logged.exercise_index = exercise.exercise_index
@@ -88,6 +90,9 @@ private func readActivityOutings(_ kind: ActivityType, in db: Database, for user
         // copy that came first and still pays.
         let points = own.filter { ($0["has_points"] as Bool?) == true }.map { $0["record_id"] as String }
         let tracked = points.contains(scored) ? scored : points.min()
+        // One run is one race. Where two devices recorded it, whoever told of it first is believed.
+        func told(_ record: Row) -> (Double, String) { (record["received_at"], record["record_id"]) }
+        let winner = own.filter { ($0["won_by"] as String?) != nil }.min { told($0) < told($1) }
         let paid: Double = row["distance_metres"] ?? 0
         guard let metres = paid > 0 ? paid : unpaidMetres(own, kind) else { return nil }
         // Start to end, pauses and all. Hevy says only how long an exercise
@@ -97,7 +102,8 @@ private func readActivityOutings(_ kind: ActivityType, in db: Database, for user
         return (PastEffort(id: id, workoutID: id, entryID: all.compactMap { $0["parent_id"] as String? }.min() ?? id, recordID: tracked ?? scored,
                            title: row["title"] ?? ActivityDisplayCopy.title(for: kind), startedAt: start,
                            endedAt: end, activeSeconds: active, raceSeconds: max(active, elapsed),
-                           metres: metres, hasTrack: tracked != nil, isIndoor: wasIndoors(own, kind), isDeleted: row["deleted_at"] != nil),
+                           metres: metres, hasTrack: tracked != nil, isIndoor: wasIndoors(own, kind), isDeleted: row["deleted_at"] != nil,
+                           wonBy: winner.flatMap { RaceWinner(rawValue: $0["won_by"] as String) }),
                 health.isEmpty)
     }
 }
