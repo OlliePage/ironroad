@@ -8,7 +8,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 | Items | 100 | 97 of 100 | all | all | 85 of 100 |
 | Creatures | 18 | all | all | all | 0 of 18 |
 | Places | 20 | all | all | all | 0 of 20 |
-| Exercises | 438 | all | all | all | 358 of 438 |
+| Exercises | 438 | all | all | all | 395 of 438 |
 | Skills | 15 | all | all | all | all |
 | Pets | 15 | all | all | all | 0 of 15 |
 | Visitors | 6 | all | all | all | all |
@@ -18,7 +18,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 ### Every exercise has a picture, starting with Bench Press (Dumbbell) (`ch-exercise-picture-coverage`)
 
-- **80 without a picture.** The app draws a plain weight for each. Bench Press (Cable), Bench Press (Smith Machine), Bent Over Row (Band), Bicep Curl (Machine), Bicep Curl (Suspension), Bulgarian Split Squat (Barbell), Chest Dip (Assisted), Chest Dip (Weighted), Chest Fly (Band), Chest Fly (Machine), Chest Fly (Suspension), Chest Press (Band), Crunch, Crunch (Weighted), Deadlift (Band), Deadlift (Trap bar), Front Raise (Band), Front Raise (Barbell), Front Raise (Cable), Front Raise (Suspension), Hammer Curl (Band), Hammer Curl (Cable), High Knee Skips, High Knees, Hip Abduction (Cable), Hip Abduction (Machine), Hip Adduction (Cable), Hip Adduction (Machine), Incline Bench Press (Smith Machine), Jump Shrug, Jumping Jack, Kettlebell High Pull, Kettlebell Turkish Get Up, Landmine Squat and Press, Lat Pulldown (Band), Lat Pulldown (Machine), Lateral Raise (Band), Lateral Raise (Cable), Lateral Raise (Machine), Lunge, Lying Neck Curls, Lying Neck Curls (Weighted), Lying Neck Extension, Lying Neck Extension (Weighted), Mountain Climber, Muscle Up, Overhead Squat, Pilates, Power Clean, Power Snatch, Preacher Curl (Dumbbell), Preacher Curl (Machine), Press Under, Pull Up (Assisted), Pullover (Machine), Push Up (Weighted), Romanian Deadlift (Smith Machine), Russian Twist (Bodyweight), Shoulder Press (Machine Plates), Shrug (Cable), Shrug (Machine), Single Leg Standing Calf Raise (Barbell), Single Leg Standing Calf Raise (Machine), Skullcrusher (Dumbbell), Sled Pull, Sled Push, Spider Curl (Barbell), Split Jerk, Squat (Band), Squat (Machine), Squat (Suspension), Squat Row, Standing Calf Raise, Standing Calf Raise (Dumbbell), Standing Calf Raise (Machine), Thruster (Barbell), Thruster (Kettlebell), Wall Ball, Warm Up, Yoga.
+- **43 without a picture.** The app draws a plain weight for each. Bench Press (Cable), Bicep Curl (Machine), Chest Dip (Assisted), Chest Dip (Weighted), Chest Fly (Machine), Crunch (Weighted), Glute Bridge (Barbell), Hack Squat (Machine), Hammer Curl (Cable), High Knee Skips, Incline Bench Press (Smith Machine), Jump Shrug, Lat Pulldown (Machine), Lateral Raise (Cable), Lunge, Lying Neck Curls, Lying Neck Curls (Weighted), Lying Neck Extension, Lying Neck Extension (Weighted), Mountain Climber, Overhead Squat, Pilates, Power Clean, Power Snatch, Preacher Curl (Dumbbell), Press Under, Pull Up (Assisted), Pullover (Machine), Push Up (Weighted), Reverse Curl (Cable), Reverse Curl (Dumbbell), Reverse Lunge (Barbell), Reverse Lunge (Dumbbell), Romanian Deadlift (Smith Machine), Shoulder Press (Machine Plates), Skullcrusher (Dumbbell), Split Jerk, Squat (Machine), Thruster (Barbell), Triceps Extension (Cable), Walking Lunge, Warm Up, Yoga.
 
 ### The pet on the road (`ch-pet-rig`)
 
@@ -58,7 +58,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 | What | Files | By what right | Where it came from |
 |---|---|---|---|
-| Exercise pictures | 322 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept beside each drawing; approved in batches |
+| Exercise pictures | 398 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept beside each drawing; approved in batches |
 | Pictures of a runner, a gym bike, a rowing boat and a cyclist | 4 | Ours | put together in code from the exercise pictures, 28 December 2026 |
 | Pictures of items | 159 | Made for us with an image tool | an image tool, from prompts we wrote and kept; approved piece by piece from September to October 2026 |
 | Diary and visitor rewards, the food and the draughts | 48 | Ours | eleven recoloured by script from the approved item pictures, and five drawn by script, 29 December 2026 (AD-058, AD-060) |
@@ -76,7 +76,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 | The old map and its traveller | 2 | Made for us with an image tool | an image tool, as concept art for the first map |
 | The heart of hit points, and the traveller on the Watch | 12 | Made for us with an image tool | an image tool, from prompts we wrote and kept, for the Watch in September 2026 |
 | The forge, its hammer and coins, and the pouches | 14 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept; September and October 2026 |
-| Medals, coins and the road of a run, a row and a ride | 16 | Ours | put together in code from the app's own pictures, December 2026 |
+| Medals, coins and the road of a run, a row and a ride | 18 | Ours | put together in code from the app's own pictures, December 2026 |
 | The road at rest, and the loaded bar | 43 | Ours | put together in code from the app's own pictures, December 2026 |
 | The run map's pieces | 71 | Ours | painted by script, December 2026 |
 | The rosette of a personal best | 2 | Made for us with an image tool | an image tool, from prompts we wrote and kept; approved on 15 October 2026 (AD-044), and made smaller for the Watch |
