@@ -11,8 +11,8 @@ struct WorkoutPourScreenTests {
     private struct Gone: Error {}
     private static let six = Date(timeIntervalSince1970: 1_798_394_400)
 
-    private func summary(hasDistance: Bool = false) -> WorkoutFinishSummary {
-        WorkoutFinishSummary(workoutID: "ironroad-push-a", title: "Push A", minutes: 52, sets: 16, lastXP: 11_571, setsBeaten: 0,
+    private func summary(hasDistance: Bool = false, lastXP: Double = 11_571) -> WorkoutFinishSummary {
+        WorkoutFinishSummary(workoutID: "ironroad-push-a", title: "Push A", minutes: 52, sets: 16, lastXP: lastXP, setsBeaten: 0,
                              skills: [.chest, .triceps, .shoulders], hasDistance: hasDistance)
     }
 
@@ -82,6 +82,9 @@ struct WorkoutPourScreenTests {
         await model.load { TrainLogBoards.pushA }
         #expect(model.tiles == [.record(name: "Bench Press", kind: .oneRepMax, figure: 104, weightKilograms: 80), .kinetics(3)])
         #expect(model.caption == "XP, 879 more than last time")
+        let result = TrainLogBoards.pushAResult(hasChest: true)
+        #expect(WorkoutPourModel(outcome: result, summary: summary(lastXP: 13_021), pours: false).caption == "XP, 571 less than last time")
+        #expect(WorkoutPourModel(outcome: result, summary: summary(lastXP: 12_450), pours: false).caption == "XP, the same as last time")
     }
 
     @Test("A run inside the workout is read first, and is in the total only at the end")

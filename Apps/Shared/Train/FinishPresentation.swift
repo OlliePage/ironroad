@@ -37,10 +37,11 @@ struct FinishPresentation {
 
     var title: String { workout.title }
 
-    /// "52 min, 16 sets", without the sets when there are none.
-    var size: String {
-        [WorkoutLogCopy.minutes(seconds), workout.hasLoggedSets ? WorkoutLogCopy.sets(workout.setsDone) : nil].compactMap { $0 }.joined(separator: ", ")
-    }
+    /// "52 min, 16 sets", or "52 min, 16 of 20 sets" where some were left out. Without the sets when there are none.
+    var size: String { [WorkoutLogCopy.minutes(seconds), sets].compactMap { $0 }.joined(separator: ", ") }
+
+    /// Nil with nothing logged.
+    var sets: String? { workout.hasLoggedSets ? WorkoutLogCopy.sets(workout.setsDone, of: workout.setsPlanned) : nil }
 
     /// The true total, not the figure the count had reached. Nil with nothing
     /// logged, and where this app cannot work it out.

@@ -290,8 +290,8 @@ let level: Int; public let atMetres: Double }`. With a set distance the strip en
 least 1 km on, and redraws when you reach it. Levels ahead come from `RunPreview` scored at the average pace so far, worked out
 each 10 s. **Which skill:** with no set distance but a ghost that was a whole run, the predicted finish is that run's active time;
 with a set pace, Just ahead or Nobody it stays slice 6's rule. When the skill changes, the old one's unpassed stones leave the
-strip and nothing already fired is taken back. A level is passed when that skill's shown XP, which never falls (`highestXP`),
-reaches it; its stone then turns green for good. If the stone is still ahead of you it is moved to you. A stone stands on the road
+strip. A level is passed when that skill's shown XP reaches it; its stone then turns green, and is ahead again if the XP falls
+below it (28 December 2026, `docs/product/2026-12-28-no-soft-landings.md`; until then nothing fell). If the stone is still ahead of you it is moved to you. A stone stands on the road
 by `GhostScale.stoneOffset`, at the foot of the wall behind the runners and at 78% of its size, as board `MedalRun` draws it. Fireworks: three small bursts, 2.35 s, behind the figures, fixed in the sky above the stone,
 or above the roadside where there is none. Two levels at once play one after the other. In the numbers view only the marker turns
 green. "62 in 970 m" becomes "62 waiting" in green. It is a preview; the banner waits for Save.

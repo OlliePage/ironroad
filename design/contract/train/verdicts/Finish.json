@@ -15,7 +15,7 @@
   "more-than-last": {
    "verdict": "match",
    "note": "As drawn.",
-   "asked": "The caption reads 'XP, 879 more than last time'. When the workout earned less it says only 'XP' and never mentions less."
+   "asked": "The caption reads 'XP, 879 more than last time'. When the workout earned less it says by how much: 'XP, 571 less than last time'."
   },
   "levels-green": {
    "verdict": "match",

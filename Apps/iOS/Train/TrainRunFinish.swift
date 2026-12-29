@@ -665,7 +665,7 @@ struct TrainRunFinish: View {
         FinishSheet(isOpen: isDiscarding || asked != nil, width: isPad ? 520 : nil,
                     putAway: { if isDiscarding { isDiscarding = false } else { actions.leave() } }) {
             if isDiscarding {
-                DiscardQuestion(title: RunCopy.discard(reading.body.activity), detail: WorkoutLogCopy.cannotBeBroughtBack(1),
+                DiscardQuestion(title: RunCopy.discard(reading.body.activity), detail: WorkoutLogCopy.goes(1, xp: page.total),
                                 keepWords: RunCopy.keepIt, isCard: false, isFlat: true, keep: { isDiscarding = false }, discard: {
                                     isDiscarding = false
                                     actions.discard()

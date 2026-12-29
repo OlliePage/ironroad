@@ -99,12 +99,15 @@ public enum WorkoutLogCopy {
         case .yearAgo: return set.map { "A year ago \(fact.count == 0 ? "today" : "this week") your best here was \($0)." }
         case .longGap: return fact.count.map { "It is \($0) days since you last logged this." }
         case .risingRun: return fact.count.map { "Before today, your best here had gone up \($0) times running." }
+        case .fallingRun: return fact.count.map { "Before today, your best here had gone down \($0) times running." }
         case .lastTime: return set.map { "Last time your best here was \($0)." }
         case .bestSet:
             guard let set, let day else { return nil }
             return "Before today, your best here was \(set), on \(day)."
         case .addedSinceFirst:
             return fact.weightKilograms.map { "Before today, you had added \(KilogramCopy.liftedKilograms($0)) since you first logged this." }
+        case .lostSinceFirst:
+            return fact.weightKilograms.map { "Last time you lifted \(KilogramCopy.liftedKilograms($0)) less than when you first logged this." }
         case .firstTime:
             guard let set, let day else { return nil }
             return "You first logged this on \(day), with \(set)."
@@ -249,9 +252,15 @@ public enum WorkoutLogCopy {
     public static let sendsWithSignal = "Sends when there is signal"
     /// Under the total once it is being paid.
     public static let xp = "XP"
-    public static func moreThanLastTime(_ xp: String) -> String { "XP, \(xp) more than last time" }
+    public static func xpOnLastTime(_ gain: Int) -> String { "\(xp), \(onLastTime(gain))" }
+    /// "879 more than last time", "571 less than last time".
+    public static func onLastTime(_ gain: Int) -> String {
+        gain == 0 ? "the same as last time" : "\(XPFormat.whole(gain)) \(gain > 0 ? "more" : "less") than last time"
+    }
     /// The prizes beneath the skills: what each is, and a word on it.
-    public static let struck = "struck", beatLastTime = "beat last time"
+    public static let struck = "struck", beatLastTime = "beat last time", fellShort = "fell short"
+    /// Under the sets that beat last time's, how many did not reach them.
+    public static func setsShort(_ count: Int) -> String { "\(count) fell short" }
     public static func newBests(_ count: Int) -> String { "\(count) new bests" }
     public static func records(_ count: Int) -> String { count == 1 ? "1 record" : "\(count) records" }
     /// A record at the finish, in the list by its lift: "Most reps at 82.5 kg".
@@ -327,6 +336,10 @@ public enum WorkoutLogCopy {
     public static func cannotBeBroughtBack(_ count: Int) -> String {
         count == 1 ? "It can't be brought back." : "They can't be brought back."
     }
+    /// The same where their XP is known: "12,450 XP goes with them."
+    public static func goes(_ count: Int, xp: String?) -> String {
+        xp.map { "\($0) XP goes with \(count == 1 ? "it" : "them")." } ?? cannotBeBroughtBack(count)
+    }
     public static func keep(_ count: Int) -> String { count == 1 ? "Keep it" : "Keep them" }
 
     // On the Watch, whose pages have room for a word where the iPhone has a line.
@@ -357,6 +370,8 @@ public enum WorkoutLogCopy {
     }
 
     public static func sets(_ count: Int) -> String { count == 1 ? "1 set" : "\(count) sets" }
+    /// "16 of 20 sets" where some were left out, and "16 sets" where none was.
+    public static func sets(_ count: Int, of all: Int) -> String { count < all ? "\(count) of \(sets(all))" : sets(count) }
 
     /// "16 sets, about 52 min", or the sets alone when it has never been done.
     public static func size(sets count: Int, minutes: Int?) -> String {
@@ -462,7 +477,8 @@ public enum WorkoutLogCopy {
          advice(.takeOff(10)), advice(.justTheBar), advice(.inEachHand(28)),
          deleteRoutine, routines, newRoutine, anotherRoutine, makeYourOwn, threeToStart, changeAnything, undo, restLabel, addWeight, noExercisesYet, noWeightYet(sets: 3),
          onTheBar(PlateRule.load(15)), onTheBar(PlateRule.load(80.5)),
-         xp, moreThanLastTime("879"), struck, beatLastTime, newBests(2),
+         xp, xpOnLastTime(879), xpOnLastTime(-571), xpOnLastTime(0), onLastTime(-571), struck, beatLastTime, fellShort, setsShort(3), newBests(2),
+         sets(16, of: 20), goes(16, xp: "12,450"), goes(1, xp: "840"),
          kinetics(3), openTheChest, newOnWatch, saveOnWatch, startOnWatch, discardThis, doneOnWatch, keepOneOnWatch, exercises(1), exercises(5),
          willGo(sets: 16, xp: "12,450"), willGo(sets: 1, xp: nil),
          plan([.init(kind: "normal", weightKilograms: 80, repetitions: 8)], kind: .weighted)]

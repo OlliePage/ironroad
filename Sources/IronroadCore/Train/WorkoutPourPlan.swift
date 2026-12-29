@@ -122,12 +122,12 @@ public struct WorkoutPourPlan: Equatable, Sendable {
                      banner: banner, bannerElapsed: bannerElapsed, pet: pet, petElapsed: petElapsed, isFinished: false)
     }
 
-    /// How much more than last time, in the whole numbers the player reads.
-    /// Nil when it was no more: nothing is ever said about falling short.
-    public static func moreThanLastTime(total: Double, last: Double?) -> Int? {
+    /// How much more than last time, in the whole numbers the player reads, or
+    /// how much less, below zero. Nil only where there was no last time.
+    public static func gainOnLastTime(total: Double, last: Double?) -> Int? {
         guard let last else { return nil }
         let more = total.rounded(.toNearestOrEven) - last.rounded(.toNearestOrEven)
-        return more >= 1 && more < 1e15 ? Int(more) : nil
+        return abs(more) < 1e15 ? Int(more) : nil
     }
 
     /// Where the total did not rise, the bar stands still and only the figure counts up.

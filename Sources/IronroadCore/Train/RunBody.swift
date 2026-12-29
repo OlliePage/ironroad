@@ -21,7 +21,8 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var finishPressedAt: Date?
     /// What the player says at the finish, where nothing measured it to the end.
     public var typedMetres: Double?
-    /// The figures on screen never tick down (`RunPreview`).
+    /// The figures as they were last shown, for a moment when none can be told (`RunPreview`).
+    /// They fall as the run's do. The names are of a time when they did not, and runs on the disk have them.
     public private(set) var highestXP: [Skill: Double] = [:]
     public private(set) var highestTotal = 0.0
     /// The skill `highestXP` was mostly paid to.
@@ -55,6 +56,11 @@ public struct RunBody: Codable, Sendable, Equatable {
     private var reachedSeconds = 0.0
     /// The same by the reading's own time, on the Watch, which has it a few seconds late.
     var measuredAt: Double?
+    /// The time of the run itself, without its pauses, when the metres last went up. Nil in a run begun by an older build.
+    private var wentOnSeconds: Double?
+
+    /// Metres come in steps, from a satellite, a belt and a wrist alike. For so long the time since the last step is not held against the player.
+    static let waitsForMetres = 10.0
 
     public init(runID: UUID, activity: ActivityType, isIndoor: Bool, plannedMetres: Double?, plannedSeconds: Double? = nil, startedAt: Date,
                 distanceSource: ActivityDistanceSource, figures: TrainPlayerFigures? = nil) {
@@ -150,9 +156,15 @@ public struct RunBody: Codable, Sendable, Equatable {
         return left > 0 ? now.addingTimeInterval(left) : nil
     }
 
-    /// Remembers what was shown, so that it is never shown lower.
+    /// Remembers what was shown.
     public mutating func keep(_ shown: RunPreviewFigures) {
         (highestXP, highestTotal, lead) = (shown.bySkill, shown.total, shown.lead)
+    }
+
+    /// The time that the metres so far took: up to the last of them, or up to now once no more have come for a while.
+    func secondsPaid(at now: Date) -> Double {
+        let active = clock.activeSeconds(at: end(at: now))
+        return wentOnSeconds.map { active - $0 < Self.waitsForMetres ? min($0, active) : active } ?? active
     }
 
     /// Takes in the total as it stands. The ten-second points passed since the
@@ -168,9 +180,11 @@ public struct RunBody: Codable, Sendable, Equatable {
             track.append(from + share * (to - from))
         }
         if distanceSource == .watch, metres == nil || to > from { measuredAt = min(seconds, max(0, now.timeIntervalSince(clock.startedAt))) }
+        let active = clock.activeSeconds(at: now)
+        if metres == nil || to > from { wentOnSeconds = active }
         metres = to
         reachedSeconds = max(reachedSeconds, seconds)
-        pace.add(metres: to, activeSeconds: clock.activeSeconds(at: now))
+        pace.add(metres: to, activeSeconds: active)
     }
 }
 

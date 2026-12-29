@@ -24,7 +24,7 @@ struct LiveWorkoutPresentation {
         let mark: String
         let kind: String
         let state: State
-        /// Last time's set, or by how much this one beat it. Nil when there was none.
+        /// Last time's set, or by how much this one beat it or fell short of it. Nil when there was none.
         let last: String?
         let beatsLast: Bool
         let load: String?
@@ -32,6 +32,7 @@ struct LiveWorkoutPresentation {
         let xp: XP
         /// It beat a record, and has the rosette.
         var hasRecord = false
+        var fallsShort = false
     }
 
     // MARK: - An exercise
@@ -80,13 +81,15 @@ struct LiveWorkoutPresentation {
         let inPanel = workout.correcting ?? workout.current
         return zip(block.rows, marks).map { row, mark in
             let reference = LiveWorkout.RowReference(block: block.id, row: row.id), last = last(reference)
-            let beaten = row.loggedAt == nil || reference == inPanel ? nil : SetComparison.line(row.set, last: last, kind: kind)
+            let isDone = row.loggedAt != nil && reference != inPanel
+            let beaten = isDone ? SetComparison.line(row.set, last: last, kind: kind) : nil
+            let short = isDone ? SetComparison.fall(row.set, last: last, kind: kind) : nil
             return Row(id: reference, mark: mark, kind: row.set.kind,
                        state: reference == inPanel ? .current : row.loggedAt != nil ? .logged : .toDo,
-                       last: beaten ?? last.flatMap { Self.lastWords($0, kind: kind) }
+                       last: beaten ?? short ?? last.flatMap { Self.lastWords($0, kind: kind) }
                            ?? (own?.isFirstTime == true && own?.lastSets.isEmpty == true ? WorkoutLogCopy.firstTime : nil),
                        beatsLast: beaten != nil, load: Self.load(row.set, kind: kind), count: Self.count(row.set, kind: kind),
-                       xp: xp(row, own), hasRecord: !records.hits(for: row.id).isEmpty)
+                       xp: xp(row, own), hasRecord: !records.hits(for: row.id).isEmpty, fallsShort: short != nil)
         }
         .filter { kind != .distance || $0.state != .toDo }
     }
@@ -348,11 +351,11 @@ enum SetHitMotion {
         time < landing ? 0 : min(1, (((time - landing) / countStep).rounded(.down)) / Double(steps))
     }
 
-    /// The total as it is drawn while a set's XP joins it: by whole XP, and
-    /// never past the workout's own figure, or it would fall as it comes to rest.
+    /// The total as it is drawn while a set's XP joins it, or leaves it: by whole XP, and
+    /// never past the workout's own figure, or it would turn back as it comes to rest.
     static func total(_ before: Double, gain: Double, at time: Double) -> Double {
-        let part = counted(time)
-        return part < 1 ? before + min(gain, (gain * part).rounded()) : before + gain
+        let part = counted(time), moved = (gain * part).rounded()
+        return before + (part >= 1 ? gain : gain < 0 ? max(gain, moved) : min(gain, moved))
     }
 
     /// The total swells as the plate lands on it.

@@ -12591,6 +12591,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-no-soft-landings",
+      "area": "quality",
+      "title": "No soft landings: the game says when you fell short",
+      "status": "active",
+      "size": "M",
+      "summary": "Ollie, 28 December 2026: no participation trophies, and a loss is shown. The ruling for every builder, and the places in Train and the plan that kept quiet: a workout that paid less than last time, a set below last time's, the sets of a routine left undone, what a discarded workout takes with it, a planned day missed, and a live XP figure that held instead of falling.",
+      "session": "claude/qa-no-soft-landings — The ruling, and the words and facts that hid a loss",
+      "depends": [
+        "sh-train-log-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-12-29"
+    },
+    {
       "id": "qa-older-drafts-settled",
       "area": "quality",
       "title": "Older drafts settled: saved, closed or finished",

@@ -99,9 +99,9 @@ struct LiveWorkoutScreen: View {
     private func followHit() async {
         guard moment == nil, let hit = store.hit, hit.id != settled else { return }
         do {
-            try await Task.sleep(for: .seconds(hit.gain > 0 ? SetHitMotion.landing : 0))
+            try await Task.sleep(for: .seconds(hit.gain != 0 ? SetHitMotion.landing : 0))
             withAnimation(.easeInOut(duration: SetHitMotion.roadTime)) { landed = hit.id }
-            try await Task.sleep(for: .seconds(SetHitMotion.end - (hit.gain > 0 ? SetHitMotion.landing : 0)))
+            try await Task.sleep(for: .seconds(SetHitMotion.end - (hit.gain != 0 ? SetHitMotion.landing : 0)))
             settled = hit.id
         } catch {
             // Another set was logged, and that one is followed instead.

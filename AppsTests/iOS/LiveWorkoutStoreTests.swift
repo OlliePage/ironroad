@@ -306,7 +306,20 @@ struct LiveWorkoutStoreTests {
         #expect(store.strip == [])
     }
 
-    @Test("The figure on screen never falls by a sum done again, only by the player taking something back")
+    @Test("A lap so slow that the run pays less brings the figure on screen down, and says by how much")
+    func itFalls() async throws {
+        let device = Device(), store = try await started(device), run = try block(store, 3).id
+        store.log(.repetitions(8))
+        store.change { $0.bringForward(run) }
+        store.log(.distance(metres: 400, seconds: 90))
+        let fast = try #require(store.workout?.shownXP)
+        store.log(.distance(metres: 100, seconds: 200))
+        let shown = try #require(store.workout?.shownXP), hit = try #require(store.hit), second = try row(store, 3, 1)
+        #expect(shown == store.reading?.total && shown < fast)
+        #expect(hit.row == second && hit.total == fast && abs(hit.gain - (shown - fast)) < 0.001)
+    }
+
+    @Test("A sum that is only done again is not lost, and what the player takes back is")
     func shownXP() async throws {
         let device = Device(), store = try await started(device)
         let press = try block(store, 0).id, fly = try block(store, 1).id

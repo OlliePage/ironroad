@@ -289,7 +289,7 @@ private struct SetRowView: View {
             if let last = row.last {
                 IronroadStyle.numberText(last, size: sizes.lastText)
                     .font(IronroadStyle.gameFont(size: last == WorkoutLogCopy.firstTime ? sizes.lastText * 0.9 : sizes.lastText))
-                    .foregroundStyle(row.beatsLast ? TrainPalette.good : isLogged ? TrainPalette.loggedLast : TrainPalette.toDo)
+                    .foregroundStyle(row.beatsLast ? TrainPalette.good : row.fallsShort ? TrainPalette.rest : isLogged ? TrainPalette.loggedLast : TrainPalette.toDo)
                     .fixedSize()
                     .offset(y: last.contains("×") ? sizes.timesDrop : 0)
             }

@@ -92,9 +92,8 @@ final class WorkoutPourModel {
 
     /// Last time's figure is of the lifts alone, so it is only set beside a workout of lifts.
     var caption: String {
-        guard summary?.hasDistance != true, extraLines.isEmpty,
-              let more = WorkoutPourPlan.moreThanLastTime(total: outcome.totalXP, last: summary?.lastXP) else { return WorkoutLogCopy.xp }
-        return WorkoutLogCopy.moreThanLastTime(XPFormat.whole(more))
+        guard extraLines.isEmpty, let gain = summary?.gainOnLastTime(total: outcome.totalXP) else { return WorkoutLogCopy.xp }
+        return WorkoutLogCopy.xpOnLastTime(gain)
     }
 }
 
