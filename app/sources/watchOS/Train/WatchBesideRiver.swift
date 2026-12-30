@@ -524,25 +524,28 @@ struct WatchRowRace: View {
         .frame(width: scale.size.width, height: scale(157)).clipped().allowsHitTesting(false)
         // The system status bar intercepts touches beside the clock.
         // Make the verdict itself the target, clear of both the clock and Save.
+        // On the small Watch the distant boat sits higher against the bank.
+        // Keep its rower clear of the second line without shrinking the tap area.
+        let compact = scale.size.width < 190
         Button { showsDetails = true } label: {
             VStack(spacing: 0) {
-                line(verdict, 29, state.rivalResult?.youWon == false ? WatchTrainColour.cream : WatchTrainColour.figure)
+                line(verdict, compact ? 25 : 29, state.rivalResult?.youWon == false ? WatchTrainColour.cream : WatchTrainColour.figure)
                 HStack(spacing: scale(5)) {
                     if let result = state.rivalResult, abs(result.gapSeconds) >= 0.05 {
                         let seconds = abs(result.gapSeconds)
                         let margin = seconds.rounded() < 60 ? DiaryFormat.count(seconds.rounded()) + " s" : RaceWords.time(seconds)
-                        line(seconds < 1 ? "by under 1 s" : "by " + margin, 21, WatchTrainColour.cream)
+                        line(seconds < 1 ? "by under 1 s" : "by " + margin, compact ? 18 : 21, WatchTrainColour.cream)
                     } else {
-                        line("Details", 20, WatchTrainColour.cream)
+                        line("Details", compact ? 18 : 20, WatchTrainColour.cream)
                     }
                     Image(systemName: "info.circle").font(.system(size: scale(14), weight: .semibold))
                         .foregroundStyle(WatchTrainColour.cream)
                 }
             }
             .outlined(scale(1.5))
-            .frame(width: scale(190), height: scale(50)).contentShape(Rectangle())
+            .frame(width: scale(190), height: scale(58), alignment: .top).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).placed(scale, 9, 36, 190, 50)
+        .buttonStyle(.plain).placed(scale, 9, compact ? 30 : 36, 190, 58)
         .accessibilityIdentifier("watch.row.details")
         .containerIdentifier("watch.row.result")
         button(WorkoutLogCopy.saveOnWatch, .save, .gold, 15, 151, 178, 44, size: 24)
