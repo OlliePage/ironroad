@@ -2443,15 +2443,21 @@
       "id": "ch-rest-iron",
       "area": "character",
       "title": "Rest on the road with painted iron and a seated traveller",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A first set of painted poses and weights between sets, with the existing clock and offline wardrobe.",
-      "session": "Codex/ch-rest-iron — Try the fitted paintings and loaded bar during a gym session",
       "depends": [
         "ch-own-body-ride"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/Shared/Train/RestPortrait.swift",
+        "app/sources/iOS/Train/RestIron.swift",
+        "app/tests/iOS/RestRoadScreenTests.swift",
+        "app/tests/watchOS/WatchTrainTests.swift",
+        "tools/art/watch-training.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-iron"
     },
     {
       "id": "ch-rest-study",
@@ -2872,15 +2878,19 @@
       "id": "ch-wardrobe-cache",
       "area": "character",
       "title": "Keep just the artwork needed for the current outfit",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Verify and store the wearable drawings a player needs on this device, with a bounded offline cache.",
-      "session": "Codex/ch-wardrobe-cache — Prepare a tested Swift cache for complete outfits on the device",
       "depends": [
         "ch-own-body-ride"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/Shared/Orchestration/WardrobeCache.swift",
+        "docs/art/wardrobe-cache.md",
+        "game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-wardrobe-cache"
     },
     {
       "id": "ch-visual-standard",
@@ -8298,6 +8308,23 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-watch-size",
+      "area": "platform",
+      "title": "A Watch app too big for Apple stops the release early",
+      "status": "branch",
+      "size": "S",
+      "summary": "A release whose Watch app is too big for Apple stops before the upload, instead of being refused by Apple afterwards.",
+      "depends": [
+        "sh-train-ipad-rail"
+      ],
+      "evidence": [
+        "tools/scripts/prepare_testflight.py"
+      ],
+      "updated": "2026-12-30",
+      "releaseExemption": "A fix to the way a release is made, found on 30 December 2026.",
+      "branch": "claude/go-watch-size"
+    },
+    {
       "id": "pl-ironroad-workspace-move",
       "area": "platform",
       "title": "Move the local workspace to Ironroad",
@@ -12994,6 +13021,21 @@
       "branch": "Codex/ch-rest-study"
     },
     {
+      "id": "ch-continuous-figure",
+      "releaseExemption": "Art refinement for the existing exercise and rest poses, independent of the release gate.",
+      "area": "character",
+      "title": "Draw the whole figure through a stretch",
+      "status": "active",
+      "size": "M",
+      "summary": "Draw shoulders, linen, knees and ankles together for rest and pause. Improve the joins in fitted movement.",
+      "session": "Codex/ch-rest-study — Address doubled contours, broken ankles and loose linen on the road and at rest",
+      "depends": [
+        "ch-traveller-front"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "ch-traveller-source-preflight",
       "area": "character",
       "title": "Traveller historical source input preflight",
@@ -14086,15 +14128,17 @@
       "releaseExemption": "Visual refinement to the traveller and front page. Independent of the current release.",
       "area": "character",
       "title": "The traveller seen from the front",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show six growth milestones in the current training style across the app and front page.",
-      "session": "Codex/ch-rest-study — Replace the old front-facing traveller and document the growth that is available",
       "depends": [
         "ch-cloak-fall"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/art/own-body-brief.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
     },
     {
       "id": "nt-workout-xp-toast",
