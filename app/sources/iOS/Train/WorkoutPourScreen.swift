@@ -610,12 +610,15 @@ private struct RookMatchReceipt: View {
     private var name: String { RowRivalInstant.name }
     private var difference: Int { result.you - result.rook }
 
+    // Only the remembered exchanges need the full dialogue and reply layout.
+    private var receiptOnly: Bool { !isPad && result.transfer != nil && line?.isStoryResult != true }
+
     var body: some View {
         GeometryReader { proxy in
             let wide = isPad && proxy.size.width >= 850 && proxy.size.width > proxy.size.height
             ScrollView {
                 VStack(spacing: 12) {
-                    if let line, !isPad, line.scene != .offer {
+                    if let line, !isPad, !receiptOnly, line.scene != .offer {
                         HStack(spacing: 14) {
                             Text(line.scene == .payback ? "At the forge" : "At the inn")
                                 .font(IronroadStyle.gameFont(size: 26))
@@ -629,11 +632,14 @@ private struct RookMatchReceipt: View {
                         .padding(.horizontal, 18)
                     } else {
                         Text(title)
-                            .font(IronroadStyle.gameFont(size: isPad ? 26 : 20))
+                            .font(IronroadStyle.gameFont(size: isPad ? 26 : receiptOnly ? 23 : 20))
                             .foregroundStyle(IronroadStyle.muted)
                             .multilineTextAlignment(.center)
                     }
-                    if wide {
+                    if receiptOnly {
+                        summaryPanel(height: min(proxy.size.width * 0.55, max(150, proxy.size.height - 452)))
+                        score
+                    } else if wide {
                         HStack(spacing: 30) {
                             conversation(height: 260)
                             score
@@ -642,7 +648,7 @@ private struct RookMatchReceipt: View {
                     } else {
                         // Use the full painting when there is room. The five-set
                         // encore and a funded receipt need more space below it.
-                        let reserve: CGFloat = result.transfer != nil ? 420 : line?.benchKilograms != nil ? 430 : 365
+                        let reserve: CGFloat = line?.benchKilograms != nil ? 430 : result.transfer != nil ? 410 : 365
                         let height = min(proxy.size.width * 291 / 402, max(155, proxy.size.height - reserve))
                         conversation(height: isPad ? min(300, proxy.size.width * 0.54) : height)
                         score
@@ -654,6 +660,30 @@ private struct RookMatchReceipt: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
+    }
+
+    private func summaryPanel(height: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            RookScenePicture(scene: line?.scene ?? (difference > 0 ? .payback : difference < 0 ? .encore : .offer),
+                             height: height)
+            TrainPalette.gold.frame(height: 2)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(plum)
+                if let line {
+                    Text("“\(line.headline) \(line.detail)”")
+                } else if isQuiet {
+                    Text("\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.sets(result.count))")
+                } else {
+                    Text("“\(reaction)”")
+                }
+            }
+            .font(IronroadStyle.gameFont(size: 24))
+            .foregroundStyle(IronroadStyle.cream)
+            .padding(.horizontal, 21)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 75, alignment: .leading)
+        }
+        .background(Color(hex: 0x281C21))
     }
 
     @ViewBuilder
@@ -669,7 +699,7 @@ private struct RookMatchReceipt: View {
                         Text(name).foregroundStyle(plum)
                         Text("“\(reaction)”").foregroundStyle(IronroadStyle.cream)
                     }
-                    .font(IronroadStyle.gameFont(size: isPad ? 25 : 20))
+                    .font(IronroadStyle.gameFont(size: isPad ? 25 : receiptOnly ? 22 : 20))
                     .padding(.horizontal, 20)
                     .padding(.vertical, 10)
                 }
@@ -691,15 +721,15 @@ private struct RookMatchReceipt: View {
     }
 
     private var score: some View {
-        VStack(spacing: isPad ? 22 : result.transfer != nil ? 11 : 16) {
-            IronroadStyle.numberText(verdict, size: isPad ? 36 : 28)
-                .frame(maxWidth: .infinity, alignment: line?.scene == .payback ? .leading : .center)
+        VStack(spacing: isPad ? 22 : receiptOnly ? 18 : result.transfer != nil ? 9 : 16) {
+            IronroadStyle.numberText(verdict, size: isPad ? 36 : receiptOnly ? 32 : 28)
+                .frame(maxWidth: .infinity, alignment: !receiptOnly && line?.scene == .payback ? .leading : .center)
                 .foregroundStyle(difference > 0 ? IronroadStyle.figure : IronroadStyle.cream)
                 .accessibilityIdentifier("train.finish.rook.verdict")
             HStack {
-                IronroadStyle.numberText("You  \(XPFormat.whole(result.you))", size: isPad ? 25 : 20).foregroundStyle(IronroadStyle.cream)
+                IronroadStyle.numberText("You  \(XPFormat.whole(result.you))", size: isPad ? 25 : receiptOnly ? 22 : 20).foregroundStyle(IronroadStyle.cream)
                 Spacer(minLength: 12)
-                IronroadStyle.numberText("\(name)  \(XPFormat.whole(result.rook))", size: isPad ? 25 : 20).foregroundStyle(plum)
+                IronroadStyle.numberText("\(name)  \(XPFormat.whole(result.rook))", size: isPad ? 25 : receiptOnly ? 22 : 20).foregroundStyle(plum)
             }
             TrainPalette.gold.opacity(0.5).frame(height: 1)
             if let transfer = result.transfer {
@@ -709,28 +739,29 @@ private struct RookMatchReceipt: View {
                     HStack(spacing: 10) {
                         Image("KineticCoin").resizable().scaledToFit().frame(width: 40, height: 40)
                         let unit = transfer.magnitude == 1 ? "Kinetic" : "Kinetics"
-                        let signed = transfer > 0 ? "+" : "−"
+                        let signed = receiptOnly ? "" : transfer > 0 ? "+" : "−"
                         Text("\(signed)\(CountFormat.whole(transfer)) \(unit) \(transfer > 0 ? "from" : "to") \(name)")
-                            .font(IronroadStyle.gameFont(size: isPad ? 28 : 24))
+                            .font(IronroadStyle.gameFont(size: isPad || receiptOnly ? 28 : 24))
                             .foregroundStyle(transfer > 0 ? TrainPalette.good : TrainPalette.rest)
                         Spacer(minLength: 0)
                     }
                 }
                 if let yours = result.yourBefore, let newYours = result.yourAfter,
                    let his = result.rookBefore, let newHis = result.rookAfter {
-                    Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: isPad ? 22 : 11) {
+                    Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: isPad || receiptOnly ? 22 : 10) {
                         balance("Your balance", yours, newYours, labelColour: IronroadStyle.cream, colour: IronroadStyle.figure)
                         balance("\(name)’s balance", his, newHis, labelColour: plum, colour: plum)
                     }
+                    .padding(.top, receiptOnly ? 16 : 0)
                 }
             } else {
                 Text("\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.sets(result.count))")
                     .foregroundStyle(IronroadStyle.muted)
             }
         }
-        .font(IronroadStyle.gameFont(size: isPad ? 25 : 20))
+        .font(IronroadStyle.gameFont(size: isPad ? 25 : receiptOnly ? 22 : 20))
         .lineLimit(1).minimumScaleFactor(0.65)
-        .padding(.horizontal, isPad ? 24 : 20)
+        .padding(.horizontal, isPad ? 24 : receiptOnly ? 29 : 20)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
     }
@@ -738,10 +769,10 @@ private struct RookMatchReceipt: View {
     private func balance(_ label: String, _ before: Int64, _ after: Int64, labelColour: Color, colour: Color) -> some View {
         GridRow {
             Text(label).foregroundStyle(labelColour).frame(maxWidth: .infinity, alignment: .leading)
-            IronroadStyle.numberText(KineticsFormat.amount(before), size: isPad ? 25 : 20)
+            IronroadStyle.numberText(KineticsFormat.amount(before), size: isPad ? 25 : receiptOnly ? 22 : 20)
                 .foregroundStyle(IronroadStyle.muted)
             Image(systemName: "arrow.right").font(.system(size: 14)).foregroundStyle(IronroadStyle.muted)
-            IronroadStyle.numberText(KineticsFormat.amount(after), size: isPad ? 31 : 26)
+            IronroadStyle.numberText(KineticsFormat.amount(after), size: isPad ? 31 : receiptOnly ? 30 : 26)
                 .foregroundStyle(colour)
         }
     }

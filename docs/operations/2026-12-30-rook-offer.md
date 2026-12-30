@@ -33,3 +33,11 @@ On a wide iPad the workout column keeps the agreement above Swap and Finish. Bot
 - Calibrate odds and review Rook’s funding and practice cadence. Keep shop and repair reservations covered.
 - Check a real device against the service, including an interrupted POST, retries, account changes, a draw and both possible balance changes. A captured response replay only verifies the client side.
 - Recheck the landscape wager, narrow phone, archive, and free and solo sessions. The Watch cannot authorise spending.
+
+### Results after the forge
+
+A normal phone result keeps the workout title, a short panel and both balances.
+On a quiet visit the panel gives the actual number of scored sets. It never invents
+a quote. The two remembered conversations have room for their full dialogue and
+reply choices. Both layouts use the same practice paintings. When a chest is due,
+the next action still opens it. These local replays do not transfer live currency.

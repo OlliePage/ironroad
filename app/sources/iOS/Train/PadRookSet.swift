@@ -85,7 +85,7 @@ struct PadRookHeader: View {
             }
             .frame(height: 48)
             HStack(spacing: 6) {
-                Text(store.workout?.rookWagerID == nil ? exercise : "Estimate").font(IronroadStyle.gameFont(size: 20))
+                Text(exercise).font(IronroadStyle.gameFont(size: 20))
                     .foregroundStyle(IronroadStyle.cream)
                 Spacer(minLength: 0)
                 IronroadStyle.numberText(WorkoutLogCopy.rookMargin(score), size: 20)
