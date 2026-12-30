@@ -5766,16 +5766,20 @@
       "id": "sh-welcome-apple",
       "area": "shell",
       "title": "Join with Apple from the welcome",
-      "status": "active",
+      "status": "branch",
       "size": "S",
-      "summary": "A new player signs in with Apple on iPhone and iPad. A refusal leads to the account page with the reason. Setup codes stay in Developer settings.",
-      "session": "Codex/sh-welcome-apple — Remove the retired setup-code path and verify the invitation checks from the appraisal",
+      "summary": "A new player signs in with Apple on iPhone and iPad. A refusal leads to the account page with the reason. Setup codes stay in Developer settings except for App Review, which takes a test server code through Help signing in.",
       "depends": [
         "sh-first-run-on",
         "pl-open-sign-up"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOS/PadPlacesTests.swift",
+        "app/tests/iOSUITests/IronroadJourneyTests.swift",
+        "docs/operations/a-friend-comes-in.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-welcome-apple"
     },
     {
       "id": "sh-watch-workout-dashboard",
