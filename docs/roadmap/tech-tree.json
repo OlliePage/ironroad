@@ -2544,16 +2544,18 @@
       "id": "ch-art-delivery",
       "area": "character",
       "title": "Pack each wearable for download",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Keep base figures on the device and prepare immutable artwork files for the kit worn in each training pose.",
-      "session": "Codex/ch-art-delivery — Build and test a wardrobe export for offline use and selective downloads.",
       "depends": [
         "ch-own-body-ride"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/art/wardrobe-delivery.md"
+      ],
       "updated": "2026-12-30",
-      "releaseExemption": "An offline export tool. App releases continue to bundle the same artwork."
+      "releaseExemption": "An offline export tool. App releases continue to bundle the same artwork.",
+      "branch": "Codex/ch-art-delivery"
     },
     {
       "id": "ch-style-anchor",
