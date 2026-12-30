@@ -2443,7 +2443,7 @@
       "id": "ch-rest-iron",
       "area": "character",
       "title": "Rest on the road with painted iron and a seated traveller",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "A first set of painted poses and weights between sets, with the existing clock and offline wardrobe.",
       "depends": [
@@ -2453,7 +2453,8 @@
         "app/tests/iOS/RestRoadScreenTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/ch-rest-iron"
+      "branch": "Codex/ch-rest-iron",
+      "session": "Codex/ch-rest-iron — Package rest and training artwork for the wrist after the prior build exceeded the Watch size limit"
     },
     {
       "id": "ch-rest-study",
