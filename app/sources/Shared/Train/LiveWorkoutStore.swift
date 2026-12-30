@@ -110,6 +110,8 @@ final class LiveWorkoutStore {
     /// then every logged set is "XP waiting".
     private(set) var reading: LiveWorkoutScorer.Reading?
     private(set) var road: LiveWorkoutScorer.Road?
+    /// Price the match when the log changes, never on the rest clock's ticks.
+    private(set) var rookScore: RookScore?
     /// What the set in hand would add, by repetitions or by fives of seconds
     /// (`LiveWorkoutScorer.strip`). Empty for a run, a row or a ride.
     private(set) var strip: [SetXP] = []
@@ -447,6 +449,7 @@ final class LiveWorkoutStore {
         problem = nil
         reading = nil
         road = nil
+        rookScore = nil
         strip = []
         hit = nil
         forgetRemoved()
@@ -718,6 +721,7 @@ final class LiveWorkoutStore {
     private func showFigures(_ workout: LiveWorkout, _ scorer: LiveWorkoutScorer?, _ reading: LiveWorkoutScorer.Reading?) {
         self.reading = reading
         road = try? scorer?.road(workout, at: now)
+        rookScore = workout.rookScore()
         guard let current = workout.correcting ?? workout.current,
               workout.figures.exercises.first(where: { $0.templateID == workout.block(current.block)?.templateID })?.entryKind != .distance
         else {
@@ -943,7 +947,7 @@ final class LiveWorkoutStore {
 
     func begin(_ initial: LiveWorkout) {
         var started = initial
-        started.inviteRook()
+        started.offerRookMatch()
         write(started)
         note([(at: started.startedAt, event: .session(.started))], of: started)
         showFigures(started)

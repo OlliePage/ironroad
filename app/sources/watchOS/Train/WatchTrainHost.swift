@@ -12,7 +12,13 @@ struct WatchTrainHost: View {
             if let helper { WatchBesideScreen(train: train, helper: helper) } else if let run = train.run, let page = run.page { WatchRunHost(run: run, page: page, leave: leave) } else { switch train.page {
             case .routines: WatchRoutineListScreen(train: train)
             case .overview: WatchOverviewScreen(train: train)
-            case .set(let row): WatchSetScreen(train: train, row: row).transition(.move(edge: .bottom))
+            case .set(let row):
+                if let workout = train.workout, let offer = workout.rookInvitation(at: row),
+                   let block = workout.block(row.block) {
+                    invitation(offer, exercise: block.title)
+                } else {
+                    WatchSetScreen(train: train, row: row).transition(.move(edge: .bottom))
+                }
             case .hold(let hold): WatchHoldScreen(train: train, hold: hold)
             case .strike(let strike): WatchStrikeScreen(strike: strike).transition(.opacity)
             case .record(let record): WatchRecordScreen(record: record, time: train.time).transition(.opacity)
@@ -29,6 +35,38 @@ struct WatchTrainHost: View {
             train.settle()
         }
         .onDisappear { train.isOnScreen = false }
+    }
+
+    /// Wait to mount the crown-driven drums until the player has chosen.
+    private func invitation(_ offer: RookInvitation, exercise: String) -> some View {
+        WatchTrainPage { scale in
+            Text(RowRivalInstant.name)
+                .font(IronroadStyle.gameFont(size: scale(23)))
+                .foregroundStyle(Color(hex: 0xF1CBFA))
+                .placed(scale, 24, 9, 100, 26, alignment: .leading)
+            Text(exercise)
+                .font(IronroadStyle.gameFont(size: scale(21)))
+                .foregroundStyle(WatchTrainColour.cream)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .placed(scale, 14, 37, 180, 24)
+            Text(WorkoutLogCopy.rookChallenge(offer))
+                .font(IronroadStyle.gameFont(size: scale(17)))
+                .foregroundStyle(WatchTrainColour.cream)
+                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                .placed(scale, 14, 61, 180, 42)
+            Text("\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.sets(offer.count))")
+                .font(IronroadStyle.gameFont(size: scale(17)))
+                .foregroundStyle(WatchTrainColour.heading)
+                .placed(scale, 14, 103, 180, 21)
+            Button(WorkoutLogCopy.matchRook) { train.store.change(isNews: false) { $0.acceptRookMatch() } }
+                .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 164, height: 44))
+                .placed(scale, 22, 130, 164, 44)
+                .accessibilityIdentifier("watch.train.rook.accept")
+            Button(WorkoutLogCopy.trainSolo) { train.store.change(isNews: false) { $0.trainSolo() } }
+                .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 164, height: 44))
+                .placed(scale, 22, 181, 164, 44)
+                .accessibilityIdentifier("watch.train.rook.solo")
+        }
     }
 
     /// While it helps the iPhone, unless the player has gone back to the routines or has begun a workout of their own here.

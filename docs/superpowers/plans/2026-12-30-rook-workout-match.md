@@ -1,6 +1,6 @@
 # Rook Workout Match Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal** Give players an optional match, a running comparison and a way to spot a change of lead during a saved lifting routine.
 
@@ -10,16 +10,16 @@
 
 ## 1. Offer and score
 
-- [ ] Add behaviour tests in game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift for choice, missed offer, solo equivalence, paired totals, preview accuracy and undo. Run the focused tests and confirm failure before changing production code.
-- [ ] Extend LiveWorkout.swift and RookWorkout.swift with optional draft state. Preserve old drafts and the original set identities. Resolve ignored invitations only after a valid comparable log.
-- [ ] Use LiveWorkoutScorer.swift to total comparable working sets on copies at one instant. Suppress unavailable predictions and compare with an actual logged next set in tests.
-- [ ] Run the focused scorer, draft, Rook and live-workout tests. Check corrected, added and skipped rows and an older draft. Commit the rules with their tests.
+- [x] Add behaviour tests in game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift for choice, missed offer, solo equivalence, paired totals, preview accuracy and undo. Run the focused tests and confirm failure before changing production code.
+- [x] Extend LiveWorkout.swift and RookWorkout.swift with optional draft state. Preserve old drafts and the original set identities. Resolve ignored invitations only after a valid comparable log.
+- [x] Use LiveWorkoutScorer.swift to total comparable working sets on copies at one instant. Suppress unavailable predictions and compare with an actual logged next set in tests.
+- [x] Run the focused scorer, draft, Rook and live-workout tests. Check corrected, added and skipped rows and an older draft. Commit the rules with their tests.
 
 ## 2. Present the match
 
-- [ ] In LiveWorkoutStore.swift and WorkoutLogCopy.swift expose the invitation, score and preview using the tested state. Keep the offer out of submitted workout data.
-- [ ] In LiveWorkoutScreen.swift present an inline choice and lead without covering totals or obscuring the rep strip. In WatchTrainHost.swift and WatchRestScreen.swift support an independent recording and preserve companion behaviour.
-- [ ] Check the changed sources against both Apple SDKs. Add a separate release note and commit. Keep the PR out of the pilot build.
+- [x] In LiveWorkoutStore.swift and WorkoutLogCopy.swift expose the invitation, score and preview using the tested state. Keep the offer out of submitted workout data.
+- [x] In LiveWorkoutScreen.swift present an inline choice and lead without covering totals or obscuring the rep strip. In WatchTrainHost.swift and WatchRestScreen.swift support an independent recording and preserve companion behaviour.
+- [x] Check the changed sources against both Apple SDKs. Add a separate release note and commit. Keep the PR out of the pilot build.
 
 ## 3. Before delivering the follow-up
 

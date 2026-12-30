@@ -490,6 +490,24 @@ public enum WorkoutLogCopy {
         "\(number(lift.kilograms))\(compact ? "" : " kg") × \(lift.reps)"
     }
 
+    static let matchRook = "Match \(RowRivalInstant.name)"
+    static let trainSolo = "Train solo"
+    static let matchXP = "Match XP"
+
+    static func rookChallenge(_ invitation: RookInvitation) -> String {
+        "\(rookSet(invitation.last)) last time. Fancy a match?"
+    }
+
+    static func rookMargin(_ score: RookScore) -> String {
+        let gap = score.you - score.rook
+        if gap == 0 { return "Level" }
+        return (gap > 0 ? "You lead by " : "\(RowRivalInstant.name) leads by ") + XPFormat.whole(abs(gap))
+    }
+
+    static func repsForLead(_ count: Int) -> String {
+        count == 1 ? "1 rep for the lead" : "\(count) reps for the lead"
+    }
+
     /// Only compare like for like. Don't call a different exercise "the next set".
     static func rookReply(_ workout: LiveWorkout, after previous: LiveWorkout.RowReference) -> String? {
         guard let next = workout.current, next.block == previous.block,
@@ -528,6 +546,7 @@ public enum WorkoutLogCopy {
 
     private static var setPage: [String] {
         [
+            matchRook, trainSolo, matchXP, repsForLead(1), repsForLead(5),
             eachHand, added, ofHelp, ready, lastSet, restIsOver,
             restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, bluetoothOff, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
             size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),

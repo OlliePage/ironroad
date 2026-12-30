@@ -106,14 +106,21 @@ struct WatchRestScreen: View {
                 .placed(scale, 6, 38, 196, 70)
             if let workout = train.workout, let row = train.shown, row == workout.current,
                let lift = workout.rookLift(row) {
-                Text("\(RowRivalInstant.name)  \(WorkoutLogCopy.rookSet(lift))")
-                    .font(IronroadStyle.gameFont(size: scale(20)))
-                    .foregroundStyle(Color(hex: 0xF1CBFA))
-                    .lineLimit(1).minimumScaleFactor(0.75)
-                    .padding(.horizontal, scale(8)).frame(height: scale(30))
-                    .background(Color(hex: 0x2D1F2B), in: Capsule())
-                    .overlay(Capsule().stroke(Color(hex: 0xAC7999), lineWidth: scale(1)))
-                    .placed(scale, 16, 125, 176, 30)
+                VStack(spacing: 0) {
+                    Text("\(RowRivalInstant.name)  \(WorkoutLogCopy.rookSet(lift))")
+                        .font(IronroadStyle.gameFont(size: scale(20)))
+                        .foregroundStyle(Color(hex: 0xF1CBFA))
+                    if let score = train.store.rookScore {
+                        IronroadStyle.numberText("\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.rookMargin(score))", size: scale(16))
+                            .font(IronroadStyle.gameFont(size: scale(16)))
+                            .foregroundStyle(WatchTrainColour.cream)
+                    }
+                }
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .padding(.horizontal, scale(8)).frame(height: scale(train.store.rookScore == nil ? 30 : 48))
+                .background(Color(hex: 0x2D1F2B), in: Capsule())
+                .overlay(Capsule().stroke(Color(hex: 0xAC7999), lineWidth: scale(1)))
+                .placed(scale, 16, 115, 176, 48)
             }
             if let next { nextSet(next, scale) }
         }
