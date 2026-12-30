@@ -8175,15 +8175,17 @@
       "id": "sh-forge-weight",
       "area": "shell",
       "title": "A heavier forge hammer",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Each hammer blow makes a deeper thud and builds in the hand towards the last strike.",
-      "session": "Codex/sh-forge-weight — Tune the sound of iron and build the force of each hit through the sequence.",
       "depends": [
         "sh-forge-muscle-blows"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOS/PhoneFeedbackTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-forge-weight"
     },
     {
       "id": "sh-complication-skill-picker",
