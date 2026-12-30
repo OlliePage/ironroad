@@ -12182,7 +12182,7 @@
       "id": "sh-rook-finish",
       "area": "shell",
       "title": "Rook settles after the forge",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Keep a workout result by player and workout, show personal XP and the forge first, then let Rook react to the final score.",
       "depends": [
@@ -12193,7 +12193,8 @@
         "game/tests/IronroadCoreTests/RookVoiceTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-finish"
+      "branch": "Codex/sh-rook-finish",
+      "session": "Codex/sh-rook-finish — Clear Skip after the last strike and align the iPhone receipt with the forge artwork"
     },
     {
       "id": "sh-rook-match",
@@ -12255,7 +12256,7 @@
       "id": "sh-rook-river",
       "area": "shell",
       "title": "Race Rook from the first stroke to the saved row",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
       "depends": [
@@ -12276,7 +12277,8 @@
         "game/tests/IronroadCoreTests/RowRivalTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-river"
+      "branch": "Codex/sh-rook-river",
+      "session": "Codex/sh-rook-river — Keep the arrival clear of both rowers and check saving a rival race"
     },
     {
       "id": "sh-rook-road",
