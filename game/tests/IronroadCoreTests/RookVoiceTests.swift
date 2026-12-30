@@ -54,6 +54,21 @@ struct RookVoiceTests {
         return try JSONDecoder().decode(RookVoice.self, from: data)
     }
 
+    @Test("One better set remembers the player's actual lift, even after the draft is gone")
+    func improvedLift() throws {
+        let summary = try finish(bench(load: 82.5, rival: Self.full))
+        let saved = try JSONDecoder().decode(WorkoutFinishSummary.self, from: JSONEncoder().encode(summary))
+        let lift = try #require(saved.improvedLift)
+        #expect(lift.templateID == "79D0BB3A" && lift.title == "Bench Press")
+        #expect(lift.sets == 5 && lift.reps == 5 && lift.kilograms == 82.5 && lift.gain == "+1 rep")
+
+        let previous = bench(history: [5, 5, 5, 4, 4])
+        let mixed = try finish(previous, counts: [5, 5, 5, 4, 5])
+        #expect(mixed.improvedLift?.sets == 1)
+        #expect(try finish(previous).improvedLift == nil)
+        #expect(try finish(bench(), counts: [4, 5, 5, 5, 5]).improvedLift == nil)
+    }
+
     @Test("A real five-by-five turns his joke around, and only this player can answer it")
     func payback() throws {
         var a = RookVoice()
