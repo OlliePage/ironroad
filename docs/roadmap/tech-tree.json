@@ -4995,10 +4995,11 @@
         "in-indoor-ride-distance",
         "sh-stone-drawer",
         "sh-drawer-quick-press",
-        "fi-open-fight-kept"
+        "fi-open-fight-kept",
+        "sh-rook-road"
       ],
       "evidence": [],
-      "updated": "2026-12-29"
+      "updated": "2026-12-30"
     },
     {
       "id": "go-collections",
@@ -12155,6 +12156,20 @@
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-match",
       "session": "Codex/sh-rook-match — Restore Rook's portrait and simplify phone logging, align the iPad column and improve Watch rest and entry"
+    },
+    {
+      "id": "sh-rook-road",
+      "area": "shell",
+      "title": "Rook joins a run, walk or ride at halfway",
+      "status": "active",
+      "size": "M",
+      "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
+      "session": "Codex/sh-rook-road — Build and check road encounters with separate running, walking and cycling workers",
+      "depends": [
+        "sh-row-rival-engine"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-row-report-fixes",
