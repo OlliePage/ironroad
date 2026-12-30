@@ -22,6 +22,8 @@ Run `TrainRunTests/testSavingARivalRowReachesWorkoutRewards` on a phone and a la
 
 For a visual check, follow the previous effort from a slow opening to a tie at halfway. On the phone the portrait sits beside the view switch. The ghost, Rook and the traveller should be distinguishable at the tie. When the boats separate, read each gap beside its boat. The iPhone gives the river and figures the space from the ghost graph. Solo pace, pause and map views keep their usual controls. Landscape iPad retains its chart and pace caption, with the current gap shown only on the river.
 
+On iPhone with a fresh pulse and a known heart zone, check that all five times fit and the highlighted zone follows the pulse. At the scripted arrival Zone 3 is active. At 3,458 m the longest bar still belongs to Zone 3, but Zone 4 is active. Play the race forward and check that Zone 4 time changes while the other clocks stay still. A lost Watch keeps its connection notice and a missing reading never supplies a guessed zone. The larger XP figure uses the existing forecast.
+
 In a disposable simulator test, the Row and PadRow fixtures take the rival scenes arrival, race, win and loss. For finishes, add the existing `--ironroad-race-plays` argument so the button guard can advance beyond the instant the controls appear. Keep the guard in the app. Confirm that Save disappears and the saved result arrives. A tap by itself is insufficient.
 
 Capture the entire iPad screen after rotation with `XCUIScreen.main.screenshot()`. Read the image orientation when checking dimensions. A landscape app frame alone can still produce a cropped attachment.

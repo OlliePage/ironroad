@@ -88,6 +88,7 @@ struct TrainRunRace: View {
     /// Nil where there is no map.
     @Environment(RunDesk.self) private var desk: RunDesk?
 
+    @Environment(\.watchBeside) private var beside
     private var showsMap: Bool { desk?.view == .map }
     /// The map begins under the clock, and the road behind it.
     private static let overMap: CGFloat = 78
@@ -100,6 +101,7 @@ struct TrainRunRace: View {
         RunTimeline(read: read) { reading in
             let page = RunNumbers(reading)
             let expandsRiver = !isPad && !showsMap && reading.rowOpponent != nil && !reading.body.chartIsPace
+            let showsZones = expandsRiver && !page.zones.isEmpty && beside?.isGone != true
             VStack(spacing: 0) {
                 if let desk, showsMap {
                     TrainRunMap(run: reading.body, desk: desk)
@@ -110,7 +112,7 @@ struct TrainRunRace: View {
                         }
                 } else if let race = reading.body.race {
                     RiverRaceView(race: race, reading: reading)
-                        .frame(minHeight: expandsRiver ? 260 : nil, maxHeight: expandsRiver ? 430 : nil)
+                        .frame(minHeight: expandsRiver ? 260 : nil, maxHeight: expandsRiver ? (showsZones ? 352 : 430) : nil)
                         .frame(height: expandsRiver ? nil : (isPad ? 460 : 318))
                         .overlay(alignment: .topTrailing) {
                             // Size the arrival against the actual switch, which can have two or three buttons.
@@ -126,9 +128,16 @@ struct TrainRunRace: View {
                 }
                 IronroadStyle.phoneBronze.frame(height: 4)
                 VStack(spacing: 0) {
-                    if page.xp != nil { RunXPLine(page: page).padding(.top, 14) }
+                    if page.xp != nil {
+                        RunXPLine(page: page, size: expandsRiver ? 32 : 26).padding(.top, expandsRiver ? 8 : 14)
+                    }
                     if page.distance == nil {
                         unmeasured(page)
+                    } else if showsZones, let beats = page.beats {
+                        if let strip = reading.body.strip(at: reading.now) {
+                            TrainRunStrip(strip: strip).padding(.top, 5)
+                        }
+                        RiverVitals(page: page, beats: beats)
                     } else if showsMap, !isRaised(reading), reading.body.clock.isPaused {
                         // Held under the map there is less room than there is to say. The buttons are wider than
                         // the words over them, and a scroll view cuts off whatever is wider than itself.
@@ -139,7 +148,7 @@ struct TrainRunRace: View {
                     }
                 }
                 .padding(.horizontal, isPad ? 28 : 22)
-                Spacer(minLength: expandsRiver ? 18 : 0)
+                Spacer(minLength: expandsRiver ? 14 : 0)
             }
             // Never taller than its room. It is measured before it goes under the status bar, and
             // held it is taller than that, which pushed RESUME below where Pause had been.
@@ -405,6 +414,62 @@ struct RiverRaceView: View {
     private func chip(_ words: String, _ size: CGFloat, _ colour: Color) -> some View {
         label(words, size, colour).padding(.horizontal, wide ? 18 : 10).padding(.vertical, 4)
             .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: wide ? 8 : 6))
+    }
+}
+
+/// The live zone and the longest zone can be different. The coloured cap and the
+/// clock below it follow the current reading, while height always represents time.
+private struct RiverVitals: View {
+    let page: RunNumbers
+    let beats: String
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            RunLead(page: page)
+            Spacer(minLength: 0)
+            VStack(spacing: 0) {
+                TrainRunPaused.pulse(beats)
+                if let current = page.zones.first(where: \.isNow) {
+                    Text("Zone \(current.number)")
+                        .font(IronroadStyle.gameFont(size: 22))
+                        .foregroundStyle(colour(current))
+                        .accessibilityIdentifier("train.run.zone.current")
+                }
+            }
+        }
+        .frame(height: 78)
+        .padding(.top, 6)
+
+        HStack(alignment: .bottom, spacing: 8) {
+            ForEach(page.zones, id: \.number) { zone in
+                let tint = colour(zone)
+                VStack(spacing: 3) {
+                    GeometryReader { area in
+                        let tall = max(4, area.size.height * zone.share)
+                        LinearGradient(colors: [tint.opacity(zone.isNow ? 1 : 0.7), tint.opacity(zone.isNow ? 0.7 : 0.3)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .overlay(alignment: .top) { tint.frame(height: zone.isNow ? 4 : 2) }
+                            .frame(height: tall)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                    }
+                    Text("Z\(zone.number)").font(IronroadStyle.gameFont(size: 17))
+                        .foregroundStyle(zone.isNow ? tint : IronroadStyle.muted)
+                    Text(zone.time).font(IronroadStyle.gameFont(size: 22))
+                        .foregroundStyle(zone.isNow ? tint : (zone.isEmpty ? IronroadStyle.muted : IronroadStyle.cream))
+                        .lineLimit(1).minimumScaleFactor(0.56).frame(height: 22)
+                        .accessibilityIdentifier("train.run.zone.\(zone.number).time")
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(minHeight: 86, maxHeight: 154)
+        .padding(.top, 8)
+        .containerIdentifier("train.run.zones")
+        RaceFigures(page: page).padding(.top, 18)
+    }
+
+    private func colour(_ zone: RunNumbers.Zone) -> Color {
+        zone.isEmpty && !zone.isNow ? TrainPalette.line : RunZoneBars.colours[zone.number - 1]
     }
 }
 
