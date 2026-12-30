@@ -5534,16 +5534,18 @@
       "id": "sh-settings-connectors",
       "area": "shell",
       "title": "Settings with one Connectors page, skills in body order",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Settings drops from 18 rows to 11, everything linked to Ironroad sits in Connectors, and the skill grid follows the body. Swiping back works, the forge vibrates, and the castle gate shows behind Settings.",
-      "session": "claude/settings-connectors — building Settings, Connectors and the skill order",
       "depends": [
         "sh-row-report-fixes"
       ],
-      "evidence": [],
+      "evidence": [
+        "app/sources/iOS/ConnectorPages.swift"
+      ],
       "releaseExemption": "Faults and redesign Ollie asked for on 30 December 2026; the game's release does not wait for it.",
-      "updated": "2026-12-30"
+      "updated": "2026-12-30",
+      "branch": "claude/settings-connectors"
     },
     {
       "id": "sh-setup-code",
