@@ -648,7 +648,11 @@ private struct RookMatchReceipt: View {
                     } else {
                         // Use the full painting when there is room. The five-set
                         // encore and a funded receipt need more space below it.
-                        let reserve: CGFloat = line?.benchKilograms != nil ? 430 : result.transfer != nil ? 410 : 365
+                        let hasBench = line?.benchKilograms != nil
+                        // Leave both balances above the fixed reply buttons.
+                        let reserve: CGFloat = result.transfer != nil
+                            ? (hasBench ? 554 : 454)
+                            : (hasBench ? 430 : 365)
                         let height = min(proxy.size.width * 291 / 402, max(155, proxy.size.height - reserve))
                         conversation(height: isPad ? min(300, proxy.size.width * 0.54) : height)
                         score
