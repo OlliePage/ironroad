@@ -352,7 +352,7 @@ struct WorkoutPourScreen<List: View>: View {
                     .padding(.horizontal, isPad ? 0 : 6)
                     .padding(.top, 12)
                 }
-                FinishPrizes(tiles: model.tiles, sizes: prizes)
+                finishPrizes(prizes)
                     .padding(.trailing, isBeside && hasChest ? 162 : 0)
                     .padding(.top, isTall ? 32 : isSmall ? 12 : isPad ? 6 : 22)
                 if !pets.isEmpty, !isPetByChest {
@@ -392,6 +392,34 @@ struct WorkoutPourScreen<List: View>: View {
                 chestPicture(chest).padding(.bottom, 26).offset(x: 3)
                     .modifier(FadesIn(isShown: frame.isFinished, isStill: moment != nil))
             }
+        }
+    }
+
+    /// Keep the ordinary prizes whenever there is a record or a shortfall to tell.
+    @ViewBuilder
+    private func finishPrizes(_ sizes: FinishPrizes.Sizes) -> some View {
+        let tiles = model.tiles
+        if !isPad, hasMatch, tiles == [.setsBeaten(1, short: 0)], let lift = model.summary?.improvedLift {
+            let load = "\(WorkoutLogCopy.number(lift.kilograms)) kg"
+            let work = lift.sets > 1 ? "\(lift.sets) × \(lift.reps) at \(load)" : "\(load) × \(lift.reps)"
+            VStack(spacing: 18) {
+                TrainPalette.edge.frame(height: 1)
+                HStack(spacing: 16) {
+                    TrainExerciseArt(templateID: lift.templateID).frame(width: 50, height: 50)
+                    VStack(alignment: .leading, spacing: 4) {
+                        IronroadStyle.wordsText(lift.title, size: 22)
+                            .foregroundStyle(IronroadStyle.cream)
+                        IronroadStyle.wordsText("\(work) (\(lift.gain))", size: 21)
+                            .foregroundStyle(TrainPalette.good)
+                            .accessibilityIdentifier("train.finish.prize")
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10)
+            }
+        } else {
+            FinishPrizes(tiles: tiles, sizes: sizes)
         }
     }
 
