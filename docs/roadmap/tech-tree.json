@@ -2298,7 +2298,7 @@
       "releaseExemption": "Additional training art requested by Ollie on 30 December 2026. The current release can ship independently.",
       "area": "character",
       "title": "All 66 items fitted for training",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Give every wearable a fitted drawing for every training and rest pose.",
       "depends": [
@@ -2308,8 +2308,7 @@
       "evidence": [
         "docs/art/wardrobe-coverage.csv"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-rest-study"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-contract",
@@ -2466,7 +2465,7 @@
       "releaseExemption": "Preserves the rest paintings already in the app and aligns the local art previews. No release depends on the preview.",
       "area": "character",
       "title": "Keep the painted rest traveller in view",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Keep the rest portraits in the app and show the same painted figure in the wardrobe previews.",
       "depends": [
@@ -2476,15 +2475,14 @@
       "evidence": [
         "docs/art/own-body-brief.md"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-rest-study"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-rest-study",
       "releaseExemption": "Local preview tool, outside the released app.",
       "area": "character",
       "title": "Rest artwork preview at every width",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Keep the preview clock between its controls even when the browser substitutes its own typeface.",
       "depends": [
@@ -2494,8 +2492,7 @@
         "docs/art/rest-valley.html",
         "docs/art/wardrobe.js"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-rest-study"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-swift-port",
@@ -2570,7 +2567,7 @@
       "id": "ch-art-delivery",
       "area": "character",
       "title": "Pack each wearable for download",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Keep base figures on the device and prepare immutable artwork files for the kit worn in each training pose.",
       "depends": [
@@ -2582,8 +2579,7 @@
         "tools/art/wardrobe_delivery.py"
       ],
       "updated": "2026-12-30",
-      "releaseExemption": "An offline export tool. App releases continue to bundle the same artwork.",
-      "branch": "Codex/ch-art-delivery"
+      "releaseExemption": "An offline export tool. App releases continue to bundle the same artwork."
     },
     {
       "id": "ch-style-anchor",
@@ -2902,7 +2898,7 @@
       "id": "ch-wardrobe-cache",
       "area": "character",
       "title": "Keep just the artwork needed for the current outfit",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Verify and store the wearable drawings a player needs on this device, with a bounded offline cache.",
       "depends": [
@@ -2914,14 +2910,13 @@
         "docs/art/wardrobe-cache.md",
         "game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-wardrobe-cache"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-wardrobe-release",
       "area": "character",
       "title": "Deliver the fitted wardrobe to training devices",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Serve the approved wardrobe over HTTPS, verify the signed catalogues and make outfit downloads available on all three devices.",
       "depends": [
@@ -2932,16 +2927,16 @@
         "app/sources/Shared/releases.json",
         "docs/art/wardrobe-delivery.md",
         "tools/scripts/prepare_testflight.py",
-        "tools/scripts/tests/test_prepare_testflight.py"
+        "tools/scripts/tests/test_prepare_testflight.py",
+        "teardown 2026-12-30: kept resources — Codex/ch-wardrobe-release owns this checkout and the two release simulators for build 3674. Recheck the run receipt for cleanup at completion or by 31 December 2026 at 15:15 GMT."
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-wardrobe-release"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-wardrobe-stream",
       "area": "character",
       "title": "Prepare the current outfit before training",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Let each device pick up its fitted layers at launch, keep a complete figure offline and check a small build before switching on downloads.",
       "depends": [
@@ -2958,8 +2953,7 @@
         "tools/art/wardrobe-bundle.sh",
         "tools/art/wardrobe_host.py"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-wardrobe-stream"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-visual-standard",
@@ -13080,7 +13074,7 @@
       "releaseExemption": "Visual refinement to the wardrobe. Independent of the current release.",
       "area": "character",
       "title": "Full capes and natural light",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Carry the hem past the hip and light exposed limbs from one direction.",
       "depends": [
@@ -13089,15 +13083,14 @@
       "evidence": [
         "docs/art/wardrobe.md"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-rest-study"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-cloth-motion",
       "releaseExemption": "Follow-up to wardrobe coverage. Independent of the current release.",
       "area": "character",
       "title": "Cloth follows the traveller",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Fit the waist wrap to moving thighs and carry motion through each cape from the shoulder to the hem.",
       "depends": [
@@ -13106,15 +13099,14 @@
       "evidence": [
         "docs/art/wardrobe-gallery.html"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-rest-study"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-continuous-figure",
       "releaseExemption": "Art refinement for the existing exercise and rest poses, independent of the release gate.",
       "area": "character",
       "title": "Draw the whole figure through a stretch",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Draw shoulders, linen, knees and ankles together for rest and pause. Improve the joins in fitted movement.",
       "depends": [
@@ -13123,8 +13115,7 @@
       "evidence": [
         "docs/art/own-body-brief.md"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-rest-study"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-traveller-source-preflight",
@@ -14219,7 +14210,7 @@
       "releaseExemption": "Visual refinement to the traveller and front page. Independent of the current release.",
       "area": "character",
       "title": "The traveller seen from the front",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Show six growth milestones in the current training style across the app and front page.",
       "depends": [
@@ -14228,8 +14219,7 @@
       "evidence": [
         "docs/art/own-body-brief.md"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-rest-study"
+      "updated": "2026-12-30"
     },
     {
       "id": "nt-workout-xp-toast",
