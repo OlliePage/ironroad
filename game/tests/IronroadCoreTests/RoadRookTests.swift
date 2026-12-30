@@ -75,3 +75,52 @@ extension RoadRookTests {
         #expect(SwimChallenge(body, previous: previous()) == nil)
     }
 }
+
+@Suite("Rook on a phone road and a wide road")
+struct RookRoadLayoutTests {
+    @Test("Three bicycles fit in race order on either side of a pass", arguments: [320.0, 375, 402, 440])
+    func bikes(width: Double) throws {
+        var instant = RaceInstant(you: 1_000)
+        for (rook, ghost) in [(17.0, -73.0), (-17, 73), (5, 10), (10, 5), (-10, -5), (-5, -10)] {
+            instant.rival = RowRivalInstant(metres: 1_000 + rook, gap: -rook, metresPerSecond: 8, joinedFor: 3)
+            instant.ghosts = [JourneyGhost(metres: 1_000 + ghost, isMain: true)]
+            let frame = JourneyFrame(instant, kit: .cycling, width: width, height: 318)
+            let lanes = try #require(PhoneBikeLanes(frame, instant: instant, figure: .bicycle))
+            let earlier = try #require(lanes.ghost)
+            let ordered = [(0.0, lanes.player), (rook, lanes.rook), (ghost, earlier)].sorted { $0.0 < $1.0 }
+            let bike = JourneyKit.Figure.bicycle.size.width * PhoneBikeLanes.scale(width: width, pixels: frame.scale)
+            let inset = min(ordered[0].1, width - ordered[2].1) - bike / 2
+            #expect(inset >= 8 - 1e-9)
+            #expect(ordered[1].1 - ordered[0].1 >= bike + 6)
+            #expect(ordered[2].1 - ordered[1].1 >= bike + 6)
+        }
+    }
+
+    @Test("Only enabled medal efforts over the planned distance appear beside the live race")
+    func efforts() throws {
+        let start = Date(timeIntervalSince1970: 1_798_394_400)
+        let id = try #require(UUID(uuidString: "33E4F259-ED82-443F-B5AA-1F3B4AD49A00"))
+        var body = RunBody(runID: id, activity: .running, isIndoor: false, plannedMetres: 1_000,
+                           startedAt: start, distanceSource: .gps)
+        func effort(_ key: String, _ seconds: Double, _ distance: Double) -> Ghost {
+            Ghost(kind: .past(id: key), name: key, raceSeconds: seconds, distanceMetres: distance,
+                  headStartMetres: 0, runID: key)
+        }
+        let last = effort("last", 300, 1_000)
+        let gold = MedalGhost(medal: .gold, ghost: effort("best", 270, 1_000))
+        let other = MedalGhost(medal: .silver, ghost: effort("short", 280, 980))
+        let bronze = MedalGhost(medal: .bronze, ghost: last)
+        body.race = RaceState(activity: .running, plannedMetres: 1_000, ghost: last, medals: [gold, other, bronze])
+        let before = try #require(body.race)
+        #expect(RoadMedalTime.rows(before, at: 0).isEmpty)
+        body.reach(500, at: start + 150)
+        body.reachRace(at: start + 150)
+        var race = try #require(body.race)
+        let rows = RoadMedalTime.rows(race, at: 150)
+        #expect(rows.map(\.id) == [.gold, .bronze])
+        #expect(rows.map(\.seconds) == [270, 300])
+        #expect(rows.first?.gap.rounded() == -56)
+        race.race(medals: [])
+        #expect(RoadMedalTime.rows(race, at: 150).isEmpty)
+    }
+}

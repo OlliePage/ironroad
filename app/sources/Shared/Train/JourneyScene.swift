@@ -147,6 +147,7 @@ struct JourneyScene: View {
             }
             if frame.dusk > 0 { context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x182041).opacity(0.6 * frame.dusk))) }
             let lanes = riverLanes(frame)
+            let bikes = PhoneBikeLanes(frame, instant: instant, figure: kit.figure)
             for runner in frame.ghosts {
                 var ghost = context
                 // Whoever you run with is pale blue, medal or none.
@@ -159,7 +160,11 @@ struct JourneyScene: View {
                     skiff(stride, pose: runner.pose, rect: rect, ghost)
                     continue
                 }
-                draw(runner.pose, middle: runner.middle, top: runner.top, frame, size, ghost)
+                if runner.ghost.isMain, let middle = bikes?.ghost {
+                    draw(runner.pose, middle: middle, top: runner.top + 4, frame, size, ghost)
+                } else {
+                    draw(runner.pose, middle: runner.middle, top: runner.top, frame, size, ghost)
+                }
             }
             for grain in frame.dust {
                 let box = CGRect(x: frame.middle + grain.x * frame.scale, y: size.height - (20.5 + grain.y) * frame.scale,
@@ -173,12 +178,13 @@ struct JourneyScene: View {
                 skiff(stride, pose: frame.you, rect: lanes.player, context)
             } else {
                 if let rival = instant.rival, kit.figure != .boat {
-                    drawRook(rival, frame, size, context)
+                    drawRook(rival, frame, size, context, bikes: bikes)
                 }
-                draw(frame.you, middle: frame.yourMiddle, top: frame.yourTop, frame, size, context)
+                draw(frame.you, middle: bikes?.player ?? frame.yourMiddle,
+                     top: frame.yourTop - (bikes == nil ? 0 : 4), frame, size, context)
             }
             // The wrist has a badge of its own size (`WatchRunBadge`).
-            if !frame.isOnWrist, !isBare { words(frame, size, context) }
+            if !frame.isOnWrist, !isBare { words(frame, size, context, bikes: bikes) }
         } symbols: {
             #if os(iOS)
             if !isBare, let rival = instant.rival, let words = RoadRook.forFigure(kit.figure) {
@@ -204,6 +210,9 @@ struct JourneyScene: View {
     private func roadScale(_ frame: JourneyFrame) -> CGFloat {
         guard kit.figure != .boat, instant.rival != nil else { return frame.scale }
         if frame.fillsWrist { return frame.scale * 0.64 }
+        if kit.figure == .bicycle, !frame.isOnWrist, frame.size.width < 700 {
+            return PhoneBikeLanes.scale(width: frame.size.width, pixels: frame.scale)
+        }
         return frame.scale * (kit.figure == .bicycle ? 0.76 : 0.9)
     }
 
@@ -212,8 +221,8 @@ struct JourneyScene: View {
         return !frame.isOnWrist && frame.size.width < 700 ? 4 : 7
     }
 
-    private func drawRook(_ rival: RowRivalInstant, _ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
-        let middle = roadMiddle(rival, frame, size)
+    private func drawRook(_ rival: RowRivalInstant, _ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext, bikes: PhoneBikeLanes?) {
+        let middle = bikes?.rook ?? roadMiddle(rival, frame, size)
         let turns = rival.metres / kit.metresPerCycle + 0.35
         let pose: JourneyFrame.Pose = rival.isStanding && kit.figure.isOnFoot ? .standing : .stride(kit.drawing(turns))
         var dark = context
@@ -356,7 +365,7 @@ struct JourneyScene: View {
         static func of(_ size: CGSize) -> Sizes { size.width >= 1_100 ? .wide : .phone }
     }
 
-    private func words(_ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
+    private func words(_ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext, bikes: PhoneBikeLanes?) {
         let sizes = Sizes.of(size), head = kit.figure.head * frame.scale
         let colour = instant.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress
         let front = (instant.inFrontFor ?? instant.behindFor).map(FrontWords.init), isPast = instant.inFrontFor != nil
@@ -378,7 +387,7 @@ struct JourneyScene: View {
             let available = right - (phone ? 98 : leading)
             let factor = min(phone ? (speaking ? 0.95 : 1) : 1.44, max(0.6, available / symbol.size.width))
             let width = symbol.size.width * factor, height = symbol.size.height * factor
-            let middle = roadMiddle(rival, frame, size)
+            let middle = bikes?.rook ?? roadMiddle(rival, frame, size)
             let left = phone ? right - width : min(right - width, max(leading, middle - width * 0.6))
             let top: CGFloat = phone ? (speaking ? 108 : 131) : min(78, max(24, size.height - 270))
             let box = CGRect(x: left, y: top, width: width, height: height)
@@ -425,7 +434,7 @@ struct JourneyScene: View {
             var room = badge.measure(in: CGSize(width: size.width - 32 - mark, height: 60))
             let top = (lanes?.ghost(at: runner.middle, above: 0).minY ?? (size.height - kit.figure.top.ghost * frame.scale)) - (kit.figure.isOnFoot ? sizes.name : sizes.name - 6)
             var width = room.width + 2 * sizes.inset.width + mark
-            var left = min(max(runner.middle + head - width / 2, 8), labelEnd(at: top) - 8 - width)
+            var left = min(max((bikes?.ghost ?? runner.middle) + head - width / 2, 8), labelEnd(at: top) - 8 - width)
             if let speech, top < speech.maxY + 4, left + width > speech.minX - 4 {
                 // The full personal gap remains below the road. Its name gets the space beside the speech.
                 let available = max(48, speech.minX - 12)

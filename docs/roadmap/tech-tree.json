@@ -12148,15 +12148,18 @@
       "id": "sh-rook-evidence",
       "area": "shell",
       "title": "Find the two recorded rows behind a Rook challenge",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Resolve the player’s recorded machine row and the earlier effort, including duplicate Health records, before checking any surprise race reward. No inventory changes.",
-      "session": "Codex/sh-rook-evidence — Check ownership, source and canonical row identity before evaluating Rook",
       "depends": [
         "sh-rook-boat"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "game/sources/IronroadPersistence/SQLiteRowRivalEvidence.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-evidence"
     },
     {
       "id": "sh-rook-finish",
@@ -12178,21 +12181,21 @@
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
       "depends": [
         "sh-rook-work-in"
       ],
       "evidence": [
+        "app/sources/iOS/Train/RestRoadScreen.swift",
         "app/sources/watchOS/Train/WatchRestScreen.swift",
         "docs/superpowers/plans/2026-12-30-rook-workout-match.md",
         "docs/superpowers/specs/2026-12-30-rook-workout-match.md",
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-match",
-      "session": "Codex/sh-rook-match — Keep the rest clock above the spotter and separate unlike loads"
+      "branch": "Codex/sh-rook-match"
     },
     {
       "id": "sh-rook-offer",
@@ -18138,7 +18141,7 @@
       "id": "sh-train-routine-search",
       "area": "shell",
       "title": "Give routines and past sessions room to browse",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Give more space to the routine list in Train and open search full screen, with a way back to the same choices.",
       "releaseExemption": "An improvement to the existing routine chooser. The game can launch without it.",
@@ -18146,10 +18149,10 @@
         "sh-one-routine-screen"
       ],
       "evidence": [
-        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift"
+        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-train-routine-search"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-train-treadmill",

@@ -44,8 +44,10 @@ struct PadTrainRow: View {
             // In one place, whichever of them it shows.
             .overlay(alignment: .topTrailing) {
                 VStack(spacing: 10) {
-                    if hasSquare, let desk { InkedMapCorner(run: reading.body, desk: desk, map: map) }
+                    let times = roadTimes(reading)
+                    if times.isEmpty, hasSquare, let desk { InkedMapCorner(run: reading.body, desk: desk, map: map) }
                     TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground, isFaint: true)
+                    if !times.isEmpty { medalTimes(times, activity: reading.body.activity) }
                 }
                 .padding(.top, hasSquare ? 12 : 16)
                 .padding(.trailing, hasSquare || showsMap ? 22 : Self.edge)
@@ -72,6 +74,38 @@ struct PadTrainRow: View {
     }
 
     // MARK: - On the river
+
+    /// Only replace the small map. The switch still opens the full map, which
+    /// keeps its road preview and can return to the same live encounter.
+    private func roadTimes(_ reading: RunReading) -> [RoadMedalTime] {
+        guard hasSquare, !showsMap, window.height >= 754, !reading.body.clock.isPaused,
+              let race = reading.body.race else { return [] }
+        return RoadMedalTime.rows(race, at: reading.body.clock.raceSeconds(at: reading.now))
+    }
+
+    private func medalTimes(_ times: [RoadMedalTime], activity: ActivityType) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: activity == .cycling ? "Your best rides" : activity == .walking ? "Your best walks" : "Your best runs")
+                .font(IronroadStyle.gameFont(size: 21))
+            ForEach(times) { time in
+                HStack(spacing: 6) {
+                    MedalMark(medal: time.id, isCoin: true, size: 26)
+                    IronroadStyle.numberText(RaceWords.time(time.seconds), size: 22)
+                        .font(IronroadStyle.gameFont(size: 22))
+                    Spacer(minLength: 0)
+                    IronroadStyle.numberText(RoadRook.gap(time.gap), size: 18)
+                        .font(IronroadStyle.gameFont(size: 18))
+                        .foregroundStyle(time.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress)
+                }
+            }
+        }
+        .foregroundStyle(IronroadStyle.cream)
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .padding(12)
+        .frame(width: InkedMapCorner.side)
+        .background(IronroadStyle.background.opacity(0.87), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0x9A7D48)))
+    }
 
     /// The machine or outdoor activity, the target and the active clock from this reading.
     private func roadTitle(_ reading: RunReading, _ page: RunNumbers) -> some View {

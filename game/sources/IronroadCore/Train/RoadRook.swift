@@ -88,3 +88,29 @@ public struct SwimChallenge: Equatable, Sendable {
         return target - elapsed == 1 ? "A second. Unbelievable." : "I’ll need a faster turn."
     }
 }
+
+/// An enabled medal's recorded finish time and its current lead on this road.
+public struct RoadMedalTime: Identifiable, Sendable {
+    public let id: Medal
+    public let seconds: Double
+    public let gap: Double
+
+    public static func rows(_ race: RaceState, at seconds: Double) -> [Self] {
+        guard !race.isPaused, [.running, .walking, .cycling].contains(race.activity),
+              let plan = race.plannedMetres, plan > 0, plan.isFinite, !race.medals.isEmpty else { return [] }
+        let instant = race.instant(atRaceSeconds: seconds)
+        guard instant.rival != nil else { return [] }
+        // Medal offers can come from the nearest distance. Never put a time
+        // from that other distance beside the clock for today's plan.
+        return race.medals.compactMap { entry in
+            let effort = entry.ghost
+            guard case .past(let id) = effort.kind, !id.isEmpty, effort.runID == id,
+                  effort.distanceMetres.rounded() == plan.rounded(),
+                  effort.raceSeconds.isFinite, effort.raceSeconds > 0,
+                  let runner = instant.ghosts.first(where: { $0.medal == entry.medal }),
+                  !runner.isMain || race.race.ghost?.runID == id else { return nil }
+            return Self(id: entry.medal, seconds: effort.raceSeconds,
+                        gap: runner.isMain ? instant.gap : instant.gap(to: runner))
+        }
+    }
+}
