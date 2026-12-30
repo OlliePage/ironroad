@@ -10648,7 +10648,10 @@
         "sh-connected-journeys"
       ],
       "evidence": [
-        "app/tests/iOS/PhonePersonalBestPresentationTests.swift"
+        "app/sources/iOS/PhoneNewBestRosette.swift",
+        "app/tests/iOS/PhonePersonalBestPresentationTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLitePersonalBestTests.swift",
+        "game/tests/IronroadServerTests/WorkoutHistoryRouteTests.swift"
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-lift-return"
