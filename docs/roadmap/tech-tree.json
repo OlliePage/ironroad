@@ -5317,7 +5317,8 @@
         "sh-forge-weight",
         "sh-lift-return",
         "pl-wager-coverage",
-        "sh-rook-finish"
+        "sh-rook-finish",
+        "sh-rook-offer"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -12159,7 +12160,7 @@
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
       "depends": [
@@ -12172,8 +12173,22 @@
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-match",
-      "session": "Codex/sh-rook-match — Finish the shared bench, set comparisons, Watch capsule and rep preview against the chosen designs"
+      "branch": "Codex/sh-rook-match"
+    },
+    {
+      "id": "sh-rook-offer",
+      "area": "shell",
+      "title": "Rook’s workout wager on the phone",
+      "status": "active",
+      "size": "L",
+      "summary": "Offer a funded contest, keep its agreed sets across retries and reveal both balances after the forge.",
+      "session": "Codex/sh-rook-offer — Link the account-bound wager to the workout and result on an opt-in test service",
+      "depends": [
+        "sh-rook-stakes",
+        "sh-rook-finish"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-rook-river",
@@ -12211,16 +12226,18 @@
       "id": "sh-rook-stakes",
       "area": "shell",
       "title": "Fund and settle Rook’s workout wagers",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Optional server-owned match stakes, shared scoring, two balances and one receipt after forging. Disabled pending release review.",
-      "session": "Codex/sh-rook-stakes — Implement and verify server-frozen matches with funded stakes and safe replay",
       "depends": [
         "it-smith-wager",
         "sh-rook-work-in"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/operations/2026-12-30-rook-stakes.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-stakes"
     },
     {
       "id": "sh-row-report-fixes",
@@ -18071,6 +18088,21 @@
       ],
       "updated": "2026-12-29",
       "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-routine-search",
+      "area": "shell",
+      "title": "Give routines and past sessions room to browse",
+      "status": "active",
+      "size": "S",
+      "summary": "Give more space to the routine list in Train and open search full screen, with a way back to the same choices.",
+      "releaseExemption": "An improvement to the existing routine chooser. The game can launch without it.",
+      "session": "Codex/sh-train-routine-search — Improve browsing and searching routines on iPhone",
+      "depends": [
+        "sh-one-routine-screen"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-train-treadmill",
