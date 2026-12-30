@@ -8175,7 +8175,7 @@
       "id": "sh-forge-weight",
       "area": "shell",
       "title": "A heavier forge hammer",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "Each hammer blow makes a deeper thud and builds in the hand towards the last strike.",
       "depends": [
@@ -8186,7 +8186,8 @@
         "app/tests/iOS/PhoneFeedbackTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-forge-weight"
+      "branch": "Codex/sh-forge-weight",
+      "session": "Codex/sh-forge-weight — Lower the anvil pitch and fill out the middle of the hammer strike"
     },
     {
       "id": "sh-complication-skill-picker",
