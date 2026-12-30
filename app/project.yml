@@ -66,9 +66,6 @@ targets:
       - path: ../design/assets/pets
         buildPhase: resources
         includes: ["fox.glb", "deer.glb", "tortoise.glb"]
-      # The player's own body (`OwnBodyArt`). A folder reference, because every picture has its own folder of layers.
-      - path: ../design/assets/own-body
-        type: folder
     dependencies:
       - package: IronroadPackage
         product: IronroadCore
@@ -152,6 +149,9 @@ targets:
           APS_ENVIRONMENT: production
           EXCLUDED_SOURCE_FILE_NAMES: "AvatarProof*.usdz AvatarProofManifest.json AvatarProofShaders.metal Bakes DemoFixtures"
     postBuildScripts:
+      - name: Package the player's body artwork
+        basedOnDependencyAnalysis: false
+        script: '/bin/bash "$SRCROOT/../tools/art/wardrobe-bundle.sh" phone'
       # Embeds this Mac's Secrets/worlds.json so picking a world in Settings
       # fills in its address and keys. A machine without that file builds
       # fine and simply stores none. See the script's own header for why the
@@ -331,10 +331,7 @@ targets:
     postBuildScripts:
       - name: Fit artwork to the Watch
         basedOnDependencyAnalysis: false
-        script: |
-          set -eu
-          export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
-          xcrun --sdk macosx swift -module-cache-path "$TARGET_TEMP_DIR/WatchArtModules" "$SRCROOT/../tools/art/watch-training.swift" "$SRCROOT/.." "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+        script: '/bin/bash "$SRCROOT/../tools/art/wardrobe-bundle.sh" watch'
     dependencies:
       - package: IronroadPackage
         product: IronroadCore

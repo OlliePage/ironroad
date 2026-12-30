@@ -1,18 +1,27 @@
 // Compile the drawings the wrist can show, in its own pixel sizes. The
 // Watch looks up these PNGs with the same names as the phone's catalogues.
-// Run on the build host. No network, third party tools or changes to sources.
+// Run on the build host without network access or changes to sources.
+// Only --stage-wardrobe also runs the Python wardrobe exporter.
 import Foundation
 import ImageIO
 import CoreGraphics
 import UniformTypeIdentifiers
 
-enum Problem: Error { case badDrawing(String), badBook, tooLarge(Int) }
+enum Problem: Error { case badDrawing(String), badBook, tooLarge(Int), usage }
+let arguments = CommandLine.arguments
+guard arguments.count == 3
+        || (arguments.count == 4 && arguments[3] == "--body-only")
+        || (arguments.count == 5 && arguments[3] == "--stage-wardrobe")
+else { throw Problem.usage }
+let bodyOnly = arguments.count == 4
+let wardrobe = arguments.count == 5 ? URL(fileURLWithPath: arguments[4], isDirectory: true) : nil
 let files = FileManager.default
-let root = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
-let destination = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
+let root = URL(fileURLWithPath: arguments[1], isDirectory: true)
+let destination = URL(fileURLWithPath: arguments[2], isDirectory: true)
 let shared = root.appendingPathComponent("app/sources/Shared")
 let source = root.appendingPathComponent("design/assets/own-body")
-let body = destination.appendingPathComponent("own-body")
+let bodyRoot = wardrobe.map { $0.deletingLastPathComponent().appendingPathComponent("watch-compiler") } ?? destination
+let body = bodyRoot.appendingPathComponent("own-body")
 var bytes = 0
 
 func emit(_ data: Data, to url: URL) throws {
@@ -70,7 +79,24 @@ for pose in poses.keys.sorted() {
 book["pictures"] = poses
 book["scales"] = scales
 try emit(JSONSerialization.data(withJSONObject: book, options: .sortedKeys), to: body.appendingPathComponent("book.json"))
+if let wardrobe {
+    // Use the very same compiled bytes for the installed body and the object store.
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    let python = ProcessInfo.processInfo.environment["IRONROAD_WARDROBE_PYTHON"] ?? "python3"
+    process.arguments = [python, root.appendingPathComponent("tools/art/wardrobe_bundle.py").path,
+                         wardrobe.path, "--watch", "--source", body.path]
+    try process.run()
+    process.waitUntilExit()
+    guard process.terminationStatus == 0 else { exit(process.terminationStatus) }
+    let installed = wardrobe.appendingPathComponent("local/own-body")
+    bytes = try files.subpathsOfDirectory(atPath: installed.path).reduce(0) { count, path in
+        let values = try installed.appendingPathComponent(path).resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        return count + (values.isRegularFile == true ? (values.fileSize ?? 0) : 0)
+    }
+}
 print("Watch body and kit: \(bytes) bytes")
+if bodyOnly { exit(EXIT_SUCCESS) }
 
 // Keep frame strips and their scale intact. Downsize only illustrations,
 // including the smaller inventory art and the portion of the valley on Watch.
