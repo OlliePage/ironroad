@@ -10572,7 +10572,7 @@
       "id": "sh-log-recorded-in",
       "area": "shell",
       "title": "Name the recording app on the workout page",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Explain where a workout came from on iPhone and iPad, keeping the XP figure separate.",
       "releaseExemption": "A clarification to the workout page already in use. The game can launch without this wording change.",
@@ -10583,10 +10583,11 @@
         "app/tests/iOS/LogBadgeTests.swift",
         "game/tests/IronroadCoreTests/ActivityReceiptsTests.swift",
         "game/tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
-        "game/tests/IronroadPersistenceTests/SQLiteActivityTrackStoreTests.swift"
+        "game/tests/IronroadPersistenceTests/SQLiteActivityTrackStoreTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/839",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-log-recorded-in"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-challenges-tab",
