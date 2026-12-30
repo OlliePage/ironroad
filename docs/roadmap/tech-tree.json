@@ -14086,15 +14086,17 @@
       "releaseExemption": "Visual refinement to the traveller and front page. Independent of the current release.",
       "area": "character",
       "title": "The traveller seen from the front",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show six growth milestones in the current training style across the app and front page.",
-      "session": "Codex/ch-rest-study — Replace the old front-facing traveller and document the growth that is available",
       "depends": [
         "ch-cloak-fall"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/art/own-body-brief.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
     },
     {
       "id": "nt-workout-xp-toast",
