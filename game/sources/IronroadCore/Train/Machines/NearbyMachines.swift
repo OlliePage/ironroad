@@ -1,7 +1,7 @@
 import Foundation
 
-/// The machines to choose from: any used before, then the nearest. A gym is full of them, so only one beside the player
-/// and of the right sort is offered by itself. The others stay in the list, because a signal can be wrong.
+/// Among nearby machines for this exercise, show those used before first.
+/// Others stay in the list for manual selection because a signal can be wrong.
 public struct NearbyMachines: Sendable {
     /// Why a machine is not offered by itself.
     public enum Doubt: Equatable, Sendable { case isFar, isOtherSort }
@@ -89,7 +89,12 @@ public struct NearbyMachines: Sendable {
         machines = machines.filter { now.timeIntervalSince($0.value.at) < Self.goneSeconds }
         func isBefore(_ one: UUID, _ other: UUID) -> Bool {
             let ranks = [one, other].map { id in
-                (known.contains(id) ? 0 : machines[id]?.isOtherSort == true ? 2 : 1, -(machines[id]?.signal ?? -.greatestFiniteMagnitude), id.uuidString)
+                let priority = switch machines[id].flatMap(Self.doubt) {
+                case nil: known.contains(id) ? 0 : 1
+                case .isFar: 2
+                case .isOtherSort: 3
+                }
+                return (priority, -(machines[id]?.signal ?? -.greatestFiniteMagnitude), id.uuidString)
             }
             return ranks[0] < ranks[1]
         }
@@ -103,8 +108,7 @@ public struct NearbyMachines: Sendable {
         }
         return order.compactMap { id in
             machines[id].map {
-                let isKnown = known.contains(id)
-                return Row(id: id, title: Self.title($0), digits: Self.digits($0), isKnown: isKnown, doubt: isKnown ? nil : Self.doubt($0))
+                Row(id: id, title: Self.title($0), digits: Self.digits($0), isKnown: known.contains(id), doubt: Self.doubt($0))
             }
         }
     }

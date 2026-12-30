@@ -95,12 +95,13 @@ struct MachineRows: View {
 
     private func row(_ machine: NearbyMachines.Row) -> some View {
         let isPicked = session.isPicking(machine.id), shape = RoundedRectangle(cornerRadius: 10)
+        let detail = machine.doubt.map(MachineCopy.words) ?? (machine.isKnown ? MachineCopy.usedBefore : nil)
         return Button { session.pick(machine.id) } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
                     IronroadStyle.wordsText(machine.title, size: 25).font(IronroadStyle.gameFont(size: 25))
                         .foregroundStyle(isPicked ? IronroadStyle.figure : IronroadStyle.cream).lineLimit(1)
-                    if let below = isPicked ? MachineCopy.joining : machine.isKnown ? MachineCopy.usedBefore : machine.doubt.map(MachineCopy.words) {
+                    if let below = isPicked ? MachineCopy.joining : detail {
                         Text(below).font(IronroadStyle.gameFont(size: 20))
                             .foregroundStyle(IronroadStyle.muted)
                     }

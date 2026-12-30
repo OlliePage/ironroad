@@ -472,12 +472,18 @@ struct MachineSessionTests {
     }
 
     /// As in a real gym on 29 December 2026: a Precor, which calls out nothing, and somebody else's bike far behind it.
-    @Test("One across the gym or of another sort is in the list, and START does not ask about it")
-    func startDoesNotAskAboutAStrangers() async {
+    @Test("START ignores distant and unsuitable machines even after a previous visit", arguments: [false, true])
+    func startOnlyOffersSuitableMachines(remembered: Bool) async {
         let gym = Gym(.running), kept = RunAim.kept(in: .standard)
         defer { kept.keep(in: .standard) }
+        let far = UUID(), bike = UUID()
+        if remembered {
+            let known = KnownMachines(in: BodyFigures(folder: gym.folder))
+            known.joined(far, as: .running)
+            known.joined(bike, as: .running)
+        }
         _ = gym.open()
-        let page = Page(gym.session), desk = RunDesk(), far = UUID(), bike = UUID()
+        let page = Page(gym.session), desk = RunDesk()
         (desk.source, desk.offersMachines) = (page, true)
         desk.setUp(Self.treadmill)
         gym.session.look(for: .running)
@@ -488,6 +494,7 @@ struct MachineSessionTests {
         gym.link.hear(far, nil, isConcept2: false, signal: -92)
         gym.link.hear(bike, nil, isConcept2: false, signal: -50)
         gym.session.tick()
+        #expect(gym.session.rows.map(\.isKnown) == [remembered, remembered])
         #expect(gym.session.rows.map(\.doubt) == [.isFar, .isOtherSort] && !gym.session.isOneNear)
         #expect(gym.session.nearWords == MachineCopy.lookingNear && !gym.session.hasFoundNothing)
         gym.now = gym.now.addingTimeInterval(5)
@@ -519,7 +526,7 @@ struct MachineSessionTests {
         #expect(gym.session.state == .idle && gym.session.nearWords == nil)
     }
 
-    @Test("There is no radio until a page or the list opens, and one used before comes first however far away")
+    @Test("There is no radio until a page or the list opens, and a nearby machine used before comes first")
     func list() async {
         let gym = Gym(), run = gym.open()
         await run.load()
