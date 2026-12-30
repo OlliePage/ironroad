@@ -12966,15 +12966,17 @@
       "id": "ch-rowing-pair",
       "area": "character",
       "title": "Two rowers with their own faces and a race on the river",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Keep the traveller recognisable at every stroke and let Rook join a row in his own black boat, including on the wrist.",
-      "session": "Codex/ch-rowing-pair — Draw, animate and check the rowing pair across phone, tablet and wrist",
       "depends": [
         "ch-train-own-body"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/watchOS/WatchBesideSessionTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rowing-pair"
     },
     {
       "id": "ch-exercise-art-coverage-tooling",
