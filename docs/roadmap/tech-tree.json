@@ -16992,7 +16992,7 @@
       "id": "sh-train-tab-stone",
       "area": "shell",
       "title": "The Train tab is a riveted stone",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Train's tab on iPhone is a dark stone with a tan edge and bronze rivets, so the eye goes to it first. Bronze when open.",
       "depends": [
@@ -17000,11 +17000,13 @@
       ],
       "evidence": [
         "app/sources/iOS/WorldMap/PhoneShellTabs.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: tools/qa/__pycache__/, tools/scripts/__pycache__/, tools/scripts/rehearsal_room/__pycache__/, tools/scripts/tests/__pycache__/); simulators: 0 removed, 2 kept",
+        "teardown 2026-12-30: freed 3.0 GB; worktree kept (no worktree at that path); simulators: 1 removed, 0 kept",
+        "teardown 2026-12-30: freed 7.7 GB; worktree removed; simulators: 1 removed, 1 kept",
         "tools/art/train_tab_stone.py"
       ],
       "updated": "2026-12-30",
-      "releaseExemption": "Part of an addition Ollie asked for on 30 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-tab-stone"
+      "releaseExemption": "Part of an addition Ollie asked for on 30 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-time-target",
