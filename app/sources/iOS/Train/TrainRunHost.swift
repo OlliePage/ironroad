@@ -368,7 +368,6 @@ struct TrainRunHost: ViewModifier {
                                       showsRoad: Binding(get: { desk.showsRoad }, set: { desk.showsRoad = $0 }), actions: source.actions, race: source.race)
                         // The map is of a distance. With none there is no way to it.
                         .environment(last.body.metres == nil ? nil : desk)
-                        .environment(\.hasRookPennant, desk.runs(for: last.body.kind)?.pennantRow != nil)
                 } else if isPad {
                     PadTrainRun(isPaused: stage == .paused, read: read, actions: source.actions)
                 } else if stage == .paused {
@@ -394,13 +393,12 @@ struct TrainRunHost: ViewModifier {
         }
         let runs = desk.runs(for: reading.body.kind), race = runs?.finish(of: reading.body, at: reading.now)
         return TrainRunFinish(reading: reading, saved: saved, result: result, win: source.win, owesClimb: source.owesClimb,
-                              climbStarted: source.climbStarted, race: race, wonPennant: runs?.pennantRow == reading.body.runID,
+                              climbStarted: source.climbStarted, race: race,
                               raceAgain: { desk.raceAgain(reading.body, against: $0) }, isPad: isPad, services: services, actions: actions,
                               answer: source.answer, seen: { outcome in
             inbox.finishPour(outcome.id, identity: inbox.presentationIdentity)
         }, asksToDiscard: desk.isChoosing)
         .environment(desk)
-        .environment(\.hasRookPennant, runs?.pennantRow != nil)
         // Who won goes up with the run, and is kept here until the list of runs says it.
         .task(id: saved == .no) { if saved != .no { runs?.keep(raceOf: reading.body, at: reading.now) } }
         .task(id: result?.outcome.id) {

@@ -111,8 +111,6 @@ struct TrainRunFinish: View {
     let climbStarted: () -> Void
     /// How its race ended.
     var race: RaceFinish?
-    /// Only the accepted race that earned the pennant gets the handover.
-    var wonPennant = false
     /// "Race it again": the next one is against this ghost.
     var raceAgain: (RaceResult) -> Void = { _ in }
     let isPad: Bool
@@ -273,7 +271,7 @@ struct TrainRunFinish: View {
             }
             .overlay(alignment: .top) {
                 if let rival {
-                    RowRivalFinishWords(result: rival, wonPennant: wonPennant, isPad: isPad)
+                    RowRivalFinishWords(result: rival, isPad: isPad)
                         .padding(.horizontal, sizes.side)
                         .padding(.top, isPad ? 36 : 60)
                 }

@@ -12,7 +12,6 @@ struct RunSending {
     var now: () -> Date
     var files: LiveWorkoutFiles
     var recorder: any WorkoutRecorder
-    var defaults = UserDefaults.standard
     /// How long Apple Health is given.
     var healthWait: Duration = .seconds(10)
     /// Before each sending: the ID the run's result will have.
@@ -121,9 +120,6 @@ final class RunSender {
                     note(.submission, receipt.linkState == .pending ? .asked : receipt.duplicate ? .duplicate : .ok, of: run.body)
                     guard let next = write(run, .accepted(recordID: sent.submissionID), scope) else { return true }
                     run = next
-                    // This cosmetic belongs to the sender of the accepted row, even if a new
-                    // player has taken over the screen while the server was answering.
-                    RunsToRace.awardPennant(for: run.body, receipt: receipt, scope: scope, defaults: services.defaults)
                     if services.scope() == scope { services.received(run.body.runID, receipt) }
                 } catch SkillsAPIError.conflict {
                     // The server has this record as somebody else's, or as another outing.

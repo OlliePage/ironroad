@@ -1,11 +1,5 @@
 import Foundation
 import IronroadCore
-import SwiftUI
-
-extension EnvironmentValues {
-    /// Rook's prize is local to the rower's account on this device.
-    @Entry var hasRookPennant = false
-}
 
 /// What a finish says of the race, on the iPhone, the iPad and the Watch: who
 /// won and by how much, where the run stands, and the page that is due.

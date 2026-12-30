@@ -110,26 +110,18 @@ struct RowRivalFinishScene: View {
 /// The rival gets the sky above the two boats. It costs no room in the XP rows or the save controls.
 struct RowRivalFinishWords: View {
     let result: RowRivalResult
-    let wonPennant: Bool
     let isPad: Bool
 
     var body: some View {
-        let side: CGFloat = isPad ? 64 : 46
-        HStack(spacing: 10) {
-            Canvas { context, size in
-                RookPennant.draw(in: context, at: CGPoint(x: size.width * 0.8, y: size.height * 0.74), scale: size.width / 26)
-            }
-            .frame(width: side, height: side)
-            VStack(alignment: .leading, spacing: 2) {
-                IronroadStyle.wordsText(title, size: isPad ? 32 : 23)
-                    .font(IronroadStyle.gameFont(size: isPad ? 32 : 23))
-                    .foregroundStyle(result.youWon ? TrainPalette.good : IronroadStyle.cream)
-                Text(verbatim: response).font(IronroadStyle.gameFont(size: isPad ? 24 : 18))
-                    .foregroundStyle(wonPennant ? IronroadStyle.figure : IronroadStyle.cream)
-            }
-            .lineLimit(1).minimumScaleFactor(0.75)
+        VStack(spacing: 2) {
+            IronroadStyle.wordsText(title, size: isPad ? 32 : 23)
+                .font(IronroadStyle.gameFont(size: isPad ? 32 : 23))
+                .foregroundStyle(result.youWon ? TrainPalette.good : IronroadStyle.cream)
+            Text(verbatim: response).font(IronroadStyle.gameFont(size: isPad ? 24 : 18))
+                .foregroundStyle(IronroadStyle.cream)
         }
-        .padding(.leading, 6).padding(.trailing, 12).padding(.vertical, 6)
+        .lineLimit(1).minimumScaleFactor(0.75)
+        .padding(.horizontal, 12).padding(.vertical, 6)
         .background(IronroadStyle.background.opacity(0.9), in: RoundedRectangle(cornerRadius: 9))
         .accessibilityIdentifier("train.run.rook.finish")
     }
@@ -143,7 +135,6 @@ struct RowRivalFinishWords: View {
     }
 
     private var response: String {
-        if wonPennant { return "His plum pennant is on your boat" }
         if result.youWon { return "“Next time I’m starting early.”" }
         return "“Nice view of my boat?”"
     }

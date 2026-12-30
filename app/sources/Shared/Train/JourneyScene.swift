@@ -125,7 +125,6 @@ struct JourneyScene: View {
     var corner = CGSize.zero
     /// The whole of a Watch's screen.
     var fillsWrist = false
-    @Environment(\.hasRookPennant) private var hasRookPennant
     @Environment(\.displayScale) private var displayScale
     @Environment(\.wardrobeScope) private var scope
 
@@ -157,10 +156,10 @@ struct JourneyScene: View {
                 // Out of step in this too.
                 if let lanes {
                     let rect = lanes.ghost(at: runner.middle, above: runner.top - kit.figure.top.ghost)
-                    skiff(stride, pose: runner.pose, rect: rect, pennant: false, ghost)
+                    skiff(stride, pose: runner.pose, rect: rect, ghost)
                     continue
                 }
-                draw(runner.pose, middle: runner.middle, top: runner.top, pennant: false, frame, size, ghost)
+                draw(runner.pose, middle: runner.middle, top: runner.top, frame, size, ghost)
             }
             for grain in frame.dust {
                 let box = CGRect(x: frame.middle + grain.x * frame.scale, y: size.height - (20.5 + grain.y) * frame.scale,
@@ -170,10 +169,10 @@ struct JourneyScene: View {
             if let lanes, let rival = instant.rival {
                 let cycles = rival.metres / kit.metresPerCycle + 0.35
                 let pose: JourneyFrame.Pose = rival.isStanding || instant.dusk > 0 ? .standing : .stride(kit.drawing(cycles))
-                skiff(art.rook, pose: pose, rect: lanes.rook, pennant: !hasRookPennant, isRook: true, context)
-                skiff(stride, pose: frame.you, rect: lanes.player, pennant: hasRookPennant, context)
+                skiff(art.rook, pose: pose, rect: lanes.rook, isRook: true, context)
+                skiff(stride, pose: frame.you, rect: lanes.player, context)
             } else {
-                draw(frame.you, middle: frame.yourMiddle, top: frame.yourTop, pennant: hasRookPennant, frame, size, context)
+                draw(frame.you, middle: frame.yourMiddle, top: frame.yourTop, frame, size, context)
             }
             // The wrist has a badge of its own size (`WatchRunBadge`).
             if !frame.isOnWrist, !isBare { words(frame, size, context) }
@@ -187,7 +186,7 @@ struct JourneyScene: View {
         return RowingLanes(frame, rival: rival, covered: corner.width)
     }
 
-    private func skiff(_ art: FigureArt?, pose: JourneyFrame.Pose, rect: CGRect, pennant: Bool, isRook: Bool = false, _ context: GraphicsContext) {
+    private func skiff(_ art: FigureArt?, pose: JourneyFrame.Pose, rect: CGRect, isRook: Bool = false, _ context: GraphicsContext) {
         guard let art else { return }
         let index: Int
         switch pose {
@@ -197,14 +196,6 @@ struct JourneyScene: View {
         var boat = context
         if isRook { boat.addFilter(.colorMatrix(.rook)) }
         boat.draw(art.image(index), in: whole(art.box(rect)))
-        guard pennant else { return }
-        let lift: CGFloat
-        switch pose {
-        case .standing: lift = 0
-        case .stride(let phase): lift = sin(CGFloat(phase) * .pi / 6) * 1.25
-        }
-        let base = CGPoint(x: rect.minX + rect.width * 0.83, y: rect.minY + rect.height * 0.55)
-        RookPennant.draw(in: context, at: base, scale: rect.width / 120, lift: lift, onBoat: true)
     }
 
     // MARK: - The road
@@ -259,12 +250,12 @@ struct JourneyScene: View {
     }
 
     /// `top` is art pixels up from the bottom of the road.
-    private func draw(_ pose: JourneyFrame.Pose, middle: Double, top: Double, pennant: Bool, _ frame: JourneyFrame, _ size: CGSize,
+    private func draw(_ pose: JourneyFrame.Pose, middle: Double, top: Double, _ frame: JourneyFrame, _ size: CGSize,
                       _ context: GraphicsContext) {
         let scale = frame.scale, figure = kit.figure.size
         let box = whole(CGRect(x: middle - figure.width * scale / 2, y: size.height - top * scale, width: figure.width * scale, height: figure.height * scale))
         if kit.figure == .boat {
-            skiff(stride, pose: pose, rect: box, pennant: pennant, context)
+            skiff(stride, pose: pose, rect: box, context)
             return
         }
         // Keep the shadow on the road through the airborne part of the stride.
@@ -469,28 +460,8 @@ struct JourneyScene: View {
     }
 }
 
-enum RookPennant {
-    static func draw(in context: GraphicsContext, at base: CGPoint, scale: CGFloat, lift: CGFloat = 0, onBoat: Bool = false) {
-        var flag = context
-        flag.translateBy(x: base.x, y: base.y)
-        flag.scaleBy(x: scale, y: scale)
-        var pole = Path()
-        pole.move(to: CGPoint(x: 0, y: 4.5))
-        pole.addLine(to: CGPoint(x: 0, y: -17))
-        flag.stroke(pole, with: .color(Color(hex: 0xDDAF68)), lineWidth: 1.2)
-        // Keep the cloth clear of the shoulder at full extension.
-        if onBoat { flag.scaleBy(x: 0.68, y: 1) }
-        var silk = Path()
-        silk.addLines([CGPoint(x: 0, y: -16), CGPoint(x: -16, y: -17 + lift), CGPoint(x: -12, y: -13 + lift),
-                       CGPoint(x: -16, y: -9 + lift), CGPoint(x: 0, y: -8)])
-        silk.closeSubpath()
-        flag.fill(silk, with: .color(Color(hex: 0x782853)))
-        flag.stroke(silk, with: .color(Color(hex: 0xFAD28A)), lineWidth: 0.7)
-    }
-}
-
 extension ColorMatrix {
-    /// A silhouette in the stock skiff. Never copy the traveller’s outfit or filter the pennant.
+    /// A silhouette in the stock skiff. Rook never copies the traveller’s outfit.
     static let rook: ColorMatrix = {
         var ink = ColorMatrix()
         (ink.r1, ink.r2, ink.r3) = (0.13, 0, 0.55)

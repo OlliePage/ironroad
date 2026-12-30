@@ -278,34 +278,6 @@ final class RunsToRace {
         }
     }
 
-    // MARK: - Rook’s pennant
-
-    /// The row that won this device's pennant. A receipt arriving off-screen still counts.
-    var pennantRow: UUID? {
-        activity == .rowing ? Self.pennantRow(for: services.scope(), in: services.defaults) : nil
-    }
-
-    static func pennantRow(for scope: String, in defaults: UserDefaults) -> UUID? {
-        guard !scope.isEmpty, let id = defaults.string(forKey: pennantKey(scope)) else { return nil }
-        return UUID(uuidString: id)
-    }
-
-    /// One chance in eight on a measured win. A different UUID byte decides whether Rook
-    /// entered the race. Retries always give the same answer and cannot replace a prize.
-    static func awardPennant(for body: RunBody, receipt: HealthActivityReceiptPayload, scope: String, defaults: UserDefaults) {
-        // A deleted outing also gets a receipt on retry, with no XP. A pending or linked
-        // copy can carry another outing's ID. Only count this row's own award.
-        guard !scope.isEmpty, body.activity == .rowing, case .accepted(let id) = body.save,
-              receipt.submissionID == id, receipt.activityID == ActivityAwards.activityID(foundingRecordID: id),
-              receipt.linkState == .founding || receipt.linkState == .separated,
-              receipt.baseXP.contains(where: { $0.xp > 0 }), body.runID.uuid.14 < 32,
-              let end = body.finishPressedAt, body.rivalResult(at: end)?.canRoll == true else { return }
-        let key = pennantKey(scope)
-        if defaults.string(forKey: key) == nil { defaults.set(body.runID.uuidString, forKey: key) }
-    }
-
-    private static func pennantKey(_ scope: String) -> String { "ironroad.train.rook-pennant.\(name(scope))" }
-
     // MARK: - On the device
 
     private var paceKey: String { "ironroad.train.ghost-pace.\(Self.name(services.scope())).\(activity.rawValue)" }
