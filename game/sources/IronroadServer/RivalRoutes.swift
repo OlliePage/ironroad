@@ -6,18 +6,19 @@ import Logging
 public protocol RivalProfileStore: Sendable {
     func profile(at now: Date, for user: UserID) async throws -> RivalProfile
     func save(_ settings: RivalSettings, at now: Date, for user: UserID) async throws -> RivalProfile
-    func meet(_ request: RivalMeetingRequest, at now: Date, for user: UserID) async throws -> RivalProfile
+    func wager(_ request: RivalWagerRequest, at now: Date, for user: UserID) async throws -> RivalProfile
+    func meet(_ request: RivalMeetingRequest, start: TrainStartPayload?, at now: Date, for user: UserID) async throws -> RivalProfile
 }
 
 public enum RivalError: Error, Equatable { case invalid, stale, unavailable }
 
 extension WebhookRouter {
     static func registerRivalRoutes(
-        on players: PlayerRoutes, store: (any RivalProfileStore)?, now: @escaping @Sendable () -> Date, logger: Logger
+        on players: PlayerRoutes, store: (any RivalProfileStore)?, train: TrainService?, now: @escaping @Sendable () -> Date, logger: Logger
     ) {
-        @Sendable func read<T: Decodable>(_ request: Request, keys: Set<String>) async throws -> T {
+        @Sendable func read<T: Decodable>(_ request: Request, keys: Set<String>, optional: Set<String> = []) async throws -> T {
             guard let body = try? await request.body.collect(upTo: 1024),
-                  let input = try? decodeExactJSON(T.self, from: Data(body.readableBytesView), keys: keys) else {
+                  let input = try? decodeExactJSON(T.self, from: Data(body.readableBytesView), keys: keys, optionalKeys: optional) else {
                 throw RivalError.invalid
             }
             return input
@@ -47,10 +48,21 @@ extension WebhookRouter {
                 return try await store.save(settings, at: now(), for: caller.user)
             }
         }
+        players.post("/rival/wager", .appWrite, watch: .ordinary) { request, _, caller -> Response in
+            await answer { store in
+                let terms: RivalWagerRequest = try await read(request, keys: ["revision", "season", "yourItem", "rivalItem"], optional: ["workoutID"])
+                return try await store.wager(terms, at: now(), for: caller.user)
+            }
+        }
         players.post("/rival/meet", .appWrite, watch: .ordinary) { request, _, caller -> Response in
             await answer { store in
-                let input: RivalMeetingRequest = try await read(request, keys: ["revision", "weekStart", "workoutID"])
-                return try await store.meet(input, at: now(), for: caller.user)
+                let input: RivalMeetingRequest = try await read(request, keys: ["revision", "weekStart", "workoutID"], optional: ["routineID"])
+                var start: TrainStartPayload?
+                if let id = input.routineID {
+                    guard !id.isEmpty, let train else { throw RivalError.unavailable }
+                    start = try await train.start(routineID: id, energy: nil, for: caller.user)
+                }
+                return try await store.meet(input, start: start, at: now(), for: caller.user)
             }
         }
     }

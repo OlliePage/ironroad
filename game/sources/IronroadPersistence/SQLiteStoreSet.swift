@@ -183,7 +183,6 @@ public struct SQLiteStoreSet: Sendable {
             deliveryCreationEnabled: deliveryCreationEnabled)
         self.decayPause = SQLiteDecayPauseStore(database: database)
         self.decaySpeed = SQLiteDecaySpeedStore(database: database)
-        self.rival = SQLiteRivalProfileStore(database: database)
         self.signIns = SQLiteSignInStore(database: database)
         self.accountDeletion = SQLiteAccountDeletionStore(database: database)
         self.watchKeys = SQLiteWatchKeyStore(database: database)
@@ -196,6 +195,7 @@ public struct SQLiteStoreSet: Sendable {
         self.workoutSources = SQLiteWorkoutSourceStore(database: database)
         self.hevyConnections = SQLiteHevyConnectionStore(database: database)
         self.friends = SQLiteFriendStore(database: database, liveDecay: decayDigestEnabled, bodyMassResolver: datedBodyMassResolver)
+        self.rival = SQLiteRivalProfileStore(database: database, friends: friends)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,

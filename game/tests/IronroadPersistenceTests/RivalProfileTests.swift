@@ -101,19 +101,61 @@ struct RivalProfileTests {
         #expect(try await store.meet(third, at: next, for: .owner).meetingsThisWeek == 1)
     }
 
-    @Test("Difficulty changes the target but never the player's recorded level")
-    func practice() {
-        func skill(_ earned: Double) -> SkillPayload {
-            SkillPayload(skill: "chest", displayName: "Chest", level: 12, earnedXP: earned, grantedXP: 0,
-                         totalXP: earned, xpToNextLevel: 10, progress: 0.5)
-        }
-        for (index, mode) in [RivalDifficulty.easy, .normal, .hardcore].enumerated() {
-            #expect(mode.liftTarget(lastReps: 10, lastKilograms: 50, todayKilograms: 50)?.reps == 9 + index)
-            #expect(mode.liftTarget(lastReps: 10, lastKilograms: 50, todayKilograms: 55) == nil)
-            #expect(mode.raceSpeed(previous: 21, firstHalf: 20) == Double(19 + index))
-            #expect(mode.comparisonLevel(for: skill(1200)) == 11 + index)
-            #expect(mode.comparisonLevel(for: skill(0)) == nil)
-        }
+    @Test("Rival levels start at the owner's skills, then advance independently even when a late workout arrives")
+    func independentTraining() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteRivalProfileStore(database: database)
+        let ledger = SQLiteSkillXPStore(database: database)
+        let start = Self.monday
+        try await ledger.append(workoutID: "before", xpBySkill: [.chest: 4000], kind: .earned,
+                                occurredAt: start.addingTimeInterval(-86400), for: .owner)
+        let first = try await store.save(.init(state: .active), at: start, for: .owner)
+        let initial = try #require(first.season)
+        #expect(initial.levels.skills.first { $0.skill == Skill.chest.rawValue }?.level == LevelCurve.level(forXP: 4000))
+        #expect(initial.playerXP == 0 && initial.rivalXP == 0)
+        let after = start.addingTimeInterval(35 * 86400)
+        let missed = try await store.profile(at: after, for: .owner)
+        let rival = try #require(missed.season)
+        #expect(rival.week == 6 && rival.playerXP == 0 && rival.recent.count == 7)
+        #expect(try await database.writer.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM xp_event") } == 1)
+
+        let yesterday = after.addingTimeInterval(-3600)
+        try await ledger.append(workoutID: "late", xpBySkill: [.back: 600, .chest: 450], kind: .earned, occurredAt: yesterday, for: .owner)
+        try await ledger.append(workoutID: "lamp", xpBySkill: [.back: 500], kind: .granted, occurredAt: yesterday, for: .owner)
+        try await ledger.append(workoutID: "late-friend", xpBySkill: [.back: 3000], kind: .earned, occurredAt: yesterday, for: Self.friend)
+        let reopened = try await SQLiteRivalProfileStore(database: database).profile(at: after, for: .owner)
+        #expect(reopened.season?.playerXP == 1050)
+        #expect(reopened.season?.rivalXP == rival.rivalXP)
+        #expect(reopened.season?.recent == rival.recent)
+        #expect(reopened.season?.levels == rival.levels)
+        #expect(try await store.profile(at: after, for: Self.friend).season == nil)
+    }
+
+    @Test("Edits do not reroll the season, paused days do not count and an offline season rolls over exactly once")
+    func offlineSeason() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let store = SQLiteRivalProfileStore(database: database)
+        let ledger = SQLiteSkillXPStore(database: database)
+        let calendar = SkillWeeklyXP.calendar
+        let start = try #require(calendar.date(byAdding: .day, value: -7, to: Self.monday))
+        let active = try await store.save(.init(state: .active), at: start, for: .owner)
+        let opening = try #require(active.season)
+        let endOfWeek = try await store.profile(at: Self.monday, for: .owner)
+        let paused = try await store.save(.init(revision: 1, state: .paused, name: "Ash"), at: Self.monday, for: .owner)
+        #expect(paused.season == endOfWeek.season)
+        let resume = Self.monday.addingTimeInterval(14 * 86400)
+        try await ledger.append(workoutID: "paused", xpBySkill: [.chest: 500], kind: .earned,
+                                occurredAt: Self.monday.addingTimeInterval(3600), for: .owner)
+        let back = try await store.save(.init(revision: 2, state: .active, difficulty: .hardcore), at: resume, for: .owner)
+        #expect(back.season?.recent == paused.season?.recent)
+        #expect(back.season?.playerXP == 0)
+        let boundary = resume.addingTimeInterval(77 * 86400)
+        let last = try await store.profile(at: boundary.addingTimeInterval(-1), for: .owner)
+        #expect(last.season?.number == opening.number)
+        let next = try await store.profile(at: boundary, for: .owner)
+        #expect(next.season?.number == opening.number + 1)
+        #expect(next.season?.playerXP == 0 && next.season?.rivalXP == 0)
+        #expect(try await store.profile(at: boundary, for: .owner) == next)
     }
 
     private struct NoProcessor: WorkoutProcessor {
@@ -156,13 +198,28 @@ struct RivalProfileTests {
             let response = try await client.execute(uri: uri, method: .get, headers: [.authorization: read])
             let profile = try APIJSONCoding.decode(RivalProfile.self, from: Data(response.body.readableBytesView))
             #expect(profile.settings.name == "Flint" && profile.settings.revision == 1)
-            #expect(profile.weekStart == Self.monday)
+            #expect(profile.weekStart == Self.monday && profile.season != nil)
+            let wager = #"{"revision":1,"season":1,"yourItem":"coins","rivalItem":"blackiron_cuirass"}"#
+            let cannotBet = try await client.execute(uri: "/rival/wager", method: .post, headers: [.authorization: read],
+                                                     body: .init(string: wager))
+            #expect(cannotBet.status == .unauthorized)
+            let fabricated = wager.replacingOccurrences(of: "}", with: #","playerXP":10000}"#)
+            let invalid = try await client.execute(uri: "/rival/wager", method: .post, headers: [.authorization: write],
+                                                   body: .init(string: fabricated))
+            #expect(invalid.status == .badRequest)
+            let unowned = try await client.execute(uri: "/rival/wager", method: .post, headers: [.authorization: write],
+                                                   body: .init(string: wager))
+            #expect(unowned.status == .conflict)
             let session = UUID()
             for (id, expected) in [(session, 200), (session, 200), (UUID(), 409)] {
                 let request = RivalMeetingRequest(workoutID: id, revision: profile.settings.revision, weekStart: profile.weekStart)
                 let result = try await client.execute(uri: "/rival/meet", method: .post, headers: [.authorization: write],
                                                       body: .init(bytes: try APIJSONCoding.encode(request)))
                 #expect(result.status.code == expected)
+                if expected == 200 {
+                    let updated = try APIJSONCoding.decode(RivalProfile.self, from: Data(result.body.readableBytesView))
+                    #expect(updated.season == profile.season)
+                }
             }
         }
     }

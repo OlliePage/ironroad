@@ -36,7 +36,7 @@ struct WatchKeyRouteTests {
         "POST /equipment-discoveries/{id}/action", "POST /bag/drink", "POST /activities/questions/{recordID}/answer",
         "POST /activities/health", "POST /events/{eventID}/complete", "POST /diaries/outings", "POST /diaries/seen",
         "POST /diaries/{diary}/{tier}/claim", "POST /body-mass", "PUT /notification-preferences",
-        "PUT /rival", "POST /rival/meet",
+        "PUT /rival", "POST /rival/meet", "POST /rival/wager",
         "POST /forecast/routines/refresh", "POST /train/workouts", "POST /activities/track", "POST /activities/races"
     ]
 
@@ -155,7 +155,7 @@ struct WatchKeyRouteTests {
                 }
             }
             #expect(opened == Self.openToAWatch)
-            #expect(opened.count == 21)
+            #expect(opened.count == 22)
 
             #expect(Set(server.routes.map(\.description)).isSuperset(of: Self.otherRoutes))
             for route in server.routes where Self.otherRoutes.contains(route.description) {
@@ -297,7 +297,7 @@ struct WatchKeyRouteTests {
                 #expect(answer.status == .notFound)
                 #expect(!answer.isStored)
             }
-            #expect(server.playerRoutes.count == 135)
+            #expect(server.playerRoutes.count == 137)
         }
         try await withServer(home) { server in
             let works = try await server.opens(await given.key)

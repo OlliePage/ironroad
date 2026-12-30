@@ -44,11 +44,12 @@ struct RaceEndWords: View {
     let page: RaceFinish.Page
     let sizes: RunFinishSizes
     var rival: RowRivalResult?
+    var rivalName = RowRivalInstant.name
 
     // On a three-boat finish the two verdicts can disagree. Name both opponents.
     private var headline: String {
         guard let rival else { return page.words.title }
-        return "You \(RaceWords.time(rival.yourSeconds))   Rook \(RaceWords.time(rival.rivalSeconds))"
+        return "You \(RaceWords.time(rival.yourSeconds))   \(rivalName) \(RaceWords.time(rival.rivalSeconds))"
     }
 
     var body: some View {
@@ -109,6 +110,7 @@ struct RowRivalFinishScene: View {
 
 /// The rival gets the sky above the two boats. It costs no room in the XP rows or the save controls.
 struct RowRivalFinishWords: View {
+    var rivalName = RowRivalInstant.name
     let result: RowRivalResult
     let isPad: Bool
 
@@ -127,9 +129,9 @@ struct RowRivalFinishWords: View {
     }
 
     private var title: String {
-        let lead = result.youWon ? "You beat Rook" : "Rook won"
+        let lead = result.youWon ? "You beat \(rivalName)" : "\(rivalName) won"
         let seconds = abs(result.gapSeconds)
-        if seconds < 0.05 { return "Rook wins the tie" }
+        if seconds < 0.05 { return "\(rivalName) wins the tie" }
         if seconds < 1 { return lead + " by under 1 s" }
         return lead + " by " + (seconds < 60 ? "\(Int(seconds.rounded())) s" : RaceWords.time(seconds))
     }

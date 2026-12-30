@@ -127,6 +127,9 @@ struct JourneyScene: View {
     var fillsWrist = false
     @Environment(\.displayScale) private var displayScale
     @Environment(\.wardrobeScope) private var scope
+    #if os(iOS)
+    @State private var companion: JourneyPet?
+    #endif
 
     private var stride: FigureArt? { scope == art.scope ? art.stride : art.fallbackStride }
 
@@ -166,6 +169,26 @@ struct JourneyScene: View {
                                  width: grain.size * frame.scale, height: grain.size * frame.scale)
                 context.fill(Path(whole(box)), with: .color(Color(hex: 0xD9C79C).opacity(grain.opacity)))
             }
+            if lanes == nil, let rival = instant.rival, let name = instant.rivalName,
+               kit.figure == .runner || kit.figure == .bicycle {
+                let x = min(size.width - 32, max(32, frame.yourMiddle - rival.gap * frame.scale * 3))
+                let top = frame.yourTop + 17
+                let cycle = rival.metres / kit.metresPerCycle + 0.35
+                let pose: JourneyFrame.Pose = rival.isStanding ? .standing : .stride(kit.drawing(cycle))
+                var purple = context
+                purple.addFilter(.colorMultiply(Color(hex: 0xC598FA)))
+                draw(pose, middle: x, top: top, frame, size, purple)
+                if !isBare && !frame.isOnWrist {
+                    let tag = Text(verbatim: name + "  " + String(Int(abs(rival.gap))) + (rival.gap < 0 ? " m ahead" : " m behind"))
+                        .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(Color(hex: 0xE6C7FF))
+                    let label = context.resolve(tag)
+                    let w = min(size.width - 12, label.measure(in: size).width + 12)
+                    let box = CGRect(x: min(size.width - w - 6, max(6, x - w / 2)),
+                                     y: max(4, size.height - top * frame.scale - 26), width: w, height: 22)
+                    context.fill(Path(roundedRect: box, cornerRadius: 5), with: .color(Color(hex: 0x34233F)))
+                    context.draw(label, in: box.insetBy(dx: 5, dy: 1))
+                }
+            }
             if let lanes, let rival = instant.rival {
                 let cycles = rival.metres / kit.metresPerCycle + 0.35
                 let pose: JourneyFrame.Pose = rival.isStanding || instant.dusk > 0 ? .standing : .stride(kit.drawing(cycles))
@@ -174,10 +197,23 @@ struct JourneyScene: View {
             } else {
                 draw(frame.you, middle: frame.yourMiddle, top: frame.yourTop, frame, size, context)
             }
+            #if os(iOS)
+            if let companion, companion.skill == instant.pet, scope == art.scope {
+                companion.draw(in: context, frame: frame, kit: kit, instant: instant, boat: lanes?.player)
+            }
+            #endif
             // The wrist has a badge of its own size (`WatchRunBadge`).
             if !frame.isOnWrist, !isBare { words(frame, size, context) }
         }
         .accessibilityIdentifier("train.run.road")
+        #if os(iOS)
+        .task(id: instant.pet) {
+            guard let skill = instant.pet else { companion = nil; return }
+            guard companion?.skill != skill else { return }
+            let drawn = await Task.detached(priority: .utility) { try? JourneyPet(skill: skill) }.value
+            if !Task.isCancelled { companion = drawn }
+        }
+        #endif
     }
 
     /// Keep all three waterlines distinct even as the bows draw level.
@@ -328,7 +364,7 @@ struct JourneyScene: View {
             let distance = RaceWords.distance(abs(rival.gap), .rowing)
             let direction = rival.gap < 0 ? "ahead" : "behind"
             let gap = abs(rival.gap) < 0.5 ? "level" : "\(distance) \(direction)"
-            let words = joined ? "\(RowRivalInstant.name) joined!" : "\(RowRivalInstant.name)  \(gap)"
+            let words = joined ? "\(instant.rivalName ?? RowRivalInstant.name) joined!" : "\(instant.rivalName ?? RowRivalInstant.name)  \(gap)"
             let ink = joined ? IronroadStyle.figure : rival.gap < 0 ? IronroadStyle.lagging : IronroadStyle.progress
             let text = context.resolve(Text(verbatim: words).font(IronroadStyle.gameFont(size: sizes.text)).foregroundStyle(ink))
             let measured = text.measure(in: CGSize(width: size.width - 32, height: 60))
@@ -575,3 +611,147 @@ private struct RowingLanes {
         CGRect(x: x - 47 * scale, y: rook.minY - (19 + above) * scale, width: 94 * scale, height: 94 * scale * 64 / 120)
     }
 }
+
+#if os(iOS)
+/// Draw the road animal from its actual joints once, off the frame loop. Only
+/// the three poses needed by the road are kept, under 600 KiB in all.
+private struct JourneyPet: Sendable {
+    let skill: Skill
+    private let standing: UIImage
+    private let aboard: UIImage
+    private let steps: [UIImage]
+
+    init?(skill: Skill) throws {
+        guard let pet = PetModels.approved[skill],
+              let file = Bundle.main.url(forResource: pet.file, withExtension: "glb"),
+              let track = VistaLie(position: .zero, before: SIMD3(0, 0, -1), after: SIMD3(0, 0, 1)) else { return nil }
+        let body = try TravellerModel(Data(contentsOf: file))
+        let rig = try PetRig(body, manner: PetModels.manners[pet.file] ?? PetManner())
+        var trot = PetMotion(), rest = PetMotion()
+        let still = trot.advance(.init(seconds: 0, place: track), rig: rig)
+        let sitting = rest.advance(.init(seconds: 0, place: track, camp: .seated), rig: rig)
+        var poses = [still, sitting]
+        // Let the stride reach full length before sampling eight frames of one turn.
+        for tick in 1...156 {
+            let place = track.moved(to: SIMD3(0, 0, Float(tick) * Float(rig.stride / 32)))
+            let pose = trot.advance(.init(seconds: rig.stride / 32, place: place), rig: rig)
+            if tick >= 128, tick.isMultiple(of: 4) { poses.append(pose) }
+        }
+        let frames = poses.map { rig.stance($0) }
+        guard let images = Self.drawings(body, frames), images.count == 10 else { return nil }
+        self.skill = skill
+        standing = images[0]
+        aboard = images[1]
+        steps = Array(images.dropFirst(2))
+    }
+
+    private struct Face {
+        let a, b, c: SIMD3<Double>
+        let colour: SIMD3<Double>
+        var depth: Double { a.x + b.x + c.x }
+    }
+
+    /// Every pet has its markings painted into the model’s texture. At this
+    /// size a triangle covers only part of a pixel. Sample at its centre.
+    private static func coat(_ piece: TravellerModel.Piece, _ material: TravellerModel.Material) -> [SIMD3<Double>]? {
+        let tint = SIMD3<Double>(material.colour)
+        guard let data = material.picture else { return Array(repeating: tint, count: piece.triangles.count / 3) }
+        guard let image = UIImage(data: data)?.cgImage, piece.onPicture.count == piece.positions.count,
+              let canvas = CGContext(data: nil, width: image.width, height: image.height,
+                                     bitsPerComponent: 8, bytesPerRow: image.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue),
+              let rgba = canvas.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        canvas.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let t = piece.triangles
+        return withExtendedLifetime(canvas) {
+            stride(from: 0, to: t.count, by: 3).map { i in
+                let a = piece.onPicture[Int(t[i])], b = piece.onPicture[Int(t[i + 1])], c = piece.onPicture[Int(t[i + 2])]
+                let uv = (a + b + c) / Float(3)
+                let x = min(image.width - 1, max(0, Int(uv.x * Float(image.width))))
+                let y = min(image.height - 1, max(0, Int(uv.y * Float(image.height))))
+                let start = (y * image.width + x) * 4
+                let rgb = SIMD3<Double>(Double(rgba[start]), Double(rgba[start + 1]), Double(rgba[start + 2]))
+                return tint * rgb / 255
+            }
+        }
+    }
+
+    /// A fixed camera and bounds across the strip keep the paws grounded.
+    private static func drawings(_ model: TravellerModel, _ frames: [TravellerStance]) -> [UIImage]? {
+        var left = Double.infinity, right = -Double.infinity, top = 0.0
+        let coats = model.pieces.compactMap { coat($0, model.materials[$0.material]) }
+        guard coats.count == model.pieces.count else { return nil }
+        var strips: [[Face]] = []
+        for frame in frames {
+            var faces: [Face] = []
+            for (piece, colours) in zip(model.pieces, coats) {
+                guard piece.positions.count == piece.joints.count, piece.positions.count == piece.weights.count else { return nil }
+                let points = piece.positions.indices.map {
+                    frame.carry(piece.positions[$0], joints: piece.joints[$0], weights: piece.weights[$0])
+                }
+                for p in points {
+                    left = min(left, p.z)
+                    right = max(right, p.z)
+                    top = max(top, p.y)
+                }
+                let t = piece.triangles
+                for i in stride(from: 0, to: t.count - 2, by: 3) {
+                    let a = points[Int(t[i])], b = points[Int(t[i + 1])], c = points[Int(t[i + 2])]
+                    let normal = (b - a).across(c - a).unit
+                    let light = 0.76 + 0.38 * normal.dot(SIMD3(-0.48, 0.77, -0.42))
+                    faces.append(Face(a: a, b: b, c: c, colour: colours[i / 3] * light))
+                }
+            }
+            strips.append(faces)
+        }
+        guard top > 0, right > left else { return nil }
+        let scale = min(140 / (right - left), 92 / top)
+        func point(_ p: SIMD3<Double>) -> CGPoint {
+            CGPoint(x: 72 + (p.z - (left + right) / 2) * scale, y: 2 + p.y * scale)
+        }
+        return strips.compactMap { strip -> UIImage? in
+            guard let canvas = CGContext(data: nil, width: 144, height: 96, bitsPerComponent: 8, bytesPerRow: 0,
+                                         space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return nil }
+            canvas.setShouldAntialias(false)
+            for face in strip.sorted(by: { $0.depth > $1.depth }) {
+                let rgb = face.colour
+                canvas.setFillColor(red: min(rgb.x, 1), green: min(rgb.y, 1), blue: min(rgb.z, 1), alpha: 1)
+                canvas.move(to: point(face.a))
+                canvas.addLine(to: point(face.b))
+                canvas.addLine(to: point(face.c))
+                canvas.fillPath()
+            }
+            guard let image = canvas.makeImage() else { return nil }
+            return UIImage(cgImage: image)
+        }
+    }
+
+    func draw(in context: GraphicsContext, frame: JourneyFrame, kit: JourneyKit, instant: RaceInstant, boat: CGRect?) {
+        let onWater = kit.figure == .boat
+        let scale = frame.scale
+        let image: UIImage, x: Double, foot: Double, width: Double
+        if onWater {
+            // Sit at the bow of the player's own skiff, in front of the oars.
+            let hull = boat ?? CGRect(x: frame.yourMiddle - 60 * scale, y: frame.size.height - frame.yourTop * scale,
+                                      width: 120 * scale, height: 64 * scale)
+            x = hull.minX + hull.width * 0.76
+            foot = hull.minY + hull.height * 0.57
+            width = hull.width * 0.22
+            image = aboard
+        } else {
+            let riding = kit.figure == .bicycle
+            width = (skill == .conditioning ? 21 : 35) * scale
+            x = max(width / 2, frame.yourMiddle - (riding ? 52 : 35) * scale)
+            foot = frame.size.height - 13 * scale
+            let cycle = max(0, instant.you) / (riding ? 4 : 1.5)
+            let phase = cycle.truncatingRemainder(dividingBy: 1) * Double(steps.count)
+            image = instant.isStanding ? standing : steps[min(steps.count - 1, Int(phase))]
+            context.fill(Path(ellipseIn: CGRect(x: x - width * 0.35, y: foot - scale, width: width * 0.70, height: scale * 2)),
+                         with: .color(Color(hex: 0x241C17).opacity(0.36)))
+        }
+        let height = width * 2 / 3
+        context.draw(Image(uiImage: image).interpolation(.high), in: CGRect(x: x - width / 2, y: foot - height, width: width, height: height))
+    }
+}
+#endif

@@ -261,7 +261,7 @@ public enum WebhookRouter {
         HevyConnectionRoutes(connections: hevyConnections, logger: logger).mount(on: players)
         registerPlayerDataRoutes(on: players, data: playerData, now: now, logger: logger)
         registerFriendRoutes(on: players, store: friends, now: now, logger: logger)
-        registerRivalRoutes(on: players, store: rival, now: now, logger: logger)
+        registerRivalRoutes(on: players, store: rival, train: train, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
         @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {

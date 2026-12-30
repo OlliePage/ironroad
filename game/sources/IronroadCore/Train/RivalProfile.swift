@@ -1,37 +1,5 @@
 import Foundation
 
-/// Practice only. Never an account, XP award, personal record or wager.
-public enum RivalDifficulty: String, Codable, Sendable {
-    case easy, normal, hardcore
-
-    private var step: Int {
-        switch self {
-        case .easy: -1
-        case .normal: 0
-        case .hardcore: 1
-        }
-    }
-
-    public func liftTarget(lastReps: Int, lastKilograms: Double, todayKilograms: Double) -> RookLift? {
-        guard (1...50).contains(lastReps), lastKilograms > 0, lastKilograms <= LoggedWorkoutLimits.kilograms,
-              todayKilograms == lastKilograms else { return nil }
-        return RookLift(kilograms: lastKilograms, reps: min(50, max(1, lastReps + step)))
-    }
-
-    /// Supply the same comparable effort and active first half as RowRival.
-    public func raceSpeed(previous: Double, firstHalf: Double) -> Double? {
-        guard previous.isFinite, firstHalf.isFinite, min(previous, firstHalf) > 0 else { return nil }
-        let speed = min(previous, firstHalf) * (1 + 0.05 * Double(step))
-        return speed.isFinite && speed > 0 ? speed : nil
-    }
-
-    /// Project from the player's current /skills. No comparison until trained.
-    public func comparisonLevel(for skill: SkillPayload) -> Int? {
-        guard skill.earnedXP > 0, (1...99).contains(skill.level) else { return nil }
-        return min(99, max(1, skill.level + step))
-    }
-}
-
 public struct RivalSettings: Codable, Equatable, Sendable {
     public enum State: String, Codable, Sendable { case unintroduced, deferred, active, paused }
     public let revision: Int
@@ -66,8 +34,13 @@ public struct RivalProfile: Codable, Equatable, Sendable {
     public let trainingDays: [Int]
     public let meetingsThisWeek: Int
     public let effectiveLimit: Int
+    public let season: RivalSeason?
+    public let wager: RivalWager?
+    public var match: RivalMatch?
 
-    public init(settings: RivalSettings, weekStart: Date, trainingDays: [Int], meetingsThisWeek: Int) {
+    public init(settings: RivalSettings, weekStart: Date, trainingDays: [Int], meetingsThisWeek: Int, season: RivalSeason? = nil, wager: RivalWager? = nil) {
+        self.wager = wager
+        self.season = season
         kind = .computerRival
         self.settings = settings
         self.weekStart = weekStart
@@ -77,15 +50,18 @@ public struct RivalProfile: Codable, Equatable, Sendable {
     }
 }
 
-/// POST /rival/meet accepts the client's assertion that this live session is eligible.
-/// It only reserves practice space. It cannot authorise a wager, a result or an award.
+/// Reserve a visit. A routine ID asks the server for a practice draw.
+/// Staking equipment requires a separate decision and a new draw.
 /// The current week and revision come from GET /rival. Reuse the workout ID on retry.
 public struct RivalMeetingRequest: Codable, Sendable {
     public let workoutID: UUID
     public let revision: Int
     public let weekStart: Date
 
-    public init(workoutID: UUID, revision: Int, weekStart: Date) {
+    public let routineID: String?
+
+    public init(workoutID: UUID, revision: Int, weekStart: Date, routineID: String? = nil) {
+        self.routineID = routineID
         self.workoutID = workoutID
         self.revision = revision
         self.weekStart = weekStart

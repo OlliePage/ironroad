@@ -109,6 +109,7 @@ enum AccountTableManifest {
             """, columns: ["id", "title", "type", "primary_muscle_group", "secondary_muscle_groups", "is_custom", "fetched_at"]),
         .account("fight"),
         .account("fight_drop"),
+        .account("friend_outfit"),
         .account("game_event"),
         .account("game_event_presentation"),
         .account("game_event_progression"),

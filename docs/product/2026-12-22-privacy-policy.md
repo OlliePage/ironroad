@@ -1,6 +1,6 @@
 # Ironroad privacy policy
 
-**Last changed:** 29 December 2026 · **Draft, not published yet**
+**Last changed:** 30 December 2026 · **Draft awaiting publication**
 
 Ironroad is a game that turns your training into experience points (XP). I run it as a hobby, for myself and
 friends I invite. I decide how your information is used and I am responsible for it. The law calls that the
@@ -113,9 +113,15 @@ much was sent. It does not say what you did.
 
 ## What other players see
 
-Everybody who has an Ironroad account sees everybody else who has one, in a list ranked by total level. They see three
-things about you: the name you go by, your total level and your fifteen skill levels. They see nothing else: no
-workout, weight, place, time, email address or anything from Apple Health.
+Everybody who has an Ironroad account sees everybody else who has one, in a list ranked by total level. They see
+the name you go by, your total level and your fifteen skill levels.
+
+In Friends you can also let everybody see your avatar wearing your current gear. This starts switched off.
+Ironroad remembers your choice. Switch it off again and the next time someone loads Friends, your outfit is hidden.
+Your bag, workouts, weight, location, email address and Apple Health data stay private.
+
+If you choose a computer rival, Ironroad keeps your settings, the rival’s simulated training and your meetings.
+Only you see that rival in your list.
 
 You choose the name, and can change it in Settings, Your name. It does not have to be your real one. Until you choose,
 you show as "New player". The app may suggest the name I typed when I let you in. Nobody else sees that unless you save it.

@@ -86,6 +86,23 @@ struct WardrobeCacheTests {
         }
     }
 
+    @Test func previewOnlyUsesVerifiedLayersWithoutKeepingAnotherPlayersOutfit() async throws {
+        try await device { root in
+            let store = Store()
+            let cache = try WardrobeCache(local: root, player: "one", root: root)
+            try await cache.prepare([Self.seated], of: Self.cuirass, fetch: store.fetch)
+            let preview = try await cache.preview(Self.seated, of: Self.jerkin, fetch: store.fetch)
+            #expect(preview == [Self.ground, Self.hide])
+            #expect(try await cache.layers(Self.seated, of: Self.cuirass) == [Self.ground, Self.steel])
+            await #expect(throws: WardrobeCache.Fault.missingLayer) {
+                _ = try await cache.layers(Self.seated, of: Self.jerkin)
+            }
+            await #expect(throws: WardrobeCache.Fault.incorrectData) {
+                _ = try await cache.preview(Self.seated, of: Self.jerkin) { _ in Self.steel }
+            }
+        }
+    }
+
     private actor Readiness {
         private(set) var poses = [String]()
         func record(_ pose: String) { poses.append(pose) }

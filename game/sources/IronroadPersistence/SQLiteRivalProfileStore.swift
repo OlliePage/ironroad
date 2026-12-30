@@ -11,27 +11,38 @@ func migrateRivalProfile(in db: Database) throws {
             state TEXT NOT NULL CHECK (state IN ('deferred', 'active', 'paused')),
             name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 20),
             difficulty TEXT NOT NULL CHECK (difficulty IN ('easy', 'normal', 'hardcore')),
-            weekly_limit INTEGER NOT NULL CHECK (weekly_limit BETWEEN 0 AND 7)
+            weekly_limit INTEGER NOT NULL CHECK (weekly_limit BETWEEN 0 AND 7),
+            career_json TEXT
         );
         CREATE TABLE rival_meeting (
             user_id TEXT NOT NULL,
             week_start DOUBLE NOT NULL,
             workout_id TEXT NOT NULL,
+            match_json BLOB,
+            joined_at REAL,
+            staked INTEGER DEFAULT 0,
             PRIMARY KEY (user_id, week_start, workout_id)
         );
         """)
+    try migrateFriendOutfits(in: db)
 }
 
 /// A private opponent has no user ID of its own and writes no training history.
-/// Meeting receipts are retained for the current week only, until the next visit.
+/// A staked visit keeps its draw until settlement. Only the meeting receipt
+/// remains after that, through the following week for retries and the cap.
 public struct SQLiteRivalProfileStore: RivalProfileStore {
     private let database: IronroadDatabase
 
-    public init(database: IronroadDatabase) { self.database = database }
+    private let friends: SQLiteFriendStore
+
+    public init(database: IronroadDatabase, friends: SQLiteFriendStore? = nil) {
+        self.database = database
+        self.friends = friends ?? SQLiteFriendStore(database: database)
+    }
 
     public func profile(at now: Date, for user: UserID) async throws -> RivalProfile {
         try validate(occurredAt: now)
-        return try await database.writer.read { db in try Self.read(db, now, user) }
+        return try await database.writer.write { db in try read(db, now, user) }
     }
 
     public func save(_ settings: RivalSettings, at now: Date, for user: UserID) async throws -> RivalProfile {
@@ -52,28 +63,50 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                     name = excluded.name, difficulty = excluded.difficulty, weekly_limit = excluded.weekly_limit
                 """, arguments: [user.rawValue, current.revision + 1, settings.state.rawValue, name,
                                  settings.difficulty.rawValue, settings.weeklyLimit])
-            return try Self.read(db, now, user)
+            return try read(db, now, user, previous: current)
         }
     }
 
-    public func meet(_ request: RivalMeetingRequest, at now: Date, for user: UserID) async throws -> RivalProfile {
+    public func wager(_ request: RivalWagerRequest, at now: Date, for user: UserID) async throws -> RivalProfile {
         try validate(occurredAt: now)
         return try await database.writer.write { db in
-            let profile = try Self.read(db, now, user)
+            try read(db, now, user, wager: request)
+        }
+    }
+
+    public func meet(_ request: RivalMeetingRequest, start: TrainStartPayload? = nil, at now: Date, for user: UserID) async throws -> RivalProfile {
+        try validate(occurredAt: now)
+        return try await database.writer.write { db in
+            var profile = try read(db, now, user)
+            profile.match = nil
             guard request.revision == profile.settings.revision, request.weekStart == profile.weekStart else {
                 throw RivalError.stale
             }
             guard profile.settings.state == .active else { throw RivalError.unavailable }
             let week = profile.weekStart.timeIntervalSince1970
             let key: StatementArguments = [user.rawValue, week, request.workoutID.uuidString]
-            if try Bool.fetchOne(db, sql: """
-                SELECT EXISTS(SELECT 1 FROM rival_meeting WHERE user_id = ? AND week_start = ? AND workout_id = ?)
-                """, arguments: key) == true { return profile }
+            if let row = try Row.fetchOne(db, sql: """
+                SELECT match_json FROM rival_meeting WHERE user_id = ? AND week_start = ? AND workout_id = ?
+                """, arguments: key) {
+                if let data: Data = row["match_json"] { profile.match = try JSONDecoder().decode(RivalMatch.self, from: data) }
+                guard profile.match?.routineID == request.routineID else { throw RivalError.stale }
+                return profile
+            }
             guard profile.meetingsThisWeek < profile.effectiveLimit else { throw RivalError.unavailable }
-            try db.execute(sql: "DELETE FROM rival_meeting WHERE user_id = ? AND week_start < ?", arguments: [user.rawValue, week])
-            try db.execute(sql: "INSERT INTO rival_meeting (user_id, week_start, workout_id) VALUES (?, ?, ?)", arguments: key)
-            return RivalProfile(settings: profile.settings, weekStart: profile.weekStart, trainingDays: profile.trainingDays,
-                                meetingsThisWeek: profile.meetingsThisWeek + 1)
+            var data: Data?
+            if let id = request.routineID {
+                guard let start, start.routineID == id, start.planID == nil,
+                      let match = RivalMatch(start, settings: profile.settings) else { throw RivalError.unavailable }
+                data = try JSONEncoder().encode(match)
+                profile.match = match
+            }
+            try db.execute(sql: """
+                INSERT INTO rival_meeting (user_id, week_start, workout_id, match_json, joined_at) VALUES (?, ?, ?, ?, ?)
+                """, arguments: [user.rawValue, week, request.workoutID.uuidString, data, now.timeIntervalSince1970])
+            var answer = RivalProfile(settings: profile.settings, weekStart: profile.weekStart, trainingDays: profile.trainingDays,
+                                      meetingsThisWeek: profile.meetingsThisWeek + 1, season: profile.season, wager: profile.wager)
+            answer.match = profile.match
+            return answer
         }
     }
 
@@ -88,7 +121,8 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                              difficulty: difficulty, weeklyLimit: row["weekly_limit"])
     }
 
-    private static func read(_ db: Database, _ now: Date, _ user: UserID) throws -> RivalProfile {
+    private func read(_ db: Database, _ now: Date, _ user: UserID, previous: RivalSettings? = nil,
+                      wager: RivalWagerRequest? = nil) throws -> RivalProfile {
         let calendar = SkillWeeklyXP.calendar
         let weeks = SkillWeeklyXP.weekStarts(containing: now).suffix(5)
         guard weeks.count == 5, let first = weeks.first, let week = weeks.last else { throw StoreError.invalidWeek }
@@ -109,6 +143,78 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
         }
         let count = try Int.fetchOne(db, sql: "SELECT count(*) FROM rival_meeting WHERE user_id = ? AND week_start = ?",
                                      arguments: [user.rawValue, week.timeIntervalSince1970]) ?? 0
-        return try RivalProfile(settings: settings(db, user), weekStart: week, trainingDays: trainingDays, meetingsThisWeek: count)
+        let settings = try Self.settings(db, user)
+        let result = try RivalCalendar.season(in: db, for: user, at: now, settings: settings, previous: previous,
+                                              baseline: first..<week, days: days.count, friends: friends, wager: wager)
+        var profile = RivalProfile(settings: settings, weekStart: week, trainingDays: trainingDays,
+                                   meetingsThisWeek: count, season: result?.season, wager: result?.wager)
+        let lockedID = result?.wager.locked?.workoutID
+        if let id = lockedID {
+            profile.match = try lockedMatch(id, in: db, for: user)
+        }
+        // The profile carries the latest receipt. Discard the workout figures
+        // as soon as they stop deciding a stake, and remove old visits even
+        // if the player never requests another workout meeting.
+        try db.execute(sql: """
+            UPDATE rival_meeting SET match_json = NULL
+            WHERE user_id = ? AND staked = 1 AND match_json IS NOT NULL AND workout_id IS NOT ?
+            """, arguments: [user.rawValue, lockedID?.uuidString])
+        try db.execute(sql: """
+            DELETE FROM rival_meeting WHERE user_id = ? AND week_start < ? AND workout_id IS NOT ?
+            """, arguments: [user.rawValue, week.timeIntervalSince1970 - 8 * 86400, lockedID?.uuidString])
+        return profile
     }
+}
+
+private func lockedMatch(_ workoutID: UUID, in db: Database, for user: UserID) throws -> RivalMatch {
+    guard let data = try Data.fetchOne(db, sql: """
+        SELECT match_json FROM rival_meeting WHERE user_id = ? AND workout_id = ? AND staked = 1
+        """, arguments: [user.rawValue, workoutID.uuidString]) else { throw RivalError.stale }
+    return try JSONDecoder().decode(RivalMatch.self, from: data)
+}
+
+func validateRivalWorkout(workoutID: UUID, difficulty: RivalDifficulty, in db: Database, at now: Date, for user: UserID) throws {
+    let id = LoggedWorkouts.workoutID(for: workoutID.uuidString.lowercased())
+    // Reserving gear requires a recent, unused lifting invitation with a server plan.
+    try db.execute(sql: """
+        UPDATE rival_meeting SET staked = 1
+        WHERE user_id = ? AND workout_id = ? AND joined_at BETWEEN ? AND ?
+          AND staked = 0 AND match_json IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM logged_workout WHERE workout_id = ?)
+          AND NOT EXISTS (SELECT 1 FROM workout_log WHERE workout_id = ?)
+          AND NOT EXISTS (SELECT 1 FROM rival_meeting WHERE user_id = ? AND workout_id = ? AND staked = 1)
+        """, arguments: [user.rawValue, workoutID.uuidString, now.timeIntervalSince1970 - 300, now.timeIntervalSince1970,
+                         id, id, user.rawValue, workoutID.uuidString])
+    guard db.changesCount == 1 else { throw RivalError.stale }
+    // The practice preview is never the draw that decides ownership. Redraw
+    // exactly once on acceptance, preserving the original comparable lifts.
+    let locked = try lockedMatch(workoutID, in: db, for: user).redrawn(difficulty: difficulty)
+    try db.execute(sql: """
+        UPDATE rival_meeting SET match_json = ? WHERE user_id = ? AND workout_id = ? AND staked = 1
+        """, arguments: [try JSONEncoder().encode(locked), user.rawValue, workoutID.uuidString])
+}
+
+func rivalWorkoutResult(workoutID: UUID, acceptedAt: Date,
+                        in db: Database, at now: Date, for user: UserID) throws -> (player: Int, rival: Int)? {
+    let id = LoggedWorkouts.workoutID(for: workoutID.uuidString.lowercased())
+    let end = acceptedAt.addingTimeInterval(86400)
+    guard let row = try Row.fetchOne(db, sql: """
+        SELECT l.body, l.received_at FROM logged_workout l
+        JOIN workout_log w ON w.user_id = l.user_id AND w.workout_id = l.workout_id
+        WHERE l.user_id = ? AND l.workout_id = ? AND w.deleted_at IS NULL
+        """, arguments: [user.rawValue, id]) else {
+        if now < end { return nil }
+        return (0, 0)
+    }
+    let received = Date(timeIntervalSince1970: row["received_at"])
+    guard received >= acceptedAt, received <= end,
+          let sent = try? APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: row["body"]),
+          sent.id == workoutID.uuidString.lowercased(), sent.planID == nil,
+          sent.endedAt >= acceptedAt, sent.endedAt <= end else { return (0, 0) }
+    let match = try lockedMatch(workoutID, in: db, for: user)
+    // An unscorable or incompatible submission voids the stake. A bad set
+    // must not permanently lock the gear or prevent the next invitation.
+    guard sent.routineID == match.routineID,
+          let score = try? match.scores(sent.exercises, finished: true) else { return (0, 0) }
+    return score
 }

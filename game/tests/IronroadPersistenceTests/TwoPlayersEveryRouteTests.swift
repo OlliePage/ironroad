@@ -677,6 +677,7 @@ private struct Step: Sendable {
         }),
         // What the others see them as.
         Step("PUT /friends/name", body: { mine, _ in try json(["name": "Called \(mine.user)"]) }),
+        Step("PUT /friends/outfit", body: { _, _ in try wire(FriendOutfitSharing(shared: false)) }),
         Step("DELETE /watch/key"), Step("POST /watch/key")
     ]
 
@@ -775,6 +776,9 @@ private struct Step: Sendable {
         Step("POST /rival/meet", body: { mine, _ in
             try wire(RivalMeetingRequest(workoutID: UUID(uuidString: mine.uuid(35))!, revision: 1,
                                          weekStart: SkillWeeklyXP.weekStarts(containing: start).last!))
+        }),
+        Step("POST /rival/wager", or: [409], body: { _, _ in
+            try json(["revision": 1, "season": 1, "yourItem": "leather_jerkin", "rivalItem": "blackiron_cuirass"])
         }),
         Step("POST /awards/derived", meetsTheOthers: true, body: { mine, _ in
             try wire(DerivedAwardRequest(

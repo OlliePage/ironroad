@@ -627,19 +627,24 @@ Each friend's own Hevy key on the server (`pl-hevy-per-user`) is built and waits
 
 ## What other players see
 
-Added 28 December 2026, on [Ollie's decision](2026-12-28-friends-everybody.md). There is no switch.
+Added 28 December 2026, on [Ollie's decision](2026-12-28-friends-everybody.md). On 30 December
+the player gained a separate choice to show worn items.
 
 - **Who sees whom:** everybody whose account is open sees everybody else whose account is open. One function decides
   (`SQLiteFriendStore.everybody(in:)`), and no other answer tells one player about another.
 - **What:** the name they go by, the total level and the fifteen skill levels (`FriendPayload`, `GET /friends`). No id, date,
-  XP, progress, workout, weight or place. `TwoPlayersEveryRouteTests` asks every route as each of two players and fails on
-  anything more.
+  XP, progress, workout, weight or place. `TwoPlayersEveryRouteTests` checks the default private state.
+- **When the player opts in** through `PUT /friends/outfit`, `friend_outfit` records their choice.
+  `GET /friends` then includes worn catalogue and slot identifiers from the bag and equipped Barbell.
+  Avatar channels come from the existing skill levels. `FriendRoutesTests` checks consent, the exact fields and revocation.
+- **The rival** is private. The server keeps settings and simulated training in `rival_profile`, plus
+  meeting reservations in `rival_meeting`. Neither table is read by `GET /friends`.
 - **Without a name** a player shows as "New player". The owner's label is sent to nobody but the player it is about.
 - **On the iPhone and iPad:** the levels are kept only while the app is open. The names are written down in the order they
   stood in when the player last opened the list, so that it can say who has passed them (`FriendsStore.shows`). They are kept
   under the player's own account and cleared with it. The Watch does not ask for any of it.
 - **In the logs:** neither a name nor who was listed.
-- **When it ends:** a closed account is left out of the next read. Erasing an account erases its name.
+- **When it ends:** a closed account is left out of the next read. Erasure removes its name, sharing choice and rival.
 - **Privacy manifest:** the iPhone app now declares Name. Apple counts a screen name as a User ID, which was declared
   already, but many will type the name they really go by.
 
