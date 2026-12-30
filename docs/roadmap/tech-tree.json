@@ -12201,7 +12201,7 @@
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
       "depends": [
@@ -12216,8 +12216,7 @@
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-match",
-      "session": "Codex/sh-rook-match — Fit the iPad add-set control without clipping either first row"
+      "branch": "Codex/sh-rook-match"
     },
     {
       "id": "sh-rook-offer",
@@ -12238,7 +12237,7 @@
       "id": "sh-rook-profile",
       "area": "shell",
       "title": "Choose a private training rival",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Save a rival name, challenge and weekly limit for one player across devices. Match the limit to recent training days.",
       "depends": [
@@ -12249,17 +12248,18 @@
         "game/sources/IronroadCore/Train/RivalProfile.swift",
         "game/sources/IronroadPersistence/SQLiteRivalProfileStore.swift",
         "game/sources/IronroadServer/RivalRoutes.swift",
-        "game/tests/IronroadPersistenceTests/RivalProfileTests.swift"
+        "game/tests/IronroadPersistenceTests/RivalProfileTests.swift",
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift"
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-profile",
-      "session": "Codex/sh-rook-profile — Give the rival an independent season, gradual training progression and native profiles"
+      "pauseReason": "Ordered rolls and seasons implemented. Rerun the corrected rival persistence cases within the next branch test window before marking verified."
     },
     {
       "id": "sh-rook-river",
       "area": "shell",
       "title": "Race Rook from the first stroke to the saved row",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
       "depends": [
@@ -12268,26 +12268,29 @@
       "evidence": [
         "app/sources/Shared/Train/JourneyScene.swift",
         "app/sources/Shared/Train/LiveRun.swift",
+        "app/sources/iOS/Pad/PadTrainRow.swift",
         "app/sources/iOS/Train/ExercisePage.swift",
         "app/sources/iOS/Train/TrainRunFinish.swift",
+        "app/sources/iOS/Train/TrainRunPaused.swift",
         "app/sources/iOS/Train/TrainRunRace.swift",
+        "app/sources/iOS/Train/WrittenRow.swift",
         "app/sources/watchOS/Train/WatchBesideRiver.swift",
         "app/tests/iOS/LiveRunTests.swift",
         "app/tests/iOS/PadBesideLinkTests.swift",
+        "app/tests/iOSUITests/TrainRunTests.swift",
         "app/tests/watchOS/WatchBesideSessionTests.swift",
         "docs/operations/2026-12-30-rook-river.md",
         "game/sources/IronroadCore/Train/BesideRow.swift",
         "game/tests/IronroadCoreTests/RowRivalTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-river",
-      "session": "Codex/sh-rook-river — Keep the arrival clear of both rowers and check saving a rival race"
+      "branch": "Codex/sh-rook-river"
     },
     {
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
       "depends": [
@@ -12302,7 +12305,8 @@
         "game/tests/IronroadCoreTests/RoadRookTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-road"
+      "branch": "Codex/sh-rook-road",
+      "session": "Codex/sh-rook-road — Use spare height above live iPhone ghost race figures for the road"
     },
     {
       "id": "sh-rook-stakes",
