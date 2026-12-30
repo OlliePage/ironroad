@@ -12037,6 +12037,20 @@
       "updated": "2026-10-04"
     },
     {
+      "id": "sh-rook-boat",
+      "area": "shell",
+      "title": "Rook joins a machine row in a black boat",
+      "status": "active",
+      "size": "M",
+      "summary": "Use the existing rowing stroke with a black hull and plum pennant. Show the same encounter, pass and result across phone, tablet and Watch.",
+      "session": "Codex/sh-rook-boat — Enable rowing and coordinate the first release with Rook in workouts",
+      "depends": [
+        "sh-row-rival-engine"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-row-report-fixes",
       "area": "shell",
       "title": "The ghost in sight, the hammer whole and a vibration switch",
@@ -13029,7 +13043,8 @@
       "summary": "Keep the traveller recognisable at every stroke and let Rook join a row in his own black boat, including on the wrist.",
       "depends": [
         "ch-train-own-body",
-        "sh-row-rival-engine"
+        "sh-row-rival-engine",
+        "sh-rook-boat"
       ],
       "evidence": [
         "app/tests/watchOS/WatchBesideSessionTests.swift",
