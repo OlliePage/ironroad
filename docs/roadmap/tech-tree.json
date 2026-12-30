@@ -12966,7 +12966,7 @@
       "id": "ch-rowing-pair",
       "area": "character",
       "title": "Two rowers with their own faces and a race on the river",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Keep the traveller recognisable at every stroke and let Rook join a row in his own black boat, including on the wrist.",
       "depends": [
@@ -12976,7 +12976,8 @@
         "app/tests/watchOS/WatchBesideSessionTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/ch-rowing-pair"
+      "branch": "Codex/ch-rowing-pair",
+      "session": "Codex/ch-rowing-pair — Rebuild the arm and torso joints around the fitted clothing and review the whole silhouette"
     },
     {
       "id": "ch-exercise-art-coverage-tooling",
