@@ -12079,15 +12079,17 @@
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
-      "session": "Codex/sh-rook-match — Build the next workout match separately from the joint comparison pilot",
       "depends": [
         "sh-rook-work-in"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-match"
     },
     {
       "id": "sh-row-report-fixes",
