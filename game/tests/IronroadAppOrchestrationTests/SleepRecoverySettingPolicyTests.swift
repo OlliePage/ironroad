@@ -205,8 +205,8 @@ struct SleepRecoverySettingPolicyTests {
     }
 
     @Test("When a tap can't be saved the words name the setting the switch goes back to", arguments: [
-        (true, "Your change couldn't be saved, so Sleep recovery is still on. Try again."),
-        (false, "Your change couldn't be saved, so Sleep recovery is still off. Try again.")
+        (true, "Your change couldn't be saved, so Sleep is still on. Try again."),
+        (false, "Your change couldn't be saved, so Sleep is still off. Try again.")
     ])
     func failedSaveNamesTheTrueSetting(saved: Bool, words: String) {
         var tap = Policy.PendingTap()

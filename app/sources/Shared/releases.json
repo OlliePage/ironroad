@@ -2,6 +2,19 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-30",
+      "label": "Version 69",
+      "notes": [
+        "Settings is shorter, with everything that links to Ironroad under one page called Connectors.",
+        "Connectors shows your Apple account, Apple Health, Hevy and Apple Watch, and what came in last.",
+        "Your skills are now laid out like a body: shoulders at the top, calves at the bottom.",
+        "Your Watch's heart rate now shows on your iPad by itself, with no switch to find.",
+        "Swipe from the left edge of the screen to go back, on every page.",
+        "Each blow of the hammer in the forge now has a firmer buzz, with your sound on or off.",
+        "The castle gate no longer turns black behind Settings."
+      ]
+    },
+    {
       "date": "2026-12-29",
       "label": "Version 68",
       "notes": [

@@ -12,31 +12,7 @@ struct SettingsBodyMassHealthSyncSection: View {
 
     var body: some View {
         Section {
-            Toggle(
-                isOn: Binding(
-                    get: { store.enabled },
-                    set: { enabled in
-                        Task { await store.setEnabled(enabled) }
-                    }
-                )
-            ) {
-                HStack(spacing: 10) {
-                    Image(systemName: "scalemass")
-                        .font(.system(size: 22))
-                        .foregroundStyle(IronroadStyle.progress)
-                        .frame(width: 30, height: 30)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(SettingsCopy.weighIns)
-                            .foregroundStyle(IronroadStyle.cream)
-                        Text(store.state.title)
-                            .font(.system(size: 11))
-                            .lineLimit(2, reservesSpace: true)
-                            .foregroundStyle(IronroadStyle.muted)
-                    }
-                }
-            }
-            .tint(IronroadStyle.progress)
-            .accessibilityIdentifier("phone.settings.body-mass-health.toggle")
+            WeighInsSwitchRow(store: store).listRowInsets(EdgeInsets(top: 4, leading: 6, bottom: 4, trailing: 8))
 
             if store.enabled, let recordedAt = store.lastRecordedAt, let kilograms = store.lastRecordedKilograms {
                 LabeledContent(SettingsCopy.lastSynced) {
@@ -64,5 +40,15 @@ struct SettingsBodyMassHealthSyncSection: View {
             }
         }
         .listRowBackground(IronroadStyle.well)
+    }
+}
+
+struct WeighInsSwitchRow: View {
+    @ObservedObject var store: BodyMassHealthSyncStore
+
+    var body: some View {
+        SettingsSwitchRow(title: SettingsCopy.weighIns, detail: store.state.title, symbol: "scalemass",
+                          identifier: "phone.settings.body-mass-health.toggle",
+                          isOn: Binding(get: { store.enabled }, set: { on in Task { await store.setEnabled(on) } }))
     }
 }

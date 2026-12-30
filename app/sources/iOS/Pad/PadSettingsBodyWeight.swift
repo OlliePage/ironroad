@@ -315,12 +315,7 @@ private struct PadWeighInsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: spacing) {
             PadSettingsLabel(SettingsCopy.fromAppleHealth)
-            Toggle(isOn: Binding(get: { store.enabled }, set: { on in Task { await store.setEnabled(on) } })) {
-                SettingsPreferenceLabel(title: SettingsCopy.weighIns, detail: store.state.title, icon: "scalemass",
-                                        iconColour: IronroadStyle.progress)
-            }
-            .toggleStyle(PadSettingsSwitchStyle(tint: IronroadStyle.progress))
-            .accessibilityIdentifier("phone.settings.body-mass-health.toggle")
+            WeighInsSwitchRow(store: store)
             if store.enabled, let recordedAt = store.lastRecordedAt, let kilograms = store.lastRecordedKilograms {
                 PadSettingsLine()
                 PadSettingsFact(name: SettingsCopy.lastSynced,

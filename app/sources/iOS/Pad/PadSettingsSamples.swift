@@ -69,8 +69,8 @@ final class PadSettingsSamples {
                        },
                        onClose: {}, onConnected: screen.onConnected, form: form, cardioStore: cardio, prayerStore: prayer,
                        decayPauseStore: decay, fadingSpeedStore: fading, lockScreenPanel: screen.lockScreenPanel,
-                       nearbyHeart: TrainFixture.nearbyHeart, hevySwitch: hevy, hevyConnection: hevyConnection,
-                       workoutHistory: screen.workoutHistory, logsHere: screen.logsHere, friends: screen.friends)
+                       hevySwitch: hevy, hevyConnection: hevyConnection,
+                       workoutHistory: screen.workoutHistory, friends: screen.friends)
     }
 
     func start() async {

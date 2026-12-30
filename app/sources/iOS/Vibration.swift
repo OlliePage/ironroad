@@ -19,12 +19,8 @@ struct VibrationRow: View {
     @State private var haptics = ForgeHaptics()
 
     var body: some View {
-        Toggle(isOn: $isOn) {
-            SettingsPreferenceLabel(title: SettingsCopy.vibrationTitle, detail: isOn ? SettingsCopy.vibrationOn : SettingsCopy.vibrationOff,
-                                    icon: "iphone.radiowaves.left.and.right")
-        }
-        .padding(.horizontal, 14).padding(.vertical, 15)
-        .tint(IronroadStyle.phoneBronze)
+        SettingsSwitchRow(title: SettingsCopy.vibrationTitle, detail: SettingsCopy.vibrationDetail, symbol: "iphone.radiowaves.left.and.right",
+                          identifier: "phone.settings.vibration", isOn: $isOn)
         .onChange(of: isOn) { _, isOn in
             guard isOn else { return haptics.shutdown() }
             haptics.start()
@@ -32,6 +28,5 @@ struct VibrationRow: View {
             haptics.play(ForgeFeel(intensity: 0.9, sharpness: 0.05, duration: 0.3, delay: 0.02, shape: .fade))
         }
         .onDisappear { haptics.shutdown() }
-        .accessibilityIdentifier("phone.settings.vibration")
     }
 }

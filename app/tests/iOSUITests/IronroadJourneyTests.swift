@@ -272,11 +272,11 @@ final class IronroadJourneyTests: XCTestCase {
             open("--ironroad-home-first")
             let hevy = app.switches["phone.settings.hevy.toggle"].firstMatch
             tap("phone.navigation.settings")
-            bring("phone.settings.cardio", on: Self.settings)
-            tap("phone.settings.cardio")
+            tap("phone.settings.connectors")
+            tap("phone.settings.hevy")
             see("phone.settings.hevy.toggle", 20)
             XCTAssertEqual(isOff.evaluate(with: hevy), !off, "The server did not keep the switch")
-            flip("phone.settings.hevy.toggle", on: "phone.settings.cardio.screen", until: isOff.evaluate(with: hevy) == off)
+            flip("phone.settings.hevy.toggle", on: "phone.settings.hevy.screen", until: isOff.evaluate(with: hevy) == off)
         }
     }
 
@@ -902,7 +902,7 @@ final class IronroadJourneyTests: XCTestCase {
         see(Self.settings)
         for (row, page) in [("body-mass", "phone.body-mass.screen"), ("notifications", "phone.settings.notifications.screen"),
                             ("privacy", "phone.settings.privacy.screen"),
-                            ("workout-diagnostics", "phone.settings.diagnostics.screen"), ("whats-new", "phone.settings.whats-new.screen")] {
+                            ("whats-new", "phone.settings.whats-new.screen")] {
             bring("phone.settings.\(row)", on: Self.settings)
             tap("phone.settings.\(row)")
             see(page)
@@ -910,6 +910,19 @@ final class IronroadJourneyTests: XCTestCase {
             gone(page)
         }
         photograph("03-settings-lower")
+        // A swipe from the screen's edge goes back a page at a time, and no further than the list.
+        bring("phone.settings.connectors", on: Self.settings, isAbove: true)
+        tap("phone.settings.connectors")
+        tap("phone.settings.workout-diagnostics")
+        see("phone.settings.workout-diagnostics.screen")
+        swipeBack()
+        gone("phone.settings.workout-diagnostics.screen")
+        see("phone.settings.connectors.screen")
+        swipeBack()
+        gone("phone.settings.connectors.screen")
+        see(Self.settings)
+        swipeBack()
+        see(Self.settings)
         // A tab tapped again closes its page, and the world is under it.
         tap("phone.navigation.settings")
         gone("phone.shell.overlay")
@@ -955,15 +968,25 @@ final class IronroadJourneyTests: XCTestCase {
 
         // Hevy and Apple Health are switched off and on: their workouts dim, and none goes.
         open("--ironroad-train-state", "Choice")
-        see("phone.settings.cardio.screen", 20)
+        see("phone.settings.connectors.screen", 20)
         let dimmed = app.descendants(matching: .any).matching(identifier: "settings.sources.workout.off")
         let bright = app.descendants(matching: .any).matching(identifier: "settings.sources.workout.on")
+        let shown = bright.count
         for (app, off) in [("hevy", 1), ("cardio", 2), ("hevy", 1), ("cardio", 0)] {
-            flip("phone.settings.\(app).toggle", on: "phone.settings.cardio.screen", until: dimmed.count == off)
-            XCTAssertEqual(bright.count, 4 - off, "A workout has gone from the list")
+            tap("phone.settings.\(app)")
+            see("phone.settings.\(app).toggle")
+            let toggle = self.app.switches["phone.settings.\(app).toggle"].firstMatch, before = toggle.value as? String
+            flip("phone.settings.\(app).toggle", on: "phone.settings.\(app).screen", until: toggle.value as? String != before)
+            tap("phone.panel.back")
+            see("phone.settings.connectors.screen")
+            XCTAssertEqual(dimmed.count, off, "The workouts of an app that is off are not the dim ones")
+            XCTAssertEqual(bright.count, shown - off, "A workout has gone from the list")
             photograph("sources-\(app)-\(off)")
         }
-        bring("phone.settings.cardio.maximum", on: "phone.settings.cardio.screen")
+        tap("phone.settings.cardio")
+        bring("phone.settings.heart-rates", on: "phone.settings.cardio.screen")
+        tap("phone.settings.heart-rates")
+        see("phone.settings.cardio.maximum")
         photograph("sources-heart-rate")
     }
 
@@ -1165,9 +1188,16 @@ final class IronroadJourneyTests: XCTestCase {
     private func openConnection(line: UInt = #line) {
         tap("phone.navigation.settings", line: line)
         see(Self.settings, line: line)
-        bring("phone.settings.connection", on: Self.settings, line: line)
+        bring("phone.settings.connectors", on: Self.settings, isAbove: true, line: line)
+        tap("phone.settings.connectors", line: line)
         tap("phone.settings.connection", line: line)
         see(Self.connection, line: line)
+    }
+
+    private func swipeBack() {
+        guard !isLost else { return }
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)))
     }
 
     private func dismissAlert(_ what: String, line: UInt = #line) {

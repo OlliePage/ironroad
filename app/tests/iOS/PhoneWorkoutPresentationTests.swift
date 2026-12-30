@@ -1174,14 +1174,23 @@ final class WorkoutViewHost {
         }.ignoresSafeArea(.keyboard).environment(\.locale, Locale(identifier: "en_GB")).preferredColorScheme(.dark))
     }
 
+    var textFields: [UITextField] {
+        func all(in view: UIView) -> [UITextField] { (view as? UITextField).map { [$0] } ?? view.subviews.flatMap(all) }
+        return all(in: window)
+    }
+
     /// Starts typing in a field and returns where it ends up, and the simulator's own
     /// keyboard: only that one makes the system give the page room to scroll.
     func typing(in placeholder: String, clearance: CGFloat) async throws -> (field: CGRect, keyboard: CGRect) {
+        try await typing(inField: { $0.placeholder == placeholder }, called: placeholder, clearance: clearance)
+    }
+
+    func typing(inField isWanted: @escaping (UITextField) -> Bool, called name: String, clearance: CGFloat) async throws -> (field: CGRect, keyboard: CGRect) {
         func find(in view: UIView) -> UITextField? {
-            if let field = view as? UITextField, field.placeholder == placeholder { return field }
+            if let field = view as? UITextField, isWanted(field) { return field }
             return view.subviews.lazy.compactMap { find(in: $0) }.first
         }
-        let input = try XCTUnwrap(find(in: window), "No field says \(placeholder)")
+        let input = try XCTUnwrap(find(in: window), "No field says \(name)")
         var keyboard = CGRect.null
         let watcher = NotificationCenter.default.addObserver(
             forName: UIResponder.keyboardDidShowNotification, object: nil, queue: nil) { note in

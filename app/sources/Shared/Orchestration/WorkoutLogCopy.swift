@@ -74,13 +74,9 @@ public enum WorkoutLogCopy {
     /// The Lock Screen's panel, beside `allSetsDone`, `finish` and `xpWaiting`.
     public static let restHead = "Rest", logSet = "Log set", open = "Open", fifteenMore = "+15 s", oneRepFewer = "−1", oneRepMore = "+1"
     /// Its row in Settings.
-    public static let lockScreenPanel = "Lock Screen panel", whileLocked = "Your workout while the screen is locked."
+    public static let lockScreenPanel = "Lock Screen panel", whileLocked = "Your workout, without unlocking"
     public static let liveActivitiesOff = "Live Activities are off for Ironroad in the Settings app."
-    /// The iPhone's switch that passes the Watch's reading to the player's iPad.
-    public static let padHeart = "Heart rate on your iPad", padHeartOff = "From your Watch, through this iPhone nearby."
-    public static let padHeartOn = "Keep this iPhone near. Both need iCloud Keychain."
     public static let bluetoothOff = "Bluetooth is off for Ironroad in the Settings app."
-    public static let padHeartFailed = "It could not be turned on. Try again."
 
     /// At the head of the line on the rest road.
     public static func heading(_ kind: RestLine.Kind) -> String { kind == .note ? "Your note" : "Did you know?" }
@@ -334,13 +330,9 @@ public enum WorkoutLogCopy {
     public static let refusedAsConflict = "Ironroad already has this workout with other sets in it."
 
     // Settings, where the player chooses whose workouts count.
-    public static let everyWorkoutCounts = "Every workout counts"
-    public static let logHere = "Log here", bringInTheRest = "Bring in the rest"
-    public static let paysAsYouGo = "Pays as you go"
     public static let appleHealth = "Apple Health"
-    public static let healthBrings = "Swims, rides, anything your Watch records"
+    public static let healthBrings = "Swims, rides, all your Watch sees"
     public static let healthIsOff = "Off. What you have stays."
-    public static let hevyBrings = "Any workout you save there"
     public static let hevyCameBackOn = "Workouts you finished while it was off stay out."
     /// Ends "To choose which workouts count, reconnect with a full setup code".
     static let chooseWhatCounts = "choose which workouts count"
@@ -518,7 +510,7 @@ public enum WorkoutLogCopy {
     private static var setPage: [String] {
         [
             eachHand, added, ofHelp, ready, lastSet, restIsOver,
-            restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, padHeart, padHeartOff, padHeartOn, bluetoothOff, padHeartFailed, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
+            restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, bluetoothOff, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
             size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
             updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone")
         ]
