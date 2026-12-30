@@ -73,6 +73,24 @@ final class OwnBodyArtTests: XCTestCase {
         }
     }
 
+    func testPausedRunnerSplitsAtTheWaistWithoutLosingDetail() throws {
+        let source = sheet(CGSize(width: 576, height: 408)) {
+            UIColor.red.setFill()
+            UIRectFill(CGRect(x: 0, y: 0, width: 576, height: 234))
+            UIColor.blue.setFill()
+            UIRectFill(CGRect(x: 0, y: 234, width: 576, height: 174))
+        }
+        let frame = UIImage(cgImage: source, scale: 6, orientation: .up)
+        let parts = JourneyArt.splitAtWaist(FigureArt(drawings: [frame], margin: 12))
+        XCTAssertEqual(parts.margin, 12)
+        XCTAssertEqual([parts.body.scale, parts.legs.scale], [6, 6])
+        XCTAssertEqual(parts.body.size, CGSize(width: 96, height: 39))
+        XCTAssertEqual(parts.legs.size, CGSize(width: 96, height: 29))
+        let body = try pixels(XCTUnwrap(parts.body.cgImage)), legs = try pixels(XCTUnwrap(parts.legs.cgImage))
+        XCTAssertEqual(Array(body.suffix(4)), [255, 0, 0, 255])
+        XCTAssertEqual(Array(legs.prefix(4)), [0, 0, 255, 255])
+    }
+
     func testFeetStandWhereTheStandInsDo() {
         let own = FigureArt(drawings: [sheetImage(CGSize(width: 96, height: 68)) {}], margin: 12)
         XCTAssertEqual(own.box(CGRect(x: 100, y: 200, width: 144, height: 112)), CGRect(x: 76, y: 176, width: 192, height: 136))

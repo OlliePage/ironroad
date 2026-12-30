@@ -143,7 +143,7 @@ public struct JourneyKit: Sendable, Equatable {
     /// Shorter strides than a run: tools/art/train_walk_strip.py draws the feet to go this far.
     public static let walking = onFoot(.walker, metresPerCycle: 1.4, usualSpeed: 1_000 / 642)
     /// 2:30 for 500 m.
-    public static let rowing = JourneyKit(figure: .boat, ground: .river, pace: .per500Metres, drawings: 4, metresPerCycle: 8.5,
+    public static let rowing = JourneyKit(figure: .boat, ground: .river, pace: .per500Metres, drawings: 12, metresPerCycle: 8.5,
                                           splitMetres: 1_000, headStartMetres: 20, usualSpeed: 500 / 150)
     /// A swim is not drawn on its way. Of this only the speed and the pace's unit are used.
     public static let swimming = JourneyKit(figure: .runner, ground: .road, pace: .per100Metres, drawings: 12, metresPerCycle: 2.2,
@@ -182,8 +182,12 @@ public struct JourneyKit: Sendable, Equatable {
         // A hair more, or 2.2 m lands just short of a whole stride.
         let part = (cycles * Double(drawings) + 1e-6).truncatingRemainder(dividingBy: Double(drawings))
         guard figure == .boat else { return min(max(Int(part), 0), drawings - 1) }
-        // Reaching and leaning back are held for longer than the pull, and coming forward again for longest.
-        return [0.22, 0.38, 0.6].firstIndex { part / Double(drawings) < $0 } ?? 3
+        // The four phases keep their original timing. Each now has two in-between drawings.
+        let fraction = max(0, part / Double(drawings))
+        let edges = [0.0, 0.22, 0.38, 0.60, 1.0]
+        let phase = (0..<4).first { fraction < edges[$0 + 1] } ?? 3
+        let progress = (fraction - edges[phase]) / (edges[phase + 1] - edges[phase])
+        return min(drawings - 1, Int((Double(phase) + progress) * Double(drawings) / 4))
     }
 
     /// How far a pull pushes the boat on, in art pixels right and up. It eases

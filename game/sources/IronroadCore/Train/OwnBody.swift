@@ -33,7 +33,7 @@ public struct BodyArtBook: Codable, Sendable, Equatable {
     /// Every picture that a body can take the place of, and how many drawings lie side by side in it.
     public static let drawings = [
         "TrainRunStride": 12, "TrainWalkStride": 12, "TrainRunPaused": 1, "TrainGhostCheer": 2, "TrainGhostBeaten": 2,
-        "TrainRideTurn": 8, "TrainRowStroke": 4,
+        "TrainRideTurn": 8, "TrainRowStroke": 12,
         "RestRoadTallSitting": 1, "RestRoadTallStanding": 1, "RestRoadWideSitting": 1, "RestRoadWideStanding": 1,
     ]
 

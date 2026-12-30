@@ -84,10 +84,11 @@ struct GhostPartyScene: View {
 
     /// One picture beside another, from edge to edge.
     private func row(_ image: UIImage, _ length: CGFloat, _ height: CGFloat, top: CGFloat, _ size: CGSize, _ context: GraphicsContext) {
+        let picture = context.resolve(Image(uiImage: image).interpolation(.high))
         var left = (size.width - length * scale) / 2
         while left > 0 { left -= length * scale }
         while left < size.width {
-            context.draw(pixels(image), in: whole(CGRect(x: left, y: top, width: length * scale, height: height * scale)))
+            context.draw(picture, in: whole(CGRect(x: left, y: top, width: length * scale, height: height * scale)))
             left += length * scale
         }
     }
