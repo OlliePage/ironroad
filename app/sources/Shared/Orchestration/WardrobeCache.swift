@@ -7,6 +7,8 @@ import CryptoKit
 /// One instance per signed-in player and bundled edition of the wardrobe. A screen
 /// only reads verified layers. Preparing an outfit happens separately, ahead of use.
 actor WardrobeCache {
+    private static let layerSizes = 1...2_097_152
+
     enum Fault: Error { case invalidCatalogue, missingLayer, incorrectData, capacity, retired }
 
     /// The transport receives no player, level, pose, item name or credentials.
@@ -53,7 +55,7 @@ actor WardrobeCache {
     private let byteLimit: Int
     private var pins: URL { objects.deletingLastPathComponent().appendingPathComponent("current.json") }
     private var recency = [String]()
-    private var pending: (id: UUID, objects: [String: Entry], work: Task<Void, Error>)?
+    private var pending: (id: UUID, objects: [String: Entry], online: Bool, work: Task<Void, Error>)?
     private var retired = false
 
     /// Both JSON files come from the app bundle. Only the PNGs are fetched.
@@ -67,7 +69,7 @@ actor WardrobeCache {
         guard Set(book.allFiles) == Set(index.files.keys), index.files.allSatisfy({ path, entry in
             let parts = path.components(separatedBy: "/")
             return parts.count == 2 && parts.allSatisfy { !$0.isEmpty && $0 != ".." && $0 != "." }
-                && path.hasSuffix(".png") && (1...2_097_152).contains(entry.bytes)
+                && path.hasSuffix(".png") && Self.layerSizes.contains(entry.bytes)
                 && entry.sha256.utf8.count == 64 && entry.sha256.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
         }) else { throw Fault.invalidCatalogue }
         self.book = book
@@ -91,6 +93,7 @@ actor WardrobeCache {
     /// Pass the complete set of poses to retain on this device, in priority order.
     /// Until every layer is ready, keep the previous outfit available offline.
     func prepare(_ poses: [String], of body: OwnBody, fetch: Fetch? = nil) async throws {
+        try Task.checkCancellation()
         guard !poses.isEmpty else { throw Fault.invalidCatalogue }
         var wanted = [String: Entry](), order = [String]()
         for pose in poses {
@@ -102,7 +105,13 @@ actor WardrobeCache {
                 }
             }
         }
-        if let pending, pending.objects == wanted { return try await pending.work.value }
+        // The first online refresh can overtake an offline launch check. It
+        // must have a chance to fetch layers the check alone cannot supply.
+        if let pending, pending.objects == wanted, !pending.work.isCancelled, pending.online || fetch == nil {
+            try await pending.work.value
+            try Task.checkCancellation()
+            return
+        }
         pending?.work.cancel()
         let id = UUID()
         let work = Task {
@@ -120,6 +129,7 @@ actor WardrobeCache {
                 try entry.verify(data)
                 try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             }
+            try Task.checkCancellation()
             let worn = Set(order)
             if worn != previous {
                 let current = try JSONEncoder().encode(Outfit(worn))
@@ -128,9 +138,11 @@ actor WardrobeCache {
             recency.removeAll { worn.contains($0) }
             recency.append(contentsOf: order)
         }
-        pending = (id, wanted, work)
+        pending = (id, wanted, fetch != nil, work)
         defer { if pending?.id == id { pending = nil } }
-        try await work.value
+        try await withTaskCancellationHandler {
+            try await work.value
+        } onCancel: { work.cancel() }
     }
 
     /// Call before PlayerTraces.clear on sign-out. An in-flight reply cannot
@@ -215,3 +227,75 @@ actor WardrobeCache {
         #endif
     }
 }
+
+#if canImport(Darwin)
+extension WardrobeCache {
+    /// The app supplies the static artwork root. Never accept a server-provided
+    /// download URL, or send a player's sign-in to the artwork host.
+    final class Transport: Sendable {
+        private let base: URL
+        private let session: URLSession
+
+        init(base: URL, protocolClass: URLProtocol.Type? = nil) throws {
+            guard base.scheme == "https", let host = base.host, !host.isEmpty, base.baseURL == nil,
+                  base.user == nil, base.password == nil, base.query == nil, base.fragment == nil
+            else { throw URLError(.badURL) }
+            self.base = base
+            let config = URLSessionConfiguration.ephemeral
+            config.urlCache = nil
+            config.urlCredentialStorage = nil
+            config.httpCookieStorage = nil
+            config.httpShouldSetCookies = false
+            config.timeoutIntervalForRequest = 15
+            config.timeoutIntervalForResource = 30
+            if let protocolClass { config.protocolClasses = [protocolClass] }
+            session = URLSession(configuration: config, delegate: Anonymous(), delegateQueue: nil)
+        }
+
+        deinit { session.invalidateAndCancel() }
+
+        func fetch(_ object: Request) async throws -> Data {
+            guard object.path.wholeMatch(of: #/objects/[0-9a-f]{64}\.png/#) != nil,
+                  WardrobeCache.layerSizes.contains(object.bytes) else { throw Fault.invalidCatalogue }
+            try Task.checkCancellation()
+            let url = base.appendingPathComponent(object.path)
+            var request = URLRequest(url: url)
+            request.httpShouldHandleCookies = false
+            request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+            let (stream, response) = try await session.bytes(for: request)
+            let task = stream.task
+            return try await withTaskCancellationHandler {
+                defer { task.cancel() }
+                try Task.checkCancellation()
+                guard let http = response as? HTTPURLResponse, http.url == url, http.statusCode == 200,
+                      http.expectedContentLength == -1 || http.expectedContentLength == Int64(object.bytes),
+                      (http.value(forHTTPHeaderField: "Content-Encoding") ?? "identity").lowercased() == "identity"
+                else { throw URLError(.badServerResponse) }
+                let data = try await object.read(stream)
+                try Task.checkCancellation()
+                return data
+            } onCancel: { task.cancel() }
+        }
+
+        private final class Anonymous: NSObject, URLSessionTaskDelegate {
+            func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                            newRequest request: URLRequest) async -> URLRequest? {
+                // Refusing the new address alone still lets a redirect send a body.
+                task.cancel()
+                return nil
+            }
+
+            func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge) async
+                -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+                challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust
+                    ? (.performDefaultHandling, nil) : (.cancelAuthenticationChallenge, nil)
+            }
+
+            func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge) async
+                -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+                await urlSession(session, didReceive: challenge)
+            }
+        }
+    }
+}
+#endif

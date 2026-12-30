@@ -84,6 +84,18 @@ struct WardrobeCacheTests {
         }
     }
 
+    @Test func anOnlineRefreshCanOvertakeAnOfflineLaunchCheck() async throws {
+        try await device { root in
+            let store = Store()
+            let cache = try WardrobeCache(local: root, player: "one", root: root)
+            async let warmup: Void? = try? cache.prepare([Self.seated], of: Self.cuirass)
+            async let refresh: Void = cache.prepare([Self.seated], of: Self.cuirass, fetch: store.fetch)
+            _ = try await (warmup, refresh)
+            #expect(await store.asked.count == 1)
+            #expect(try await cache.layers(Self.seated, of: Self.cuirass) == [Self.ground, Self.steel])
+        }
+    }
+
     @Test func badAnswersPreserveTheLastOutfitAndAnIncompleteOneCannotBeRead() async throws {
         try await device { root in
             let store = Store()
@@ -181,6 +193,27 @@ struct WardrobeCacheTests {
         }
     }
 
+    #if canImport(Darwin)
+    @Test func stopAnUnfinishedTransferOnCancellationOrRetirement() async throws {
+        for retiring in [false, true] {
+            try await device { root in
+                let sender = try WardrobeCache.Transport(base: URL(string: "https://art.invalid/waiting")!, protocolClass: WardrobeFixture.self)
+                let cache = try WardrobeCache(local: root, player: "one", root: root)
+                let download = Task { try await cache.prepare([Self.seated], of: Self.cuirass, fetch: sender.fetch) }
+                defer { download.cancel() }
+                try await WardrobeFixture.signal(WardrobeFixture.waiting.stream)
+                if retiring { await cache.retire() } else { download.cancel() }
+                await #expect(throws: (any Error).self) { try await download.value }
+                try await WardrobeFixture.signal(WardrobeFixture.cancelled.stream)
+                let reopened = try WardrobeCache(local: root, player: "one", root: root)
+                await #expect(throws: WardrobeCache.Fault.missingLayer) {
+                    _ = try await reopened.layers(Self.seated, of: Self.cuirass)
+                }
+            }
+        }
+    }
+    #endif
+
     @Test func aColdLaunchCannotEvictTheLastOutfitEvenWithDamagedPins() async throws {
         try await device { root in
             let store = Store()
@@ -213,3 +246,106 @@ struct WardrobeCacheTests {
         }
     }
 }
+
+#if canImport(Darwin)
+/// Installed on the transport's private session only. All hosts and all paths
+/// are answered here, including any accidental attempt to follow the redirect.
+private final class WardrobeFixture: URLProtocol {
+    static let waiting = AsyncStream<Void>.makeStream()
+    static let cancelled = AsyncStream<Void>.makeStream()
+
+    static func signal(_ stream: AsyncStream<Void>) async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask { for await _ in stream { return } }
+            group.addTask { try await Task.sleep(for: .seconds(5)); throw URLError(.timedOut) }
+            defer { group.cancelAll() }
+            _ = try await group.next()
+        }
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, let client else { return }
+        let scenario = url.pathComponents[1]
+        #expect(request.httpMethod == "GET")
+        #expect(url.host == "art.invalid")
+        #expect(url.pathComponents.count == 4)
+        #expect(url.pathComponents.dropFirst(2).first == "objects")
+        #expect(!request.httpShouldHandleCookies)
+        for field in ["Cookie", "Authorization", "Proxy-Authorization"] {
+            #expect(request.value(forHTTPHeaderField: field) == nil)
+        }
+        guard scenario != "followed" else {
+            Issue.record("The artwork request followed a redirect")
+            client.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        let status = ["redirect": 302, "failure": 503, "partial": 206][scenario] ?? 200
+        let destination = URL(string: "https://other.invalid/followed")!
+        var headers = ["Content-Type": "image/png", "Set-Cookie": "tracking=unwanted"]
+        if scenario == "redirect" { headers["Location"] = destination.absoluteString }
+        if scenario == "declared" { headers["Content-Length"] = "9000000" }
+        if scenario == "encoded" { headers["Content-Encoding"] = "gzip" }
+        let reply = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
+        if scenario == "redirect" {
+            client.urlProtocol(self, wasRedirectedTo: URLRequest(url: destination), redirectResponse: reply)
+            return
+        }
+        client.urlProtocol(self, didReceive: reply, cacheStoragePolicy: .notAllowed)
+        client.urlProtocol(self, didLoad: Data("ir".utf8))
+        if scenario == "waiting" {
+            Self.waiting.continuation.yield()
+            return
+        }
+        if scenario != "short" {
+            client.urlProtocol(self, didLoad: Data("on".utf8))
+        }
+        if scenario == "long" { client.urlProtocol(self, didLoad: Data([0])) }
+        client.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {
+        if request.url?.pathComponents[1] == "waiting" { Self.cancelled.continuation.yield() }
+    }
+}
+
+@Suite("The anonymous wardrobe transport")
+struct WardrobeTransportTests {
+    private static let object = WardrobeCache.Request(path: "objects/" + String(repeating: "a", count: 64) + ".png", bytes: 4)
+
+    private func transport(_ scenario: String) throws -> WardrobeCache.Transport {
+        try WardrobeCache.Transport(base: URL(string: "https://art.invalid/\(scenario)")!, protocolClass: WardrobeFixture.self)
+    }
+
+    @Test func anonymousRequestsOnlyAtTheConfiguredRoot() async throws {
+        for address in ["http://art.invalid", "https://name:pass@art.invalid", "https://art.invalid?x=1",
+                        "https://art.invalid/#fragment", "file:///tmp"] {
+            #expect(throws: URLError.self) { _ = try WardrobeCache.Transport(base: URL(string: address)!) }
+        }
+        let sender = try transport("ok")
+        for _ in 0..<2 {
+            #expect(try await sender.fetch(Self.object) == Data("iron".utf8))
+        }
+        for bad in ["../other", "https://other.invalid/escape", "objects/invalid.png"] {
+            await #expect(throws: WardrobeCache.Fault.invalidCatalogue) {
+                _ = try await sender.fetch(.init(path: bad, bytes: 4))
+            }
+        }
+    }
+
+    @Test(arguments: ["redirect", "failure", "partial", "declared", "short", "long", "encoded"])
+    func rejectsUnexpectedResponses(_ scenario: String) async throws {
+        let sender = try transport(scenario)
+        do {
+            _ = try await sender.fetch(Self.object)
+            Issue.record("Expected the transport to reject \(scenario)")
+        } catch WardrobeCache.Fault.incorrectData {
+            #expect(["short", "long"].contains(scenario))
+        } catch let error as URLError {
+            #expect(error.code == .badServerResponse || scenario == "redirect" && error.code == .cancelled)
+        }
+    }
+}
+#endif
