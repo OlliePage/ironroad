@@ -5209,16 +5209,20 @@
       "id": "pl-xp-delay-drill",
       "area": "quality",
       "title": "Rehearse delayed XP comparisons offline",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Use sample players to detect a missing daily XP check, persistent disagreement and recovery, with no live alert or player information.",
-      "session": "Codex/pl-xp-delay-drill — Rehearse delays, isolation and recovery against the XP comparison table",
       "depends": [
         "pl-xp-history",
         "pl-monitoring"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/operations/2026-12-30-xp-check-drill.md",
+        "tools/scripts/tests/test_xp_check_drill.py",
+        "tools/scripts/xp_check_drill.py"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/pl-xp-delay-drill"
     },
     {
       "id": "qa-roadmap-pages",
