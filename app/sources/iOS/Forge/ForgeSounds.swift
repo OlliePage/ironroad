@@ -82,18 +82,23 @@ struct ForgeSynth: Sendable {
         for level in 0...4 {
             let weight = Double(level) / 4
             let gain = 0.56 + 0.44 * weight
-            let base = 275 - 65 * weight
-            made[.clang(level)] = make(0.7) { sound in
-                // A short crunch at contact, then the mass of the hammer.
-                sound.hiss(1_650, to: 650, 0.065, 0.55 * gain, attack: 0.0006)
-                sound.hiss(540, to: 260, 0.26, 1.3 * gain)
-                sound.tone(172 - 28 * weight, 0.32 + 0.18 * weight, 0.96 * gain, to: 88, at: 0.004)
-                // The anvil needs body above the bass on a phone speaker.
-                // Only a little bright steel survives the first instant.
-                sound.tone(base, 0.42 + 0.22 * weight, 0.70 * gain)
-                sound.tone(base * 1.57, 0.36, 0.40 * gain, at: 0.002)
-                sound.tone(base * 2.64, 0.24, 0.22 * gain)
-                sound.tone(base * 4.71, 0.13, 0.12 * gain)
+            made[.clang(level)] = make(0.95) { sound in
+                // A hard edge at contact. The hammer and block stop moving
+                // quickly, leaving the steel to ring on its own.
+                sound.hiss(3_650, to: 1_800, 0.045, 0.72 * gain, attack: 0.0003)
+                sound.hiss(470, to: 270, 0.20, 1.5 * gain)
+                sound.tone(148, 0.30, (0.34 + 0.45 * weight) * gain, at: 0.003)
+                sound.tone(257, 0.46, 0.64 * gain, at: 0.001)
+
+                // The same anvil on every blow. Its resonances stay put as
+                // the hammer hits harder. The close pair gives the ring a beat.
+                let ring = 0.8 + 0.2 * weight
+                sound.tone(427, 0.94 * ring, 0.31 * gain)
+                sound.tone(981, 0.78 * ring, 0.23 * gain)
+                sound.tone(1_643, 0.68 * ring, 0.19 * gain)
+                sound.tone(1_661, 0.54 * ring, 0.11 * gain, at: 0.001)
+                sound.tone(2_537, 0.36 * ring, 0.14 * gain)
+                sound.tone(3_719, 0.19 * ring, 0.08 * gain)
             }
         }
         for step in 0..<14 {
