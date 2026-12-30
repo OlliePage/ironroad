@@ -131,7 +131,7 @@ struct XPForecastPlanScreen: View {
     private func sessionCard(_ session: XPForecastSessionPayload, tile: XPForecastWeekModel.Tile) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 0) {
-                summary(session)
+                summary(session, day: tile.day.start)
                 buttons(session, tile: tile)
             }
             XPForecastPlanSourceLine(store: store, planID: session.planID, canPlan: tile.canPlan)
@@ -143,7 +143,7 @@ struct XPForecastPlanScreen: View {
         }
     }
 
-    private func summary(_ session: XPForecastSessionPayload) -> some View {
+    private func summary(_ session: XPForecastSessionPayload, day: Date) -> some View {
         HStack(spacing: 10) {
             if let skill = Skill(forecastRaw: session.topSkill) {
                 SkillIcon(skill: skill).frame(width: 34, height: 34)
@@ -152,8 +152,7 @@ struct XPForecastPlanScreen: View {
                     .overlay { Rectangle().stroke(Color(hex: 0x4A3D2A), lineWidth: 1) }
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(session.title).font(IronroadStyle.font(.body, size: 23)).foregroundStyle(IronroadStyle.cream)
-                    .lineLimit(1).truncationMode(.tail)
+                ForecastRoutineTitle(session: session, plan: store.plan(id: session.planID), day: day)
                 Text(XPForecastPlanText.meta(session.coverage))
                     .font(IronroadStyle.font(.body, size: 16))
                     .foregroundStyle(session.coverage.isComplete ? IronroadStyle.muted : IronroadStyle.lagging)

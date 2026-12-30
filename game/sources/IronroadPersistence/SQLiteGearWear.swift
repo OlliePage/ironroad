@@ -76,7 +76,9 @@ func wearGear(_ pieces: some Sequence<ItemID>, by use: GearWear.Use, id: String,
     }
     guard !worn.isEmpty else { return [] }
     let uses = try readGearUses(in: db, for: user)
-    let broken = worn.filter { GearWear.left(after: uses[$0] ?? 0, of: use) == 0 }
+    let broken = try worn.filter { id in
+        try GearWear.left(after: uses[id] ?? 0, of: use, smithGear: smithPiece(id, in: db, for: user)) == 0
+    }
     guard !broken.isEmpty else { return [] }
     let wornBefore = try equipmentStateJSON(in: db, for: user)
     for piece in broken {
@@ -99,20 +101,26 @@ func peakLevels(_ totals: [SkillTotals]) -> [Skill: Int] {
 /// Whether a piece has to be repaired before it can be worn.
 func isGearBroken(_ itemID: ItemID, in db: Database, for user: UserID) throws -> Bool {
     guard let use = GearWear.use(of: itemID) else { return false }
-    return try GearWear.left(after: readGearUses(in: db, for: user)[itemID] ?? 0, of: use) == 0
+    return try GearWear.left(after: readGearUses(in: db, for: user)[itemID] ?? 0, of: use,
+                             smithGear: smithPiece(itemID, in: db, for: user)) == 0
 }
 
-/// Every held piece below 100, in the catalogue's order, or nil when there is none.
+/// Every held piece below 100, plus the terms of any held smith's piece.
 func readGear(in db: Database, for user: UserID) throws -> GearPayload? {
     let uses = try readGearUses(in: db, for: user)
-    guard !uses.isEmpty else { return nil }
     let held = try heldGear(in: db, for: user)
-    let pieces = ItemCatalog.all.compactMap { item -> GearConditionPayload? in
-        held.contains(item.id) ? GearConditionPayload(item.id, after: uses[item.id] ?? 0) : nil
+    let smith = try SmithArmour.products.compactMap { product -> SmithGear? in
+        guard held.contains(ItemID(rawValue: product.productID)) else { return nil }
+        return try smithGear(productID: product.productID, in: db, for: user)
     }
-    guard !pieces.isEmpty else { return nil }
+    guard !uses.isEmpty || !smith.isEmpty else { return nil }
+    let pieces = ItemCatalog.all.compactMap { item -> GearConditionPayload? in
+        guard held.contains(item.id), let count = uses[item.id] else { return nil }
+        return GearConditionPayload(item.id, after: count, smithGear: smith.first { $0.productID == item.id.rawValue })
+    }
+    guard !pieces.isEmpty || !smith.isEmpty else { return nil }
     return GearPayload(kineticsThousandths: try kineticsWallet(in: db, for: user).balanceThousandths, pieces: pieces,
-                       repairsStopped: try gearWears(in: db) ? nil : true)
+                       repairsStopped: try gearWears(in: db) ? nil : true, smithGear: smith.isEmpty ? nil : smith)
 }
 
 /// The bag's pieces, and the Barbells, which are kept apart from it.
@@ -134,7 +142,8 @@ func repairGear(_ request: GearRepairRequest, at date: Date, in db: Database, fo
     guard try gearWears(in: db) else { return .refused(.repairsStopped) }
     let piece = ItemID(rawValue: request.itemID)
     guard try heldGear(in: db, for: user).contains(piece) else { return .refused(.notHeld) }
-    guard let price = GearWear.repairThousandths(piece, after: try readGearUses(in: db, for: user)[piece] ?? 0) else {
+    guard let price = try GearWear.repairThousandths(piece, after: readGearUses(in: db, for: user)[piece] ?? 0,
+                                                    smithGear: smithPiece(piece, in: db, for: user)) else {
         return .refused(.nothingToRepair)
     }
     guard price == request.thousandths else { return .refused(.priceChanged) }

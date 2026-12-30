@@ -74,7 +74,9 @@ struct FriendRoutesTests {
             for user in [Self.alex, Self.rowan, Self.sandy] {
                 let answer = try await server.payload(of: user)
                 #expect(answer.friends.count == 2)
-                #expect((answer.friends.map(\.levels) + [answer.you]).filter { $0.totalLevel > Skill.allCases.count }.count == 1)
+                let players = answer.friends.map(\.levels) + [answer.you]
+                let trained = players.filter { $0.totalLevel > Skill.allCases.count }
+                #expect(trained.count == 1)
             }
             try await server.database.writer.write { try $0.execute(sql: "UPDATE account SET closed_at = 2 WHERE user_id <> 'owner'") }
             #expect(try await server.payload(of: Self.alex).friends.isEmpty)

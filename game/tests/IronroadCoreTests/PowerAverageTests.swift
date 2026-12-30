@@ -86,7 +86,8 @@ struct PowerAverageTests {
             power.take(MachineReading(watts: second < 10 ? 100 : 200), at: Self.start + Double(second), paused: false)
             power = try JSONDecoder().decode(PowerAverage.self, from: JSONEncoder().encode(power))
         }
-        #expect(isNear(power.averageWatts, (10 * 100 + 14 * 200) / 24.0))
+        let expectedWatts = Double(10 * 100 + 14 * 200) / 24
+        #expect(isNear(power.averageWatts, expectedWatts))
         let samples = power.samples(to: Self.start + 24)
         #expect(samples.map { $0.watts } == [100, 200, 200])
         #expect(samples.map { $0.end } == [10.0, 20, 24].map { Self.start + $0 })

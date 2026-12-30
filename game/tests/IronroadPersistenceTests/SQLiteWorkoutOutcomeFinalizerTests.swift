@@ -72,7 +72,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             #expect(outcome.presentation.title == "1 level gained, 4 won back")
             #expect(chest.bestLevelBefore == 9 && triceps.bestLevelBefore == 1)
             let words = try await database.writer.read { db in
-                try String.fetchAll(db, sql: "SELECT skill || ': ' || (presentation_json ->> 'title') FROM workout_level_up_notice ORDER BY skill")
+                try String.fetchAll(db, sql: "SELECT skill || ': ' || json_extract(presentation_json, '$.title') FROM workout_level_up_notice ORDER BY skill")
             }
             // Triceps was never at 2 before. Power was, before Chest faded.
             #expect(words == ["chest: Back to level 9", "fitness: Back to level 2", "triceps: Congratulations!"])
@@ -112,7 +112,7 @@ struct SQLiteWorkoutOutcomeFinalizerTests {
             #expect(chest.levelAfter == 10 && chest.bestLevelBefore == 9 && !chest.isRegained)
             // Power did not move, so only Chest's rows were read.
             #expect(outcome.progression?.bests == [.skill(.chest): 9])
-            #expect(try String.fetchAll(db, sql: "SELECT presentation_json ->> 'title' FROM workout_level_up_notice") == ["Congratulations!"])
+            #expect(try String.fetchAll(db, sql: "SELECT json_extract(presentation_json, '$.title') FROM workout_level_up_notice") == ["Congratulations!"])
         }
     }
 

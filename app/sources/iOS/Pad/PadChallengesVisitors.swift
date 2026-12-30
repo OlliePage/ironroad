@@ -10,6 +10,7 @@ struct PadVisitorsBoard: View {
     let continueVisit: () -> Void
     var record = RandomEventRecordPage()
     @State private var stampLanded = false
+    @Environment(\.smithRoute) private var smithRoute
 
     private static let padding: CGFloat = 16
     private static let gap: CGFloat = 22
@@ -24,7 +25,17 @@ struct PadVisitorsBoard: View {
         GeometryReader { board in
             let room = CGSize(width: max(0, board.size.width - 2 * Self.padding),
                               height: max(0, board.size.height - 2 * Self.padding))
-            arrangement(in: room)
+            VStack(spacing: 0) {
+                SmithVisitorCard(home: false)
+                if notice != nil || smithRoute == nil {
+                    GeometryReader { remaining in
+                        arrangement(in: remaining.size)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                } else if !record.isEmpty {
+                    ScrollView { RandomEventRecordList(record: record, isPad: true) }
+                }
+            }
                 .frame(width: room.width, height: room.height)
                 .padding(Self.padding)
         }
@@ -34,7 +45,7 @@ struct PadVisitorsBoard: View {
             RoundedRectangle(cornerRadius: 6).strokeBorder(IronroadStyle.phoneBronze, lineWidth: 3)
                 .allowsHitTesting(false)
         }
-        .containerIdentifier(notice == nil ? "event.quiet" : "event.board")
+        .containerIdentifier(notice == nil && smithRoute == nil ? "event.quiet" : "event.board")
         .task(id: stage) {
             guard stage == .stamp else { stampLanded = false; return }
             guard isActive else { stampLanded = true; return }
