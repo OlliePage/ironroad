@@ -5248,6 +5248,7 @@
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
         "sh-rook-work-in",
+        "sh-rook-match",
         "ui-log-back",
         "sh-log-tab-blur",
         "sh-widget-avatar-persistence",
@@ -12065,6 +12066,20 @@
       "session": "Codex/sh-rook-boat — Enable rowing and coordinate the first release with Rook in workouts",
       "depends": [
         "sh-row-rival-engine"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "sh-rook-match",
+      "area": "shell",
+      "title": "A workout match with Rook",
+      "status": "active",
+      "size": "M",
+      "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
+      "session": "Codex/sh-rook-match — Build the next workout match separately from the joint comparison pilot",
+      "depends": [
+        "sh-rook-work-in"
       ],
       "evidence": [],
       "updated": "2026-12-30"
