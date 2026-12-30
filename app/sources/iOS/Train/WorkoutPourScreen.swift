@@ -453,13 +453,7 @@ struct WorkoutPourScreen<List: View>: View {
             // The inbox already has its own navigation bar.
             let phone = scene
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
-                .toolbarBackground(.visible, for: .navigationBar)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Skip", action: showResult).accessibilityIdentifier("phone.forge.skip")
-                    }
-                }
+                .toolbarBackground(.hidden, for: .navigationBar)
             if hasList { NavigationStack { phone } } else { phone }
         }
     }

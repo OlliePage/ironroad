@@ -65,7 +65,23 @@ struct PhoneKineticsForgeView: View {
             }
         }
         .background(isWide ? .clear : IronroadStyle.background)
+        .background {
+            if showsMatchReceipt {
+                // Carry the wall behind the title and clock without moving the anvil.
+                GeometryReader { proxy in
+                    Image("KineticsForge").resizable().scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+                        .clipped()
+                }
+                .ignoresSafeArea(edges: .top)
+            }
+        }
         .toolbar {
+            if isMatch && !isWide && !showsMatchReceipt {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Skip", action: skip).accessibilityIdentifier("phone.forge.skip")
+                }
+            }
             ToolbarItem(placement: .principal) {
                 Text(showsMatchReceipt ? "The forge" : Self.title)
                     .font(IronroadStyle.gameFont(size: showsMatchReceipt ? 26 : 20))
