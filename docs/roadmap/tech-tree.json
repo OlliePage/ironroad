@@ -2443,7 +2443,7 @@
       "id": "ch-rest-iron",
       "area": "character",
       "title": "Rest on the road with painted iron and a seated traveller",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "A first set of painted poses and weights between sets, with the existing clock and offline wardrobe.",
       "depends": [
@@ -2454,10 +2454,11 @@
         "app/sources/iOS/Train/RestIron.swift",
         "app/tests/iOS/RestRoadScreenTests.swift",
         "app/tests/watchOS/WatchTrainTests.swift",
-        "tools/art/watch-training.swift"
+        "https://github.com/OlliePage/ironroad/pull/826",
+        "tools/art/watch-training.swift",
+        "teardown 2026-12-30: kept resources — Codex/ch-rest-iron is running the release for TestFlight build 3673 in this checkout and scratch folder. Review at 14.54 GMT today or clear when Apple finishes processing."
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-rest-iron"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-rest-study",
@@ -2879,7 +2880,7 @@
       "id": "ch-wardrobe-cache",
       "area": "character",
       "title": "Keep just the artwork needed for the current outfit",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Verify and store the wearable drawings a player needs on this device, with a bounded offline cache.",
       "depends": [
@@ -2891,7 +2892,8 @@
         "game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/ch-wardrobe-cache"
+      "branch": "Codex/ch-wardrobe-cache",
+      "session": "Codex/ch-wardrobe-cache — Add the bounded, credential-free artwork transport and verify it offline."
     },
     {
       "id": "ch-visual-standard",
@@ -8312,18 +8314,18 @@
       "id": "pl-watch-size",
       "area": "platform",
       "title": "A Watch app too big for Apple stops the release early",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A release whose Watch app is too big for Apple stops before the upload, instead of being refused by Apple afterwards.",
       "depends": [
         "sh-train-ipad-rail"
       ],
       "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/827",
         "tools/scripts/prepare_testflight.py"
       ],
       "updated": "2026-12-30",
-      "releaseExemption": "A fix to the way a release is made, found on 30 December 2026.",
-      "branch": "claude/go-watch-size"
+      "releaseExemption": "A fix to the way a release is made, found on 30 December 2026."
     },
     {
       "id": "pl-ironroad-workspace-move",
