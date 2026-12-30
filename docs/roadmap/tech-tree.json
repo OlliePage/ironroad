@@ -2544,16 +2544,18 @@
       "id": "ch-art-delivery",
       "area": "character",
       "title": "Pack each wearable for download",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Keep base figures on the device and prepare immutable artwork files for the kit worn in each training pose.",
-      "session": "Codex/ch-art-delivery — Build and test a wardrobe export for offline use and selective downloads.",
       "depends": [
         "ch-own-body-ride"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/art/wardrobe-delivery.md"
+      ],
       "updated": "2026-12-30",
-      "releaseExemption": "An offline export tool. App releases continue to bundle the same artwork."
+      "releaseExemption": "An offline export tool. App releases continue to bundle the same artwork.",
+      "branch": "Codex/ch-art-delivery"
     },
     {
       "id": "ch-style-anchor",
@@ -12992,6 +12994,21 @@
       "branch": "Codex/ch-rest-study"
     },
     {
+      "id": "ch-continuous-figure",
+      "releaseExemption": "Art refinement for the existing exercise and rest poses, independent of the release gate.",
+      "area": "character",
+      "title": "Draw the whole figure through a stretch",
+      "status": "active",
+      "size": "M",
+      "summary": "Draw shoulders, linen, knees and ankles together for rest and pause. Improve the joins in fitted movement.",
+      "session": "Codex/ch-rest-study — Address doubled contours, broken ankles and loose linen on the road and at rest",
+      "depends": [
+        "ch-traveller-front"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "ch-traveller-source-preflight",
       "area": "character",
       "title": "Traveller historical source input preflight",
@@ -14084,15 +14101,17 @@
       "releaseExemption": "Visual refinement to the traveller and front page. Independent of the current release.",
       "area": "character",
       "title": "The traveller seen from the front",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show six growth milestones in the current training style across the app and front page.",
-      "session": "Codex/ch-rest-study — Replace the old front-facing traveller and document the growth that is available",
       "depends": [
         "ch-cloak-fall"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/art/own-body-brief.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
     },
     {
       "id": "nt-workout-xp-toast",
