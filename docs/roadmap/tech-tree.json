@@ -2446,12 +2446,15 @@
       "status": "active",
       "size": "M",
       "summary": "A first set of painted poses and weights between sets, with the existing clock and offline wardrobe.",
-      "session": "Codex/ch-rest-iron — Try the fitted paintings and loaded bar during a gym session",
       "depends": [
         "ch-own-body-ride"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOS/RestRoadScreenTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-iron",
+      "session": "Codex/ch-rest-iron — Package rest and training artwork for the wrist after the prior build exceeded the Watch size limit"
     },
     {
       "id": "ch-rest-study",
@@ -2872,15 +2875,19 @@
       "id": "ch-wardrobe-cache",
       "area": "character",
       "title": "Keep just the artwork needed for the current outfit",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Verify and store the wearable drawings a player needs on this device, with a bounded offline cache.",
-      "session": "Codex/ch-wardrobe-cache — Prepare a tested Swift cache for complete outfits on the device",
       "depends": [
         "ch-own-body-ride"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/Shared/Orchestration/WardrobeCache.swift",
+        "docs/art/wardrobe-cache.md",
+        "game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-wardrobe-cache"
     },
     {
       "id": "ch-visual-standard",
