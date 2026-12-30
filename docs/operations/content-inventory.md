@@ -80,7 +80,8 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 | The old map and its traveller | 2 | Made for us with an image tool | an image tool, as concept art for the first map |
 | The heart of hit points, and the traveller on the Watch | 12 | Made for us with an image tool | an image tool, from prompts we wrote and kept, for the Watch in September 2026 |
 | The forge, its hammer and coins, and the pouches | 14 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept; September and October 2026 |
-| Medals, coins and the road of a run, a row and a ride | 19 | Ours | put together in code from the app's own pictures, December 2026 |
+| Medals, coins and training scenery | 19 | Ours | Composed from the game's own art. OpenAI ImageGen drew the new scenery from Ironroad references in December 2026. |
+| Layered athletes, kit, bicycle and skiff | 397 | Made for us with an image tool | OpenAI ImageGen illustrations from Ironroad references, assembled in jointed poses in December 2026. |
 | The road at rest, the loaded bar, and the Train tab's stone | 50 | Ours | put together in code from the app's own pictures, December 2026 |
 | The run map's pieces | 71 | Ours | painted by script, December 2026 |
 | The rosette of a personal best | 2 | Made for us with an image tool | an image tool, from prompts we wrote and kept; approved on 15 October 2026 (AD-044), and made smaller for the Watch |

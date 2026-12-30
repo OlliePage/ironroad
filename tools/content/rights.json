@@ -355,17 +355,28 @@
       ]
     },
     {
-      "what": "Medals, coins and the road of a run, a row and a ride",
+      "what": "Medals, coins and training scenery",
       "paths": [
         "app/sources/Shared/TrainRunAssets.xcassets/*"
       ],
       "right": "ours",
-      "from": "put together in code from the app's own pictures, December 2026",
+      "from": "Composed from the game's own art. OpenAI ImageGen drew the new scenery from Ironroad references in December 2026.",
       "evidence": [
         "tools/art/train_medals.py",
         "tools/art/train_run_assets.py",
+        "design/concepts/train/art/far.prompt.txt",
+        "design/concepts/train/art/ground.prompt.txt",
+        "design/concepts/train/art/river.prompt.txt",
+        "design/concepts/train/art/stone.prompt.txt",
         "design/concepts/train/art/runner.prompt.txt"
       ]
+    },
+    {
+      "what": "Layered athletes, kit, bicycle and skiff",
+      "paths": ["design/assets/own-body/*"],
+      "right": "made for us",
+      "from": "OpenAI ImageGen illustrations from Ironroad references, assembled in jointed poses in December 2026.",
+      "evidence": ["docs/art/own-body-brief.md", "design/assets/own-body/book.json"]
     },
     {
       "what": "The road at rest, the loaded bar, and the Train tab's stone",
