@@ -245,6 +245,9 @@ struct LiveWorkoutScreen: View {
 
     private func work(_ sizes: SetTableSizes, showsHead: Bool) -> some View {
         let page = page, inset = isPad ? sizes.inset : 10
+        let sizes = inHand.map { block in
+            block.rows.contains { workout.rookLift(.init(block: block.id, row: $0.id)) != nil }
+        } == true ? sizes.withRook() : sizes
         // Beside the list there is nothing over the sets to scroll away.
         let fitted = showsHead ? sizes : sizes.fitting(finished: finishedAbove, in: setsHeight)
         return VStack(spacing: 0) {

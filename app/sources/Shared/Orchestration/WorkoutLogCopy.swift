@@ -486,6 +486,25 @@ public enum WorkoutLogCopy {
         "\(value == value.rounded() ? XPFormat.whole(value) : number(value)) \(metresHead)"
     }
 
+    static func rookSet(_ lift: RookLift, compact: Bool = false) -> String {
+        "\(number(lift.kilograms))\(compact ? "" : " kg") × \(lift.reps)"
+    }
+
+    /// Only compare like for like. Don't call a different exercise "the next set".
+    static func rookReply(_ workout: LiveWorkout, after previous: LiveWorkout.RowReference) -> String? {
+        guard let next = workout.current, next.block == previous.block,
+              let lift = workout.rookLift(next), workout.rookLift(previous) != nil else { return nil }
+        let challenge = rookSet(lift)
+        guard let lead = workout.repsAheadOfRook(previous) else { return "My turn. \(challenge)." }
+        switch lead {
+        case 1: return "By one. I counted twice. My next set was \(challenge)."
+        case 2...: return "You got me by \(lead). Try this one. \(challenge)."
+        case 0: return "A draw. How about \(challenge)?"
+        case -1: return "One up on you. I've just done \(challenge)."
+        default: return "That one was mine. Your turn. \(challenge)."
+        }
+    }
+
     /// 80, 27.5: no figure after the point that says nothing.
     static func number(_ value: Double) -> String {
         let kept = (value * 100).rounded() / 100

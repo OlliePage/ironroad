@@ -36,7 +36,7 @@ struct RestRoadScreen<Foot: View>: View {
                     .contentShape(Rectangle())
                     .onTapGesture { place.panel = nil }
                     .overlay(alignment: .bottom) {
-                        RestLineStrip(line: workout.restLine, rest: rest, now: now, isPad: false)
+                        RestLineStrip(workout: workout, rest: rest, now: now, isPad: false)
                     }
                     .clipped()
                     RestSetPanel(store: store, place: place, workout: workout, isNarrow: isNarrow) { foot }
@@ -112,7 +112,7 @@ struct RestClockFigure: View {
 /// The one line of a rest, across the foot of the road. Its words slide in once
 /// and stand still. With nothing to say there is no strip.
 struct RestLineStrip: View {
-    let line: RestLine?
+    let workout: LiveWorkout
     let rest: LiveWorkout.Rest
     let now: Date
     let isPad: Bool
@@ -121,11 +121,20 @@ struct RestLineStrip: View {
     @Environment(\.workoutInstant) private var still
     @State private var width: CGFloat = 0
 
+    private var message: (heading: String, text: String)? {
+        let line = workout.restLine
+        if line?.kind != .note, now.timeIntervalSince(rest.startedAt) < RestRoad.lineAfter + 12,
+           let reply = WorkoutLogCopy.rookReply(workout, after: rest.after) {
+            return (RowRivalInstant.name, reply)
+        }
+        return line.map { (WorkoutLogCopy.heading($0.kind), $0.text) }
+    }
+
     var body: some View {
-        if let line {
+        if let message {
             let isShown = RestRoad.showsLine(rest, now: now)
             let isToCome = now < rest.startedAt.addingTimeInterval(RestRoad.lineAfter)
-            words(line)
+            words(message.text, heading: message.heading)
                 .shadow(color: .black, radius: 1.5, y: 2)
                 .offset(x: isToCome ? width : 0)
                 .animation(still == nil ? .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.9) : nil, value: isToCome)
@@ -143,13 +152,12 @@ struct RestLineStrip: View {
     }
 
     /// "62.5 kg × 8" is one thing to read, and never parted at the end of a line.
-    private func sentence(_ line: RestLine) -> String {
-        line.text.replacingOccurrences(of: " × ", with: "\u{A0}×\u{A0}").replacingOccurrences(of: " kg", with: "\u{A0}kg")
+    private func sentence(_ line: String) -> String {
+        line.replacingOccurrences(of: " × ", with: "\u{A0}×\u{A0}").replacingOccurrences(of: " kg", with: "\u{A0}kg")
     }
 
     @ViewBuilder
-    private func words(_ line: RestLine) -> some View {
-        let heading = WorkoutLogCopy.heading(line.kind)
+    private func words(_ line: String, heading: String) -> some View {
         if isPad {
             HStack(spacing: isWide ? 22 : 18) {
                 Text(heading).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure).fixedSize()
