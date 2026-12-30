@@ -251,7 +251,8 @@ struct WatchRowRace: View {
         } label: {
             Text(verbatim: title).lineLimit(1).minimumScaleFactor(0.75)
         }
-        .buttonStyle(WatchTrainButtonStyle(look: look, scale: scale, width: width, height: height, corner: height * 0.38, text: size))
+        .buttonStyle(WatchTrainButtonStyle(look: look, scale: scale, width: width, height: height, corner: height * (action == .start ? 0.38 : 0.43),
+                                           text: size, onRiver: action != .start))
         .placed(scale, x, y, width, height)
         .accessibilityIdentifier("watch.row.\(action)")
     }
@@ -326,9 +327,19 @@ struct WatchRowRace: View {
 
     @ViewBuilder
     private func distanceAndHeart(at y: CGFloat, large: Bool) -> some View {
-        WatchRunDistance(distance: metres, head: RunCopy.metresHead, size: large ? 47 : 39, unit: large ? 17 : 16,
-                         unitColour: WatchTrainColour.quiet, scale: scale)
-            .placed(scale, large ? 12 : 10, y - 24, pulse == nil ? 184 : 118, 48, alignment: .leading)
+        if large {
+            // On the figures page the unit sits just below the baseline.
+            // Keep space for the heart even when a fifth digit arrives.
+            HStack(alignment: .firstTextBaseline, spacing: scale(6)) {
+                line(metres, 47, WatchTrainColour.figure).accessibilityIdentifier("watch.run.distance")
+                line(RunCopy.metresHead, 17, Color(hex: 0xAFA485)).offset(y: scale(4)).layoutPriority(1)
+            }
+            .placed(scale, 12, y - 24, pulse == nil ? 184 : 118, 48, alignment: .leading)
+        } else {
+            WatchRunDistance(distance: metres, head: RunCopy.metresHead, size: 39, unit: 16,
+                             unitColour: WatchTrainColour.quiet, scale: scale)
+                .placed(scale, 10, y - 24, pulse == nil ? 184 : 118, 48, alignment: .leading)
+        }
         if let pulse {
             HStack(spacing: scale(2)) {
                 WatchRunHeart(size: scale(26))
@@ -363,18 +374,18 @@ struct WatchRowRace: View {
     private var controls: some View {
         heading
         line("\(metres) m", 36, WatchTrainColour.figure).placed(scale, 14, 41, 180, 38)
-        button(isPaused ? "Resume" : RunCopy.pause, isPaused ? .resume : .pause, .plain, 12, 94, 184, 52, size: 24)
-        button(RunCopy.finish, .finish, .gold, 12, 157, 184, 53, size: 24)
+        button(isPaused ? "Resume" : RunCopy.pause, isPaused ? .resume : .pause, .plain, 12.5, 93.5, 183, 52, size: 23.5)
+        button(RunCopy.finish, .finish, .gold, 12, 157, 184, 53, size: 23.5)
         dots
     }
 
     @ViewBuilder
     private var numbers: some View {
         heading
-        distanceAndHeart(at: 61, large: true)
+        distanceAndHeart(at: 60.5, large: true)
         cell(figures?.pace ?? RunCopy.noPace, RunCopy.rowPace, 12, 110, figures?.paceColour ?? WatchTrainColour.cream)
         cell(figures?.cadence ?? RunCopy.noPace, RunCopy.strokes, 116, 110, WatchTrainColour.cream)
-        WatchTrainColour.line.placed(scale, 13, 155, 182, 1)
+        Color(hex: 0x72562B).placed(scale, 12.5, 154.5, 183, 1)
         if let rival { lead(RowRivalInstant.name, rival.gap, 176, WatchTrainColour.cream) }
         if let ghost = WatchBesideGap(helper.road.instant(at: now)) { lead(ghost.name, ghost.gap, 205, JourneyScene.ghostName) }
         dots
@@ -384,13 +395,13 @@ struct WatchRowRace: View {
     private func lead(_ name: String, _ gap: Double, _ y: CGFloat, _ colour: Color) -> some View {
         let words = gap.rounded() == 0 ? "Level" : RaceWords.distance(abs(gap), .rowing) + (gap > 0 ? " back" : " ahead")
         line(name, 21, colour).placed(scale, 13, y - 12, 84, 24, alignment: .leading)
-        line(words, 20, gap >= 0 ? WatchTrainColour.done : WatchTrainColour.amber).placed(scale, 99, y - 12, 95, 24, alignment: .trailing)
+        line(words, 20, gap >= 0 ? WatchTrainColour.done : Color(hex: 0xFFB045)).placed(scale, 99, y - 12, 95, 24, alignment: .trailing)
     }
 
     @ViewBuilder
     private func cell(_ value: String, _ name: String, _ x: CGFloat, _ y: CGFloat, _ colour: Color) -> some View {
-        line(value, 31, colour).placed(scale, x, y - 17, 86, 34, alignment: .leading)
-        line(name, 16, WatchTrainColour.quiet).placed(scale, x, y + 13, 86, 20, alignment: .leading)
+        line(value, 31.5, colour).placed(scale, x, y - 17, 86, 34, alignment: .leading)
+        line(name, 16, Color(hex: 0xAFA485)).placed(scale, x, y + 13, 86, 20, alignment: .leading)
     }
 
     @ViewBuilder
@@ -403,15 +414,15 @@ struct WatchRowRace: View {
             line("\(winner) by \(by)", 21, result.youWon ? WatchTrainColour.done : WatchTrainColour.amber)
                 .placed(scale, 12, 36, 184, 26).accessibilityIdentifier("watch.row.result")
         }
-        cell(metres, "Metres", 13, 80, WatchTrainColour.figure)
-        cell(clock, RunCopy.time, 119, 80, WatchTrainColour.cream)
+        cell(metres, "Metres", 13, 79.5, WatchTrainColour.figure)
+        cell(clock, RunCopy.time, 119, 79.5, WatchTrainColour.cream)
         if let xp = row.xpWaiting {
             line("\(DiaryFormat.count(Double(xp))) \(WorkoutLogCopy.xpWaiting)", 20, WatchTrainColour.figure)
                 .placed(scale, 10, 115, 188, 24).accessibilityIdentifier("watch.row.xp")
         }
-        button(WorkoutLogCopy.saveOnWatch, .save, .gold, 9, 144, 190, 44, size: 24)
-        button(WorkoutLogCopy.keepGoing, .keepGoing, .plain, 13, 194, 94, 38, size: 21)
-        button(WorkoutLogCopy.discard, .discard, .red, 111, 194, 83, 38, size: 20)
+        button(WorkoutLogCopy.saveOnWatch, .save, .gold, 9, 144, 190, 44, size: 23.5)
+        button(WorkoutLogCopy.keepGoing, .keepGoing, .plain, 13.5, 193.5, 94, 38, size: 21)
+        button(WorkoutLogCopy.discard, .discard, .red, 110.5, 193.5, 83, 38, size: 19.5)
     }
 }
 

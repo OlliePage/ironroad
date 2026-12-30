@@ -91,9 +91,18 @@ struct WatchTrainButtonStyle: ButtonStyle {
     var text: CGFloat = 20
     /// Its size under the finger.
     var pressed: CGFloat = 0.96
+    /// Flat, round-ended controls on the rowing pages, over a plain background.
+    var onRiver = false
 
     private var colours: (top: UInt32, foot: UInt32, edge: UInt32, words: UInt32) {
-        switch look {
+        if onRiver {
+            return switch look {
+            case .gold: (0x916332, 0x6B4226, 0xFFE93F, 0xFFE93F)
+            case .plain: (0x30291C, 0x272218, 0x715B33, 0xF2E6C9)
+            case .red: (0x301810, 0x301810, 0x894534, 0xFF987C)
+            }
+        }
+        return switch look {
         case .gold: (0x96612F, 0x65401F, 0xFFE93F, 0xFFE93F)
         case .plain: (0x2E2618, 0x1B160E, 0x6D5A38, 0xFFE7B0)
         case .red: (0x5E2119, 0x34110D, 0x9A3A2C, 0xFFA08C)
@@ -101,14 +110,15 @@ struct WatchTrainButtonStyle: ButtonStyle {
     }
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: scale(corner)), colours = colours
+        let shape = RoundedRectangle(cornerRadius: scale(corner), style: onRiver ? .circular : .continuous), colours = colours
+        let edge: CGFloat = look == .gold ? 2 : 1
         configuration.label
             .font(IronroadStyle.gameFont(size: scale(text)))
             .foregroundStyle(Color(hex: colours.words))
             .frame(width: scale(width), height: scale(height))
             .background(shape.fill(LinearGradient(colors: [Color(hex: colours.top), Color(hex: colours.foot)], startPoint: .top, endPoint: .bottom))
-                .shadow(color: .black.opacity(0.7), radius: 3, y: 2))
-            .overlay { shape.strokeBorder(Color(hex: colours.edge), lineWidth: look == .gold ? 2 : 1) }
+                .shadow(color: .black.opacity(onRiver && look == .red ? 0 : 0.7), radius: onRiver ? 0 : 3, y: onRiver ? scale(2) : 2))
+            .overlay { shape.strokeBorder(Color(hex: colours.edge), lineWidth: onRiver ? scale(edge) : edge) }
             .brightness(configuration.isPressed ? 0.12 : 0)
             .scaleEffect(configuration.isPressed ? pressed : 1)
             .contentShape(shape)
