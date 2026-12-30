@@ -12194,15 +12194,20 @@
       "id": "sh-rook-river",
       "area": "shell",
       "title": "Race Rook from the first stroke to the saved row",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
-      "session": "Codex/sh-rook-river — Match rowing layouts and verify the native save path",
       "depends": [
         "sh-rook-boat"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/iOS/Train/TrainRunRace.swift",
+        "app/sources/watchOS/Train/WatchBesideRiver.swift",
+        "app/tests/iOS/LiveRunTests.swift",
+        "docs/operations/2026-12-30-rook-river.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-river"
     },
     {
       "id": "sh-rook-road",
@@ -18094,16 +18099,18 @@
       "id": "sh-train-routine-search",
       "area": "shell",
       "title": "Give routines and past sessions room to browse",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Give more space to the routine list in Train and open search full screen, with a way back to the same choices.",
       "releaseExemption": "An improvement to the existing routine chooser. The game can launch without it.",
-      "session": "Codex/sh-train-routine-search — Improve browsing and searching routines on iPhone",
       "depends": [
         "sh-one-routine-screen"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-train-routine-search"
     },
     {
       "id": "sh-train-treadmill",
