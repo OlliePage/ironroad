@@ -6650,7 +6650,7 @@
       "id": "ch-own-body-ride",
       "area": "character",
       "title": "Your own rider on the bicycle",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "The cyclist grows with the player's lifting skills and wears the gear they put on. Eight pedal positions keep feet on the original pedals.",
       "depends": [
@@ -6661,7 +6661,8 @@
         "design/assets/own-body/book.json"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/ch-own-body-ride"
+      "branch": "Codex/ch-own-body-ride",
+      "session": "Codex/ch-own-body-ride — Replace the small redraw with detailed rider art and preserve that detail during motion."
     },
     {
       "id": "ch-pet-deer",
