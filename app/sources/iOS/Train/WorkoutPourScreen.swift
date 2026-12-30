@@ -88,7 +88,7 @@ final class WorkoutPourModel {
     var extraLines: [FinishExtraLine] { FinishExtraLine.lines(detail) }
     var tiles: [FinishTile] {
         var tiles = FinishTile.tiles(outcome, detail: detail, summary: summary)
-        if summary?.rook != nil {
+        if summary?.hasRookMatch == true {
             tiles.removeAll { if case .kinetics = $0 { true } else { false } }
         }
         return tiles
@@ -97,7 +97,7 @@ final class WorkoutPourModel {
     /// The result from the server already includes the forged coins. Opening
     /// this scene only plays the blows, and a replay never claims them again.
     var matchForge: KineticsForgeReceipt? {
-        guard summary?.rook != nil, pours, let receipt = outcome.kinetics, receipt.eligibleUnits > 0 else { return nil }
+        guard summary?.hasRookMatch == true, pours, let receipt = outcome.kinetics, receipt.eligibleUnits > 0 else { return nil }
         return receipt
     }
     /// Under the tiles: the records where there is more than one, each set that fell short, and what was left out.
@@ -124,6 +124,21 @@ struct WorkoutPourServices {
     var rookReply: ((RookReply, RookLine) -> Void)?
 }
 
+/// The account and local archive belong to the original finish or bell entry.
+/// A retry may read the receipt but can never accept, submit or pay a wager.
+@MainActor
+struct WorkoutWagerSource {
+    let inbox: PhoneOutcomeInbox
+    let identity: PhoneOutcomePresentationIdentity
+    let files: LiveWorkoutFiles
+    let scope: () -> String
+    let client: () -> SkillsAPIClient?
+
+    var isCurrent: Bool {
+        !identity.readScope.isEmpty && scope() == identity.readScope && inbox.isCurrent(identity)
+    }
+}
+
 /// The XP of a workout logged here, going from the total into each skill, and
 /// then what else it brought. It stands where the finish stood.
 struct WorkoutPourScreen<List: View>: View {
@@ -134,13 +149,15 @@ struct WorkoutPourScreen<List: View>: View {
     /// Nil where the page has it for its title.
     let words: String?
     var hasList = false
+    var wagerSource: WorkoutWagerSource?
     /// The pour is over and any match result has been reached.
     let ended: () -> Void
     let close: () -> Void
     @ViewBuilder let list: (_ isUpright: Bool) -> List
 
     @State private var isChestOpen = false
-    private enum Step { case xp, forge, result }
+    private enum Step { case xp, forge, checking, unavailable, cancelled, result }
+    @State private var match: RookResult?
     @State private var step = Step.xp
     @State private var line: RookLine?
     @State private var replied = false
@@ -160,8 +177,8 @@ struct WorkoutPourScreen<List: View>: View {
     private var reveal: SealedRewardReveal? { model.chest?.reveal.asListed(in: services.drops) }
     private var hasChest: Bool { services.openSealedReward != nil && reveal?.isShut == true }
     private var pets: [Skill] { model.outcome.petWins }
-    private var match: RookResult? { model.summary?.rook }
-    private var hasEnded: Bool { match == nil ? model.isOver : step == .result }
+    private var hasMatch: Bool { model.summary?.hasRookMatch == true }
+    private var hasEnded: Bool { hasMatch ? step == .result || step == .cancelled : model.isOver }
 
     var body: some View {
         ZStack {
@@ -169,6 +186,8 @@ struct WorkoutPourScreen<List: View>: View {
                 forge(receipt)
             } else if step == .result, let match, !isChestOpen {
                 receipt(match)
+            } else if !isChestOpen && (step == .checking || step == .unavailable || step == .cancelled) {
+                wagerStatus
             } else {
                 FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList && !isChestOpen, list: listWithRecords) {
                     if isChestOpen { chestPage } else { pour }
@@ -186,7 +205,7 @@ struct WorkoutPourScreen<List: View>: View {
             isOnScreen = false
             model.chest?.leave()
             // An interrupted match still owes its forge and result.
-            if match == nil { ended() }
+            if !hasMatch { ended() }
         }
         .onChange(of: scenePhase) { _, phase in if phase != .active { model.chest?.leave() } }
         .onChange(of: hasEnded, initial: true) { _, finished in if finished { ended() } }
@@ -300,7 +319,7 @@ struct WorkoutPourScreen<List: View>: View {
 
     private func collected(_ frame: WorkoutPourPlan.Frame, isSmall: Bool, room: CGFloat) -> some View {
         // A chest opens after the match, never as a shortcut past the forge.
-        let hasChest = self.hasChest && match == nil
+        let hasChest = self.hasChest && !hasMatch
         let isBeside = isPad && !isTall
         let chest: CGFloat = isTall ? 276 : isPad ? 180 : 150
         let prizes: FinishPrizes.Sizes = isTall ? .tall : isPad ? .pad : .phone, records = hasColumn ? [] : model.records
@@ -396,7 +415,7 @@ struct WorkoutPourScreen<List: View>: View {
 
     private var afterXP: (title: String, id: String, action: () -> Void) {
         if model.matchForge != nil { return ("Go to the forge", "train.finish.forge", { step = .forge }) }
-        if match != nil { return ("See match result", "train.finish.result", showResult) }
+        if hasMatch { return ("See match result", "train.finish.result", showResult) }
         return (doneTitle, doneID, done)
     }
 
@@ -431,9 +450,80 @@ struct WorkoutPourScreen<List: View>: View {
     }
 
     private func showResult() {
-        guard step != .result, let summary = model.summary, summary.rook != nil else { return }
+        guard step == .xp || step == .forge, let summary = model.summary else { return }
+        if summary.rookWagerID != nil {
+            step = .checking
+        } else if summary.rook?.transfer == nil {
+            revealResult(summary)
+        } else {
+            step = .unavailable
+        }
+    }
+
+    private func revealResult(_ summary: WorkoutFinishSummary) {
+        guard let score = summary.rook, summary.workoutID == model.outcome.workoutID else { step = .unavailable; return }
+        match = score
         line = services.rookLine?(summary)
         step = .result
+    }
+
+    private func checkWager() async {
+        guard let source = wagerSource, source.isCurrent, let client = source.client(),
+              let summary = model.summary, let id = summary.rookWagerID,
+              summary.workoutID == model.outcome.workoutID, LoggedWorkouts.isLoggedHere(workoutID: summary.workoutID)
+        else { step = .unavailable; return }
+        let raw = String(summary.workoutID.dropFirst(LoggedWorkouts.idPrefix.count))
+        let reply = try? await client.rookWager(workoutID: raw)
+        guard !Task.isCancelled, step == .checking else { return }
+        guard source.isCurrent else { step = .unavailable; return }
+        guard let reply, reply.id == id, reply.workoutID == raw else { step = .unavailable; return }
+        if let settled = summary.settled(with: reply) {
+            try? source.files.rememberRook(settled, scope: source.identity.readScope)
+            revealResult(settled)
+        } else if (reply.state == .void || reply.state == .expired) && reply.receipt == nil {
+            step = .cancelled
+        } else {
+            step = .unavailable
+        }
+    }
+
+    private var wagerStatus: some View {
+        VStack(spacing: 14) {
+            RookPortrait(size: isPad ? 80 : 56)
+            if step == .checking {
+                Text("Checking the wager…")
+                    .task { await checkWager() }
+                ProgressView().tint(IronroadStyle.figure)
+            } else if step == .cancelled {
+                Text("Wager cancelled")
+                Text("No Kinetics changed hands.")
+                    .font(IronroadStyle.gameFont(size: 21))
+                    .foregroundStyle(IronroadStyle.muted)
+                Button(doneTitle, action: done)
+                    .buttonStyle(TrainStartButtonStyle(height: 56, text: 24))
+                    .accessibilityIdentifier(doneID)
+            } else {
+                Text("Wager result unavailable")
+                Text("Your workout is saved. Try again here or open this workout from the bell later.")
+                    .font(IronroadStyle.gameFont(size: 21))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button("Later", action: close)
+                        .buttonStyle(TrainQuietButtonStyle(height: 56, text: 24))
+                        .accessibilityIdentifier("train.finish.rook.later")
+                    Button("Try again") { step = .checking }
+                        .buttonStyle(TrainStartButtonStyle(height: 56, text: 24))
+                        .accessibilityIdentifier("train.finish.rook.retry")
+                }
+            }
+        }
+        .font(IronroadStyle.gameFont(size: isPad ? 34 : 27))
+        .foregroundStyle(IronroadStyle.cream)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: 440)
+        .padding(.horizontal, 16)
+        .containerIdentifier("train.finish.rook.status")
     }
 
     private func receipt(_ result: RookResult) -> some View {
@@ -443,7 +533,7 @@ struct WorkoutPourScreen<List: View>: View {
             Group {
                 if let line, !line.replies.isEmpty, !replied, let send = services.rookReply {
                     RookChoices(line: line) { reply in
-                        guard !replied else { return }
+                        guard !replied, model.summary?.rookWagerID == nil || wagerSource?.isCurrent == true else { return }
                         replied = true
                         send(reply, line)
                         done()

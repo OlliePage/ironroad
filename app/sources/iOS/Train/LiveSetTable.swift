@@ -492,7 +492,8 @@ struct CurrentSetPanel: View {
                     } else if sizes.rookColumn == 0, !isPutRight, let lift = page.workout.rookLift(row.id) {
                         if let score = store.rookScore {
                             if let reps = score.leadAt {
-                                Text(WorkoutLogCopy.repsForLead(reps))
+                                let target = WorkoutLogCopy.repsForLead(reps)
+                                Text(page.workout.rookWagerID == nil ? target : "Est. \(target)")
                                     .font(IronroadStyle.gameFont(size: sizes.headText))
                                     .foregroundStyle(IronroadStyle.figure)
                                     .lineLimit(2).minimumScaleFactor(0.75)
@@ -505,6 +506,10 @@ struct CurrentSetPanel: View {
                                     .frame(maxWidth: sizes.headText * 4.5)
                                     .padding(.trailing, sizes.panelPadding.trailing)
                             }
+                        } else if page.workout.rookWagerID != nil {
+                            RookPill(lift: lift, size: sizes.headText, showLoad: true)
+                                .frame(maxWidth: sizes.headText * 4.5)
+                                .padding(.trailing, sizes.panelPadding.trailing)
                         } else {
                             // Older comparison drafts have no match score to open.
                             Menu {

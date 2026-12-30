@@ -508,7 +508,8 @@ final class PhoneOutcomeInbox: ObservableObject {
         return presentationIdentity
     }
 
-    private func isCurrent(_ identity: PhoneOutcomePresentationIdentity) -> Bool {
+    /// A receipt belongs to the connection that opened it, even across a retry.
+    func isCurrent(_ identity: PhoneOutcomePresentationIdentity) -> Bool {
         !Task.isCancelled && identity == presentationIdentity
             && activeIdentity == identityProvider()
     }
@@ -744,10 +745,12 @@ final class PhoneOutcomeInbox: ObservableObject {
 
     /// The server can acknowledge the XP page before the forge and the match
     /// have played. Keep that local obligation separate from the seen receipt.
-    func didRenderFinish(_ rendered: PhoneRenderedOutcome, hasMatch: Bool) async {
-        if hasMatch, isCurrent(rendered.identity), claimedResult?.outcome.id == rendered.item.id,
-           pendingForgeIDs.contains(rendered.item.id) {
-            claim?.matchID = rendered.item.id
+    func didRenderFinish(_ rendered: PhoneRenderedOutcome, hasMatch: Bool, funded: Bool = false) async {
+        if hasMatch, isCurrent(rendered.identity), claimedResult?.outcome.id == rendered.item.id {
+            // Another device can have marked XP seen without this device
+            // getting the wager receipt. Keep Later available in the bell.
+            if funded, claim?.matchID != rendered.item.id { setForge(rendered.item.id, waits: true) }
+            if pendingForgeIDs.contains(rendered.item.id) { claim?.matchID = rendered.item.id }
         }
         await didRenderCanonical(rendered)
     }

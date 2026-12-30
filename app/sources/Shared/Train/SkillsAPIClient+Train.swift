@@ -17,6 +17,28 @@ enum LoggedWorkoutRefusal: Error, Equatable, Sendable {
 
 /// The Train routes. The Watch's complication compiles only the base file.
 extension SkillsAPIClient {
+    var isLocalRookService: Bool {
+        guard let host = readRequest(path: ["train"]).url?.host else { return false }
+        return ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host)
+    }
+
+    func rookOffer(_ request: RookOfferRequest) async throws -> RookWager {
+        guard isLocalRookService else { throw URLError(.unsupportedURL) }
+        return try await sendAPI(try writeRequest(path: ["train", "rook", "offer"], method: "POST", body: request), as: RookWager.self)
+    }
+
+    func rookDecision(_ request: RookDecisionRequest) async throws -> RookWager {
+        guard isLocalRookService else { throw URLError(.unsupportedURL) }
+        return try await sendAPI(try writeRequest(path: ["train", "rook", "decision"], method: "POST", body: request), as: RookWager.self)
+    }
+
+    func rookWager(workoutID: String) async throws -> RookWager {
+        guard isLocalRookService, UUID(uuidString: workoutID)?.uuidString.lowercased() == workoutID else {
+            throw URLError(.unsupportedURL)
+        }
+        return try await read(["train", "rook", workoutID], [], energy: nil, patience: 6)
+    }
+
     func trainHome(energy: RecoveryEnergyXPTier?, timeZone: String) async throws -> TrainHomePayload {
         try await read(["train"], [.init(name: "timeZone", value: timeZone)], energy: energy)
     }

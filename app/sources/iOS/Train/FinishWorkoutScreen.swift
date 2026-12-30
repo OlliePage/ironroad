@@ -47,7 +47,7 @@ struct FinishWorkoutScreen: View {
                 // In the place of what was here, line for line.
                 FinishPour(result: result, summary: WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? store.now,
                                                                          figures: finish.figures),
-                           inbox: inbox, services: services, isPad: isPad, contentPadding: contentPadding, words: words,
+                           inbox: inbox, services: services, training: store.services, isPad: isPad, contentPadding: contentPadding, words: words,
                            leave: leave, list: exercises)
                     .id(result.outcome.id)
             } else {
@@ -311,13 +311,16 @@ private struct FinishPour<List: View>: View {
     let words: String?
     let leave: () -> Void
     let list: (Bool) -> List
+    let training: LiveWorkoutStore.Services
     @State private var model: WorkoutPourModel
     @State private var renderIdentity: PhoneOutcomePresentationIdentity
 
-    init(result: PhoneClaimedResult, summary: WorkoutFinishSummary, inbox: PhoneOutcomeInbox, services: WorkoutPourServices, isPad: Bool,
+    init(result: PhoneClaimedResult, summary: WorkoutFinishSummary, inbox: PhoneOutcomeInbox, services: WorkoutPourServices,
+         training: LiveWorkoutStore.Services, isPad: Bool,
          contentPadding: CGFloat, words: String?, leave: @escaping () -> Void, list: @escaping (Bool) -> List) {
         self.inbox = inbox
         self.services = services
+        self.training = training
         self.isPad = isPad
         self.contentPadding = contentPadding
         self.words = words
@@ -329,9 +332,12 @@ private struct FinishPour<List: View>: View {
 
     var body: some View {
         WorkoutPourScreen(model: model, services: services, isPad: isPad, contentPadding: contentPadding, words: words, hasList: true,
+                          wagerSource: .init(inbox: inbox, identity: renderIdentity, files: training.files,
+                                             scope: training.scope, client: training.client),
                           ended: { inbox.finishPour(model.outcome.id, identity: renderIdentity) }, close: leave, list: list)
             .task {
-                await inbox.didRenderFinish(.init(outcome: model.outcome, identity: renderIdentity), hasMatch: model.summary?.rook != nil)
+                await inbox.didRenderFinish(.init(outcome: model.outcome, identity: renderIdentity),
+                                            hasMatch: model.summary?.hasRookMatch == true, funded: model.summary?.rookWagerID != nil)
             }
     }
 }

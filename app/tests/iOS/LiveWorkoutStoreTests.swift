@@ -120,6 +120,108 @@ struct LiveWorkoutStoreTests {
         return .init(block: block.id, row: block.rows[row].id)
     }
 
+    #if DEBUG && os(iOS)
+    /// The server records acceptance, but the connection drops before the phone hears it.
+    @MainActor private final class RookEndpoint {
+        let device: Device
+        let workoutID: String
+        let wagerID = UUID().uuidString.lowercased()
+        var calls: [String] = []
+        var accepted = false
+
+        init(_ device: Device, workoutID: String) {
+            self.device = device
+            self.workoutID = workoutID
+        }
+
+        func answer(_ request: URLRequest) throws -> (Data, URLResponse) {
+            let url = try #require(request.url)
+            let call = "\(request.httpMethod ?? "") \(url.path)"
+            calls.append(call)
+            try #require(url.host == "127.0.0.1" && device.scope == "one")
+            let key = request.value(forHTTPHeaderField: "Authorization")
+            switch call {
+            case "POST /train/rook/offer":
+                let offer = try APIJSONCoding.decode(RookOfferRequest.self, from: #require(request.httpBody))
+                try #require(key == "write" && offer == RookOfferRequest(workoutID: workoutID, routineID: "push-a"))
+            case "POST /train/rook/decision":
+                let decision = try APIJSONCoding.decode(RookDecisionRequest.self, from: #require(request.httpBody))
+                try #require(key == "write" && decision == RookDecisionRequest(id: wagerID, accept: true))
+                let saved = try device.draft().body
+                try #require(saved.pendingRookDecision == wagerID && !accepted)
+                accepted = true
+                throw URLError(.networkConnectionLost)
+            case "GET /train/rook/\(workoutID)":
+                try #require(key == "read" && accepted)
+            default:
+                Issue.record("Unexpected request \(call)")
+                throw URLError(.badURL)
+            }
+            let slots = (0..<3).map { index in
+                RookWager.Set(templateID: "press", index: index, lift: accepted ? RookLift(kilograms: 80, reps: 9 - index) : nil)
+            }
+            let answer = RookWager(id: wagerID, workoutID: workoutID, routineID: "push-a",
+                                   state: accepted ? .accepted : .offered, winChance: 40, yourStake: 4, rookStake: 6,
+                                   expiresAt: device.now + 300, sets: slots, receipt: nil)
+            return (try APIJSONCoding.encode(answer), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+    }
+
+    @Test("A lost Rook acceptance locks logging until the same account recovers it without a second stake")
+    func rookWagerRecovery() async throws {
+        let device = Device(), sample = Self.start("push-a")
+        let press = sample.exercises[0], figures = sample.figures.exercises[0]
+        let start = TrainStartPayload(schemaVersion: 1, routineID: "push-a", title: "Push A", exercises: [press],
+            figures: .init(player: sample.figures.player, exercises: [
+                .init(templateID: press.templateID, title: press.title, entryKind: .weighted, shares: figures.shares,
+                      rollingBest: figures.rollingBest, lastSets: press.targets)
+            ]), lastXP: sample.lastXP)
+        let id = try #require(UUID(uuidString: "8D060726-1111-4111-8111-000000000001"))
+        var workout = LiveWorkout(start, id: id, at: device.now)
+        workout.offerRookMatch()
+        let first = try #require(workout.current)
+        try device.files.write(LiveWorkoutDraft(deviceID: "phone", revision: 1, updatedAt: device.now, body: workout), scope: device.scope)
+        let server = RookEndpoint(device, workoutID: id.uuidString.lowercased())
+        @MainActor func open(local: Bool = true, enabled: Bool = true) -> LiveWorkoutStore {
+            let url = URL(string: local ? "http://127.0.0.1:8080" : "https://example.invalid")!
+            let client = SkillsAPIClient(baseURL: url, readKey: "read", appWriteKey: "write",
+                                         transport: { request in try await server.answer(request) })
+            return LiveWorkoutStore(.init(client: { client }, scope: { device.scope }, energy: { nil }, now: { device.now },
+                                          defaults: device.defaults, files: device.files, enableRookWagers: enabled))
+        }
+
+        await open(local: false).requestRookQuote(for: id)
+        await open(enabled: false).requestRookQuote(for: id)
+        #expect(server.calls.isEmpty)
+        do {
+            let store = open()
+            await store.requestRookQuote(for: id)
+            try #require(store.rookQuote?.id == server.wagerID)
+            await store.answerRookQuote(accept: true)
+            #expect(server.accepted && store.rookUncertain)
+            store.log(.repetitions(8))
+            let kept = try device.draft().body
+            #expect(kept.pendingRookDecision == server.wagerID && kept.rookWagerID == nil && !kept.hasLoggedSets)
+            device.scope = "two"
+            await store.retryRookDecision()
+            #expect(open().workout == nil)
+        }
+        device.scope = "one"
+        let recovered = open(enabled: false)
+        try #require(recovered.rookUncertain)
+        await recovered.retryRookDecision()
+        await recovered.retryRookDecision()
+        let bound = try device.draft().body
+        #expect(!recovered.rookUncertain && bound.pendingRookDecision == nil)
+        #expect(bound.rookWagerID == server.wagerID && bound.id == id && bound.current == first)
+        #expect(bound.rookLift(first) == RookLift(kilograms: 80, reps: 9))
+        recovered.log(.repetitions(8))
+        let sent = try #require(try device.draft().body.submission(finishedAt: device.now + 60, keepBoth: false))
+        #expect(sent.rookSlots == [0])
+        #expect(server.calls == ["POST /train/rook/offer", "POST /train/rook/decision", "GET /train/rook/\(server.workoutID)"])
+    }
+    #endif
+
     // MARK: - A hold
 
     /// The hold of 45 seconds in hand, its START tapped at 18:00:00.

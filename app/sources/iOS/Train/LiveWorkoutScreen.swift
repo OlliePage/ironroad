@@ -62,6 +62,8 @@ struct LiveWorkoutScreen: View {
     @State private var keyboardRoom: CGFloat = 0
     /// How high the place for the sets is.
     @State private var setsHeight: CGFloat = 0
+    @State private var checkedOffer: UUID?
+    @State private var expiredOffer: String?
     @Environment(\.workoutMoment) private var moment
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.displayScale) private var displayScale
@@ -76,6 +78,29 @@ struct LiveWorkoutScreen: View {
     private var showsRoad: Bool { place.showsRoad(workout) }
     /// A road of either kind covers the sets.
     private var isUnderRoad: Bool { showsRoad || !isPad && roadClock != nil }
+
+    /// Only ask when the ordinary invitation can be read. An inactive window,
+    /// a warm-up and looking back at a different exercise never start an offer.
+    private var offerID: UUID? {
+        #if DEBUG
+        if isInFront, scenePhase == .active, !isUnderRoad, place.panel == nil, workout.hold == nil,
+           workout.routineID != nil, workout.planID == nil,
+           workout.rookWagerID == nil, !store.rookUncertain, workout.current?.block == workout.inHand,
+           workout.rookInvitation(at: workout.current) != nil, store.rookWagersEnabled {
+            return workout.id
+        }
+        #endif
+        return nil
+    }
+
+    private var wager: RookWager? {
+        guard let id = offerID, let quote = store.rookQuote, quote.state == .offered,
+              quote.id != expiredOffer, quote.expiresAt > store.now,
+              quote.workoutID == id.uuidString.lowercased(), workout.canBindRookWager(quote),
+              quote.yourStake > 0, quote.rookStake > 0, (1...99).contains(quote.winChance)
+        else { return nil }
+        return quote
+    }
     /// The clock of a run or a walk that is open on its moving road.
     /// None while a finished exercise is open again: its sets are what the player asked to see.
     private var roadClock: LiveWorkout.DistanceClock? {
@@ -129,6 +154,13 @@ struct LiveWorkoutScreen: View {
         .overlay { holdScreen }
         .overlay { setRoadScreen }
         .overlayPreferenceValue(PanelAnchorKey.self) { anchors in panels(anchors) }
+        .disabled(store.rookDeciding || store.rookUncertain)
+        .overlay {
+            // An acceptance can still be in flight after relaunch or opt-out.
+            if store.rookDeciding || store.rookUncertain {
+                RookDecisionStatus(store: store)
+            }
+        }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
         .task(id: store.hit?.id) { await followHit() }
@@ -136,6 +168,18 @@ struct LiveWorkoutScreen: View {
         .task(id: restEnd) { await goOnWhenRestEnds() }
         .task(id: workout.hold) { await followHold() }
         .task(id: workout.unpriced) { await priceNew() }
+        .task(id: offerID) {
+            guard let id = offerID, checkedOffer != id else { return }
+            await store.requestRookQuote(for: id)
+            if !Task.isCancelled { checkedOffer = id }
+        }
+        .task(id: wager) {
+            guard let quote = wager else { return }
+            do {
+                try await Task.sleep(for: .seconds(max(0, quote.expiresAt.timeIntervalSince(store.now))))
+                expiredOffer = quote.id
+            } catch { /* The offer has already left the screen. */ }
+        }
         .onChange(of: isInFront && scenePhase == .active, initial: true) { _, isLooking in
             // A phone on the bench must not go dark between two sets.
             UIApplication.shared.isIdleTimerDisabled = isLooking
@@ -283,8 +327,7 @@ struct LiveWorkoutScreen: View {
 
     private func work(_ sizes: SetTableSizes, showsHead: Bool) -> some View {
         let page = page, inset = isPad ? sizes.inset : 10
-        // Beside the list there is nothing over the sets to scroll away.
-        let fitted = showsHead ? sizes : sizes.fitting(finished: finishedAbove, in: setsHeight)
+        let quote = wager
         return VStack(spacing: 0) {
             HStack(spacing: 10) {
                 if sizes.rookColumn > 0, let score = store.rookScore, let block = inHand {
@@ -306,13 +349,31 @@ struct LiveWorkoutScreen: View {
                 if let block = inHand {
                     if showsHead { name(block, page: page, sizes: sizes).padding(.horizontal, inset) }
                     if place.panel == nil, sizes.rookColumn == 0, !sizes.inlineRook {
-                        RookMatchStrip(store: store, workout: workout, text: sizes.headText)
+                        RookMatchStrip(store: store, workout: workout, text: sizes.headText, quote: quote,
+                                       checking: offerID != nil && checkedOffer != workout.id)
                             .padding(.horizontal, isPad ? inset : 2)
                     }
-                    if note(block) == nil { heads(block, sizes: sizes) }
+                    if quote == nil, note(block) == nil { heads(block, sizes: sizes) }
                 }
             }
             .padding(.top, max(0, sizes.roadGaps.below - sizes.marker / 2 + sizes.road / 2))
+            if quote == nil { setLog(sizes, page: page, showsHead: showsHead, inset: inset) }
+        }
+        .background(alignment: .trailing) {
+            if sizes.rookColumn > 0 {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(hex: 0x231A22))
+                    .strokeBorder(Color(hex: 0x78566B), lineWidth: 1.5)
+                    .frame(width: sizes.rookColumn)
+            }
+        }
+        .padKeyboardRoom($keyboardRoom)
+    }
+
+    private func setLog(_ sizes: SetTableSizes, page: LiveWorkoutPresentation, showsHead: Bool, inset: CGFloat) -> some View {
+        // Beside the list there is nothing over the sets to scroll away.
+        let fitted = showsHead ? sizes : sizes.fitting(finished: finishedAbove, in: setsHeight)
+        return VStack(spacing: 0) {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(spacing: 0) {
@@ -367,15 +428,6 @@ struct LiveWorkoutScreen: View {
                 .padding(.vertical, 10)
             }
         }
-        .background(alignment: .trailing) {
-            if sizes.rookColumn > 0 {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(hex: 0x231A22))
-                    .strokeBorder(Color(hex: 0x78566B), lineWidth: 1.5)
-                    .frame(width: sizes.rookColumn)
-            }
-        }
-        .padKeyboardRoom($keyboardRoom)
     }
 
     /// A set that was done has just been taken out, and here is the way back,
@@ -850,17 +902,43 @@ private struct RookMatchStrip: View {
     let store: LiveWorkoutStore
     let workout: LiveWorkout
     let text: CGFloat
+    let quote: RookWager?
+    let checking: Bool
     private let plum = Color(hex: 0xF1CBFA)
     var body: some View {
         if workout.current?.block == workout.inHand,
            let offer = workout.rookInvitation(at: workout.current) {
-            invitation(offer)
-                .task(id: workout.id) { line = store.rookInvitationLine(for: workout.id) }
+            Group {
+                if let quote {
+                    ScrollView {
+                        RookWagerCard(chance: quote.winChance, risk: quote.yourStake, reward: quote.rookStake,
+                                      sets: quote.sets.count, line: line, isPending: store.rookDeciding,
+                                      accept: { answer(quote, accept: true) }, decline: { answer(quote, accept: false) })
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                } else if checking {
+                    HStack(spacing: 10) {
+                        RookPortrait(size: 32)
+                        Text("Checking the stakes…").font(IronroadStyle.gameFont(size: text + 3))
+                            .foregroundStyle(plum)
+                        ProgressView().tint(IronroadStyle.figure)
+                    }
+                    .frame(height: 48)
+                } else {
+                    invitation(offer)
+                }
+            }
+            .task(id: workout.id) { line = store.rookInvitationLine(for: workout.id) }
         } else if let score = store.rookScore {
             // A warm-up or a different exercise has no comparison column.
             RookScoreButton(store: store, workout: workout, score: score, text: text) {
                 HStack(spacing: 6) {
                     RookPortrait(size: 22)
+                    if workout.rookWagerID != nil {
+                        Text("Est.").font(IronroadStyle.gameFont(size: text + 1))
+                    }
                     IronroadStyle.numberText(WorkoutLogCopy.rookMargin(score), size: text + 1)
                     TrainChevron().stroke(lineWidth: 1.5).frame(width: 10, height: 5)
                     Spacer(minLength: 0)
@@ -868,6 +946,13 @@ private struct RookMatchStrip: View {
                 .foregroundStyle(plum)
                 .frame(height: 34)
             }
+        }
+    }
+
+    private func answer(_ quote: RookWager, accept: Bool) {
+        Task {
+            guard store.rookQuote == quote, !store.rookDeciding, !store.rookUncertain else { return }
+            await store.answerRookQuote(accept: accept)
         }
     }
 
@@ -931,8 +1016,10 @@ struct RookScoreButton<Label: View>: View {
         .accessibilityIdentifier("train.rook.score")
         .popover(isPresented: $showsScore) {
             VStack(spacing: 12) {
-                Text("\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.sets(score.count, of: score.total))")
+                let label = workout.rookWagerID == nil ? WorkoutLogCopy.matchXP : "Est. match XP"
+                Text("\(label) · \(WorkoutLogCopy.sets(score.count, of: score.total))")
                     .foregroundStyle(IronroadStyle.muted)
+                    .lineLimit(1).minimumScaleFactor(0.75)
                 HStack {
                     Text("You")
                     Spacer()
@@ -954,12 +1041,16 @@ struct RookScoreButton<Label: View>: View {
                         Text(WorkoutLogCopy.repsForLead(reps)).foregroundStyle(IronroadStyle.figure)
                     }
                 }
-                Button(WorkoutLogCopy.trainSolo) {
-                    showsScore = false
-                    store.change(isNews: false) { $0.trainSolo() }
+                if let id = workout.rookWagerID {
+                    RookStakes(id: id, quote: store.rookQuote)
+                } else {
+                    Button(WorkoutLogCopy.trainSolo) {
+                        showsScore = false
+                        store.change(isNews: false) { $0.trainSolo() }
+                    }
+                    .buttonStyle(TrainQuietButtonStyle(height: 44, text: text + 2))
+                    .accessibilityIdentifier("train.rook")
                 }
-                .buttonStyle(TrainQuietButtonStyle(height: 44, text: text + 2))
-                .accessibilityIdentifier("train.rook")
             }
             .font(IronroadStyle.gameFont(size: text + 4))
             .foregroundStyle(IronroadStyle.cream)

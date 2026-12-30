@@ -168,6 +168,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     var rookLifts: [String: RookLift]?
     /// Nil in older drafts, including those with comparison-only visits.
     var rookMatch: RookMatch?
+    /// Keep an explicit acceptance request across a lost response or app restart.
+    public var pendingRookDecision: String?
     /// Every line this workout has shown, by its ID, so that none comes twice.
     /// One of the player's past is here by its words too.
     public internal(set) var linesShown: [String]?
@@ -584,7 +586,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         return LoggedWorkoutSubmission(
             schemaVersion: LoggedWorkouts.schemaVersion, id: id.uuidString.lowercased(), routineID: routineID, title: title,
             startedAt: startedAt(finishedAt: finishedAt), endedAt: endedAt(finishedAt: finishedAt), keepBoth: keepBoth, exercises: exercises,
-            planID: planID, leftOut: leftOut.isEmpty ? nil : Array(leftOut.prefix(LoggedWorkoutLimits.exercises)))
+            planID: planID, leftOut: leftOut.isEmpty ? nil : Array(leftOut.prefix(LoggedWorkoutLimits.exercises)),
+            rookSlots: submittedRookSlots)
     }
 }
 

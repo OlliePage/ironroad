@@ -291,8 +291,13 @@ struct LiveWorkoutFiles {
     /// Keep only the most recent results. The server owns the workout itself.
     /// Read errors never turn an existing archive into an empty one.
     func rememberRook(_ summary: WorkoutFinishSummary, scope: String) throws {
-        guard !scope.isEmpty, summary.rook != nil else { return }
+        guard !scope.isEmpty, summary.hasRookMatch else { return }
         var history = try rookHistory(scope)
+        // A push may have delivered a verified transfer before the POST returned.
+        if let wager = summary.rookWagerID, summary.rook == nil,
+           history.contains(where: { $0.workoutID == summary.workoutID && $0.rookWagerID == wager && $0.rook?.transfer != nil }) {
+            return
+        }
         history.removeAll { $0.workoutID == summary.workoutID }
         history.insert(summary, at: 0)
         try write(JSONEncoder().encode(Array(history.prefix(32))), "rook-results.json", scope)

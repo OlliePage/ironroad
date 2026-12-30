@@ -29,7 +29,8 @@ struct PadMatchTitle: View {
                 HStack(spacing: 8) {
                     Text(exercise)
                     Spacer(minLength: 0)
-                    Text("\(WorkoutLogCopy.matchXP) · \(score.count)/\(score.total) sets")
+                    let label = workout.rookWagerID == nil ? WorkoutLogCopy.matchXP : "Est. match XP"
+                    Text("\(label) · \(score.count)/\(score.total) sets")
                         .foregroundStyle(IronroadStyle.muted)
                         .layoutPriority(1)
                 }
@@ -67,25 +68,24 @@ struct PadRookHeader: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 5) {
-                Menu {
-                    Button(WorkoutLogCopy.trainSolo) { store.change(isNews: false) { $0.trainSolo() } }
-                } label: {
-                    HStack(spacing: 6) {
-                        RookPortrait(size: 48)
-                        Text(RowRivalInstant.name).font(IronroadStyle.gameFont(size: 26))
-                        TrainChevron().stroke(lineWidth: 2).frame(width: 10, height: 5)
+                if let workout = store.workout, workout.rookWagerID != nil {
+                    RookScoreButton(store: store, workout: workout, score: score, text: 18) { portrait }
+                } else {
+                    Menu {
+                        Button(WorkoutLogCopy.trainSolo) { store.change(isNews: false) { $0.trainSolo() } }
+                    } label: {
+                        portrait
                     }
-                    .foregroundStyle(plum)
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("train.rook")
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("train.rook")
                 Spacer(minLength: 0)
                 IronroadStyle.numberText("\(XPFormat.whole(score.rook)) XP", size: 30)
                     .foregroundStyle(IronroadStyle.cream)
             }
             .frame(height: 48)
             HStack(spacing: 6) {
-                Text(exercise).font(IronroadStyle.gameFont(size: 20))
+                Text(store.workout?.rookWagerID == nil ? exercise : "Estimate").font(IronroadStyle.gameFont(size: 20))
                     .foregroundStyle(IronroadStyle.cream)
                 Spacer(minLength: 0)
                 IronroadStyle.numberText(WorkoutLogCopy.rookMargin(score), size: 20)
@@ -99,6 +99,15 @@ struct PadRookHeader: View {
         .padding(.vertical, 10)
         .lineLimit(1).minimumScaleFactor(0.75)
         .accessibilityIdentifier("train.rook.score")
+    }
+
+    private var portrait: some View {
+        HStack(spacing: 6) {
+            RookPortrait(size: 48)
+            Text(RowRivalInstant.name).font(IronroadStyle.gameFont(size: 26))
+            TrainChevron().stroke(lineWidth: 2).frame(width: 10, height: 5)
+        }
+        .foregroundStyle(plum)
     }
 }
 

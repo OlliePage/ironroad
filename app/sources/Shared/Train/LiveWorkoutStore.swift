@@ -49,6 +49,7 @@ final class LiveWorkoutStore {
         var undoWait: Duration = .seconds(6)
         /// Where it is written down when things happened, and never what was lifted.
         var trial: TrialRecordFile?
+        var enableRookWagers = ProcessInfo.processInfo.arguments.contains("--local-rook-wagers")
     }
 
     enum HomeProblem: Equatable {
@@ -269,6 +270,7 @@ final class LiveWorkoutStore {
     /// is no news was done before, and has had its XP and its record shown.
     func change(isNews: Bool = true, _ body: (inout LiveWorkout) throws -> Void) rethrows {
         guard canLog, let before = workout else { return }
+        guard !blocksWagerEdits else { return }
         var after = before
         try body(&after)
         guard after != before else { return }
@@ -343,6 +345,7 @@ final class LiveWorkoutStore {
     @discardableResult
     func perform(_ action: TrainPanelAction, pressedAt: Date? = nil, lastLog: TrainPanelRule.LastLog? = nil) -> TrainPanelRule.Decision {
         load()
+        guard !blocksWagerEdits else { return .notKept }
         let decision = TrainPanelRule.decide(action, workout: workout, pressedAt: pressedAt ?? now, lastLog: lastLog)
         guard decision == .go, let before = workout else {
             if let workout { note([(at: now, event: .press(decision))], of: workout) }
@@ -431,6 +434,7 @@ final class LiveWorkoutStore {
     /// The player has ended it and wants none of it. The question comes first,
     /// on the screen.
     func discard() {
+        guard !blocksWagerEdits else { return }
         if let ending, savedQuestion != nil {
             outbox.remove(Self.sentID(ending.finish.workout))
             self.ending = nil
@@ -453,6 +457,8 @@ final class LiveWorkoutStore {
         reading = nil
         road = nil
         rookScore = nil
+        rookQuote = nil
+        rookDeciding = false
         strip = []
         hit = nil
         forgetRemoved()
@@ -488,6 +494,7 @@ final class LiveWorkoutStore {
     /// Finish. When the workout ended is kept with it, so one left on this page
     /// for an hour is no longer for it.
     func beginFinish() async {
+        guard !blocksWagerEdits else { return }
         guard canLog, var workout else { return }
         if workout.finishedAt == nil {
             workout.finishedAt = now
@@ -558,6 +565,7 @@ final class LiveWorkoutStore {
     /// any moment and it is one workout. Nil when there is nothing to save, or
     /// when it could not be written, and then it is still in hand.
     func save() async -> WorkoutOutbox.Saved? {
+        guard !blocksWagerEdits else { return nil }
         guard canLog, let finish, let workout, let finishedAt = workout.finishedAt,
               let submission = workout.submission(finishedAt: finishedAt, keepBoth: false) else { return nil }
         do {
@@ -565,7 +573,7 @@ final class LiveWorkoutStore {
                 id: submission.id, body: try APIJSONCoding.encode(submission), title: submission.title, startedAt: submission.startedAt,
                 endedAt: submission.endedAt, setCount: workout.setsDone, previewXP: finish.reading?.total)
             let summary = WorkoutFinishSummary(workout, finishedAt: finishedAt, figures: finish.figures)
-            if summary.rook != nil { pending.matchSummary = summary }
+            if summary.hasRookMatch { pending.matchSummary = summary }
             try outbox.add(pending)
         } catch {
             problem = .couldNotWrite
@@ -953,6 +961,105 @@ final class LiveWorkoutStore {
     func start(_ payload: TrainStartPayload) throws {
         guard canLog else { throw CancellationError() }
         if try mayStart() { begin(LiveWorkout(payload, id: UUID(), at: now)) }
+    }
+
+    // Only an explicitly opted-in Debug client can request a funded match.
+    // Recovery uses the original decision id even if the launch option changes.
+    private(set) var rookQuote: RookWager?
+    private(set) var rookDeciding = false
+    var rookUncertain: Bool { workout?.pendingRookDecision != nil }
+    private var blocksWagerEdits: Bool { rookDeciding || rookUncertain }
+
+    var rookWagersEnabled: Bool {
+        #if DEBUG && os(iOS)
+        services.enableRookWagers && services.client()?.isLocalRookService == true
+        #else
+        false
+        #endif
+    }
+
+    func requestRookQuote(for id: UUID) async {
+        guard let current = workout, current.id == id, !rookDeciding,
+              scope == services.scope(), !scope.isEmpty, let client = services.client() else { return }
+        if rookUncertain { await retryRookDecision(); return }
+        guard rookWagersEnabled, current.rookInvitation(at: current.current) != nil,
+              let routine = current.routineID, current.planID == nil, rookQuote == nil else { return }
+        let account = scope
+        let request = RookOfferRequest(workoutID: Self.sentID(current), routineID: routine)
+        guard let quote = try? await client.rookOffer(request),
+              scope == account, services.scope() == account, let latest = workout, latest.id == id,
+              latest.rookInvitation(at: latest.current) != nil, !blocksWagerEdits,
+              quote.state == .offered, quote.expiresAt > now, latest.canBindRookWager(quote),
+              (1..<100).contains(quote.winChance), quote.yourStake > 0, quote.rookStake > 0
+        else { return }
+        rookQuote = quote
+    }
+
+    func answerRookQuote(accept: Bool) async {
+        guard rookWagersEnabled, scope == services.scope(), !scope.isEmpty, !blocksWagerEdits,
+              let quote = rookQuote, quote.state == .offered, let client = services.client(),
+              var current = workout, current.rookInvitation(at: current.current) != nil else { return }
+        guard quote.expiresAt > now, current.canBindRookWager(quote) else { rookQuote = nil; return }
+        let decision = RookDecisionRequest(id: quote.id, accept: accept)
+        if !accept {
+            rookQuote = nil
+            // Declining the stake leaves the free match available.
+            _ = try? await client.rookDecision(decision)
+            return
+        }
+        // Store consent before transmitting. If the reply gets lost or the app
+        // closes, no set can be saved against an unknown stake.
+        current.pendingRookDecision = quote.id
+        write(current)
+        guard problem == nil else { return }
+        workout = current
+        await resolveRookDecision(client, current, send: decision)
+    }
+
+    func retryRookDecision() async {
+        guard !rookDeciding, let current = workout, current.pendingRookDecision != nil,
+              scope == services.scope(), !scope.isEmpty, let client = services.client(),
+              client.isLocalRookService else { return }
+        await resolveRookDecision(client, current, send: nil)
+    }
+
+    private func resolveRookDecision(_ client: SkillsAPIClient, _ original: LiveWorkout, send: RookDecisionRequest?) async {
+        guard let id = original.pendingRookDecision else { return }
+        let account = scope, key = Self.sentID(original)
+        rookDeciding = true
+        defer { if account == scope && workout?.id == original.id { rookDeciding = false } }
+        do {
+            var answer: RookWager
+            if let send { answer = try await client.rookDecision(send) }
+            else {
+                answer = try await client.rookWager(workoutID: key)
+                if answer.state == .offered, answer.id == id, answer.workoutID == key,
+                   answer.expiresAt > now, scope == account, services.scope() == account,
+                   workout?.pendingRookDecision == id {
+                    answer = try await client.rookDecision(.init(id: id, accept: true))
+                }
+            }
+            guard scope == account, services.scope() == account,
+                  var draft = workout, draft.id == original.id, draft.pendingRookDecision == id,
+                  answer.workoutID == key, answer.id == id, draft.routineID == answer.routineID else { return }
+            switch answer.state {
+            case .accepted:
+                guard draft.bindRookWager(answer) else { return }
+            case .expired, .declined, .void:
+                break
+            default: return
+            }
+            draft.pendingRookDecision = nil
+            write(draft)
+            guard problem == nil else { return }
+            workout = draft
+            rookQuote = answer.state == .accepted ? answer : nil
+            showFigures(draft)
+            onWrite?()
+        } catch {
+            // An interrupted acceptance stays on disk until this exact decision
+            // is known. A timeout must never imply that the wager was declined.
+        }
     }
 
     func rookInvitationLine(for id: UUID) -> RookLine? {
