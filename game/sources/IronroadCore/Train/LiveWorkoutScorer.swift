@@ -86,6 +86,21 @@ public struct LiveWorkoutScorer: Sendable {
         try reading(gains(workout, at: instant, isFinishing: isFinishing))
     }
 
+    typealias MatchSet = (templateID: String, set: LoggedSet)
+
+    /// Credit the whole list together, with the same lifting rules and muscle
+    /// memory for both sides. A missing price must never become a zero.
+    func matchXP(_ sets: [MatchSet], at instant: Date) -> Int? {
+        var lifts: [LiftSet] = []
+        for (id, set) in sets {
+            guard let exercise = exercises[id], exercise.entryKind == .weighted, exercise.activity == nil,
+                  exercise.rollingBest != nil, let input = input(set, of: id) else { return nil }
+            lifts.append(LiftSet(templateID: id, input: input, step: lifts.count))
+        }
+        guard let xp = try? credited(lifts, context(totalsBefore), at: instant).total else { return nil }
+        return Int(exactly: xp.rounded(.toNearestOrEven))
+    }
+
     /// What the row, not logged yet, would add with each count from one up:
     /// repetitions, or fives of seconds for a hold.
     public func strip(_ workout: LiveWorkout, row: LiveWorkout.RowReference, through: Int, at instant: Date) throws -> [SetXP] {

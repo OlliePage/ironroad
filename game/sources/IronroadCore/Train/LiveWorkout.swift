@@ -166,6 +166,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// The line for the rest that is running (`chooseRestLine`).
     public internal(set) var restLine: RestLine?
     var rookLifts: [String: RookLift]?
+    /// Nil in older drafts, including those with comparison-only visits.
+    var rookMatch: RookMatch?
     /// Every line this workout has shown, by its ID, so that none comes twice.
     /// One of the player's past is here by its words too.
     public internal(set) var linesShown: [String]?
@@ -337,6 +339,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// Logs one set of the player's own choosing, whatever comes next in the workout.
     public mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
         try fill(reference, with: entry)
+        if rookMatch?.accepted == false, rookLifts?[reference.row.uuidString] != nil,
+           row(reference)?.set.kind == "normal" { trainSolo() }
         change(reference) { $0.loggedAt = instant }
         if distanceClock?.row == reference { distanceClock = nil }
         hold = nil

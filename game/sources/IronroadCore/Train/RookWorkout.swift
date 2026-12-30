@@ -33,10 +33,13 @@ extension LiveWorkout {
         if !lifts.isEmpty { rookLifts = lifts }
     }
 
-    public mutating func trainSolo() { rookLifts = nil }
+    public mutating func trainSolo() {
+        rookLifts = nil
+        rookMatch = nil
+    }
 
     public func rookLift(_ reference: RowReference) -> RookLift? {
-        guard let lift = rookLifts?[reference.row.uuidString],
+        guard rookMatch?.accepted != false, let lift = rookLifts?[reference.row.uuidString],
               let row = row(reference), row.set.kind == "normal",
               row.loggedAt != nil || reference == current else { return nil }
         return lift
@@ -47,5 +50,102 @@ extension LiveWorkout {
         guard let lift = rookLift(reference), let row = row(reference), row.loggedAt != nil,
               row.set.weightKilograms == lift.kilograms, let reps = row.set.repetitions else { return nil }
         return reps - lift.reps
+    }
+}
+
+public struct RookInvitation: Equatable, Sendable {
+    public let last: RookLift
+    public let count: Int
+}
+
+public struct RookScore: Equatable, Sendable {
+    public let you: Int
+    public let rook: Int
+    public let count: Int
+    public let total: Int
+    public let leadAt: Int?
+}
+
+struct RookMatch: Codable, Equatable, Sendable {
+    let figures: TrainFiguresPayload
+    let previous: [String: RookLift]
+    var accepted = false
+}
+
+extension RookLift {
+    fileprivate var set: LoggedSet { LoggedSet(kind: "normal", weightKilograms: kilograms, repetitions: reps) }
+}
+
+extension LiveWorkout {
+    /// Keep the original comparison visit when the scoring figures aren't ready.
+    /// Once offered, the row identities and the scoring snapshot stay in the draft.
+    public mutating func offerRookMatch() {
+        guard rookMatch == nil, !hasLoggedSets else { return }
+        inviteRook()
+        guard let lifts = rookLifts, let scorer = LiveWorkoutScorer(figures) else { return }
+        var previous: [String: RookLift] = [:]
+        var priced: [LiveWorkoutScorer.MatchSet] = []
+        for block in blocks {
+            guard let known = figures.exercises.first(where: { $0.templateID == block.templateID }),
+                  known.rollingBest != nil, !known.shares.isEmpty else { continue }
+            let planned = block.rows.map(\.set)
+            for (index, row) in block.rows.enumerated() {
+                guard let rival = lifts[row.id.uuidString], row.target?.kind == "normal",
+                      let last = LastTime.set(index, of: planned, in: known.lastSets),
+                      let kg = last.weightKilograms, let reps = last.repetitions else { continue }
+                previous[row.id.uuidString] = RookLift(kilograms: kg, reps: reps)
+                priced.append((block.templateID, rival.set))
+            }
+        }
+        guard !priced.isEmpty, scorer.matchXP(priced, at: startedAt) != nil else { return }
+        rookLifts = lifts.filter { previous[$0.key] != nil }
+        rookMatch = RookMatch(figures: figures, previous: previous)
+    }
+
+    public func rookInvitation(at reference: RowReference?) -> RookInvitation? {
+        guard let match = rookMatch, !match.accepted, let reference, reference == current,
+              correcting == nil, row(reference)?.set.kind == "normal",
+              let last = match.previous[reference.row.uuidString] else { return nil }
+        return RookInvitation(last: last, count: match.previous.count)
+    }
+
+    public mutating func acceptRookMatch() {
+        guard rookInvitation(at: current) != nil else { return }
+        rookMatch?.accepted = true
+    }
+
+    /// A live lead counts only completed pairs. Even on rest, when Rook's
+    /// next set is visible, that set is only used for the prediction.
+    public func rookScore() -> RookScore? {
+        guard let match = rookMatch, match.accepted, let lifts = rookLifts,
+              let scorer = LiveWorkoutScorer(match.figures) else { return nil }
+        var yours: [LiveWorkoutScorer.MatchSet] = [], theirs: [LiveWorkoutScorer.MatchSet] = []
+        for block in blocks {
+            for row in block.rows where row.loggedAt != nil && row.set.kind == "normal" {
+                guard let rival = lifts[row.id.uuidString] else { continue }
+                yours.append((block.templateID, row.set))
+                theirs.append((block.templateID, rival.set))
+            }
+        }
+        guard let you = scorer.matchXP(yours, at: startedAt),
+              let rook = scorer.matchXP(theirs, at: startedAt) else { return nil }
+
+        // Look for a change of lead within a rep of last time. Never alter the
+        // planned count or imply that going further would win the workout.
+        func leadAt() -> Int? {
+            guard you <= rook, correcting == nil, let current, let row = row(current),
+                  row.loggedAt == nil, row.set.kind == "normal", let block = block(current.block),
+                  let last = match.previous[current.row.uuidString], let rival = lifts[current.row.uuidString],
+                  let target = scorer.matchXP(theirs + [(block.templateID, rival.set)], at: startedAt) else { return nil }
+            let low = max(1, last.reps - 1), high = min(30, last.reps + 1)
+            guard low <= high else { return nil }
+            for reps in max(1, low - 1)...high {
+                let candidate = row.set.with { $0.repetitions = reps }
+                guard let score = scorer.matchXP(yours + [(block.templateID, candidate)], at: startedAt) else { return nil }
+                if score > target { return reps >= low ? reps : nil }
+            }
+            return nil
+        }
+        return RookScore(you: you, rook: rook, count: yours.count, total: match.previous.count, leadAt: leadAt())
     }
 }

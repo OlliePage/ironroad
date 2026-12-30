@@ -101,6 +101,65 @@ struct LiveWorkoutScorerTests {
 
     // MARK: Sets
 
+    private static func match() -> LiveWorkout {
+        let bench = set(80, 5)
+        var workout = workout([Lift("bench", sets: [set(40, 8, "warmup"), bench, bench], last: [bench, bench])])
+        workout.rookLifts = Dictionary(uniqueKeysWithValues: workout.blocks[0].rows.dropFirst().map {
+            ($0.id.uuidString, RookLift(kilograms: 80, reps: 5))
+        })
+        workout.offerRookMatch()
+        return workout
+    }
+
+    @Test("Only logging the first comparable working set passes up a match")
+    func invitation() throws {
+        var workout = Self.match()
+        #expect(workout.rookInvitation(at: workout.current) == nil)
+        try Self.log(&workout, minute: 1)
+        let row = try #require(workout.current)
+        #expect(workout.rookInvitation(at: row)?.count == 2)
+        #expect(workout.rookLift(row) == nil)
+        #expect(throws: LiveWorkoutError.self) { try workout.log(.repetitions(0), at: Self.six) }
+        #expect(workout.rookInvitation(at: row)?.last.reps == 5)
+        var solo = workout
+        solo.trainSolo()
+        try Self.log(&workout, minute: 2)
+        try Self.log(&solo, minute: 2)
+        #expect(workout == solo)
+        #expect(workout.rookScore() == nil)
+    }
+
+    @Test("The lead preview predicts the next real comparison, with no warm-up, no future points and no personal XP change")
+    func liveMatch() throws {
+        var workout = Self.match()
+        try Self.log(&workout, minute: 1)
+        workout.acceptRookMatch()
+        var solo = workout
+        solo.trainSolo()
+        try Self.log(&workout, minute: 2)
+        try Self.log(&solo, minute: 2)
+        let tied = try #require(workout.rookScore())
+        #expect(tied.count == 1 && tied.total == 2)
+        #expect(tied.you == tied.rook && tied.you > 0)
+        #expect(tied.leadAt == 6)
+        let draft = LiveWorkoutDraft(deviceID: "phone", revision: 2, updatedAt: Self.six, body: workout)
+        #expect(LiveWorkoutDraft.read(try draft.data()) == .draft(draft))
+        try Self.log(&workout, tied.leadAt, minute: 3)
+        try Self.log(&solo, tied.leadAt, minute: 3)
+        let ahead = try #require(workout.rookScore())
+        #expect(ahead.you > ahead.rook && ahead.count == 2)
+        #expect(try Self.read(workout) == Self.read(solo))
+        #expect(workout.submission(finishedAt: Self.six, keepBoth: false) == solo.submission(finishedAt: Self.six, keepBoth: false))
+        workout.addSet(to: workout.blocks[0].id, id: UUID())
+        try Self.log(&workout, 12, minute: 4)
+        #expect(workout.rookScore() == ahead)
+        workout.undoLast(in: workout.blocks[0].id)
+        workout.undoLast(in: workout.blocks[0].id)
+        #expect(workout.rookScore() == tied)
+        workout.figures = Self.workout([], version: 999).figures
+        #expect(workout.rookScore() == tied)
+    }
+
     @Test("One more repetition never pays less, and the strip shows what the row then shows")
     func strip() throws {
         var workout = Self.workout([Lift("press", sets: [Self.set(), Self.set()])], totals: Self.faded)
