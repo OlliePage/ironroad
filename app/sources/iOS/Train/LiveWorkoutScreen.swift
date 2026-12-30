@@ -95,7 +95,7 @@ struct LiveWorkoutScreen: View {
 
     private var wager: RookWager? {
         guard let id = offerID, let quote = store.rookQuote, quote.state == .offered,
-              quote.id != expiredOffer, quote.expiresAt > store.now,
+              quote.id != expiredOffer, store.rookQuoteDeadline(quote) > store.now,
               quote.workoutID == id.uuidString.lowercased(), workout.canBindRookWager(quote),
               quote.yourStake > 0, quote.rookStake > 0, (1...99).contains(quote.winChance)
         else { return nil }
@@ -107,7 +107,7 @@ struct LiveWorkoutScreen: View {
         workout.distanceClock.flatMap { page.setRoad == nil || place.isShrunk($0) || workout.reopened != nil ? nil : $0 }
     }
 
-    var body: some View {
+    private var workoutLog: some View {
         VStack(spacing: 0) {
             // On iPad the page's own title says both, and any tab shrinks it.
             if !isPad, let list = openList {
@@ -141,6 +141,17 @@ struct LiveWorkoutScreen: View {
             }
             DraftProblemNotice(store: store).padding(.horizontal, 16).padding(.vertical, 8)
             foot
+        }
+    }
+
+    var body: some View {
+        Group {
+            if !isPad, let quote = wager {
+                RookMatchStrip(store: store, workout: workout, text: 20, quote: quote,
+                               checking: false, phonePage: page)
+            } else {
+                workoutLog
+            }
         }
         .contentShape(Rectangle())
         // Only what is not itself a button closes the panel, so the strip goes on logging.
@@ -176,7 +187,7 @@ struct LiveWorkoutScreen: View {
         .task(id: wager) {
             guard let quote = wager else { return }
             do {
-                try await Task.sleep(for: .seconds(max(0, quote.expiresAt.timeIntervalSince(store.now))))
+                try await Task.sleep(for: .seconds(max(0, store.rookQuoteDeadline(quote).timeIntervalSince(store.now))))
                 expiredOffer = quote.id
             } catch { /* The offer has already left the screen. */ }
         }
@@ -899,25 +910,34 @@ struct LiveWorkoutScreen: View {
 
 private struct RookMatchStrip: View {
     @State private var line: RookLine?
+    @State private var voiceWorkout: UUID?
     let store: LiveWorkoutStore
     let workout: LiveWorkout
     let text: CGFloat
     let quote: RookWager?
     let checking: Bool
+    var phonePage: LiveWorkoutPresentation? = nil
     private let plum = Color(hex: 0xF1CBFA)
     var body: some View {
         if workout.current?.block == workout.inHand,
            let offer = workout.rookInvitation(at: workout.current) {
             Group {
-                if let quote {
-                    ScrollView {
-                        RookWagerCard(chance: quote.winChance, risk: quote.yourStake, reward: quote.rookStake,
-                                      sets: quote.sets.count, line: line, isPending: store.rookDeciding,
-                                      accept: { answer(quote, accept: true) }, decline: { answer(quote, accept: false) })
-                            .padding(.vertical, 8)
-                            .frame(maxWidth: .infinity)
+                if quote != nil, voiceWorkout != workout.id {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if let quote {
+                    let card = RookWagerCard(chance: quote.winChance, risk: quote.yourStake,
+                                             reward: quote.rookStake, sets: quote.sets.count,
+                                             line: line, isPending: store.rookDeciding,
+                                             accept: { answer(quote, accept: true) },
+                                             decline: { answer(quote, accept: false) }, page: phonePage)
+                    if phonePage != nil {
+                        card
+                    } else {
+                        ScrollView {
+                            card.padding(.vertical, 8).frame(maxWidth: .infinity)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
                     }
-                    .scrollBounceBehavior(.basedOnSize)
                 } else if checking {
                     HStack(spacing: 10) {
                         RookPortrait(size: 32)
@@ -930,7 +950,10 @@ private struct RookMatchStrip: View {
                     invitation(offer)
                 }
             }
-            .task(id: workout.id) { line = store.rookInvitationLine(for: workout.id) }
+            .task(id: workout.id) {
+                line = store.rookInvitationLine(for: workout.id)
+                voiceWorkout = workout.id
+            }
         } else if let score = store.rookScore {
             // A warm-up or a different exercise has no comparison column.
             RookScoreButton(store: store, workout: workout, score: score, text: text) {

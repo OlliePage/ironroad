@@ -12,6 +12,7 @@ struct RookWagerCard: View {
     let isPending: Bool
     let accept: () -> Void
     let decline: () -> Void
+    var page: LiveWorkoutPresentation? = nil
 
     private var favourite: String {
         if chance == 50 { return "Even odds" }
@@ -23,6 +24,121 @@ struct RookWagerCard: View {
     }
 
     var body: some View {
+        if let page {
+            phone(page)
+        } else {
+            inline
+        }
+    }
+
+    /// Leave the decision in reach while a long plan or a speech scrolls.
+    private func phone(_ page: LiveWorkoutPresentation) -> some View {
+        VStack(spacing: 0) {
+            header(page.workout.title)
+            if let line {
+                ScrollView {
+                    VStack(spacing: 20) {
+                        RookConversation(line: line)
+                        terms.padding(.horizontal, 14)
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            } else {
+                quietOffer(page)
+            }
+            decision
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 14)
+        }
+        .font(IronroadStyle.gameFont(size: 20))
+        .foregroundStyle(IronroadStyle.cream)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(IronroadStyle.background.ignoresSafeArea())
+    }
+
+    /// On a long routine scroll the exercises alone so both stakes stay
+    /// visible. In a very short window let the whole offer scroll instead.
+    private func quietOffer(_ page: LiveWorkoutPresentation) -> some View {
+        let visible = CGFloat(min(3, max(1, page.workout.blocks.count)))
+        let summary = VStack(spacing: 22) {
+            invitation
+            draw
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        return ViewThatFits(in: .vertical) {
+            VStack(spacing: 36) {
+                ScrollView { plan(page) }
+                    .frame(minHeight: 72, idealHeight: 72, maxHeight: visible * 72 + (visible - 1) * 7)
+                summary
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+            ScrollView {
+                VStack(spacing: 24) {
+                    plan(page)
+                    summary
+                }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+    }
+
+    private func header(_ title: String) -> some View {
+        HStack(spacing: 4) {
+            Button(action: decline) {
+                TrainChevron().stroke(style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    .frame(width: 14, height: 7)
+                    .rotationEffect(.degrees(90))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(isPending)
+            .accessibilityIdentifier("train.rook.wager.back")
+            IronroadStyle.wordsText(title, size: 30)
+                .foregroundStyle(line == nil ? IronroadStyle.figure : IronroadStyle.cream)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 6)
+            Text(WorkoutLogCopy.sets(sets))
+                .foregroundStyle(IronroadStyle.muted)
+                .fixedSize()
+        }
+        .padding(.trailing, 20)
+        .padding(.bottom, 4)
+    }
+
+    /// Mirror the ordered targets checked by canBindRookWager. Added sets
+    /// have no target, and warm-ups belong only on the actual workout log.
+    private func plan(_ page: LiveWorkoutPresentation) -> some View {
+        VStack(spacing: 7) {
+            ForEach(page.workout.blocks) { block in
+                let targets = block.rows.compactMap(\.target).filter { $0.kind == "normal" }
+                if let first = targets.first {
+                    let same = targets.allSatisfy { $0.weightKilograms == first.weightKilograms }
+                    let load = same ? WorkoutLogCopy.load(first, kind: page.kind(block)) : nil
+                    let detail = WorkoutLogCopy.sets(targets.count) + (load.map { ", \($0)" } ?? "")
+                    HStack(spacing: 14) {
+                        TrainExerciseArt(templateID: block.templateID, staysInside: true)
+                            .frame(width: 55, height: 55)
+                        VStack(alignment: .leading, spacing: 4) {
+                            IronroadStyle.wordsText(page.name(block), size: 22)
+                            IronroadStyle.wordsText(detail, size: 18).foregroundStyle(IronroadStyle.muted)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+                    .background(TrainPalette.card, in: RoundedRectangle(cornerRadius: 9))
+                    .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(TrainPalette.edge) }
+                }
+            }
+        }
+    }
+
+    private var inline: some View {
         VStack(spacing: 14) {
             if let line {
                 RookConversation(line: line, pictureHeight: 160)
@@ -119,13 +235,15 @@ struct RookWagerCard: View {
     }
 
     private var decision: some View {
-        HStack(spacing: 10) {
-            Button("No wager", action: decline)
-                .buttonStyle(TrainQuietButtonStyle(height: 58, text: 24))
-                .frame(maxWidth: 132)
+        let height: CGFloat = page == nil ? 58 : 60
+        let size: CGFloat = page == nil ? 24 : 26
+        return HStack(spacing: 10) {
+            Button(page != nil && line != nil ? "Just train" : "No wager", action: decline)
+                .buttonStyle(TrainQuietButtonStyle(height: height, text: size))
+                .frame(maxWidth: page == nil ? 132 : 136)
                 .accessibilityIdentifier("train.rook.wager.decline")
             Button("Stake \(RunCopy.kinetics(Int64(risk)))", action: accept)
-                .buttonStyle(TrainStartButtonStyle(height: 58, text: 24))
+                .buttonStyle(TrainStartButtonStyle(height: height, text: size))
                 .accessibilityIdentifier("train.rook.wager.accept")
         }
         .lineLimit(1).minimumScaleFactor(0.75)
