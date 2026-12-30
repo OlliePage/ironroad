@@ -8305,6 +8305,23 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-watch-size",
+      "area": "platform",
+      "title": "A Watch app too big for Apple stops the release early",
+      "status": "branch",
+      "size": "S",
+      "summary": "A release whose Watch app is too big for Apple stops before the upload, instead of being refused by Apple afterwards.",
+      "depends": [
+        "sh-train-ipad-rail"
+      ],
+      "evidence": [
+        "tools/scripts/prepare_testflight.py"
+      ],
+      "updated": "2026-12-30",
+      "releaseExemption": "A fix to the way a release is made, found on 30 December 2026.",
+      "branch": "claude/go-watch-size"
+    },
+    {
       "id": "pl-ironroad-workspace-move",
       "area": "platform",
       "title": "Move the local workspace to Ironroad",

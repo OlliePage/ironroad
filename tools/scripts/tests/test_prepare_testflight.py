@@ -116,6 +116,23 @@ class PreparationTests(unittest.TestCase):
         with self.assertRaisesRegex(tf.UpdateError, 'says version 60, but this release is 60.1'):
             audit('60.1')
 
+    def test_a_watch_app_too_big_for_apple_stops_the_audit(self):
+        app = self.package()
+        audit = lambda: tf.audit(app, SHA, '3000', signed=self.entitlements)
+        picture = app / 'Watch/Ironroad.app/own-body.png'
+        with patch.object(tf, 'WATCH_LIMIT', 20_000):
+            audit()
+            picture.write_bytes(b'a' * 20_001)
+            with self.assertRaisesRegex(tf.UpdateError, 'Watch app is'): audit()
+
+    def test_a_program_counts_once_for_the_watch_that_runs_it(self):
+        header = b'\xca\xfe\xba\xbe' + (2).to_bytes(4, 'big')
+        for size in (300, 500):
+            header += b''.join(value.to_bytes(4, 'big') for value in (0, 0, 0, size, 0))
+        program = self.run / 'Ironroad'
+        program.write_bytes(header + b'a' * 800)
+        self.assertEqual(tf.largest_slice(program), 500)
+
     def test_missing_encryption_metadata_fails_archive_audit(self):
         app = self.package()
         for relative in ('', 'Watch/Ironroad.app'):
