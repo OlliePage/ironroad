@@ -89,7 +89,7 @@ if let wardrobe {
     try process.run()
     process.waitUntilExit()
     guard process.terminationStatus == 0 else { exit(process.terminationStatus) }
-    let installed = wardrobe.appendingPathComponent("local/own-body")
+    let installed = wardrobe.appendingPathComponent("local")
     bytes = try files.subpathsOfDirectory(atPath: installed.path).reduce(0) { count, path in
         let values = try installed.appendingPathComponent(path).resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
         return count + (values.isRegularFile == true ? (values.fileSize ?? 0) : 0)
