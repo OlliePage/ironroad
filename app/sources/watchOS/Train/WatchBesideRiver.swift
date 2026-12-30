@@ -198,6 +198,7 @@ struct WatchRowRace: View {
     let pulse: Int?
     let scale: WatchBoardScale
     @State private var discardRequest: BesideState?
+    @State private var showsDetails = false
 
     private var face: WatchBesideFace { train.besideFace }
     private var clock: String { WorkoutLogCopy.clock(state.activeSeconds(at: now)) }
@@ -248,7 +249,7 @@ struct WatchRowRace: View {
     private func button(_ title: String, _ action: BesideRowAction, _ look: WatchTrainButtonStyle.Look,
                         _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, size: CGFloat = 23) -> some View {
         Button {
-            if action == .discard { discardRequest = state } else { helper.requestRow(action, for: state) }
+            helper.requestRow(action, for: state)
         } label: {
             Text(verbatim: title).lineLimit(1).minimumScaleFactor(0.75)
         }
@@ -472,25 +473,90 @@ struct WatchRowRace: View {
         line(name, 16, Color(hex: 0xAFA485)).placed(scale, x, y + 13, 86, 20, alignment: .leading)
     }
 
+    /// Hold both boats at the crossing while the recorder waits for Save.
+    /// A later coast or an expired live message must never reverse the result.
+    private var crossing: RaceInstant {
+        let distance = state.metres ?? 0
+        let finish = state.rivalResult == nil ? distance : (row.plannedMetres ?? distance)
+        var picture = RaceInstant(you: finish)
+        picture.isStanding = true
+        guard let result = state.rivalResult else { return picture }
+        let speed = result.rivalSeconds > 0 ? finish / result.rivalSeconds : 0
+        let lead = abs(result.gapSeconds) < 0.05 ? 0 : result.gapSeconds * speed
+        picture.rival = RowRivalInstant(metres: finish - lead, gap: lead, metresPerSecond: speed,
+                                        joinedFor: result.yourSeconds, isStanding: true)
+        return picture
+    }
+
+    private var verdict: String {
+        guard let result = state.rivalResult else { return "Row complete" }
+        if abs(result.gapSeconds) < 0.05 { return "Rook wins the tie" }
+        return result.youWon ? "You beat Rook" : "Rook won"
+    }
+
     @ViewBuilder
     private var finish: some View {
-        heading
-        if let result = state.rivalResult {
-            let margin = abs(result.gapSeconds)
-            let winner = result.youWon ? "You beat \(RowRivalInstant.name)" : "\(RowRivalInstant.name) won"
-            let by = margin < 1 ? "under 1 s" : DiaryFormat.count(margin.rounded()) + " s"
-            line("\(winner) by \(by)", 21, result.youWon ? WatchTrainColour.done : WatchTrainColour.amber)
-                .placed(scale, 12, 36, 184, 26).accessibilityIdentifier("watch.row.result")
+        ZStack(alignment: .top) {
+            if let art {
+                JourneyScene(instant: crossing, kit: .rowing, art: art, isBare: true, fillsWrist: true)
+            }
+            LinearGradient(stops: [.init(color: .black.opacity(0.7), location: 0),
+                                   .init(color: .black.opacity(0.22), location: 0.45),
+                                   .init(color: .clear, location: 0.62),
+                                   .init(color: .clear, location: 0.86),
+                                   .init(color: IronroadStyle.background, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
         }
-        cell(metres, "Metres", 13, 79.5, WatchTrainColour.figure)
-        cell(clock, RunCopy.time, 119, 79.5, WatchTrainColour.cream)
-        if let xp = row.xpWaiting {
-            line("\(DiaryFormat.count(Double(xp))) \(WorkoutLogCopy.xpWaiting)", 20, WatchTrainColour.figure)
-                .placed(scale, 10, 115, 188, 24).accessibilityIdentifier("watch.row.xp")
+        .frame(width: scale.size.width, height: scale(157)).clipped().allowsHitTesting(false)
+        if !face.showsBack {
+            Button { showsDetails = true } label: {
+                HStack(spacing: scale(4)) {
+                    Image(systemName: "info.circle").font(.system(size: scale(14), weight: .medium))
+                    line("Details", 19, WatchTrainColour.cream)
+                }
+                .foregroundStyle(WatchTrainColour.cream)
+                .frame(width: scale(92), height: scale(36)).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).placed(scale, 10, 1, 92, 36)
+            .accessibilityIdentifier("watch.row.details")
         }
-        button(WorkoutLogCopy.saveOnWatch, .save, .gold, 9, 144, 190, 44, size: 23.5)
-        button(WorkoutLogCopy.keepGoing, .keepGoing, .plain, 13.5, 193.5, 94, 38, size: 21)
-        button(WorkoutLogCopy.discard, .discard, .red, 110.5, 193.5, 83, 38, size: 19.5)
+        VStack(spacing: 0) {
+            line(verdict, 29, state.rivalResult?.youWon == false ? WatchTrainColour.cream : WatchTrainColour.figure)
+            if let result = state.rivalResult, abs(result.gapSeconds) >= 0.05 {
+                let seconds = abs(result.gapSeconds)
+                let margin = seconds.rounded() < 60 ? DiaryFormat.count(seconds.rounded()) + " s" : RaceWords.time(seconds)
+                line(seconds < 1 ? "by under 1 s" : "by " + margin, 21, WatchTrainColour.cream)
+            }
+        }
+        .outlined(scale(1.5)).placed(scale, 9, 34, 190, 49)
+        .containerIdentifier("watch.row.result")
+        button(WorkoutLogCopy.saveOnWatch, .save, .gold, 15, 151, 178, 44, size: 24)
+        Button { helper.requestRow(.keepGoing, for: state) } label: {
+            line(WorkoutLogCopy.keepGoing, 21, WatchTrainColour.cream)
+                .frame(width: scale(115), height: scale(42)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).placed(scale, 22, 197, 115, 42)
+        .accessibilityIdentifier("watch.row.keepGoing")
+        Button { discardRequest = state } label: {
+            Image(systemName: "trash").font(.system(size: scale(17), weight: .medium))
+                .foregroundStyle(Color(hex: 0xFF9982))
+                .frame(width: scale(44), height: scale(42)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).placed(scale, 139, 197, 44, 42)
+        .accessibilityIdentifier("watch.row.discard")
+        .sheet(isPresented: $showsDetails) {
+            VStack(spacing: scale(8)) {
+                Image(Skill.endurance.assetName).resizable().interpolation(.none).scaledToFit()
+                    .frame(width: scale(48), height: scale(48))
+                line("\(metres) m", 34, WatchTrainColour.cream)
+                line(clock, 26, WatchTrainColour.cream)
+                if let xp = row.xpWaiting {
+                    line("\(DiaryFormat.count(Double(xp))) \(WorkoutLogCopy.xpWaiting)", 20, WatchTrainColour.figure)
+                        .accessibilityIdentifier("watch.row.xp")
+                }
+            }
+            .containerIdentifier("watch.row.details.sheet")
+        }
     }
 }
 
