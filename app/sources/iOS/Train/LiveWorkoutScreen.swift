@@ -153,7 +153,12 @@ struct LiveWorkoutScreen: View {
 
     /// Nothing opens over a panel, nor over a finished exercise the player has open again, nor over an Undo.
     private var isRoadBlocked: Bool { place.panel != nil || isKeptToSets }
-    private var isKeptToSets: Bool { workout.reopened != nil || store.removed != nil }
+    private var isKeptToSets: Bool {
+        // After a warm-up the rest road can log the first working set directly.
+        // Leave the invitation in view before that tap would opt out.
+        workout.reopened != nil || store.removed != nil
+            || (!isPad && workout.rookInvitation(at: workout.current) != nil)
+    }
 
     /// What the road opens or closes by, but for the time.
     private struct RoadTurn: Equatable {
@@ -842,7 +847,8 @@ private struct RookMatchStrip: View {
     @State private var showsScore = false
 
     var body: some View {
-        if let offer = workout.rookInvitation(at: workout.current) {
+        if workout.current?.block == workout.inHand,
+           let offer = workout.rookInvitation(at: workout.current) {
             invitation(offer)
         } else if let score = store.rookScore {
             margin(score)
@@ -894,7 +900,7 @@ private struct RookMatchStrip: View {
                     .foregroundStyle(score.you > score.rook ? TrainPalette.good : plum)
                 TrainChevron().stroke(plum, lineWidth: 1.5).frame(width: 11, height: 6)
                 Spacer(minLength: 0)
-                if let reps = score.leadAt {
+                if workout.current?.block == workout.inHand, let reps = score.leadAt {
                     Text(WorkoutLogCopy.repsForLead(reps)).foregroundStyle(IronroadStyle.figure)
                 }
             }

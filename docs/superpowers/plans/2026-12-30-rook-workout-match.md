@@ -21,7 +21,14 @@
 - [x] In LiveWorkoutScreen.swift present an inline choice and lead without covering totals or obscuring the rep strip. In WatchTrainHost.swift and WatchRestScreen.swift support an independent recording and preserve companion behaviour.
 - [x] Check the changed sources against both Apple SDKs. Add a separate release note and commit. Keep the PR out of the pilot build.
 
-## 3. Before delivering the follow-up
+## 3. Put the match on each device
+
+- [x] Replace the crowded totals on the phone with a single margin and a score disclosure. Put Rook's portrait in the challenge, the column heading and the rep strip.
+- [x] Use the matched rows to align a separate wide iPad log. Verify the displayed row XP totals through logging and undo.
+- [x] Give the Watch an illustrated rest scene and mark Rook's count in the active set. Keep the solo road available.
+- [ ] Compare simulator captures to each device's reference. Record behavioural and visual differences separately.
+
+## 4. Before delivering the follow-up
 
 - [ ] On the combined app verify ordinary, offered, declined, matched, corrected and resumed sessions. Check the narrowest supported screen, a wide iPad and a Watch. Compare the same solo submission and forged balance.
 - [ ] Review the result persistence, end-of-workout sequence and larger device layouts in the [design](../specs/2026-12-30-rook-workout-match.md) as independent changes before announcing a complete rivalry.

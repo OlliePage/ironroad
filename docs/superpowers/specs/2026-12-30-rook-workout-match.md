@@ -12,9 +12,17 @@ Keep the comparison pill and the player's ordinary controls. Rook goes first. Th
 
 A player trailing by 172 whose next opponent set brings 760 would move 39 ahead with a 971-point set. Preview a count that would lead only when the current load and scoring engine establish it. Never select a different weight or rep count for the player. Do not show stale predictions for corrections or unavailable figures. An undo, edit or resumption must use the same opponent. Keep the timer and notes legible.
 
+## How the match fits each device
+
+- On iPhone, put the invitation under the exercise. Give Rook his own portrait and a row for both choices. When the player accepts, keep one short lead line and put the totals and the solo option behind a tap. Rook's portrait marks his rep on the picker. A personal record can share that tile.
+- Keep the comparison cells in their own column. At the same weight the pill gives reps. At different weights show both numbers. Preserve the player's XP and check mark.
+- On a wide iPad give Rook a separate column beside the player's log. Use the same vertical positions for both sets. Show XP for completed pairs only. Subtract consecutive rounded totals for the row awards, so the awards add back to the score. Compact windows retain the inline treatment.
+- On Watch show his count on the rep drum. If his weight differs, his count is outside the drum or a medal would collide, give an explicit comparison. During rest show the illustrated bench with the timer above and a single capsule below. Solo keeps the normal road.
+
+The portrait uses the first panel of the selected training illustration. The rest scene comes from the shared-rack study. The references establish the intended composition. A green design check still requires a separate visual review on that device.
+
 ## Separate follow-ups
 
-- Wide iPad gets a dedicated aligned opponent column when the remaining log still fits. Compact windows retain the shared table. Watch needs an active-set comparison alongside its existing rest capsule.
 - Preserve one result by account and workout across the outbox and a relaunch before sending. For the whole-match verdict, count every agreed slot on Rook's side and zero for the player's missing slots. The live matched-pair score is provisional.
 - Present the verdict only after personal XP and forging. Normal saved lifts use WorkoutPourScreen with a coin tile. Its skip and natural completion meet at WorkoutPourModel.finishNow(). Handle the separate PhoneWorkoutOutcomeScreen forge route too. Replays and dismissals cannot settle anything again. Keep the chest available.
 - Add rematch memory, training progression and occasional callbacks grounded in recorded numbers. No private notes or invented claims about previous encounters.

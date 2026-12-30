@@ -16,6 +16,10 @@ struct WatchTrainHost: View {
                 if let workout = train.workout, let offer = workout.rookInvitation(at: row),
                    let block = workout.block(row.block) {
                     invitation(offer, exercise: block.title)
+                        .contentShape(Rectangle())
+                        .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { drag in
+                            if drag.translation.height > abs(drag.translation.width) { train.backToRest() }
+                        })
                 } else {
                     WatchSetScreen(train: train, row: row).transition(.move(edge: .bottom))
                 }

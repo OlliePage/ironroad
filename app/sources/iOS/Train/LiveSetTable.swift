@@ -472,7 +472,8 @@ struct CurrentSetPanel: View {
                     if let advice {
                         RestAdvice(words: advice).padding(.trailing, sizes.panelPadding.trailing)
                     } else if sizes.rookColumn == 0, let lift = page.workout.rookLift(row.id),
-                              page.workout.row(row.id)?.set.weightKilograms != lift.kilograms || store.rookScore == nil {
+                              page.workout.row(row.id)?.set.weightKilograms != lift.kilograms || store.rookScore == nil
+                                || lift.reps > store.strip.count {
                         Menu {
                             Button(WorkoutLogCopy.trainSolo) { store.change(isNews: false) { $0.trainSolo() } }
                         } label: {

@@ -161,7 +161,7 @@ struct PadRookBreakdown: View {
                         .layoutPriority(1)
                 }
             }
-            if let count = score.leadAt {
+            if page.workout.current?.block == page.workout.inHand, let count = score.leadAt {
                 Text(WorkoutLogCopy.repsForLead(count)).foregroundStyle(IronroadStyle.figure)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else if let next = page.toDo.first {
