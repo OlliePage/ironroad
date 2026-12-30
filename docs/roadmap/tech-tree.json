@@ -2443,7 +2443,7 @@
       "id": "ch-rest-iron",
       "area": "character",
       "title": "Rest on the road with painted iron and a seated traveller",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "A first set of painted poses and weights between sets, with the existing clock and offline wardrobe.",
       "depends": [
@@ -2454,10 +2454,11 @@
         "app/sources/iOS/Train/RestIron.swift",
         "app/tests/iOS/RestRoadScreenTests.swift",
         "app/tests/watchOS/WatchTrainTests.swift",
-        "tools/art/watch-training.swift"
+        "https://github.com/OlliePage/ironroad/pull/826",
+        "tools/art/watch-training.swift",
+        "teardown 2026-12-30: kept resources — Codex/ch-rest-iron is running the release for TestFlight build 3673 in this checkout and scratch folder. Review at 14.54 GMT today or clear when Apple finishes processing."
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-rest-iron"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-rest-study",
