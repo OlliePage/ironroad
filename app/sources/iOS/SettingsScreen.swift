@@ -25,7 +25,6 @@ struct SettingsScreen: View {
     /// Where a full setup code takes the player once it has connected them.
     let onConnected: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     /// What is open and typed. The root screen holds it, so a window that
     /// turns or narrows keeps it; a proof or a test lets the screen hold its own.
     private let givenForm: SettingsForm?
@@ -134,9 +133,9 @@ struct SettingsScreen: View {
                 cards(page) { FadingSpeedChoices(store: fadingSpeedStore, skills: skillModel) }
                     .task { await fadingSpeedStore.refresh() }
             }
-        case .notifications: notificationPage
+        case .notifications: cards(page) { PadSettingsNotifications(notifications: notifications, layout: .phone) }
         case .privacy: cards(page) { PrivacyWords(size: 18).padding(14).settingsSurface() }
-        case .whatsNew: whatsNewPage
+        case .whatsNew: cards(page) { PadSettingsWhatsNew(layout: .phone) }
         #if DEBUG
         case .avatarLab: AvatarRuntimeProofScreen()
         #endif
@@ -149,132 +148,8 @@ struct SettingsScreen: View {
     }
 
     private func cards<Content: View>(_ page: SettingsPage, @ViewBuilder content: @escaping () -> Content) -> some View {
-        PhoneSettingsPage(title: page.title, identifier: "phone.settings.\(page.rawValue).screen", isList: false,
+        PhoneSettingsPage(title: page.title, identifier: "phone.settings.\(page.rawValue).screen",
                           depth: page.path.count + 1, content: content)
-    }
-
-    private var whatsNewPage: some View {
-        PhoneSettingsPage(title: SettingsPage.whatsNew.title, identifier: "phone.settings.whats-new.screen") {
-            if ReleaseLog.current.releases.isEmpty {
-                Section {
-                    Text(SettingsCopy.nothingReleased + ".")
-                        .foregroundStyle(IronroadStyle.muted)
-                }.listRowBackground(IronroadStyle.inset)
-            } else {
-                // Newest first: the log's own order, unchanged.
-                ForEach(ReleaseLog.current.releases) { release in
-                    Section {
-                        ForEach(release.notes, id: \.self) { note in
-                            IronroadStyle.wordsText(note, size: 17).foregroundStyle(IronroadStyle.cream)
-                        }
-                    } header: {
-                        IronroadStyle.numberText(whatsNewSectionHeader(for: release), size: 17)
-                    }
-                    .listRowBackground(IronroadStyle.inset)
-                }
-            }
-        }
-    }
-
-    private func whatsNewSectionHeader(for release: ReleaseLog.Release) -> String {
-        guard let label = release.label, !label.isEmpty else { return release.displayDate }
-        return "\(release.displayDate) · \(label)"
-    }
-
-    private var notificationPage: some View {
-        PhoneSettingsPage(title: SettingsPage.notifications.title, identifier: "phone.settings.notifications.screen") {
-                Section {
-                    LabeledContent(SettingsCopy.applePermission) {
-                        Text(notifications.authorizationState.displayName)
-                            .foregroundStyle(notificationStatusColour)
-                    }
-
-                    LabeledContent("This \(DeviceWords.kind)") {
-                        Text(notifications.registrationState.displayName)
-                            .lineLimit(2, reservesSpace: true)
-                            .foregroundStyle(IronroadStyle.cream)
-                    }
-
-                    if notifications.authorizationState == .notDetermined {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(
-                                SettingsCopy.whyNotifications
-                            )
-                            .font(IronroadStyle.font(.body))
-                            .foregroundStyle(IronroadStyle.muted)
-
-                            Button(SettingsCopy.enableNotifications) {
-                                Task {
-                                    await notifications.requestPermissionFromUser()
-                                }
-                            }
-                            .settingsRowButton()
-                            .accessibilityIdentifier("phone.settings.notifications.enable")
-                        }
-                    }
-
-                    if notifications.authorizationState.needsSystemSettings {
-                        Button(SettingsCopy.openSystemSettings) {
-                            guard let url = URL(
-                                string: UIApplication.openSettingsURLString
-                            ) else { return }
-                            openURL(url)
-                        }
-                        .settingsRowButton(.quiet)
-                        .accessibilityIdentifier("phone.settings.notifications.system")
-                    }
-
-                    if notifications.registrationState.offersRetry(authorization: notifications.authorizationState) {
-                        Button(SettingsCopy.retryRegistration) {
-                            Task { await notifications.retryRegistration() }
-                        }
-                        .settingsRowButton(.quiet)
-                        .accessibilityIdentifier("phone.settings.notifications.retry")
-                    }
-
-                    ForEach(NotificationPreference.allCases, id: \.self) { preference in
-                        Toggle(
-                            preference.displayName,
-                            isOn: Binding(
-                                get: { notifications.isEnabled(preference) },
-                                set: { notifications.set(preference, enabled: $0) }
-                            )
-                        )
-                        .toggleStyle(SettingsSwitchStyle())
-                        .disabled(notifications.preferenceRevision == nil)
-                    }
-
-                    Button(SettingsCopy.saveNotifications) {
-                        Task { await notifications.savePreferences() }
-                    }
-                    .disabled(
-                        notifications.preferenceRevision == nil
-                            || notifications.isLoadingPreferences
-                    )
-                    .settingsRowButton()
-                    .accessibilityIdentifier("phone.settings.notifications.save")
-                } header: {
-                    Text(SettingsCopy.workoutAlerts).font(IronroadStyle.gameFont(size: 17))
-                } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(SettingsCopy.notificationsRule)
-                        if let note = Self.deliveryNote(notifications.authorizationState) { Text(note) }
-                        if let message = notifications.registrationMessage {
-                            Text(message)
-                                .foregroundStyle(IronroadStyle.lagging)
-                        }
-                        if let message = notifications.preferenceMessage {
-                            Text(message)
-                                .foregroundStyle(
-                                    notifications.hasPreferenceConflict
-                                        ? IronroadStyle.levelUp
-                                        : IronroadStyle.muted
-                                )
-                        }
-                    }
-                }
-                .listRowBackground(IronroadStyle.inset)
-        }
     }
 
     /// What Apple's own answer means for the alerts chosen above.
@@ -290,8 +165,6 @@ struct SettingsScreen: View {
     private func closeScreen() {
         if let onClose { onClose() } else { dismiss() }
     }
-
-    private var notificationStatusColour: Color { Self.colour(of: notifications.authorizationState) }
 
     static func colour(of state: PhoneNotificationAuthorizationState) -> Color {
         switch state {
@@ -428,8 +301,6 @@ struct SettingsPageHead: View {
 struct PhoneSettingsPage<Content: View>: View {
     let title: String
     let identifier: String
-    /// False for a page of cards, which scrolls and is no list.
-    var isList = true
     var depth = PhoneShellNavigationDepth.firstPush
     @ViewBuilder let content: () -> Content
     @Environment(\.dismiss) private var dismiss
@@ -444,14 +315,12 @@ struct PhoneSettingsPage<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SettingsPageHead(title: title) { dismiss() }.padding(.horizontal, isList ? 12 : 2)
+            SettingsPageHead(title: title) { dismiss() }.padding(.horizontal, 2)
             ScrollViewReader { scroll in
                 scroller
                     .task { await showFoot(scroll) }
                     .font(IronroadStyle.font(.body, size: 17))
                     .foregroundStyle(IronroadStyle.cream)
-                    .listSectionSpacing(14)
-                    .scrollContentBackground(.hidden)
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         Color.clear.frame(height: keyboardOverlap).allowsHitTesting(false)
                     }
@@ -487,31 +356,19 @@ struct PhoneSettingsPage<Content: View>: View {
         }
     }
 
-    @ViewBuilder private var scroller: some View {
-        if isList {
-            Form {
+    private var scroller: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
                 content()
                 #if DEBUG
-                if TrainFixture.showsFoot {
-                    Color.clear.frame(height: 1).id("settings.foot")
-                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
-                }
+                if TrainFixture.showsFoot { Color.clear.frame(height: 1).id("settings.foot") }
                 #endif
             }
-        } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    content()
-                    #if DEBUG
-                    if TrainFixture.showsFoot { Color.clear.frame(height: 1).id("settings.foot") }
-                    #endif
-                }
-                .padding(.top, 6).padding(.bottom, 14)
-                .frame(maxWidth: 520)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollIndicators(.hidden)
+            .padding(.top, 6).padding(.bottom, 14)
+            .frame(maxWidth: 520)
+            .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.hidden)
     }
 
     /// For a photograph of the page's end, which `--ironroad-train-foot` asks for.

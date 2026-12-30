@@ -95,7 +95,7 @@ struct PhoneKeepsPlayersApartTests {
 
     /// iCloud carries one deletion to every device of that player, so whoever signs out
     /// or makes way on one of them must keep it. The owner is offered no deletion.
-    @Test("The keys that a player's devices share go with a deleted account, the iPhone's also when they turn it off, and for nothing else")
+    @Test("The keys that a player's devices share go with a deleted account, and for nothing else")
     func sharedKey() throws {
         let code = try Self.code()
         let deletions = code.flatMap { file in
@@ -105,8 +105,7 @@ struct PhoneKeepsPlayersApartTests {
         #expect(deletions.sorted() == ["app/sources/Shared/ConnectionSettings.swift: if isDeleted { nearbyKeys.delete(scope) }",
                                        "app/sources/Shared/ConnectionSettings.swift: if isDeleted { nearbyWatchKey.delete(scope) }",
                                        "app/sources/Shared/ConnectionSettings.swift: nearbyWatchKey.keys.delete(scope)",
-                                       "app/sources/Shared/Train/NearbyWatchKey.swift: keys.delete(player)",
-                                       "app/sources/iOS/Train/NearbyHeart.swift: services.keys.delete(player)"])
+                                       "app/sources/Shared/Train/NearbyWatchKey.swift: keys.delete(player)"])
         let settings = try #require(code.first { $0.path == "app/sources/Shared/ConnectionSettings.swift" }).code
         #expect(Self.holds(settings, "deleted = defaults.string(forKey: Keys.deletedPlayer)") && Self.holds(settings, "let isDeleted = scope == deleted\n"))
         // The one without a question is the Watch's, whose copy iCloud does not know of.

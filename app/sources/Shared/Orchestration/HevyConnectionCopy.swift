@@ -9,7 +9,7 @@ public enum HevyConnectionCopy {
     public static let onlyPro = "Hevy only gives keys to Pro members."
     /// Its row in Connectors: on, not connected yet, and refused.
     public static let counts = "All you do in Hevy counts", everyLift = "Every lift you log there", wantsNewKey = "It wants a new key"
-    public static let bringIn = "Bring in workouts", offKeeps = "Off keeps everything you have earned"
+    public static let bringIn = "Bring in from Hevy", offKeeps = "Off keeps everything you have earned"
     public static let refused = "Hevy no longer takes your key. Paste a new one to carry on. Nothing you have earned is lost."
     public static let openPage = "Open your key page in Hevy"
     public static let field = "Paste your Hevy key"

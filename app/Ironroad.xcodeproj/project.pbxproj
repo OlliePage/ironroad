@@ -1153,7 +1153,6 @@
 		B24D21CAD677746FA45B41D3 /* SetupCodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FBB8F06048821041C92C947 /* SetupCodeTests.swift */; };
 		B2515CD39F2E69EB8463C8A7 /* SleepRecoverySettingPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53BA9B7C6F6BAE94A83065EF /* SleepRecoverySettingPolicy.swift */; };
 		B28CC0B0161B0F5F532E4B15 /* FriendsPieces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57EC81ACE48B2A254AA1663A /* FriendsPieces.swift */; };
-		B2AFDFD61F625277BDFAFEC6 /* SettingsBodyMassHealthSyncSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C9E1ABD1106A9BD1454B517 /* SettingsBodyMassHealthSyncSection.swift */; };
 		B2F1F729D14A156482895FDC /* SkillIcons.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2C276C2769F1F500DCBD660E /* SkillIcons.xcassets */; };
 		B32DBBE43B59D3DDF7CEA7A3 /* WatchBesidePractice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C2868A6C50B6C69C73C1DDD /* WatchBesidePractice.swift */; };
 		B346D75EE47484E444F0FA6B /* AvatarDirectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E687EEE86588113D71BA827D /* AvatarDirectorTests.swift */; };
@@ -2179,7 +2178,6 @@
 		5B79C7575A763290E2251AE6 /* PadSettingsPieces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadSettingsPieces.swift; sourceTree = "<group>"; };
 		5C22503F8460F7F96CE06377 /* field_gate.usdz */ = {isa = PBXFileReference; lastKnownFileType = file.usdz; path = field_gate.usdz; sourceTree = "<group>"; };
 		5C7B730373608A4C2F2913EF /* HealthKitBodyMassClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitBodyMassClientTests.swift; sourceTree = "<group>"; };
-		5C9E1ABD1106A9BD1454B517 /* SettingsBodyMassHealthSyncSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsBodyMassHealthSyncSection.swift; sourceTree = "<group>"; };
 		5CAAC02AE06FFA8DF836ED84 /* InventoryBag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InventoryBag.swift; sourceTree = "<group>"; };
 		5CC4F927EBC80DFCA421451E /* PetCollection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetCollection.swift; sourceTree = "<group>"; };
 		5CCC57420252B90B07D1E1FE /* IronroadTrainPanelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadTrainPanelTests.swift; sourceTree = "<group>"; };
@@ -4398,7 +4396,6 @@
 				0A994401ADF28D4B5634EE14 /* RewardLightView.swift */,
 				C5A107327806BB242A979E0E /* RoadwardenAssets.xcassets */,
 				56195F1D43F06B3183E08841 /* RoadwardenCloth.metal */,
-				5C9E1ABD1106A9BD1454B517 /* SettingsBodyMassHealthSyncSection.swift */,
 				F0D09C93CE0D8EC28D2789DE /* SettingsRows.swift */,
 				57B8E60C23336A42C261851A /* SettingsScreen.swift */,
 				22CE138C2011306C577D8F7B /* SettingsWatchChangesRow.swift */,
@@ -6582,7 +6579,6 @@
 				850EB0817DE4C950B1320C58 /* SetKindPanel.swift in Sources */,
 				0A2BCF79EAAA6A15BB0D4713 /* SetRoadScreen.swift in Sources */,
 				36A2585B67B02E88883A9CF6 /* SetTableSizes.swift in Sources */,
-				B2AFDFD61F625277BDFAFEC6 /* SettingsBodyMassHealthSyncSection.swift in Sources */,
 				474ABD12DB05808595B7E333 /* SettingsCopy.swift in Sources */,
 				9B75878CFE7C725A1B5EFD76 /* SettingsLockScreenPanelRow.swift in Sources */,
 				CC474F88673D535CA9823339 /* SettingsPages.swift in Sources */,

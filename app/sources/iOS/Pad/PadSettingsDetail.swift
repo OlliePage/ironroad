@@ -54,7 +54,7 @@ struct PadSettingsDetail: View {
 
 // MARK: - Notifications
 
-private struct PadSettingsNotifications: View {
+struct PadSettingsNotifications: View {
     @ObservedObject var notifications: PhoneNotificationCoordinator
     let layout: SettingsPadLayout
     private var state: PhoneNotificationAuthorizationState { notifications.authorizationState }
@@ -157,34 +157,41 @@ private struct PadSettingsNotifications: View {
 
 // MARK: - What's new
 
-private struct PadSettingsWhatsNew: View {
+struct PadSettingsWhatsNew: View {
     let layout: SettingsPadLayout
     private static let dateWidth: CGFloat = 190
     /// The room a date and its label need, which the first notes share.
     private static let dateHeight: CGFloat = 58
 
     var body: some View {
+        Group {
+            // An iPhone's page scrolls as a whole.
+            if layout == .phone { log } else {
+                ScrollView { log }
+                    .scrollIndicators(.hidden)
+                    .contentMargins(.vertical, 8, for: .scrollContent)
+                    .frame(maxHeight: .infinity)
+            }
+        }
+        .padSettingsStone()
+        .clipShape(RoundedRectangle(cornerRadius: 7))
+    }
+
+    @ViewBuilder private var log: some View {
         let releases = ReleaseLog.current.releases
-        ScrollView {
-            if releases.isEmpty {
-                PadSettingsWords(SettingsCopy.nothingReleased + ".", colour: IronroadStyle.muted).padding(18)
-            } else {
-                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
-                    ForEach(releases) { release in
-                        Section {
-                            notes(of: release)
-                        } header: {
-                            heading(of: release)
-                        }
+        if releases.isEmpty {
+            PadSettingsWords(SettingsCopy.nothingReleased + ".", colour: IronroadStyle.muted).padding(18)
+        } else {
+            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+                ForEach(releases) { release in
+                    Section {
+                        notes(of: release)
+                    } header: {
+                        heading(of: release)
                     }
                 }
             }
         }
-        .scrollIndicators(.hidden)
-        .contentMargins(.vertical, 8, for: .scrollContent)
-        .frame(maxHeight: .infinity)
-        .padSettingsStone()
-        .clipShape(RoundedRectangle(cornerRadius: 7))
     }
 
     /// Beside its notes the date stays in view while they scroll past it.

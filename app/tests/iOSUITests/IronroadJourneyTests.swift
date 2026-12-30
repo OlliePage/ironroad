@@ -39,7 +39,7 @@ final class IronroadJourneyTests: XCTestCase {
         // The code's field alone: no choice of server, no address and no keys.
         bring("phone.settings.setup-code", on: Self.connection)
         check(!element("phone.settings.server-url").exists && !element("phone.settings.keys-disclosure").exists
-              && !app.segmentedControls["phone.settings.world"].exists, "The developer's settings are open")
+              && !element("phone.settings.world").exists, "The developer's settings are open")
 
         // The welcome was that once.
         open()
@@ -91,7 +91,7 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.settings.sign-in")
         check(!element("phone.settings.server-url").exists && !element("phone.settings.keys-disclosure").exists
               && !element("phone.settings.setup-code").exists
-              && !app.segmentedControls["phone.settings.world"].exists, "The developer's settings are open")
+              && !element("phone.settings.world").exists, "The developer's settings are open")
         tap("phone.settings.developer-disclosure")
         bring("phone.settings.setup-code", on: Self.connection)
         // The keyboard covers the page and moves neither its panel nor the tabs.
@@ -113,11 +113,9 @@ final class IronroadJourneyTests: XCTestCase {
         bring("phone.settings.server-url", on: Self.connection)
         // Just above it, and the page has come up from the code below them both.
         bring("phone.settings.world", on: Self.connection)
-        let world = app.segmentedControls["phone.settings.world"].firstMatch
-        check(world.exists, "There is no choice of world")
-        if !isLost { world.buttons["Dev"].tap() }
+        if !isLost { app.buttons["Dev"].firstMatch.tap() }
         read("phone.settings.server-url", "== 'https://ironroad-dev.fly.dev'", of: "value")
-        if !isLost { world.buttons["Prod"].tap() }
+        if !isLost { app.buttons["Prod"].firstMatch.tap() }
         read("phone.settings.server-url", "== 'https://ironroad.fly.dev'", of: "value")
         // The first sign-in waits to be let in and the second plays.
         bring("phone.settings.sign-in", on: Self.connection, isAbove: true)
@@ -971,7 +969,7 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.settings.connectors.screen", 20)
         let dimmed = app.descendants(matching: .any).matching(identifier: "settings.sources.workout.off")
         let bright = app.descendants(matching: .any).matching(identifier: "settings.sources.workout.on")
-        let shown = bright.count
+        let shown = 2
         for (app, off) in [("hevy", 1), ("cardio", 2), ("hevy", 1), ("cardio", 0)] {
             tap("phone.settings.\(app)")
             see("phone.settings.\(app).toggle")

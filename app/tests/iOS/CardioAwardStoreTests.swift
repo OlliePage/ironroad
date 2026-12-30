@@ -1273,7 +1273,7 @@ final class CardioSettingsPresentationTests: XCTestCase {
         await harness.store.setEnabled(true)
         for entry in ["maximum", "resting rate"] {
             let host = try WorkoutViewHost.settingsPanel(
-                PhoneSettingsPage(title: "Heart rates", identifier: "cardio-test", isList: false) {
+                PhoneSettingsPage(title: "Heart rates", identifier: "cardio-test") {
                     HeartRatesPage(store: harness.store, entry: HeartRateEntry())
                 })
             defer { host.close() }
@@ -1294,7 +1294,7 @@ final class CardioSettingsPresentationTests: XCTestCase {
         harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]
         await harness.store.start()
         await harness.store.setEnabled(true)
-        let host = try WorkoutViewHost(PhoneSettingsPage(title: "Heart rates", identifier: "cardio-test", isList: false) {
+        let host = try WorkoutViewHost(PhoneSettingsPage(title: "Heart rates", identifier: "cardio-test") {
             HeartRatesPage(store: harness.store, entry: HeartRateEntry())
             WorkoutsCount(store: harness.store)
         }.preferredColorScheme(.dark))

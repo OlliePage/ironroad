@@ -1,12 +1,13 @@
 import IronroadCore
 import SwiftUI
 
-/// Body weight on iPad: where it stands, where it comes from, and a place to
-/// record another reading with a month standing open beside it.
+/// Body weight, on iPhone and iPad: where it stands, where it comes from, and a place to
+/// record another reading, with a month standing open beside it where there is room.
 struct PadSettingsBodyWeight: View {
     @ObservedObject var store: PhoneBodyMassStore
     let healthSync: BodyMassHealthSyncStore?
-    let settings: ConnectionSettings
+    /// Nil where there is no server to ask for the weigh-ins it keeps.
+    let settings: ConnectionSettings?
     @Bindable var entry: WeightEntry
     let layout: SettingsPadLayout
     /// Something was typed or picked, so this page is now the player's own choice.
@@ -28,14 +29,13 @@ struct PadSettingsBodyWeight: View {
         .fixedSize(horizontal: false, vertical: true)
         if let healthSync { PadWeighInsCard(store: healthSync, spacing: layout.isLow ? 8 : 12) }
         recordCard
-        WeighInList(settings: settings, weights: store, deleted: refresh).padSettingsCard(padding: layout.panePadding)
+        if let settings { WeighInList(settings: settings, weights: store, deleted: refresh).padSettingsCard(padding: layout.panePadding) }
         readStatus
             .task { await refresh() }
             .onChange(of: store.connectionIdentity) { entry.reset() }
             // The page stays open here after a reading is taken, so the next
             // one starts from an empty box and the time it then is.
             .onChange(of: store.lastConfirmedReading, initial: true) { _, confirmed in entry.wasConfirmed(confirmed?.readingID) }
-            .onDisappear { entry.padDidClose() }
     }
 
     private var figureSize: CGFloat { layout.paneWidth >= 480 && !layout.isLow ? 40 : 32 }
@@ -332,6 +332,17 @@ private struct PadWeighInsCard: View {
             if let error = store.errorMessage { PadSettingsWords(error, colour: IronroadStyle.decayText) }
         }
         .padSettingsCard()
+    }
+}
+
+/// Beside the weight that is typed, never in place of it: either adds a reading to the same week.
+private struct WeighInsSwitchRow: View {
+    @ObservedObject var store: BodyMassHealthSyncStore
+
+    var body: some View {
+        SettingsSwitchRow(title: SettingsCopy.weighIns, detail: store.state.title, symbol: "scalemass",
+                          identifier: "phone.settings.body-mass-health.toggle",
+                          isOn: Binding(get: { store.enabled }, set: { on in Task { await store.setEnabled(on) } }))
     }
 }
 

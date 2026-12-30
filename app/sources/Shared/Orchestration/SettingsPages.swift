@@ -194,4 +194,11 @@ public struct SettingsPadLayout: Equatable, Sendable {
         showsMonth = size.height >= (paneWidth >= Self.monthBeside ? 800 : 1_040)
         isLow = size.height < 700
     }
+
+    /// An iPhone's page, which draws what an iPad's narrowest pane does.
+    public static let phone = SettingsPadLayout()
+    private init() {
+        (listWidth, gap, panePadding, rowHeight, paneWidth) = (0, 0, 14, 54, 356)
+        (showsMonth, isLow) = (false, false)
+    }
 }
