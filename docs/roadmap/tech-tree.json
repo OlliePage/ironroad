@@ -12173,6 +12173,7 @@
       ],
       "evidence": [
         "game/sources/IronroadPersistence/SQLiteRowRivalEvidence.swift",
+        "game/sources/IronroadPersistence/SQLiteRowRivalLedger.swift",
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
       ],
       "updated": "2026-12-30",
@@ -12191,11 +12192,12 @@
       "evidence": [
         "app/sources/iOS/PhoneKineticsForgeView.swift",
         "docs/superpowers/plans/2026-12-30-rook-finish.md",
+        "docs/superpowers/specs/2026-12-30-rook-finish.md",
         "game/tests/IronroadCoreTests/RookVoiceTests.swift"
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-finish",
-      "session": "Codex/sh-rook-finish — Keep the illustrated forge wall behind the final title on iPhone"
+      "session": "Codex/sh-rook-finish — Frame the ordinary result separately from the earned dialogue"
     },
     {
       "id": "sh-rook-match",
@@ -12217,7 +12219,7 @@
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-match",
-      "session": "Codex/sh-rook-match — Fit the iPad add-set control without clipping either first row"
+      "session": "Codex/sh-rook-match — Keep the Watch capsule steady and show the next lift under the paired iPad log"
     },
     {
       "id": "sh-rook-offer",
@@ -12226,19 +12228,22 @@
       "status": "active",
       "size": "L",
       "summary": "Offer a funded contest, keep its agreed sets across retries and reveal both balances after the forge.",
-      "session": "Codex/sh-rook-offer — Recover ambiguous acceptance, preserve saved outcomes and rehearse the forge against local receipts",
       "depends": [
         "sh-rook-stakes",
         "sh-rook-finish"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/operations/2026-12-30-rook-offer.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-offer",
+      "session": "Codex/sh-rook-offer — Separate wager receipts from the personalised forge and inn exchanges"
     },
     {
       "id": "sh-rook-profile",
       "area": "shell",
       "title": "Choose a private training rival",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Save a rival name, challenge and weekly limit for one player across devices. Match the limit to recent training days.",
       "depends": [
@@ -12249,11 +12254,12 @@
         "game/sources/IronroadCore/Train/RivalProfile.swift",
         "game/sources/IronroadPersistence/SQLiteRivalProfileStore.swift",
         "game/sources/IronroadServer/RivalRoutes.swift",
-        "game/tests/IronroadPersistenceTests/RivalProfileTests.swift"
+        "game/tests/IronroadPersistenceTests/RivalProfileTests.swift",
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift"
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-profile",
-      "session": "Codex/sh-rook-profile — Give the rival an independent season, gradual training progression and native profiles"
+      "pauseReason": "Ordered rolls and seasons implemented. Rerun the corrected rival persistence cases within the next branch test window before marking verified."
     },
     {
       "id": "sh-rook-river",
@@ -12271,6 +12277,7 @@
         "app/sources/iOS/Pad/PadTrainRow.swift",
         "app/sources/iOS/Train/ExercisePage.swift",
         "app/sources/iOS/Train/TrainRunFinish.swift",
+        "app/sources/iOS/Train/TrainRunPaused.swift",
         "app/sources/iOS/Train/TrainRunRace.swift",
         "app/sources/iOS/Train/WrittenRow.swift",
         "app/sources/watchOS/Train/WatchBesideRiver.swift",
@@ -12284,13 +12291,13 @@
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-river",
-      "session": "Codex/sh-rook-river — Give the iPhone river race a larger live heart zone chart with times"
+      "session": "Codex/sh-rook-river — Align the Watch rowing controls, comparisons and finish with their native designs"
     },
     {
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
       "depends": [
@@ -12305,8 +12312,7 @@
         "game/tests/IronroadCoreTests/RoadRookTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-road",
-      "session": "Codex/sh-rook-road — Use spare height above live iPhone ghost race figures for the road"
+      "branch": "Codex/sh-rook-road"
     },
     {
       "id": "sh-rook-stakes",
