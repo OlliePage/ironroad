@@ -5247,6 +5247,7 @@
         "go-friends",
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
+        "sh-rook-work-in",
         "ui-log-back",
         "sh-log-tab-blur",
         "sh-widget-avatar-persistence",
@@ -12035,6 +12036,20 @@
         "teardown 2026-10-04: kept resources — TestFlight build 3573 carries it; teardown held because Xcode's shared DTService still has the old worktree open; retry later"
       ],
       "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-rook-work-in",
+      "area": "shell",
+      "title": "Rook works in between lifting sets",
+      "status": "active",
+      "size": "M",
+      "summary": "An occasional training partner for familiar lifts, with a saved set comparison and a turn during rest. No currency changes.",
+      "session": "Codex/sh-rook-work-in — Build and verify account-scoped lifting encounters using existing logs and rest surfaces alongside the cardio rollout",
+      "depends": [
+        "in-train-figures"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-rook-boat",
