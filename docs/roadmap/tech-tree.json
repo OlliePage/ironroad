@@ -12237,7 +12237,7 @@
       "id": "sh-rook-profile",
       "area": "shell",
       "title": "Choose a private training rival",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Save a rival name, challenge and weekly limit for one player across devices. Match the limit to recent training days.",
       "depends": [
@@ -12251,7 +12251,8 @@
         "game/tests/IronroadPersistenceTests/RivalProfileTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-profile"
+      "branch": "Codex/sh-rook-profile",
+      "session": "Codex/sh-rook-profile — Give the rival an independent season, gradual training progression and native profiles"
     },
     {
       "id": "sh-rook-river",
