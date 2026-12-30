@@ -2,6 +2,13 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-30",
+      "label": "Version 68",
+      "notes": [
+        "On iPhone, the Train tab now stands on a riveted stone of its own, which turns bronze when open."
+      ]
+    },
+    {
       "date": "2026-12-29",
       "label": "Version 68",
       "notes": [

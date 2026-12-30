@@ -12,12 +12,16 @@ private struct PhoneShellTabButton: View {
     let isLocked: Bool
     let showsVisitor: Bool
     let unseenOutcomeCount: Int
+    /// Train on the iPhone stands on a riveted stone of its own, so the eye
+    /// goes to it first (Ollie, 30 Dec 2026).
+    var standsOnStone = false
     let select: (ShellDestination) -> Void
 
     var body: some View {
         Button { select(item) } label: {
             VStack(spacing: 0) {
                 PhoneNavigationIcon(assetName: item.navigationAssetName, size: iconSize)
+                    .shadow(color: .black.opacity(standsOnStone ? 0.5 : 0), radius: 1.5, y: 2)
                     .overlay(alignment: .topTrailing) {
                         if unseenOutcomeCount > 0, item == .home || item == .adventureLog {
                             PhoneOutcomeCountBadge(count: unseenOutcomeCount).offset(x: 7, y: -2)
@@ -33,13 +37,21 @@ private struct PhoneShellTabButton: View {
                     .font(IronroadStyle.gameFont(size: titleSize))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
+                    .shadow(color: IronroadStyle.background.opacity(standsOnStone ? 0.8 : 0), radius: 0, x: 1, y: 1)
             }
-            .foregroundStyle(isSelected ? IronroadStyle.figure : IronroadStyle.muted)
+            .foregroundStyle(isSelected ? IronroadStyle.figure : standsOnStone ? IronroadStyle.cream : IronroadStyle.muted)
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .contentShape(Rectangle())
             .background {
                 Rectangle().fill(isSelected ? IronroadStyle.phoneBronze.opacity(0.22) : Color.clear)
+                if standsOnStone {
+                    // Drawn for an iPhone 17 Pro: the corners keep their shape on a wider or narrower one.
+                    Image(isSelected ? "TrainTabStoneOpen" : "TrainTabStone")
+                        .resizable(capInsets: EdgeInsets(top: 20, leading: 20, bottom: 20, trailing: 20))
+                        .interpolation(.none)
+                        .padding(.leading, 1).padding(.vertical, 1)
+                }
             }
             .overlay(alignment: divider ?? .leading) {
                 if let divider {
@@ -84,7 +96,7 @@ struct PhoneFrameNavigationBar: View {
                     height: edge == .top ? PhoneShellOverlayLayout.topRailHeight : PhoneShellOverlayLayout.bottomRailHeight,
                     divider: item == items.first ? nil : .leading,
                     isLocked: mapLocked && item == .map, showsVisitor: hasActiveVisitor,
-                    unseenOutcomeCount: unseenOutcomeCount, select: select)
+                    unseenOutcomeCount: unseenOutcomeCount, standsOnStone: item == .train, select: select)
             }
         }
         .padding(.horizontal, PhoneShellOverlayLayout.sideRailWidth)
