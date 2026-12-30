@@ -70,7 +70,13 @@ struct PhoneFriendsPage: View {
 
     private func levels(of player: FriendsPresentation.Row) -> some View {
         VStack(spacing: 8) {
+            #if DEBUG
+            if AppraisalReview.enabled, let own = store.friends?.rows.first(where: { $0.isYou }) {
+                AppraisalLevels(own: own, player: player)
+            } else { FriendsHeading(player.name) }
+            #else
             FriendsHeading(player.name)
+            #endif
             FriendLevelsGrid(levels: player.levels, columns: 3)
             FriendsTotalLine(total: player.levels.totalLevel)
         }

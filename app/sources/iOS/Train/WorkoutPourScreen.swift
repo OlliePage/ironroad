@@ -124,6 +124,9 @@ struct WorkoutPourScreen<List: View>: View {
     let close: () -> Void
     @ViewBuilder let list: (_ isUpright: Bool) -> List
 
+    #if DEBUG
+    @State private var showsSkills = false
+    #endif
     @State private var isChestOpen = false
     @State private var isOnScreen = false
     @State private var headHeight: CGFloat = 0
@@ -144,7 +147,17 @@ struct WorkoutPourScreen<List: View>: View {
 
     var body: some View {
         FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList, list: listWithRecords) {
-            if isChestOpen { chestPage } else { pour }
+            #if DEBUG
+            if AppraisalReview.enabled, TrainFixture.board == .rushDoneRecords, !isPad, !isChestOpen, !showsSkills {
+                AppraisalFinish(stage: .paid, workout: words ?? "Push A", xp: XPFormat.whole(model.outcome.totalXP),
+                                gain: model.gain, tiles: model.tiles, showDetails: { showsSkills = true }) {
+                    if hasChest { chestPicture(150).frame(height: 126) }
+                    foot(isFinished: true)
+                }
+            } else { standardPage }
+            #else
+            standardPage
+            #endif
         }
         .onGeometryChange(for: Bool.self) { [hasList, isPad, contentPadding] proxy in
             hasList && isPad && proxy.size.width - 2 * contentPadding >= TrainPageLayout.twoColumnWidth
@@ -163,7 +176,15 @@ struct WorkoutPourScreen<List: View>: View {
         .task {
             let id = model.outcome.workoutID
             await model.play(services.readWorkout.flatMap { read in id.map { id in { try await read(id) } } })
+            #if DEBUG
+            if TrainFixture.board == .rushDoneRecords && AppraisalReview.opensChest { openChest() }
+            #endif
         }
+    }
+
+    @ViewBuilder
+    private var standardPage: some View {
+        if isChestOpen { chestPage } else { pour }
     }
 
     /// An iPad with the exercises at its left has a won pet and the records under

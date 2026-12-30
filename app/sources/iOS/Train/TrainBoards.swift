@@ -325,7 +325,13 @@ enum TrainBoards {
         }
         /// `rested` is how much of the 2:30 has gone.
         func benched(_ rested: TimeInterval, hasPast: Bool = true) -> Scene {
-            rest(make([hasPast ? aYearAgo(bench) : bench] + push.dropFirst(), onBench, rested: rested, for: board), next: 82.5)
+            if [.restMid, .padRestTall].contains(board), AppraisalReview.warmUp {
+                var lift = bench
+                lift.history = [LiftHistoryFact(.yearAgo, date: TrainFixture.instant.addingTimeInterval(-365 * 86_400),
+                                                weightKilograms: 60, repetitions: 5, count: 0)]
+                return rest(make([lift] + push.dropFirst(), [Array(started.prefix(2))], rested: rested, for: board), next: 80)
+            }
+            return rest(make([hasPast ? aYearAgo(bench) : bench] + push.dropFirst(), onBench, rested: rested, for: board), next: 82.5)
         }
         func dumbbells(_ rested: TimeInterval, _ lift: Lift) -> Scene {
             rest(make([bench, noted(lift), overhead(), lateral(), rope], [benchDone, [Done(10)]], rested: rested, for: board))
@@ -368,7 +374,9 @@ enum TrainBoards {
                                   .padHoldFirstTime, .padHoldNoPicture, .padOwnWorkout, .padSetRoad, .padSetRiver,
                                   .padDoneListed, .padDoneListedTall, .padDoneListedNarrow].contains(board) ? 1_570
             : [.allDone, .padAllDone].contains(board) ? 3_080 : board == .finishEmpty ? 180 : board.isFinish ? 3_100 : 1_450
-        var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-gone))
+        let early = AppraisalReview.warmUp && [.workout, .restMid, .padRestTall].contains(board)
+        let elapsed = early ? (board == .workout ? 220.0 : 280.0) : gone
+        var workout = LiveWorkout(payload ?? Self.payload(lifts), id: UUID(), at: TrainFixture.instant.addingTimeInterval(-elapsed))
         var left = done.joined().count
         // One whose clock runs was started just after the last set's rest.
         let lastSet: TimeInterval = [Board.sprintRunning, .setRoad, .padSetRoad].contains(board) ? 80 : rested ?? 160
@@ -448,6 +456,9 @@ enum TrainBoards {
         switch board {
         // With a moment asked for, the eight has just been tapped.
         case .workout, .padSet:
+            if AppraisalReview.warmUp, board == .workout {
+                return Scene(workout: make(push, [[Done(10)]], rested: nil))
+            }
             return Scene(workout: make(push, [started], rested: nil), tap: TrainFixture.moment == nil ? nil : .repetitions(TrainFixture.tapped ?? 8))
         case .workoutUpright, .workoutNarrow: return Scene(workout: make(push, [started]))
         case .best: return Scene(workout: make(push, [started]), tap: .repetitions(9))

@@ -72,6 +72,9 @@ struct PadTrainRoutine: View {
             }
             .scrollIndicators(.hidden)
             if !page.document.exercises.isEmpty {
+                #if DEBUG
+                if AppraisalReview.enabled && TrainFixture.board == .padPlan { AppraisalWatchLink() }
+                #endif
                 summary
                 Button(button.title, action: button.press)
                     .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))

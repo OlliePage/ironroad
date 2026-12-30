@@ -86,6 +86,17 @@ struct PhoneHomeScreen: View {
                     if let weekend = viewModel.bonusWeekend {
                         PhoneBonusWeekendBanner(weekend: weekend)
                     }
+                    #if DEBUG
+                    if AppraisalReview.enabled, TrainFixture.board == .choice, let latestWorkout,
+                       latestWorkout.id == TrainLogBoards.pushA.id {
+                        HomeLink(.workout(id: latestWorkout.id)) {
+                            PhoneWorkoutDetailScreen(summary: latestWorkout, settings: settings,
+                                xpFinalizationRevision: xpFinalizationRevision, outcomeInbox: outcomeInbox)
+                                .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
+                        } label: { AppraisalReturn() }
+                        .buttonStyle(.plain)
+                    }
+                    #endif
                     headlinePanel
                     HomeFadingPanel(grid: viewModel, forecast: forecast, revision: xpFinalizationRevision)
                     if let forecast {

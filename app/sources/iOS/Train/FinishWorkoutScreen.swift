@@ -68,7 +68,22 @@ struct FinishWorkoutScreen: View {
 
     // MARK: - What it is worth
 
+    @ViewBuilder
     private var work: some View {
+        #if DEBUG
+        if AppraisalReview.enabled, !isPad, store.isSaved, let board = TrainFixture.board,
+           board == .finishWaiting || board == .finishNoSignal, let xp = page.total {
+            AppraisalFinish(stage: board == .finishWaiting ? .received : .saved, workout: words ?? page.title, xp: xp) {
+                Button(WorkoutLogCopy.done, action: leave)
+                    .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
+            }
+        } else { standardWork }
+        #else
+        standardWork
+        #endif
+    }
+
+    private var standardWork: some View {
         VStack(spacing: 0) {
             // A long name takes another line, and the skills go down with it.
             FinishHeading(words: words, figure: page.total, noFigure: page.foot == .empty ? WorkoutLogCopy.noSetsYet : WorkoutLogCopy.xpWaiting,

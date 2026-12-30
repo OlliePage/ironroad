@@ -1576,6 +1576,7 @@
 		F2C831AFBA1F854461B9EF1B /* TrainRecordsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F1B1ED3CF3979A9E75C6580 /* TrainRecordsTests.swift */; };
 		F2D06BD2195CA79DE90582FD /* WatchHoneycombLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDBC8D8BEC16DE11C167E3E3 /* WatchHoneycombLauncher.swift */; };
 		F2E40D23019B8260452C4216 /* LampRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 870AB94B05E933C615233315 /* LampRelay.swift */; };
+		F336856E387597A8B646BEA1 /* AppraisalReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3F64CF56C0D914DE212DC2 /* AppraisalReview.swift */; };
 		F361923031B5BB22E80D3BD9 /* RestClockBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52CD046426676D8F73C0EC40 /* RestClockBar.swift */; };
 		F36D322BD7AECC8C6190BEA4 /* WatchWorkoutSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60D471AE0274281030815015 /* WatchWorkoutSession.swift */; };
 		F3A16A3C177FFDF36436E80F /* PadLogRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47C7A37DE0937A212238B085 /* PadLogRoutes.swift */; };
@@ -2280,6 +2281,7 @@
 		790606EEDD876FAC2389F2CD /* RestRoadScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestRoadScreen.swift; sourceTree = "<group>"; };
 		796839BFEEDD9333B2597400 /* WatchRunPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRunPresentation.swift; sourceTree = "<group>"; };
 		799205ECF73EC2738CC87C79 /* ExercisePictureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePictureTests.swift; sourceTree = "<group>"; };
+		7A3F64CF56C0D914DE212DC2 /* AppraisalReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppraisalReview.swift; sourceTree = "<group>"; };
 		7A8D640AA30F0A80B73B563D /* FormerSelfFigure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormerSelfFigure.swift; sourceTree = "<group>"; };
 		7A8D73DEEB70330DD0F91BE8 /* WatchEnergyDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchEnergyDetailScreen.swift; sourceTree = "<group>"; };
 		7AEB6E6F18D6E889B5A18688 /* IronroadSkillsWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IronroadSkillsWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -3471,6 +3473,7 @@
 			children = (
 				D69A1BC60EB4F47809E1E651 /* AppleWatchCalling.swift */,
 				C3BED06D0CB1712A5A3992CD /* AppleWorkoutRecorder.swift */,
+				7A3F64CF56C0D914DE212DC2 /* AppraisalReview.swift */,
 				53ED2D8F5F67980A64F678EC /* ChooserBoards.swift */,
 				D88576A96D2F6B634F7FA0F2 /* ExerciseListScreen.swift */,
 				D538FB1BA4C56676FFA556FA /* ExercisePage.swift */,
@@ -6055,6 +6058,7 @@
 				1AFFE52E8FD6BCC4FBFA7B64 /* AppleSignInSheet.swift in Sources */,
 				691CB0864322ACB204C2FE8E /* AppleWatchCalling.swift in Sources */,
 				D04D1D0E3D0F7F1F95DD53EC /* AppleWorkoutRecorder.swift in Sources */,
+				F336856E387597A8B646BEA1 /* AppraisalReview.swift in Sources */,
 				4C7B544373A8966F0ACA0E99 /* ApprovedLiftArtworkProof.swift in Sources */,
 				DC604DC5B95557ECBFA870A4 /* ApprovedLiftArtworkProofScreen.swift in Sources */,
 				F0178C007363A5E4B8CB881D /* AvatarDirector.swift in Sources */,

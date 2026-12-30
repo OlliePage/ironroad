@@ -387,7 +387,12 @@ enum TrainFixture {
         WorkoutPourServices(readWorkout: { _ in
             guard let detail = board?.collected else { throw URLError(.notConnectedToInternet) }
             return detail
-        }, openSealedReward: { _ in throw URLError(.notConnectedToInternet) })
+        }, openSealedReward: { id in
+            guard board == .rushDoneRecords, AppraisalReview.enabled || AppraisalReview.opensChest else {
+                throw URLError(.notConnectedToInternet)
+            }
+            return OpenDropsResponse(workoutID: id, items: [.init(itemID: "lamp_lesser", quantity: 1)], opened: true, duplicate: false)
+        })
     }
 
     /// Its own, so that no real workout is touched, set out as the launch asks.

@@ -148,6 +148,17 @@ struct RestLineStrip: View {
 
     @ViewBuilder
     private func words(_ line: RestLine) -> some View {
+        #if DEBUG
+        if AppraisalReview.enabled && AppraisalReview.warmUp && (TrainFixture.board == .restMid || TrainFixture.board == .padRestTall) {
+            AppraisalMemory(isPad: isPad)
+        } else { usualWords(line) }
+        #else
+        usualWords(line)
+        #endif
+    }
+
+    @ViewBuilder
+    private func usualWords(_ line: RestLine) -> some View {
         let heading = WorkoutLogCopy.heading(line.kind)
         if isPad {
             HStack(spacing: isWide ? 22 : 18) {

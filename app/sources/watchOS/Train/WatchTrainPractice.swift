@@ -450,6 +450,9 @@ enum WatchTrainProof {
         if state.isWhole || state == .empty {
             await train.beginFinish()
             practice.answer = state == .waiting ? .noSignal : state == .twice ? .alreadyInLog : .pending
+            if state == .waiting && ProcessInfo.processInfo.arguments.contains("--ironroad-weight-needed") {
+                practice.answer = .needsWeight
+            }
             if state == .saved { practice.result = try? WatchTrainPractice.outcome(workoutID: "practice", at: practice.now) }
             if [.saved, .waiting, .twice].contains(state) {
                 Task { await train.save() }

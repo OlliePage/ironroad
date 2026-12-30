@@ -14,6 +14,38 @@ struct WatchTrainFinishScreen: View {
     }
 
     var body: some View {
+        #if DEBUG
+        if WatchTrainProof.state == .waiting, ProcessInfo.processInfo.arguments.contains("--ironroad-appraisal") {
+            WatchTrainPage { scale in
+                Text("Saved on Watch")
+                    .font(IronroadStyle.gameFont(size: scale(23))).foregroundStyle(WatchTrainColour.done)
+                    .placed(scale, 4, 35, 200, 28)
+                Text("16 sets")
+                    .font(IronroadStyle.gameFont(size: scale(17))).foregroundStyle(WatchTrainColour.cream)
+                    .placed(scale, 4, 63, 200, 21)
+                WatchTrainColour.gold.frame(height: 1).placed(scale, 32, 91, 144, 1)
+                Text("XP waiting")
+                    .font(IronroadStyle.gameFont(size: scale(22))).foregroundStyle(WatchTrainColour.figure)
+                    .placed(scale, 4, 99, 200, 25)
+                Group {
+                    if case .needsWeight = page.foot {
+                        Text("Add your body weight on iPhone or iPad.")
+                    } else {
+                        Text("Your workout will send when you have signal.")
+                    }
+                }
+                .font(IronroadStyle.gameFont(size: scale(17))).foregroundStyle(WatchTrainColour.cream)
+                .multilineTextAlignment(.center).placed(scale, 10, 126, 188, 62)
+                WatchDoneButton(scale: scale) { leave(nil) }
+            }
+        } else { standardFinish }
+        #else
+        standardFinish
+        #endif
+    }
+
+    @ViewBuilder
+    private var standardFinish: some View {
         if let outcome = train.result?.workoutOutcome {
             WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: WorkoutFinishSummary.order(finish.workout, finish.figures), pets: outcome.petWins),
                              gain: WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? .now, figures: finish.figures)
