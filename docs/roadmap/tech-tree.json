@@ -2731,7 +2731,8 @@
         "ch-rest-iron",
         "ch-wardrobe-cache",
         "ch-wardrobe-stream",
-        "ch-wardrobe-release"
+        "ch-wardrobe-release",
+        "ch-rowing-pair"
       ],
       "evidence": [
         "docs/art/critique-rubric.md"
@@ -12960,6 +12961,20 @@
         "teardown 2026-10-12: freed 3.3 GB; worktree removed"
       ],
       "updated": "2026-10-12"
+    },
+    {
+      "id": "ch-rowing-pair",
+      "area": "character",
+      "title": "Two rowers with their own faces and a race on the river",
+      "status": "active",
+      "size": "L",
+      "summary": "Keep the traveller recognisable at every stroke and let Rook join a row in his own black boat, including on the wrist.",
+      "session": "Codex/ch-rowing-pair — Draw, animate and check the rowing pair across phone, tablet and wrist",
+      "depends": [
+        "ch-train-own-body"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-exercise-art-coverage-tooling",
