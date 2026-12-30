@@ -26,6 +26,9 @@ struct TrainChooser: View {
 
     @Environment(\.shellLayout) private var shellLayout
 
+    @State private var isFinding = false
+    @State private var found: ChooserPick?
+
     /// There is one workout at a time, so none of the others is offered while one is going.
     private var hasExercises: Bool { store.workout == nil && (records || stretches || !store.exerciseList.exercises.isEmpty) }
 
@@ -47,17 +50,36 @@ struct TrainChooser: View {
                 .containerIdentifier("chooser")
             } else {
                 ChooserScreen(model: model, look: look, search: $place.search, list: hasExercises ? $place.list : nil,
-                              actions: ChooserActions(
-                                tick: { place.ticked = ChooserModel.tick($0, in: model.ticked, way: .training) },
-                                open: { place.open($0, store) },
-                                press: { press(model) },
-                                refresh: refresh,
-                                isOpen: { place.isOpen(folder: $0, in: model, forecast) },
-                                toggle: { place.toggle(folder: $0, in: model, forecast) },
-                                make: make, back: nil, folders: ChooserFolders(store))) { exercises }
+                              actions: actions(for: model)) { exercises }
+                    .fullScreenCover(isPresented: $isFinding) { searchPage }
             }
         } else if hasExercises {
             exercises.contentMargins(.bottom, 0, for: .scrollContent).containerIdentifier("chooser")
+        }
+    }
+
+    private func actions(for model: ChooserModel) -> ChooserActions {
+        var actions = ChooserActions(
+            tick: { place.ticked = ChooserModel.tick($0, in: model.ticked, way: .training) },
+            open: { place.open($0, store) },
+            press: { press(model) },
+            refresh: refresh,
+            isOpen: { place.isOpen(folder: $0, in: model, forecast) },
+            toggle: { place.toggle(folder: $0, in: model, forecast) },
+            make: make, back: nil, folders: ChooserFolders(store))
+        if shellLayout.style == .phone {
+            actions.find = {
+                found = nil
+                isFinding = true
+            }
+        }
+        return actions
+    }
+
+    private var searchPage: some View {
+        TrainRoutineSearch(store: store, place: place, forecast: forecast, look: look) { pick, folder in
+            place.chooseFromSearch(pick, folder: folder)
+            found = pick
         }
     }
 
@@ -86,7 +108,66 @@ struct TrainChooser: View {
 
     private var look: ChooserLook {
         ChooserLook(hasHeader: hasHeader, hasPast: forecast?.pastSessions != nil, readAt: forecast?.library?.fetchedAt,
-                    isRefreshing: store.isRefreshingRoutines, updateWords: store.updateWords, isBeside: isBeside, isTight: isTight)
+                    isRefreshing: store.isRefreshingRoutines, updateWords: store.updateWords, isBeside: isBeside, isTight: isTight, found: found)
+    }
+}
+
+/// Keep the query here so cancelling leaves the original list, selection and scroll position alone.
+private struct TrainRoutineSearch: View {
+    let store: LiveWorkoutStore
+    let place: TrainPlace
+    let forecast: XPForecastPhoneStore?
+    let look: ChooserLook
+    let choose: (ChooserPick, String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.smithRoute) private var smithRoute
+    @State private var query = ""
+    @FocusState private var isSearching: Bool
+
+    var body: some View {
+        VStack(spacing: 8) {
+            TrainListHeading(title: "All routines", identifier: "chooser.cancel") { dismiss() }
+            TrainListField(search: $query, focus: $isSearching, prompt: ChooserCopy.search(withPast: look.hasPast), identifier: "chooser.search")
+                .textInputAutocapitalization(.never)
+            if let home = store.home {
+                results(place.chooser(store, forecast, home, matching: query))
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background { IronroadStyle.background.ignoresSafeArea() }
+        .onAppear { isSearching = true }
+    }
+
+    private func results(_ model: ChooserModel) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 8) {
+                ChooserNotices(model: model, look: look, search: query)
+                ForEach(model.groups) { group in
+                    if !group.title.isEmpty {
+                        IronroadStyle.wordsText(group.title, size: 20).foregroundStyle(IronroadStyle.figure)
+                            .padding(.top, 6)
+                    }
+                    if let empty = group.empty { XPForecastNoPastSessions(message: empty) }
+                    ForEach(group.rows) { row in
+                        ChooserRow(row: row, isTight: true, tick: {
+                            choose(row.id, group.id)
+                            dismiss()
+                        }, open: {
+                            dismiss()
+                            place.open(row, store)
+                        }, openSmith: {
+                            dismiss()
+                            smithRoute?.open()
+                        })
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .id(query)
     }
 }
 
