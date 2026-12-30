@@ -66,9 +66,11 @@ struct LiveRunTests {
                 default: break
                 }
                 let founder = answer == .another ? "health-other" : sent.submissionID
+                let paidRow = sent.activity == .rowing && answer != .pending
                 var receipt = HealthActivityReceiptPayload(
                     submissionID: sent.submissionID, activityID: ActivityAwards.activityID(foundingRecordID: founder),
-                    linkState: answer == .pending ? .pending : .founding, method: .performanceDistance, explanation: "", baseXP: [],
+                    linkState: answer == .pending ? .pending : .founding, method: .performanceDistance, explanation: "",
+                    baseXP: paidRow ? [.init(skill: .endurance, xp: 100)] : [],
                     duplicate: answer == .another)
                 receipt.medal = medal
                 return try reply(200, APIJSONCoding.encode(receipt))
@@ -734,6 +736,51 @@ struct LiveRunTests {
         await again.sendUnsent()
         #expect(again.isFinishing && again.unsent.isEmpty && device.server.runs.isEmpty)
         #expect(again.body?.clock.activeSeconds(at: device.now) == 100)
+    }
+
+    @Test("Only an accepted, winning row can bring home Rook’s pennant, even when the phone is offline at the finish")
+    func rookPennant() async throws {
+        let device = Device()
+        let rows = RunsToRace(activity: .rowing, target: .none, services: .init(
+            client: { nil }, scope: { device.scope }, directory: device.folder, defaults: device.defaults))
+        func send(_ tail: String, seconds: Double = 1_210, reply: Server.Answer = .ok) async throws -> UUID {
+            let id = try #require(UUID(uuidString: "4CA9380A-128B-47AB-8071-AD2CF221\(tail)"))
+            var row = RunBody(runID: id, activity: .rowing, isIndoor: true, plannedMetres: 5_000, startedAt: Self.start,
+                              distanceSource: .machine, figures: Self.player)
+            let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 1_250, distanceMetres: 5_000, headStartMetres: 0, runID: "prior")
+            row.race = RaceState(activity: .rowing, plannedMetres: 5_000, ghost: ghost)
+            device.now = Self.start + seconds
+            row.reach(2_500, at: Self.start + 625)
+            row.reachRace(at: Self.start + 625)
+            row.reach(5_000, at: device.now)
+            row.reachRace(at: device.now)
+            row.finishPressedAt = device.now
+            row.clock.pause(at: device.now)
+            row.save = .healthAnswered(.refused)
+            try device.files.writeUnsent(RunDraft(deviceID: "d", revision: 9, updatedAt: device.now, body: row), scope: device.scope)
+            device.server.answer = reply
+            await device.open().sendUnsent()
+            return id
+        }
+        _ = try await send("0000", seconds: 1_240) // Won against the ghost, lost to Rook.
+        _ = try await send("2000") // Won the race, missed the roll.
+        _ = try await send("0100", reply: .pending)
+        _ = try await send("0400", reply: .another)
+        let winner = try await send("0200", reply: .noSignal)
+        #expect(rows.pennantRow == nil)
+        device.server.answer = .ok
+        await device.open().sendUnsent()
+        #expect(rows.pennantRow == winner)
+        _ = try await send("0300")
+        #expect(rows.pennantRow == winner)
+        // An unlocked pennant follows the next row to the wrist, including after a restart.
+        let next = RunBody(runID: UUID(), activity: .rowing, isIndoor: true, plannedMetres: 5_000, startedAt: device.now, distanceSource: .machine)
+        try device.files.write(RunDraft(deviceID: "d", revision: 1, updatedAt: device.now, body: next), scope: device.scope)
+        let host = WorkoutInHand(store: device.lift(), run: device.open(), tellsRace: true)
+        guard case .going(let state) = host.standing else { Issue.record("Missing row on the wrist"); return }
+        #expect(state.hasPennant)
+        device.scope = "two"
+        #expect(rows.pennantRow == nil)
     }
 
     @Test("From every step it goes on to one run, with the same bytes")

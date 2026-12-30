@@ -50,7 +50,10 @@ final class WrittenRow: RunSource {
         runs.choose(.lastTime)
         let start = (WrittenRace.plays || Self.isTimed ? .now : instant).addingTimeInterval(-seconds - moment)
         (began, last) = (start, start)
-        var made = RunBody(runID: UUID(), activity: .rowing, isIndoor: true, plannedMetres: Self.isTimed ? nil : 5_000, plannedSeconds: Self.isTimed ? 600 : nil, startedAt: start,
+        // Keep the usual boards quiet. --ironroad-rival exercises the real draw and crossing on both sizes of screen.
+        let withRival = ProcessInfo.processInfo.arguments.contains("--ironroad-rival")
+        let runID = UUID(uuidString: withRival ? "00000000-0000-4000-8000-000000000001" : "00000000-0000-4000-8000-0000000000FF")!
+        var made = RunBody(runID: runID, activity: .rowing, isIndoor: true, plannedMetres: Self.isTimed ? nil : 5_000, plannedSeconds: Self.isTimed ? 600 : nil, startedAt: start,
                            distanceSource: .machine, figures: Self.isTimed ? Self.figures : RunBoards.figures(.rowing))
         var ghost = runs.ghost
         // The other boards were drawn before there were medals.

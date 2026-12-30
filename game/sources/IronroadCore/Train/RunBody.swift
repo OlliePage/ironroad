@@ -209,6 +209,7 @@ public struct RunBody: Codable, Sendable, Equatable {
         if metres == nil || to > from { wentOnSeconds = active }
         metres = to
         signs?.reach(to, at: now)
+        rowRival(from: from, at: reachedSeconds, to: to, at: seconds, active: active)
         reachedSeconds = max(reachedSeconds, seconds)
         pace.add(metres: to, activeSeconds: active)
     }

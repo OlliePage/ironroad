@@ -108,6 +108,11 @@ final class LiveRun {
     var canRecord: Bool { services.canRecord }
     /// Whose runs these are.
     var player: String { services.scope() }
+
+    /// The wrist follows this device's row, even when it is an iPad's via the phone.
+    func hasRookPennant(for row: RunBody) -> Bool {
+        row.activity == .rowing && scope == player && RunsToRace.pennantRow(for: scope, in: services.defaults) != nil
+    }
     /// When the runs began that the server's list cannot have yet: those still
     /// to be sent, and the one at its finish. One that the server refused is in
     /// nobody's Log and in nobody's score. Nil while the disk cannot be read.
@@ -148,7 +153,8 @@ final class LiveRun {
         scope = services.scope()
         sender = RunSender(.init(
             client: services.client, scope: services.scope, now: services.now, files: services.files, recorder: services.recorder,
-            healthWait: services.healthWait, willSend: { [weak self] in self?.willSend($0, $1) }, received: { [weak self] in self?.received($0, $1) },
+            defaults: services.defaults, healthWait: services.healthWait,
+            willSend: { [weak self] in self?.willSend($0, $1) }, received: { [weak self] in self?.received($0, $1) },
             changed: { [weak self] in self?.readUnsent() }, trial: services.trial))
     }
 
