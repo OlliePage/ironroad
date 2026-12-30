@@ -10550,6 +10550,21 @@
       "updated": "2026-09-27"
     },
     {
+      "id": "sh-log-recorded-in",
+      "area": "shell",
+      "title": "Name the recording app on the workout page",
+      "status": "active",
+      "size": "S",
+      "summary": "Explain where a workout came from on iPhone and iPad, keeping the XP figure separate.",
+      "releaseExemption": "A clarification to the workout page already in use. The game can launch without this wording change.",
+      "session": "Codex/sh-log-recorded-in — Clarify the recording source on the workout page following TestFlight feedback",
+      "depends": [
+        "sh-train-log-badge"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-challenges-tab",
       "area": "shell",
       "title": "Notice Board tab renamed Challenges",
