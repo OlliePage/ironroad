@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 69.4, TestFlight build 3675",
-      "commit": "b5d9f7ad5 / bcc477955",
+      "label": "Version 70, TestFlight build 3677",
+      "commit": "873aedeff / 5db18565d",
       "date": "2026-12-30"
     }
   },
@@ -4996,7 +4996,8 @@
         "sh-stone-drawer",
         "sh-drawer-quick-press",
         "fi-open-fight-kept",
-        "sh-rook-road"
+        "sh-rook-road",
+        "sh-rook-river"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -5267,6 +5268,7 @@
         "sh-power-forge-feedback",
         "sh-rook-work-in",
         "sh-rook-match",
+        "sh-rook-stakes",
         "ui-log-back",
         "sh-log-tab-blur",
         "sh-widget-avatar-persistence",
@@ -5314,7 +5316,8 @@
         "pr-chest-finish",
         "sh-forge-weight",
         "sh-lift-return",
-        "pl-wager-coverage"
+        "pl-wager-coverage",
+        "sh-rook-finish"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -8197,7 +8200,7 @@
       "id": "sh-forge-weight",
       "area": "shell",
       "title": "A heavier forge hammer",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Each hammer blow makes a deeper thud and builds in the hand towards the last strike.",
       "depends": [
@@ -11336,7 +11339,7 @@
       "id": "it-smith-wager",
       "area": "items",
       "title": "The Blacksmith's Wager",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "releaseExemption": "Optional visitor requested on 30 December 2026. The existing game can ship independently.",
       "summary": "A rare visitor stakes silver armour against a harder session. Show the agreed targets, gear and seven-day deadline in Challenges, Train and the weekly plan.",
@@ -12106,7 +12109,7 @@
       "id": "sh-rook-work-in",
       "area": "shell",
       "title": "Rook works in between lifting sets",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "An occasional training partner for familiar lifts, with a saved set comparison and a turn during rest. No currency changes.",
       "depends": [
@@ -12123,7 +12126,7 @@
       "id": "sh-rook-boat",
       "area": "shell",
       "title": "Rook joins a machine row in a black boat",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Use the existing rowing stroke with a black boat. Show the same encounter, pass and result across phone, tablet and Watch.",
       "depends": [
@@ -12139,6 +12142,20 @@
       "updated": "2026-12-30"
     },
     {
+      "id": "sh-rook-finish",
+      "area": "shell",
+      "title": "Rook settles after the forge",
+      "status": "active",
+      "size": "L",
+      "summary": "Keep a workout result by player and workout, show personal XP and the forge first, then let Rook react to the final score.",
+      "session": "Codex/sh-rook-finish — Build the personal XP, forge and rival result sequence and the next encounter",
+      "depends": [
+        "sh-rook-match"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
@@ -12150,12 +12167,27 @@
       ],
       "evidence": [
         "app/sources/watchOS/Train/WatchRestScreen.swift",
+        "docs/superpowers/plans/2026-12-30-rook-workout-match.md",
         "docs/superpowers/specs/2026-12-30-rook-workout-match.md",
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-match",
-      "session": "Codex/sh-rook-match — Restore Rook's portrait and simplify phone logging, align the iPad column and improve Watch rest and entry"
+      "session": "Codex/sh-rook-match — Finish the shared bench, set comparisons, Watch capsule and rep preview against the chosen designs"
+    },
+    {
+      "id": "sh-rook-river",
+      "area": "shell",
+      "title": "Race Rook from the first stroke to the saved row",
+      "status": "active",
+      "size": "M",
+      "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
+      "session": "Codex/sh-rook-river — Match rowing layouts and verify the native save path",
+      "depends": [
+        "sh-rook-boat"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-rook-road",
@@ -12174,6 +12206,21 @@
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-road",
       "session": "Codex/sh-rook-road — Fit speech and portrait to the road and show the result on a finished swim"
+    },
+    {
+      "id": "sh-rook-stakes",
+      "area": "shell",
+      "title": "Fund and settle Rook’s workout wagers",
+      "status": "active",
+      "size": "L",
+      "summary": "Optional server-owned match stakes, shared scoring, two balances and one receipt after forging. Disabled pending release review.",
+      "session": "Codex/sh-rook-stakes — Implement and verify server-frozen matches with funded stakes and safe replay",
+      "depends": [
+        "it-smith-wager",
+        "sh-rook-work-in"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-row-report-fixes",
@@ -12204,7 +12251,7 @@
       "id": "sh-row-rival-engine",
       "area": "shell",
       "title": "Race a comparable rival on a measured row",
-      "status": "dark",
+      "status": "live",
       "size": "M",
       "summary": "Keep the race, personal ghost and Watch readings consistent when a second boat joins at halfway. Presentation stays separate.",
       "depends": [
@@ -12217,8 +12264,7 @@
         "https://github.com/OlliePage/ironroad/pull/834",
         "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "switchedOffBy": "Existing race screens leave allowsRowRival off. The illustrated boats and Watch presentation are still in draft."
+      "updated": "2026-12-30"
     },
     {
       "id": "nt-celebrations",
