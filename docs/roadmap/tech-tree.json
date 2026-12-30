@@ -12183,7 +12183,7 @@
       "id": "sh-rook-finish",
       "area": "shell",
       "title": "Rook settles after the forge",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Keep a workout result by player and workout, show personal XP and the forge first, then let Rook react to the final score.",
       "depends": [
@@ -12196,8 +12196,7 @@
         "game/tests/IronroadCoreTests/RookVoiceTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-finish",
-      "session": "Codex/sh-rook-finish — Frame the ordinary result separately from the earned dialogue"
+      "branch": "Codex/sh-rook-finish"
     },
     {
       "id": "sh-rook-match",
@@ -12224,7 +12223,7 @@
       "id": "sh-rook-offer",
       "area": "shell",
       "title": "Rook’s workout wager on the phone",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Offer a funded contest, keep its agreed sets across retries and reveal both balances after the forge.",
       "depends": [
@@ -12235,8 +12234,7 @@
         "docs/operations/2026-12-30-rook-offer.md"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-offer",
-      "session": "Codex/sh-rook-offer — Separate wager receipts from the personalised forge and inn exchanges"
+      "branch": "Codex/sh-rook-offer"
     },
     {
       "id": "sh-rook-profile",
