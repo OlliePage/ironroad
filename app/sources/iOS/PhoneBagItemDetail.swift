@@ -32,14 +32,16 @@ struct PhoneBagItemDetail: View {
     /// What repairs it, where the piece lies in the bag.
     var bag: InventoryBag?
     private var facts: [String] {
-        Self.facts(for: stack.itemID, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable)
+        Self.facts(for: stack.itemID, outfitsCount: outfitsCount, mixingAvailable: mixingAvailable,
+                   smithGear: bag?.gear?.smithPiece(stack.itemID))
     }
     /// What a drink does, or what a wearable item does and asks for; food, lamps and the rest have none.
-    static func facts(for itemID: ItemID, outfitsCount: Bool, mixingAvailable: Bool) -> [String] {
+    static func facts(for itemID: ItemID, outfitsCount: Bool, mixingAvailable: Bool, smithGear: SmithGear? = nil) -> [String] {
         if mixingAvailable, let drink = ItemDrinking.fact(for: itemID) { return [drink] }
         guard let item = ItemCatalog.item(itemID), item.slot != nil else { return [] }
-        return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount ? OutfitLadder.live.multiplier(for: item.id) : nil,
-                                           skillGear: outfitsCount ? .live : nil)
+        return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount
+                                           ? OutfitLadder.live.multiplier(for: item.id, smithGear: smithGear) : nil,
+                                           skillGear: outfitsCount ? .live : nil, smithGear: smithGear)
     }
     /// "Ironbound Harness 25" for a piece that wears out, and the name alone for the rest.
     static func title(_ itemID: ItemID, left: Int?) -> String {

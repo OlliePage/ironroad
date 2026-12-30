@@ -65,8 +65,8 @@ func migrateHealthVisitorCapability(in db: Database) throws {
 /// Roadwarden-only capability boundary. Both composition and the phone must opt in.
 /// Rewards use a dedicated ledger because a session_drop row can already be open,
 /// and its unique workout/item key cannot represent two independent opening states.
-/// Lifting visitors need no phone capability, because the server judges them;
-/// `liftingVisitorsEnabled` alone decides whether a live one is shown.
+/// The original lifting visitors need no phone capability. The smith requires
+/// a phone that can show the terms and collect the player's decision.
 public struct SQLiteRandomEventStore: RandomEventStore {
     private let database: IronroadDatabase
     private let enabled: Bool
@@ -112,11 +112,14 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                 if visit.completedAt == nil { departed.append(visit) }
                 if let kept = RandomEventPastVisit(visit, reachedMinutes: best.minutes, at: date) { past.append(kept) }
             }
+            let smithEnabled: Bool? = liftingVisitorsEnabled ? try smithEnabledSince(in: db, for: user) != nil : nil
             return RandomEventsPayload(enabled: judged[.roadwarden] != nil, active: active,
                 completed: payloads.filter { $0.completedAt != nil }, departed: departed, serverNow: date,
                 liftingEnabled: liftingVisitorsEnabled, healthVisitors: healthVisitorsEnabled
                     ? Dictionary(uniqueKeysWithValues: RandomEventVisitors.healthMinutes.map { ($0, judged[$0] != nil) }) : nil,
-                records: RandomEventVisitorRecord.all(in: past))
+                records: RandomEventVisitorRecord.all(in: past),
+                smithWager: smithEnabled == true ? try latestSmithWager(at: date, hidingSeen: true, in: db, for: user) : nil,
+                smithEnabled: smithEnabled)
         }
     }
 
@@ -124,8 +127,16 @@ public struct SQLiteRandomEventStore: RandomEventStore {
         try validateEventDate(date)
         let others = request.answers.filter { $0.key != .roadwarden }
         // Switched off, the new visitors are refused as an older server refuses them.
-        guard healthVisitorsEnabled || others.isEmpty else { throw RandomEventStoreError.unavailable }
+        guard healthVisitorsEnabled || others.isEmpty,
+              liftingVisitorsEnabled || request.smithWager == nil else { throw RandomEventStoreError.unavailable }
         try await database.writer.write { db in
+            if let smith = request.smithWager {
+                try db.execute(sql: """
+                    INSERT INTO smith_wager_capability(user_id, enabled_at) VALUES (?, ?)
+                    ON CONFLICT(user_id) DO UPDATE SET enabled_at = excluded.enabled_at
+                    WHERE smith_wager_capability.enabled_at IS NULL OR excluded.enabled_at IS NULL
+                    """, arguments: [user.rawValue, smith ? date.timeIntervalSince1970 : nil])
+            }
             if let roadwardenHealth = request.roadwardenHealth {
                 try db.execute(sql: """
                     INSERT INTO random_event_capability(user_id, enabled, enabled_at) VALUES (?, ?, ?)
@@ -142,6 +153,22 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                             THEN random_event_visitor_capability.enabled_at ELSE excluded.enabled_at END
                     """, arguments: [user.rawValue, visitorID.rawValue, isJudged, date.timeIntervalSince1970])
             }
+        }
+    }
+
+    public func decideSmithWager(_ request: SmithWagerDecision, at date: Date, for user: UserID) async throws -> SmithWager {
+        try validateEventDate(date)
+        guard liftingVisitorsEnabled else { throw RandomEventStoreError.unavailable }
+        return try await database.writer.write { db in
+            try recordSmithDecision(request, at: date, in: db, for: user)
+        }
+    }
+
+    public func markSmithFarewell(_ request: SmithFarewellRequest, at date: Date, for user: UserID) async throws -> SmithFarewellRequest {
+        try validateEventDate(date)
+        guard liftingVisitorsEnabled else { throw RandomEventStoreError.unavailable }
+        return try await database.writer.write { db in
+            try recordSmithFarewell(request, at: date, in: db, for: user)
         }
     }
 
@@ -599,6 +626,7 @@ private func drawHealthVisitor(proofID: String, at receivedAt: Date, rules: Rand
         arguments: [user.rawValue])
     let events = try rows.map { try readRandomEvent($0, in: db, for: user) }
     let liveCount = events.filter { $0.completedAt == nil && ($0.departsAt.map { receivedAt < $0 } ?? true) }.count
+    guard try smithAllowsArrival(at: receivedAt, rules: rules, in: db, for: user) else { return }
     var stream = RandomEventGenerator.stream(seed: FNV1a64.hash(user.rawValue.utf8), sourceRef: proofID)
     guard RandomEventGenerator.arrives(stream: &stream, liveEventCount: liveCount,
         lastArrivalAt: events.first?.arrivedAt, now: receivedAt, rules: rules) else { return }
@@ -707,6 +735,7 @@ func runLiftingVisitors(workout: WorkoutDetailPayload, occurredAt: Date, now: Da
                         bodyMassResolver: ProjectionBodyMassResolver, deliveryCreationEnabled: Bool,
                         in db: Database, for user: UserID) throws {
     try rules.validate()
+    if try judgeSmithWager(workoutID: workout.id, now: now, in: db, for: user) { return }
     try judgeLiftingVisitors(workout: workout, occurredAt: occurredAt, now: now, in: db, for: user)
     try drawLiftingVisitor(workoutID: workout.id, occurredAt: occurredAt, now: now, rules: rules,
                            bodyMassResolver: bodyMassResolver, deliveryCreationEnabled: deliveryCreationEnabled,
@@ -769,9 +798,12 @@ private func drawLiftingVisitor(workoutID: String, occurredAt: Date, now: Date, 
         arguments: [user.rawValue])
     let events = try rows.map { try readRandomEvent($0, in: db, for: user) }
     let liveCount = events.filter { $0.completedAt == nil && ($0.departsAt.map { now < $0 } ?? true) }.count
+    guard try smithAllowsArrival(at: now, rules: rules, in: db, for: user) else { return }
     var stream = RandomEventGenerator.stream(seed: FNV1a64.hash(user.rawValue.utf8), sourceRef: workoutID)
     guard RandomEventGenerator.arrives(stream: &stream, liveEventCount: liveCount,
         lastArrivalAt: events.first?.arrivedAt, now: now, rules: rules) else { return }
+    if liveCount == 0, try offerSmithWager(workoutID: workoutID, occurredAt: occurredAt, now: now,
+                                          rules: rules, in: db, for: user) { return }
 
     let history = try Row.fetchAll(db, sql: """
         SELECT xp.skill AS skill, MAX(COALESCE(ws.duration_seconds, 0) > 0) AS held

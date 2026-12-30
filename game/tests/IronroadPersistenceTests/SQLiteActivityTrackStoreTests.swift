@@ -200,7 +200,10 @@ struct SQLiteActivityTrackStoreTests {
         let item = try #require(try await world.history().items.first)
         #expect(item.activeSeconds == 1_800 && item.raceSeconds == 2_400)
 
-        let metres = (1...240).map { Double($0 <= 90 ? $0 : max(90, $0 - 60)) * 5_000 / 180 }
+        let metres = (1...240).map { interval -> Double in
+            let movingIntervals = interval <= 90 ? interval : max(90, interval - 60)
+            return Double(movingIntervals) * 5_000 / 180
+        }
         let track = ActivityTrackSubmission(
             recordID: "health-\(id)", runID: id, activity: .running, startedAt: start, endedAt: start.addingTimeInterval(2_400),
             activeSeconds: 1_800, distanceMetres: 5_000, isIndoor: false, distanceSource: .gps, metres: metres)

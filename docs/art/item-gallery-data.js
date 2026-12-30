@@ -2986,6 +2986,38 @@ const catalogue = {
       "sketch": "design/concepts/items/2026-09-23-armoury/icons/drowned_hymnal.svg"
     },
     {
+      "id": "silver_stag_cuirass",
+      "name": "Silver Stag",
+      "kind": "armour",
+      "slot": "body",
+      "asset": "Item_silver_stag_cuirass",
+      "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_silver_stag_cuirass.imageset/Item_silver_stag_cuirass@3x.png",
+      "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_silver_stag_cuirass.imageset/Item_silver_stag_cuirass@3x.png",
+      "poses": "11",
+      "origin": "smith-wager",
+      "notes": "",
+      "observation": "The silver breastplate has bare shoulders. The gold has wide shoulder guards and a dark chest. The bag shows each stag in relief. Training uses the fitted plate and blackiron cuts.",
+      "art": [],
+      "group": "keep",
+      "sketch": ""
+    },
+    {
+      "id": "golden_stag_cuirass",
+      "name": "Golden Stag",
+      "kind": "armour",
+      "slot": "body",
+      "asset": "Item_golden_stag_cuirass",
+      "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_golden_stag_cuirass.imageset/Item_golden_stag_cuirass@3x.png",
+      "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_golden_stag_cuirass.imageset/Item_golden_stag_cuirass@3x.png",
+      "poses": "11",
+      "origin": "smith-wager",
+      "notes": "",
+      "observation": "The silver breastplate has bare shoulders. The gold has wide shoulder guards and a dark chest. The bag shows each stag in relief. Training uses the fitted plate and blackiron cuts.",
+      "art": [],
+      "group": "keep",
+      "sketch": ""
+    },
+    {
       "id": "chalk_block",
       "name": "Chalk Block",
       "group": "reserve",
@@ -5940,6 +5972,66 @@ const catalogue = {
         "arm-20.png",
         "grip.png",
         "headgear-gilded_laurel.png"
+      ]
+    ],
+    "silver_stag_cuirass": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-plate_cuirass-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-plate_cuirass-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "golden_stag_cuirass": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-blackiron_cuirass-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-blackiron_cuirass-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
       ]
     ]
   },
@@ -10529,6 +10621,10 @@ const catalogue = {
         ]
       }
     ]
+  },
+  "sharedFits": {
+    "silver_stag_cuirass": "plate_cuirass",
+    "golden_stag_cuirass": "blackiron_cuirass"
   },
   "frames": {
     "TrainRunStride": 12,

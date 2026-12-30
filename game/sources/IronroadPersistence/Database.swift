@@ -2864,6 +2864,10 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v122-paid-target") { db in
             try db.execute(sql: "ALTER TABLE activity_record ADD COLUMN planned_seconds DOUBLE")
         }
+        migrator.registerMigration("v123-smith-wager") { db in
+            try migrateSmithGear(in: db)
+            try migrateSmithWagers(in: db)
+        }
         return migrator
     }
 }
