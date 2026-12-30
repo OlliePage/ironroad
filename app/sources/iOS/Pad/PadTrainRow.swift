@@ -32,19 +32,19 @@ struct PadTrainRow: View {
 
     var body: some View {
         RunTimeline(read: read) { reading in
-            let page = RunNumbers(reading)
+            let page = RunNumbers(reading), times = roadTimes(reading)
             ZStack(alignment: .top) {
                 if let desk, showsMap {
                     PadTrainMap(reading: reading, desk: desk, taken: hasSquare ? 298 : 84, offers: offers, ghost: ghost, actions: actions, race: race)
                 } else {
                     figures(reading, page)
+                        .environment(\.listedRoadMedals, Set(times.map(\.id)))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // In one place, whichever of them it shows.
             .overlay(alignment: .topTrailing) {
                 VStack(spacing: 10) {
-                    let times = roadTimes(reading)
                     if times.isEmpty, hasSquare, let desk { InkedMapCorner(run: reading.body, desk: desk, map: map) }
                     TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground, isFaint: true)
                     if !times.isEmpty { medalTimes(times, activity: reading.body.activity) }
@@ -93,9 +93,14 @@ struct PadTrainRow: View {
                     IronroadStyle.numberText(RaceWords.time(time.seconds), size: 22)
                         .font(IronroadStyle.gameFont(size: 22))
                     Spacer(minLength: 0)
-                    IronroadStyle.numberText(RoadRook.gap(time.gap), size: 18)
-                        .font(IronroadStyle.gameFont(size: 18))
-                        .foregroundStyle(time.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress)
+                    if time.isMain {
+                        Text("Your ghost").font(IronroadStyle.gameFont(size: 18))
+                            .foregroundStyle(JourneyScene.ghostName)
+                    } else {
+                        IronroadStyle.numberText(RoadRook.gap(time.gap), size: 18)
+                            .font(IronroadStyle.gameFont(size: 18))
+                            .foregroundStyle(time.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress)
+                    }
                 }
             }
         }

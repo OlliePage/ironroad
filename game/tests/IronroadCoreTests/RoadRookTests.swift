@@ -120,6 +120,18 @@ struct RookRoadLayoutTests {
         #expect(rows.map(\.id) == [.gold, .bronze])
         #expect(rows.map(\.seconds) == [270, 300])
         #expect(rows.first?.gap.rounded() == -56)
+        #expect(rows.map(\.isMain) == [false, true])
+        // Two medals can have exactly the same gap. Only the listed effort loses its tab.
+        var instant = RaceInstant(you: 100)
+        instant.ghosts = [JourneyGhost(metres: 600, isMain: false, medal: .gold),
+                          JourneyGhost(metres: 600, isMain: false, medal: .silver),
+                          JourneyGhost(metres: 700, isMain: true, medal: .bronze)]
+        let road = JourneyFrame(instant, kit: .running, width: 1_210, height: 430, listedMedals: Set(rows.map(\.id)))
+        #expect(road.edges.count == 2)
+        #expect(road.edges.contains { $0.ghost.isMain })
+        #expect(road.edges.contains { $0.ghost.medal == .silver && $0.row == 0 })
+        let plain = JourneyFrame(instant, kit: .running, width: 1_210, height: 430)
+        #expect(plain.edges.count == 3)
         race.race(medals: [])
         #expect(RoadMedalTime.rows(race, at: 150).isEmpty)
     }

@@ -1,6 +1,11 @@
 import IronroadCore
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Only medals with a visible finish time in the iPad standings.
+    @Entry var listedRoadMedals: Set<Medal> = []
+}
+
 extension JourneyKit.Figure {
     /// The drawings of its stride, stroke or turn, side by side.
     var strip: String {
@@ -125,6 +130,7 @@ struct JourneyScene: View {
     var corner = CGSize.zero
     /// The whole of a Watch's screen.
     var fillsWrist = false
+    @Environment(\.listedRoadMedals) private var listedRoadMedals
     @Environment(\.displayScale) private var displayScale
     @Environment(\.wardrobeScope) private var scope
 
@@ -136,7 +142,7 @@ struct JourneyScene: View {
 
     var body: some View {
         Canvas { context, size in
-            let frame = JourneyFrame(instant, kit: kit, yourCycles: turns, width: size.width, height: size.height, covered: corner.width, fillsWrist: fillsWrist)
+            let frame = JourneyFrame(instant, kit: kit, yourCycles: turns, width: size.width, height: size.height, covered: corner.width, fillsWrist: fillsWrist, listedMedals: listedRoadMedals)
             context.clip(to: Path(CGRect(origin: .zero, size: size)))
             scenery(frame, size, context)
             for stone in frame.stones { draw(stone, frame, size, context) }

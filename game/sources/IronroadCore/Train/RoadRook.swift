@@ -93,6 +93,7 @@ public struct SwimChallenge: Equatable, Sendable {
 public struct RoadMedalTime: Identifiable, Sendable {
     public let id: Medal
     public let seconds: Double
+    public let isMain: Bool
     public let gap: Double
 
     public static func rows(_ race: RaceState, at seconds: Double) -> [Self] {
@@ -109,7 +110,7 @@ public struct RoadMedalTime: Identifiable, Sendable {
                   effort.raceSeconds.isFinite, effort.raceSeconds > 0,
                   let runner = instant.ghosts.first(where: { $0.medal == entry.medal }),
                   !runner.isMain || race.race.ghost?.runID == id else { return nil }
-            return Self(id: entry.medal, seconds: effort.raceSeconds,
+            return Self(id: entry.medal, seconds: effort.raceSeconds, isMain: runner.isMain,
                         gap: runner.isMain ? instant.gap : instant.gap(to: runner))
         }
     }
