@@ -4997,7 +4997,8 @@
         "sh-drawer-quick-press",
         "fi-open-fight-kept",
         "sh-rook-road",
-        "sh-rook-river"
+        "sh-rook-river",
+        "sh-rook-evidence"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -12140,6 +12141,20 @@
         "docs/operations/2026-12-30-rook-rollout.md",
         "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "sh-rook-evidence",
+      "area": "shell",
+      "title": "Find the two recorded rows behind a Rook challenge",
+      "status": "active",
+      "size": "M",
+      "summary": "Resolve the player’s recorded machine row and the earlier effort, including duplicate Health records, before checking any surprise race reward. No inventory changes.",
+      "session": "Codex/sh-rook-evidence — Check ownership, source and canonical row identity before evaluating Rook",
+      "depends": [
+        "sh-rook-boat"
+      ],
+      "evidence": [],
       "updated": "2026-12-30"
     },
     {
