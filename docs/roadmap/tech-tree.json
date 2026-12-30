@@ -2634,12 +2634,13 @@
         "ch-fight-treatment",
         "qa-live-render-budget",
         "ch-train-own-body",
-        "ch-own-body-ride"
+        "ch-own-body-ride",
+        "ch-outfit-workshop"
       ],
       "evidence": [
         "docs/art/critique-rubric.md"
       ],
-      "updated": "2026-09-08"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-skillcapes",
@@ -6663,6 +6664,20 @@
       "updated": "2026-10-15",
       "branch": "codex/avatar-body-source",
       "pauseReason": "Accepted rounded-v4 source and author inputs are preserved in merged PR401. Production channels/identity, mixed growth and poses, garments/materials, motion and live game-camera qualification remain open; original historical runtime PR52 is retired, not implemented."
+    },
+    {
+      "id": "ch-outfit-workshop",
+      "area": "character",
+      "title": "Fit new kit to every exercise pose",
+      "status": "active",
+      "size": "M",
+      "summary": "An artist supplies fitted pieces and reviews the assembled outfit across movement and growth before any artwork ships.",
+      "session": "Codex/ch-own-body-ride — Turn the existing animation poses into a repeatable artwork import, fitting, review and verification process.",
+      "depends": [
+        "ch-own-body-ride"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-own-body-ride",
