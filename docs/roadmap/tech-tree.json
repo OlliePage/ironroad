@@ -12063,17 +12063,21 @@
       "id": "sh-row-rival-engine",
       "area": "shell",
       "title": "Race a comparable rival on a measured row",
-      "status": "branch",
+      "status": "dark",
       "size": "M",
       "summary": "Keep the race, personal ghost and Watch readings consistent when a second boat joins at halfway. Presentation stays separate.",
       "depends": [
         "sh-train-machines"
       ],
       "evidence": [
-        "game/sources/IronroadCore/Train/BesideRace.swift"
+        "game/sources/IronroadCore/Train/BesideRace.swift",
+        "game/sources/IronroadCore/Train/RowRival.swift",
+        "game/tests/IronroadCoreTests/RowRivalTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/834",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-row-rival-engine"
+      "switchedOffBy": "Existing race screens leave allowsRowRival off. The illustrated boats and Watch presentation are still in draft."
     },
     {
       "id": "nt-celebrations",
