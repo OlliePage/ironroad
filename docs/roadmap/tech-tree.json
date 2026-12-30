@@ -12216,16 +12216,21 @@
       "id": "sh-rook-profile",
       "area": "shell",
       "title": "Choose a private training rival",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Save a rival name, challenge and weekly limit for one player across devices. Match the limit to recent training days.",
-      "session": "Codex/sh-rook-profile — Build the player’s rival profile and check training frequency",
       "depends": [
         "sh-rook-work-in",
         "sh-rook-boat"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "game/sources/IronroadCore/Train/RivalProfile.swift",
+        "game/sources/IronroadPersistence/SQLiteRivalProfileStore.swift",
+        "game/sources/IronroadServer/RivalRoutes.swift",
+        "game/tests/IronroadPersistenceTests/RivalProfileTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-profile"
     },
     {
       "id": "sh-rook-river",
