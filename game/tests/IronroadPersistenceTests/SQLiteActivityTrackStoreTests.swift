@@ -31,12 +31,13 @@ struct SQLiteActivityTrackStoreTests {
         /// A half-hour run, as Apple Health's copy of it arrives.
         @discardableResult
         func run(_ number: Int, hoursAgo: Double, later: Double = 0, metres: Double? = 5_000, seconds: Double = 1_800,
-                 _ activity: ActivityType = .running, for user: UserID = .owner) async throws -> HealthActivityReceiptPayload? {
+                 _ activity: ActivityType = .running, recordedHere: Bool? = nil, for user: UserID = .owner) async throws -> HealthActivityReceiptPayload? {
             let start = now.addingTimeInterval(-hoursAgo * 3_600 + later)
-            let sent = HealthActivitySubmission(
+            var sent = HealthActivitySubmission(
                 submissionID: "health-\(uuid(number))", workoutUUID: uuid(number), sourceRevision: 1, activity: activity,
                 startedAt: start, endedAt: start.addingTimeInterval(seconds), activeSeconds: seconds, distanceMetres: metres,
                 averageWatts: nil, method: metres == nil ? .durationEstimate : .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+            sent.isRecordedHere = recordedHere
             switch try await SQLiteHealthActivityStore(database: database)
                 .record(sent, record: HealthActivities.validate(sent, now: now), receivedAt: now, for: user) {
             case .recorded(let receipt), .duplicate(let receipt): return receipt
@@ -181,7 +182,11 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await world.save(2, hoursAgo: 1, later: 20) == .recorded)
         #expect(try await world.history().items.map(\.hasTrack) == [false])
         #expect(try await world.history().items.map(\.source) == ["health"])
+        let log = SQLiteWorkoutHistoryStore(database: world.database, bodyMassResolver: { _, _, _ in 80 }, now: { Self.now })
+        let id = "activity-health-\(Self.uuid(1))"
+        #expect(try await log.workout(id: id, for: .owner)?.activity?.sourcesLine == "Recorded in Apple Health")
         try await world.answer(2, .same)
+        #expect(try await log.workout(id: id, for: .owner)?.activity?.sourcesLine == "Recorded in Ironroad and Apple Health, and counted once")
         let runs = try await world.history().items
         #expect(runs.map(\.id) == ["activity-health-\(Self.uuid(1))"] && runs.map(\.source) == ["ironroad"])
         #expect(runs.map(\.recordID) == ["health-\(Self.uuid(2))"] && runs.map(\.hasTrack) == [true])
@@ -315,6 +320,18 @@ struct SQLiteActivityTrackStoreTests {
         #expect(try await world.everything(except: ["diary_outing", "diary_notice"]) == before)
     }
 
+    @Test("The Log and receipt name Ironroad even before the rowing machine track arrives")
+    func rowBeforeTrack() async throws {
+        let world = try World()
+        try await world.run(1, hoursAgo: 1, .rowing, recordedHere: true)
+        let log = SQLiteWorkoutHistoryStore(database: world.database, bodyMassResolver: { _, _, _ in 80 }, now: { Self.now })
+        let row = try #require(try await log.recentWorkouts(limit: 1, for: .owner).first)
+        let page = try #require(try await log.workout(id: row.id, for: .owner))
+        #expect(row.logBadge == .ironroad && page.logBadge == .ironroad)
+        #expect(page.activity?.sourcesLine == "Recorded in Ironroad")
+        #expect(page.activity?.sources.first?.source == .health)
+    }
+
     @Test("A row on a machine, one from Hevy and one from Apple Health are the past rows, and none of them is a run")
     func rows() async throws {
         let world = try World()
@@ -328,6 +345,8 @@ struct SQLiteActivityTrackStoreTests {
         let rows = try await world.history(.rowing).items
         #expect(rows.map(\.id) == ["activity-health-\(Self.uuid(1))", "set-gym-0-0", "outing-\(Self.uuid(2))"])
         #expect(rows.map(\.hasTrack) == [true, false, false] && rows.map(\.source) == ["ironroad", "hevy", "health"])
+        let log = SQLiteWorkoutHistoryStore(database: world.database, bodyMassResolver: { _, _, _ in 80 }, now: { Self.now })
+        #expect(try await log.workout(id: rows[0].id, for: .owner)?.activity?.sourcesLine == "Recorded in Ironroad")
         #expect(rows.allSatisfy { $0.distanceMetres == 5_000 })
         #expect(try await world.store.track(recordID: "health-\(Self.uuid(1))", for: .owner)?.metres.last == 5_000)
         #expect(try await world.history().items.map(\.id) == ["activity-health-\(Self.uuid(3))"])

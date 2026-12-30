@@ -67,7 +67,7 @@ func readActivityReceipt(
     // pays and recorded the activity, exactly as `ActivitySettlement.pays`
     // treats it.
     var sources: [ActivitySourcePayload] = []
-    var waiting: (recordID: String, source: ActivitySource)?
+    var waiting: (recordID: String, source: ActivitySource, app: LogBadge)?
     // Review fix (finding 1, PR #228 re-review, 28 Sep 2026): the exercise
     // this activity's Hevy record came from, read from that record's own
     // `record_id` (`"hevy-<workoutID>-<index>"`) and its own
@@ -82,9 +82,10 @@ func readActivityReceipt(
     // index on the receipt itself, computed here from the Hevy record's own
     // columns, works for every founding shape alike.
     var hevyExerciseIndex: Int?
-    var isLoggedHere = false
+    var recordingApps = Set<LogBadge>()
     for row in try Row.fetchAll(db, sql: """
-        SELECT record_id, source, link_state, source_workout_id FROM activity_record
+        SELECT record_id, source, link_state, source_workout_id, \(recordedHereSQL) AS recorded_here_by_app
+        FROM activity_record record
         WHERE user_id = ? AND activity_id = ? AND link_state IN ('founding', 'linked', 'pending', 'separated')
         ORDER BY rowid
         """, arguments: [user.rawValue, activityID]) {
@@ -95,19 +96,32 @@ func readActivityReceipt(
         let recordID: String = row["record_id"]
         sources.append(ActivitySourcePayload(source: source, state: linkState, isPaying: recordID == payingRecordID))
         let sourceWorkoutID: String = row["source_workout_id"]
-        if source == .hevy, LoggedWorkouts.isLoggedHere(workoutID: sourceWorkoutID) { isLoggedHere = true }
+        let localLift = source == .hevy && LoggedWorkouts.isLoggedHere(workoutID: sourceWorkoutID)
+        let localOuting: Bool? = row["recorded_here_by_app"]
+        let app: LogBadge = localLift || localOuting == true ? .ironroad : (source == .health ? .health : .hevy)
+        if linkState != .pending {
+            recordingApps.insert(app)
+        } else if waiting == nil {
+            waiting = (recordID, source, app)
+        }
         if hevyExerciseIndex == nil, source == .hevy {
             let prefix = "hevy-\(sourceWorkoutID)-"
             if recordID.hasPrefix(prefix) {
                 hevyExerciseIndex = Int(recordID.dropFirst(prefix.count))
             }
         }
-        if waiting == nil, linkState == .pending { waiting = (recordID, source) }
     }
     let question = waiting.map { waiting in
-        // Two apps can each put one outing in Apple Health.
-        let isBesideHealth = waiting.source == .health && sources.contains { $0.source == .health && $0.state != .pending }
-        let detail: ActivityReceiptCopy = isBesideHealth ? .questionDetailTwoApps : isLoggedHere ? .questionDetailIronroad : .questionDetail
+        // Include the proposed match in the question only, until the player confirms it.
+        let pair = recordingApps.union([waiting.app])
+        let detail: ActivityReceiptCopy
+        if pair == [.ironroad, .health] {
+            detail = .questionDetailIronroad
+        } else if pair == [.hevy, .health] {
+            detail = .questionDetail
+        } else {
+            detail = .questionDetailTwoApps
+        }
         return ActivityQuestionPayload(
             recordID: waiting.recordID, source: waiting.source, prompt: ActivityReceiptCopy.questionPrompt.message,
             detail: detail.message, sameLabel: ActivityReceiptCopy.answerSame.message,
@@ -186,7 +200,7 @@ func readActivityReceipt(
         title: stored == nil ? title : try shownTitle(title, ofEntry: activityID, in: db, for: user),
         method: shownMethod, explanation: original?.explanation ?? explanationCopy.message,
         evidenceLabel: ActivityReceipts.evidenceLabel(for: shownMethod), speedFactor: speedFactor,
-        credited: shownCredit, sources: sources, sourcesLine: ActivityReceipts.sourcesLine(for: sources, isLoggedHere: isLoggedHere),
+        credited: shownCredit, sources: sources, sourcesLine: ActivityReceipts.sourcesLine(recordingApps: recordingApps),
         revisions: revisions, question: question, settled: settled, finds: finds, findsSealed: findsSealed,
         hevyExerciseIndex: original?.hevyExerciseIndex ?? hevyExerciseIndex,
         bonusWeekend: try readBonusWeekend(workoutID: activityID, in: db, for: user),
