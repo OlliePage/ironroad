@@ -12182,7 +12182,7 @@
       "id": "sh-rook-finish",
       "area": "shell",
       "title": "Rook settles after the forge",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Keep a workout result by player and workout, show personal XP and the forge first, then let Rook react to the final score.",
       "depends": [
@@ -12191,11 +12191,11 @@
       "evidence": [
         "app/sources/iOS/PhoneKineticsForgeView.swift",
         "docs/superpowers/plans/2026-12-30-rook-finish.md",
+        "docs/superpowers/specs/2026-12-30-rook-finish.md",
         "game/tests/IronroadCoreTests/RookVoiceTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-finish",
-      "session": "Codex/sh-rook-finish — Keep the illustrated forge wall behind the final title on iPhone"
+      "branch": "Codex/sh-rook-finish"
     },
     {
       "id": "sh-rook-match",
