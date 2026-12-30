@@ -9062,15 +9062,19 @@
       "releaseExemption": "A design review with practice data in debug builds only. No release depends on it.",
       "area": "shell",
       "title": "See the training appraisal in the app",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Review example rest, workout receipt and return screens on iPhone, iPad and Watch in the app with practice data.",
-      "session": "Codex/sh-appraisal-screens — Build native review screens from the 30 December appraisal",
       "depends": [
         "sh-train-log-iphone"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/iOS/Train/AppraisalReview.swift",
+        "app/sources/watchOS/Train/WatchTrainFinishScreen.swift",
+        "docs/art/2026-12-30-training-walkthrough.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-appraisal-screens"
     },
     {
       "id": "sh-atrophy-plan",
