@@ -123,3 +123,21 @@ Run `verify` to rebuild all strips and compare decoded pixels with the checked-i
 ```sh
 IRONROAD_TEST_WARDROBE=1 python3 -m unittest discover -s tools/art/tests -p 'test_wardrobe*.py'
 ```
+
+## Rowing with Rook
+
+The [rowing atlas](../../design/concepts/train/wardrobe/rowers.png) pairs the traveller with Rook. Each head, neck and shoulder belongs to one painting. The traveller keeps that head in all eleven tops. A chest piece replaces the torso slot, so it must draw the whole head and neck before the garment. Keep the neckline below the jaw. The arm passes in front of the chest on the near side and behind it on the far side.
+
+The [stroke](../../tools/art/wardrobe/stroke.cjs) uses the same twelve phases for both boats. The feet stay on the stretcher as the seat slides. The shoulders swing after the legs drive, the elbows come back beside the ribs and the hands move away before the knees come up. The shaft runs through a fixed oarlock. Check the recovery as well as the drive.
+
+With the wardrobe dependencies installed, run these from the repository root.
+
+- `node tools/art/wardrobe/rowers.cjs` rebuilds the black boat, the fallback traveller and Rook's portrait in the shared catalogue. Supply a PNG path in external scratch for a contact sheet.
+- `python3 -m unittest tools.art.tests.test_rowers` checks every top at both builds in every stroke and checks the packaged drawings.
+- `python3 tools/art/own_body.py check` checks the entire book. Use the existing wardrobe verification process for fitted clothing. A release needs the matching wardrobe published with the app.
+
+On a debug build use `--ironroad-train-state Row --ironroad-rival` or `PadRow` on the tablet. Without the rival argument the usual row stays quiet. On Watch use `--ironroad-train-state` with `WatchRiverRivalJoined`, `WatchRiverRival`, `WatchRiverRivalPassed` or `WatchRiverRivalFinish` for the companion's four moments.
+
+A quarter of measured machine rows of 500 m or more with a comparable recorded ghost can bring Rook alongside at halfway. A real past row must be within 10% of the target distance. Rook is 5% quicker than the slower of that row and today's active first half. Switching ghosts after he arrives leaves his finish fixed. The ghost score, medals, XP and inventory stay independent.
+
+A completed win gives one draw in eight for the plum pennant on a confirmed award for that row. It flies on the winner's boat on that recording device for the same account. The linked Watch follows the host. This is a local cosmetic and does not transfer inventory or synchronise ownership across independent recording devices.

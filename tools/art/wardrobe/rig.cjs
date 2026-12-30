@@ -12,7 +12,7 @@ const tau = 2 * Math.PI,
   dist = Math.hypot;
 const sprites = {};
 async function setup(dir) {
-  for (let f of ['cycle', 'upper', 'parts', 'extras', 'busts', 'arms', 'vessel', 'upright', 'seat']) {
+  for (let f of ['cycle', 'upper', 'parts', 'extras', 'busts', 'arms', 'vessel', 'upright', 'seat', 'rowers']) {
     let im = await loadImage(path.join(dir, f + '.png'));
     let c = createCanvas(im.width, im.height),
       g = c.getContext('2d');

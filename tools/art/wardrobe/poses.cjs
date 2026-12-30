@@ -2,6 +2,7 @@
 // The other poses share shoulder, elbow, hip and knee anchors. A rower faces aft.
 const { tile, segment, sprites } = require('./rig.cjs');
 const { mantle } = require('./mantle.cjs');
+const { stroke } = require('./stroke.cjs');
 const { linen } = require('./linen.cjs');
 const { joinElbow } = require('./skin-light.cjs');
 const { sin, cos, hypot, atan2, acos, PI } = Math,
@@ -66,13 +67,13 @@ function frame(mode, f, l, i, item, g, worn) {
     kit = item,
     foot = l.endsWith('shoe') ? kit : 0;
   const u = f < 0.43 ? f / 0.43 : (1 - f) / 0.57,
-    p = 0.5 - 0.5 * cos(PI * u),
+    boat = row ? stroke(f) : null,
     recovery = f > 0.43 ? sin(PI * u) : 0;
   const hip = row
-    ? [382 - 59 * p, 321 - 4 * p]
+    ? boat.hip
     : [288, (win ? 72 : 0) + (walk ? 231 - 4 * cos(2 * tau * (f - 0.24)) : run ? 237 - 10 * cos(2 * tau * f) : 230)];
   const turn = row
-    ? 0.32 - 0.61 * p + 0.1 * recovery
+    ? boat.turn
     : run
       ? 0.145 + 0.03 * cos(2 * tau * f)
       : walk
@@ -80,10 +81,8 @@ function frame(mode, f, l, i, item, g, worn) {
         : lost
           ? 0.34
           : sit ? 0.19 : 0;
-  const shoulder = add(hip, 80, turn - PI / 2),
-    head = add(hip, 130, turn - PI / 2);
-  const lock = [406, 302],
-    grip = [525 - 167 * p, 247 + 26 * recovery - 5 * p];
+  const shoulder = row ? boat.shoulder : add(hip, 80, turn - PI / 2),
+    head = add(hip, row ? 151 : 130, turn - PI / 2);
 
   // Positions in the original rest layout. The seat and feet share the
   // same anchors at every strength, including in the cropped Watch view.
@@ -134,7 +133,10 @@ function frame(mode, f, l, i, item, g, worn) {
     return;
   }
   if (l == 'hull') {
-    tile(g, 'vessel', [10, 40, 1220, 236], [612, 128], lock, 0.535, 0.712);
+    g.save();
+    if (worn === 'rook') g.filter = 'saturate(0.23) brightness(0.34)';
+    tile(g, 'vessel', [10, 40, 1220, 236], [612, 105], boat.lock, 0.57, 0.61);
+    g.restore();
     for (let j = 0; j < 15; j++) {
       g.fillStyle = j % 3 ? '#bbdae1b3' : '#fdf9e5cd';
       g.beginPath();
@@ -144,7 +146,8 @@ function frame(mode, f, l, i, item, g, worn) {
     return;
   }
   if (l == 'oar') {
-    let tip = [406 + (406 - grip[0]) * 1.84, 302 + (302 - grip[1]) * 1.84];
+    const { lock, grip } = boat;
+    const tip = lock.map((value, axis) => value + (value - grip[axis]) * 1.84);
     segment(
       g,
       'vessel',
@@ -183,10 +186,10 @@ function frame(mode, f, l, i, item, g, worn) {
     return;
   }
   if (l === 'pendant') {
-    const collar = add(hip, 104, turn - PI / 2);
+    const collar = add(hip, row ? 106 : 104, turn - PI / 2);
     const swing = stride ? sin(tau * f) * (run ? 0.13 : 0.065) : row ? -0.19 * recovery : 0;
     tile(g, 'extras', [851, 67, 377, 549], [1042, 133], [collar[0] + 9, collar[1]],
-      0.115, 0.121, -0.31 + turn * 0.48 + swing);
+      row ? 0.098 : 0.115, row ? 0.102 : 0.121, -0.31 + turn * 0.48 + swing);
     return;
   }
   if (l.endsWith('arm') || l.endsWith('gloves')) {
@@ -201,8 +204,14 @@ function frame(mode, f, l, i, item, g, worn) {
       elbow = [s[0] + 55, s[1] + (far ? 0 : 1)];
       hand = [hip[0] + (far ? 122 : 110), hip[1] - 105];
     } else if (row) {
-      hand = [grip[0] + (far ? 9 : -2), grip[1] - (far ? 5 : 0)];
-      elbow = joint(s, hand, 62, 70, 1);
+      hand = [boat.grip[0] + (far ? 18 : 0), boat.grip[1] - (far ? 8 : 0)];
+      elbow = joint(s, hand, 60, 71, 1);
+      if (l === 'far-arm') {
+        // Far scull disappears behind the rail, not inside the fist.
+        const end = [425 + (425 - hand[0]) * 1.84, 400];
+        segment(g, 'vessel', [19, 300, 1208, 129], [118, 365], [1190, 365],
+          hand, end, 275 / hypot(hand[0] - end[0], hand[1] - end[1]), true);
+      }
     } else {
       const drive = cos(tau * (phase - 0.075)),
         swing = run
@@ -239,7 +248,7 @@ function frame(mode, f, l, i, item, g, worn) {
       return;
     }
     let y = skin ? 562 : 0;
-    segment(g, 'arms', [20, 166 + y, 570, 340], [162, 308 + y], [498, 365 + y], s, elbow, skin ? 1.18 : 1);
+    segment(g, 'arms', [20, 166 + y, 570, 340], [162, 308 + y], [498, 365 + y], s, elbow, row ? (skin ? 1.02 : 0.88) : skin ? 1.18 : 1);
     // The torso already carries the deltoid. Unify the two bands of
     // shadow with reflected light, keeping the arm opaque over a cape.
     if (!far) {
@@ -262,17 +271,37 @@ function frame(mode, f, l, i, item, g, worn) {
       [1131, 343 + y],
       elbow,
       hand,
-      skin ? 1.28 : 1.15,
+      row ? (skin ? 1.1 : 0.99) : skin ? 1.28 : 1.15,
     ));
     return;
   }
   if (l === 'torso' || l === 'chestpiece') {
+    if (row) {
+      // A chest piece replaces the torso slot. Paint the same head and neck
+      // on both, even for a vest that leaves the chest exposed.
+      const rival = worn === 'rook';
+      tile(g, 'rowers', [rival ? 768 : 0, 0, 768, 1024],
+        [rival ? 1100 : 465, 960], hip, skin ? 0.209 : 0.187, 0.192, turn);
+      if (l === 'torso') return;
+    }
     const kind = l === 'torso' ? skin : kit,
       x = (kind % 2) * 575,
       y = kind >= 2 ? 605 : 0;
     // End the bare torso inside the binding. Its old painted skirt would
     // otherwise stick out below the moving wrap or an equipped belt.
     const height = l === 'torso' ? 535 : 601;
+    if (row) {
+      // Dress the torso only. The same face must survive a change of jerkin.
+      g.save();
+      g.translate(...hip);
+      g.rotate(turn);
+      // Fit the collar round the neck, keeping the existing skin underneath.
+      const top = 207;
+      tile(g, 'upright', [x + 159, y + top, 322, height - top],
+        [x + 321, y + 559], [-3, 0], skin ? 0.395 : 0.363, 0.322);
+      g.restore();
+      return;
+    }
     tile(g, 'upright', [x + 159, y, 322, height], [x + 321, y + 559], hip, 0.307 * (skin ? 1.1 : 0.94), 0.304, turn);
     return;
   }
@@ -304,7 +333,7 @@ function frame(mode, f, l, i, item, g, worn) {
     ankle = [hip[0] + 80 + side * 17, hip[1] + (far ? 86 : 92)];
     angle = 0;
   } else if (row) {
-    ankle = [475 + 15 * (1 - p) + side * 4, 353];
+    ankle = [491 + side * 4, 353];
     angle = -0.72;
   } else if (stride) {
     let [x, lift, r] = sample(
