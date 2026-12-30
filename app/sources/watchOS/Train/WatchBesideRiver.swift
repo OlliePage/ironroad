@@ -222,6 +222,20 @@ struct WatchRowRace: View {
                 }
             }
         }
+        .sheet(isPresented: $showsDetails) {
+            VStack(spacing: scale(8)) {
+                Image(Skill.endurance.assetName).resizable().interpolation(.none).scaledToFit()
+                    .frame(width: scale(48), height: scale(48))
+                line("\(metres) m", 34, WatchTrainColour.cream)
+                line(clock, 26, WatchTrainColour.cream)
+                if let xp = row.xpWaiting {
+                    line("\(DiaryFormat.count(Double(xp))) \(WorkoutLogCopy.xpWaiting)", 20, WatchTrainColour.figure)
+                        .accessibilityIdentifier("watch.row.xp")
+                }
+            }
+            .containerIdentifier("watch.row.details.sheet")
+        }
+        .onChange(of: row.phase) { showsDetails = false }
         .alert(RunCopy.discard(.rowing), isPresented: Binding(
             get: { discardRequest != nil }, set: { if !$0 { discardRequest = nil } }
         ), presenting: discardRequest) { requested in
@@ -508,27 +522,28 @@ struct WatchRowRace: View {
                            startPoint: .top, endPoint: .bottom)
         }
         .frame(width: scale.size.width, height: scale(157)).clipped().allowsHitTesting(false)
-        if !face.showsBack {
-            Button { showsDetails = true } label: {
-                HStack(spacing: scale(4)) {
-                    Image(systemName: "info.circle").font(.system(size: scale(14), weight: .medium))
-                    line("Details", 19, WatchTrainColour.cream)
+        // The system status bar intercepts touches beside the clock.
+        // Make the verdict itself the target, clear of both the clock and Save.
+        Button { showsDetails = true } label: {
+            VStack(spacing: 0) {
+                line(verdict, 29, state.rivalResult?.youWon == false ? WatchTrainColour.cream : WatchTrainColour.figure)
+                HStack(spacing: scale(5)) {
+                    if let result = state.rivalResult, abs(result.gapSeconds) >= 0.05 {
+                        let seconds = abs(result.gapSeconds)
+                        let margin = seconds.rounded() < 60 ? DiaryFormat.count(seconds.rounded()) + " s" : RaceWords.time(seconds)
+                        line(seconds < 1 ? "by under 1 s" : "by " + margin, 21, WatchTrainColour.cream)
+                    } else {
+                        line("Details", 20, WatchTrainColour.cream)
+                    }
+                    Image(systemName: "info.circle").font(.system(size: scale(14), weight: .semibold))
+                        .foregroundStyle(WatchTrainColour.cream)
                 }
-                .foregroundStyle(WatchTrainColour.cream)
-                .frame(width: scale(92), height: scale(36)).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).placed(scale, 10, 1, 92, 36)
-            .accessibilityIdentifier("watch.row.details")
+            .outlined(scale(1.5))
+            .frame(width: scale(190), height: scale(50)).contentShape(Rectangle())
         }
-        VStack(spacing: 0) {
-            line(verdict, 29, state.rivalResult?.youWon == false ? WatchTrainColour.cream : WatchTrainColour.figure)
-            if let result = state.rivalResult, abs(result.gapSeconds) >= 0.05 {
-                let seconds = abs(result.gapSeconds)
-                let margin = seconds.rounded() < 60 ? DiaryFormat.count(seconds.rounded()) + " s" : RaceWords.time(seconds)
-                line(seconds < 1 ? "by under 1 s" : "by " + margin, 21, WatchTrainColour.cream)
-            }
-        }
-        .outlined(scale(1.5)).placed(scale, 9, 34, 190, 49)
+        .buttonStyle(.plain).placed(scale, 9, 36, 190, 50)
+        .accessibilityIdentifier("watch.row.details")
         .containerIdentifier("watch.row.result")
         button(WorkoutLogCopy.saveOnWatch, .save, .gold, 15, 151, 178, 44, size: 24)
         Button { helper.requestRow(.keepGoing, for: state) } label: {
@@ -544,19 +559,6 @@ struct WatchRowRace: View {
         }
         .buttonStyle(.plain).placed(scale, 139, 197, 44, 42)
         .accessibilityIdentifier("watch.row.discard")
-        .sheet(isPresented: $showsDetails) {
-            VStack(spacing: scale(8)) {
-                Image(Skill.endurance.assetName).resizable().interpolation(.none).scaledToFit()
-                    .frame(width: scale(48), height: scale(48))
-                line("\(metres) m", 34, WatchTrainColour.cream)
-                line(clock, 26, WatchTrainColour.cream)
-                if let xp = row.xpWaiting {
-                    line("\(DiaryFormat.count(Double(xp))) \(WorkoutLogCopy.xpWaiting)", 20, WatchTrainColour.figure)
-                        .accessibilityIdentifier("watch.row.xp")
-                }
-            }
-            .containerIdentifier("watch.row.details.sheet")
-        }
     }
 }
 
