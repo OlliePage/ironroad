@@ -88,7 +88,7 @@ struct PadRookHeader: View {
                 Text(exercise).font(IronroadStyle.gameFont(size: 20))
                     .foregroundStyle(IronroadStyle.cream)
                 Spacer(minLength: 0)
-                IronroadStyle.numberText(WorkoutLogCopy.rookMargin(score), size: 20)
+                IronroadStyle.numberText(WorkoutLogCopy.rookRestMargin(score), size: 20)
                     .foregroundStyle(plum)
                     .layoutPriority(1)
             }
@@ -200,21 +200,26 @@ struct PadRookBreakdown: View {
     }
 
     private var lifts: [Lift] {
-        page.workout.blocks.compactMap { block -> Lift? in
+        let current = page.workout.current?.block
+        return page.workout.blocks.compactMap { block -> Lift? in
             let pairs = block.rows.filter { score.rookByRow[$0.id] != nil }
             guard let last = pairs.compactMap(\.loggedAt).max() else { return nil }
             let xp = pairs.compactMap { score.rookByRow[$0.id] }.reduce(0, +)
             return Lift(id: block.id, name: page.name(block), last: last, xp: xp)
-        }.sorted { $0.last < $1.last }
+        }.sorted { a, b in
+            if a.last != b.last { return a.last < b.last }
+            // With simultaneous logs, keep the active lift beside its next set.
+            return b.id == current && a.id != current
+        }
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 13) {
             ForEach(lifts.suffix(2)) { lift in
                 HStack(spacing: 8) {
                     Text(lift.name)
                     Spacer(minLength: 0)
-                    IronroadStyle.numberText("\(XPFormat.whole(lift.xp)) XP", size: 19)
+                    IronroadStyle.numberText("\(XPFormat.whole(lift.xp)) XP", size: 21)
                         .foregroundStyle(plum)
                         .layoutPriority(1)
                 }
@@ -228,10 +233,9 @@ struct PadRookBreakdown: View {
                 }
             }
         }
-        .font(IronroadStyle.gameFont(size: 19))
+        .font(IronroadStyle.gameFont(size: 21))
         .foregroundStyle(IronroadStyle.cream)
         .lineLimit(1).minimumScaleFactor(0.8)
         .padding(.horizontal, 15)
-        .frame(maxHeight: 100)
     }
 }

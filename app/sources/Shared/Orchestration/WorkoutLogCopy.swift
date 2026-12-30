@@ -504,7 +504,7 @@ public enum WorkoutLogCopy {
         return (gap > 0 ? "You lead by " : "\(RowRivalInstant.name) leads by ") + XPFormat.whole(abs(gap))
     }
 
-    /// This follows the name Rook on the Watch, so the subject is the rival.
+    /// Beside Rook’s name on Watch and iPad the gap is from his perspective.
     static func rookRestMargin(_ score: RookScore) -> String {
         let gap = score.rook - score.you
         if gap == 0 { return "Level" }

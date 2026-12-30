@@ -114,7 +114,8 @@ struct LiveSetTable: View {
                                        xp: store.rookScore?.rookByRow[row.id.row])
                                 .frame(width: sizes.rookColumn, height: sizes.row)
                             if current, let score = store.rookScore {
-                                PadRookBreakdown(page: page, score: score).frame(width: sizes.rookColumn)
+                                PadRookBreakdown(page: page, score: score)
+                                    .frame(width: sizes.rookColumn, height: max(0, sizes.panel - sizes.row - 8))
                             }
                         }
                     }
