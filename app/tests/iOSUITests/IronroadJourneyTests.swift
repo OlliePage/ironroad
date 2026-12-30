@@ -212,15 +212,17 @@ final class IronroadJourneyTests: XCTestCase {
         see("train.finish.save")
         let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
         tap("train.finish.save")
-        // It pours where the finish stood, to what was shown before. A tap goes to its end.
+        // Let the skills and level banners finish before comparing with the saved estimate.
         read("train.finish.caption", "== 'XP'", 40)
         XCTAssertFalse(app.buttons["Close"].exists, "The result covered its own finish")
         photograph("practice-pour")
-        tap("train.finish.total")
-        seeEither("train.finish.chest", "train.finish.done")
+        let endings = NSPredicate(format: "identifier IN {'train.finish.chest', 'train.finish.done'}")
+        let next = app.buttons.matching(endings).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 60), "The skills did not finish")
         XCTAssertEqual(Int(words("train.finish.total").filter(\.isNumber)), shown)
         photograph("practice-collected")
-        if button("train.finish.chest").exists {
+        let openedChest = next.identifier == "train.finish.chest"
+        if openedChest {
             tap("train.finish.chest", until: !element("train.finish.total").exists)
             tap("phone.outcome.reward-done")
             see("train.finish.done")
@@ -229,7 +231,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("train.finish.done", until: !element("train.finish.page").exists)
         see("train.page")
         gone("train.bar")
-        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+        try await server.check(ironroad: 1, hevy: 0, shown: shown, chestOpened: openedChest)
 
         // Nothing tells of it again, now or at the next opening, and the Log has the same total.
         let notice = button("phone.outcome.banner.open"), close = app.buttons["Close"].firstMatch
