@@ -156,12 +156,13 @@ struct PadRookSet: View {
     let size: CGFloat
     let number: String
     let current: Bool
+    let status: String
     let xp: Int?
 
     var body: some View {
         if let lift {
             PadRookColumns(mark: number, weight: WorkoutLogCopy.number(lift.kilograms),
-                           reps: String(lift.reps), xp: xp.map { XPFormat.whole($0) } ?? "—", size: size + 5)
+                           reps: String(lift.reps), xp: xp.map { XPFormat.whole($0) } ?? (current ? status : "—"), size: size + 5)
                 .frame(maxHeight: .infinity)
                 .background {
                     let shape = RoundedRectangle(cornerRadius: 6)
@@ -209,10 +210,8 @@ struct PadRookBreakdown: View {
                         .layoutPriority(1)
                 }
             }
-            if page.workout.current?.block == page.workout.inHand, let count = score.leadAt {
-                Text(WorkoutLogCopy.repsForLead(count)).foregroundStyle(IronroadStyle.figure)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else if let next = page.toDo.first {
+            if let next = page.toDo.first {
+                Color(hex: 0x926880).opacity(0.55).frame(height: 1)
                 HStack(spacing: 8) {
                     Text(WorkoutLogCopy.nextOnWatch).foregroundStyle(IronroadStyle.muted)
                     Spacer(minLength: 0)
