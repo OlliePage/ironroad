@@ -4997,7 +4997,8 @@
         "sh-drawer-quick-press",
         "fi-open-fight-kept",
         "sh-rook-road",
-        "sh-rook-river"
+        "sh-rook-river",
+        "sh-rook-evidence"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -12143,6 +12144,20 @@
       "updated": "2026-12-30"
     },
     {
+      "id": "sh-rook-evidence",
+      "area": "shell",
+      "title": "Find the two recorded rows behind a Rook challenge",
+      "status": "active",
+      "size": "M",
+      "summary": "Resolve the player’s recorded machine row and the earlier effort, including duplicate Health records, before checking any surprise race reward. No inventory changes.",
+      "session": "Codex/sh-rook-evidence — Check ownership, source and canonical row identity before evaluating Rook",
+      "depends": [
+        "sh-rook-boat"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-rook-finish",
       "area": "shell",
       "title": "Rook settles after the forge",
@@ -12196,7 +12211,7 @@
       "id": "sh-rook-river",
       "area": "shell",
       "title": "Race Rook from the first stroke to the saved row",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
       "depends": [
@@ -12212,7 +12227,8 @@
         "game/tests/IronroadCoreTests/RowRivalTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-river"
+      "branch": "Codex/sh-rook-river",
+      "session": "Codex/sh-rook-river — Verify native landscape and receipt, and repair the Watch invitation on late pairing"
     },
     {
       "id": "sh-rook-road",

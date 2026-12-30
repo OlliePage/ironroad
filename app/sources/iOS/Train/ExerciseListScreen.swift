@@ -146,45 +146,15 @@ struct ExerciseListScreen: View {
     }
 
     private var heading: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 0) {
-                if let purpose {
-                    Text(purpose).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream).lineLimit(1).fixedSize()
-                }
-                Text(isSwap ? WorkoutLogCopy.swapExercise : takesOne ? WorkoutLogCopy.allExercises : WorkoutLogCopy.addExercises)
-                    .font(IronroadStyle.gameFont(size: 34))
-                    .foregroundStyle(IronroadStyle.figure)
-            }
-            Spacer(minLength: 0)
-            Button(WorkoutLogCopy.cancel, action: cancel)
-                .buttonStyle(TrainQuietButtonStyle(width: 84, height: 44, text: 20))
-                .accessibilityIdentifier("train.list.cancel")
-        }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 50)
+        TrainListHeading(title: isSwap ? WorkoutLogCopy.swapExercise : takesOne ? WorkoutLogCopy.allExercises : WorkoutLogCopy.addExercises,
+                         purpose: purpose, identifier: "train.list.cancel", cancel: cancel)
     }
 
     // MARK: - Finding one
 
     private var finder: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                TrainGlass().stroke(IronroadStyle.muted, lineWidth: 2.5).frame(width: 17, height: 17)
-                TextField("", text: $search, prompt: Text(WorkoutLogCopy.search).foregroundStyle(IronroadStyle.muted))
-                    .font(IronroadStyle.gameFont(size: 23))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .autocorrectionDisabled()
-                    .submitLabel(.done)
-                    .focused($isSearching)
-                    .accessibilityIdentifier("train.list.search")
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 48)
-            .background {
-                let shape = RoundedRectangle(cornerRadius: 9)
-                shape.fill(TrainPalette.picture).overlay { shape.strokeBorder(TrainPalette.quietEdge) }
-            }
-            .padding(.horizontal, 16)
+            TrainListField(search: $search, focus: $isSearching, prompt: WorkoutLogCopy.search, identifier: "train.list.search")
             ScrollView(.horizontal) {
                 HStack(spacing: 8) { ForEach(Skill.allCases.filter(\.isLifting), id: \.self) { muscle($0) } }
                     .padding(.horizontal, 16)
@@ -525,5 +495,59 @@ extension LiveWorkoutScreen {
         while await !store.priceNew() {
             do { try await Task.sleep(for: .seconds(15)) } catch { return }
         }
+    }
+}
+
+/// Exercise and routine searches share the same way back and the same field.
+struct TrainListHeading: View {
+    let title: String
+    var purpose: String?
+    let identifier: String
+    let cancel: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                if let purpose {
+                    Text(purpose).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream).lineLimit(1).fixedSize()
+                }
+                Text(title)
+                    .font(IronroadStyle.gameFont(size: 34))
+                    .foregroundStyle(IronroadStyle.figure)
+            }
+            Spacer(minLength: 0)
+            Button(WorkoutLogCopy.cancel, action: cancel)
+                .buttonStyle(TrainQuietButtonStyle(width: 84, height: 44, text: 20))
+                .accessibilityIdentifier(identifier)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 50)
+    }
+}
+
+struct TrainListField: View {
+    @Binding var search: String
+    let focus: FocusState<Bool>.Binding
+    let prompt: String
+    let identifier: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            TrainGlass().stroke(IronroadStyle.muted, lineWidth: 2.5).frame(width: 17, height: 17)
+            TextField("", text: $search, prompt: Text(prompt).foregroundStyle(IronroadStyle.muted))
+                .font(IronroadStyle.gameFont(size: 23))
+                .foregroundStyle(IronroadStyle.cream)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .focused(focus)
+                .accessibilityIdentifier(identifier)
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 48)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 9)
+            shape.fill(TrainPalette.picture).overlay { shape.strokeBorder(TrainPalette.quietEdge) }
+        }
+        .padding(.horizontal, 16)
     }
 }

@@ -5,7 +5,8 @@ import SwiftUI
 /// `PadTrainNarrow` in a window with room for one column.
 struct SetTableSizes {
     // The total and its road.
-    let total: CGFloat, last: CGFloat
+    private(set) var total: CGFloat
+    let last: CGFloat
     let road: CGFloat, marker: CGFloat, markerIcon: CGFloat, markerEdge: CGFloat, tick: CGSize
     /// How far the last level's ring reaches past the end of the road.
     /// Last time's tick stands where last time ended, and on a short road only
@@ -40,6 +41,8 @@ struct SetTableSizes {
         result.inlineRook = true
         if block == Self.phone.block {
             // The shorter logged rows leave room to separate the active set.
+            result.total = 34
+            result.tickColumn = 22
             result.row = 36
             result.rowGap = 3
         }
@@ -53,7 +56,8 @@ struct SetTableSizes {
         return result
     }
 
-    let tickColumn: CGFloat, tickGap: CGFloat, checkPlace: Alignment, check: CGSize, checkLine: CGFloat
+    private(set) var tickColumn: CGFloat
+    let tickGap: CGFloat, checkPlace: Alignment, check: CGSize, checkLine: CGFloat
     let addHeight: CGFloat, addText: CGFloat
     // The set in hand.
     var panel: CGFloat, panelPadding: EdgeInsets
