@@ -212,7 +212,8 @@ struct WatchRowRace: View {
             IronroadStyle.background
             switch row.phase {
             case .setup: setup
-            case .finish: finish
+            case .finish:
+                if showsDetails { details } else { finish }
             case .live:
                 switch face.rowPage {
                 case .controls: controls
@@ -222,20 +223,6 @@ struct WatchRowRace: View {
                 }
             }
         }
-        .sheet(isPresented: $showsDetails) {
-            VStack(spacing: scale(8)) {
-                Image(Skill.endurance.assetName).resizable().interpolation(.none).scaledToFit()
-                    .frame(width: scale(48), height: scale(48))
-                line("\(metres) m", 34, WatchTrainColour.cream)
-                line(clock, 26, WatchTrainColour.cream)
-                if let xp = row.xpWaiting {
-                    line("\(DiaryFormat.count(Double(xp))) \(WorkoutLogCopy.xpWaiting)", 20, WatchTrainColour.figure)
-                        .accessibilityIdentifier("watch.row.xp")
-                }
-            }
-            .containerIdentifier("watch.row.details.sheet")
-        }
-        .onChange(of: row.phase) { showsDetails = false }
         .alert(RunCopy.discard(.rowing), isPresented: Binding(
             get: { discardRequest != nil }, set: { if !$0 { discardRequest = nil } }
         ), presenting: discardRequest) { requested in
@@ -509,6 +496,34 @@ struct WatchRowRace: View {
     }
 
     @ViewBuilder
+    private var details: some View {
+        ZStack {
+            if let art {
+                JourneyScene(instant: crossing, kit: .rowing, art: art, isBare: true, fillsWrist: true)
+            }
+            LinearGradient(colors: [.black.opacity(0.7), .black.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom)
+        }
+        .frame(width: scale.size.width, height: scale(152)).clipped().allowsHitTesting(false)
+        VStack(spacing: scale(2)) {
+            line("\(metres) m", 29, WatchTrainColour.figure)
+            line(clock, 23, WatchTrainColour.cream)
+        }
+        .outlined(scale(1.5)).placed(scale, 12, 25, 184, 50)
+        .containerIdentifier("watch.row.details.sheet")
+        if let xp = row.xpWaiting {
+            line("\(DiaryFormat.count(Double(xp))) \(WorkoutLogCopy.xpWaiting)", 21, WatchTrainColour.figure)
+                .placed(scale, 10, 158, 188, 26).accessibilityIdentifier("watch.row.xp")
+        }
+        Button { showsDetails = false } label: {
+            Text("Back to finish")
+        }
+        .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 166, height: 42,
+                                           corner: 18, text: 21, onRiver: true))
+        .placed(scale, 21, 189, 166, 42)
+        .accessibilityIdentifier("watch.row.return")
+    }
+
+    @ViewBuilder
     private var finish: some View {
         ZStack(alignment: .top) {
             if let art {
@@ -521,7 +536,9 @@ struct WatchRowRace: View {
                                    .init(color: IronroadStyle.background, location: 1)],
                            startPoint: .top, endPoint: .bottom)
         }
-        .frame(width: scale.size.width, height: scale(157)).clipped().allowsHitTesting(false)
+        .frame(width: scale.size.width, height: scale(157)).clipped()
+        .contentShape(Rectangle())
+        .onTapGesture { face.showsBack.toggle() }
         // The system status bar intercepts touches beside the clock.
         // Make the verdict itself the target, clear of both the clock and Save.
         // On the small Watch the distant boat sits higher against the bank.

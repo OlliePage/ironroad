@@ -113,6 +113,33 @@ struct WatchBesideScreen: View {
     private var rowPages: Bool { isOnRiver && helper.lostAt == nil && helper.state?.row?.phase == .live }
 
     var body: some View {
+        Group {
+            // The recorder has stopped the clock. Leave the result and its
+            // buttons outside the live timeline, swipe and crown gestures.
+            if isOnRiver, helper.lostAt == nil, let state = helper.state, state.kind == .row,
+               let row = state.row, row.phase == .finish {
+                WatchTrainPage { scale in
+                    WatchRowRace(train: train, helper: helper, state: state, row: row, art: art,
+                                 now: train.time(.now), pulse: nil, scale: scale)
+                        .id(state.workoutID)
+                    if face.showsBack {
+                        WatchBesideBack(scale: scale, back: face.putAway).placed(scale, 14, 9, 30, 30)
+                    }
+                }
+            } else {
+                livePage
+            }
+        }
+        .task(id: face.showsBack) {
+            guard face.showsBack, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            face.showsBack = false
+        }
+        .loads($art, for: kit)
+        .onChange(of: helper.state, initial: true) { follow() }
+        .containerIdentifier("watch.beside")
+    }
+
+    private var livePage: some View {
         WatchTrainPage(hasStone: !isWristDown) { scale in
             if isWristDown {
                 if let river {
@@ -153,13 +180,6 @@ struct WatchBesideScreen: View {
         .modifier(WatchCrown(isOn: hasNumbers || rowPages) { notches in
             if rowPages { face.turnRowPage(forward: notches > 0) } else { face.showsNumbers = notches > 0 }
         })
-        .task(id: face.showsBack) {
-            guard face.showsBack, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
-            face.showsBack = false
-        }
-        .loads($art, for: kit)
-        .onChange(of: helper.state, initial: true) { follow() }
-        .containerIdentifier("watch.beside")
     }
 
     private func follow() {
