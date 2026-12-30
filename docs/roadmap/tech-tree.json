@@ -12061,7 +12061,7 @@
       "title": "Rook joins a machine row in a black boat",
       "status": "active",
       "size": "M",
-      "summary": "Use the existing rowing stroke with a black hull and plum pennant. Show the same encounter, pass and result across phone, tablet and Watch.",
+      "summary": "Use the existing rowing stroke with a black boat. Show the same encounter, pass and result across phone, tablet and Watch.",
       "depends": [
         "sh-row-rival-engine"
       ],
@@ -12074,7 +12074,7 @@
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-boat",
-      "session": "Codex/sh-rook-boat — Remove unrequested pennant from rowing, finish and saving. Verify black boat only alongside the lifting pilot"
+      "session": "Codex/sh-rook-boat — Verify the black boat and race result alongside the lifting pilot"
     },
     {
       "id": "sh-row-report-fixes",
