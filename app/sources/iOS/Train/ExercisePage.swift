@@ -44,7 +44,7 @@ struct ExercisePage: View {
     }
 
     struct Question {
-        let isOpen: Bool, start: () -> Void, putAway: () -> Void
+        let isOpen: Bool, start: () -> Void, startFromWatch: (UUID) async -> Void, putAway: () -> Void
     }
 
     @Environment(LiveRun.self) private var live: LiveRun?
@@ -139,6 +139,27 @@ struct ExercisePage: View {
         .containerIdentifier("train.run.setup")
     }
 
+    /// Pairing can finish after the rower connects, without an observable change.
+    /// If the link then goes away, leave the invitation here to be cancelled.
+    private func watchStart(_ live: LiveRun, _ beside: WatchBeside, _ metres: Double) -> some View {
+        TimelineView(.periodic(from: .now, by: 2)) { _ in
+            if live.offeredRow != nil || beside.canOfferRow {
+                Button(live.offeredRow == nil ? "Start on Watch" : "Cancel Watch start") {
+                    if live.offeredRow != nil { return live.cancelRowOffer() }
+                    guard beside.canOfferRow, machine?.isJoined == true else { return }
+                    live.offerRow(metres: metres, ghost: runs?.ghost) { id in
+                        guard machine?.isJoined == true, let question else { live.cancelRowOffer(); return }
+                        await question.startFromWatch(id)
+                    }
+                }
+                .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.figure)
+                .frame(minHeight: 44).accessibilityIdentifier("train.row.watch.start")
+            }
+        }
+        .onAppear { beside.setUp(true, forRow: true) }
+        .onDisappear { beside.setUp(false, forRow: true) }
+    }
+
     private var heading: some View {
         HStack(spacing: 6) {
             if !isBeside { RoutineBackButton(action: back, identifier: "train.run.close") }
@@ -153,21 +174,9 @@ struct ExercisePage: View {
             .fixedSize()
             Spacer(minLength: 0)
             if question != nil || button == WorkoutLogCopy.start {
-                if let live, let metres = aim.target.metres, aim.kind.activity == .rowing,
-                   machine?.isJoined == true, beside?.isReady == true, question != nil {
-                    Button(live.offeredRow == nil ? "Start on Watch" : "Cancel Watch start") {
-                        if live.offeredRow != nil { live.cancelRowOffer() }
-                        else {
-                            live.offerRow(metres: metres, ghost: runs?.ghost) {
-                                guard machine?.isJoined == true else { live.cancelRowOffer(); return }
-                                press()
-                            }
-                        }
-                    }
-                    .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.figure)
-                    .frame(minHeight: 44).accessibilityIdentifier("train.row.watch.start")
-                    .onAppear { beside?.setUp(true) }
-                    .onDisappear { beside?.setUp(false) }
+                if let live, let beside, let metres = aim.target.metres, aim.kind.activity == .rowing,
+                   machine?.isJoined == true, question != nil {
+                    watchStart(live, beside, metres)
                 } else { WatchReadyNotice() }
             }
             if let remove {
@@ -261,7 +270,7 @@ extension ExercisePage {
         self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts, machine: desk.machine,
                   refusals: source.refusals(for: desk.aim.kind), measures: source.canMeasure(desk.aim.kind), isPad: isPad, isBeside: isBeside,
                   history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.press,
-                  question: .init(isOpen: desk.asksMachine, start: desk.start, putAway: desk.putQuestionAway), back: desk.close)
+                  question: .init(isOpen: desk.asksMachine, start: desk.start, startFromWatch: desk.startFromWatch, putAway: desk.putQuestionAway), back: desk.close)
     }
 }
 

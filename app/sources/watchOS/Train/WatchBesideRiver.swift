@@ -251,7 +251,7 @@ struct WatchRowRace: View {
         } label: {
             Text(verbatim: title).lineLimit(1).minimumScaleFactor(0.75)
         }
-        .buttonStyle(WatchTrainButtonStyle(look: look, scale: scale, width: width, height: height, corner: height * 0.44, text: size))
+        .buttonStyle(WatchTrainButtonStyle(look: look, scale: scale, width: width, height: height, corner: height * 0.38, text: size))
         .placed(scale, x, y, width, height)
         .accessibilityIdentifier("watch.row.\(action)")
     }
@@ -326,7 +326,7 @@ struct WatchRowRace: View {
 
     @ViewBuilder
     private func distanceAndHeart(at y: CGFloat, large: Bool) -> some View {
-        WatchRunDistance(distance: metres, head: RunCopy.metresHead, size: large ? 47 : 39, unit: 16,
+        WatchRunDistance(distance: metres, head: RunCopy.metresHead, size: large ? 47 : 39, unit: large ? 17 : 16,
                          unitColour: WatchTrainColour.quiet, scale: scale)
             .placed(scale, large ? 12 : 10, y - 24, pulse == nil ? 184 : 118, 48, alignment: .leading)
         if let pulse {
@@ -334,7 +334,7 @@ struct WatchRowRace: View {
                 WatchRunHeart(size: scale(26))
                 line(String(pulse), large ? 26 : 28, WatchTrainColour.cream)
             }
-            .placed(scale, 128, y - 16, 64, 32, alignment: .leading)
+            .placed(scale, large ? 131 : 128, y - 16, 64, 32, alignment: .leading)
             .accessibilityIdentifier("watch.beside.heart")
         }
     }
@@ -363,8 +363,8 @@ struct WatchRowRace: View {
     private var controls: some View {
         heading
         line("\(metres) m", 36, WatchTrainColour.figure).placed(scale, 14, 41, 180, 38)
-        button(isPaused ? "Resume" : RunCopy.pause, isPaused ? .resume : .pause, .plain, 13, 94, 182, 51)
-        button(RunCopy.finish, .finish, .gold, 13, 158, 182, 51)
+        button(isPaused ? "Resume" : RunCopy.pause, isPaused ? .resume : .pause, .plain, 12, 94, 184, 52, size: 24)
+        button(RunCopy.finish, .finish, .gold, 12, 157, 184, 53, size: 24)
         dots
     }
 
@@ -390,7 +390,7 @@ struct WatchRowRace: View {
     @ViewBuilder
     private func cell(_ value: String, _ name: String, _ x: CGFloat, _ y: CGFloat, _ colour: Color) -> some View {
         line(value, 31, colour).placed(scale, x, y - 17, 86, 34, alignment: .leading)
-        line(name, 15, WatchTrainColour.quiet).placed(scale, x, y + 13, 86, 20, alignment: .leading)
+        line(name, 16, WatchTrainColour.quiet).placed(scale, x, y + 13, 86, 20, alignment: .leading)
     }
 
     @ViewBuilder
@@ -409,9 +409,9 @@ struct WatchRowRace: View {
             line("\(DiaryFormat.count(Double(xp))) \(WorkoutLogCopy.xpWaiting)", 20, WatchTrainColour.figure)
                 .placed(scale, 10, 115, 188, 24).accessibilityIdentifier("watch.row.xp")
         }
-        button(WorkoutLogCopy.saveOnWatch, .save, .gold, 10, 145, 188, 42)
-        button(WorkoutLogCopy.keepGoing, .keepGoing, .plain, 14, 194, 93, 37, size: 19)
-        button(WorkoutLogCopy.discard, .discard, .red, 111, 194, 82, 37, size: 19)
+        button(WorkoutLogCopy.saveOnWatch, .save, .gold, 9, 144, 190, 44, size: 24)
+        button(WorkoutLogCopy.keepGoing, .keepGoing, .plain, 13, 194, 94, 38, size: 21)
+        button(WorkoutLogCopy.discard, .discard, .red, 111, 194, 83, 38, size: 20)
     }
 }
 

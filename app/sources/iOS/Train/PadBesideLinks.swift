@@ -38,8 +38,17 @@ final class PadBesideLinks: BesideLink {
     var latest: HeartRateReading? { [watch.latest, phone.latest].compactMap { $0 }.max { $0.at < $1.at } }
     var isReady: Bool { watch.isReady }
 
+    // An authenticated phone can ask its Watch to open the row. Only the
+    // direct connection is evidence for the general "Watch connected" notice.
+    var canOfferRow: Bool { watch.isReady || phone.isReady }
+    func prepareRowRelay() { phone.prepare() }
+    func standDownRowRelay() { phone.standDown() }
+
     func prepare() { watch.prepare() }
-    func standDown() { watch.standDown() }
+    func standDown() {
+        watch.standDown()
+        phone.standDown()
+    }
 
     func readings() -> AsyncStream<HeartRateReading> {
         voice?.finish()

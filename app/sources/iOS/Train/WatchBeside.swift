@@ -114,17 +114,30 @@ final class WatchBeside {
     }
 
     var isReady: Bool { link.isReady }
+    var canOfferRow: Bool {
+        guard store.parts[.watch], store.isAway == false, store.workout == nil, run?.isFinishing != true else { return false }
+        return (link as? PadBesideLinks)?.canOfferRow ?? link.isReady
+    }
+
     /// How many pages of a workout being set up are open: one opens before the last has gone.
     @ObservationIgnored private var pagesOpen = 0
 
-    func setUp(_ isOpen: Bool) {
+    @ObservationIgnored private var rowPagesOpen = 0
+
+    func setUp(_ isOpen: Bool, forRow: Bool = false) {
         pagesOpen += isOpen ? 1 : -1
-        if isOpen { return link.prepare() }
+        if forRow { rowPagesOpen += isOpen ? 1 : -1 }
+        if isOpen {
+            link.prepare()
+            if forRow { (link as? PadBesideLinks)?.prepareRowRelay() }
+            return
+        }
         // START takes the page away a moment before there is a workout.
         Task { [weak self, sleep] in
             try? await sleep(.seconds(3))
-            guard let self, pagesOpen <= 0 else { return }
-            link.standDown()
+            guard let self else { return }
+            if pagesOpen <= 0 { link.standDown() }
+            else if forRow, rowPagesOpen <= 0 { (link as? PadBesideLinks)?.standDownRowRelay() }
         }
     }
 

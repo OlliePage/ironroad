@@ -319,16 +319,16 @@ struct RiverRaceView: View {
                     let top = max(118, proxy.size.height * 0.395)
                     if opponent.joinedFor < RowRivalInstant.momentSeconds {
                         HStack(spacing: 9) {
-                            RiverPortrait(side: wide ? 65 : 52)
+                            RiverPortrait(side: wide ? 65 : 56)
                             VStack(alignment: .leading, spacing: 1) {
-                                label("Rook joined the race", wide ? 28 : 21, IronroadStyle.figure)
-                                label("“Bet you can’t keep up.”", wide ? 25 : 19, IronroadStyle.cream)
+                                label("Rook joined the race", wide ? 28 : 23, IronroadStyle.figure)
+                                label("“Bet you can’t keep up.”", wide ? 25 : 21, IronroadStyle.cream)
                             }
                         }
                         .padding(.leading, 6).padding(.trailing, 14).padding(.vertical, 6)
                         .background(.black.opacity(0.81), in: RoundedRectangle(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(IronroadStyle.phoneBronze))
-                        .padding(.leading, wide ? 28 : 16).padding(.top, wide ? 45 : 108)
+                        .padding(.leading, wide ? 28 : 16).padding(.top, wide ? 45 : 100)
                         .accessibilityIdentifier("train.row.arrival")
                     } else {
                         if let name = moment.name {
@@ -384,7 +384,7 @@ struct RiverRaceView: View {
                     let metres = reading.body.metres ?? 0
                     let lead = metres - holder.ghost.metres(atRaceSeconds: seconds, you: metres)
                     HStack(spacing: 8) {
-                        label(String(holder.medal.place), 18, IronroadStyle.figure)
+                        MedalMark(medal: holder.medal, isCoin: true, size: 32).frame(width: 32, height: 32)
                         label(RaceWords.time(holder.ghost.raceSeconds), 20, IronroadStyle.cream)
                         Spacer()
                         label(gap(lead), 18, lead < 0 ? IronroadStyle.lagging : IronroadStyle.progress)

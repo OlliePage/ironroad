@@ -106,6 +106,7 @@ struct LiveRunTests {
         let defaults = UserDefaults(suiteName: "run-\(UUID().uuidString)")!
         let server = Server()
         var scope = "one", now = start
+        var whilePreparing: (() -> Void)?
         /// Another sign-in of the same player.
         var newKey = ""
         var isMeasured = true, reference: CardioXP.HeartRateReference?
@@ -133,7 +134,7 @@ struct LiveRunTests {
                     if let machine, machine.isHeld(for: kind.machine) { return machine }
                     return isMeasured ? script.distance : nil
                 }, heart: { script.heart }, heartReference: { self.reference },
-                timeAlert: notice, timeIsUp: { self.rings += 1 },
+                prepare: { _ in self.whilePreparing?() }, timeAlert: notice, timeIsUp: { self.rings += 1 },
                 claim: { self.claims.append($0) }, release: { self.claims.append("-" + $0) }, recorded: recorded, trial: trial,
                 healthWait: healthWait,
                 followsTime: false))
@@ -402,7 +403,32 @@ struct LiveRunTests {
         link.hear(ScriptedMachineLink.machine, "PM5 430501610 Row", isConcept2: true, signal: -70)
         machine.pick(ScriptedMachineLink.machine)
         link.onInput?(.linked(ScriptedMachineLink.machine))
-        #expect(await run.start(.init(activity: .rowing, isIndoor: true), target: .metres(5_000)))
+        func invite() throws -> BesideState {
+            run.offerRow(metres: 5_000, ghost: nil) { id in
+                _ = await run.start(.init(activity: .rowing, isIndoor: true), target: .metres(5_000), watchOffer: id)
+            }
+            return try #require(run.offeredRow)
+        }
+        let cancelled = try invite()
+        run.cancelRowOffer()
+        let pending = try invite()
+        await run.takeRowCommand(.init(cancelled, action: .start, at: run.now))
+        #expect(run.body == nil && run.offeredRow == pending)
+        var withdrew = false
+        run.moved = { _ in withdrew = run.offeredRow == nil && run.body == nil }
+        device.whilePreparing = { run.cancelRowOffer() }
+        await run.takeRowCommand(.init(pending, action: .start, at: run.now))
+        #expect(withdrew && run.body == nil && run.offeredRow == nil)
+        run.moved = nil
+        device.whilePreparing = nil
+        let ready = try invite()
+        #expect(ready.row?.phase == .setup && ready.row?.rowerConnected == true)
+        device.now += 25
+        let start = BesideRowCommand(ready, action: .start, at: run.now)
+        await run.takeRowCommand(start)
+        await run.takeRowCommand(start)
+        #expect(run.offeredRow == nil && run.body?.clock.startedAt == device.now)
+        #expect(run.body?.runID.uuidString.lowercased() == ready.workoutID)
         run.pause()
 
         func state() throws -> BesideState {
@@ -419,10 +445,10 @@ struct LiveRunTests {
             }
         }
 
-        let ready = try state()
-        #expect(ready.row?.phase == .setup && ready.row?.rowerConnected == true)
+        let pausedAtZero = try state()
+        #expect(pausedAtZero.row?.phase == .live && pausedAtZero.pausedAt != nil)
         device.now += 1
-        await run.takeRowCommand(.init(ready, action: .start, at: run.now))
+        await run.takeRowCommand(.init(pausedAtZero, action: .resume, at: run.now))
         #expect(run.body?.clock.isPaused == false)
         await row(1...30)
         let live = try state()

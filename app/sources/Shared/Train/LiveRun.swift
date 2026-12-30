@@ -142,7 +142,7 @@ final class LiveRun {
     @ObservationIgnored private var lastWristCommand: Date?
     #if os(iOS)
     private(set) var offeredRow: BesideState?
-    @ObservationIgnored private var startOfferedRow: (() -> Void)?
+    @ObservationIgnored private var startOfferedRow: ((UUID) async -> Void)?
     #endif
     @ObservationIgnored private var claimed: String?
     /// The last time it was asked, so that each new doubt is dated once.
@@ -262,7 +262,7 @@ final class LiveRun {
 
     /// START. False when a workout is going already, which is brought forward instead.
     func start(_ kind: WorkoutRecordingKind, target: WorkoutTarget, against ghost: Ghost? = nil, medals: [MedalGhost] = [],
-               planID: String? = nil, stretches: StretchSession? = nil) async -> Bool {
+               planID: String? = nil, stretches: StretchSession? = nil, watchOffer: UUID? = nil) async -> Bool {
         guard services.canRecord, body == nil, !isStarting else { return false }
         isStarting = true
         defer { isStarting = false }
@@ -272,13 +272,25 @@ final class LiveRun {
         if target.seconds != nil || stretches != nil { await services.askForAlerts() }
         // Reading the question can take a while.
         guard asked == scope, placeIsFree() else { return false }
-        leaveFinish()
-        var runID = UUID()
+        let runID = watchOffer ?? UUID()
         #if os(iOS)
-        if kind.activity == .rowing, let offeredRow, let id = UUID(uuidString: offeredRow.workoutID) { runID = id }
-        cancelRowOffer()
+        if let watchOffer {
+            // Permission prompts can outlast an invitation or a Bluetooth connection.
+            guard kind.activity == .rowing, scope == services.scope(),
+                  let offeredRow, offeredRow.workoutID == watchOffer.uuidString.lowercased(),
+                  offeredRow.row?.plannedMetres == target.metres else { return false }
+        }
         #endif
         let at = now, source = self.source(kind, runID)
+        #if os(iOS)
+        if watchOffer != nil {
+            guard let machine = source as? MachineSession, machine.isJoined, machine.isHeld(for: kind.machine) else { return false }
+        }
+        // Publish the transition once, after the recorder has the new body.
+        offeredRow = nil
+        startOfferedRow = nil
+        #endif
+        leaveFinish()
         // What the player had done on a machine before START was done before START.
         let began = at.addingTimeInterval(-(source?.beforeStart?.seconds ?? 0))
         var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: target.metres,
@@ -964,7 +976,7 @@ extension SkillsAPIClient {
 #if os(iOS)
 extension LiveRun {
     /// The machine is paired, but the workout and its clock begin only on Start.
-    func offerRow(metres: Double, ghost: Ghost?, start: @escaping () -> Void) {
+    func offerRow(metres: Double, ghost: Ghost?, start: @escaping (UUID) async -> Void) {
         guard body == nil, ending == nil, !isStarting, scope == services.scope() else { return }
         let previous = ghost.flatMap { $0.runID != nil && $0.distanceMetres == metres ? $0.raceSeconds : nil }
         let ready = BesideRow(phase: .setup, plannedMetres: metres, previousSeconds: previous, rowerConnected: true)
@@ -978,7 +990,8 @@ extension LiveRun {
         guard offeredRow != nil else { return }
         offeredRow = nil
         startOfferedRow = nil
-        if !isStarting { moved?(.turned) }
+        // Cancellation during preparation also needs to dismiss setup on the wrist.
+        moved?(.turned)
     }
 
     /// No command surface for a typed distance, a different account, a pending
@@ -986,12 +999,8 @@ extension LiveRun {
     var wristRow: BesideRow? {
         guard scope == services.scope(), let body, body.activity == .rowing, body.distanceSource == .machine,
               body.unclaimed == nil, body.stretches == nil, !isFinishing || body.canBeSaved else { return nil }
-        let ready = !isFinishing && body.clock.isPaused && (body.metres ?? 0) == 0 && body.plannedMetres != nil
-        let ghost = body.race?.race.ghost
-        let previous = ghost.flatMap { $0.runID != nil && $0.distanceMetres == body.plannedMetres ? $0.raceSeconds : nil }
         let xp = isFinishing ? reading(at: now)?.worth?.total : nil
-        return BesideRow(phase: isFinishing ? .finish : ready ? .setup : .live,
-                         plannedMetres: ready ? body.plannedMetres : nil, previousSeconds: ready ? previous : nil,
+        return BesideRow(phase: isFinishing ? .finish : .live,
                          rowerConnected: distance?.kind == .machine && signal != .lost,
                          xpWaiting: xp.flatMap { Int(exactly: $0.rounded()) })
     }
@@ -1000,16 +1009,20 @@ extension LiveRun {
     /// when offline. Only the next host state can confirm a transition.
     func takeRowCommand(_ command: BesideRowCommand) async {
         if command.action == .start, body == nil, let offeredRow, scope == services.scope(),
-           command.applies(to: offeredRow, now: now), let start = startOfferedRow {
+           command.applies(to: offeredRow, now: now), let start = startOfferedRow,
+           let id = UUID(uuidString: offeredRow.workoutID) {
             startOfferedRow = nil
-            start()
+            await start(id)
+            // A refused start must disappear without cancelling a newer invitation.
+            if self.offeredRow?.workoutID == offeredRow.workoutID { cancelRowOffer() }
             return
         }
         guard let body, let row = wristRow, command.applies(to: BesideState(body, row: row), now: now),
               lastWristCommand.map({ command.at > $0 }) ?? true else { return }
         lastWristCommand = command.at
         switch command.action {
-        case .start, .resume: resume()
+        case .start: return
+        case .resume: resume()
         case .pause: pause()
         case .finish: await finish()
         case .save: await save()

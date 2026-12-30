@@ -2,12 +2,25 @@
 
 The iPhone or iPad pairs with the rower and records the workout. A paired Watch can show the target and previous time before the first stroke. The recording device owns the clock, the draft and the single save. A Watch with no recorder cannot pair with a rowing machine on its own yet.
 
+## Starting from Watch
+
+Choose a distance and pair the machine on the recording device. Start on Watch becomes available when a Watch connects, even if the machine joined first. On iPad, a paired iPhone can relay the invitation when there is no direct Watch connection. The phone alone does not mean the Watch is connected.
+
+The invitation has an ID. A different target, a different ghost, leaving setup or losing the machine cancels it. Start checks the same invitation and machine again after permission prompts. The clock starts with the row. Time spent deciding on the invitation does not count.
+
 ## What the branch checks
 
 - Seven core checks cover the race and the exchange of Watch commands. The receiving device checks the player, row, phase, clock and age of each command.
 - The Watch simulator passed 31 session checks. The seven rowing views use the existing boat artwork. The native captures are layout evidence, with no sign-off on a new portrait or rowing animation.
-- Two recorder checks passed on the iPhone simulator. One follows Rook on a scripted rowing machine. The other begins with a paused row at zero metres. After 60 active seconds and 240 m, two offline Save commands left one queued workout and a cleared draft. The test server received one submission after reconnection.
-- The offer before the first stroke and the handoff between physical devices still need the checks below. A simulated result before Save shows the comparison. Only a receipt can show what the player earned.
+- The iPhone simulator passed four distinct recorder and connection checks. One follows Rook on a scripted rowing machine. Two cover a late iPhone relay and a direct Watch connection taking priority. The fourth cancels an invitation during preparation and then starts a new row. A 25-second wait does not count. After 60 active seconds and 240 m, two offline Save commands leave one queued workout and a cleared draft. The test server receives one submission after reconnection.
+- Both native journeys passed on an iPhone 17 Pro and an 11-inch iPad Pro in landscape. The iPhone win led to Save, View rewards and the XP total. The iPad loss kept the 4-second personal best on the left and showed the XP breakdown on the right after Save. Both used simulated results.
+- A physical rower and Watch still need the handoff checks below. A simulated receipt can show the layout. Only the server can confirm what the player earned.
+
+## Reviewing the native screens
+
+In a disposable simulator test, the Row and PadRow fixtures take the rival scenes arrival, race, win and loss. For finishes, add the existing `--ironroad-race-plays` argument so the button guard can advance beyond the instant the controls appear. Keep the guard in the app. Confirm that Save disappears and the saved result arrives. A tap by itself is insufficient.
+
+Capture the entire iPad screen after rotation with `XCUIScreen.main.screenshot()`. Read the image orientation when checking dimensions. A landscape app frame alone can still produce a cropped attachment.
 
 ## Checks before release
 
@@ -18,6 +31,8 @@ The iPhone or iPad pairs with the rower and records the workout. A paired Watch 
 - Repeat with iPhone, iPad connected directly to Watch and iPad using iPhone as relay. A simulated reading can check layout and a scripted machine can check the recorder. Neither proves a physical pairing.
 
 ## Follow-up for the rare drop
+
+The separate database lookup in [#849](https://github.com/OlliePage/ironroad/pull/849) resolves two recorded machine rows for one player. It rejects ambiguous or incomplete recordings. Five database checks passed. That evidence alone cannot establish who joined a race or won it.
 
 The picture of Rook's gloves is a proposal. The rowing comparison can run offline. The server has no record of which rival joined and cannot currently confirm that a player won an item.
 

@@ -552,13 +552,18 @@ private struct RowingLanes {
     let player: CGRect
     let rook: CGRect
     let scale: CGFloat
+    private let visibleWidth: CGFloat
 
     init(_ frame: JourneyFrame, rival: RowRivalInstant, covered: CGFloat) {
         let width = max(1, frame.size.width - covered)
         let height = frame.size.height
         let step = min(frame.scale * (frame.fillsWrist ? 0.72 : 1), width / 193, height / 141)
         let gap = rival.gap
-        let lead = min(1, abs(gap) / 5)
+        // A small overtake must read at arm’s length. Keep the measured
+        // gap for the label and reserve space for a whole hull on each side.
+        visibleWidth = width
+        let fullPass = frame.fillsWrist && height > width
+        let lead = min(1, abs(gap) / (fullPass ? 2.5 : 3.0))
         let offset = min(width * 0.215, 86 * step) * (gap < 0 ? -lead : lead)
         let middle = width / 2
         let lift = frame.fillsWrist ? 8.0 : 0.0
@@ -567,11 +572,15 @@ private struct RowingLanes {
         scale = step
         player = CGRect(x: middle + offset - 60 * step + surge, y: y, width: 120 * step, height: 64 * step)
         let arriving = max(0, 1 - rival.joinedFor / 1.5)
+        // The full-screen Watch pass has no ghost lane. Leave clear water
+        // between the closer rower's head and the other boat's wake.
+        let separation = fullPass ? 38.0 : 23.0
         rook = CGRect(x: middle - offset - 55 * step - width * arriving * arriving,
-                      y: y - 23 * step, width: 110 * step, height: 64 * step * 11 / 12)
+                      y: y - separation * step, width: 110 * step, height: 64 * step * 11 / 12)
     }
 
     func ghost(at x: CGFloat, above: CGFloat) -> CGRect {
-        CGRect(x: x - 47 * scale, y: rook.minY - (19 + above) * scale, width: 94 * scale, height: 94 * scale * 64 / 120)
+        let left = min(visibleWidth - 94 * scale, max(0, x - 47 * scale))
+        return CGRect(x: left, y: rook.minY - (19 + above) * scale, width: 94 * scale, height: 94 * scale * 64 / 120)
     }
 }
