@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ironroad · The quartermaster’s book</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#d6bc7a;--paper:#f2e6c9;--mute:#bcaf94;--rule:#494337;--tile:#383633;--size:156px}
+body{margin:0;background:#191815;color:var(--paper);font:15px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
+header{background:#141109;border-bottom:1px solid #645234}
+main,.wrap{width:min(1240px,92vw);margin:auto}
+.banner,.brand,nav,.tools,.split,.actions,.bar,.settings{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.banner,.split,.bar{justify-content:space-between}
+.banner{padding:14px 0;border-bottom:1px solid #373126}
+.brand{font:21px Georgia;color:var(--gold);letter-spacing:.02em}
+.brand img{height:44px}
+a{color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+nav a{font-size:13px;text-decoration:none;padding:4px 6px}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;padding:34px 0;gap:14px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Georgia,serif;font-weight:400}
+h1{font-size:clamp(35px,4.4vw,66px);line-height:1.12;letter-spacing:-.04em;margin:8px 0 14px}
+h2{font-size:31px;line-height:1.2}
+p{max-width:66ch;color:var(--mute)}
+small,.caption{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--gold)}
+#feature{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse closest-side,#533e2688,transparent)}
+#feature .art{width:36%;margin:0 -2%;transform:rotate(-6deg)}
+#feature .art:nth-child(2){width:43%;z-index:1;transform:none}
+#feature .art:last-child{transform:rotate(6deg)}
+button,input,select{font:inherit;font-size:14px;color:inherit;background:#27251f;border:1px solid var(--rule);border-radius:6px;padding:8px 12px}
+button,select{cursor:pointer}
+button:hover,select:hover,button.active{border-color:var(--gold);color:#ffe3a0}
+button.active{background:#463720}
+input{min-width:120px;width:245px}
+.tools{margin:25px 0 16px}
+.tools button{padding:8px 13px;font-weight:500}
+.tools b{color:var(--mute);font-size:11px;margin-left:6px}
+.settings{gap:8px}
+.bar{padding-bottom:18px}
+#count{margin:12px 0;color:var(--mute);font-size:13px}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,194px),1fr));gap:16px}
+#shelf.compact{grid-template-columns:repeat(auto-fill,minmax(137px,1fr));gap:12px}
+#shelf.large{grid-template-columns:repeat(auto-fill,minmax(min(100%,264px),1fr))}
+.card{padding:0;border:1px solid var(--rule);overflow:hidden;background:#23201a;text-align:left;display:flex;flex-direction:column}
+.card:hover{border-color:var(--gold)}
+.plate{width:100%;background:var(--tile);display:grid;place-items:center;position:relative;min-height:calc(var(--size) + 34px)}
+.plate>.art{width:min(94%,var(--size))}
+.art{aspect-ratio:1;position:relative;display:block;flex-shrink:0}
+.art img{width:100%;height:100%;object-fit:contain;display:block}
+.cut{display:block;position:absolute;overflow:hidden}
+.cut img{position:absolute;max-width:none;object-fit:fill}
+.ink .art img{filter:brightness(0)}
+.info{padding:13px;width:100%;flex:1}
+.info strong{display:block;font:18px/1.15 Georgia;margin:4px 0}
+.compact strong{font-size:15px}
+.info small{font-size:10px;letter-spacing:.09em}
+.info span,.note,.file{color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+.keep small{color:#b1c5a8}
+.gap small{color:#ecb886}
+.sketch small{color:#bcb8ab}
+.retired small{color:#d4a59f}
+dialog{border:1px solid #786647;background:#211f19;color:inherit;max-width:min(1000px,95vw);width:100%;max-height:95dvh;padding:24px;border-radius:10px}
+dialog::backdrop{background:#090805df}
+#compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,201px),1fr));gap:10px;margin:18px 0}
+figure{margin:0}
+figure .plate{aspect-ratio:1;min-height:0}
+figure .plate>.art{width:min(99%,345px)}
+figcaption{padding:10px 0;color:var(--gold)}
+#detail{padding-top:9px}
+#detail p{margin-top:8px}
+#refs{display:flex;flex-wrap:wrap;gap:14px;margin:17px 0;font-size:13px}
+.empty{font-size:13px;color:#d6bc7a}
+footer{border-top:1px solid var(--rule);margin:36px auto;padding:18px 0 40px}
+@media(max-width:720px){.hero{grid-template-columns:1fr;padding:20px 0}.hero p{font-size:14px}#feature{width:78%;margin:auto}.banner{gap:4px}.brand{font-size:17px}.brand img{height:34px}nav a{font-size:12px;padding:2px}#shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tools{gap:5px;margin:18px 0 12px}.tools button{font-size:12px;padding:7px}.bar{gap:8px}.settings{gap:5px}input{width:100%}button,input,select{font-size:13px;padding:8px}.info strong{font-size:16px}.info{padding:10px}dialog{padding:13px}#compare{grid-template-columns:repeat(2,minmax(0,1fr))}#compare figure:only-child{grid-column:span 2}h2{font-size:23px}}
+</style>
+<header><div class="wrap">
+<div class="banner"><div class="brand"><img src="../../design/branding/exports/iron-road-maul-gold-128.png" alt="">Ironroad</div>
+<nav><a href="illustrated-guide.html">Art direction</a><a href="inventory-review.md">Audit notes</a><a href="item-audit.csv">Item list ↓</a></nav></div>
+<section class="hero"><div><small>Field guide &nbsp; / &nbsp; Inventory</small>
+<h1>The quartermaster’s book</h1>
+<p id="intro"></p></div><div id="feature"></div></section>
+</div></header>
+<main>
+<div id="groups" class="tools"></div>
+<div class="bar">
+<div class="settings"><input type="search" id="search" placeholder="Find an item, slot or set…"><select id="kind"><option value="">Every type</option></select></div>
+<div class="settings">
+<select id="size"><option value="156">Gallery</option><option value="26">Watch · 26</option><option value="48">Bag · 48</option><option value="240">Detail · 240</option></select>
+<select id="surface"><option value="#383633">Stone</option><option value="#141109">Charcoal</option><option value="#f2e6c9">Parchment</option></select>
+<button id="ink">Silhouette</button></div>
+</div>
+<div class="split"><div id="count"></div><span class="note">Select an item to compare sources and inspect the details.</span></div>
+<div id="shelf"></div>
+<footer><p>Sizes are browser previews. The motion count comes from this branch’s wardrobe book. A drawing in the gallery does not mean that a player can obtain or wear it.</p></footer>
+</main>
+<dialog id="viewer"><div class="split"><small id="context"></small><button id="close">Close ×</button></div>
+<h2 id="title"></h2><div id="compare"></div><div id="detail"></div><div id="refs"></div>
+<div class="actions"><button id="prev">← Previous</button><button id="next">Next →</button></div></dialog>
+<script src="item-gallery-data.js"></script>
+<script src="rider-study.js"></script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), root='../../';
+const rows=catalogue.rows, find=id=>rows.find(r=>r.id===id);
+const labels={gap:'New drawing',redraw:'Reworked',keep:'In the app',reserve:'Approved reserve',sketch:'Early sketch',retired:'Retired'};
+const groups={proposed:['Proposals',r=>r.art.length],redraw:['Reworked',r=>r.group==='redraw'],gap:['Missing in app',r=>r.group==='gap'],app:['In app',r=>r.phone],kit:['In motion',r=>+r.poses],catalogue:['Catalogue',r=>r.asset],archive:['Outside catalogue',r=>!r.asset]};
+let group='proposed',selection=[],position=0;
+function node(type,cls,text){const n=document.createElement(type);n.className=cls;if(text)n.textContent=text;return n}
+function sketch(r){
+ const svg=catalogue.icons[r.id].replace(/<svg[^>]*>/,head=>head+'<defs>'+catalogue.defs+'</defs>');
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+}
+function picture(subject){
+ const frame=node('span','art');
+ if(!subject)return node('span','empty','No item picture');
+ const img=node('img','');img.alt='';
+ if(typeof subject==='string'){img.src=subject.startsWith('data:')?subject:root+subject;frame.append(img)}
+ else{
+  const [w,h,x,y,a,b]=subject.box;
+  const cut=node('span','cut'),ratio=76/Math.max(a,b);
+  // Hide neighbouring atlas cells, keeping the original image untouched.
+  const pad=2, aw=a+2*pad, bh=b+2*pad;
+  Object.assign(cut.style,{left:(50-aw*ratio/2)+'%',top:(50-bh*ratio/2)+'%',width:aw*ratio+'%',height:bh*ratio+'%'});
+  Object.assign(img.style,{left:100*(pad-x)/aw+'%',top:100*(pad-y)/bh+'%',width:100*w/aw+'%',height:100*h/bh+'%'});
+  img.src=root+subject.src;cut.append(img);frame.append(cut)
+ }
+ return frame
+}
+function appView(){return ['app','catalogue','kit'].includes(group)}
+function worn(r){return +r.poses===7?'All seven motions':+r.poses===1?'Cycling only':+r.poses?r.poses+' motions':''}
+function draw(){
+ document.querySelectorAll('#groups button').forEach(b=>b.classList.toggle('active',b.value===group));
+ const q=el('search').value.toLowerCase().replaceAll('_',' ').trim(), type=el('kind').value;
+ selection=rows.filter(r=>groups[group][1](r)&&(!type||r.kind===type)&&[r.id.replaceAll('_',' '),r.name,r.kind,r.slot,r.origin].join(' ').toLowerCase().includes(q));
+ selection.sort((a,b)=>group==='archive'?(a.group.localeCompare(b.group)||a.name.localeCompare(b.name)):a.name.localeCompare(b.name));
+ const n=+el('size').value;
+ document.documentElement.style.setProperty('--size',n+'px');
+ const shelf=el('shelf');shelf.className=n<100?'compact':n===240?'large':'';
+ el('count').textContent=selection.length+' results · '+(appView()?'Current pictures':group==='archive'?'Historical studies and approved reserves':'Proposed art, awaiting review');
+ shelf.replaceChildren();
+ selection.forEach((r,i)=>{
+  const card=node('button','card '+r.group), plate=node('div','plate');
+  const subject=appView()?(n===26?r.watch:r.phone):r.art[0]||r.master||(r.sketch?sketch(r):null);
+  plate.append(picture(subject));const info=node('div','info');
+  const status=appView()?(r.phone?'In app':r.group==='retired'?'Retired':'Bronze box'):labels[r.group];
+  info.append(node('small','',status),node('strong','',r.name),node('span','',[r.kind,worn(r)].filter(Boolean).join(' · ')));
+  card.append(plate,info);card.onclick=()=>inspect(i);shelf.append(card)
+ });
+ if(!selection.length)shelf.append(node('p','','No matches. Clear the search or change the filter.'))
+}
+function inspect(i){
+ position=(i+selection.length)%selection.length;
+ const r=selection[position],view=el('viewer');
+ el('context').textContent=[r.kind,r.slot!==r.kind?r.slot:'',r.id].filter(Boolean).join('  /  ');
+ el('title').textContent=r.name;
+ const compare=el('compare'),refs=el('refs'),detail=el('detail');compare.replaceChildren();refs.replaceChildren();detail.replaceChildren();
+ function add(source,label){
+  const f=node('figure',''),plate=node('div','plate');plate.append(picture(source));
+  f.append(plate,node('figcaption','',label));compare.append(f)
+ }
+ function link(path,label){const a=node('a','',label);a.href=root+path;a.target='_blank';refs.append(a)}
+ if(r.sketch){add(sketch(r),'Early sketch');link('design/concepts/items/2026-09-23-armoury/armoury.html','Original Armoury')}
+ if(r.phone){add(r.phone,'In the app');link(r.phone,'App source')}
+ if(r.watch!==r.phone){add(r.watch,'Watch icon');link(r.watch,'Watch source')}
+ if(r.master){add(r.master,'Approved reserve');link(r.master,'Approved master')}
+ if(catalogue.cycling[r.id]){
+  const f=node('figure',''),plate=node('div','plate');
+  plate.append(riderStudy(r.id,1));f.append(plate,node('figcaption','','Cycling study · draft'));compare.append(f)
+ }
+ r.art.forEach((a,j)=>{
+  add(a,j?'Alternative study':a.box[0]===a.box[1]?'Proposed master':'Proposed drawing');
+  link(a.src,j?'Alternative sheet':'Proposed source');
+  link(a.src.replace('.png','.prompt.txt'),j?'Alternative prompt':'Exact prompt')
+ });
+ const notes={gap:'The app currently draws a bronze box. This proposed picture has no native export.',redraw:'The current picture remains in the app. The study beside it is for review.',reserve:'Approved artwork with a native export, awaiting a catalogue entry.',sketch:'An early idea outside the catalogue. No item is registered under this ID.',retired:'Coins are retired. The currency uses the Kinetics pouch.',keep:'Retain the current picture.'};
+ if(r.observation)detail.append(node('p','',r.observation));
+ detail.append(node('p','note',notes[r.group]));
+ if(r.notes&&r.phone)detail.append(node('p','',r.notes));
+ const poseNote=r.asset&&r.slot?(worn(r)||'No wardrobe layer'):'';
+ detail.append(node('p','file',[r.origin,poseNote].filter(Boolean).join(' · ')));
+ if(!view.open)view.showModal();view.scrollTop=0
+}
+el('close').onclick=()=>el('viewer').close();
+el('viewer').onclose=()=>el('compare').replaceChildren();
+el('prev').onclick=()=>inspect(position-1);el('next').onclick=()=>inspect(position+1);
+el('viewer').onkeydown=e=>{if(e.key==='ArrowLeft')inspect(position-1);if(e.key==='ArrowRight')inspect(position+1)};
+for(const [key,[text,fn]] of Object.entries(groups)){
+ const b=node('button','',text);b.value=key;b.append(node('b','',String(rows.filter(fn).length)));
+ b.onclick=()=>{group=key;el('kind').value='';el('search').value='';draw()};el('groups').append(b)
+}
+for(const k of [...new Set(rows.map(r=>r.kind))].sort())el('kind').add(new Option(k[0].toUpperCase()+k.slice(1),k));
+el('surface').onchange=e=>document.documentElement.style.setProperty('--tile',e.target.value);
+el('ink').onclick=e=>{document.body.classList.toggle('ink');e.currentTarget.classList.toggle('active')};
+el('search').oninput=draw;el('size').onchange=draw;el('kind').onchange=draw;
+el('intro').textContent=rows.filter(groups.gap[1]).length+' missing pictures and '+rows.filter(groups.redraw[1]).length+' fresh takes on familiar items. Compare the paintings with the gear already in the bag.';
+for(const id of ['chain_coif','chain_hauberk','hobnailed_boots'])el('feature').append(picture(find(id).art[0]));
+draw()
+</script>
+</html>

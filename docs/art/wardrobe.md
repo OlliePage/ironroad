@@ -1,5 +1,8 @@
 # Fitting a new item to the training animations
 
+Start with the [field guide](field-guide.md) and compare the visible identity of the
+item in the [catalogue and wardrobe](item-gallery.html) before painting.
+
 Use the catalogue item ID to make one set of drawings per fit. A vest needs a forward lean and an upright torso. The artist paints the head, neck, collar and body together on each. The moving arms supply the shoulders. The renderer positions the drawings on the existing skeleton, orders the layers and makes the size variants. It cannot invent the back of a coat or decide whether a collar looks natural.
 
 The [Fellrunner's Vest](../../design/concepts/train/wardrobe/examples/fellrunners_vest) is a review example. Its two paintings produce 18 strips covering 130 layer frames across cycling, running, walking, rowing, standing and two finish reactions. The app continues to use the existing outfit book until a separately approved import.

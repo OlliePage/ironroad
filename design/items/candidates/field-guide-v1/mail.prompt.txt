@@ -1,0 +1,16 @@
+origin: generated
+status: proposed
+tool: OpenAI ImageGen
+date: 2026-12-30
+cells: chain_coif chain_hauberk chain_leggings linen_vest linen_wrist_wraps hobnailed_boots
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_cuirass.imageset/Item_plate_cuirass@2x.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_hood.imageset/Item_leather_hood@2x.png
+reference 3: app/sources/Shared/SkillAssets.xcassets/Items/Item_wayfarer_boots.imageset/Item_wayfarer_boots@2x.png
+prompt: Create a 3:2 wide landscape transparent PNG inventory sprite atlas for Ironroad. EXACTLY SIX distinct separate illustrations arranged in a precise equal 3 columns by 2 rows invisible grid. Six equal square cells. Place their centres at x=16.67%,50%,83.33% and y=25%,75%. Keep a generous fully empty transparent gutter between each asset, including between the two rows. Each item entirely inside its own square, using about 77% of its cell. No cropping or crossing the boundaries. Background is transparent alpha. NO sheet graphics, NO lettering, NO text or numbers, NO borders, NO backdrop or floor, NO cast shadows, NO extra objects. Inventory cutouts, not a scene.
+Match the first TWO references closely for style: beautifully finished high resolution hand-painted 2.5D fantasy RPG small inventory art. Firm thin deep warm umber outlines with sharp edges, controlled generous painted planes of light, rich natural colour, softly brushed texture without noise. Forge-worn, restrained. Strong warm light from upper left, cool steel highlights, quiet dark seam occlusion, broad silhouettes readable on a watch. Three-quarter view. NOT pixelated, no flat vector symbols, no photorealism, no extreme grime. Use later references only where appropriate for item identity, harmonise with first two. Long handheld objects go diagonally from bottom left grip to top right tip WITHIN THEIR CELL. All clothing is empty, no human.
+Top left: empty linked steel mail hood with warm russet leather edging framing its dark opening, narrow mantle and throat buckle.
+Top middle: empty short sleeved iron ring mail shirt with brown leather lined neck and belted waist.
+Top right: a unified pair of mail chausses hanging from one wide buckled brown leather belt with knee reinforcements.
+Bottom left: a simple sleeveless unbleached oatmeal linen vest, russet piping and a tiny darn at the hem.
+Bottom middle: two tightly folded matching linen and flax wrist wraps, thumb slot, stitched ochre borders, hollow and worn, arranged together.
+Bottom right: pair of tall well-used brown leather lace up boots, substantial iron hobnails sticking out just below the heavy soles.

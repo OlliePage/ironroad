@@ -10925,16 +10925,21 @@
       "id": "ch-item-style",
       "area": "character",
       "title": "One visual language for inventory and worn kit",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Audit every catalogue picture and its sources, draw missing and revised items, and define how equipment, icons and avatars fit the world.",
-      "session": "Codex/ch-own-body-ride — Review catalogue, candidates and visible kit together and build the illustrated style guide.",
       "depends": [
         "ch-outfit-workshop",
         "it-approved-asset-library"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/art/field-guide.md",
+        "docs/art/inventory-review.md",
+        "docs/art/item-gallery.html",
+        "tools/art/item_audit.py"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-own-body-ride"
     },
     {
       "id": "it-loot-casket-art",

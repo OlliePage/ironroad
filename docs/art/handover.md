@@ -1,5 +1,9 @@
 # Art workstream handover
 
+Before drawing a new avatar, item or icon, read the [Ironroad field guide](field-guide.md).
+Check the [catalogue and candidate gallery](item-gallery.html) and use the
+[wardrobe workflow](wardrobe.md) for posture-specific art.
+
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight
 > look and Closer map framing. `docs/product/2026-09-08-intent-only-combat.md`
