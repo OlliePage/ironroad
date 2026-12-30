@@ -10,3 +10,7 @@ This change builds on the workout match. Review the [sequence](../specs/2026-12-
 - [ ] Verify the phone journey, including a reply and the next encounter, and the Watch route with controlled practice inputs.
 - [ ] Check interruption, replay and late arrival on the same account, plus a different account and identical workout key.
 - [ ] Check narrow phone, landscape iPad and Watch layouts before rollout.
+
+### Phone evidence
+
+The native iPhone journey and the claimed-result tests passed at `6eaead141` in an isolated Debug export. The practice history produced 13,118 XP, three forged Kinetics, 1,118 carried XP and a 195 XP win. Choosing Hum it back changed the next invitation. The second week ended in a loss. The notification tests included interruption and reopening. No transfers or live accounts were involved. The Watch receipt work at `217b3fff0` passed a separate SDK check.
