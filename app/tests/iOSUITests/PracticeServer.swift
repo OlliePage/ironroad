@@ -48,8 +48,10 @@ struct PracticeServer {
     /// That so many workouts have come into the Log since the test began, that
     /// the server's health report is well, and that the skills gained the XP
     /// and stand at the total level the app showed. The runner prints what was wrong.
-    func check(ironroad: Int = 0, hevy: Int = 0, outings: Int = 0, shown: Int? = nil, level: Int? = nil) async throws {
-        let asked: [String: Int?] = ["ironroad": ironroad, "hevy": hevy, "outings": outings, "shown": shown, "level": level]
+    func check(ironroad: Int = 0, hevy: Int = 0, outings: Int = 0, shown: Int? = nil, level: Int? = nil,
+               chestOpened: Bool? = nil) async throws {
+        let asked: [String: Int?] = ["ironroad": ironroad, "hevy": hevy, "outings": outings, "shown": shown, "level": level,
+                                    "chestOpened": chestOpened.map { $0 ? 1 : 0 }]
         try await ask("/check", asked.compactMapValues { $0 })
     }
 

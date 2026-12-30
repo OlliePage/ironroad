@@ -8,13 +8,14 @@ struct WatchBoxScreen: View {
     /// The entry of History it was offered from, whose next box follows it. Nil from a workout's result.
     private let entryID: String?
     private let haptics: any WatchHapticPlaying
-    private let onInventory: () -> Void
+    /// History and result lookups can lead to the bag. A fresh Train finish closes to Routines.
+    private let onInventory: (() -> Void)?
     @State private var box: SealedRewardReveal
     @State private var isOnScreen = false
     @Environment(\.scenePhase) private var scenePhase
 
     init(hub: WatchWorkoutHub, box: SealedRewardReveal, entryID: String? = nil,
-         haptics: any WatchHapticPlaying = SystemWatchHaptics(), onInventory: @escaping () -> Void) {
+         haptics: any WatchHapticPlaying = SystemWatchHaptics(), onInventory: (() -> Void)? = nil) {
         self.hub = hub
         self.entryID = entryID
         self.haptics = haptics
@@ -26,21 +27,13 @@ struct WatchBoxScreen: View {
 
     var body: some View {
         let shown = boxes.current(box)
-        WatchMasterScreen(title: SealedRewardRevealCopy.name(shown.casket)) {
-            if case .opened(let opened) = shown.state {
-                WatchBoxContents(opened: opened, casket: shown.casket, newItemIDs: boxes.newItemIDs(in: box.dropID)) { itemID in
-                    WatchBagItemScreen(bag: hub.bag, itemID: itemID, gear: hub.gear, refresh: { await hub.refreshEquipment() })
-                }
-                if let next = entryID.flatMap(boxes.next) {
-                    Button(SealedRewardRevealCopy.openNext) { turn(to: next) }
-                        .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
-                        .accessibilityIdentifier("watch.box.next")
-                }
-                Button(SealedRewardRevealCopy.viewInventory, action: onInventory)
-                    .buttonStyle(WatchWorkoutButtonStyle(emphasized: entryID.flatMap(boxes.next) == nil))
-                    .accessibilityIdentifier("watch.box.inventory")
+        Group {
+            if case .opened(let opened) = shown.state, onInventory == nil {
+                WatchTrainReward(opened: opened, isFresh: boxes.isFresh(box.dropID))
+                    .id(opened.items)
+                    .toolbar(.hidden, for: .navigationBar)
             } else {
-                WatchBoxChest(reveal: shown, isKnownShut: boxes.isKnownShut(box.dropID), open: open)
+                review(shown)
             }
         }
         .onAppear { isOnScreen = true }
@@ -55,6 +48,26 @@ struct WatchBoxScreen: View {
                 return
             }
             await boxes.refresh()
+        }
+    }
+
+    private func review(_ shown: SealedRewardReveal) -> some View {
+        WatchMasterScreen(title: SealedRewardRevealCopy.name(shown.casket)) {
+            if case .opened(let opened) = shown.state, let onInventory {
+                WatchBoxContents(opened: opened, casket: shown.casket, newItemIDs: boxes.newItemIDs(in: box.dropID)) { itemID in
+                    WatchBagItemScreen(bag: hub.bag, itemID: itemID, gear: hub.gear, refresh: { await hub.refreshEquipment() })
+                }
+                if let next = entryID.flatMap(boxes.next) {
+                    Button(SealedRewardRevealCopy.openNext) { turn(to: next) }
+                        .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
+                        .accessibilityIdentifier("watch.box.next")
+                }
+                Button(SealedRewardRevealCopy.viewInventory, action: onInventory)
+                    .buttonStyle(WatchWorkoutButtonStyle(emphasized: entryID.flatMap(boxes.next) == nil))
+                    .accessibilityIdentifier("watch.box.inventory")
+            } else {
+                WatchBoxChest(reveal: shown, isKnownShut: boxes.isKnownShut(box.dropID), open: open)
+            }
         }
     }
 
@@ -174,5 +187,105 @@ struct WatchBoxOffer: View {
         }
         .buttonStyle(WatchWorkoutButtonStyle(emphasized: true))
         .accessibilityIdentifier("watch.workout.box")
+    }
+}
+
+/// Train has already left its saved result. The only thing under this page is Routines.
+struct WatchTrainReward: View {
+    let opened: OpenedWorkoutDrop
+    let isFresh: Bool
+    @Environment(\.dismiss) private var dismiss
+    /// First is the centre, then the right and left neighbours. Only a tap changes this order.
+    @State private var order: [Int]
+    @State private var raised = false
+
+    init(opened: OpenedWorkoutDrop, isFresh: Bool) {
+        self.isFresh = isFresh
+        self.opened = opened
+        _order = State(initialValue: Array(opened.items.indices))
+    }
+
+    var body: some View {
+        WatchTrainPage(hasStone: false) { scale in
+            Image("LampRitualStone").resizable().scaledToFill()
+                .frame(width: scale.size.width, height: scale.size.height)
+                .overlay(Color.black.opacity(0.42))
+            Image("LampRitualRewardLight").resizable()
+                .opacity(raised ? 0.58 : 0)
+                .placed(scale, -4, 24, 216, 184)
+            Image("RoadwardenCasketOpenLit").resizable().scaledToFit()
+                .placed(scale, 71, 135, 65, 65)
+            if let selected = order.first {
+                shelf(opened.items[selected], scale)
+                    .opacity(raised ? 1 : 0)
+                    .offset(y: raised ? 0 : scale(50))
+            } else {
+                Text(SealedRewardRevealCopy.empty)
+                    .font(IronroadStyle.gameFont(size: scale(20)))
+                    .foregroundStyle(WatchTrainColour.cream)
+                    .placed(scale, 8, 62, 192, 58)
+            }
+            Button(WorkoutLogCopy.done) { dismiss() }
+                .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 146, height: 34, corner: 17, text: 19))
+                .placed(scale, 31, 204, 146, 34)
+                .accessibilityIdentifier("watch.box.done")
+        }
+        .onAppear {
+            if !isFresh { raised = true }
+            else { withAnimation(.easeOut(duration: 0.48)) { raised = true } }
+        }
+    }
+
+    private func shelf(_ stack: ItemStack, _ scale: WatchBoardScale) -> some View {
+        let item = ItemCatalog.name(of: stack.itemID)
+        let name = stack.quantity > 1 ? "\(item) ×\(stack.quantity)" : item
+        return ZStack(alignment: .topLeading) {
+            Text(name)
+                .font(IronroadStyle.gameFont(size: scale(22)))
+                .lineLimit(1).minimumScaleFactor(0.55)
+                .foregroundStyle(WatchTrainColour.figure).outlined(scale(1))
+                .placed(scale, 10, 34, 188, 26)
+                .accessibilityIdentifier("watch.box.result")
+            art(stack.itemID)
+                .shadow(color: .black.opacity(0.65), radius: scale(3), y: scale(2))
+                .placed(scale, 51, 63, 106, 70)
+            if order.count > 1 { neighbours(start: 1, scale: scale).placed(scale, 156, 56, 52, 84) }
+            if order.count > 2 { neighbours(start: 2, scale: scale).placed(scale, 0, 56, 52, 84) }
+        }
+        .frame(width: scale.size.width, height: scale.size.height, alignment: .topLeading)
+    }
+
+    /// Extra stacks stay on the same side, where the crown can reach them in a very large payout.
+    private func neighbours(start: Int, scale: WatchBoardScale) -> some View {
+        let slots = Array(stride(from: start, to: order.count, by: 2))
+        return ScrollView {
+            VStack(spacing: 0) {
+                ForEach(slots, id: \.self) { slot in
+                    let id = opened.items[order[slot]].itemID
+                    Button {
+                        order.swapAt(0, slot)
+                    } label: {
+                        art(id)
+                            .frame(width: scale(37), height: scale(35))
+                            .frame(width: scale(52), height: scale(42))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(WatchCardButtonStyle())
+                    .accessibilityIdentifier("watch.box.select.\(id.rawValue)")
+                }
+            }
+            .frame(minHeight: scale(84))
+        }
+        .scrollIndicators(.hidden)
+        .scrollDisabled(slots.count <= 2)
+    }
+
+    @ViewBuilder private func art(_ id: ItemID) -> some View {
+        let entry = WatchBagArt.entry(for: id)
+        if entry.isSystemImage {
+            WatchBagItemArt(entry: entry)
+        } else {
+            ItemTrimmedArtwork(assetName: entry.assetName)
+        }
     }
 }
