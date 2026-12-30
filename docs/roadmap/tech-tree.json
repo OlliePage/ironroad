@@ -2921,15 +2921,21 @@
       "id": "ch-wardrobe-release",
       "area": "character",
       "title": "Deliver the fitted wardrobe to training devices",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Serve the approved wardrobe over HTTPS, verify the signed catalogues and make outfit downloads available on all three devices.",
-      "session": "Codex/ch-wardrobe-release — Publish the fitted outfit layers and ship the verified release",
       "depends": [
         "ch-wardrobe-stream"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/project.yml",
+        "app/sources/Shared/releases.json",
+        "docs/art/wardrobe-delivery.md",
+        "tools/scripts/prepare_testflight.py",
+        "tools/scripts/tests/test_prepare_testflight.py"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-wardrobe-release"
     },
     {
       "id": "ch-wardrobe-stream",
