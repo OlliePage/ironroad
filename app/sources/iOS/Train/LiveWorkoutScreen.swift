@@ -495,7 +495,7 @@ struct LiveWorkoutScreen: View {
             if !isPad { ZStack { swapButton(block, height: 40, width: 66, text: 20) }.frame(minWidth: 66) }
         }
         .frame(minHeight: sizes.picture)
-        .padding(.bottom, 8)
+        .padding(.bottom, sizes.inlineRook && !isPad ? 2 : 8)
     }
 
     /// A name of two lines stands closer than the face's own line height, and

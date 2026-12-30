@@ -55,7 +55,7 @@ struct SetTableHeads: View {
                     .fixedSize()
                 Color.clear.frame(width: 0)
             }
-            if disclosesScore {
+            if disclosesScore && sizes.block != SetTableSizes.phone.block {
                 TrainChevron().stroke(lineWidth: 1.5).frame(width: 8, height: 4)
             }
         }
@@ -245,15 +245,18 @@ struct SetColumns<Block: View, Last: View, Load: View, Count: View, Rival: View,
                 // Keep exactly the same column centres from the heading to
                 // the last logged row, even with decimal loads and long XP.
                 let fixed = sizes.inset + sizes.trailing + sizes.block + sizes.blockGap
-                let rest = sizes.tickColumn + sizes.tickGap + 6 * sizes.columnGap
+                // Leave a gutter between a different load and a four-digit XP award.
+                let phone = sizes.block == SetTableSizes.phone.block
+                let gutter: CGFloat = phone ? 6 : 0
+                let rest = sizes.tickColumn + sizes.tickGap + 6 * sizes.columnGap + gutter
                 let width = max(0, proxy.size.width - fixed - rest)
                 HStack(spacing: sizes.columnGap) {
                     block.padding(.trailing, sizes.blockGap)
                     ZStack { Color.clear; last }.frame(width: width * 0.24)
-                    ZStack { Color.clear; load }.frame(width: width * 0.17)
-                    ZStack { Color.clear; count }.frame(width: width * 0.15)
+                    ZStack { Color.clear; load }.frame(width: width * (phone ? 0.20 : 0.17))
+                    ZStack { Color.clear; count }.frame(width: width * (phone ? 0.13 : 0.15))
                     ZStack { Color.clear; rival }.frame(width: width * 0.25)
-                    ZStack { Color.clear; xp }.frame(width: width * 0.19)
+                    ZStack { Color.clear; xp }.frame(width: width * (phone ? 0.18 : 0.19)).padding(.leading, gutter)
                     ZStack(alignment: sizes.checkPlace) { Color.clear; check }.frame(width: sizes.tickColumn).padding(.leading, sizes.tickGap)
                 }
                 .frame(height: proxy.size.height)
