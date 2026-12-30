@@ -179,6 +179,7 @@ struct PadPlanBack: View {
         .buttonStyle(.plain)
         .padHover()
         .accessibilityIdentifier(identifier)
+        .swipesBack(action)
     }
 }
 

@@ -41,10 +41,10 @@ them. The "Lock Screen panel" switch in Ironroad's Settings turns that off.
 
 **Your heart rate, between your own devices:** while you lift or run with your iPhone, your Watch sends your heart rate
 straight to your iPhone. Your iPhone tells your Watch how the workout stands: the time and distance, the next exercise and
-when your rest ends. If you turn on "Heart rate on your iPad" in your iPhone's Settings, your iPhone passes your heart rate
-on to your own iPad while you train there, and your iPad tells it how that workout stands. This goes over Bluetooth, sealed
-with a key that only your devices hold. iCloud Keychain carries the key between them, and I never see it. The switch is off
-until you turn it on, and turning it off deletes the key.
+when your rest ends. If you have Ironroad on an iPad too, your iPhone passes your heart rate on to it while you train there,
+and your iPad tells it how that workout stands. This goes over Bluetooth, sealed with a key that only your devices hold.
+iCloud Keychain carries the key between them, and I never see it. Your iPhone asks you before it uses Bluetooth, and you can
+stop it at any time in the Settings app, under Ironroad. Deleting your account deletes the key.
 
 Your Watch can also join a workout on your own iPad by itself. The two send each other the same things over Bluetooth, sealed with
 another key that only your devices hold. Your iPad makes it, iCloud Keychain carries it to your iPhone, and your iPhone hands it to
@@ -56,8 +56,8 @@ gets neither, and none of these messages go through it.
 
 | Switch | What my server gets | What it never gets |
 |---|---|---|
-| Apple Health, in Every workout counts | What you did and when, active time, distance, climb and cycling power, and a score worked out from your heart rate | Your heart-rate readings, your maximum and resting heart rates, your date of birth and the energy you burned |
-| Sleep recovery | Whether your sleep is being counted. Your sleep also raises your Energy level, explained below | When you slept, for how long, and your sleep stages |
+| Workouts, under Apple Health in Connectors | What you did and when, active time, distance, climb and cycling power, and a score worked out from your heart rate | Your heart-rate readings, your maximum and resting heart rates, your date of birth and the energy you burned |
+| Sleep | Whether your sleep is being counted. Your sleep also raises your Energy level, explained below | When you slept, for how long, and your sleep stages |
 | Mindfulness from Health | The XP you earned, when you began and finished, how many minutes counted and the day they counted for | Which app or device recorded it |
 | Weigh-ins from Health | Your weight, and when you were weighed | Nothing is held back |
 
@@ -75,7 +75,7 @@ also gets your average power, which it is paid by. It never gets your speed, str
 the machines you have used, and keeps what the last few sent, without the heart rate, in case something needs looking into.
 That goes nowhere unless you send it.
 
-**Your Energy level** goes to my server whether or not Sleep recovery is on, because the game needs it. With the
+**Your Energy level** goes to my server whether or not the Sleep switch is on, because the game needs it. With the
 switch off, the game assumes an ordinary night. With it on, the level includes what your sleep gave you, so it
 could give me a rough idea of how long and how well you slept.
 
@@ -90,7 +90,7 @@ could give me a rough idea of how long and how well you slept.
   iPhone sends your highest and resting heart rates straight to your Watch for that. My server gets none of this.
   Your Watch saves what you finished to Apple Health.
 - **On your iPhone and iPad, never on your Watch:** the workouts switch reads your heart rate during the past year's
-  workouts, to find your highest. Sleep recovery reads your sleep since the day you first connected that device.
+  workouts, to find your highest. The Sleep switch reads your sleep since the day you first connected that device.
 
 **Switching off** stops Ironroad reading that from Health and sending anything new from it. What has already
 counted stays on my server until you [delete it](#your-rights) or ask me to. That can include something you have
@@ -166,16 +166,16 @@ Other players see [the three things above](#what-other-players-see). Nobody else
 - **On my server:** until you delete it in Settings or ask me to, or Ironroad closes. I do not delete a record just because
   you stop playing.
 - **After you delete one kind of information** in Settings: at once. **After you delete your account** in Settings,
-  Connection: at once, and within a day for anything that arrives late. **After you ask me instead:** I delete it
+  Connectors, Apple account: at once, and within a day for anything that arrives late. **After you ask me instead:** I delete it
   within one month. Fly.io's daily copies go within 15 days of that, its logs
   within about 30 and its traffic samples within 60. Any copy I made by hand goes within 30 days too.
 - **On your iPhone, iPad and Watch:** until you delete the app. Your Watch also keeps an outing it has not been able to
-  send yet, until it is sent, or you turn off Apple Health in Every workout counts or "Watch can make changes". What an iPhone or iPad keeps
-  includes how long you slept on each night that counted, and when it ended, even after you switch Sleep recovery
+  send yet, until it is sent, or you turn off Workouts under Apple Health in Connectors or "Watch can make changes". What an iPhone or iPad keeps
+  includes how long you slept on each night that counted, and when it ended, even after you switch Sleep
   off. The app keeps your weight, sleep, heart rate, routes and past workouts out of the device's backups. A backup does
   hold a finished workout that has not been sent yet, without your heart rate, weight or route, so that a new iPhone can
-  send it. The app's connection details, the levels shown on your Watch face, and the key for "Heart rate on your
-  iPad" if you leave that on, can stay in the Keychain, where your devices store passwords.
+  send it. The app's connection details, the levels shown on your Watch face, and the key that lets your
+  iPad show your heart rate, can stay in the Keychain, where your devices store passwords.
 
 ## Your rights
 

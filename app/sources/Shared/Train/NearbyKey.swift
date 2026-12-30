@@ -3,7 +3,7 @@ import Foundation
 import Security
 
 /// The key that a player's own iPhone and iPad share, and nobody else has. The
-/// iPhone makes it when "Heart rate on your iPad" is turned on, and iCloud
+/// iPhone makes it once the player has a Watch and an iPad, and iCloud
 /// Keychain brings it to the player's other devices. Ironroad's server never
 /// sees it. Each player has one of their own, so a family's shared iPad reads
 /// only the heart of the player signed in on it.

@@ -91,9 +91,10 @@ struct PracticeServer {
             developer.tap()
             guard code.waitForExistence(timeout: 15) else { throw Failure.connectionControlUnavailable }
         } else {
-            let connection = screen.button("phone.settings.connection")
-            try screen.reveal(connection, in: overview)
-            connection.tap()
+            let connectors = screen.button("phone.settings.connectors")
+            try screen.reveal(connectors, in: overview)
+            connectors.tap()
+            screen.button("phone.settings.connection").tap()
             guard page.waitForExistence(timeout: 15) else { throw Failure.connectionControlUnavailable }
             try screen.reveal(developer, in: page)
             developer.tap()

@@ -30,9 +30,19 @@ struct SkillTests {
         #expect(Skill.chest.source == .hevy)
     }
 
-    @Test("Grid order is fixed and starts with the lifting skills")
+    @Test("The grid is a body: its front on the left, its back on the right, and no muscle on the bottom row")
     func gridOrder() {
-        // Tile order must never re-sort, so this order is load-bearing UI.
+        #expect(Skill.gridOrder == [.chest, .conditioning, .back, .biceps, .shoulders, .triceps, .forearms, .core, .glutes,
+                                    .quads, .calves, .hamstrings, .prayer, .endurance, .flexibility])
+        #expect(Set(Skill.gridOrder) == Set(Skill.allCases))
+        // Two across keep the order they are read in; five across lay the body down.
+        #expect(Skill.grid(across: 2) == Skill.gridOrder)
+        #expect(Skill.grid(across: 5).prefix(5) == [.chest, .biceps, .forearms, .quads, .prayer])
+        #expect(Skill.grid(across: 5).suffix(5) == [.back, .triceps, .glutes, .hamstrings, .flexibility])
+    }
+
+    @Test("What is stored and sent keeps its order, which starts with the lifting skills")
+    func declarationOrder() {
         let firstElevenAreLifting = Skill.allCases.prefix(11).allSatisfy(\.isLifting)
         #expect(firstElevenAreLifting)
         #expect(Skill.allCases.first == .chest)

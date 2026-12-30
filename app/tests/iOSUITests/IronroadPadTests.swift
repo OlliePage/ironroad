@@ -148,7 +148,9 @@ final class IronroadPadTests: XCTestCase {
 
     private func openConnection() {
         tap("phone.navigation.settings")
-        see(element("phone.settings.connection"), "Settings did not open")
+        see(element("phone.settings.connectors"), "Settings did not open")
+        element("phone.settings.connectors").tap()
+        see(element("phone.settings.connection"), "Connectors did not open")
         element("phone.settings.connection").tap()
     }
 

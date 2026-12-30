@@ -101,6 +101,7 @@ struct RoutineBackButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
+        .swipesBack(action)
     }
 }
 

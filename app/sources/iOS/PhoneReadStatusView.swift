@@ -15,20 +15,13 @@ struct PhoneReadStatusView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if let lastSuccessfulUpdate {
-                Text(Self.lastUpdated(lastSuccessfulUpdate))
-                    .accessibilityIdentifier("phone.workout.last-updated")
-            } else {
-                Text(Self.nothingYet)
-            }
-            Text(Self.state(isLoading: isLoading, failed: errorMessage != nil, updated: lastSuccessfulUpdate))
-            if let errorMessage { Text(errorMessage).foregroundStyle(IronroadStyle.cream) }
-            if let cacheErrorMessage { Text(cacheErrorMessage).foregroundStyle(IronroadStyle.cream) }
+        SourceStatusCard(badge: .ironroad, title: "Ironroad") {
+            PadSettingsWords(Self.state(isLoading: isLoading, failed: errorMessage != nil, updated: lastSuccessfulUpdate))
+            if let errorMessage { PadSettingsWords(errorMessage) }
+            if let cacheErrorMessage { PadSettingsWords(cacheErrorMessage) }
+            PadSettingsWords(lastSuccessfulUpdate.map(Self.lastUpdated) ?? Self.nothingYet, size: 17, colour: IronroadStyle.muted)
+                .accessibilityIdentifier("phone.workout.last-updated")
         }
-        .font(.system(size: 12))
-        .foregroundStyle(IronroadStyle.muted)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .containerIdentifier("phone.workout.read-status")
     }
 }

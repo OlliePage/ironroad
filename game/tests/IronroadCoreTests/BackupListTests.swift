@@ -70,7 +70,7 @@ struct BackupListTests {
             "ironroad.firstRun.completedVersion", "ironroad.settings.developer.shown", "ironroad.shell.resource.horizontal",
             "ironroad.shell.resource.vertical", "ironroad.sound.phone.v1", "ironroad.sound.watch.v1", "ironroad.vibration.enabled",
             "ironroad.train.alertsOffShown",
-            "ironroad.train.run-shows-road", "ironroad.train.run-view", "ironroad.train.nearby-heart.\\(player)", "ironroad.train.parts.\\(scope)",
+            "ironroad.train.run-shows-road", "ironroad.train.run-view", "ironroad.train.parts.\\(scope)",
             "ironroad.medalSwitches.", "ironroad.train.medal-ghosts.\\(name(scope)).\\(activity.rawValue)",
             "ironroad.train.medal-ghosts.\\(name(scope)).revision", "ironroad.friends.order.\\(scope)", "ironroad.xpForecastEnabled",
             "ironroad.xpForecast.hasPlanned.\\(scope)", "ironroad.xpForecast.open.\\($0)", "ironroad.xpForecast.open.\\(connection.scope)",

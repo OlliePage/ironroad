@@ -49,10 +49,10 @@ struct PhoneFeedbackTests {
         #expect(abs(forge.realTime - 1) < 0.001)
     }
 
-    @Test("Every knock and rumble is one the phone can play")
+    @Test("Every rumble is one the phone can play")
     func forgeHapticsAreValid() throws {
         for shape in [ForgeFeel.Shape.flat, .swell, .fade] {
-            for duration in [0, 0.07, 1.1] {
+            for duration in [0.07, 1.1] {
                 let feel = ForgeFeel(intensity: 1, sharpness: 0.02, duration: duration, delay: 0.12, shape: shape)
                 #expect(try abs(ForgeHaptics.pattern(for: feel).duration - (0.12 + duration)) < 0.06)
             }

@@ -47,7 +47,7 @@ public struct PetCollection: Sendable, Equatable {
         let owned = Set(slots.filter { $0.value.owned }.keys)
         let active = activeSkill.flatMap { owned.contains($0) ? $0 : nil }
         self.active = active
-        cards = Skill.allCases.map { skill in
+        cards = Skill.gridOrder.map { skill in
             let slot = slots[skill]
             let isOwned = slot?.owned ?? false
             return Card(skill: skill, owned: isOwned, acquiredAt: isOwned ? slot?.acquiredAt : nil,

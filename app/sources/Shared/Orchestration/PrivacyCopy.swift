@@ -6,7 +6,6 @@ import Foundation
 /// says so. The whole policy is `docs/product/2026-12-22-privacy-policy.md`:
 /// what changes here changes there.
 public enum PrivacyCopy {
-    public static let detail = "What Ironroad keeps, and who sees it"
     public static let back = "BACK"
     /// The address in the policy.
     public static let contact = "products15816@gmail.com"
@@ -62,11 +61,11 @@ public enum PrivacyCopy {
             case .server: "On one server in London, run by Fly.io. Its logs and daily copies are kept in the United States, and so are samples of the traffic, with your internet address, for up to 60 days."
             case .companies: "Apple delivers your notifications, which can name a workout or a level. Nobody else gets anything, unless the law demands it."
 
-            case .deleteOne: "One workout: in the Log. One kind, in Settings: weigh-ins under \(SettingsPage.bodyWeight.title), workouts from Apple Health or Hevy under \(SettingsPage.everyWorkoutCounts.title), mindful minutes under \(SettingsPage.mindfulness.title), Energy readings under \(SettingsPage.sleep.title)."
+            case .deleteOne: "One workout: in the Log. One kind, in Settings: weigh-ins under \(SettingsPage.bodyWeight.title). In \(SettingsPage.connectors.title): workouts from Apple Health, mindful minutes and Energy readings under \(SettingsPage.health.title), and workouts from Hevy under \(SettingsPage.hevy.title)."
             case .asksFirst: "You are shown what would go, and nothing goes until you say yes. It cannot be undone."
             case .whatStays: "The number, the sort and the end time of each stay, so that it is not counted again. Apple Health and Hevy keep their own copies."
 
-            case .deleteAll: "In Settings, under \(SettingsPage.connection.title): \(ConnectionCopy.deleteAccount). It goes within a day, and the server's safety copies within 30 days."
+            case .deleteAll: "In Settings, in \(SettingsPage.connectors.title), under \(SettingsPage.connection.title): \(ConnectionCopy.deleteAccount). It goes within a day, and the server's safety copies within 30 days."
             case .contact: "For a copy of it all, to put something right or to ask anything, write to \(PrivacyCopy.contact)."
             }
         }

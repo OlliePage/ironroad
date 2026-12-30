@@ -55,6 +55,7 @@ struct PhoneWikiScreen: View {
                         Text("‹ Wiki").font(IronroadStyle.gameFont(size: 16))
                     }.buttonStyle(.plain).foregroundStyle(IronroadStyle.header)
                         .accessibilityIdentifier("phone.wiki.back")
+                        .swipesBack { self.topic = nil }
                     Text(topic.title).font(IronroadStyle.gameFont(size: 27)).foregroundStyle(IronroadStyle.figure)
                     if topic == .fitness { fitnessArticle }
                     else { topicArticle(topic) }

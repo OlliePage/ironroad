@@ -1,11 +1,15 @@
 import Foundation
 import IronroadCore
 
-/// What the app says of a player's own Hevy: Settings › Connection, and the
+/// What the app says of a player's own Hevy: Settings › Connectors, and the
 /// welcome where it needs more than a yes.
 public enum HevyConnectionCopy {
-    public static let title = "Your Hevy"
-    public static let none = "Give Ironroad a key and all you do in Hevy counts. Hevy only gives keys to Pro members."
+    public static let intro = "Give Ironroad a key and all you do in Hevy counts."
+    public static let stepCopy = "Copy your key from Hevy", stepPaste = "Paste it here"
+    public static let onlyPro = "Hevy only gives keys to Pro members."
+    /// Its row in Connectors: on, not connected yet, and refused.
+    public static let counts = "All you do in Hevy counts", everyLift = "Every lift you log there", wantsNewKey = "It wants a new key"
+    public static let bringIn = "Bring in from Hevy", offKeeps = "Off keeps everything you have earned"
     public static let refused = "Hevy no longer takes your key. Paste a new one to carry on. Nothing you have earned is lost."
     public static let openPage = "Open your key page in Hevy"
     public static let field = "Paste your Hevy key"
@@ -33,13 +37,13 @@ public enum HevyConnectionCopy {
     public static let noSignal = "Ironroad did not answer. Check your signal and try again."
     public static let signInFirst = ConnectionCopy.needsFullAccess(to: "connect Hevy")
 
-    public static let staticCopy = [title, none, refused, openPage, field, connect, connecting, replace, remove, removeTitle,
+    public static let staticCopy = [intro, stepCopy, stepPaste, onlyPro, counts, everyLift, wantsNewKey, bringIn, offKeeps, refused, openPage, field, connect, connecting, replace, remove, removeTitle,
                                     removeHint, nothingYet, nextCounts, reading, readingWhy, silent, keyRefused, notAnswering, inUse, tooMany, notTaken,
                                     noSignal, signInFirst]
 
     public static func connected(since date: Date?) -> String {
-        guard let date else { return "Connected. What you do in Hevy counts." }
-        return "Connected since \(date.formatted(.dateTime.day().month(.wide))). What you do in Hevy counts."
+        guard let date else { return "Connected. All you do in Hevy counts." }
+        return "Connected since \(date.formatted(.dateTime.day().month(.wide))). All you do in Hevy counts."
     }
 
     public static func words(for refusal: HevyConnectionRefusal) -> String {

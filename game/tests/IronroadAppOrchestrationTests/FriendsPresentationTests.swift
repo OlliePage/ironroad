@@ -103,7 +103,7 @@ struct FriendsPresentationTests {
     func grid() {
         let levels = FriendLevels(totalLevel: 99, skills: [.init(skill: "juggling", level: 30), .init(skill: "endurance", level: 12), .init(skill: "chest", level: 40)])
         let tiles = FriendsPresentation.tiles(levels)
-        #expect(tiles.map(\.skill) == Skill.allCases)
+        #expect(tiles.map(\.skill) == Skill.gridOrder)
         #expect(tiles.first { $0.skill == .chest }?.level == 40)
         #expect(tiles.first { $0.skill == .endurance }?.level == 12)
         #expect(tiles.filter { $0.level == 1 }.count == 13)

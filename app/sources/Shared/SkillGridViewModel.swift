@@ -16,6 +16,12 @@ final class SkillGridViewModel: ObservableObject {
     @Published private(set) var fitnessLevel: Int
     /// The highest Power has been, while it is lower now. An older server does not say, and nothing here can work it out.
     @Published private(set) var bestFitnessLevel: Int?
+    /// The skills in the order that every grid shows them. `snapshots` keeps the
+    /// order of the wire, which the Watch face's figures are checked against.
+    func gridSnapshots(across columns: Int = 3) -> [SkillSnapshot] {
+        let bySkill = Dictionary(snapshots.map { ($0.skill, $0) }) { first, _ in first }
+        return Skill.grid(across: columns).compactMap { bySkill[$0] }
+    }
     var levelsToWinBack: Int { snapshots.reduce(0) { $0 + $1.levelsLost } }
     /// What every Home surface leads with; see `HomeHeadline`.
     var bonusWeekend: BonusWeekend? { acceptedRead?.payload.bonusWeekend }

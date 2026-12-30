@@ -169,6 +169,7 @@ struct PadDrop: View {
                     .buttonStyle(.plain)
                     .padHover(cornerRadius: 4)
                     .accessibilityIdentifier("phone.panel.back")
+                    .swipesBack(back)
                 }
                 if let title {
                     Text(title)

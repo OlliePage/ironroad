@@ -113,34 +113,6 @@ struct PadSettingsLink: View {
     }
 }
 
-/// The house switch: bronze in the list, green for a Health source inside its own page.
-struct PadSettingsSwitchStyle: ToggleStyle {
-    var tint = IronroadStyle.phoneBronze
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        let isOn = configuration.isOn
-        HStack(spacing: 13) {
-            configuration.label.frame(maxWidth: .infinity, alignment: .leading)
-            Button { configuration.isOn.toggle() } label: {
-                Capsule().fill(isOn ? tint : IronroadStyle.inset)
-                    .overlay(Capsule().strokeBorder(isOn ? (tint == IronroadStyle.phoneBronze ? PadPanes.outline : tint)
-                                                         : IronroadStyle.skillBevel, lineWidth: 1))
-                    .overlay(alignment: isOn ? .trailing : .leading) {
-                        Circle().fill(isOn ? IronroadStyle.cream : IronroadStyle.header)
-                            .frame(width: 24, height: 24).padding(4)
-                    }
-                    .frame(width: 54, height: 32)
-                    .padding(.vertical, 6)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .opacity(isEnabled ? 1 : 0.5)
-            .padHover(cornerRadius: 22)
-        }
-    }
-}
-
 /// Two or three choices side by side, one lit.
 struct PadSettingsSegments: View {
     let choices: [(id: String, name: String)]
@@ -180,6 +152,8 @@ struct PadSettingsPane<Content: View>: View {
     /// False for a page whose card scrolls inside itself.
     var scrolls = true
     var refresh: (() async -> Void)?
+    /// For a page inside another.
+    var back: (() -> Void)?
     @ViewBuilder let content: () -> Content
 
     @State private var contentHeight: CGFloat = 0
@@ -195,10 +169,14 @@ struct PadSettingsPane<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Self.gap) {
-            IronroadStyle.numberText(title.uppercased(), size: PadPanes.Size.cardTitle)
-                .foregroundStyle(IronroadStyle.figure)
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .frame(height: Self.titleHeight)
+            Group {
+                if let back { SettingsPageHead(title: title, back: back) } else {
+                    IronroadStyle.numberText(title.uppercased(), size: PadPanes.Size.cardTitle)
+                        .foregroundStyle(IronroadStyle.figure)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
+            }
+            .frame(height: Self.titleHeight)
             if scrolls { scroller } else {
                 content().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(.bottom, layout.panePadding)

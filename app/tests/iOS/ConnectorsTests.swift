@@ -3,9 +3,9 @@ import IronroadCore
 import Testing
 @testable import Ironroad
 
-@Suite("Every workout counts in Settings", .serialized)
+@Suite("Connectors in Settings", .serialized)
 @MainActor
-struct EveryWorkoutCountsTests {
+struct ConnectorsTests {
     private actor Server: WorkoutSourcesAPI {
         private(set) var hevy: WorkoutSourcesPayload.Hevy?
         private(set) var asked = 0
@@ -19,7 +19,7 @@ struct EveryWorkoutCountsTests {
         func setHevy(isOn: Bool) async throws -> WorkoutSourcesPayload {
             asked += 1
             if let refusal { throw refusal }
-            hevy = .init(isOn: isOn, changedAt: EveryWorkoutCountsTests.friday)
+            hevy = .init(isOn: isOn, changedAt: ConnectorsTests.friday)
             return .init(hevy: hevy)
         }
     }
@@ -97,8 +97,8 @@ struct EveryWorkoutCountsTests {
                    workout("health", daysAgo: 1, badge: "health"), workout("old", daysAgo: 9, badge: "hevy"),
                    workout("unknown", daysAgo: 2, badge: "somewhere-new")]
         let rows = WorkoutSourceRow.latest(log, healthIsOn: health, hevyIsOn: hevy)
-        #expect(rows.map(\.id) == ["ours", "health", "unknown", "hevy"], "the latest four from every app, the newest first")
-        #expect(rows.filter(\.isOff).map(\.id) == dimmed)
+        #expect(rows.map(\.id) == ["health", "hevy", "old"], "from other apps alone, the newest first")
+        #expect(rows.filter(\.isOff).map(\.id) == dimmed.flatMap { $0 == "hevy" ? ["hevy", "old"] : [$0] })
         #expect(rows.allSatisfy { $0.workout.totalXP == 100 })
     }
 
@@ -114,7 +114,7 @@ struct EveryWorkoutCountsTests {
         #expect(off(Self.friday) == "Off since today. What you have stays, and so do your routines.")
         let later = Self.friday.addingTimeInterval(9 * 86_400)
         #expect(WorkoutLogCopy.hevyIsOff(since: Self.friday.addingTimeInterval(2 * 86_400), now: later, calendar: Self.london).contains("3"))
-        for words in [off(nil), WorkoutLogCopy.hevyCameBackOn, WorkoutLogCopy.hevyBrings, WorkoutLogCopy.healthBrings,
+        for words in [off(nil), WorkoutLogCopy.hevyCameBackOn, HevyConnectionCopy.offKeeps, WorkoutLogCopy.healthBrings,
                       WorkoutLogCopy.healthIsOff, WorkoutLogCopy.notChanged, WorkoutLogCopy.notChangedWithoutSignal] {
             #expect(!words.contains("\u{2014}"))
         }
