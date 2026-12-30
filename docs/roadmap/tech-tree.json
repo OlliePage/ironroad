@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 70, TestFlight build 3677",
-      "commit": "873aedeff / 5db18565d",
+      "label": "Version 70.1, TestFlight build 3678",
+      "commit": "e039e79c9 / 5db18565d",
       "date": "2026-12-30"
     }
   },
@@ -10711,16 +10711,18 @@
       "id": "sh-phone-edge-to-edge",
       "area": "shell",
       "title": "Carry the iPhone frame to the edges of the screen",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Let the stone bars fill the screen around the system controls, with full-width pages and search in the same shell.",
       "releaseExemption": "An improvement to the existing iPhone layout. The game can launch without it.",
-      "session": "Codex/sh-phone-edge-to-edge — Extend the phone frame and keep controls clear of the camera and home indicator",
       "depends": [
         "sh-shell-floating-bar"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-phone-edge-to-edge"
     },
     {
       "id": "sh-lift-row-tap",
@@ -12180,18 +12182,19 @@
       "id": "sh-rook-finish",
       "area": "shell",
       "title": "Rook settles after the forge",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Keep a workout result by player and workout, show personal XP and the forge first, then let Rook react to the final score.",
       "depends": [
         "sh-rook-match"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-12-30-rook-finish.md"
+        "app/sources/iOS/PhoneKineticsForgeView.swift",
+        "docs/superpowers/plans/2026-12-30-rook-finish.md",
+        "game/tests/IronroadCoreTests/RookVoiceTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-finish",
-      "session": "Codex/sh-rook-finish — Show the actual lift for one improved set before the forge"
+      "branch": "Codex/sh-rook-finish"
     },
     {
       "id": "sh-rook-match",
@@ -12204,6 +12207,7 @@
         "sh-rook-work-in"
       ],
       "evidence": [
+        "app/sources/iOS/Train/RepStrip.swift",
         "app/sources/iOS/Train/RestRoadScreen.swift",
         "app/sources/watchOS/Train/WatchRestScreen.swift",
         "docs/superpowers/plans/2026-12-30-rook-workout-match.md",
@@ -12259,9 +12263,14 @@
         "sh-rook-boat"
       ],
       "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "app/sources/Shared/Train/LiveRun.swift",
+        "app/sources/iOS/Train/ExercisePage.swift",
+        "app/sources/iOS/Train/TrainRunFinish.swift",
         "app/sources/iOS/Train/TrainRunRace.swift",
         "app/sources/watchOS/Train/WatchBesideRiver.swift",
         "app/tests/iOS/LiveRunTests.swift",
+        "app/tests/iOS/PadBesideLinkTests.swift",
         "app/tests/watchOS/WatchBesideSessionTests.swift",
         "docs/operations/2026-12-30-rook-river.md",
         "game/sources/IronroadCore/Train/BesideRow.swift",
@@ -12269,13 +12278,13 @@
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-river",
-      "session": "Codex/sh-rook-river — Verify native landscape and receipt, and repair the Watch invitation on late pairing"
+      "session": "Codex/sh-rook-river — Keep the arrival clear of both rowers and check saving a rival race"
     },
     {
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
       "depends": [
@@ -12289,7 +12298,8 @@
         "game/tests/IronroadCoreTests/RoadRookTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-road"
+      "branch": "Codex/sh-rook-road",
+      "session": "Codex/sh-rook-road — Show the personal gap once during a Rook encounter and reconcile the shared chart"
     },
     {
       "id": "sh-rook-stakes",
@@ -18162,7 +18172,7 @@
       "id": "sh-train-routine-search",
       "area": "shell",
       "title": "Give routines and past sessions room to browse",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Give more space to the routine list in Train and open search full screen, with a way back to the same choices.",
       "releaseExemption": "An improvement to the existing routine chooser. The game can launch without it.",
