@@ -65,17 +65,6 @@ struct PhoneKineticsForgeView: View {
             }
         }
         .background(isWide ? .clear : IronroadStyle.background)
-        .background {
-            if showsMatchReceipt {
-                // Carry the wall behind the title and clock without moving the anvil.
-                GeometryReader { proxy in
-                    Image("KineticsForge").resizable().scaledToFill()
-                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
-                        .clipped()
-                }
-                .ignoresSafeArea(edges: .top)
-            }
-        }
         .toolbar {
             if isMatch && !isWide && !showsMatchReceipt {
                 ToolbarItem(placement: .confirmationAction) {
@@ -392,8 +381,9 @@ private struct MatchForgeReceipt: View {
                 .padding(.bottom, 12)
         }
         .lineLimit(1).minimumScaleFactor(0.65)
+        // The full-screen phone painting extends above the safe region.
+        // Clipping here cuts off the banners behind the transparent title.
         .frame(width: size.width, height: size.height)
-        .clipped()
     }
 
     private var caption: String {
