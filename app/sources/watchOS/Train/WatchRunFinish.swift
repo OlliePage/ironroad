@@ -126,6 +126,7 @@ struct WatchRunFinish: View {
     }
 
     /// Distance, time, average pace and last time, two by two.
+    @ViewBuilder
     private func four(_ finish: RunFinish, _ scale: WatchBoardScale) -> some View {
         if let body = run.live.ending ?? run.live.body, body.activity != .rowing, let result = body.rivalResult(at: run.time(.now)) {
             WatchTrainLine(words: result.roadFinish, sizes: [16, 14, 12], scale: scale)
