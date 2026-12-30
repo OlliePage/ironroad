@@ -6657,7 +6657,8 @@
         "ch-train-own-body"
       ],
       "evidence": [
-        "design/assets/own-body/TrainRideTurn"
+        "design/assets/own-body/TrainRideTurn",
+        "design/assets/own-body/book.json"
       ],
       "updated": "2026-12-30",
       "branch": "Codex/ch-own-body-ride"
