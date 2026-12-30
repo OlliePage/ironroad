@@ -48,7 +48,8 @@ struct MedalClimbView: View {
                     if let art, art.subject.scope == subject.scope {
                         let frame = climb.frame(at: isOver ? climb.seconds : moment ?? started.map(timeline.date.timeIntervalSince) ?? 0)
                         ZStack(alignment: .topLeading) {
-                            MedalClimbScene(frame: frame, art: art.pictures.wearing(dressed), medal: climb.win.medal, kind: kind, place: place)
+                            let pictures = art.subject.body == subject.body ? art.pictures.wearing(dressed) : art.pictures
+                            MedalClimbScene(frame: frame, art: pictures, medal: climb.win.medal, kind: kind, place: place)
                             if let prize = frame.prize { words(frame, prize, place) }
                         }
                     }

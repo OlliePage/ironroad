@@ -80,7 +80,7 @@ final class WardrobeSession {
         // Put the saved outfit first and allow each seated pose to appear as
         // soon as its own layers are verified. The disk pin still needs every pose.
         do {
-            try await player.cache.prepare(player.poses, of: body, poseReady: seated)
+            try await player.cache.prepare(player.poses, of: body, poseReady: seated, fetch: nil)
         } catch {
             guard !Task.isCancelled, request?.id == id else { return }
             try? await player.cache.prepare(player.poses, of: body, poseReady: seated, fetch: player.fetch)
@@ -90,7 +90,7 @@ final class WardrobeSession {
     }
 
     private func showSeated(_ pose: String, player: Player, body: OwnBody, id: UUID,
-                            show: (WardrobeReady) -> Void) {
+                            show: @MainActor @Sendable (WardrobeReady) -> Void) {
         guard !Task.isCancelled, var request, request.id == id, request.seated.insert(pose).inserted else { return }
         self.request = request
         show(WardrobeReady(scope: player.scope, body: body, cache: player.cache, id: id, poses: request.seated))
@@ -178,7 +178,8 @@ struct WardrobeFigures<Content: View>: View {
     var body: some View {
         let available = poses.filter { ready?.includes($0) == true }
         let subject = Subject(wardrobe: available.isEmpty ? nil : ready?.id, poses: available)
-        let art: [String: FigureArt] = if let loaded, let ready, loaded.wardrobe.matches(scope: ready.scope, body: ready.body) {
+        let art: [String: FigureArt] = if let loaded, let ready, loaded.wardrobe.matches(scope: ready.scope, body: ready.body),
+                                         poses.allSatisfy({ loaded.art[$0] != nil }) {
             loaded.art
         } else { [:] }
         content(art)
@@ -192,7 +193,7 @@ struct WardrobeFigures<Content: View>: View {
                     if let figure = await ready.figure(pose, using: .shipped) { art[pose] = figure }
                     guard !Task.isCancelled else { return }
                 }
-                if !art.isEmpty { loaded = (ready, art) }
+                if !poses.isEmpty, art.count == poses.count { loaded = (ready, art) }
             }
     }
 }

@@ -43,11 +43,13 @@ struct JourneyArt: Sendable {
     fileprivate static func load(_ kit: JourneyKit, of body: OwnBody?, scope: String?, ready: WardrobeReady?) async -> JourneyArt {
         let paused = kit.figure.isOnFoot ? await ready?.figure("TrainRunPaused", using: .shipped) : nil
         let stride = await ready?.figure(kit.figure.strip, using: .shipped)
+        let fullyDressed = stride != nil && (!kit.figure.isOnFoot || paused != nil)
         return await Task.detached(priority: .userInitiated) {
-            let standing = kit.figure.isOnFoot ? paused ?? OwnBodyArt.shipped.figure("TrainRunPaused", of: body) : nil
+            let standing = kit.figure.isOnFoot
+                ? (fullyDressed ? paused : nil) ?? OwnBodyArt.shipped.figure("TrainRunPaused", of: body) : nil
             return JourneyArt(kit: kit, body: body, scope: scope, wardrobe: ready?.id,
                               far: picture("TrainRunFar"), ground: picture(kit.ground == .river ? "TrainRowRiver" : "TrainRunGround"), stone: picture("TrainRunStone"),
-                              stride: stride ?? OwnBodyArt.shipped.figure(kit.figure.strip, of: body),
+                              stride: (fullyDressed ? stride : nil) ?? OwnBodyArt.shipped.figure(kit.figure.strip, of: body),
                               fallbackStride: scope == nil ? nil : OwnBodyArt.shipped.figure(kit.figure.strip, of: nil),
                               fireworks: strip("TrainRunFireworks", of: JourneyFrame.bursts.drawings),
                               coins: Dictionary(uniqueKeysWithValues: Medal.allCases.map { ($0, picture($0.coin)) }),

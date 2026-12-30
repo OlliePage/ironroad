@@ -95,7 +95,11 @@ actor WardrobeCache {
 
     /// Pass the complete set of poses to retain on this device, in priority order.
     /// Until every layer is ready, keep the previous outfit available offline.
-    func prepare(_ poses: [String], of body: OwnBody, poseReady: PoseReady? = nil, fetch: Fetch? = nil) async throws {
+    func prepare(_ poses: [String], of body: OwnBody, fetch: Fetch? = nil) async throws {
+        try await prepare(poses, of: body, poseReady: nil, fetch: fetch)
+    }
+
+    func prepare(_ poses: [String], of body: OwnBody, poseReady: PoseReady?, fetch: Fetch?) async throws {
         try Task.checkCancellation()
         guard !poses.isEmpty else { throw Fault.invalidCatalogue }
         var wanted = [String: Entry](), order = [String]()

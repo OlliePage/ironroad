@@ -98,7 +98,8 @@ struct WardrobeCacheTests {
             let readiness = Readiness()
             let pins = root.appendingPathComponent("Wardrobe/\(PlayerTraces.token("one"))/current.json")
             await #expect(throws: URLError.self) {
-                try await cache.prepare([Self.seated, Self.ride], of: Self.cuirass, poseReady: readiness.record) { request in
+                let record: WardrobeCache.PoseReady = { pose in await readiness.record(pose) }
+                try await cache.prepare([Self.seated, Self.ride], of: Self.cuirass, poseReady: record, fetch: { request in
                     if request.path == "objects/\(Self.digest(ride)).png" {
                         #expect(await readiness.poses == [Self.seated])
                         #expect(try await cache.layers(Self.seated, of: Self.cuirass) == [Self.ground, Self.steel])
@@ -107,7 +108,7 @@ struct WardrobeCacheTests {
                     }
                     #expect(request.path == "objects/\(Self.digest(Self.steel)).png")
                     return Self.steel
-                }
+                })
             }
             #expect(await readiness.poses == [Self.seated])
             #expect(!FileManager.default.fileExists(atPath: pins.path))
