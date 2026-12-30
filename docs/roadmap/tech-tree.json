@@ -12206,7 +12206,10 @@
         "app/sources/iOS/Train/TrainRunRace.swift",
         "app/sources/watchOS/Train/WatchBesideRiver.swift",
         "app/tests/iOS/LiveRunTests.swift",
-        "docs/operations/2026-12-30-rook-river.md"
+        "app/tests/watchOS/WatchBesideSessionTests.swift",
+        "docs/operations/2026-12-30-rook-river.md",
+        "game/sources/IronroadCore/Train/BesideRow.swift",
+        "game/tests/IronroadCoreTests/RowRivalTests.swift"
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-river"

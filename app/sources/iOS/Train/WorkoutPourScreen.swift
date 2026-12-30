@@ -163,7 +163,8 @@ struct WorkoutPourScreen<List: View>: View {
     @State private var replied = false
     @State private var isOnScreen = false
     @State private var headHeight: CGFloat = 0
-    @State private var pageHeight: CGFloat = 0
+    @State private var pageSize: CGSize = .zero
+    private var pageHeight: CGFloat { pageSize.height }
     @State private var hasColumn = false
     @State private var recordsHeight: CGFloat = 0
     @Environment(\.workoutMoment) private var moment
@@ -172,7 +173,11 @@ struct WorkoutPourScreen<List: View>: View {
 
     /// An upright iPad has a line for the chest alone. A wide one has it at the end of the prizes.
     private var isTall: Bool { isPad && pageHeight >= 1_000 }
-    private var sizes: FinishSizes { isPad ? .pad : .phone }
+    private var sizes: FinishSizes {
+        if isPad { return .pad }
+        guard model.summary?.rook != nil else { return .phone }
+        return .phoneMatch(page: pageSize, skills: model.outcome.skillAwards.count)
+    }
     /// As the Log has it, which another page may have opened since.
     private var reveal: SealedRewardReveal? { model.chest?.reveal.asListed(in: services.drops) }
     private var hasChest: Bool { services.openSealedReward != nil && reveal?.isShut == true }
@@ -314,7 +319,7 @@ struct WorkoutPourScreen<List: View>: View {
         .frame(maxWidth: .infinity)
         // A wide iPad's page is lower than its picture, and a lift's name has to fit above the button.
         .padding(.bottom, isPad ? (isTall ? sizes.foot : 24) : sizes.foot + 4)
-        .onGeometryChange(for: CGFloat.self, of: \.size.height) { pageHeight = $0 }
+        .onGeometryChange(for: CGSize.self, of: \.size) { pageSize = $0 }
     }
 
     private func collected(_ frame: WorkoutPourPlan.Frame, isSmall: Bool, room: CGFloat) -> some View {
@@ -330,7 +335,8 @@ struct WorkoutPourScreen<List: View>: View {
             VStack(spacing: 0) {
                 ForEach(frame.rows, id: \.skill) { row in
                     FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: "+" + XPFormat.whole(row.xp),
-                                   gainColour: IronroadStyle.figure, levelColour: row.hasRisen ? TrainPalette.good : IronroadStyle.figure,
+                                   gainColour: !isPad && model.summary?.rook != nil ? IronroadStyle.muted : IronroadStyle.figure,
+                                   levelColour: row.hasRisen ? TrainPalette.good : IronroadStyle.figure,
                                    risenFor: frame.banner?.subject.skill == row.skill ? frame.bannerElapsed : nil, sizes: sizes, isSmall: isSmall)
                 }
             }
@@ -431,7 +437,7 @@ struct WorkoutPourScreen<List: View>: View {
     private func forge(_ receipt: KineticsForgeReceipt) -> some View {
         let scene = PhoneKineticsForgeView(awards: model.outcome.skillAwards, totalXP: model.outcome.totalXP,
                                           receipt: receipt, onContinue: showResult, doneTitle: "Continue",
-                                          isWide: isPad, startsAtFirstBlow: true, close: showResult, skip: showResult)
+                                          isWide: isPad, startsAtFirstBlow: true, isMatch: true, close: showResult, skip: showResult)
         if isPad {
             scene.background { PadGateBackdrop(isDimmed: true).ignoresSafeArea() }
         } else {
@@ -587,10 +593,24 @@ private struct RookMatchReceipt: View {
             let wide = isPad && proxy.size.width >= 850 && proxy.size.width > proxy.size.height
             ScrollView {
                 VStack(spacing: 12) {
-                    Text(title)
-                        .font(IronroadStyle.gameFont(size: isPad ? 26 : 20))
-                        .foregroundStyle(IronroadStyle.muted)
-                        .multilineTextAlignment(.center)
+                    if let line, !isPad, line.scene != .offer {
+                        HStack(spacing: 14) {
+                            Text(line.scene == .payback ? "At the forge" : "At the inn")
+                                .font(IronroadStyle.gameFont(size: 26))
+                                .foregroundStyle(IronroadStyle.cream)
+                            Spacer(minLength: 8)
+                            Text(title)
+                                .font(IronroadStyle.gameFont(size: 20))
+                                .foregroundStyle(IronroadStyle.muted)
+                        }
+                        .lineLimit(1)
+                        .padding(.horizontal, 18)
+                    } else {
+                        Text(title)
+                            .font(IronroadStyle.gameFont(size: isPad ? 26 : 20))
+                            .foregroundStyle(IronroadStyle.muted)
+                            .multilineTextAlignment(.center)
+                    }
                     if wide {
                         HStack(spacing: 30) {
                             conversation(height: 260)
@@ -598,9 +618,11 @@ private struct RookMatchReceipt: View {
                         }
                         .padding(.horizontal, 28)
                     } else {
-                        // The encore has its own five-set panel below the speech.
-                        let compact = line?.benchKilograms != nil || proxy.size.height < 540
-                        conversation(height: min(compact ? 160 : 300, proxy.size.width * 0.54))
+                        // Use the full painting when there is room. The five-set
+                        // encore and a funded receipt need more space below it.
+                        let reserve: CGFloat = result.transfer != nil ? 450 : line?.benchKilograms != nil ? 430 : 365
+                        let height = min(proxy.size.width * 291 / 402, max(155, proxy.size.height - reserve))
+                        conversation(height: isPad ? min(300, proxy.size.width * 0.54) : height)
                         score
                     }
                 }
@@ -665,7 +687,8 @@ private struct RookMatchReceipt: View {
                     HStack(spacing: 10) {
                         Image("KineticCoin").resizable().scaledToFit().frame(width: 40, height: 40)
                         let unit = transfer.magnitude == 1 ? "Kinetic" : "Kinetics"
-                        Text("\(CountFormat.whole(transfer)) \(unit) \(transfer > 0 ? "from" : "to") \(name)")
+                        let signed = transfer > 0 ? "+" : "−"
+                        Text("\(signed)\(CountFormat.whole(transfer)) \(unit) \(transfer > 0 ? "from" : "to") \(name)")
                             .font(IronroadStyle.gameFont(size: isPad ? 28 : 24))
                             .foregroundStyle(transfer > 0 ? TrainPalette.good : TrainPalette.rest)
                         Spacer(minLength: 0)
