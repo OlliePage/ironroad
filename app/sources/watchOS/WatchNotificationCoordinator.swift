@@ -76,6 +76,8 @@ enum WatchOutcomeHaptic: Sendable, Equatable {
     case restOver
     /// The set just logged beat a record.
     case record
+    /// A new boat is on the river.
+    case rivalJoined
     /// You have just gone past the ghost.
     case overtake
     /// The ghost has just gone past you: heavy, and twice.
@@ -405,6 +407,7 @@ final class SystemWatchHaptics: WatchHapticPlaying {
         case .smallReward: WKInterfaceDevice.current().play(.click)
         case .refused: WKInterfaceDevice.current().play(.failure)
         case .restOver: WKInterfaceDevice.current().play(.start)
+        case .rivalJoined: WKInterfaceDevice.current().play(.directionUp)
         case .overtake: WKInterfaceDevice.current().play(.click)
         case .overtaken: Self.play([.directionDown, .directionDown], apart: 350)
         case .ghostWins: Self.play([.failure, .notification, .success], apart: 450)

@@ -210,13 +210,12 @@ final class WatchBesideSession: BesideHelping {
         lostAt = nil
         isOnWire = onWire
         let before = reader.state, isFirst = before == nil
-        for tap in reader.take(data) {
-            let haptic: WatchOutcomeHaptic = switch tap {
-            case .record: .record
-            case .overtake: .overtake
-            case .overtaken: .overtaken
-            }
-            services.haptic(haptic)
+        let taps = reader.take(data)
+        if let tap = rivalTap(before: before, after: reader.state) {
+            // Two boats passed in one stroke should feel like one pass.
+            services.haptic(tap)
+        } else {
+            play(taps)
         }
         // One of another workout, or of an app too new to read, is no word about this one.
         if reader.state != before { heardAt = now }
@@ -237,6 +236,30 @@ final class WatchBesideSession: BesideHelping {
             tell(reading)
         }
         tick(now: now)
+    }
+
+    /// A pass lasts several messages on screen but gets one tap. Attaching in the
+    /// middle of a race or coming out of a pause must not replay an earlier pass.
+    private func rivalTap(before: BesideState?, after: BesideState?) -> WatchOutcomeHaptic? {
+        guard let before, let after, after.revision > before.revision, after.kind == .row, !after.ended,
+              before.pausedAt == nil, after.pausedAt == nil, let rival = after.race?.rival else { return nil }
+        guard let prior = before.race?.rival else {
+            return rival.joinedFor < RowRivalInstant.momentSeconds ? .rivalJoined : nil
+        }
+        if rival.passedFor != nil, prior.passedFor == nil { return .overtake }
+        if rival.fellFor != nil, prior.fellFor == nil { return .overtaken }
+        return nil
+    }
+
+    private func play(_ taps: [BesideReader.Tap]) {
+        for tap in taps {
+            let haptic: WatchOutcomeHaptic = switch tap {
+            case .record: .record
+            case .overtake: .overtake
+            case .overtaken: .overtaken
+            }
+            services.haptic(haptic)
+        }
     }
 
     func linkLost(at: Date) {

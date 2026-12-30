@@ -8,18 +8,26 @@ struct WatchBesideRiver: View {
     /// What there is to say, in the order in which it goes before the rest.
     enum Moment: Equatable {
         case level(Skill, Int)
+        case rival(RowRivalInstant)
+        case finish(RowRivalResult)
         case passed(Double), fell(Double)
         case finding, lost, paused, going
 
         @MainActor
         static func now(_ helper: WatchBesideSession, at now: Date) -> Moment {
             guard let state = helper.state else { return .finding }
+            // The phone holds the clock while the player looks at the finish.
+            if state.kind == .row, let result = state.rivalResult { return .finish(result) }
             if state.pausedAt != nil { return .paused }
             if helper.lostAt != nil { return .lost }
             if let up = helper.road.levelUp(at: now) { return .level(up.mark.skill, up.mark.level) }
             let instant = helper.road.instant(at: now)
+            if let rival = instant?.rival, rival.joinedFor < RowRivalInstant.momentSeconds || rival.passedFor != nil || rival.fellFor != nil {
+                return .rival(rival)
+            }
             if let instant, let seconds = instant.inFrontFor, seconds < WatchRunBadge.frontSeconds { return .passed(instant.gap) }
             if let instant, let seconds = instant.behindFor, seconds < WatchRunBadge.frontSeconds { return .fell(instant.gap) }
+            if let rival = instant?.rival { return .rival(rival) }
             return .going
         }
     }
@@ -44,8 +52,21 @@ struct WatchBesideRiver: View {
                 LinearGradient(stops: [.init(color: .black.opacity(0.62), location: 0), .init(color: .black.opacity(0.3), location: 0.36), .init(color: .clear, location: 0.54)],
                                startPoint: .top, endPoint: .bottom)
                 switch moment {
-                case .passed(let gap): turn(gap, RaceWords.inFront, WatchTrainColour.done)
-                case .fell(let gap): turn(gap, RaceWords.behind, WatchTrainColour.amber)
+                case .rival(let rival):
+                    if rival.passedFor != nil, rival.gap.rounded() > 0 {
+                        callout(RaceWords.distance(rival.gap, .rowing), "ahead of \(RowRivalInstant.name)", WatchTrainColour.done)
+                    } else if rival.fellFor != nil, rival.gap.rounded() < 0 {
+                        callout(RaceWords.distance(-rival.gap, .rowing), "behind \(RowRivalInstant.name)", WatchTrainColour.amber)
+                    } else {
+                        usual(moment)
+                    }
+                case .finish(let result):
+                    let margin = abs(result.gapSeconds)
+                    let time = margin < 1 ? "Under 1 s" : DiaryFormat.count(margin.rounded()) + " s"
+                    callout(time, result.youWon ? "You beat \(RowRivalInstant.name)" : "\(RowRivalInstant.name) won",
+                            result.youWon ? WatchTrainColour.done : WatchTrainColour.amber)
+                case .passed(let gap): callout(RaceWords.gap(gap), RaceWords.inFront, WatchTrainColour.done)
+                case .fell(let gap): callout(RaceWords.gap(gap), RaceWords.behind, WatchTrainColour.amber)
                 default: usual(moment)
                 }
             }
@@ -58,15 +79,17 @@ struct WatchBesideRiver: View {
         switch moment {
         case .passed: WatchTrainColour.done
         case .fell: WatchTrainColour.amber
+        case .rival(let rival): rival.gap >= 0 ? WatchTrainColour.done : WatchTrainColour.amber
+        case .finish(let result): result.youWon ? WatchTrainColour.done : WatchTrainColour.amber
         case .paused, .lost: WatchTrainColour.figure.opacity(0.5)
         default: WatchTrainColour.figure
         }
     }
 
-    private func turn(_ gap: Double, _ words: String, _ colour: Color) -> some View {
+    private func callout(_ value: String, _ words: String, _ colour: Color) -> some View {
         VStack(spacing: scale(4)) {
-            IronroadStyle.numberText(RaceWords.gap(gap), size: scale(46)).font(IronroadStyle.gameFont(size: scale(46))).foregroundStyle(colour)
-                .lineLimit(1).accessibilityIdentifier("watch.beside.turn")
+            IronroadStyle.numberText(value, size: scale(46)).font(IronroadStyle.gameFont(size: scale(46))).foregroundStyle(colour)
+                .lineLimit(1).minimumScaleFactor(0.65).accessibilityIdentifier("watch.beside.turn")
             WatchTrainLine(words: words, sizes: [24, 21, 18, 16], scale: scale).foregroundStyle(WatchTrainColour.cream)
         }
         .outlined(scale(2))
@@ -104,6 +127,11 @@ struct WatchBesideRiver: View {
         case .finding: return Text(verbatim: RaceWords.finding).foregroundStyle(JourneyScene.ghostName)
         case .lost: return Text(verbatim: helper.helpsPad ? WorkoutLogCopy.waitingForPad : WorkoutLogCopy.waitingForPhone).foregroundStyle(WatchTrainColour.amber)
         case .paused: return Text(verbatim: RunCopy.pausedHead).foregroundStyle(WatchTrainColour.amber)
+        case .rival(let rival):
+            if rival.joinedFor < RowRivalInstant.momentSeconds {
+                return Text(verbatim: "\(RowRivalInstant.name) joined!").foregroundStyle(WatchTrainColour.figure)
+            }
+            return WatchBesideGap.rivalWords(rival.gap, size: scale(20))
         default:
             guard let race = WatchBesideGap(helper.road.instant(at: now)) else {
                 return Text(verbatim: WorkoutLogCopy.clock(helper.state?.activeSeconds(at: now) ?? 0)).foregroundStyle(WatchTrainColour.cream)
@@ -125,6 +153,16 @@ struct WatchBesideGap {
     func words(size: CGFloat) -> Text {
         let gap = IronroadStyle.numberText(RaceWords.gap(gap), size: size).foregroundStyle(gap.rounded() >= 0 ? WatchTrainColour.done : WatchTrainColour.amber)
         return Text("\(Text(verbatim: name).foregroundStyle(JourneyScene.ghostName)) \(gap)")
+    }
+
+    /// Make it clear who is ahead, even with no room for a second line.
+    static func rivalWords(_ metres: Double, size: CGFloat, dimmed: Bool = false) -> Text {
+        let gap = metres.rounded()
+        let opacity = dimmed ? 0.65 : 1.0
+        guard gap != 0 else { return Text(verbatim: "Level with \(RowRivalInstant.name)").foregroundStyle(WatchTrainColour.cream.opacity(opacity)) }
+        let distance = IronroadStyle.numberText(RaceWords.distance(abs(gap), .rowing), size: size)
+        let words = gap > 0 ? Text("\(distance) ahead of \(RowRivalInstant.name)") : Text("\(RowRivalInstant.name) \(distance) ahead")
+        return words.foregroundStyle((gap > 0 ? WatchTrainColour.done : WatchTrainColour.amber).opacity(opacity))
     }
 }
 
@@ -175,6 +213,7 @@ private struct WatchBesideScene: View {
     private func picture(_ now: Date, _ art: JourneyArt) -> some View {
         let kit = JourneyKit.kit(for: activity)
         return JourneyScene(instant: instant(now, kit), kit: kit, art: art, turns: helper.road.turns(at: now), fillsWrist: true)
+            .environment(\.hasRookPennant, helper.state?.hasPennant == true)
     }
 
     private func instant(_ now: Date, _ kit: JourneyKit) -> RaceInstant {
@@ -257,8 +296,15 @@ struct WatchBesideNight: View {
 
     private var foot: Text {
         guard let state = helper.state else { return Text(verbatim: RaceWords.finding).foregroundStyle(Self.pale) }
+        if let result = state.rivalResult {
+            return Text(verbatim: result.youWon ? "You beat \(RowRivalInstant.name)" : "\(RowRivalInstant.name) won").foregroundStyle(Self.pale)
+        }
         if state.pausedAt != nil { return Text(verbatim: RunCopy.pausedHead).foregroundStyle(WatchTrainColour.amber.opacity(0.75)) }
-        if isEverySecond, let race = WatchBesideGap(helper.road.instant(at: now)) {
+        let instant = helper.road.instant(at: now)
+        if isEverySecond, helper.lostAt == nil, let rival = instant?.rival {
+            return WatchBesideGap.rivalWords(rival.gap, size: scale(20), dimmed: true)
+        }
+        if isEverySecond, let race = WatchBesideGap(instant) {
             let gap = IronroadStyle.numberText(RaceWords.gap(race.gap), size: scale(20))
                 .foregroundStyle((race.gap.rounded() >= 0 ? WatchTrainColour.done : WatchTrainColour.amber).opacity(0.65))
             return Text("\(Text(verbatim: race.name).foregroundStyle(Self.pale)) \(gap)")

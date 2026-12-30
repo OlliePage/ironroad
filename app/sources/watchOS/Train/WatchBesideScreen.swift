@@ -168,7 +168,7 @@ struct WatchBesideScreen: View {
     /// The river or the road over the whole screen, and the figures under it (boards `WatchRowPlain` and `WatchRidePlain`).
     @ViewBuilder
     private func race(_ now: Date, _ pulse: Int?, _ scale: WatchBoardScale) -> some View {
-        if face.showsNumbers, helper.lostAt == nil, let state = helper.state,
+        if face.showsNumbers, helper.lostAt == nil, let state = helper.state, state.rivalResult == nil,
            let numbers = RunNumbers(state, now: now, beats: pulse, zone: zone(pulse), zoneSeconds: helper.zoneSeconds(at: now)) {
             ZStack(alignment: .topLeading) {
                 WatchRunFigures(numbers: numbers, strip: helper.road.strip(at: now), hasZones: true, scale: scale)

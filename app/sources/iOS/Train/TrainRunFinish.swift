@@ -111,6 +111,8 @@ struct TrainRunFinish: View {
     let climbStarted: () -> Void
     /// How its race ended.
     var race: RaceFinish?
+    /// Only the accepted race that earned the pennant gets the handover.
+    var wonPennant = false
     /// "Race it again": the next one is against this ghost.
     var raceAgain: (RaceResult) -> Void = { _ in }
     let isPad: Bool
@@ -147,6 +149,7 @@ struct TrainRunFinish: View {
     private var isTyping: Bool { typing != nil }
     private static let space = "run.finish"
     private var page: RunFinish { RunFinish(reading) }
+    private var rival: RowRivalResult? { reading.body.rivalResult(at: reading.now) }
     /// Who won, once it is saved. A medal that was won has its climb and its words there instead, and the race a line under them.
     private var raced: RaceFinish.Page? { saved == .no || win != nil ? nil : race?.page }
     private var phone: RunFinishSizes { raced != nil ? .raced(page.skills.count) : page.skills.count > 5 ? .many : isCrowded ? .close : .phone }
@@ -224,7 +227,7 @@ struct TrainRunFinish: View {
                 // The question of how far needs the room.
                 .frame(height: sizes.picture - (page.asksWatts ? 86 : page.asksHowFar ? 68 : 0) - (page.leftGoing == nil ? 0 : 108))
                 // A medal and its words take its place.
-                .overlay(alignment: .bottomLeading) { if win == nil, raced == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
+                .overlay(alignment: .bottomLeading) { if win == nil, raced == nil, rival == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
                 .padding(.bottom, 8)
             told(sizes).padding(.horizontal, sizes.side)
             paid(sizes)
@@ -251,7 +254,9 @@ struct TrainRunFinish: View {
     private func picture(_ sizes: RunFinishSizes) -> some View {
         let dark = Color(hex: 0x141109)
         return Group {
-            if let raced {
+            if let rival {
+                RowRivalFinishScene(row: reading.body, result: rival)
+            } else if let raced {
                 RaceEndScene(end: raced.end, activity: reading.body.activity, metres: reading.body.distance ?? 0)
             } else {
                 RunFinishPicture(reading: reading) { ground }
@@ -264,6 +269,13 @@ struct TrainRunFinish: View {
             .overlay(alignment: .bottom) {
                 if sizes.picture != RunFinishSizes.wide.picture {
                     LinearGradient(colors: [dark.opacity(0), dark], startPoint: .top, endPoint: .bottom).frame(height: 50)
+                }
+            }
+            .overlay(alignment: .top) {
+                if let rival {
+                    RowRivalFinishWords(result: rival, wonPennant: wonPennant, isPad: isPad)
+                        .padding(.horizontal, sizes.side)
+                        .padding(.top, isPad ? 36 : 60)
                 }
             }
     }
@@ -287,7 +299,7 @@ struct TrainRunFinish: View {
     /// The figures of the run, and once it is saved who won its race.
     @ViewBuilder
     private func told(_ sizes: RunFinishSizes) -> some View {
-        if let raced { RaceEndWords(page: raced, sizes: sizes) } else { facts(sizes) }
+        if let raced { RaceEndWords(page: raced, sizes: sizes, rival: rival) } else { facts(sizes) }
     }
 
     private func facts(_ sizes: RunFinishSizes) -> some View {
@@ -373,6 +385,7 @@ struct TrainRunFinish: View {
     /// Who won, in a line. It is not told before the run is saved, and has a page's place where no medal has.
     private var who: String {
         guard let race else { return "" }
+        if rival != nil { return saved == .no ? "" : race.race.joined(separator: " ") }
         guard let page = race.page else { return race.race.joined(separator: " ") }
         return saved == .no ? "" : [page.words.line, page.words.score].map { $0 + "." }.joined(separator: " ")
     }
