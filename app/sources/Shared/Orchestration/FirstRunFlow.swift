@@ -52,9 +52,10 @@ public struct FirstRunFacts: Sendable, Equatable {
 /// Where the first run leaves the player.
 public enum FirstRunEnding: Sendable, Equatable {
     case game
-    /// Settings › Connection, where a setup code goes: they have one, or the
-    /// server will not let them in.
+    /// The account page can show the refusal and let the player retry.
     case connection
+    /// Apple's reviewer has a separate account on the test server.
+    case review
 }
 
 /// Which screen comes next. A step that has nothing to ask is passed over, so
@@ -96,7 +97,7 @@ public struct FirstRunFlow: Sendable, Equatable {
 
     /// Apple knows the player and Ollie has not let them in yet. Whoever asks
     /// again from the waiting screen, and still is not, goes to Connection: it
-    /// has their words too, and the other way in.
+    /// has their words too, and lets them retry.
     public mutating func wait() {
         switch step {
         case .signIn: step = .waiting
@@ -105,7 +106,11 @@ public struct FirstRunFlow: Sendable, Equatable {
         }
     }
 
-    /// The server is letting nobody new in, or the player has a setup code.
+    public mutating func openReview() {
+        if step == .signIn { ending = .review }
+    }
+
+    /// The server is letting nobody new in.
     public mutating func leaveForConnection() {
         if step == .signIn || step == .waiting { ending = .connection }
     }
@@ -173,9 +178,7 @@ public enum FirstRunLaunchPolicy {
     public static let forceArgument = "--ironroad-first-run"
     private static let developmentPrefixes = ["--ironroad-", "--roadwarden-", "--pause-curtain"]
 
-    /// Whether a new install opens on the first run. On since 28 December 2026
-    /// (`sh-first-run-on`), while the server still lets only its owner in:
-    /// anybody else is told so and taken to where a setup code goes.
+    /// Whether a new install opens on the first run.
     public static let isOpen = true
 
     /// A test or a review, which asks for the screens it wants.

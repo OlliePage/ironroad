@@ -957,7 +957,7 @@ struct PhoneRootScreen: View {
         .environment(\.signInHasEnded, settings.signInHasEnded)
         .modifier(workoutLifecycle)
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
-                                    openConnection: openConnection(to:saying:), mayAskForAlerts: hasShownSession,
+                                    openConnection: openConnection(to:saying:ending:), mayAskForAlerts: hasShownSession,
                                     asksAboutHealth: cardioStore.asksAboutHealth && settings.writeConfiguration != nil,
                                     healthWasAsked: { await cardioStore.healthWasAsked() }))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
@@ -1479,7 +1479,7 @@ struct PhoneRootScreen: View {
     }
 
     /// Every unconnected screen's CONNECT: Settings, opened fresh at
-    /// Connection, where the setup code goes at the top.
+    /// the Apple account page.
     private func openConnection() { openSettings(atConnection: true) }
 
     /// From a lift that waits for the player's weight.
@@ -1496,11 +1496,11 @@ struct PhoneRootScreen: View {
         if shell.openDestination != .settings { shell.select(.settings) }
     }
 
-    /// The same page from the welcome, open at the setup code.
-    private func openConnection(to world: ServerWorld, saying problem: String?) {
+    /// The same page from the welcome, with the reason for coming here.
+    private func openConnection(to world: ServerWorld, saying problem: String?, ending: FirstRunEnding) {
         openConnection()
         place.settings.form(for: settingsPresentationID, on: shellLayout.style, opensConnection: true, settings: settings)
-            .openSetupCode(for: world, saying: problem)
+            .openFromWelcome(for: world, saying: problem, review: ending == .review)
     }
 
     private func openDestination(_ destination: ShellDestination) {

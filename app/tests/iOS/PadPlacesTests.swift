@@ -204,18 +204,45 @@ struct PadPlacesTests {
         #expect(next.serverURLString == address)
     }
 
-    @Test("Somebody the welcome could not let in finds Connection open at the setup code alone, with the reason",
+    @Test("A refusal explains why on the Apple account page without asking for a code",
           arguments: [ShellLayout.Style.phone, .pad])
     func turnedAway(style: ShellLayout.Style) {
         let place = SettingsPlace(), settings = Self.settings(), presentation = UUID()
         place.form(for: presentation, on: style, opensConnection: true, settings: settings)
-            .openSetupCode(for: .production, saying: SignInProblem.notOpenYet.message)
+            .openFromWelcome(for: .production, saying: SignInProblem.notOpenYet.message, review: false)
         let shown = place.form(for: presentation, on: style, opensConnection: true, settings: settings)
-        #expect(shown.chosen == .connection && shown.showsSetupCode)
+        #expect(shown.chosen == .connection && !shown.showsSetupCode)
         #expect(!shown.showsDeveloperSettings, "It opened on the servers, the address and the keys")
         #expect(shown.worldToSignInTo == .production && shown.signIn.problem == SignInProblem.notOpenYet.message)
         place.wasFoldedAway()
         #expect(shown.signIn.problem == nil && !shown.showsSetupCode)
+    }
+
+    @Test("Only a full test server code can connect via App Review", arguments: [ShellLayout.Style.phone, .pad])
+    func reviewAccess(style: ShellLayout.Style) throws {
+        let suite = "PadPlacesTests.review." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let place = SettingsPlace()
+        let settings = ConnectionSettings(defaults: defaults, activatesConnectivity: false, loadsStoredValues: false,
+            bundledCredentials: { _ in nil }, phoneProfileLoader: { .missing }, phoneProfileWriter: { _ in 0 })
+        let form = place.form(for: UUID(), on: style, opensConnection: true, settings: settings)
+        form.openFromWelcome(for: .production, saying: nil, review: true)
+        #expect(form.showsSetupCode && !form.showsDeveloperSettings)
+        func code(_ url: String, write: String = "write") throws -> String {
+            try SetupCode.encode(.init(urlString: url, readKey: "read", appWriteKey: write, notificationWriteKey: "notify"))
+        }
+        for wrong in try [code(ServerWorld.production.defaultURLString), code("https://elsewhere.invalid"),
+                          code(ServerWorld.dev.defaultURLString, write: "")] {
+            #expect(form.apply(wrong) == .refused)
+            #expect(settings.configuration == nil)
+            #expect(form.pendingReplacement == nil)
+        }
+        let testCode = try code(ServerWorld.dev.defaultURLString)
+        #expect(form.apply(testCode) == .connected(canWrite: true))
+        #expect(settings.serverURLString == ServerWorld.dev.defaultURLString)
+        place.wasFoldedAway()
+        #expect(!form.showsSetupCode)
     }
 
     /// As `PhoneRootScreen.openBodyWeight` does it.
@@ -243,10 +270,10 @@ struct PadPlacesTests {
         #expect(form.offersDeveloperSettings && form.developerNote == nil)
         tap(1)
         #expect(!form.offersDeveloperSettings && form.developerNote == SettingsCopy.developerHidden)
-        // Remembered here, and somebody the welcome sends with a setup code still finds where it goes.
+        // Remembered here, and the reviewer can still use the test server.
         let next = SettingsForm(settings: settings, defaults: defaults)
         #expect(!next.offersDeveloperSettings)
-        next.openSetupCode(for: .production, saying: nil)
+        next.openFromWelcome(for: .production, saying: nil, review: true)
         #expect(next.showsSetupCode && !next.offersDeveloperSettings)
         // Four taps and a fifth another day are not five taps.
         tap(4)

@@ -15,18 +15,10 @@ struct FirstRunProblem: View {
     }
 }
 
-/// The other way in, for somebody who was given a code. Settings › Connection takes it.
-struct FirstRunSetupCodeButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        FirstRunQuietButton(label: FirstRunCopy.setupCode, identifier: "setup-code", action: action)
-    }
-}
-
 struct FirstRunSignInPage: View {
     let signIn: () async -> String?
-    let useCode: () -> Void
+    let review: () -> Void
+    @State private var showsHelp = false
     @State private var isAsking = false
     @State private var readsPrivacy = false
     @State private(set) var problem: String?
@@ -34,6 +26,14 @@ struct FirstRunSignInPage: View {
     var body: some View {
         if readsPrivacy {
             FirstRunPrivacyPage { readsPrivacy = false }
+        } else if showsHelp {
+            FirstRunPage {
+                Spacer(minLength: 0)
+                FirstRunHeading(FirstRunCopy.help, size: 36)
+                FirstRunLine(FirstRunCopy.helpLine, size: 23)
+                FirstRunPrimaryButton(PrivacyCopy.back) { showsHelp = false }
+                FirstRunQuietButton(label: FirstRunCopy.review, identifier: "review", action: review)
+            }
         } else {
             FirstRunEither { column } pad: { pad($0) }
         }
@@ -47,7 +47,7 @@ struct FirstRunSignInPage: View {
             FirstRunProblem(message: problem)
             apple(height: 56, width: 375)
                 .padding(.top, 10)
-            setupCode
+            help
             privacy
         }
     }
@@ -58,7 +58,9 @@ struct FirstRunSignInPage: View {
             .disabled(isAsking)
     }
 
-    var setupCode: some View { FirstRunSetupCodeButton(action: useCode).disabled(isAsking) }
+    var help: some View {
+        FirstRunQuietButton(label: FirstRunCopy.help, identifier: "help") { showsHelp = true }.disabled(isAsking)
+    }
 
     var privacy: some View {
         FirstRunQuietButton(label: FirstRunCopy.privacy, identifier: "privacy") { readsPrivacy = true }.disabled(isAsking)
@@ -101,7 +103,6 @@ struct FirstRunPrivacyPage: View {
 struct FirstRunWaitingPage: View {
     let words: [String]
     let signIn: () async -> String?
-    let useCode: () -> Void
     @State private var isAsking = false
     @State private(set) var problem: String?
 
@@ -115,7 +116,7 @@ struct FirstRunWaitingPage: View {
             send(.phone)
             FirstRunLine(FirstRunCopy.waitingLine, size: 22)
                 .shadow(color: .black, radius: 4)
-            VStack(spacing: 4) { waysOn }
+            retry
         }
     }
 
@@ -143,10 +144,8 @@ struct FirstRunWaitingPage: View {
             .firstRunPrimary(arrangement)
     }
 
-    @ViewBuilder var waysOn: some View {
+    var retry: some View {
         FirstRunQuietButton(label: FirstRunCopy.waitingRetry, identifier: "let-in", action: ask)
-            .disabled(isAsking)
-        FirstRunSetupCodeButton(action: useCode)
             .disabled(isAsking)
     }
 

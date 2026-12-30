@@ -18,12 +18,12 @@ build number, and "Server v60" in What's new. Now it is version 60 in all of the
 `AGENTS.md`; the sum is in `tools/scripts/release_version.py`.
 
 **SIGN IN WITH APPLE ON EVERY DEVICE, 2026-12-28 (`pl-sign-in-every-device`).** Ollie: "I just want to be able to
-sign in with Apple, and it just works", and the Watch is to be "a first-class citizen". `IRONROAD_SIGN_IN` is `owner`
+sign in with Apple, and it just works", and the Watch is to be "a first-class citizen". `IRONROAD_SIGN_IN` is now `open`
 in `game/deploy/fly.toml`. Rules a later change must keep:
 - **One sign-in for each kind of device** (`SignInDevice`), side by side. A new iPhone still ends the old iPhone's,
   and nothing else. Each device's notices go with its own sign-in (`device_push_registration.sign_in_id`).
 - **An app that does not say what it is counts as an iPhone.** That is every build before this one, on an iPad too.
-- **Apple's button stands first in Settings › Connection.** Setup codes, addresses and keys are under Developer settings.
+- **Apple’s button stands first in Settings › Connectors › Apple account.** Setup codes, addresses and keys are under Developer settings.
 - **A Watch follows its iPhone's connection while there is one, and its own sign-in when there is none**
   (`WatchConnectionOwnershipModel`, `WatchSignIn`). It never gets the iPhone's full key: its sign-in gives a Watch key
   of its own, which stands beside the one the iPhone asks for. "Watch can make changes" off ends both.
@@ -42,12 +42,10 @@ in `game/deploy/fly.toml`. Rules a later change must keep:
 iPhone or iPad opens on the welcome and signs in with Apple in it. Rules a later change must keep:
 - **A device that has ever been connected never sees it.** `PhoneFirstRunHost.opensOnLaunch(on:)` asks what is saved, not
   whether it works, and a saved connection that cannot be read is left for a later launch to judge.
-- **Nobody is left at a door that does not open.** While `IRONROAD_SIGN_IN` is `owner`, a stranger gets the two words, and
-  anybody the server turns away goes to Settings, Connection, with the reason and the setup code field open.
-- **That field comes alone** (`SettingsForm.showsSetupCode`, `sh-connection-setup`, 29 December): no choice of server, no
-  address and no keys. Those are Developer settings' own.
-- **"I have a setup code"** stands under Apple's button and under "Ollie let me in", and goes to the same place. It was
-  not on the approved drawings: it was added that night, in the style of "I don't have Hevy Pro".
+- **Sign in with Apple makes the account** (`sh-welcome-apple`, 30 December). A refusal opens Settings › Connectors › Apple account
+  with the reason and a way to retry. Only a server requiring approval shows the two words.
+- **App Review uses the test server.** Help signing in leads to a field for the reviewer's code. A code for the live server
+  cannot be used there. Ordinary setup codes remain under Developer settings. See [A friend comes in](operations/a-friend-comes-in.md).
 - **`testANewInstallOpensOnTheWelcome` opens the app with no launch argument**, on a simulator as new. Every other screen
   test gives an argument, which skips the welcome. `tools/scripts/app_check.py` empties its own simulator for it; anywhere else
   it is skipped unless `TEST_RUNNER_NEW_PHONE=1` says that somebody has.

@@ -75,13 +75,20 @@ struct FirstRunFlowTests {
         #expect(walk(from: .signIn, named).prefix(2) == [.signIn, .weight])
     }
 
-    @Test("Asking again and still not being let in ends at Connection, where the setup code goes")
+    @Test("Asking again and still not being let in ends at the account page")
     func stillWaiting() {
         var flow = FirstRunFlow(startingAt: .signIn)
         flow.wait()
         #expect(!flow.isFinished)
         flow.wait()
         #expect(flow.ending == .connection)
+    }
+
+    @Test("Only the sign-in help page can open App Review", arguments: FirstRunStep.allCases)
+    func review(step: FirstRunStep) {
+        var flow = FirstRunFlow(startingAt: step)
+        flow.openReview()
+        #expect(flow.ending == (step == .signIn ? .review : nil))
     }
 
     @Test("Only somebody signing in can leave for Connection", arguments: FirstRunStep.allCases)

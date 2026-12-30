@@ -16,11 +16,16 @@ enum SetupCodeConnectOutcome: Equatable {
 /// format, its checks and the Keychain are untouched.
 @MainActor
 enum SetupCodeConnector {
-    static func connect(_ pasted: String, settings: ConnectionSettings,
+    static func connect(_ pasted: String, settings: ConnectionSettings, forReview: Bool = false,
                         replacingConfigurationVersion: Int? = nil) -> SetupCodeConnectOutcome {
         let credentials: ServerWorldCredentials
         do {
-            credentials = settings.completing(try SetupCode.decode(pasted))
+            let decoded = try SetupCode.decode(pasted)
+            if forReview, ServerWorld.world(matching: decoded.urlString) != .dev
+                || decoded.appWriteKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return .failed(message: "App Review needs a full code for the test server.")
+            }
+            credentials = settings.completing(decoded)
         } catch let error as SetupCode.DecodingError {
             return .failed(message: error.description)
         } catch {

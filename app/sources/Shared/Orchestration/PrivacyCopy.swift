@@ -44,8 +44,8 @@ public enum PrivacyCopy {
             case .distances: "Of a run, a ride or a row recorded here: how far you had gone at every ten seconds, so that you can race it."
             case .weight: "Your weight, typed in or from Apple Health, and when you were weighed."
             case .game: "Your game: XP, levels, loot, pets, and what you choose to do in it."
-            case .account: "Your account: the name Ollie typed when letting you in, a number from Apple that stands for you, and when you signed in, last played and signed out. \(FirstRunCopy.signInLine)"
-            case .joining: "Until Ollie lets you in: that number, your words and the day you asked, for 14 days at most."
+            case .account: "Your account includes a number from Apple that stands for you, any name Ollie gave your account and when you signed in, last played and signed out. \(FirstRunCopy.signInLine)"
+            case .joining: "If the server asks you to wait for approval, it keeps that number, your two words and the day you asked for up to 14 days."
             case .devices: "Your devices: where Apple sends your notifications, which went out and which you opened, your time zone, the app's version, and how much work you gave the server each day."
 
             case .healthSwitches: "Only what you switch on. There are four switches, and all of them start off."
