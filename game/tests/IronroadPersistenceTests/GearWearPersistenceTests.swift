@@ -60,6 +60,47 @@ struct GearWearPersistenceTests {
         }
     }
 
+    @Test("The smith's terms travel with the armour through wear, breakage and repair")
+    func smithArmour() async throws {
+        let player = try Player()
+        let gold: ItemID = "golden_stag_cuirass"
+        let silver: ItemID = "silver_stag_cuirass"
+        let ladder = OutfitLadder.live
+        #expect(ladder.itemIDs.isDisjoint(with: [gold, silver]))
+        #expect(ladder.wornPieces([.body: silver], levelsBySkill: [:]).liftingXPMultiplier == 1.25)
+        #expect(ladder.wornPieces([.body: gold], levelsBySkill: [:]).liftingXPMultiplier == 1.65)
+        #expect(GearConditionPayload(silver, after: 20)?.repairThousandths == 40_000)
+        #expect(GearConditionPayload(gold, after: 12)?.repairThousandths == 60_000)
+        #expect(GearConditionPayload(gold, after: 11)?.left == 25)
+
+        try await player.database.writer.write { db in
+            try db.execute(sql: "UPDATE smith_gear SET bonus_percent = 50, workouts = 8, repair_cost = 48 WHERE product_id = ?",
+                           arguments: [gold.rawValue])
+            let offer = try smithGear(productID: gold.rawValue, in: db)
+            try bindSmithGear(offer, in: db, for: .owner)
+            try db.execute(sql: "UPDATE smith_gear SET bonus_percent = 30, workouts = 24, repair_cost = 36")
+            let other = try smithGear(productID: gold.rawValue, in: db, for: Player.friend)
+            #expect(other.bonusPercent == 30)
+        }
+        try await player.give(gold)
+        _ = try await player.wear(gold, .body)
+        let score = SQLiteWorkoutScoreStore(database: player.database, user: .owner)
+        let worn = try await score.wornOutfit(from: ladder)
+        #expect(worn.liftingXPMultiplier == 1.5)
+        #expect(try await player.bag().gear?.smithPiece(gold)?.workouts == 8)
+        try await player.use(gold, times: 8)
+        let broken = try await player.bag()
+        #expect(broken.isBroken(gold) && broken.worn.isEmpty)
+        #expect(broken.gear?.condition(of: gold)?.repairThousandths == 48_000)
+        try await player.forge(48)
+        guard case .repaired(let bag) = try await player.repair(gold, for: 48_000) else {
+            Issue.record("The agreed repair was refused")
+            return
+        }
+        #expect(bag.gearLeft(gold) == 100)
+        #expect(bag.gear?.smithPiece(gold)?.bonusPercent == 50)
+    }
+
     @Test("At 0 a piece is off the body, still held and cannot be worn, and a second copy is no way round")
     func breaks() async throws {
         let player = try Player()

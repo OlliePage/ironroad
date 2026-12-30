@@ -83,6 +83,7 @@ final class WatchBagReadModel: ObservableObject {
     /// Whether the server pays lifting XP by outfit, and whether shakes and potions can be drunk.
     var outfitsCount: Bool { read.value?.liftingXPMultiplier != nil }
     var mixingAvailable: Bool { read.value?.mixingAvailable == true }
+    func smithPiece(_ itemID: ItemID) -> SmithGear? { read.value?.gear?.smithPiece(itemID) }
     /// What a held piece has left. Nil for a thing that never wears out.
     func gearLeft(_ itemID: ItemID) -> Int? { GearWear.left(itemID, in: read.value?.gear) }
     var repairsStopped: Bool { read.value?.gear?.repairsStopped == true }

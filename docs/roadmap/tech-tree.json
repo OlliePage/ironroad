@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 69.3, TestFlight build 3674",
-      "commit": "87228d759 / bcc477955",
+      "label": "Version 69.4, TestFlight build 3675",
+      "commit": "b5d9f7ad5 / bcc477955",
       "date": "2026-12-30"
     }
   },
@@ -4112,6 +4112,20 @@
       "releaseExemption": "Tests only: players receive nothing from it."
     },
     {
+      "id": "pl-wager-coverage",
+      "area": "platform",
+      "title": "Cover wager routes and records in release checks",
+      "status": "active",
+      "size": "S",
+      "summary": "Include the smith’s two write routes and private records in the access and privacy checks.",
+      "session": "Codex/pl-wager-coverage — Check wager access on phone and Watch and document the account records",
+      "depends": [
+        "it-smith-wager"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "pl-notification-scoping",
       "area": "platform",
       "title": "Scope the five notification stores",
@@ -5295,7 +5309,8 @@
         "pl-rehearsal-library",
         "pr-chest-finish",
         "sh-forge-weight",
-        "sh-lift-return"
+        "sh-lift-return",
+        "pl-wager-coverage"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -8848,7 +8863,7 @@
       "id": "pr-chest-finish",
       "area": "progression",
       "title": "Finish a workout chest in one tap",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Show the rewards together and let Done close the result on all three devices.",
       "depends": [],
@@ -9259,7 +9274,7 @@
       "releaseExemption": "A design review with practice data in debug builds only. No release depends on it.",
       "area": "shell",
       "title": "See the training appraisal in the app",
-      "status": "branch",
+      "status": "paused",
       "size": "M",
       "summary": "Review example rest, workout receipt and return screens on iPhone, iPad and Watch in the app with practice data.",
       "depends": [
@@ -9271,7 +9286,8 @@
         "docs/art/2026-12-30-training-walkthrough.md"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-appraisal-screens"
+      "branch": "Codex/sh-appraisal-screens",
+      "pauseReason": "The Push A walkthrough stays on its review branch. If the receipt design goes ahead, use saved workout and server records and verify a retry after relaunch."
     },
     {
       "id": "sh-atrophy-plan",
@@ -10550,6 +10566,26 @@
       "updated": "2026-09-27"
     },
     {
+      "id": "sh-log-recorded-in",
+      "area": "shell",
+      "title": "Name the recording app on the workout page",
+      "status": "branch",
+      "size": "S",
+      "summary": "Explain where a workout came from on iPhone and iPad, keeping the XP figure separate.",
+      "releaseExemption": "A clarification to the workout page already in use. The game can launch without this wording change.",
+      "depends": [
+        "sh-train-log-badge"
+      ],
+      "evidence": [
+        "app/tests/iOS/LogBadgeTests.swift",
+        "game/tests/IronroadCoreTests/ActivityReceiptsTests.swift",
+        "game/tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteActivityTrackStoreTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-log-recorded-in"
+    },
+    {
       "id": "sh-challenges-tab",
       "area": "shell",
       "title": "Notice Board tab renamed Challenges",
@@ -11289,7 +11325,7 @@
       "id": "it-smith-wager",
       "area": "items",
       "title": "The Blacksmith's Wager",
-      "status": "active",
+      "status": "merged",
       "size": "L",
       "releaseExemption": "Optional visitor requested on 30 December 2026. The existing game can ship independently.",
       "summary": "A rare visitor stakes silver armour against a harder session. Show the agreed targets, gear and seven-day deadline in Challenges, Train and the weekly plan.",
@@ -11298,11 +11334,10 @@
         "it-visitors-board-progress"
       ],
       "evidence": [
-        "docs/product/2026-12-30-blacksmiths-wager.md"
+        "docs/product/2026-12-30-blacksmiths-wager.md",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/it-smith-wager",
-      "session": "Codex/it-smith-wager — Keep the faded wager on its routine until the smith says farewell in Challenges."
+      "updated": "2026-12-30"
     },
     {
       "id": "it-lamp-ritual",
@@ -12060,24 +12095,24 @@
       "id": "sh-rook-work-in",
       "area": "shell",
       "title": "Rook works in between lifting sets",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "An occasional training partner for familiar lifts, with a saved set comparison and a turn during rest. No currency changes.",
       "depends": [
         "in-train-figures"
       ],
       "evidence": [
-        "game/tests/IronroadCoreTests/RookWorkoutTests.swift"
+        "app/sources/watchOS/Train/WatchRestScreen.swift",
+        "game/tests/IronroadCoreTests/RookWorkoutTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-work-in",
-      "session": "Codex/sh-rook-work-in — Move the native Watch comparison clear of the seated traveller and verify on a fresh simulator"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-rook-boat",
       "area": "shell",
       "title": "Rook joins a machine row in a black boat",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Use the existing rowing stroke with a black boat. Show the same encounter, pass and result across phone, tablet and Watch.",
       "depends": [
@@ -12087,10 +12122,10 @@
         "app/sources/Shared/Train/JourneyScene.swift",
         "app/tests/iOS/MachineSessionTests.swift",
         "app/tests/watchOS/WatchBesideSessionTests.swift",
-        "docs/operations/2026-12-30-rook-rollout.md"
+        "docs/operations/2026-12-30-rook-rollout.md",
+        "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-boat"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-rook-match",
@@ -12103,6 +12138,8 @@
         "sh-rook-work-in"
       ],
       "evidence": [
+        "app/sources/watchOS/Train/WatchRestScreen.swift",
+        "docs/superpowers/specs/2026-12-30-rook-workout-match.md",
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
@@ -13096,7 +13133,7 @@
       "id": "ch-rowing-pair",
       "area": "character",
       "title": "Two rowers with their own faces and a race on the river",
-      "status": "branch",
+      "status": "paused",
       "size": "L",
       "summary": "Keep the traveller recognisable at every stroke and let Rook join a row in his own black boat, including on the wrist.",
       "depends": [
@@ -13109,7 +13146,8 @@
         "tools/art/wardrobe/rowing-arm.cjs"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/ch-rowing-pair"
+      "branch": "Codex/ch-rowing-pair",
+      "pauseReason": "The black boat races with the existing stroke. Keep the two rowers on the study branch until the catch and finish poses are approved. Decide on the pennant separately."
     },
     {
       "id": "ch-exercise-art-coverage-tooling",
@@ -17271,6 +17309,24 @@
       ],
       "updated": "2026-12-30",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-machines-nearest",
+      "area": "shell",
+      "title": "Train offers only the machine beside you",
+      "status": "active",
+      "size": "S",
+      "summary": "START no longer asks about a machine across the gym or one of another sort. The list still has them, last, and says why. Where nothing is found it says that some makes, such as Precor, share nothing.",
+      "depends": [
+        "sh-train-machines-look"
+      ],
+      "evidence": [
+        "docs/research/2026-12-27-gym-machines.md"
+      ],
+      "updated": "2026-12-30",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "Codex/sh-train-machines-nearest",
+      "session": "Codex/sh-train-machines-nearest — Keep remembered machines out of START when distant or the wrong kind"
     },
     {
       "id": "sh-train-treadmill-bike",

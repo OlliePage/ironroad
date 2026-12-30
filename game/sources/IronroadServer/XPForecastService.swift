@@ -15,6 +15,7 @@ public struct XPForecastInputs: Sendable {
     public let bodyMassKilograms: Double?
     public let equippedItemIDs: [EquipmentItemID]
     public let wornItems: [WornSlot: ItemID]
+    public let smithGear: SmithGear?
     /// Titles of real workouts and activities by id, for days already done.
     public let titlesByEntryID: [String: String]
     /// Kinetics each real award forged, by id, read from its receipt.
@@ -33,6 +34,7 @@ public struct XPForecastInputs: Sendable {
     public init(stream: [ProjectionEntry], rawDecayPauses: [SkillDecay.PauseInterval],
                 decaySpeeds: [SkillDecay.SpeedChange] = [], kineticsWallet: KineticsWallet,
                 bodyMassKilograms: Double?, equippedItemIDs: [EquipmentItemID], wornItems: [WornSlot: ItemID] = [:],
+                smithGear: SmithGear? = nil,
                 titlesByEntryID: [String: String],
                 kineticsForgedByEntryID: [String: Int64] = [:], comebackGapStartedAt: Date? = nil,
                 paidComebackGaps: [Comeback.PaidGap] = [], waitingDrink: WorkoutDrinkPayload? = nil,
@@ -50,6 +52,7 @@ public struct XPForecastInputs: Sendable {
         self.bodyMassKilograms = bodyMassKilograms
         self.equippedItemIDs = equippedItemIDs
         self.wornItems = wornItems
+        self.smithGear = smithGear
         self.titlesByEntryID = titlesByEntryID
     }
 }
@@ -900,7 +903,7 @@ public struct XPForecastService: Sendable {
             energyMultiplier: multiplier, energyAssumption: energy == nil ? .energyUnknown : .energyAtTodaysTier,
             boosts: inputs.equippedItemIDs.sorted { $0.rawValue < $1.rawValue }.flatMap { EquipmentCatalog.item($0).xpBoosts }
                 + (outfits == nil ? [] : Barbells.boosts(worn: inputs.wornItems, levelsBySkill: levels)),
-            outfit: outfits?.wornPieces(inputs.wornItems, levelsBySkill: levels) ?? [],
+            outfit: outfits?.wornPieces(inputs.wornItems, levelsBySkill: levels, smithGear: inputs.smithGear) ?? [],
             worn: inputs.wornItems,
             skillGear: scoringVersion.skillGear?.boosts(worn: inputs.wornItems, levelsBySkill: levels) ?? [],
             version: scoringVersion, activityVersion: outfits == nil ? .current : scoringVersion,

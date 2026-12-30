@@ -229,7 +229,10 @@ public struct OutfitLadder: Sendable, Equatable {
 
     /// What one piece multiplies lifting XP by while it counts; nil for
     /// anything that is not an outfit piece.
-    public func multiplier(for itemID: ItemID) -> Double? {
+    public func multiplier(for itemID: ItemID, smithGear: SmithGear? = nil) -> Double? {
+        if let piece = SmithArmour.piece(itemID, snapshot: smithGear) {
+            return 1 + Double(piece.bonusPercent) / 100
+        }
         let grade = OutfitGrade.allCases.first { pieces(in: $0).contains { $0.id == itemID } }
         return grade.flatMap { rules.grades[$0]?.pieceMultiplier }
     }
@@ -260,9 +263,15 @@ public struct OutfitLadder: Sendable, Equatable {
     /// The worn pieces that count: outfit pieces in their own slot that the
     /// player's best-ever levels still allow. A correction can leave a piece
     /// on that is out of reach again; it stays worn and adds nothing (EP5, EP13).
-    public func wornPieces(_ worn: [WornSlot: ItemID], levelsBySkill: [Skill: Int]) -> [WornOutfitPiece] {
+    public func wornPieces(_ worn: [WornSlot: ItemID], levelsBySkill: [Skill: Int],
+                           smithGear: SmithGear? = nil) -> [WornOutfitPiece] {
         let pieces = piecesByGrade.values.joined()
         return Self.slots.compactMap { slot in
+            if slot == .body, let id = worn[slot], let smith = SmithArmour.piece(id, snapshot: smithGear),
+               let item = ItemCatalog.item(id), ItemCatalog.canEquip(item, levelsBySkill: levelsBySkill),
+               let multiplier = multiplier(for: id, smithGear: smith) {
+                return WornOutfitPiece(itemID: id, multiplier: multiplier)
+            }
             guard let item = pieces.first(where: { $0.slot == slot && $0.id == worn[slot] }),
                   ItemCatalog.canEquip(item, levelsBySkill: levelsBySkill), let multiplier = multiplier(for: item.id) else { return nil }
             return WornOutfitPiece(itemID: item.id, multiplier: multiplier)

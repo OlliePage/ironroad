@@ -57,7 +57,8 @@ struct TenMinuteRowTests {
                 let strip = try #require(body.strip(at: now))
                 share = strip.you
                 #expect(strip.levels.filter { !$0.isPassed }.count == foretold.count && strip.levels.allSatisfy { (0...1).contains($0.at) })
-                #expect(abs((body.flagMetres(at: now) ?? 0) - (240 * 3.2 + 360 * 2.8)) < 1)
+                let finishMetres = 240.0 * 3.2 + 360.0 * 2.8
+                #expect(abs((body.flagMetres(at: now) ?? 0) - finishMetres) < 1)
             }
         }
         let came = try #require(body.race).stones.passed.filter { $0.atMetres > 240 * 3.2 + 40 * 2.8 }

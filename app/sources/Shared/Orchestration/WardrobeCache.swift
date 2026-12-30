@@ -202,8 +202,9 @@ actor WardrobeCache {
     private func selection(_ pose: String, of body: OwnBody) throws -> [(String, Entry)] {
         try lifetime.whileOpen {}
         guard let paths = book.files(for: pose, of: body), !paths.isEmpty else { throw Fault.invalidCatalogue }
+        let fitted = Set(body.worn.values.map { book.fit(for: $0) })
         return try paths.map { path in
-            guard let entry = files[path], entry.item.map({ body.worn.values.contains(ItemID(rawValue: $0)) }) ?? true
+            guard let entry = files[path], entry.item.map({ fitted.contains($0) }) ?? true
             else { throw Fault.invalidCatalogue }
             return (path, entry)
         }

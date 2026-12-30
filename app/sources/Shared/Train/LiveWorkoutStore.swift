@@ -941,7 +941,9 @@ final class LiveWorkoutStore {
         if try mayStart() { begin(LiveWorkout(payload, id: UUID(), at: now)) }
     }
 
-    func begin(_ started: LiveWorkout) {
+    func begin(_ initial: LiveWorkout) {
+        var started = initial
+        started.inviteRook()
         write(started)
         note([(at: started.startedAt, event: .session(.started))], of: started)
         showFigures(started)

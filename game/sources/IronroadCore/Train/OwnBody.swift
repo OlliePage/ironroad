@@ -102,6 +102,16 @@ public struct BodyArtBook: Codable, Sendable, Equatable {
     /// Physical pixels per unit of the original frame. Older books are drawn at 1×.
     public let scales: [String: Int]?
 
+    /// The smith's two cuirasses use the fitted plate and blackiron cuts in motion.
+    /// Keep these aliases outside the signed book so already cached layers still match.
+    public func fit(for item: ItemID) -> String {
+        switch item.rawValue {
+        case SmithArmour.silver.productID: "plate_cuirass"
+        case SmithArmour.gold.productID: "blackiron_cuirass"
+        default: item.rawValue
+        }
+    }
+
     public init(pictures: [String: [Layer]], scales: [String: Int]? = nil) {
         self.pictures = pictures
         self.scales = scales
@@ -115,7 +125,8 @@ public struct BodyArtBook: Codable, Sendable, Equatable {
     /// The files that make up a picture, the furthest back first. Nil when it has not been drawn.
     public func files(for name: String, of body: OwnBody) -> [String]? {
         guard let layers = pictures[name] else { return nil }
-        let drawn = Set(layers.compactMap { layer in layer.item(on: body) == nil ? nil : layer.slot })
+        let fitted = body.worn.mapValues { fit(for: $0) }
+        let drawn = Set(layers.compactMap { layer in layer.item(on: fitted) == nil ? nil : layer.slot })
         // A whole painting replaces the anatomy, never the ground or an equipped piece.
         let whole = drawn.isEmpty && layers.contains { $0.name == "whole" }
         return layers.compactMap { layer in
@@ -123,7 +134,7 @@ public struct BodyArtBook: Codable, Sendable, Equatable {
             guard drawn.isDisjoint(with: layer.hiddenBy ?? []) else { return nil }
             var parts = [layer.name]
             if layer.slot != nil {
-                guard let item = layer.item(on: body) else { return nil }
+                guard let item = layer.item(on: fitted) else { return nil }
                 parts.append(item)
             }
             if let stage = layer.stage(of: body) { parts.append(Self.number(stage)) }
@@ -150,8 +161,8 @@ public struct BodyArtBook: Codable, Sendable, Equatable {
 private extension BodyArtBook.Layer {
     var isGrown: Bool { !(skills ?? []).isEmpty }
 
-    func item(on body: OwnBody) -> String? {
-        guard let slot, let worn = body.worn[slot]?.rawValue, items?.contains(worn) == true else { return nil }
+    func item(on fitted: [WornSlot: String]) -> String? {
+        guard let slot, let worn = fitted[slot], items?.contains(worn) == true else { return nil }
         return worn
     }
 

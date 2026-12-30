@@ -66,6 +66,7 @@ struct PhoneRootScreen: View {
     @State private var presentsRandomEvent = false
     @State private var showsLevelsLost = false
     @State private var challengesPresentation = ChallengesPresentation()
+    @State private var smithPage: SmithPage?
     @State private var widgetDefersRandomEvent = false
     @State private var widgetPresentationRevision = 0
     @State private var announcesRandomEvent = false
@@ -488,7 +489,7 @@ struct PhoneRootScreen: View {
                         PhoneShellRail(
                             groups: ShellDestination.railGroups(inFight: fight.isInFight, showsTrain: showsTrain), layout: layout,
                             selected: shell.selectedButton, select: { selectTab($0) },
-                            mapLocked: !Self.previewsWorld, hasActiveVisitor: randomEvents.currentEvent != nil)
+                            mapLocked: !Self.previewsWorld, hasActiveVisitor: randomEvents.currentEvent != nil || randomEvents.hasSmithVisit)
                             .frame(height: rail.height)
                             .position(x: rail.midX, y: rail.midY)
                         if let open = shell.openDestination, let tab = tabFrames[open] {
@@ -507,7 +508,7 @@ struct PhoneRootScreen: View {
                                 edge: .top,
                                 unseenOutcomeCount: 0,
                                 mapLocked: !Self.previewsWorld,
-                                hasActiveVisitor: randomEvents.currentEvent != nil
+                                hasActiveVisitor: randomEvents.currentEvent != nil || randomEvents.hasSmithVisit
                             )
                         }
                         Spacer(minLength: 0)
@@ -858,6 +859,7 @@ struct PhoneRootScreen: View {
             }
         }
         .onChange(of: settings.configurationVersion) { _, version in
+            smithPage = nil
             presentsRandomEvent = false
             if randomEventReservation?.configurationVersion != version {
                 randomEventReservation = nil
@@ -959,6 +961,7 @@ struct PhoneRootScreen: View {
     var body: some View {
         shellPresentation
         .environment(place)
+        .environment(\.smithRoute, smithRoute)
         .environment(whetstones)
         .environment(liveWorkout)
         .environment(bestiary)
@@ -1015,6 +1018,7 @@ struct PhoneRootScreen: View {
             await decayPause.refresh()
         }
         .onChange(of: shell.openDestination) { _, destination in
+            if destination != .quests { smithPage = nil }
             if destination != nil { shellOverlayVisible = true }
         }
         .task(id: "mix-review-\(scenePhase)") {
@@ -1514,6 +1518,36 @@ struct PhoneRootScreen: View {
             .openSetupCode(for: world, saying: problem)
     }
 
+    private var smithRoute: SmithRoute? {
+        guard let wager = randomEvents.smithWager else { return nil }
+        return SmithRoute(wager: wager, onHome: randomEvents.smithOnHome, clock: { randomEvents.smithNow }, open: {
+            let origin: SmithPage.Origin = plansWeek ? .week : shell.openDestination == .train ? .train : .visitors
+            challengesPresentation.select(.visitor)
+            openDestination(.quests)
+            smithPage = SmithPage(id: wager.id, origin: origin)
+            Task { await randomEvents.refresh() }
+        }, hide: { await randomEvents.hideSmith(wager.id) }, refresh: { await randomEvents.refresh() })
+    }
+
+    private func smithRoutine(_ wager: SmithWager) -> (() -> Void)? {
+        guard showsTrain, !place.train.isPageOpen, place.train.lookedAtID == nil,
+              liveWorkout.home?.routines.contains(where: { $0.routineID == wager.routineID }) == true else { return nil }
+        return {
+            leaveSmith(.train)
+            place.train.list = .routines
+            place.train.openRoutine(wager.routineID, liveWorkout)
+        }
+    }
+
+    private func leaveSmith(_ origin: SmithPage.Origin) {
+        smithPage = nil
+        switch origin {
+        case .visitors: challengesPresentation.select(.visitor)
+        case .week: openDestination(.home)
+        case .train: openDestination(.train)
+        }
+    }
+
     private func openDestination(_ destination: ShellDestination) {
         fitnessGuideSource = nil
         shrinkWorkout()
@@ -1528,6 +1562,7 @@ struct PhoneRootScreen: View {
     /// The visitors' board, for a tapped notice that somebody has come. Challenges
     /// opens at once; a visitor this iPhone had not heard of yet is then read.
     private func openVisitorsBoard() async {
+        smithPage = nil
         challengesPresentation.select(.visitor)
         openDestination(.quests)
         guard runsLiveRefreshes else { return }
@@ -1922,7 +1957,20 @@ struct PhoneRootScreen: View {
                     presentsRandomEvent = true
                 }
             }
-            if shellLayout.style == .pad {
+            if isActive, pendingDiaryPushRoute == nil, let expired = randomEvents.smithFarewell {
+                SmithFarewellScreen(wager: expired, confirmed: randomEvents.smithExpiryConfirmed) {
+                    guard await randomEvents.dismissSmithFarewell(expired.id) else { return false }
+                    if smithPage?.id == expired.id { smithPage = nil }
+                    return true
+                }
+                .id(expired.id)
+                .task { if runsLiveRefreshes { await randomEvents.refresh() } }
+            } else if let smithPage, let wager = randomEvents.smithWager, smithPage.id == wager.id,
+               challengesPresentation.showsVisitor, pendingDiaryPushRoute == nil {
+                SmithWagerScreen(wager: wager, origin: smithPage.origin, store: randomEvents,
+                                 leave: leaveSmith, openRoutine: smithRoutine(wager))
+                    .id(wager.id)
+            } else if shellLayout.style == .pad {
                 PadChallengesPage(diaries: diaries, presentation: $challengesPresentation, place: place.challenges,
                                   isActive: isActive, openDiaryID: $pendingDiaryPushRoute,
                                   notice: randomEventNotice, stage: stage, continueVisit: continueVisit,

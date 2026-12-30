@@ -87,6 +87,7 @@ struct PhoneHomeScreen: View {
                         PhoneBonusWeekendBanner(weekend: weekend)
                     }
                     headlinePanel
+                    SmithVisitorCard(home: true)
                     HomeFadingPanel(grid: viewModel, forecast: forecast, revision: xpFinalizationRevision)
                     if let forecast {
                         XPForecastHomeBlock(store: forecast)
