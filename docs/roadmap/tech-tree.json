@@ -12203,7 +12203,7 @@
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
       "depends": [
@@ -12218,8 +12218,7 @@
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-match",
-      "session": "Codex/sh-rook-match — Keep the Watch capsule steady and show the next lift under the paired iPad log"
+      "branch": "Codex/sh-rook-match"
     },
     {
       "id": "sh-rook-offer",
