@@ -135,7 +135,8 @@ struct MigrationLedgerTests {
         "v120-journey-fork",
         "v121-xp-history",
         "v122-paid-target",
-        "v123-smith-wager"
+        "v123-smith-wager",
+        "v126-row-rival-outcome"
     ]
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {

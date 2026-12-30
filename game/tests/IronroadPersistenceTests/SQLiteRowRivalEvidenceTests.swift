@@ -120,3 +120,125 @@ struct SQLiteRowRivalEvidenceTests {
         }
     }
 }
+
+extension SQLiteRowRivalEvidenceTests {
+    /// The ghost reached the server before today’s start. The new machine covers
+    /// the same distance in 30 minutes, with a faster or slower second half.
+    private func prepared(_ world: World) async throws -> String {
+        let id = try await row(1, hoursAgo: 4, in: world)
+        try await world.database.writer.write { db in
+            try db.execute(sql: "UPDATE activity_track SET received_at = ?", arguments: [Fixture.now.timeIntervalSince1970 - 7_200])
+        }
+        return id
+    }
+
+    private func bind(_ world: World, _ ghost: String, run: Int = 2, factor: Double = 1.05,
+                      delay: Double = 2, user: UserID = .owner) async throws -> Bool {
+        let id = runID(run)
+        return try await world.database.writer.write { db in
+            try SQLiteRowRivalLedger.bind(in: db, for: user, runID: id, ghostID: ghost,
+                                          line: 5_000, factor: factor, at: Fixture.now.addingTimeInterval(-3_600 + delay))
+        }
+    }
+
+    private func record(_ world: World, half: Double, number: Int = 2, line: Double = 5_000) async throws -> ActivityTrackSubmission {
+        _ = try await world.run(number, hoursAgo: 1, .rowing, recordedHere: true)
+        let start = Fixture.now.addingTimeInterval(-3_600)
+        var points = [Double]()
+        for index in 1...180 {
+            let t = Double(index * 10)
+            points.append(t <= half ? 2_500 * t / half : 2_500 + 2_500 * (t - half) / (1_800 - half))
+        }
+        var track = ActivityTrackSubmission(recordID: "health-" + Fixture.uuid(number), runID: Fixture.uuid(number),
+                                            activity: .rowing, startedAt: start, endedAt: start.addingTimeInterval(1_800),
+                                            activeSeconds: 1_800, distanceMetres: 5_000, isIndoor: true, distanceSource: .machine, metres: points)
+        track.target = .metres(line)
+        // The ordinary ghost result is never proof of a Rook win.
+        track.wonBy = half > 950 ? .ghost : .you
+        let saved = try await world.store.save(track, body: APIJSONCoding.encode(track), receivedAt: Fixture.now, for: .owner)
+        #expect(saved == .recorded)
+        return track
+    }
+
+    @Test("The meeting fixes the ghost and pace before save. Retried uploads have one result for the canonical outing")
+    func oneResult() async throws {
+        let world = try World(), ghost = try await prepared(world)
+        #expect(try await bind(world, ghost, user: Fixture.friend) == false)
+        #expect(try await bind(world, ghost))
+        #expect(try await bind(world, ghost, delay: 5))
+        #expect(try await bind(world, ghost, factor: 0.97) == false)
+        #expect(try await bind(world, "another") == false)
+        let sent = try await record(world, half: 1_000)
+        let first = try #require(try await world.store.rowRivalOutcome(runID: runID(2), for: .owner))
+        #expect(first == .won)
+        #expect(try await world.store.rowRivalOutcome(runID: runID(2), for: Fixture.friend) == nil)
+        let before = try await world.everything()
+        #expect(try await world.store.save(sent, body: APIJSONCoding.encode(sent), receivedAt: Fixture.now, for: .owner) == .duplicate)
+        #expect(try await world.store.rowRivalOutcome(runID: runID(2), for: .owner) == first)
+        #expect(try await world.everything() == before)
+    }
+
+    @Test("A loss, a close crossing, and a wrong target cannot become wins")
+    func conservativeDecisions() async throws {
+        for half in [900.0, 922, 1_000] {
+            let world = try World(), ghost = try await prepared(world)
+            #expect(try await bind(world, ghost))
+            _ = try await record(world, half: half, line: half == 1_000 ? 4_900 : 5_000)
+            let outcome = try await world.store.rowRivalOutcome(runID: runID(2), for: .owner)
+            if half == 900 { #expect(outcome == .notWon) }
+            if half == 922 { #expect(outcome == .uncertain) }
+            if half == 1_000 { #expect(outcome == nil) }
+        }
+    }
+
+    @Test("A pause before halfway changes the speed cap, and rounded samples can hide when Rook joined")
+    func pauseAndRounding() async throws {
+        let world = try World(), ghost = try await prepared(world)
+        let sent = try await record(world, half: 940)
+        let pair = try #require(try await world.store.rowRivalEvidence(runID: runID(2), ghostID: ghost, for: .owner))
+        let met = sent.startedAt.timeIntervalSince1970 + 2
+        #expect(pair.outcome(line: 5_000, factor: 1.05, metAt: met) == .won)
+
+        func decision(paused: Double, points: [Double]) -> RowRivalOutcome? {
+            var track = ActivityTrackSubmission(recordID: sent.recordID, runID: sent.runID, activity: .rowing,
+                                                startedAt: sent.startedAt, endedAt: sent.endedAt,
+                                                activeSeconds: sent.raceSeconds - paused, distanceMetres: 5_000,
+                                                isIndoor: true, distanceSource: .machine, metres: points)
+            track.target = sent.target
+            let row = SQLiteRowRivalEvidence.Effort(activityID: pair.row.activityID, track: track)
+            return SQLiteRowRivalEvidence(row: row, ghost: pair.ghost).outcome(line: 5_000, factor: 1.05, metAt: met)
+        }
+
+        // Same 940 s crossing, 60 s at rest before it. Rook could now be faster.
+        var early = sent.metres
+        for index in 0..<94 {
+            let t = Double(index + 1) * 10
+            let active = min(t, 300) + max(0, t - 360)
+            early[index] = 2_500 * active / 880
+        }
+        #expect(decision(paused: 60, points: early) == .uncertain)
+
+        // The ten-second trace cannot distinguish 2,499.98 from 2,500.02.
+        // Rook can have arrived at either end of a 50 s pause.
+        var near = sent.metres
+        for index in near.indices {
+            let t = Double(index + 1) * 10
+            if t < 900 { near[index] = 2_500 * t / 900 }
+            else if t > 950 { near[index] = 2_500 + 2_500 * (t - 950) / 850 }
+            else { near[index] = t < 940 ? 2_499.98 : 2_500.02 }
+        }
+        #expect(decision(paused: 50, points: near) == .uncertain)
+    }
+
+    @Test("An unbound, late or retrospective visit cannot authorise an existing win")
+    func noRetroactiveClaim() async throws {
+        let world = try World(), ghost = try await prepared(world)
+        _ = try await record(world, half: 1_000)
+        #expect(try await bind(world, ghost) == false)
+        #expect(try await world.store.rowRivalOutcome(runID: runID(2), for: .owner) == nil)
+        let late = try World(), old = try await prepared(late)
+        #expect(try await bind(late, old, delay: 1_200))
+        _ = try await record(late, half: 1_000)
+        #expect(try await late.store.rowRivalOutcome(runID: runID(2), for: .owner) == nil)
+    }
+}
