@@ -12199,7 +12199,7 @@
       "status": "active",
       "size": "L",
       "summary": "Offer a funded contest, keep its agreed sets across retries and reveal both balances after the forge.",
-      "session": "Codex/sh-rook-offer — Link the account-bound wager to the workout and result on an opt-in test service",
+      "session": "Codex/sh-rook-offer — Verify full-page workout offers, delayed decisions and the post-forge transfer",
       "depends": [
         "sh-rook-stakes",
         "sh-rook-finish"
