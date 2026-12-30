@@ -12263,7 +12263,7 @@
       "id": "sh-rook-river",
       "area": "shell",
       "title": "Race Rook from the first stroke to the saved row",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
       "depends": [
@@ -12279,6 +12279,7 @@
         "app/sources/iOS/Train/TrainRunRace.swift",
         "app/sources/iOS/Train/WrittenRow.swift",
         "app/sources/watchOS/Train/WatchBesideRiver.swift",
+        "app/sources/watchOS/Train/WatchBesideScreen.swift",
         "app/tests/iOS/LiveRunTests.swift",
         "app/tests/iOS/PadBesideLinkTests.swift",
         "app/tests/iOSUITests/TrainRunTests.swift",
@@ -12288,8 +12289,7 @@
         "game/tests/IronroadCoreTests/RowRivalTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-river",
-      "session": "Codex/sh-rook-river — Align the Watch rowing controls, comparisons and finish with their native designs"
+      "branch": "Codex/sh-rook-river"
     },
     {
       "id": "sh-rook-road",
