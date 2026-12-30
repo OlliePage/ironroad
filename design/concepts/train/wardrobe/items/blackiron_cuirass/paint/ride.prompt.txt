@@ -1,0 +1,7 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/upper-fits.cjs
+subject: blackiron_cuirass ride
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_cuirass.imageset/Item_blackiron_cuirass@3x.png
+reference 2: design/concepts/train/wardrobe/busts.png
+prompt: Blackened metal plates, ochre trim and domed bronze pauldrons. Registered to plate_cuirass at 627, 627, 627, 627.

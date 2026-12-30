@@ -1749,6 +1749,11 @@ struct PhoneRootScreen: View {
                     }
             }
             .environment(\.skillsKeepsPlace, true)
+            #if DEBUG
+            .onAppear {
+                if place.skills.opensPowerCard { fitnessGuideSource = "skills" }
+            }
+            #endif
             // Ledger destinations contain immutable rows from one account.
             // Changing the server or read key must discard that navigation
             // stack rather than resolving an old workout ID in a new account.

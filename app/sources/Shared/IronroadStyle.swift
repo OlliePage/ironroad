@@ -2,6 +2,25 @@ import CoreText
 import IronroadCore
 import SwiftUI
 
+/// The same front view in Skills, on the Watch and in the large widget.
+/// The weapon is an item badge. The painted hands stay clear of it.
+struct TravellerPortrait: View {
+    let traveller: OwnBody
+    var ironbound = false
+
+    var body: some View {
+        Image(traveller.frontPortrait)
+            .resizable().interpolation(.high).scaledToFit()
+            .overlay(alignment: .bottomTrailing) {
+                if ironbound {
+                    Image("FrontBarbell").resizable().scaledToFit()
+                        .frame(width: 23, height: 23)
+                        .background(.black.opacity(0.8), in: Circle())
+                }
+            }
+    }
+}
+
 enum IronroadStyle {
     static let background = Color(hex: 0x141109)
     static let frame = Color(hex: 0x3B3A31)

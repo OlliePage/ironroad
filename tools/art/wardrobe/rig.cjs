@@ -3,6 +3,8 @@
 // The numeric fit is 2 for leather and 3 for plate. New item names have no effect.
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const path = require('node:path');
+const { mantle } = require('./mantle.cjs');
+const { linen } = require('./linen.cjs');
 const tau = 2 * Math.PI,
   atan = Math.atan2,
   cos = Math.cos,
@@ -58,7 +60,7 @@ function bust(c, type, i, head) {
   let breadth = type < 2 ? 0.96 + 0.036 * (i % 3) : 0.93 + 0.031 * i;
   tile(c, 'busts', [x, y, 627, 627], [x + 415, y + 163], [head[0] - 15, head[1] - 8], 0.552 * breadth, 0.56, 0.041);
 }
-function draw(c, name, i, item, f) {
+function draw(c, name, i, item, f, worn) {
   let far = name.startsWith('far-'),
     t = f * tau + Math.PI * (far ? 1 : 0),
     cosT = cos(t),
@@ -109,7 +111,7 @@ function draw(c, name, i, item, f) {
       hip,
       knee,
       leg >= 2 ? 0.79 + 0.086 * i : leg === 0 ? 0.82 + 0.12 * i : 0.88 + (i - 3) * 0.12,
-      far,
+      far && leg >= 2,
     );
   }
   if (name.endsWith('calf') || name.endsWith('shin')) {
@@ -148,7 +150,7 @@ function draw(c, name, i, item, f) {
       knee,
       ankle,
       type >= 2 ? 0.79 + 0.066 * i : type == 0 ? 0.78 + 0.1 * i : 0.81 + (i - 3) * 0.115,
-      far,
+      far && type >= 2,
     );
     if (type < 2) c.restore();
   }
@@ -171,7 +173,7 @@ function draw(c, name, i, item, f) {
       type == 3 ? 0.48 : 0.47,
       type == 3 ? 0.394 : 0.454,
       toe,
-      far,
+      far && type >= 2,
     );
     if (type == 0) c.restore();
     tile(c, 'cycle', [1046, 782, 160, 90], [1120, 798], pedal, 0.35, 0.27, toe);
@@ -193,8 +195,9 @@ function draw(c, name, i, item, f) {
         1.34,
       );
   }
+  if (name == 'sash') tile(c, 'extras', [0, 0, 828, 646], [414, 323], [222, 308], 0.18, 0.165, 0.16);
   if (name == 'mantle')
-    tile(c, 'extras', [0, 0, 828, 646], [767, 121], shoulder, 0.396, 0.313, 0.105 * sin(t) - 0.07);
+    mantle(c, sprites.extras, [shoulder[0] + 10, shoulder[1] - 38], 0.492, 0.356, 0.14, 'Ride', f, worn);
   if (name == 'torso' || name == 'chestpiece') {
     c.save();
     c.beginPath();
@@ -244,7 +247,6 @@ function draw(c, name, i, item, f) {
       from,
       to,
       (skin == 0 ? 0.68 + 0.13 * i : 0.85 + 0.108 * (i - 3)) * (far ? 0.88 : 1),
-      far,
     );
   }
   if (name == 'gloves' || name == 'far-gloves') {
@@ -255,15 +257,15 @@ function draw(c, name, i, item, f) {
       kit == 3 ? [611, 1076, 201, 152] : [687, 831, 138, 86],
       grip,
       far ? [450, 339] : hand,
-      0.875,
-      0.86,
+      kit == 3 ? 0.68 : 0.76,
+      kit == 3 ? 0.68 : 0.76,
       0.13,
       far,
     );
   }
   if (name == 'grip') tile(c, 'upper', [743, 251, 78, 62], [768, 278], hand, 0.81, 0.81, 0.08);
   if (name == 'linen') {
-    tile(c, 'extras', [20, 708, 520, 500], [280, 778], [216, 296], 0.227 + 0.013 * i, 0.217, -0.045);
+    linen(c, hip, knee, 'Ride', f, i, 0);
   }
   if (name == 'belt') tile(c, 'extras', [638, 785, 604, 307], [921, 943], [222, 308], 0.174 + 0.01 * i, 0.178, 0.16);
   if (name == 'pendant') tile(c, 'extras', [851, 67, 377, 549], [1042, 133], [339, 158], 0.148, 0.213, -0.405);

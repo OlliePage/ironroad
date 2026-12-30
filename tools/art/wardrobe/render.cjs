@@ -4,6 +4,7 @@ const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const fs = require('node:fs'),
   path = require('node:path');
 const { setup, sprites, ride } = require('./rig.cjs');
+const { lightSkin } = require('./skin-light.cjs');
 const { frame, modes, phases } = require('./poses.cjs');
 const assert = require('node:assert/strict');
 const read = JSON.parse(fs.readFileSync(0, 'utf8'));
@@ -53,31 +54,51 @@ async function strip(job) {
     g = image.getContext('2d');
   for (let i = 0; i < count; i++) {
     g.save();
-    if (cycling) {
+    if (layer === 'whole') {
+      // Each study has three columns and two rows. Register the waist
+      // centre and the weight-bearing sole, with uniform scale throughout.
+      const paused = picture === 'TrainRunPaused';
+      const atlas = paused ? 'pause' : 'stretch';
+      const lower = index >= 3;
+      const centre = (paused ? [232, 690, 1200] : [231, 687, 1150])[index % 3];
+      const sole = lower ? 1018 : 500;
+      const scale = (paused ? 334 : picture === 'RestRoadTallStanding' ? 492 : 668) / (lower ? 501 : 492);
+      const feet = paused ? 398 : picture === 'RestRoadTallStanding' ? 564 : 740;
+      g.translate(paused ? 288 : picture === 'RestRoadTallStanding' ? 180 : 216, feet);
+      g.scale(scale, scale);
+      g.translate(-centre, -sole);
+      const left = index % 3 * 512, top = lower ? 512 : 0;
+      g.drawImage(sprites[atlas], left, top, 512, 512, left, top, 512, 512);
+    } else if (cycling) {
       g.beginPath();
       g.rect(i * w, 0, w, h);
       g.clip();
       g.translate(i * w + 300, 409);
       g.scale(0.6, 0.6);
       g.translate(-320, -607);
-      ride(g, layer, index, fit, i / count);
+      ride(g, layer, index, fit, i / count, job.worn);
     } else {
       g.translate(w * i, 0);
       g.beginPath();
       g.rect(0, 0, w, h);
       g.clip();
-      frame(mode.key, mode.key === 'Row' ? phases[i] : i / count, layer, index, fit, g);
+      frame(mode.key, mode.key === 'Row' ? phases[i] : i / count, layer, index, fit, g, job.worn);
     }
     g.restore();
+    lightSkin(g, job, i);
     if (fixes[i]) {
       g.clearRect(w * i, 0, w, h);
       g.drawImage(await png(fixes[i], w, h), w * i, 0);
     }
   }
-  // Preserve the rider's original hard alpha edge at the final 6x resolution.
-  if (cycling) {
+  // Drop near-transparent matte noise on the painted sheets without
+  // quantising their antialiased silhouettes. The bike uses a hard edge.
+  if (cycling || layer === 'whole') {
     const data = g.getImageData(0, 0, w * count, h);
-    for (let k = 3; k < data.data.length; k += 4) data.data[k] = data.data[k] >= 128 ? 255 : 0;
+    for (let k = 3; k < data.data.length; k += 4) {
+      if (cycling) data.data[k] = data.data[k] >= 128 ? 255 : 0;
+      else if (data.data[k] < 48) data.data[k] = 0;
+    }
     g.putImageData(data, 0, 0);
   }
   const out = path.join(read.out, picture, file);
@@ -113,6 +134,11 @@ async function preview() {
 async function main() {
   if (read.action === 'review') return preview();
   await setup(read.source);
+  if (read.jobs?.some(job => job.layer === 'whole')) {
+    for (const name of ['pause', 'stretch']) {
+      sprites[name] = await png(path.join(read.source, name + '.png'), 1536, 1024);
+    }
+  }
   if (read.parts) await dress(read.parts, read.inputs, read.action === 'guide');
   for (const job of read.jobs || []) await strip(job);
 }

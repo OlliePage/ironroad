@@ -1,0 +1,8 @@
+origin: generated
+status: proposed
+date: 2026-12-30
+subject: wayfarer_boots shoe
+tool: tools/art/wardrobe/lower-fits.cjs
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_wayfarer_boots.imageset/Item_wayfarer_boots@3x.png
+reference 2: design/concepts/train/wardrobe/parts.png
+prompt: Iron toe, lapped shin guards and a buckled leather instep. Cut the shoe for the wooden_heeled_boots pivots. Use warm upper-left light and warm contour. Preserve the transparent joint margins.

@@ -5,7 +5,9 @@ item in the [catalogue and wardrobe](item-gallery.html) before painting.
 
 Use the catalogue item ID to make one set of drawings per fit. A vest needs a forward lean and an upright torso. The artist paints the head, neck, collar and body together on each. The moving arms supply the shoulders. The renderer positions the drawings on the existing skeleton, orders the layers and makes the size variants. It cannot invent the back of a coat or decide whether a collar looks natural.
 
-The [Fellrunner's Vest](../../design/concepts/train/wardrobe/examples/fellrunners_vest) is a review example. Its two paintings produce 26 strips covering 138 layer frames across cycling, running, walking, rowing, standing, two finish reactions and the four rest poses. The app continues to use the existing outfit book until a separately approved import.
+The [fitting room](wardrobe-gallery.html) reads the app's layer order, animation counts and artwork locally. Pick an outfit, switch individual pieces, step through a stride and follow the link to check it between sets. The build slider changes all muscle groups together. The app reads each skill separately.
+
+The [Fellrunner's Vest](../../design/concepts/train/wardrobe/examples/fellrunners_vest) remains a worked example. Its two paintings produce 26 strips covering 138 layer frames across cycling, running, walking, rowing, standing, two finish reactions and the four rest poses. It is now in the book. For a new import substitute an unused wearable ID throughout.
 
 ## Choose the fit
 
@@ -16,7 +18,7 @@ python3 tools/art/wardrobe.py coverage
 python3 tools/art/wardrobe.py plan fellrunners_vest leather_jerkin
 ```
 
-The CSV reports each wearable in the seven drawing slots. “Drawn” means the book lists the item. “Needs art” means the slot exists. “Needs pose support” means that animation has no layer for that slot. Run the checks below to confirm the listed files exist.
+The [CSV](wardrobe-coverage.csv) checks 66 items across eleven poses. “Drawn” requires the relevant layers and their files, including paired limbs and the sizes in the book. “Needs art” flags missing pieces. “Needs pose support” means that animation has no layer for that slot. A piece may be hidden by the pose, such as boots below the gunwale. Reviewers still check the fit visually.
 
 | Fit to copy | Draw these parts | Coverage today |
 | --- | --- | --- |
@@ -24,9 +26,9 @@ The CSV reports each wearable in the seven drawing slots. “Drawn” means the 
 | leather_hood or plate_helm | head covering | All eleven |
 | leather_leggings or plate_greaves | belt, thigh and shin | All eleven |
 | wooden_heeled_boots or plate_sabatons | shoe | All eleven |
-| leather_palm_guards or plate_gauntlets | grip | Cycling |
-| tattered_cape | cape | Cycling |
-| road_amulet | amulet | Cycling |
+| leather_palm_guards or plate_gauntlets | grip | All eleven |
+| tattered_cape | cape | All eleven |
+| road_amulet | amulet | All eleven |
 
 Choose by construction. A closed greave covers the calf on the bike, leather leggings leave it exposed. A long robe that has to cross both thighs needs new layer ordering and joint placement. Add those to the book and rig before fitting that silhouette. A single flat inventory icon can guide fabric and colour but cannot supply the missing views.
 
@@ -69,12 +71,50 @@ Share the review and its printed review ID together. Record the reviewer's decis
 python3 tools/art/wardrobe.py install "$ARTIST" --approved "$REVIEW_ID" --scratch "$WORK"
 python3 tools/art/wardrobe.py verify --scratch "$WORK"
 python3 tools/art/own_body.py check
+python3 tools/art/wardrobe.py coverage > docs/art/wardrobe-coverage.csv
+python3 tools/art/item_audit.py --write
+python3 tools/art/item_gallery.py --write
 python3 tools/art/validate_art.py
 ```
 
 The import only adds new items. It saves fitted sources and corrections under `design/concepts/train/wardrobe/items/`, adds the compiled strips to `design/assets/own-body/`, checks the delivery and replaces the book last. Inspect the Git diff and include the player release note when the art becomes visible. The authoring inputs and review page stay out of the app. There is no upload, deployment or change to equipment storage.
 
 ## Maintaining the renderer
+
+Check [the painted rest scene](rest-valley.html) first. The app and both review pages use
+the [rest paintings](2026-12-30-rest-paintings.md) for the plain stretch and for eight seated
+outfits. The Watch stays seated. The fitting room disables its build control when a painting
+has one fixed build. For the eight outfits try any combination of plate cuirass, leather leggings
+and wooden-heeled boots. Add a hood to inspect the fallback. Keep the painted figure as the
+reference when redrawing that fallback.
+
+The two [profile sheets](../../design/concepts/train/wardrobe/) are `pause.png` and `stretch.png`.
+Read across each row, from a relaxed, untrained build to a strong one. Follow AD-083 in the
+[field guide](field-guide.md) for the first two stages. The renderer registers each full figure at the waist
+and sole using a uniform scale. A book entry named `whole` replaces the separate body layers
+when no visible item is selected. Keep `ground` under it. A worn item without a drawing in the
+pose cannot select the fitted layers. The game, gallery and checker all follow this rule.
+
+Check both [the plain stretch](rest-valley.html?stage=20&pose=stretch) and an outfit with a single
+item. Inspect the join under the heel, hem over the near thigh, overlap at the shoulder and the
+far elbow. A cape must stay behind the arm. The modular figure still uses two sizes per muscle
+group on foot. The underlying book has six whole drawings per pose. These do not establish independent muscle growth or override the rest paintings.
+
+Use [Cape & wrap](wardrobe-gallery.html#cloth) and step through a turn, then a run. Keep the band against the waist and lift the front fold with the near knee. The short end should trail the stride and clear the saddle. The torso ends inside the binding so a second hem cannot peek through. The wrap is drawn in `linen.cjs` and yields to equipped legwear.
+
+On each moving cape, watch a single fold travel from the shoulder to the loose edge. The brooch follows the shoulder. Wool has more drag than light chalk linen. `mantle.cjs` maps the painted folds, trim and crest together onto the moving cloth. Choose a weight for each new cape and check the end of the loop against its beginning. Keep the seated and standing rest poses still. Render these changes into the app strips before review.
+
+Check the full cape on both the leanest and strongest runner in [Cape & wrap](wardrobe-gallery.html?outfit=cloth&motion=TrainRunStride). Aim for knee height. Even as the hem rises, it should trail below the linen through every running and walking stride. The cloth hangs closer when standing, gathers at the seat or gunwale and streams above the bicycle wheel. Keep the light on the crest moving with its fold.
+
+Check the exposed joints with the arms and legs moving in opposite directions. The light comes from high on the left. The far limbs should retain warm reflected light and the outside contour should stay darker than an elbow crease. `skin-light.cjs` lights each bare layer after posing, before any hand-painted correction. Check the knee and ankle with different thigh and calf sizes.
+
+The 54 additional fits reuse painted anatomy and joint anchors. The upper, lower and accessory scripts preserve the tailoring, materials and markings. Each writes to its own fresh directory. Compare the results against `design/concepts/train/wardrobe/items/` before reviewing any revisions. Skirts and the kilt split into moving panels around the knee. The Ironbelly Sash takes the cape slot but draws just over the belt. Check its position through the rowing stroke.
+
+```sh
+node tools/art/wardrobe/upper-fits.cjs "$WORK/upper"
+node tools/art/wardrobe/lower-fits.cjs "$WORK/lower"
+node tools/art/wardrobe/accessory-fits.cjs "$WORK/accessories"
+```
 
 The eight source atlases and the painted seat live in `design/concepts/train/wardrobe/`. The fit rectangles in `tools/art/wardrobe.py` select the part to replace. The cycling pivots live in `tools/art/wardrobe/rig.cjs`. The stride, seated stroke, rest poses and reactions live in `poses.cjs`. The existing Swift drawing counts and the book define strip dimensions, stage selection, layer order and visibility. Keep the renderer and these definitions together when introducing poses.
 

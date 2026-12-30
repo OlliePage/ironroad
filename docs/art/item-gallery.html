@@ -75,7 +75,7 @@ footer{border-top:1px solid var(--rule);margin:36px auto;padding:18px 0 40px}
 </style>
 <header><div class="wrap">
 <div class="banner"><div class="brand"><img src="../../design/branding/exports/iron-road-maul-gold-128.png" alt="">Ironroad</div>
-<nav><a href="rest-valley.html">Workout rest</a><a href="illustrated-guide.html">Art direction</a><a href="inventory-review.md">Audit notes</a><a href="item-audit.csv">Item list ↓</a></nav></div>
+<nav><a href="wardrobe-gallery.html">Try on kit</a><a href="rest-valley.html">Workout rest</a><a href="illustrated-guide.html">Art direction</a><a href="inventory-review.md">Audit notes</a><a href="item-audit.csv">Item list ↓</a></nav></div>
 <section class="hero"><div><small>Field guide &nbsp; / &nbsp; Inventory</small>
 <h1>The quartermaster’s book</h1>
 <p id="intro"></p></div><div id="feature"></div></section>
@@ -168,6 +168,7 @@ function inspect(i){
  if(r.watch&&r.watch!==r.phone){add(r.watch,'Watch icon');link(r.watch,'Watch source')}
  if(r.master)link(r.master,'Earlier approved reserve');
  if(catalogue.cycling[r.id]){
+  link('docs/art/wardrobe-gallery.html?item='+encodeURIComponent(r.id),'Try on in all poses');
   const f=node('figure',''),plate=node('div','plate');
   plate.append(riderStudy(r.id,1));f.append(plate,node('figcaption','','Cycling study · draft'));compare.append(f)
  }

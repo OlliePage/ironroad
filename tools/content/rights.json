@@ -378,8 +378,9 @@
       "what": "Layered athletes, kit, bicycle and skiff",
       "paths": ["design/assets/own-body/*"],
       "right": "made for us",
-      "from": "OpenAI ImageGen illustrations from Ironroad references, assembled in jointed poses in December 2026.",
-      "evidence": ["docs/art/own-body-brief.md", "design/assets/own-body/book.json", "design/concepts/train/wardrobe/seat.prompt.txt"]
+      "from": "OpenAI ImageGen illustrations from Ironroad references with original fitted kit, assembled in jointed poses in December 2026.",
+      "evidence": ["docs/art/own-body-brief.md", "design/assets/own-body/book.json", "design/concepts/train/wardrobe/seat.prompt.txt",
+        "tools/art/wardrobe/upper-fits.cjs", "tools/art/wardrobe/lower-fits.cjs", "tools/art/wardrobe/accessory-fits.cjs"]
     },
     {
       "what": "The road at rest, the loaded bar, and the Train tab's stone",

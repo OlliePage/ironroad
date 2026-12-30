@@ -1,0 +1,6 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/accessory-fits.cjs
+reference 1: design/concepts/train/wardrobe/upper.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_gauntlets.imageset/Item_blackiron_gauntlets@3x.png
+prompt: Blue-black iron lames, brass seams and a pair of gold cuff rivets. Match the plate_gauntlets attachment in the training atlas. Render the isolated grip on a transparent canvas.

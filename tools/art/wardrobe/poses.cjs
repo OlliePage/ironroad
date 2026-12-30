@@ -1,6 +1,9 @@
 // Ground contact and swing are specified separately for running and walking.
 // The other poses share shoulder, elbow, hip and knee anchors. A rower faces aft.
-const { tile, segment } = require('./rig.cjs');
+const { tile, segment, sprites } = require('./rig.cjs');
+const { mantle } = require('./mantle.cjs');
+const { linen } = require('./linen.cjs');
+const { joinElbow } = require('./skin-light.cjs');
 const { sin, cos, hypot, atan2, acos, PI } = Math,
   tau = 2 * PI;
 const kinds = {
@@ -19,6 +22,20 @@ const footRow = [0, 313, 625, 920];
 function add(p, r, a) {
   return [p[0] + r * cos(a), p[1] + r * sin(a)];
 }
+
+// Let the waistband cover the upper edge of the swinging thigh.
+function blendInto(g, centre, radius, opacity) {
+  g.save();
+  g.translate(...centre);
+  const mix = g.createRadialGradient(0, 0, 0, 0, 0, radius);
+  mix.addColorStop(0, 'rgba(0,0,0,' + opacity + ')');
+  mix.addColorStop(0.55, 'rgba(0,0,0,' + opacity * 0.88 + ')');
+  mix.addColorStop(1, 'transparent');
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = mix;
+  g.fillRect(-radius, -radius, 2 * radius, 2 * radius);
+  g.restore();
+}
 function joint(a, b, u, v, sign = -1) {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],
@@ -32,7 +49,7 @@ function sample(keys, t) {
     b = keys[i];
   return a.slice(1).map((x, j) => x + ((b[j + 1] - x) * (t - a[0])) / (b[0] - a[0]));
 }
-function frame(mode, f, l, i, item, g) {
+function frame(mode, f, l, i, item, g, worn) {
   const sit = mode.startsWith('Sit'),
     stretch = mode.startsWith('Stretch'),
     wide = mode.endsWith('Wide'),
@@ -155,7 +172,24 @@ function frame(mode, f, l, i, item, g) {
       }
     return;
   }
-  if (l.endsWith('arm')) {
+  if (l === 'mantle') {
+    // Wind lifts the hem behind the runner. At rest it drops back against
+    // the stone, or gathers above the gunwale during the stroke.
+    const fall = run ? -0.49 : walk ? -0.72 : row ? -0.25 : sit ? -0.78 : -1.09;
+    const length = run ? 0.335 : walk ? 0.306 : row ? 0.195 : sit ? 0.185 : 0.29;
+    const span = stride ? 0.217 : row || sit ? 0.147 : 0.185;
+    mantle(g, sprites.extras, [shoulder[0] + 1, shoulder[1] - 21],
+      length, span, fall, mode, f, worn);
+    return;
+  }
+  if (l === 'pendant') {
+    const collar = add(hip, 104, turn - PI / 2);
+    const swing = stride ? sin(tau * f) * (run ? 0.13 : 0.065) : row ? -0.19 * recovery : 0;
+    tile(g, 'extras', [851, 67, 377, 549], [1042, 133], [collar[0] + 9, collar[1]],
+      0.115, 0.121, -0.31 + turn * 0.48 + swing);
+    return;
+  }
+  if (l.endsWith('arm') || l.endsWith('gloves')) {
     const s = [shoulder[0] + (far ? 7 : -5), shoulder[1] + (far ? -4 : 0)];
     let elbow, hand;
     if (sit) {
@@ -164,7 +198,7 @@ function frame(mode, f, l, i, item, g) {
       elbow = [hip[0] + (far ? 51 : 32), hip[1] - (far ? 33 : 27)];
       hand = [hip[0] + (far ? 110 : 88), hip[1] + (far ? -3 : -10)];
     } else if (stretch) {
-      elbow = [s[0] + 55, s[1] + (far ? -16 : 1)];
+      elbow = [s[0] + 55, s[1] + (far ? 0 : 1)];
       hand = [hip[0] + (far ? 122 : 110), hip[1] - 105];
     } else if (row) {
       hand = [grip[0] + (far ? 9 : -2), grip[1] - (far ? 5 : 0)];
@@ -195,9 +229,32 @@ function frame(mode, f, l, i, item, g) {
                 : swing - 0.25,
       );
     }
+    if (l.endsWith('gloves')) {
+      // The fist on the grip painting points down and right. Rotate about
+      // its knuckles to follow the actual forearm through the whole stroke.
+      const angle = atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
+      const long = kit === 3;
+      tile(g, 'upper', long ? [611, 1076, 201, 152] : [687, 831, 138, 86],
+        long ? [749, 1176] : [757, 881], hand, 0.229, 0.234, angle - 0.55, far);
+      return;
+    }
     let y = skin ? 562 : 0;
-    segment(g, 'arms', [20, 166 + y, 570, 340], [162, 308 + y], [498, 365 + y], s, elbow, skin ? 1.18 : 1, far);
-    segment(
+    segment(g, 'arms', [20, 166 + y, 570, 340], [162, 308 + y], [498, 365 + y], s, elbow, skin ? 1.18 : 1);
+    // The torso already carries the deltoid. Unify the two bands of
+    // shadow with reflected light, keeping the arm opaque over a cape.
+    if (!far) {
+      g.save();
+      g.translate(...s);
+      g.globalCompositeOperation = 'source-atop';
+      const light = g.createRadialGradient(-4, -6, 1, 0, 0, skin ? 29 : 22);
+      light.addColorStop(0, '#ffbd80b0');
+      light.addColorStop(0.58, '#cd7b478c');
+      light.addColorStop(1, '#a34f2500');
+      g.fillStyle = light;
+      g.fillRect(-30, -30, 60, 60);
+      g.restore();
+    }
+    joinElbow(g, elbow, () => segment(
       g,
       'arms',
       [615, 156 + y, 623, 345],
@@ -206,15 +263,17 @@ function frame(mode, f, l, i, item, g) {
       elbow,
       hand,
       skin ? 1.28 : 1.15,
-      far,
-    );
+    ));
     return;
   }
   if (l === 'torso' || l === 'chestpiece') {
     const kind = l === 'torso' ? skin : kit,
       x = (kind % 2) * 575,
       y = kind >= 2 ? 605 : 0;
-    tile(g, 'upright', [x + 159, y, 322, 601], [x + 321, y + 559], hip, 0.307 * (skin ? 1.1 : 0.94), 0.304, turn);
+    // End the bare torso inside the binding. Its old painted skirt would
+    // otherwise stick out below the moving wrap or an equipped belt.
+    const height = l === 'torso' ? 535 : 601;
+    tile(g, 'upright', [x + 159, y, 322, height], [x + 321, y + 559], hip, 0.307 * (skin ? 1.1 : 0.94), 0.304, turn);
     return;
   }
   if (l === 'headgear') {
@@ -231,12 +290,12 @@ function frame(mode, f, l, i, item, g) {
     );
     return;
   }
-  if (l === 'belt') {
-    tile(g, 'extras', [638, 785, 604, 307], [921, 943], [hip[0], hip[1] - 6], 0.104, 0.099, turn);
+  if (l === 'sash') {
+    tile(g, 'extras', [0, 0, 828, 646], [414, 323], [hip[0], hip[1] - 6], 0.111, 0.102, turn);
     return;
   }
-  if (l === 'linen') {
-    tile(g, 'extras', [20, 708, 520, 500], [280, 778], [hip[0], hip[1] - 10], 0.152, 0.143, turn);
+  if (l === 'belt') {
+    tile(g, 'extras', [638, 785, 604, 307], [921, 943], [hip[0], hip[1] - 6], 0.104, 0.099, turn);
     return;
   }
   const t = phase;
@@ -283,6 +342,10 @@ function frame(mode, f, l, i, item, g) {
   }
   const h = [hip[0] + side * 3, hip[1]],
     knee = joint(h, ankle, row ? 82 : 81, row ? 84 : 82);
+  if (l === 'linen') {
+    linen(g, hip, knee, mode, f, i, turn);
+    return;
+  }
   if (l.endsWith('thigh') || l.endsWith('breeches')) {
     const type = l.endsWith('thigh') ? skin : kit;
     const joints = [
@@ -311,8 +374,25 @@ function frame(mode, f, l, i, item, g) {
       h,
       knee,
       type < 2 ? (skin ? 0.82 : 0.97) : 0.91 + 0.16 * skin,
-      far,
+      far && type >= 2,
     );
+    if (type < 2) {
+      // Keep the top of the thigh under the wrap as the leg swings.
+      blendInto(g, [h[0], h[1] - 24], 27, 0.98);
+      // Only the centre of the shin is shared by both calf sizes. Blend
+      // the underside of the kneecap into that strip, retaining its sides.
+      g.save();
+      g.translate(...knee);
+      g.rotate(atan2(ankle[1] - knee[1], ankle[0] - knee[0]));
+      const shade = g.createRadialGradient(13, 0, 2, 13, 0, 16);
+      shade.addColorStop(0, 'rgba(0,0,0,0.96)');
+      shade.addColorStop(0.48, 'rgba(0,0,0,0.78)');
+      shade.addColorStop(1, 'transparent');
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = shade;
+      g.fillRect(-3, -16, 32, 32);
+      g.restore();
+    }
   }
   if (l.endsWith('shin') || l.endsWith('bootleg')) {
     const type = l.endsWith('shin') ? skin : kit;
@@ -342,12 +422,27 @@ function frame(mode, f, l, i, item, g) {
       knee,
       ankle,
       type < 2 ? (skin ? 0.83 : 1) : 0.83 + 0.16 * skin,
-      far,
+      far && type >= 2,
     );
   }
   if (l.endsWith('foot') || l.endsWith('shoe')) {
     const pivot = [[957, 191], [], [964, 824], [960, 1136]][foot];
-    tile(g, 'parts', [860, footRow[foot] + 85, 321, 220], pivot, ankle, 0.278, 0.252, angle, far);
+    tile(g, 'parts', [860, footRow[foot] + 85, 321, 220], pivot, ankle, 0.278, 0.252, angle, far && foot >= 2);
+    if (!foot) {
+      // The cut across the top of the source foot is horizontal in the
+      // foot's own space. Roll its opacity off *before* that cut, even
+      // when the toe points down and the calf is almost horizontal.
+      g.save();
+      g.translate(...ankle);
+      g.rotate(angle);
+      const seam = g.createLinearGradient(0, -5, 0, 7);
+      seam.addColorStop(0, 'black');
+      seam.addColorStop(1, 'transparent');
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = seam;
+      g.fillRect(-35, -35, 105, 42);
+      g.restore();
+    }
   }
 }
 

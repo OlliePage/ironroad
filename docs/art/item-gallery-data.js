@@ -461,7 +461,7 @@ const catalogue = {
       "asset": "Item_leather_palm_guards",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_palm_guards.imageset/Item_leather_palm_guards@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_palm_guards.imageset/Item_leather_palm_guards@3x.png",
-      "poses": "1",
+      "poses": "11",
       "origin": "armoury-v1",
       "notes": "",
       "observation": "The russet edge and warm dark recesses hold together. Check the jerkin’s horizontal band and three ties on the moving torso. The separate waist layer must not double the belt. Keep the grips open at the fingers.",
@@ -477,7 +477,7 @@ const catalogue = {
       "asset": "Item_chain_hauberk",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_chain_hauberk.imageset/Item_chain_hauberk@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_chain_hauberk.imageset/Item_chain_hauberk@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "field-guide-v1",
       "notes": "",
       "observation": "Read the outline first. Reduce any shimmer from closely spaced links at Watch size. Carry the leather edging through all three pieces.",
@@ -505,7 +505,7 @@ const catalogue = {
       "asset": "Item_chain_coif",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_chain_coif.imageset/Item_chain_coif@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_chain_coif.imageset/Item_chain_coif@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "field-guide-v1",
       "notes": "",
       "observation": "Read the outline first. Reduce any shimmer from closely spaced links at Watch size. Carry the leather edging through all three pieces.",
@@ -533,7 +533,7 @@ const catalogue = {
       "asset": "Item_chain_leggings",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_chain_leggings.imageset/Item_chain_leggings@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_chain_leggings.imageset/Item_chain_leggings@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "field-guide-v1",
       "notes": "",
       "observation": "Read the outline first. Reduce any shimmer from closely spaced links at Watch size. Carry the leather edging through all three pieces.",
@@ -561,7 +561,7 @@ const catalogue = {
       "asset": "Item_ironbound_headguard",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_ironbound_headguard.imageset/Item_ironbound_headguard@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_ironbound_headguard.imageset/Item_ironbound_headguard@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The pale wraps, brown straps and broad iron fixings give these pieces weight. Keep the harness open through the middle so it reads as straps rather than a vest.",
@@ -577,7 +577,7 @@ const catalogue = {
       "asset": "Item_strongmans_harness",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_strongmans_harness.imageset/Item_strongmans_harness@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_strongmans_harness.imageset/Item_strongmans_harness@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The pale wraps, brown straps and broad iron fixings give these pieces weight. Keep the harness open through the middle so it reads as straps rather than a vest.",
@@ -593,7 +593,7 @@ const catalogue = {
       "asset": "Item_quilted_knee_wraps",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_quilted_knee_wraps.imageset/Item_quilted_knee_wraps@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_quilted_knee_wraps.imageset/Item_quilted_knee_wraps@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The pale wraps, brown straps and broad iron fixings give these pieces weight. Keep the harness open through the middle so it reads as straps rather than a vest.",
@@ -609,7 +609,7 @@ const catalogue = {
       "asset": "Item_knurled_gauntlets",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_knurled_gauntlets.imageset/Item_knurled_gauntlets@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_knurled_gauntlets.imageset/Item_knurled_gauntlets@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The pale wraps, brown straps and broad iron fixings give these pieces weight. Keep the harness open through the middle so it reads as straps rather than a vest.",
@@ -689,7 +689,7 @@ const catalogue = {
       "asset": "Item_plate_gauntlets",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_gauntlets.imageset/Item_plate_gauntlets@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_gauntlets.imageset/Item_plate_gauntlets@3x.png",
-      "poses": "1",
+      "poses": "11",
       "origin": "lifting-outfits-v1",
       "notes": "",
       "observation": "Keep the cold silver rim and dark panel overlaps. The helmet’s brow band and vents read well in profile. Trace the knee cap over the greaves as the near leg rises.",
@@ -721,7 +721,7 @@ const catalogue = {
       "asset": "Item_blackiron_helm",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_helm.imageset/Item_blackiron_helm@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_helm.imageset/Item_blackiron_helm@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The gold edging separates this family from plain plate. Keep a blue-black centre to every panel so the light trim still tells the two sets apart.",
@@ -737,7 +737,7 @@ const catalogue = {
       "asset": "Item_blackiron_cuirass",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_cuirass.imageset/Item_blackiron_cuirass@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_cuirass.imageset/Item_blackiron_cuirass@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The gold edging separates this family from plain plate. Keep a blue-black centre to every panel so the light trim still tells the two sets apart.",
@@ -753,7 +753,7 @@ const catalogue = {
       "asset": "Item_blackiron_greaves",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_greaves.imageset/Item_blackiron_greaves@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_greaves.imageset/Item_blackiron_greaves@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The gold edging separates this family from plain plate. Keep a blue-black centre to every panel so the light trim still tells the two sets apart.",
@@ -769,7 +769,7 @@ const catalogue = {
       "asset": "Item_blackiron_gauntlets",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_gauntlets.imageset/Item_blackiron_gauntlets@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_gauntlets.imageset/Item_blackiron_gauntlets@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The gold edging separates this family from plain plate. Keep a blue-black centre to every panel so the light trim still tells the two sets apart.",
@@ -785,7 +785,7 @@ const catalogue = {
       "asset": "Item_blackiron_sabatons",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_sabatons.imageset/Item_blackiron_sabatons@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_sabatons.imageset/Item_blackiron_sabatons@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The gold edging separates this family from plain plate. Keep a blue-black centre to every panel so the light trim still tells the two sets apart.",
@@ -801,7 +801,7 @@ const catalogue = {
       "asset": "Item_wayfarer_boots",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_wayfarer_boots.imageset/Item_wayfarer_boots@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_wayfarer_boots.imageset/Item_wayfarer_boots@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "equipment-pilot-v2",
       "notes": "",
       "observation": "A useful reference for the whole collection. The buckles sit against real leather, highlights turn round the steel and the wood follows the cut.",
@@ -833,7 +833,7 @@ const catalogue = {
       "asset": "Item_road_amulet_compact",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_road_amulet_compact.imageset/Item_road_amulet_compact@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_road_amulet_compact.imageset/Item_road_amulet_compact@3x.png",
-      "poses": "1",
+      "poses": "11",
       "origin": "road-amulet-compact",
       "notes": "Compact pendant replaces Item_road_amulet, retained as the original",
       "observation": "Keep the compact version. The short cord gives the winding gold road enough space to be legible on the wrist.",
@@ -1054,7 +1054,7 @@ const catalogue = {
       "asset": "Item_tattered_cape",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tattered_cape.imageset/Item_tattered_cape@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tattered_cape.imageset/Item_tattered_cape@3x.png",
-      "poses": "1",
+      "poses": "11",
       "origin": "composed-v1",
       "notes": "",
       "observation": "Keep the heavy folds and closure. The torn hem and blue repairs matter more than small decorative marks. Test the trailing edge behind the rider.",
@@ -1214,7 +1214,7 @@ const catalogue = {
       "asset": "Item_llama_wool_scarf",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/Item_llama_wool_scarf@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/Item_llama_wool_scarf@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "visitor",
       "notes": "",
       "observation": "The new studies replace stepped edges on the wool and give the sea glass more room. Keep the knot in silhouette and the necklace loop open.",
@@ -1242,7 +1242,7 @@ const catalogue = {
       "asset": "Item_roadwarden_boots",
       "phone": "app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenBoots.imageset/RoadwardenBoots.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/RoadwardenBootsIcon.imageset/RoadwardenBootsIcon@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "roadwarden",
       "notes": "Bag alias RoadwardenBoots, Watch RoadwardenBootsIcon",
       "observation": "Keep the high knitted cuff and lacing. They make a clear contrast with Wayfarer’s metal toecaps. Inspect the pre-sized Watch art separately.",
@@ -1258,7 +1258,7 @@ const catalogue = {
       "asset": "Item_stoker_gauntlets",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_stoker_gauntlets.imageset/Item_stoker_gauntlets@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_stoker_gauntlets.imageset/Item_stoker_gauntlets@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "composed-v1",
       "notes": "",
       "observation": "The stone block, red knot, leaf arrangement and amber cuffs each supply an immediate identifying shape or accent. Retain the visitor-specific construction.",
@@ -1290,7 +1290,7 @@ const catalogue = {
       "asset": "Item_ironbelly_sash",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/Item_ironbelly_sash@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_ironbelly_sash.imageset/Item_ironbelly_sash@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "visitor",
       "notes": "",
       "observation": "The stone block, red knot, leaf arrangement and amber cuffs each supply an immediate identifying shape or accent. Retain the visitor-specific construction.",
@@ -1306,7 +1306,7 @@ const catalogue = {
       "asset": "Item_willow_wreath",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_willow_wreath.imageset/Item_willow_wreath@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_willow_wreath.imageset/Item_willow_wreath@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "visitor",
       "notes": "",
       "observation": "The stone block, red knot, leaf arrangement and amber cuffs each supply an immediate identifying shape or accent. Retain the visitor-specific construction.",
@@ -1322,7 +1322,7 @@ const catalogue = {
       "asset": "Item_knurled_tabard",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_knurled_tabard.imageset/Item_knurled_tabard@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_knurled_tabard.imageset/Item_knurled_tabard@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "composed-v1",
       "notes": "",
       "observation": "The recolours follow established folds. Check the small metal emblems on the training pieces and keep the white cape distinct from the snow-tipped hood.",
@@ -1338,7 +1338,7 @@ const catalogue = {
       "asset": "Item_twinbell_bracers",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_twinbell_bracers.imageset/Item_twinbell_bracers@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_twinbell_bracers.imageset/Item_twinbell_bracers@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "composed-v1",
       "notes": "",
       "observation": "The recolours follow established folds. Check the small metal emblems on the training pieces and keep the white cape distinct from the snow-tipped hood.",
@@ -1354,7 +1354,7 @@ const catalogue = {
       "asset": "Item_chalked_cape",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_chalked_cape.imageset/Item_chalked_cape@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_chalked_cape.imageset/Item_chalked_cape@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "composed-v1",
       "notes": "",
       "observation": "The recolours follow established folds. Check the small metal emblems on the training pieces and keep the white cape distinct from the snow-tipped hood.",
@@ -1370,7 +1370,7 @@ const catalogue = {
       "asset": "Item_mile_eaters_leggings",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_mile_eaters_leggings.imageset/Item_mile_eaters_leggings@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_mile_eaters_leggings.imageset/Item_mile_eaters_leggings@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "composed-v1",
       "notes": "",
       "observation": "The recolours follow established folds. Check the small metal emblems on the training pieces and keep the white cape distinct from the snow-tipped hood.",
@@ -1386,7 +1386,7 @@ const catalogue = {
       "asset": "Item_summit_hood",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_summit_hood.imageset/Item_summit_hood@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_summit_hood.imageset/Item_summit_hood@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "composed-v1",
       "notes": "",
       "observation": "The recolours follow established folds. Check the small metal emblems on the training pieces and keep the white cape distinct from the snow-tipped hood.",
@@ -1402,7 +1402,7 @@ const catalogue = {
       "asset": "Item_tidewater_amulet",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewater_amulet.imageset/Item_tidewater_amulet@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewater_amulet.imageset/Item_tidewater_amulet@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "composed-v1",
       "notes": "",
       "observation": "The new studies replace stepped edges on the wool and give the sea glass more room. Keep the knot in silhouette and the necklace loop open.",
@@ -1665,7 +1665,7 @@ const catalogue = {
       "asset": "Item_abbey_cowl",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_abbey_cowl.imageset/Item_abbey_cowl@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_abbey_cowl.imageset/Item_abbey_cowl@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The undyed cloth and rope belong together. Preserve the broad grey folds. A future seated robe needs its own treatment across both knees.",
@@ -1681,7 +1681,7 @@ const catalogue = {
       "asset": "Item_abbey_robe",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_abbey_robe.imageset/Item_abbey_robe@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_abbey_robe.imageset/Item_abbey_robe@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The undyed cloth and rope belong together. Preserve the broad grey folds. A future seated robe needs its own treatment across both knees.",
@@ -1697,7 +1697,7 @@ const catalogue = {
       "asset": "Item_abbey_robe_skirt",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_abbey_robe_skirt.imageset/Item_abbey_robe_skirt@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_abbey_robe_skirt.imageset/Item_abbey_robe_skirt@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The undyed cloth and rope belong together. Preserve the broad grey folds. A future seated robe needs its own treatment across both knees.",
@@ -1713,7 +1713,7 @@ const catalogue = {
       "asset": "Item_abbey_handwraps",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_abbey_handwraps.imageset/Item_abbey_handwraps@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_abbey_handwraps.imageset/Item_abbey_handwraps@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The undyed cloth and rope belong together. Preserve the broad grey folds. A future seated robe needs its own treatment across both knees.",
@@ -1729,7 +1729,7 @@ const catalogue = {
       "asset": "Item_rope_sandals",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_rope_sandals.imageset/Item_rope_sandals@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_rope_sandals.imageset/Item_rope_sandals@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The undyed cloth and rope belong together. Preserve the broad grey folds. A future seated robe needs its own treatment across both knees.",
@@ -1745,7 +1745,7 @@ const catalogue = {
       "asset": "Item_still_hour_cowl",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_cowl.imageset/Item_still_hour_cowl@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_cowl.imageset/Item_still_hour_cowl@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The cream flashes and gold borders distinguish these pieces from the Abbey. The larger edge stripe matters more at wrist size than the fine emblem.",
@@ -1761,7 +1761,7 @@ const catalogue = {
       "asset": "Item_still_hour_robe",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_robe.imageset/Item_still_hour_robe@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_robe.imageset/Item_still_hour_robe@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The cream flashes and gold borders distinguish these pieces from the Abbey. The larger edge stripe matters more at wrist size than the fine emblem.",
@@ -1777,7 +1777,7 @@ const catalogue = {
       "asset": "Item_still_hour_skirt",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_skirt.imageset/Item_still_hour_skirt@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_skirt.imageset/Item_still_hour_skirt@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The cream flashes and gold borders distinguish these pieces from the Abbey. The larger edge stripe matters more at wrist size than the fine emblem.",
@@ -1793,7 +1793,7 @@ const catalogue = {
       "asset": "Item_still_hour_handwraps",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_handwraps.imageset/Item_still_hour_handwraps@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_handwraps.imageset/Item_still_hour_handwraps@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The cream flashes and gold borders distinguish these pieces from the Abbey. The larger edge stripe matters more at wrist size than the fine emblem.",
@@ -1809,7 +1809,7 @@ const catalogue = {
       "asset": "Item_still_hour_slippers",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_slippers.imageset/Item_still_hour_slippers@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_slippers.imageset/Item_still_hour_slippers@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The cream flashes and gold borders distinguish these pieces from the Abbey. The larger edge stripe matters more at wrist size than the fine emblem.",
@@ -1825,7 +1825,7 @@ const catalogue = {
       "asset": "Item_fellrunners_cap",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_cap.imageset/Item_fellrunners_cap@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_cap.imageset/Item_fellrunners_cap@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "Keep the plum band on olive. The leather openings and stitched borders give a precise reference for the moving version. Check the cap peak clears the brow.",
@@ -1841,7 +1841,7 @@ const catalogue = {
       "asset": "Item_fellrunners_vest",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_vest.imageset/Item_fellrunners_vest@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_vest.imageset/Item_fellrunners_vest@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "Keep the plum band on olive. The leather openings and stitched borders give a precise reference for the moving version. Check the cap peak clears the brow.",
@@ -1857,7 +1857,7 @@ const catalogue = {
       "asset": "Item_fellrunners_breeches",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_breeches.imageset/Item_fellrunners_breeches@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_breeches.imageset/Item_fellrunners_breeches@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "Keep the plum band on olive. The leather openings and stitched borders give a precise reference for the moving version. Check the cap peak clears the brow.",
@@ -1873,7 +1873,7 @@ const catalogue = {
       "asset": "Item_fellrunners_gloves",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_gloves.imageset/Item_fellrunners_gloves@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_gloves.imageset/Item_fellrunners_gloves@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "Keep the plum band on olive. The leather openings and stitched borders give a precise reference for the moving version. Check the cap peak clears the brow.",
@@ -1889,7 +1889,7 @@ const catalogue = {
       "asset": "Item_fellrunners_studs",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_studs.imageset/Item_fellrunners_studs@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_studs.imageset/Item_fellrunners_studs@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "Keep the plum band on olive. The leather openings and stitched borders give a precise reference for the moving version. Check the cap peak clears the brow.",
@@ -1905,7 +1905,7 @@ const catalogue = {
       "asset": "Item_tidewalker_hood",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_hood.imageset/Item_tidewalker_hood@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_hood.imageset/Item_tidewalker_hood@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The turned blue cuffs and warm leather keep a consistent edge. Preserve the diagonal strap on the coat and the dark gaps between the fingers.",
@@ -1921,7 +1921,7 @@ const catalogue = {
       "asset": "Item_tidewalker_coat",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_coat.imageset/Item_tidewalker_coat@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_coat.imageset/Item_tidewalker_coat@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The turned blue cuffs and warm leather keep a consistent edge. Preserve the diagonal strap on the coat and the dark gaps between the fingers.",
@@ -1937,7 +1937,7 @@ const catalogue = {
       "asset": "Item_tidewalker_breeches",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_breeches.imageset/Item_tidewalker_breeches@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_breeches.imageset/Item_tidewalker_breeches@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The turned blue cuffs and warm leather keep a consistent edge. Preserve the diagonal strap on the coat and the dark gaps between the fingers.",
@@ -1953,7 +1953,7 @@ const catalogue = {
       "asset": "Item_tidewalker_gloves",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_gloves.imageset/Item_tidewalker_gloves@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_gloves.imageset/Item_tidewalker_gloves@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The turned blue cuffs and warm leather keep a consistent edge. Preserve the diagonal strap on the coat and the dark gaps between the fingers.",
@@ -1969,7 +1969,7 @@ const catalogue = {
       "asset": "Item_tidewalker_boots",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_boots.imageset/Item_tidewalker_boots@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_boots.imageset/Item_tidewalker_boots@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-pilot-style-v1",
       "notes": "",
       "observation": "The turned blue cuffs and warm leather keep a consistent edge. Preserve the diagonal strap on the coat and the dark gaps between the fingers.",
@@ -2001,7 +2001,7 @@ const catalogue = {
       "asset": "Item_night_divers_goggles",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_night_divers_goggles.imageset/Item_night_divers_goggles@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_night_divers_goggles.imageset/Item_night_divers_goggles@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-v1",
       "notes": "",
       "observation": "The brass compass on dark cloth and twin green lenses both read well in the bag. Keep a broad central mark when reducing the illustration.",
@@ -2273,7 +2273,7 @@ const catalogue = {
       "asset": "Item_linen_vest",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_linen_vest.imageset/Item_linen_vest@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_linen_vest.imageset/Item_linen_vest@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "field-guide-v1",
       "notes": "",
       "observation": "Show where the garment bears weight. Keep the nail heads under the soles, the tartan pulled into the belt and a clear gap between the laurel tips.",
@@ -2301,7 +2301,7 @@ const catalogue = {
       "asset": "Item_hobnailed_boots",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_hobnailed_boots.imageset/Item_hobnailed_boots@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_hobnailed_boots.imageset/Item_hobnailed_boots@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "field-guide-v1",
       "notes": "",
       "observation": "Show where the garment bears weight. Keep the nail heads under the soles, the tartan pulled into the belt and a clear gap between the laurel tips.",
@@ -2329,7 +2329,7 @@ const catalogue = {
       "asset": "Item_linen_wrist_wraps",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_linen_wrist_wraps.imageset/Item_linen_wrist_wraps@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_linen_wrist_wraps.imageset/Item_linen_wrist_wraps@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "field-guide-v1",
       "notes": "",
       "observation": "Show where the garment bears weight. Keep the nail heads under the soles, the tartan pulled into the belt and a clear gap between the laurel tips.",
@@ -2441,7 +2441,7 @@ const catalogue = {
       "asset": "Item_heather_kilt",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_heather_kilt.imageset/Item_heather_kilt@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_heather_kilt.imageset/Item_heather_kilt@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "field-guide-v1",
       "notes": "",
       "observation": "Show where the garment bears weight. Keep the nail heads under the soles, the tartan pulled into the belt and a clear gap between the laurel tips.",
@@ -2469,7 +2469,7 @@ const catalogue = {
       "asset": "Item_cape_of_the_iron_bar",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_cape_of_the_iron_bar.imageset/Item_cape_of_the_iron_bar@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_cape_of_the_iron_bar.imageset/Item_cape_of_the_iron_bar@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-v1",
       "notes": "",
       "observation": "Keep the heavy folds and closure. The torn hem and blue repairs matter more than small decorative marks. Test the trailing edge behind the rider.",
@@ -2485,7 +2485,7 @@ const catalogue = {
       "asset": "Item_cape_of_the_long_road",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_cape_of_the_long_road.imageset/Item_cape_of_the_long_road@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_cape_of_the_long_road.imageset/Item_cape_of_the_long_road@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-v1",
       "notes": "",
       "observation": "Keep the heavy folds and closure. The torn hem and blue repairs matter more than small decorative marks. Test the trailing edge behind the rider.",
@@ -2501,7 +2501,7 @@ const catalogue = {
       "asset": "Item_cape_of_the_still_hour",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_cape_of_the_still_hour.imageset/Item_cape_of_the_still_hour@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_cape_of_the_still_hour.imageset/Item_cape_of_the_still_hour@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "armoury-v1",
       "notes": "",
       "observation": "Keep the heavy folds and closure. The torn hem and blue repairs matter more than small decorative marks. Test the trailing edge behind the rider.",
@@ -2517,7 +2517,7 @@ const catalogue = {
       "asset": "Item_belted_plaid",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_belted_plaid.imageset/Item_belted_plaid@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_belted_plaid.imageset/Item_belted_plaid@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "field-guide-v1",
       "notes": "",
       "observation": "Show where the garment bears weight. Keep the nail heads under the soles, the tartan pulled into the belt and a clear gap between the laurel tips.",
@@ -2545,7 +2545,7 @@ const catalogue = {
       "asset": "Item_gilded_laurel",
       "phone": "app/sources/Shared/SkillAssets.xcassets/Items/Item_gilded_laurel.imageset/Item_gilded_laurel@3x.png",
       "watch": "app/sources/Shared/SkillAssets.xcassets/Items/Item_gilded_laurel.imageset/Item_gilded_laurel@3x.png",
-      "poses": "0",
+      "poses": "11",
       "origin": "field-guide-v1",
       "notes": "",
       "observation": "Show where the garment bears weight. Keep the nail heads under the soles, the tartan pulled into the belt and a clear gap between the laurel tips.",
@@ -3970,6 +3970,230 @@ const catalogue = {
         "gloves-leather_palm_guards.png"
       ]
     ],
+    "chain_hauberk": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-chain_hauberk-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-chain_hauberk-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "chain_coif": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png",
+        "headgear-chain_coif.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png",
+        "headgear-chain_coif.png"
+      ]
+    ],
+    "chain_leggings": [
+      [
+        "far-calf-01.png",
+        "far-shin-chain_leggings-01.png",
+        "far-breeches-chain_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-shin-chain_leggings-01.png",
+        "near-breeches-chain_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-chain_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-shin-chain_leggings-20.png",
+        "far-breeches-chain_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-shin-chain_leggings-20.png",
+        "near-breeches-chain_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-chain_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "ironbound_headguard": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png",
+        "headgear-ironbound_headguard.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png",
+        "headgear-ironbound_headguard.png"
+      ]
+    ],
+    "strongmans_harness": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-strongmans_harness-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-strongmans_harness-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "quilted_knee_wraps": [
+      [
+        "far-calf-01.png",
+        "far-shin-quilted_knee_wraps-01.png",
+        "far-breeches-quilted_knee_wraps-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-shin-quilted_knee_wraps-01.png",
+        "near-breeches-quilted_knee_wraps-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-quilted_knee_wraps-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-shin-quilted_knee_wraps-20.png",
+        "far-breeches-quilted_knee_wraps-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-shin-quilted_knee_wraps-20.png",
+        "near-breeches-quilted_knee_wraps-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-quilted_knee_wraps-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "knurled_gauntlets": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "far-gloves-knurled_gauntlets.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "gloves-knurled_gauntlets.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "far-gloves-knurled_gauntlets.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "gloves-knurled_gauntlets.png"
+      ]
+    ],
     "wooden_heeled_boots": [
       [
         "far-calf-01.png",
@@ -4174,6 +4398,194 @@ const catalogue = {
         "grip.png"
       ]
     ],
+    "blackiron_helm": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png",
+        "headgear-blackiron_helm.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png",
+        "headgear-blackiron_helm.png"
+      ]
+    ],
+    "blackiron_cuirass": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-blackiron_cuirass-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-blackiron_cuirass-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "blackiron_greaves": [
+      [
+        "far-calf-01.png",
+        "far-shin-blackiron_greaves-01.png",
+        "far-breeches-blackiron_greaves-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-shin-blackiron_greaves-01.png",
+        "near-breeches-blackiron_greaves-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-blackiron_greaves-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-shin-blackiron_greaves-20.png",
+        "far-breeches-blackiron_greaves-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-shin-blackiron_greaves-20.png",
+        "near-breeches-blackiron_greaves-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-blackiron_greaves-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "blackiron_gauntlets": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "far-gloves-blackiron_gauntlets.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "gloves-blackiron_gauntlets.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "far-gloves-blackiron_gauntlets.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "gloves-blackiron_gauntlets.png"
+      ]
+    ],
+    "blackiron_sabatons": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-blackiron_sabatons.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-blackiron_sabatons.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-blackiron_sabatons.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-blackiron_sabatons.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "wayfarer_boots": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wayfarer_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wayfarer_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wayfarer_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wayfarer_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
     "road_amulet": [
       [
         "far-calf-01.png",
@@ -4213,8 +4625,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-01.png",
         "bicycle.png",
-        "mantle-tattered_cape.png",
         "chestpiece-leather_jerkin-01.png",
+        "mantle-tattered_cape.png",
         "near-calf-01.png",
         "near-breeches-leather_leggings-01.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -4228,14 +4640,1306 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-20.png",
         "bicycle.png",
-        "mantle-tattered_cape.png",
         "chestpiece-leather_jerkin-20.png",
+        "mantle-tattered_cape.png",
         "near-calf-20.png",
         "near-breeches-leather_leggings-20.png",
         "near-shoe-wooden_heeled_boots.png",
         "belt-leather_leggings-20.png",
         "arm-20.png",
         "grip.png"
+      ]
+    ],
+    "llama_wool_scarf": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "pendant-llama_wool_scarf.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "pendant-llama_wool_scarf.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "roadwarden_boots": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-roadwarden_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-roadwarden_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-roadwarden_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-roadwarden_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "stoker_gauntlets": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "far-gloves-stoker_gauntlets.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "gloves-stoker_gauntlets.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "far-gloves-stoker_gauntlets.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "gloves-stoker_gauntlets.png"
+      ]
+    ],
+    "ironbelly_sash": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "sash-ironbelly_sash.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "sash-ironbelly_sash.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "willow_wreath": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png",
+        "headgear-willow_wreath.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png",
+        "headgear-willow_wreath.png"
+      ]
+    ],
+    "knurled_tabard": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-knurled_tabard-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-knurled_tabard-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "twinbell_bracers": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "far-gloves-twinbell_bracers.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "gloves-twinbell_bracers.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "far-gloves-twinbell_bracers.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "gloves-twinbell_bracers.png"
+      ]
+    ],
+    "chalked_cape": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "mantle-chalked_cape.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "mantle-chalked_cape.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "mile_eaters_leggings": [
+      [
+        "far-calf-01.png",
+        "far-shin-mile_eaters_leggings-01.png",
+        "far-breeches-mile_eaters_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-shin-mile_eaters_leggings-01.png",
+        "near-breeches-mile_eaters_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-mile_eaters_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-shin-mile_eaters_leggings-20.png",
+        "far-breeches-mile_eaters_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-shin-mile_eaters_leggings-20.png",
+        "near-breeches-mile_eaters_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-mile_eaters_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "summit_hood": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png",
+        "headgear-summit_hood.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png",
+        "headgear-summit_hood.png"
+      ]
+    ],
+    "tidewater_amulet": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "pendant-tidewater_amulet.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "pendant-tidewater_amulet.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "abbey_cowl": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png",
+        "headgear-abbey_cowl.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png",
+        "headgear-abbey_cowl.png"
+      ]
+    ],
+    "abbey_robe": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-abbey_robe-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-abbey_robe-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "abbey_robe_skirt": [
+      [
+        "far-calf-01.png",
+        "far-shin-abbey_robe_skirt-01.png",
+        "far-breeches-abbey_robe_skirt-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-shin-abbey_robe_skirt-01.png",
+        "near-breeches-abbey_robe_skirt-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-abbey_robe_skirt-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-shin-abbey_robe_skirt-20.png",
+        "far-breeches-abbey_robe_skirt-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-shin-abbey_robe_skirt-20.png",
+        "near-breeches-abbey_robe_skirt-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-abbey_robe_skirt-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "abbey_handwraps": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "far-gloves-abbey_handwraps.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "gloves-abbey_handwraps.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "far-gloves-abbey_handwraps.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "gloves-abbey_handwraps.png"
+      ]
+    ],
+    "rope_sandals": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-rope_sandals.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-rope_sandals.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-rope_sandals.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-rope_sandals.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "still_hour_cowl": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png",
+        "headgear-still_hour_cowl.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png",
+        "headgear-still_hour_cowl.png"
+      ]
+    ],
+    "still_hour_robe": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-still_hour_robe-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-still_hour_robe-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "still_hour_skirt": [
+      [
+        "far-calf-01.png",
+        "far-shin-still_hour_skirt-01.png",
+        "far-breeches-still_hour_skirt-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-shin-still_hour_skirt-01.png",
+        "near-breeches-still_hour_skirt-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-still_hour_skirt-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-shin-still_hour_skirt-20.png",
+        "far-breeches-still_hour_skirt-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-shin-still_hour_skirt-20.png",
+        "near-breeches-still_hour_skirt-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-still_hour_skirt-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "still_hour_handwraps": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "far-gloves-still_hour_handwraps.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "gloves-still_hour_handwraps.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "far-gloves-still_hour_handwraps.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "gloves-still_hour_handwraps.png"
+      ]
+    ],
+    "still_hour_slippers": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-still_hour_slippers.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-still_hour_slippers.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-still_hour_slippers.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-still_hour_slippers.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "fellrunners_cap": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png",
+        "headgear-fellrunners_cap.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png",
+        "headgear-fellrunners_cap.png"
+      ]
+    ],
+    "fellrunners_vest": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-fellrunners_vest-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-fellrunners_vest-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "fellrunners_breeches": [
+      [
+        "far-calf-01.png",
+        "far-breeches-fellrunners_breeches-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-fellrunners_breeches-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-fellrunners_breeches-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-fellrunners_breeches-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-fellrunners_breeches-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-fellrunners_breeches-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "fellrunners_gloves": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "far-gloves-fellrunners_gloves.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "gloves-fellrunners_gloves.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "far-gloves-fellrunners_gloves.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "gloves-fellrunners_gloves.png"
+      ]
+    ],
+    "fellrunners_studs": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-fellrunners_studs.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-fellrunners_studs.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-fellrunners_studs.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-fellrunners_studs.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "tidewalker_hood": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png",
+        "headgear-tidewalker_hood.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png",
+        "headgear-tidewalker_hood.png"
+      ]
+    ],
+    "tidewalker_coat": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-tidewalker_coat-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-tidewalker_coat-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "tidewalker_breeches": [
+      [
+        "far-calf-01.png",
+        "far-shin-tidewalker_breeches-01.png",
+        "far-breeches-tidewalker_breeches-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-shin-tidewalker_breeches-01.png",
+        "near-breeches-tidewalker_breeches-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-tidewalker_breeches-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-shin-tidewalker_breeches-20.png",
+        "far-breeches-tidewalker_breeches-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-shin-tidewalker_breeches-20.png",
+        "near-breeches-tidewalker_breeches-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-tidewalker_breeches-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "tidewalker_gloves": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "far-gloves-tidewalker_gloves.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "gloves-tidewalker_gloves.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "far-gloves-tidewalker_gloves.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "gloves-tidewalker_gloves.png"
+      ]
+    ],
+    "tidewalker_boots": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-tidewalker_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-tidewalker_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-tidewalker_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-tidewalker_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "night_divers_goggles": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png",
+        "headgear-night_divers_goggles.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png",
+        "headgear-night_divers_goggles.png"
+      ]
+    ],
+    "linen_vest": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-linen_vest-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-linen_vest-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "hobnailed_boots": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-hobnailed_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-hobnailed_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-hobnailed_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-hobnailed_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "linen_wrist_wraps": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "far-gloves-linen_wrist_wraps.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "gloves-linen_wrist_wraps.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "far-gloves-linen_wrist_wraps.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "gloves-linen_wrist_wraps.png"
+      ]
+    ],
+    "heather_kilt": [
+      [
+        "far-calf-01.png",
+        "far-breeches-heather_kilt-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-heather_kilt-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-heather_kilt-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-heather_kilt-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-heather_kilt-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-heather_kilt-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "cape_of_the_iron_bar": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "mantle-cape_of_the_iron_bar.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "mantle-cape_of_the_iron_bar.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "cape_of_the_long_road": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "mantle-cape_of_the_long_road.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "mantle-cape_of_the_long_road.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "cape_of_the_still_hour": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "mantle-cape_of_the_still_hour.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "mantle-cape_of_the_still_hour.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "belted_plaid": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "mantle-belted_plaid.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "mantle-belted_plaid.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png"
+      ]
+    ],
+    "gilded_laurel": [
+      [
+        "far-calf-01.png",
+        "far-breeches-leather_leggings-01.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-01.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-01.png",
+        "near-calf-01.png",
+        "near-breeches-leather_leggings-01.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-01.png",
+        "arm-01.png",
+        "grip.png",
+        "headgear-gilded_laurel.png"
+      ],
+      [
+        "far-calf-20.png",
+        "far-breeches-leather_leggings-20.png",
+        "far-shoe-wooden_heeled_boots.png",
+        "far-arm-20.png",
+        "bicycle.png",
+        "chestpiece-leather_jerkin-20.png",
+        "near-calf-20.png",
+        "near-breeches-leather_leggings-20.png",
+        "near-shoe-wooden_heeled_boots.png",
+        "belt-leather_leggings-20.png",
+        "arm-20.png",
+        "grip.png",
+        "headgear-gilded_laurel.png"
       ]
     ]
   },
@@ -4334,29 +6038,11 @@ const catalogue = {
       "Plain": [
         [
           "ground.png",
-          "far-shin-01.png",
-          "far-thigh-01.png",
-          "far-foot.png",
-          "far-arm-01.png",
-          "torso-01.png",
-          "near-shin-01.png",
-          "near-thigh-01.png",
-          "near-foot.png",
-          "linen.png",
-          "arm-01.png"
+          "whole-01.png"
         ],
         [
           "ground.png",
-          "far-shin-20.png",
-          "far-thigh-20.png",
-          "far-foot.png",
-          "far-arm-20.png",
-          "torso-20.png",
-          "near-shin-20.png",
-          "near-thigh-20.png",
-          "near-foot.png",
-          "linen.png",
-          "arm-20.png"
+          "whole-20.png"
         ]
       ],
       "Leather": [
@@ -4514,29 +6200,11 @@ const catalogue = {
       "Plain": [
         [
           "ground.png",
-          "far-shin-01.png",
-          "far-thigh-01.png",
-          "far-foot.png",
-          "far-arm-01.png",
-          "torso-01.png",
-          "near-shin-01.png",
-          "near-thigh-01.png",
-          "near-foot.png",
-          "linen.png",
-          "arm-01.png"
+          "whole-01.png"
         ],
         [
           "ground.png",
-          "far-shin-20.png",
-          "far-thigh-20.png",
-          "far-foot.png",
-          "far-arm-20.png",
-          "torso-20.png",
-          "near-shin-20.png",
-          "near-thigh-20.png",
-          "near-foot.png",
-          "linen.png",
-          "arm-20.png"
+          "whole-20.png"
         ]
       ],
       "Leather": [
@@ -4600,5 +6268,4279 @@ const catalogue = {
         ]
       ]
     }
+  },
+  "pictures": {
+    "TrainRideTurn": [
+      {
+        "name": "far-calf",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ]
+      },
+      {
+        "name": "far-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-thigh",
+        "skills": [
+          "quads",
+          "hamstrings"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-breeches",
+        "skills": [
+          "quads",
+          "hamstrings"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "far-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "far-arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ]
+      },
+      {
+        "name": "far-gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      },
+      {
+        "name": "bicycle"
+      },
+      {
+        "name": "torso",
+        "skills": [
+          "chest",
+          "back",
+          "core"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ],
+        "hiddenBy": [
+          "body"
+        ]
+      },
+      {
+        "name": "chestpiece",
+        "skills": [
+          "chest",
+          "back",
+          "core"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ],
+        "slot": "body",
+        "items": [
+          "leather_jerkin",
+          "plate_cuirass",
+          "abbey_robe",
+          "blackiron_cuirass",
+          "chain_hauberk",
+          "fellrunners_vest",
+          "knurled_tabard",
+          "linen_vest",
+          "still_hour_robe",
+          "strongmans_harness",
+          "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
+        ]
+      },
+      {
+        "name": "near-calf",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ]
+      },
+      {
+        "name": "near-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-thigh",
+        "skills": [
+          "quads",
+          "hamstrings"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-breeches",
+        "skills": [
+          "quads",
+          "hamstrings"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "near-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "linen",
+        "skills": [
+          "glutes"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "belt",
+        "skills": [
+          "glutes"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "sash",
+        "slot": "cape",
+        "items": [
+          "ironbelly_sash"
+        ]
+      },
+      {
+        "name": "pendant",
+        "slot": "neck",
+        "items": [
+          "road_amulet",
+          "llama_wool_scarf",
+          "tidewater_amulet"
+        ]
+      },
+      {
+        "name": "arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ]
+      },
+      {
+        "name": "grip",
+        "hiddenBy": [
+          "hands"
+        ]
+      },
+      {
+        "name": "gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      },
+      {
+        "name": "headgear",
+        "slot": "head",
+        "items": [
+          "leather_hood",
+          "plate_helm",
+          "abbey_cowl",
+          "blackiron_helm",
+          "chain_coif",
+          "fellrunners_cap",
+          "gilded_laurel",
+          "ironbound_headguard",
+          "night_divers_goggles",
+          "still_hour_cowl",
+          "summit_hood",
+          "tidewalker_hood",
+          "willow_wreath"
+        ]
+      }
+    ],
+    "TrainRunStride": [
+      {
+        "name": "far-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "far-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "far-arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "far-gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      },
+      {
+        "name": "torso",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "body"
+        ]
+      },
+      {
+        "name": "chestpiece",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "body",
+        "items": [
+          "leather_jerkin",
+          "plate_cuirass",
+          "abbey_robe",
+          "blackiron_cuirass",
+          "chain_hauberk",
+          "fellrunners_vest",
+          "knurled_tabard",
+          "linen_vest",
+          "still_hour_robe",
+          "strongmans_harness",
+          "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
+        ]
+      },
+      {
+        "name": "near-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "near-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "linen",
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "belt",
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "sash",
+        "slot": "cape",
+        "items": [
+          "ironbelly_sash"
+        ]
+      },
+      {
+        "name": "pendant",
+        "slot": "neck",
+        "items": [
+          "road_amulet",
+          "llama_wool_scarf",
+          "tidewater_amulet"
+        ]
+      },
+      {
+        "name": "headgear",
+        "slot": "head",
+        "items": [
+          "leather_hood",
+          "plate_helm",
+          "abbey_cowl",
+          "blackiron_helm",
+          "chain_coif",
+          "fellrunners_cap",
+          "gilded_laurel",
+          "ironbound_headguard",
+          "night_divers_goggles",
+          "still_hour_cowl",
+          "summit_hood",
+          "tidewalker_hood",
+          "willow_wreath"
+        ]
+      },
+      {
+        "name": "arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      }
+    ],
+    "TrainWalkStride": [
+      {
+        "name": "far-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "far-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "far-arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "far-gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      },
+      {
+        "name": "torso",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "body"
+        ]
+      },
+      {
+        "name": "chestpiece",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "body",
+        "items": [
+          "leather_jerkin",
+          "plate_cuirass",
+          "abbey_robe",
+          "blackiron_cuirass",
+          "chain_hauberk",
+          "fellrunners_vest",
+          "knurled_tabard",
+          "linen_vest",
+          "still_hour_robe",
+          "strongmans_harness",
+          "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
+        ]
+      },
+      {
+        "name": "near-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "near-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "linen",
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "belt",
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "sash",
+        "slot": "cape",
+        "items": [
+          "ironbelly_sash"
+        ]
+      },
+      {
+        "name": "pendant",
+        "slot": "neck",
+        "items": [
+          "road_amulet",
+          "llama_wool_scarf",
+          "tidewater_amulet"
+        ]
+      },
+      {
+        "name": "headgear",
+        "slot": "head",
+        "items": [
+          "leather_hood",
+          "plate_helm",
+          "abbey_cowl",
+          "blackiron_helm",
+          "chain_coif",
+          "fellrunners_cap",
+          "gilded_laurel",
+          "ironbound_headguard",
+          "night_divers_goggles",
+          "still_hour_cowl",
+          "summit_hood",
+          "tidewalker_hood",
+          "willow_wreath"
+        ]
+      },
+      {
+        "name": "arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      }
+    ],
+    "TrainRowStroke": [
+      {
+        "name": "wake"
+      },
+      {
+        "name": "far-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "far-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "far-arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "far-gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      },
+      {
+        "name": "torso",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "body"
+        ]
+      },
+      {
+        "name": "chestpiece",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "body",
+        "items": [
+          "leather_jerkin",
+          "plate_cuirass",
+          "abbey_robe",
+          "blackiron_cuirass",
+          "chain_hauberk",
+          "fellrunners_vest",
+          "knurled_tabard",
+          "linen_vest",
+          "still_hour_robe",
+          "strongmans_harness",
+          "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
+        ]
+      },
+      {
+        "name": "near-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "near-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "linen",
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "belt",
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "sash",
+        "slot": "cape",
+        "items": [
+          "ironbelly_sash"
+        ]
+      },
+      {
+        "name": "pendant",
+        "slot": "neck",
+        "items": [
+          "road_amulet",
+          "llama_wool_scarf",
+          "tidewater_amulet"
+        ]
+      },
+      {
+        "name": "headgear",
+        "slot": "head",
+        "items": [
+          "leather_hood",
+          "plate_helm",
+          "abbey_cowl",
+          "blackiron_helm",
+          "chain_coif",
+          "fellrunners_cap",
+          "gilded_laurel",
+          "ironbound_headguard",
+          "night_divers_goggles",
+          "still_hour_cowl",
+          "summit_hood",
+          "tidewalker_hood",
+          "willow_wreath"
+        ]
+      },
+      {
+        "name": "hull"
+      },
+      {
+        "name": "oar"
+      },
+      {
+        "name": "arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      }
+    ],
+    "TrainRunPaused": [
+      {
+        "name": "whole",
+        "skills": [
+          "chest",
+          "back",
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms",
+          "core",
+          "quads",
+          "hamstrings",
+          "glutes",
+          "calves"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ]
+      },
+      {
+        "name": "far-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "far-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "far-arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "far-gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      },
+      {
+        "name": "torso",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "body"
+        ]
+      },
+      {
+        "name": "chestpiece",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "body",
+        "items": [
+          "leather_jerkin",
+          "plate_cuirass",
+          "abbey_robe",
+          "blackiron_cuirass",
+          "chain_hauberk",
+          "fellrunners_vest",
+          "knurled_tabard",
+          "linen_vest",
+          "still_hour_robe",
+          "strongmans_harness",
+          "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
+        ]
+      },
+      {
+        "name": "near-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "near-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "linen",
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "belt",
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "sash",
+        "slot": "cape",
+        "items": [
+          "ironbelly_sash"
+        ]
+      },
+      {
+        "name": "pendant",
+        "slot": "neck",
+        "items": [
+          "road_amulet",
+          "llama_wool_scarf",
+          "tidewater_amulet"
+        ]
+      },
+      {
+        "name": "headgear",
+        "slot": "head",
+        "items": [
+          "leather_hood",
+          "plate_helm",
+          "abbey_cowl",
+          "blackiron_helm",
+          "chain_coif",
+          "fellrunners_cap",
+          "gilded_laurel",
+          "ironbound_headguard",
+          "night_divers_goggles",
+          "still_hour_cowl",
+          "summit_hood",
+          "tidewalker_hood",
+          "willow_wreath"
+        ]
+      },
+      {
+        "name": "arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      }
+    ],
+    "TrainGhostCheer": [
+      {
+        "name": "far-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "far-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "far-arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "far-gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      },
+      {
+        "name": "torso",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "body"
+        ]
+      },
+      {
+        "name": "chestpiece",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "body",
+        "items": [
+          "leather_jerkin",
+          "plate_cuirass",
+          "abbey_robe",
+          "blackiron_cuirass",
+          "chain_hauberk",
+          "fellrunners_vest",
+          "knurled_tabard",
+          "linen_vest",
+          "still_hour_robe",
+          "strongmans_harness",
+          "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
+        ]
+      },
+      {
+        "name": "near-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "near-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "linen",
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "belt",
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "sash",
+        "slot": "cape",
+        "items": [
+          "ironbelly_sash"
+        ]
+      },
+      {
+        "name": "pendant",
+        "slot": "neck",
+        "items": [
+          "road_amulet",
+          "llama_wool_scarf",
+          "tidewater_amulet"
+        ]
+      },
+      {
+        "name": "headgear",
+        "slot": "head",
+        "items": [
+          "leather_hood",
+          "plate_helm",
+          "abbey_cowl",
+          "blackiron_helm",
+          "chain_coif",
+          "fellrunners_cap",
+          "gilded_laurel",
+          "ironbound_headguard",
+          "night_divers_goggles",
+          "still_hour_cowl",
+          "summit_hood",
+          "tidewalker_hood",
+          "willow_wreath"
+        ]
+      },
+      {
+        "name": "arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      }
+    ],
+    "TrainGhostBeaten": [
+      {
+        "name": "far-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "far-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "far-arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "far-gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      },
+      {
+        "name": "torso",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "body"
+        ]
+      },
+      {
+        "name": "chestpiece",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "body",
+        "items": [
+          "leather_jerkin",
+          "plate_cuirass",
+          "abbey_robe",
+          "blackiron_cuirass",
+          "chain_hauberk",
+          "fellrunners_vest",
+          "knurled_tabard",
+          "linen_vest",
+          "still_hour_robe",
+          "strongmans_harness",
+          "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
+        ]
+      },
+      {
+        "name": "near-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "near-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "linen",
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "belt",
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "sash",
+        "slot": "cape",
+        "items": [
+          "ironbelly_sash"
+        ]
+      },
+      {
+        "name": "pendant",
+        "slot": "neck",
+        "items": [
+          "road_amulet",
+          "llama_wool_scarf",
+          "tidewater_amulet"
+        ]
+      },
+      {
+        "name": "headgear",
+        "slot": "head",
+        "items": [
+          "leather_hood",
+          "plate_helm",
+          "abbey_cowl",
+          "blackiron_helm",
+          "chain_coif",
+          "fellrunners_cap",
+          "gilded_laurel",
+          "ironbound_headguard",
+          "night_divers_goggles",
+          "still_hour_cowl",
+          "summit_hood",
+          "tidewalker_hood",
+          "willow_wreath"
+        ]
+      },
+      {
+        "name": "arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      }
+    ],
+    "RestRoadTallSitting": [
+      {
+        "name": "ground"
+      },
+      {
+        "name": "far-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "far-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "far-arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "far-gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      },
+      {
+        "name": "torso",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "body"
+        ]
+      },
+      {
+        "name": "chestpiece",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "body",
+        "items": [
+          "leather_jerkin",
+          "plate_cuirass",
+          "abbey_robe",
+          "blackiron_cuirass",
+          "chain_hauberk",
+          "fellrunners_vest",
+          "knurled_tabard",
+          "linen_vest",
+          "still_hour_robe",
+          "strongmans_harness",
+          "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
+        ]
+      },
+      {
+        "name": "near-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "near-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "linen",
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "belt",
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "sash",
+        "slot": "cape",
+        "items": [
+          "ironbelly_sash"
+        ]
+      },
+      {
+        "name": "pendant",
+        "slot": "neck",
+        "items": [
+          "road_amulet",
+          "llama_wool_scarf",
+          "tidewater_amulet"
+        ]
+      },
+      {
+        "name": "headgear",
+        "slot": "head",
+        "items": [
+          "leather_hood",
+          "plate_helm",
+          "abbey_cowl",
+          "blackiron_helm",
+          "chain_coif",
+          "fellrunners_cap",
+          "gilded_laurel",
+          "ironbound_headguard",
+          "night_divers_goggles",
+          "still_hour_cowl",
+          "summit_hood",
+          "tidewalker_hood",
+          "willow_wreath"
+        ]
+      },
+      {
+        "name": "arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      }
+    ],
+    "RestRoadTallStanding": [
+      {
+        "name": "ground"
+      },
+      {
+        "name": "whole",
+        "skills": [
+          "chest",
+          "back",
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms",
+          "core",
+          "quads",
+          "hamstrings",
+          "glutes",
+          "calves"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ]
+      },
+      {
+        "name": "far-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "far-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "far-arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "far-gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      },
+      {
+        "name": "torso",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "body"
+        ]
+      },
+      {
+        "name": "chestpiece",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "body",
+        "items": [
+          "leather_jerkin",
+          "plate_cuirass",
+          "abbey_robe",
+          "blackiron_cuirass",
+          "chain_hauberk",
+          "fellrunners_vest",
+          "knurled_tabard",
+          "linen_vest",
+          "still_hour_robe",
+          "strongmans_harness",
+          "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
+        ]
+      },
+      {
+        "name": "near-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "near-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "linen",
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "belt",
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "sash",
+        "slot": "cape",
+        "items": [
+          "ironbelly_sash"
+        ]
+      },
+      {
+        "name": "pendant",
+        "slot": "neck",
+        "items": [
+          "road_amulet",
+          "llama_wool_scarf",
+          "tidewater_amulet"
+        ]
+      },
+      {
+        "name": "headgear",
+        "slot": "head",
+        "items": [
+          "leather_hood",
+          "plate_helm",
+          "abbey_cowl",
+          "blackiron_helm",
+          "chain_coif",
+          "fellrunners_cap",
+          "gilded_laurel",
+          "ironbound_headguard",
+          "night_divers_goggles",
+          "still_hour_cowl",
+          "summit_hood",
+          "tidewalker_hood",
+          "willow_wreath"
+        ]
+      },
+      {
+        "name": "arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      }
+    ],
+    "RestRoadWideSitting": [
+      {
+        "name": "ground"
+      },
+      {
+        "name": "far-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "far-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "far-arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "far-gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      },
+      {
+        "name": "torso",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "body"
+        ]
+      },
+      {
+        "name": "chestpiece",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "body",
+        "items": [
+          "leather_jerkin",
+          "plate_cuirass",
+          "abbey_robe",
+          "blackiron_cuirass",
+          "chain_hauberk",
+          "fellrunners_vest",
+          "knurled_tabard",
+          "linen_vest",
+          "still_hour_robe",
+          "strongmans_harness",
+          "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
+        ]
+      },
+      {
+        "name": "near-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "near-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "linen",
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "belt",
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "sash",
+        "slot": "cape",
+        "items": [
+          "ironbelly_sash"
+        ]
+      },
+      {
+        "name": "pendant",
+        "slot": "neck",
+        "items": [
+          "road_amulet",
+          "llama_wool_scarf",
+          "tidewater_amulet"
+        ]
+      },
+      {
+        "name": "headgear",
+        "slot": "head",
+        "items": [
+          "leather_hood",
+          "plate_helm",
+          "abbey_cowl",
+          "blackiron_helm",
+          "chain_coif",
+          "fellrunners_cap",
+          "gilded_laurel",
+          "ironbound_headguard",
+          "night_divers_goggles",
+          "still_hour_cowl",
+          "summit_hood",
+          "tidewalker_hood",
+          "willow_wreath"
+        ]
+      },
+      {
+        "name": "arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      }
+    ],
+    "RestRoadWideStanding": [
+      {
+        "name": "ground"
+      },
+      {
+        "name": "whole",
+        "skills": [
+          "chest",
+          "back",
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms",
+          "core",
+          "quads",
+          "hamstrings",
+          "glutes",
+          "calves"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ]
+      },
+      {
+        "name": "far-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "far-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "far-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "far-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "far-arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "far-gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      },
+      {
+        "name": "torso",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "body"
+        ]
+      },
+      {
+        "name": "chestpiece",
+        "skills": [
+          "chest",
+          "core",
+          "back"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "body",
+        "items": [
+          "leather_jerkin",
+          "plate_cuirass",
+          "abbey_robe",
+          "blackiron_cuirass",
+          "chain_hauberk",
+          "fellrunners_vest",
+          "knurled_tabard",
+          "linen_vest",
+          "still_hour_robe",
+          "strongmans_harness",
+          "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
+        ]
+      },
+      {
+        "name": "near-shin",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-bootleg",
+        "skills": [
+          "calves"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-thigh",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "near-breeches",
+        "skills": [
+          "quads",
+          "hamstrings",
+          "glutes"
+        ],
+        "stages": [
+          1,
+          20
+        ],
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "near-foot",
+        "hiddenBy": [
+          "feet"
+        ]
+      },
+      {
+        "name": "near-shoe",
+        "slot": "feet",
+        "items": [
+          "wooden_heeled_boots",
+          "plate_sabatons",
+          "blackiron_sabatons",
+          "fellrunners_studs",
+          "hobnailed_boots",
+          "roadwarden_boots",
+          "rope_sandals",
+          "still_hour_slippers",
+          "tidewalker_boots",
+          "wayfarer_boots"
+        ]
+      },
+      {
+        "name": "linen",
+        "hiddenBy": [
+          "legs"
+        ]
+      },
+      {
+        "name": "belt",
+        "slot": "legs",
+        "items": [
+          "leather_leggings",
+          "plate_greaves",
+          "abbey_robe_skirt",
+          "blackiron_greaves",
+          "chain_leggings",
+          "fellrunners_breeches",
+          "heather_kilt",
+          "mile_eaters_leggings",
+          "quilted_knee_wraps",
+          "still_hour_skirt",
+          "tidewalker_breeches"
+        ]
+      },
+      {
+        "name": "sash",
+        "slot": "cape",
+        "items": [
+          "ironbelly_sash"
+        ]
+      },
+      {
+        "name": "pendant",
+        "slot": "neck",
+        "items": [
+          "road_amulet",
+          "llama_wool_scarf",
+          "tidewater_amulet"
+        ]
+      },
+      {
+        "name": "headgear",
+        "slot": "head",
+        "items": [
+          "leather_hood",
+          "plate_helm",
+          "abbey_cowl",
+          "blackiron_helm",
+          "chain_coif",
+          "fellrunners_cap",
+          "gilded_laurel",
+          "ironbound_headguard",
+          "night_divers_goggles",
+          "still_hour_cowl",
+          "summit_hood",
+          "tidewalker_hood",
+          "willow_wreath"
+        ]
+      },
+      {
+        "name": "arm",
+        "skills": [
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms"
+        ],
+        "stages": [
+          1,
+          20
+        ]
+      },
+      {
+        "name": "gloves",
+        "slot": "hands",
+        "items": [
+          "leather_palm_guards",
+          "plate_gauntlets",
+          "abbey_handwraps",
+          "blackiron_gauntlets",
+          "fellrunners_gloves",
+          "knurled_gauntlets",
+          "linen_wrist_wraps",
+          "still_hour_handwraps",
+          "stoker_gauntlets",
+          "tidewalker_gloves",
+          "twinbell_bracers"
+        ]
+      }
+    ]
+  },
+  "frames": {
+    "TrainRunStride": 12,
+    "TrainWalkStride": 12,
+    "TrainRunPaused": 1,
+    "TrainGhostCheer": 2,
+    "TrainGhostBeaten": 2,
+    "TrainRideTurn": 8,
+    "TrainRowStroke": 12,
+    "RestRoadTallSitting": 1,
+    "RestRoadTallStanding": 1,
+    "RestRoadWideSitting": 1,
+    "RestRoadWideStanding": 1
   }
 };

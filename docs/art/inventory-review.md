@@ -30,7 +30,7 @@ The remaining row is retired coins. The bag uses the Kinetics pouch. Currency, c
 
 - The original 90 rows use **88 distinct primary pictures**. Thick Whey and Thick Creatine reuse their ordinary counterparts. Give each its own asset mapping before replacing anything. Overwriting either common file would change both strengths.
 - Ironbound Barbell, Roadwarden’s Boots and the four lamps have dedicated lookups. The Watch uses five compact Roadwarden images. The compact Road Amulet is intentional. Its longer predecessor remains in the catalogue of files.
-- The **training wardrobe** has 12 applicable items with artwork. Eight cover all 11 sets, including the four [rest poses](rest-valley.html). The two gloves, Tattered Cape and Road Amulet cover cycling only. A total of 66 items belong to the seven slots supported by that wardrobe. Zero poses for food, rings or held weapons does not put them on a list of missing shirts. The vest demonstration remains outside the book.
+- The [fitting room](wardrobe-gallery.html) covers 66 wearable items across seven slots and 11 poses, including the four [rest poses](rest-valley.html). The [coverage report](wardrobe-coverage.csv) checks the fitted layers for each pose. Rings, food and held weapons sit outside the training wardrobe.
 
 ## Work that was already on the shelf
 

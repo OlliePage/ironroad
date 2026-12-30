@@ -8,13 +8,13 @@
 `game/sources/IronroadCore/Train/OwnBody.swift` is the app's reading of the same book.
 """
 import json
-import re
-import sqlite3
 import sys
-from contextlib import closing
 from pathlib import Path
 
 from PIL import Image
+
+import wardrobe_coverage as coverage
+from wardrobe_coverage import SLOTS, promised
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "design/assets/own-body"
@@ -22,22 +22,12 @@ SWIFT = ROOT / "game/sources/IronroadCore/Train/OwnBody.swift"
 CONTENT = ROOT / "game/content/ironroad-content.sqlite"
 STAGES = 20
 SKILLS = ("chest", "back", "shoulders", "biceps", "triceps", "forearms", "core", "quads", "hamstrings", "glutes", "calves")
-# Hands are on handlebars and oars, and a ring or an arrow is smaller than a pixel.
-SLOTS = ("head", "cape", "neck", "body", "legs", "hands", "feet")
 # Shown one after another on one screen, so one without the rest would turn back into the stand-in half way.
 TOGETHER = (("TrainRunStride", "TrainWalkStride", "TrainRunPaused", "TrainGhostCheer", "TrainGhostBeaten"),
             ("RestRoadTallSitting", "RestRoadTallStanding"), ("RestRoadWideSitting", "RestRoadWideStanding"))
 
 
-def app_table() -> tuple[dict[str, int], int]:
-    """The pictures, how many drawings each has, and the margin, as the app has them."""
-    text = SWIFT.read_text()
-    table = text[text.index("public static let drawings"):text.index("public static let margin")]
-    return ({name: int(count) for name, count in re.findall(r'"(\w+)": (\d+)', table)},
-            int(re.search(r"margin = (\d+)", text)[1]))
-
-
-DRAWINGS, MARGIN = app_table()
+DRAWINGS, MARGIN = coverage.app_table(SWIFT)
 
 
 def stand_in(name: str) -> Image.Image:
@@ -63,8 +53,11 @@ def files(layers: list[dict], levels: dict[str, int], worn: dict[str, str]) -> l
         return worn.get(layer.get("slot")) if worn.get(layer.get("slot")) in layer.get("items", []) else None
 
     drawn = {layer["slot"] for layer in layers if item(layer)}
+    whole = not drawn and any(layer["name"] == "whole" for layer in layers)
     out = []
     for layer in layers:
+        if layer["name"] != "ground" and (layer["name"] == "whole") != whole:
+            continue
         if drawn & set(layer.get("hiddenBy", [])) or (layer.get("slot") and not item(layer)):
             continue
         parts = [layer["name"]] + ([item(layer)] if layer.get("slot") else [])
@@ -73,12 +66,6 @@ def files(layers: list[dict], levels: dict[str, int], worn: dict[str, str]) -> l
             parts.append(f"{min(sorted(layer['stages']), key=lambda drawn: abs(drawn - middle)):02}")
         out.append("-".join(parts) + ".png")
     return out
-
-
-def promised(layers: list[dict]) -> list[str]:
-    return ["-".join([layer["name"], *([item] if item else []), *([f"{step:02}"] if step else [])]) + ".png"
-            for layer in layers for item in (layer.get("items", []) if layer.get("slot") else [None])
-            for step in (layer.get("stages", []) if layer.get("skills") else [None])]
 
 
 def pixel_scale(book: dict, name: str) -> int:
@@ -105,9 +92,7 @@ def soles(sheet: Image.Image, count: int) -> list[int]:
 
 
 def wearable() -> dict[str, list[str]]:
-    with closing(sqlite3.connect(f"file:{CONTENT}?mode=ro", uri=True)) as content:
-        rows = content.execute("SELECT slot, id FROM item WHERE slot IS NOT NULL ORDER BY position").fetchall()
-    return {slot: [item for place, item in rows if place == slot] for slot in SLOTS}
+    return coverage.wearable(CONTENT)
 
 
 def problems(book: dict, art: Path = ART) -> list[str]:
@@ -206,7 +191,8 @@ def main(words: list[str]) -> None:
             stand_in(name).save(folder / f"{name}.png")
         print(f"{len(DRAWINGS)} pictures are in {folder}")
     elif words == ["check"]:
-        print("\n".join(["Not drawn yet:", *(f"  {line}" for line in undrawn(book))]))
+        if missing := undrawn(book):
+            print("\n".join(["Not drawn yet:", *(f"  {line}" for line in missing)]))
         wrong = problems(book)
         if wrong:
             sys.exit("\n".join(["Does not fit:", *(f"  {line}" for line in wrong)]))
