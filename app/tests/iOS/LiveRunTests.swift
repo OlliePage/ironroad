@@ -404,7 +404,7 @@ struct LiveRunTests {
         machine.pick(ScriptedMachineLink.machine)
         link.onInput?(.linked(ScriptedMachineLink.machine))
         func invite() throws -> BesideState {
-            run.offerRow(metres: 5_000, ghost: nil) { id in
+            run.offerRow(metres: 5_000, ghost: nil, recorder: .pad) { id in
                 _ = await run.start(.init(activity: .rowing, isIndoor: true), target: .metres(5_000), watchOffer: id)
             }
             return try #require(run.offeredRow)
@@ -423,6 +423,8 @@ struct LiveRunTests {
         device.whilePreparing = nil
         let ready = try invite()
         #expect(ready.row?.phase == .setup && ready.row?.rowerConnected == true)
+        let invitation = try #require(ready.data)
+        #expect(BesideState(invitation)?.row?.recorder == .pad)
         device.now += 25
         let start = BesideRowCommand(ready, action: .start, at: run.now)
         await run.takeRowCommand(start)

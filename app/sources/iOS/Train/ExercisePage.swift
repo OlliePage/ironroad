@@ -147,7 +147,12 @@ struct ExercisePage: View {
                 Button(live.offeredRow == nil ? "Start on Watch" : "Cancel Watch start") {
                     if live.offeredRow != nil { return live.cancelRowOffer() }
                     guard beside.canOfferRow, machine?.isJoined == true else { return }
-                    live.offerRow(metres: metres, ghost: runs?.ghost) { id in
+                    let recorder: BesideRow.Recorder? = switch UIDevice.current.userInterfaceIdiom {
+                    case .pad: .pad
+                    case .phone: .phone
+                    default: nil
+                    }
+                    live.offerRow(metres: metres, ghost: runs?.ghost, recorder: recorder) { id in
                         guard machine?.isJoined == true, let question else { live.cancelRowOffer(); return }
                         await question.startFromWatch(id)
                     }

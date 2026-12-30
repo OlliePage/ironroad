@@ -976,10 +976,10 @@ extension SkillsAPIClient {
 #if os(iOS)
 extension LiveRun {
     /// The machine is paired, but the workout and its clock begin only on Start.
-    func offerRow(metres: Double, ghost: Ghost?, start: @escaping (UUID) async -> Void) {
+    func offerRow(metres: Double, ghost: Ghost?, recorder: BesideRow.Recorder? = nil, start: @escaping (UUID) async -> Void) {
         guard body == nil, ending == nil, !isStarting, scope == services.scope() else { return }
         let previous = ghost.flatMap { $0.runID != nil && $0.distanceMetres == metres ? $0.raceSeconds : nil }
-        let ready = BesideRow(phase: .setup, plannedMetres: metres, previousSeconds: previous, rowerConnected: true)
+        let ready = BesideRow(phase: .setup, plannedMetres: metres, previousSeconds: previous, rowerConnected: true, recorder: recorder)
         let at = now
         offeredRow = BesideState(workoutID: UUID().uuidString.lowercased(), kind: .row, startedAt: at, pausedAt: at, row: ready)
         startOfferedRow = start

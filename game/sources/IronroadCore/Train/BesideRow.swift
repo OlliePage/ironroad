@@ -4,6 +4,9 @@ import Foundation
 /// pace are already in Race. Keep the extra message small for the iPad link.
 public struct BesideRow: Codable, Equatable, Sendable {
     public enum Phase: String, Codable, Sendable { case setup, live, finish }
+    /// The device recording the row, even when its invitation travels through a phone.
+    public enum Recorder: String, Codable, Sendable { case pad = "p", phone = "f" }
+    public let recorder: Recorder?
     public let phase: Phase
     public let plannedMetres: Double?
     public let previousSeconds: Double?
@@ -11,10 +14,12 @@ public struct BesideRow: Codable, Equatable, Sendable {
     public let xpWaiting: Int?
 
     enum CodingKeys: String, CodingKey {
-        case phase = "p", plannedMetres = "m", previousSeconds = "s", rowerConnected = "c", xpWaiting = "x"
+        case phase = "p", plannedMetres = "m", previousSeconds = "s", rowerConnected = "c", xpWaiting = "x", recorder = "r"
     }
 
-    public init(phase: Phase, plannedMetres: Double? = nil, previousSeconds: Double? = nil, rowerConnected: Bool = false, xpWaiting: Int? = nil) {
+    public init(phase: Phase, plannedMetres: Double? = nil, previousSeconds: Double? = nil, rowerConnected: Bool = false, xpWaiting: Int? = nil,
+                recorder: Recorder? = nil) {
+        self.recorder = recorder
         self.phase = phase
         self.plannedMetres = plannedMetres
         self.previousSeconds = previousSeconds
