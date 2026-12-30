@@ -447,9 +447,9 @@ private struct WorkoutChestContents: View {
             let wide = size.width >= 560
             let columns = wide ? 3 : 2
             let rows = max(1, (drop.items.count + columns - 1) / columns)
-            let art = min(size.width * (wide ? 0.40 : 0.62), size.height * 0.37)
-            let side = min(size.width * (drop.items.count == 1 ? 0.55 : wide ? 0.28 : 0.41),
-                           max(74, size.height * (rows > 1 ? 0.16 : 0.26)))
+            let art = min(size.width * (wide ? 0.38 : 0.56), size.height * 0.34)
+            let side = min(size.width * (drop.items.count == 1 ? 0.50 : wide ? 0.24 : 0.34),
+                           max(68, size.height * (rows > 1 ? 0.15 : 0.24)))
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(spacing: 8) {
@@ -460,7 +460,7 @@ private struct WorkoutChestContents: View {
                         Spacer(minLength: 0)
                         ForEach(0..<rows, id: \.self) { row in
                             let end = drop.items.count - (rows - row - 1) * columns
-                            HStack(alignment: .top, spacing: 8) {
+                            HStack(alignment: .top, spacing: wide ? 24 : 14) {
                                 ForEach(max(0, end - columns)..<end, id: \.self) { index in
                                     item(drop.items[index], side: side, wide: wide)
                                 }
@@ -475,14 +475,14 @@ private struct WorkoutChestContents: View {
                         Spacer(minLength: 0)
                     }
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, max(24, size.width * 0.08))
                     .frame(maxWidth: .infinity, minHeight: max(0, size.height - 100))
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 Button(WorkoutLogCopy.done, action: done)
                     .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
                     .frame(maxWidth: 340)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, max(24, size.width * 0.08))
                     .padding(.vertical, 20)
                     .accessibilityIdentifier("phone.outcome.reward-done")
             }
@@ -510,7 +510,7 @@ private struct WorkoutChestContents: View {
             ItemArtwork(itemID: stack.itemID, fit: .slot)
                 .frame(width: side, height: side)
                 .shadow(color: .black.opacity(0.65), radius: 5, y: 3)
-                .overlay(alignment: .topTrailing) {
+                .overlay(alignment: .top) {
                     if opening.newItemIDs.contains(stack.itemID.rawValue) {
                         Text(SealedRewardRevealCopy.newFind)
                             .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.levelUp)
@@ -519,14 +519,14 @@ private struct WorkoutChestContents: View {
             Text(stack.quantity > 1 ? "\(name) ×\(stack.quantity)" : name)
                 .font(IronroadStyle.gameFont(size: wide ? 28 : 21))
                 .foregroundStyle(IronroadStyle.cream)
-                .lineLimit(3).minimumScaleFactor(0.7)
+                .fixedSize(horizontal: false, vertical: true)
             if let boost = EquipmentBoostSummary.chestLine(stack.itemID) {
                 Text(boost).font(IronroadStyle.gameFont(size: wide ? 21 : 16))
                     .foregroundStyle(IronroadStyle.figure)
             }
         }
         .shadow(color: .black, radius: 2, y: 2)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: side * 1.08)
         .accessibilityIdentifier("phone.outcome.sealed-reward.item.\(stack.itemID.rawValue)")
     }
 }
