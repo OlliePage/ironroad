@@ -4115,14 +4115,17 @@
       "id": "pl-wager-coverage",
       "area": "platform",
       "title": "Cover wager routes and records in release checks",
-      "status": "active",
+      "status": "done",
       "size": "S",
       "summary": "Include the smith’s two write routes and private records in the access and privacy checks.",
-      "session": "Codex/pl-wager-coverage — Check wager access on phone and Watch and document the account records",
       "depends": [
         "it-smith-wager"
       ],
-      "evidence": [],
+      "evidence": [
+        "game/tests/IronroadQATests/PrivacyPageTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed",
+        "tools/scripts/tests/test_rehearsal_room.py"
+      ],
       "updated": "2026-12-30"
     },
     {
@@ -5350,7 +5353,7 @@
       "id": "pl-xp-delay-drill",
       "area": "quality",
       "title": "Rehearse delayed XP comparisons offline",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Use sample players to detect a missing daily XP check, persistent disagreement and recovery, with no live alert or player information.",
       "depends": [
@@ -5359,11 +5362,11 @@
       ],
       "evidence": [
         "docs/operations/2026-12-30-xp-check-drill.md",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed",
         "tools/scripts/tests/test_xp_check_drill.py",
         "tools/scripts/xp_check_drill.py"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/pl-xp-delay-drill"
+      "updated": "2026-12-30"
     },
     {
       "id": "qa-roadmap-pages",
@@ -10569,7 +10572,7 @@
       "id": "sh-log-recorded-in",
       "area": "shell",
       "title": "Name the recording app on the workout page",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Explain where a workout came from on iPhone and iPad, keeping the XP figure separate.",
       "releaseExemption": "A clarification to the workout page already in use. The game can launch without this wording change.",
@@ -10580,10 +10583,11 @@
         "app/tests/iOS/LogBadgeTests.swift",
         "game/tests/IronroadCoreTests/ActivityReceiptsTests.swift",
         "game/tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
-        "game/tests/IronroadPersistenceTests/SQLiteActivityTrackStoreTests.swift"
+        "game/tests/IronroadPersistenceTests/SQLiteActivityTrackStoreTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/839",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-log-recorded-in"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-challenges-tab",
@@ -10640,7 +10644,7 @@
       "id": "sh-lift-return",
       "area": "shell",
       "title": "Recognise a saved lift from Home and the Log",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Name one verified personal-best set on the workout that owns it. Follow the same saved lift on return and check the iPad first set.",
       "depends": [
@@ -10651,10 +10655,11 @@
         "app/sources/iOS/PhoneNewBestRosette.swift",
         "app/tests/iOS/PhonePersonalBestPresentationTests.swift",
         "game/tests/IronroadPersistenceTests/SQLitePersonalBestTests.swift",
-        "game/tests/IronroadServerTests/WorkoutHistoryRouteTests.swift"
+        "game/tests/IronroadServerTests/WorkoutHistoryRouteTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/840",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-lift-return"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-inventory-wording",
@@ -17319,19 +17324,19 @@
       "id": "sh-train-machines-nearest",
       "area": "shell",
       "title": "Train offers only the machine beside you",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "START no longer asks about a machine across the gym or one of another sort. The list still has them, last, and says why. Where nothing is found it says that some makes, such as Precor, share nothing.",
       "depends": [
         "sh-train-machines-look"
       ],
       "evidence": [
+        "app/tests/iOS/MachineSessionTests.swift",
         "docs/research/2026-12-27-gym-machines.md"
       ],
       "updated": "2026-12-30",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "branch": "Codex/sh-train-machines-nearest",
-      "session": "Codex/sh-train-machines-nearest — Keep remembered machines out of START when distant or the wrong kind"
+      "branch": "claude/sh-train-machines-nearest"
     },
     {
       "id": "sh-train-treadmill-bike",

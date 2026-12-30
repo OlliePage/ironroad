@@ -105,6 +105,28 @@ final class LogBadgeTests: XCTestCase {
         }
     }
 
+    /// The list can still say Health when the workout page knows it was recorded here.
+    func testTheWorkoutPageNamesIronroadAsRecorder() async throws {
+        try ReleaseCheck.leavesOut("reads the source of a row on the workout page")
+        for look in [LogLook(), LogLook(isPad: true, width: 344, isCompact: true)] {
+            let row = ride(look.isPad ? "ironroad" : "health", title: "Rowing machine")
+            let detail = WorkoutDetailPayload(id: row.id, title: row.title, startedAt: row.startedAt, endedAt: row.endedAt,
+                attributions: row.attributions, exercises: [], detailsAvailable: false, detailMessage: nil,
+                badge: look.isPad ? nil : "ironroad")
+            let fixture = WorkoutReadFixture()
+            defer { fixture.removeCache() }
+            let host = try WorkoutViewHost(NavigationStack {
+                PhoneWorkoutDetailScreen(summary: row, settings: fixture.settings, xpFinalizationRevision: 0,
+                                         detailRequest: { _, _, _ in detail })
+            }.environment(\.logLook, look).frame(width: look.isPad ? 344 : 390))
+            defer { host.close() }
+            let read = try await host.renderedPage(test: self, name: "row-recorded-here-\(look.isPad)",
+                until: { $0.contains("xp gained") && $0.contains("recorded in ironroad") })
+            XCTAssertTrue(read.text.contains("recorded in ironroad"), read.text)
+            XCTAssertEqual(try heart(in: read.image), 0)
+        }
+    }
+
     /// Beside a six-figure award, a badge and a rosette the name still shows its last word.
     func testALongNameWrapsBesideTheBadge() async throws {
         try ReleaseCheck.leavesOut("reads a long name beside a badge")

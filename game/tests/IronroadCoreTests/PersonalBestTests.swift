@@ -79,6 +79,15 @@ import Testing
         let decoded = try JSONDecoder().decode(WorkoutSummaryPayload.self, from: data)
         #expect(decoded.bonusWeekend == weekend)
         #expect(decoded.hasNewBest)
+        #expect(decoded.bestSet == nil, "Earlier summaries only carried the flag")
+        let evidence = LiftRecords.newBests(templates: templates, observations: [
+            set("old", day: 1, kg: 80), set("both", day: 2, kg: 85, index: 2)
+        ], history: complete)
+        summary.bestSet = try #require(evidence["both"]?.first)
+        let updated = try JSONEncoder().encode(summary)
+        #expect(try JSONDecoder().decode(WorkoutSummaryPayload.self, from: updated) == summary)
+        struct OlderReader: Decodable { let hasNewBest: Bool }
+        #expect(try JSONDecoder().decode(OlderReader.self, from: updated).hasNewBest)
         #expect(decoded.totalXP == 10)
     }
     @Test func sheenIsAccountScopedOnceOnlyAndBounded() {

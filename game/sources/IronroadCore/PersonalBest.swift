@@ -14,10 +14,13 @@ public struct WorkoutNewBestPayload: Codable, Sendable, Equatable {
     public let estimatedOneRepMaxKilograms: Double
     public let ruleVersion: Int
     public let provenance: String
+    /// The variant as logged. The movement name can cover several different templates.
+    public let exerciseTitle: String?
 
     public init(key: String, name: String, skill: Skill, templateID: String, exerciseIndex: Int,
                 setIndex: Int, weightKilograms: Double, repetitions: Double,
-                previousEstimatedOneRepMaxKilograms: Double, estimatedOneRepMaxKilograms: Double) {
+                previousEstimatedOneRepMaxKilograms: Double, estimatedOneRepMaxKilograms: Double,
+                exerciseTitle: String? = nil) {
         self.key = key
         self.name = name
         self.skill = skill
@@ -30,6 +33,7 @@ public struct WorkoutNewBestPayload: Codable, Sendable, Equatable {
         self.estimatedOneRepMaxKilograms = estimatedOneRepMaxKilograms
         self.ruleVersion = 1
         self.provenance = "computedFromCompleteHistory"
+        self.exerciseTitle = exerciseTitle?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? exerciseTitle : nil
     }
     /// Fail closed for future, partial or malformed evidence without rewriting it.
     /// This validates presentation facts; it never awards or recomputes XP/history.
