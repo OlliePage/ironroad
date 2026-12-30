@@ -80,6 +80,23 @@ class Wardrobe(unittest.TestCase):
             self.assertEqual(files[belt+1], "sash-ironbelly_sash.png")
             self.assertFalse(any(file.startswith("mantle-") for file in files))
 
+    def test_cloth_folds_instead_of_only_turning_at_a_pivot(self):
+        # Translation and rotation preserve projected area apart from slight
+        # edge rounding. A folding hem exposes and hides fabric as it moves.
+        for pose in ("TrainRideTurn", "TrainRunStride", "TrainWalkStride", "TrainRowStroke"):
+            layers = shop.book()["pictures"][pose]
+            cloth = [layer for layer in layers if layer["name"] in ("linen", "mantle")]
+            for file in shop.body.promised(cloth):
+                with self.subTest(pose=pose, file=file), Image.open(shop.ART / pose / file) as strip:
+                    alpha = strip.getchannel("A")
+                    width = strip.width // shop.body.DRAWINGS[pose]
+                    areas = []
+                    for x in range(0, strip.width, width):
+                        frame = alpha.crop((x, 0, x + width, strip.height))
+                        areas.append(sum(frame.histogram()[128:]))
+                    self.assertGreater(min(areas), 0)
+                    self.assertGreater(max(areas) - min(areas), max(areas) * 0.01)
+
     def test_one_correction_only_changes_the_named_pose_and_build(self):
         draft, _ = shop.plan("fellrunners_vest", "leather_jerkin")
         corrections = self.root / "corrections/TrainRideTurn/chestpiece-fellrunners_vest-01"

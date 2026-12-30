@@ -4625,8 +4625,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-01.png",
         "bicycle.png",
-        "mantle-tattered_cape.png",
         "chestpiece-leather_jerkin-01.png",
+        "mantle-tattered_cape.png",
         "near-calf-01.png",
         "near-breeches-leather_leggings-01.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -4640,8 +4640,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-20.png",
         "bicycle.png",
-        "mantle-tattered_cape.png",
         "chestpiece-leather_jerkin-20.png",
+        "mantle-tattered_cape.png",
         "near-calf-20.png",
         "near-breeches-leather_leggings-20.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -4877,8 +4877,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-01.png",
         "bicycle.png",
-        "mantle-chalked_cape.png",
         "chestpiece-leather_jerkin-01.png",
+        "mantle-chalked_cape.png",
         "near-calf-01.png",
         "near-breeches-leather_leggings-01.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -4892,8 +4892,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-20.png",
         "bicycle.png",
-        "mantle-chalked_cape.png",
         "chestpiece-leather_jerkin-20.png",
+        "mantle-chalked_cape.png",
         "near-calf-20.png",
         "near-breeches-leather_leggings-20.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -5789,8 +5789,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-01.png",
         "bicycle.png",
-        "mantle-cape_of_the_iron_bar.png",
         "chestpiece-leather_jerkin-01.png",
+        "mantle-cape_of_the_iron_bar.png",
         "near-calf-01.png",
         "near-breeches-leather_leggings-01.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -5804,8 +5804,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-20.png",
         "bicycle.png",
-        "mantle-cape_of_the_iron_bar.png",
         "chestpiece-leather_jerkin-20.png",
+        "mantle-cape_of_the_iron_bar.png",
         "near-calf-20.png",
         "near-breeches-leather_leggings-20.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -5821,8 +5821,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-01.png",
         "bicycle.png",
-        "mantle-cape_of_the_long_road.png",
         "chestpiece-leather_jerkin-01.png",
+        "mantle-cape_of_the_long_road.png",
         "near-calf-01.png",
         "near-breeches-leather_leggings-01.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -5836,8 +5836,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-20.png",
         "bicycle.png",
-        "mantle-cape_of_the_long_road.png",
         "chestpiece-leather_jerkin-20.png",
+        "mantle-cape_of_the_long_road.png",
         "near-calf-20.png",
         "near-breeches-leather_leggings-20.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -5853,8 +5853,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-01.png",
         "bicycle.png",
-        "mantle-cape_of_the_still_hour.png",
         "chestpiece-leather_jerkin-01.png",
+        "mantle-cape_of_the_still_hour.png",
         "near-calf-01.png",
         "near-breeches-leather_leggings-01.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -5868,8 +5868,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-20.png",
         "bicycle.png",
-        "mantle-cape_of_the_still_hour.png",
         "chestpiece-leather_jerkin-20.png",
+        "mantle-cape_of_the_still_hour.png",
         "near-calf-20.png",
         "near-breeches-leather_leggings-20.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -5885,8 +5885,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-01.png",
         "bicycle.png",
-        "mantle-belted_plaid.png",
         "chestpiece-leather_jerkin-01.png",
+        "mantle-belted_plaid.png",
         "near-calf-01.png",
         "near-breeches-leather_leggings-01.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -5900,8 +5900,8 @@ const catalogue = {
         "far-shoe-wooden_heeled_boots.png",
         "far-arm-20.png",
         "bicycle.png",
-        "mantle-belted_plaid.png",
         "chestpiece-leather_jerkin-20.png",
+        "mantle-belted_plaid.png",
         "near-calf-20.png",
         "near-breeches-leather_leggings-20.png",
         "near-shoe-wooden_heeled_boots.png",
@@ -6453,18 +6453,6 @@ const catalogue = {
         "name": "bicycle"
       },
       {
-        "name": "mantle",
-        "slot": "cape",
-        "items": [
-          "tattered_cape",
-          "belted_plaid",
-          "cape_of_the_iron_bar",
-          "cape_of_the_long_road",
-          "cape_of_the_still_hour",
-          "chalked_cape"
-        ]
-      },
-      {
         "name": "torso",
         "skills": [
           "chest",
@@ -6511,6 +6499,18 @@ const catalogue = {
           "still_hour_robe",
           "strongmans_harness",
           "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
         ]
       },
       {
@@ -6874,18 +6874,6 @@ const catalogue = {
         ]
       },
       {
-        "name": "mantle",
-        "slot": "cape",
-        "items": [
-          "tattered_cape",
-          "belted_plaid",
-          "cape_of_the_iron_bar",
-          "cape_of_the_long_road",
-          "cape_of_the_still_hour",
-          "chalked_cape"
-        ]
-      },
-      {
         "name": "torso",
         "skills": [
           "chest",
@@ -6924,6 +6912,18 @@ const catalogue = {
           "still_hour_robe",
           "strongmans_harness",
           "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
         ]
       },
       {
@@ -7247,18 +7247,6 @@ const catalogue = {
         ]
       },
       {
-        "name": "mantle",
-        "slot": "cape",
-        "items": [
-          "tattered_cape",
-          "belted_plaid",
-          "cape_of_the_iron_bar",
-          "cape_of_the_long_road",
-          "cape_of_the_still_hour",
-          "chalked_cape"
-        ]
-      },
-      {
         "name": "torso",
         "skills": [
           "chest",
@@ -7297,6 +7285,18 @@ const catalogue = {
           "still_hour_robe",
           "strongmans_harness",
           "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
         ]
       },
       {
@@ -7623,18 +7623,6 @@ const catalogue = {
         ]
       },
       {
-        "name": "mantle",
-        "slot": "cape",
-        "items": [
-          "tattered_cape",
-          "belted_plaid",
-          "cape_of_the_iron_bar",
-          "cape_of_the_long_road",
-          "cape_of_the_still_hour",
-          "chalked_cape"
-        ]
-      },
-      {
         "name": "torso",
         "skills": [
           "chest",
@@ -7673,6 +7661,18 @@ const catalogue = {
           "still_hour_robe",
           "strongmans_harness",
           "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
         ]
       },
       {
@@ -8002,18 +8002,6 @@ const catalogue = {
         ]
       },
       {
-        "name": "mantle",
-        "slot": "cape",
-        "items": [
-          "tattered_cape",
-          "belted_plaid",
-          "cape_of_the_iron_bar",
-          "cape_of_the_long_road",
-          "cape_of_the_still_hour",
-          "chalked_cape"
-        ]
-      },
-      {
         "name": "torso",
         "skills": [
           "chest",
@@ -8052,6 +8040,18 @@ const catalogue = {
           "still_hour_robe",
           "strongmans_harness",
           "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
         ]
       },
       {
@@ -8375,18 +8375,6 @@ const catalogue = {
         ]
       },
       {
-        "name": "mantle",
-        "slot": "cape",
-        "items": [
-          "tattered_cape",
-          "belted_plaid",
-          "cape_of_the_iron_bar",
-          "cape_of_the_long_road",
-          "cape_of_the_still_hour",
-          "chalked_cape"
-        ]
-      },
-      {
         "name": "torso",
         "skills": [
           "chest",
@@ -8425,6 +8413,18 @@ const catalogue = {
           "still_hour_robe",
           "strongmans_harness",
           "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
         ]
       },
       {
@@ -8748,18 +8748,6 @@ const catalogue = {
         ]
       },
       {
-        "name": "mantle",
-        "slot": "cape",
-        "items": [
-          "tattered_cape",
-          "belted_plaid",
-          "cape_of_the_iron_bar",
-          "cape_of_the_long_road",
-          "cape_of_the_still_hour",
-          "chalked_cape"
-        ]
-      },
-      {
         "name": "torso",
         "skills": [
           "chest",
@@ -8798,6 +8786,18 @@ const catalogue = {
           "still_hour_robe",
           "strongmans_harness",
           "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
         ]
       },
       {
@@ -9124,18 +9124,6 @@ const catalogue = {
         ]
       },
       {
-        "name": "mantle",
-        "slot": "cape",
-        "items": [
-          "tattered_cape",
-          "belted_plaid",
-          "cape_of_the_iron_bar",
-          "cape_of_the_long_road",
-          "cape_of_the_still_hour",
-          "chalked_cape"
-        ]
-      },
-      {
         "name": "torso",
         "skills": [
           "chest",
@@ -9174,6 +9162,18 @@ const catalogue = {
           "still_hour_robe",
           "strongmans_harness",
           "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
         ]
       },
       {
@@ -9500,18 +9500,6 @@ const catalogue = {
         ]
       },
       {
-        "name": "mantle",
-        "slot": "cape",
-        "items": [
-          "tattered_cape",
-          "belted_plaid",
-          "cape_of_the_iron_bar",
-          "cape_of_the_long_road",
-          "cape_of_the_still_hour",
-          "chalked_cape"
-        ]
-      },
-      {
         "name": "torso",
         "skills": [
           "chest",
@@ -9550,6 +9538,18 @@ const catalogue = {
           "still_hour_robe",
           "strongmans_harness",
           "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
         ]
       },
       {
@@ -9876,18 +9876,6 @@ const catalogue = {
         ]
       },
       {
-        "name": "mantle",
-        "slot": "cape",
-        "items": [
-          "tattered_cape",
-          "belted_plaid",
-          "cape_of_the_iron_bar",
-          "cape_of_the_long_road",
-          "cape_of_the_still_hour",
-          "chalked_cape"
-        ]
-      },
-      {
         "name": "torso",
         "skills": [
           "chest",
@@ -9926,6 +9914,18 @@ const catalogue = {
           "still_hour_robe",
           "strongmans_harness",
           "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
         ]
       },
       {
@@ -10252,18 +10252,6 @@ const catalogue = {
         ]
       },
       {
-        "name": "mantle",
-        "slot": "cape",
-        "items": [
-          "tattered_cape",
-          "belted_plaid",
-          "cape_of_the_iron_bar",
-          "cape_of_the_long_road",
-          "cape_of_the_still_hour",
-          "chalked_cape"
-        ]
-      },
-      {
         "name": "torso",
         "skills": [
           "chest",
@@ -10302,6 +10290,18 @@ const catalogue = {
           "still_hour_robe",
           "strongmans_harness",
           "tidewalker_coat"
+        ]
+      },
+      {
+        "name": "mantle",
+        "slot": "cape",
+        "items": [
+          "tattered_cape",
+          "belted_plaid",
+          "cape_of_the_iron_bar",
+          "cape_of_the_long_road",
+          "cape_of_the_still_hour",
+          "chalked_cape"
         ]
       },
       {

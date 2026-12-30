@@ -60,13 +60,13 @@ async function strip(job) {
       g.translate(i * w + 300, 409);
       g.scale(0.6, 0.6);
       g.translate(-320, -607);
-      ride(g, layer, index, fit, i / count);
+      ride(g, layer, index, fit, i / count, job.worn);
     } else {
       g.translate(w * i, 0);
       g.beginPath();
       g.rect(0, 0, w, h);
       g.clip();
-      frame(mode.key, mode.key === 'Row' ? phases[i] : i / count, layer, index, fit, g);
+      frame(mode.key, mode.key === 'Row' ? phases[i] : i / count, layer, index, fit, g, job.worn);
     }
     g.restore();
     if (fixes[i]) {

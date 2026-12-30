@@ -81,6 +81,10 @@ The import only adds new items. It saves fitted sources and corrections under `d
 
 ## Maintaining the renderer
 
+Use [Cape & wrap](wardrobe-gallery.html#cloth) and step through a turn, then a run. Keep the band against the waist and lift the front fold with the near knee. The short end should trail the stride and clear the saddle. The torso ends inside the binding so a second hem cannot peek through. The wrap is drawn in `linen.cjs` and yields to equipped legwear.
+
+On each moving cape, watch a single fold travel from the shoulder to the loose edge. The brooch follows the shoulder. Wool has more drag than light chalk linen. `mantle.cjs` maps the painted folds, trim and crest together onto the moving cloth. Choose a weight for each new cape and check the end of the loop against its beginning. Keep the seated and standing rest poses still. Render these changes into the app strips before review.
+
 The 54 additional fits reuse painted anatomy and joint anchors. The upper, lower and accessory scripts preserve the tailoring, materials and markings. Each writes to its own fresh directory. Compare the results against `design/concepts/train/wardrobe/items/` before reviewing any revisions. Skirts and the kilt split into moving panels around the knee. The Ironbelly Sash takes the cape slot but draws just over the belt. Check its position through the rowing stroke.
 
 ```sh

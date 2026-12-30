@@ -122,7 +122,7 @@ def jobs(draft, item=None, like=None, source=None):
                                 fixes[j] = str(file)
                                 remaining.remove(file)
                     results.append(dict(**size, file=stem + ".png", layer=layer["name"], index=i,
-                                        fit=FITS[template][0] if template else None, fixes=fixes))
+                                        fit=FITS[template][0] if template else None, worn=worn, fixes=fixes))
     require(not remaining, f"Unknown correction paths {sorted(remaining)}")
     require(len({(j["picture"], j["file"]) for j in results}) == len(results), "Duplicate layer output")
     return results

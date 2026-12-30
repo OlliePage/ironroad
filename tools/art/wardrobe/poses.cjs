@@ -1,6 +1,8 @@
 // Ground contact and swing are specified separately for running and walking.
 // The other poses share shoulder, elbow, hip and knee anchors. A rower faces aft.
-const { tile, segment } = require('./rig.cjs');
+const { tile, segment, sprites } = require('./rig.cjs');
+const { mantle } = require('./mantle.cjs');
+const { linen } = require('./linen.cjs');
 const { sin, cos, hypot, atan2, acos, PI } = Math,
   tau = 2 * PI;
 const kinds = {
@@ -32,7 +34,7 @@ function sample(keys, t) {
     b = keys[i];
   return a.slice(1).map((x, j) => x + ((b[j + 1] - x) * (t - a[0])) / (b[0] - a[0]));
 }
-function frame(mode, f, l, i, item, g) {
+function frame(mode, f, l, i, item, g, worn) {
   const sit = mode.startsWith('Sit'),
     stretch = mode.startsWith('Stretch'),
     wide = mode.endsWith('Wide'),
@@ -158,11 +160,9 @@ function frame(mode, f, l, i, item, g) {
   if (l === 'mantle') {
     // Wind lifts the hem behind the runner. At rest it drops back against
     // the stone, or gathers above the gunwale during the stroke.
-    const flutter = sin(tau * f);
-    const fall = run ? -0.15 + 0.09 * flutter : walk ? -0.44 + 0.06 * flutter
-      : row ? -0.24 + 0.18 * p : sit ? -0.59 : -0.72;
-    tile(g, 'extras', [0, 0, 828, 646], [767, 121], [shoulder[0] - 3, shoulder[1] - 8],
-      row || sit ? 0.149 : 0.202, sit ? 0.119 : 0.147, fall);
+    const fall = run ? -0.15 : walk ? -0.44 : row ? -0.24 : sit ? -0.59 : -0.72;
+    mantle(g, sprites.extras, [shoulder[0] + 1, shoulder[1] - 21],
+      row || sit ? 0.149 : 0.202, sit ? 0.119 : 0.147, fall, mode, f, worn);
     return;
   }
   if (l === 'pendant') {
@@ -240,7 +240,10 @@ function frame(mode, f, l, i, item, g) {
     const kind = l === 'torso' ? skin : kit,
       x = (kind % 2) * 575,
       y = kind >= 2 ? 605 : 0;
-    tile(g, 'upright', [x + 159, y, 322, 601], [x + 321, y + 559], hip, 0.307 * (skin ? 1.1 : 0.94), 0.304, turn);
+    // End the bare torso inside the binding. Its old painted skirt would
+    // otherwise stick out below the moving wrap or an equipped belt.
+    const height = l === 'torso' ? 535 : 601;
+    tile(g, 'upright', [x + 159, y, 322, height], [x + 321, y + 559], hip, 0.307 * (skin ? 1.1 : 0.94), 0.304, turn);
     return;
   }
   if (l === 'headgear') {
@@ -263,10 +266,6 @@ function frame(mode, f, l, i, item, g) {
   }
   if (l === 'belt') {
     tile(g, 'extras', [638, 785, 604, 307], [921, 943], [hip[0], hip[1] - 6], 0.104, 0.099, turn);
-    return;
-  }
-  if (l === 'linen') {
-    tile(g, 'extras', [20, 708, 520, 500], [280, 778], [hip[0], hip[1] - 10], 0.152, 0.143, turn);
     return;
   }
   const t = phase;
@@ -313,6 +312,10 @@ function frame(mode, f, l, i, item, g) {
   }
   const h = [hip[0] + side * 3, hip[1]],
     knee = joint(h, ankle, row ? 82 : 81, row ? 84 : 82);
+  if (l === 'linen') {
+    linen(g, hip, knee, mode, f, i, turn);
+    return;
+  }
   if (l.endsWith('thigh') || l.endsWith('breeches')) {
     const type = l.endsWith('thigh') ? skin : kit;
     const joints = [

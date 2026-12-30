@@ -12894,15 +12894,17 @@
       "releaseExemption": "Follow-up to wardrobe coverage. Independent of the current release.",
       "area": "character",
       "title": "Cloth follows the traveller",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Fit the waist wrap to moving thighs and carry motion through each cape from the shoulder to the hem.",
-      "session": "Codex/ch-rest-study — Tailor the cloth in the fitting room and app",
       "depends": [
         "ch-all-fits"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/art/wardrobe-gallery.html"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
     },
     {
       "id": "ch-traveller-source-preflight",
