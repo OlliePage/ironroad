@@ -12165,7 +12165,7 @@
       "id": "sh-rook-evidence",
       "area": "shell",
       "title": "Find the two recorded rows behind a Rook challenge",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Resolve the player’s recorded machine row and the earlier effort, including duplicate Health records, before checking any surprise race reward. No inventory changes.",
       "depends": [
@@ -12176,7 +12176,8 @@
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-evidence"
+      "branch": "Codex/sh-rook-evidence",
+      "session": "Codex/sh-rook-evidence — Bind the recorded rowing encounter to the authenticated player and verify a one-time outcome"
     },
     {
       "id": "sh-rook-finish",
