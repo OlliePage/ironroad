@@ -279,7 +279,7 @@ struct WatchRunScene: View {
             if let art, let body = run.live.body, let race = body.race {
                 TimelineView(.animation(minimumInterval: 1 / 15, paused: isWristDown || !moves(body))) { moment in
                     let now = run.time(moment.date), reading = run.reading(at: now)
-                    WatchRunPicture(instant: instant(race, body, reading, now), kit: race.kit, art: art, second: now.timeIntervalSinceReferenceDate,
+                    WatchRunPicture(instant: instant(race, body, reading, now), kit: race.kit, art: art,
                                     badge: reading.flatMap { WatchRunBadge($0) }, scale: scale)
                 }
             }
@@ -331,7 +331,6 @@ struct WatchRunPicture: View {
     let instant: RaceInstant
     let kit: JourneyKit
     let art: JourneyArt
-    let second: Double
     var turns: Double?
     let badge: WatchRunBadge?
     let scale: WatchBoardScale
@@ -340,7 +339,7 @@ struct WatchRunPicture: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            JourneyScene(instant: instant, kit: kit, art: art, second: second, turns: turns)
+            JourneyScene(instant: instant, kit: kit, art: art, turns: turns)
             if let badge { WatchRunBadgeView(badge: badge, medal: instant.ghosts.first { $0.isMain }?.medal, middle: middle, top: top, scale: scale) }
         }
         .overlayPreferenceValue(WatchRunBadgeBounds.self) { badge in
