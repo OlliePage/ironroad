@@ -82,7 +82,8 @@ struct SkillsWidgetView: View {
     private func portrait(_ snapshot: SkillsWidgetSnapshot) -> some View {
         Group {
             if let portrait = snapshot.portrait(at: date) {
-                Image(portrait.rawValue).resizable().interpolation(.none).scaledToFit()
+                let levels = Dictionary(uniqueKeysWithValues: snapshot.skills.map { ($0.skill, $0.level) })
+                TravellerPortrait(traveller: OwnBody(levels: levels), ironbound: portrait == .ironbound)
             } else {
                 VStack(spacing: 8) {
                     Image(systemName: "person.crop.rectangle").font(.system(size: 30))

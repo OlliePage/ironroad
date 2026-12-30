@@ -1,5 +1,23 @@
 # Drawing the player's own body
 
+## Front view in Skills
+
+![The traveller at lifting levels 1, 20, 40, 60, 80 and 99](../images/brochure/growth.jpg)
+
+Tap **Power level** in Skills on iPhone or iPad to inspect the build under the kit. The Watch and the
+large Skills widget use the same paintings. The Ironbound Barbell appears as a separate item badge.
+The [two uneven builds](../images/brochure/mixed.jpg) are complete drawings. Keep the waist, hands
+and neck intact when drawing another build.
+
+The [master sheet](../../design/concepts/character/2026-12-30-front/growth.png) reads across each row.
+The last two figures have upper and lower levels of 80/20 and 20/80. `OwnBody.frontPortrait` compares
+mean growth stages for seven upper skills including core and four leg skills. It picks the nearest pair,
+giving the two halves equal weight. This selection only applies to portraits. Motion uses the book below.
+
+With the [wardrobe dependencies](../../tools/art/wardrobe/package.json) installed, run
+`node tools/art/wardrobe/front.cjs` from the root to update the shared WatchArt catalogue and both
+README plates together. Append `--check` to compare the exports. The face is a working study.
+
 For new equipment, follow [Fitting a new item to the training animations](wardrobe.md).
 It covers drawing guides, motion review, individual redraws and importing an approved item.
 
@@ -41,11 +59,10 @@ its skills are."
 
 ## What it has to look like
 
-- **The body and its growth** are approved in `design/concepts/character/2026-10-04-pixel-traveller/51-ladder-v3.png`: weedy at
-  level 1, almost comically large at 99.
-- **Its face is not.** Use the head of today's figure until there is an approved one.
-- **The drawing** is that of today's figures: a dark brown outline one pixel wide, a few flat tones to a surface, and hard edges,
-  with no blur. Only the shadow on the ground, in the pictures at rest, is see-through. Those figures are the quality to match.
+- **Growth** runs from very lean at level 1 to almost comically large at 99. The October approval
+  (AD-046) covers proportions only. Use the front paintings above for current portrait work.
+- **The drawing** keeps a dark brown contour, directional light and clear folds in the linen.
+  Check the face, neck and shoulders as one form at Watch size and at full resolution.
 - With nothing on, it wears a loincloth and is barefoot. Gear matches its own picture in
   `app/sources/Shared/SkillAssets.xcassets/Items/`.
 - Nothing is in its hands. They are on handlebars and oars.

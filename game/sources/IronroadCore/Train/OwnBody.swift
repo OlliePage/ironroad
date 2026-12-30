@@ -21,6 +21,31 @@ public struct OwnBody: Hashable, Sendable {
     public static func stage(level: Int) -> Int {
         min(stages, max(1, 1 + (level - 1) * stages / LevelCurve.maximumLevel))
     }
+
+    /// A front portrait is a whole painting, including the two uneven builds.
+    /// Compare the mean stage of each half, giving legs and upper body equal weight.
+    public var frontPortrait: String {
+        func mean(_ skills: [Skill]) -> Double {
+            Double(skills.reduce(0) { $0 + grown[$1, default: 1] }) / Double(skills.count)
+        }
+        let upper = mean([.chest, .back, .shoulders, .biceps, .triceps, .forearms, .core])
+        let lower = mean([.quads, .hamstrings, .glutes, .calves])
+        var selected = "1"
+        var nearest = Double.infinity
+        for (name, top, legs) in Self.portraits {
+            let dx = upper - Double(Self.stage(level: top))
+            let dy = lower - Double(Self.stage(level: legs))
+            let distance = dx * dx + dy * dy
+            if distance < nearest {
+                selected = name
+                nearest = distance
+            }
+        }
+        return "TravellerFront" + selected
+    }
+
+    private static let portraits: [(String, Int, Int)] =
+        [1, 20, 40, 60, 80, 99].map { (String($0), $0, $0) } + [("Upper", 80, 20), ("Lower", 20, 80)]
 }
 
 /// Which pictures of the player's own body have been drawn, and how each is put

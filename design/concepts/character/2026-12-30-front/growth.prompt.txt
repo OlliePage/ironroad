@@ -1,0 +1,5 @@
+origin: generated
+prompt: Draw eight front views of one adult Ironroad traveller as a transparent 4 by 2 sprite sheet. Match the illustrated runner's swept brown hair, beard, warm directional shading and dark contours. Draw the neck and shoulders together. Bare feet, plain linen wrap and empty hands. Keep the same head, eyeline, stance and ground. Follow the October study only for the progression from very lean to exaggerated strength. Read across the first row at levels 1, 20, 40 and 60, then 80, 99, upper 80 with legs 20 and upper 20 with legs 80. Draw each mixed figure whole.
+reference 1: design/concepts/character/2026-10-04-pixel-traveller/51-ladder-v3.png
+reference 2: design/assets/own-body/TrainRunStride/torso-20.png
+Production brief reconstructed for the master. The face remains a study pending owner approval.

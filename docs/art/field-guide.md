@@ -80,6 +80,13 @@ Give each item a name a traveller could say across a counter. Write in UK Englis
 
 ## The same person on every screen
 
+![The same traveller from level 1 to 99](../images/brochure/growth.jpg)
+
+Use the [front portrait guide](own-body-brief.md#front-view-in-skills) for Skills, Watch, the large widget
+and the README. Hold the eyes and feet steady across all eight drawings. Follow the neck down into the
+collarbones and check how light falls across the chest. Draw each uneven build as one figure. The October
+sheet records the proportions. Its face stays in the archive.
+
 An inventory painting answers what the player owns. The [wardrobe](wardrobe.md) answers how that object fits the person. The link is the item ID. Across the two, keep the same collar cut, trim, buckle count, wear location and palette. Match what a player can point to.
 
 For the training study, paint a continuous head, neck, collar and torso for each required posture. The moving arm owns the shoulder. Keep the fabric behind it. Start with a forward lean for cycling and an upright torso for the other current poses. Repaint wherever a bend reveals different folds. Keep the face, hairline and direction of light stable. A hood covers hair. It must never interrupt the jaw.

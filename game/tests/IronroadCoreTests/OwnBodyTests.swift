@@ -5,6 +5,22 @@ import Testing
 
 @Suite("The player's own body")
 struct OwnBodyTests {
+    @Test("The same eight front portraits as the illustrated growth guide")
+    func portraits() {
+        func portrait(_ top: Int, _ legs: Int) -> String {
+            var levels = Dictionary(uniqueKeysWithValues: Skill.lifting.map { ($0, top) })
+            for leg in [Skill.quads, .hamstrings, .glutes, .calves] { levels[leg] = legs }
+            return OwnBody(levels: levels).frontPortrait
+        }
+        for level in [1, 20, 40, 60, 80, 99] {
+            #expect(portrait(level, level) == "TravellerFront\(level)")
+        }
+        #expect(portrait(80, 20) == "TravellerFrontUpper")
+        #expect(portrait(20, 80) == "TravellerFrontLower")
+        #expect(portrait(50, 50) == "TravellerFront40")
+        #expect(OwnBody(levels: [.endurance: 99]).frontPortrait == "TravellerFront1")
+    }
+
     /// Worked out by `tools/character/pixel/levels.py`, which the art is drawn to.
     @Test("Levels fall on the same twenty stages as the art", arguments: [(1, 1), (5, 1), (6, 2), (50, 10), (51, 11), (95, 19), (96, 20), (99, 20)])
     func stages(level: Int, stage: Int) {

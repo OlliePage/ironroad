@@ -270,6 +270,7 @@ struct PadSkillsJoin: PreferenceKey {
 
 /// Fifteen skills, the Power level over them and their total under them.
 struct PadSkillsGrid: View {
+    @Environment(\.ownBody) private var traveller
     @ObservedObject var grid: SkillGridViewModel
     let layout: SkillsPageLayout
     let chosen: Skill?
@@ -316,8 +317,11 @@ struct PadSkillsGrid: View {
         HStack(spacing: 6) {
             if let pet = grid.activePet { PhoneActivePetBadge(skill: pet) }
             Button(action: showPowerCard) {
-                FadingHeadline(now: "Power level \(grid.fitnessLevel)", lost: grid.bestFitnessLevel.map { "best \($0)" },
-                               size: layout.room == .roomy ? 24 : 22)
+                HStack(spacing: 6) {
+                    if let traveller { TravellerPortrait(traveller: traveller).frame(height: SkillsPageLayout.powerRowHeight) }
+                    FadingHeadline(now: "Power level \(grid.fitnessLevel)", lost: grid.bestFitnessLevel.map { "best \($0)" },
+                                   size: layout.room == .roomy ? 24 : 22)
+                }
                     .padding(.horizontal, isPowerCardOpen ? 12 : 0)
                     .frame(height: SkillsPageLayout.powerRowHeight)
                     // A finger's height, over the gaps above and below the words.
