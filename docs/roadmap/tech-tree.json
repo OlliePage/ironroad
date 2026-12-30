@@ -5294,7 +5294,8 @@
         "sh-atrophy-plan",
         "pl-rehearsal-library",
         "pr-chest-finish",
-        "sh-forge-weight"
+        "sh-forge-weight",
+        "sh-lift-return"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -10600,6 +10601,21 @@
       "updated": "2026-09-28"
     },
     {
+      "id": "sh-lift-return",
+      "area": "shell",
+      "title": "Recognise a saved lift from Home and the Log",
+      "status": "active",
+      "size": "M",
+      "summary": "Name one verified personal-best set on the workout that owns it. Follow the same saved lift on return and check the iPad first set.",
+      "session": "Codex/sh-lift-return — Follow a confirmed lift through Home and the Log, keeping the existing workout and plan.",
+      "depends": [
+        "tf-new-best-where",
+        "sh-connected-journeys"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-inventory-wording",
       "area": "shell",
       "title": "Inventory, never bag",
@@ -12051,6 +12067,7 @@
         "in-train-figures"
       ],
       "evidence": [
+        "app/sources/watchOS/Train/WatchRestScreen.swift",
         "game/tests/IronroadCoreTests/RookWorkoutTests.swift"
       ],
       "updated": "2026-12-30",
@@ -12060,15 +12077,20 @@
       "id": "sh-rook-boat",
       "area": "shell",
       "title": "Rook joins a machine row in a black boat",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "Use the existing rowing stroke with a black hull and plum pennant. Show the same encounter, pass and result across phone, tablet and Watch.",
-      "session": "Codex/sh-rook-boat — Enable rowing and coordinate the first release with Rook in workouts",
+      "summary": "Use the existing rowing stroke with a black boat. Show the same encounter, pass and result across phone, tablet and Watch.",
       "depends": [
         "sh-row-rival-engine"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "app/tests/iOS/MachineSessionTests.swift",
+        "app/tests/watchOS/WatchBesideSessionTests.swift",
+        "docs/operations/2026-12-30-rook-rollout.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-boat"
     },
     {
       "id": "sh-rook-match",
