@@ -339,7 +339,7 @@ struct RiverRaceView: View {
                 if let art {
                     TimelineView(.animation(minimumInterval: 1 / 30, paused: still != nil)) { tick in
                         let seconds = reading.body.clock.raceSeconds(at: still ?? tick.date)
-                        JourneyScene(instant: race.instant(atRaceSeconds: seconds), kit: race.kit, art: art, isBare: true)
+                        JourneyScene(instant: race.instant(atRaceSeconds: seconds), kit: race.kit, art: art, isBare: true, wideRow: wide)
                     }
                 }
                 GeometryReader { proxy in
@@ -350,7 +350,7 @@ struct RiverRaceView: View {
                     } else {
                         if let name = moment.name {
                             chip(name + "  " + gap(moment.gap), wide ? 23 : 17, JourneyScene.ghostName)
-                                .frame(width: width * 0.42).position(x: width * (wide ? 0.19 : 0.23), y: top + 10)
+                                .frame(width: width * 0.42).position(x: width * (wide ? RiverBoard.ghostColumn : 0.23), y: top + 10)
                         }
                         chip("Rook  " + gap(opponent.gap), wide ? 28 : 21,
                              opponent.gap < 0 ? IronroadStyle.lagging : IronroadStyle.progress)

@@ -121,6 +121,8 @@ struct JourneyScene: View {
     var turns: Double?
     /// Too small for a word: the road in the corner of an iPad's map.
     var isBare = false
+    /// A wide rowing board reserves the edges for the personal gap and standings.
+    var wideRow = false
     /// At the top right, where something else stands: the map in the corner of an iPad. What is written keeps clear of it, and so does everybody.
     var corner = CGSize.zero
     /// The whole of a Watch's screen.
@@ -183,7 +185,7 @@ struct JourneyScene: View {
     /// Keep all three waterlines distinct even as the bows draw level.
     private func riverLanes(_ frame: JourneyFrame) -> RowingLanes? {
         guard kit.figure == .boat, let rival = instant.rival else { return nil }
-        return RowingLanes(frame, rival: rival, covered: corner.width, threeLanes: !frame.isOnWrist && !instant.ghosts.isEmpty)
+        return RowingLanes(frame, rival: rival, covered: corner.width, threeLanes: !frame.isOnWrist && !instant.ghosts.isEmpty, wideRow: wideRow)
     }
 
     private func skiff(_ art: FigureArt?, pose: JourneyFrame.Pose, rect: CGRect, isRook: Bool = false, _ context: GraphicsContext) {
@@ -549,6 +551,10 @@ struct RestValley: View {
     }
 }
 
+enum RiverBoard {
+    static let ghostColumn: CGFloat = 0.19
+}
+
 /// Presentation only. Positions follow the measured gap and compress near the
 /// screen edges. A paused or finished row stays where the two boats stopped.
 private struct RowingLanes {
@@ -559,15 +565,17 @@ private struct RowingLanes {
     let waterDepth: CGFloat
     private let ghostRise: CGFloat
     private let ghostWidth: CGFloat
+    private let ghostInset: CGFloat
 
-    init(_ frame: JourneyFrame, rival: RowRivalInstant, covered: CGFloat, threeLanes: Bool) {
+    init(_ frame: JourneyFrame, rival: RowRivalInstant, covered: CGFloat, threeLanes: Bool, wideRow: Bool) {
         let width = max(1, frame.size.width - covered)
         let height = frame.size.height
         // At a tie all three boats occupy the same horizontal space. Reserve the upper
         // third for controls and labels, and fit each wake above the next rower's head.
         // Keep that scale when the ghost moves off screen so the boats don't jump.
         let water = max(height * 0.45, height - max(136, height * 0.37))
-        let step = min(frame.scale * (frame.fillsWrist ? 0.72 : 1), width / 193, threeLanes ? water / 132 : height / 141)
+        let wide = threeLanes && wideRow
+        let step = min(frame.scale * (frame.fillsWrist ? 0.72 : 1), width / 193, threeLanes ? water / (wide ? 142 : 132) : height / 141)
         let gap = rival.gap
         // A small overtake must read at arm’s length. Keep the measured
         // gap for the label and reserve space for a whole hull on each side.
@@ -588,15 +596,17 @@ private struct RowingLanes {
         // in perspective and clear even the high point of a pull.
         let separation = threeLanes ? 42.0 : (fullPass ? 38.0 : 23.0)
         let rivalWidth = (threeLanes ? 100 : 110) * step
-        waterDepth = threeLanes ? 108 * step : 0
+        // Leave a strip of open water between the reeds and the far hull.
+        waterDepth = threeLanes ? (wide ? 126 : 108) * step : 0
         ghostRise = threeLanes ? 36 : 19
         ghostWidth = (threeLanes ? 82 : 94) * step
+        ghostInset = wide ? max(0, width * RiverBoard.ghostColumn - ghostWidth / 2) : 0
         rook = CGRect(x: middle - offset - rivalWidth / 2 - width * arriving * arriving,
                       y: y - separation * step, width: rivalWidth, height: rivalWidth * 64 / 120)
     }
 
     func ghost(at x: CGFloat, above: CGFloat) -> CGRect {
-        let left = min(visibleWidth - ghostWidth, max(0, x - ghostWidth / 2))
+        let left = min(visibleWidth - ghostWidth - ghostInset, max(ghostInset, x - ghostWidth / 2))
         return CGRect(x: left, y: rook.minY - (ghostRise + above) * scale, width: ghostWidth, height: ghostWidth * 64 / 120)
     }
 }
