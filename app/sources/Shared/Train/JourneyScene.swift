@@ -195,7 +195,9 @@ struct JourneyScene: View {
         let pose: JourneyFrame.Pose = rival.isStanding && kit.figure.isOnFoot ? .standing : .stride(kit.drawing(turns))
         var dark = context
         dark.addFilter(.colorMatrix(.rook))
-        draw(pose, middle: middle, top: frame.yourTop + 9, frame, size, dark, isRook: true)
+        // On the full-screen Watch ride the heart and zone bars leave less sky below the label.
+        let rise = frame.fillsWrist ? 1.0 : 9.0
+        draw(pose, middle: middle, top: frame.yourTop + rise, frame, size, dark, isRook: true)
     }
 
     /// Keep all three waterlines distinct even as the bows draw level.
