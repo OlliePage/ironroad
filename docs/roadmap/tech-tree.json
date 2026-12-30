@@ -2462,6 +2462,22 @@
       "updated": "2026-12-30"
     },
     {
+      "id": "ch-rest-reference",
+      "releaseExemption": "Preserves the rest paintings already in the app and aligns the local art previews. No release depends on the preview.",
+      "area": "character",
+      "title": "Keep the painted rest traveller in view",
+      "status": "active",
+      "size": "S",
+      "summary": "Keep the rest portraits in the app and show the same painted figure in the wardrobe previews.",
+      "session": "Codex/ch-rest-study — Align the rest renderer and the wardrobe preview with the painted traveller.",
+      "depends": [
+        "ch-rest-iron",
+        "ch-continuous-figure"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "ch-rest-study",
       "releaseExemption": "Local preview tool, outside the released app.",
       "area": "character",
