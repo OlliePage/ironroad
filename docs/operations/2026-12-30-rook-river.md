@@ -18,6 +18,10 @@ The invitation has an ID. A different target, a different ghost, leaving setup o
 
 ## Reviewing the native screens
 
+Run `TrainRunTests/testSavingARivalRowReachesWorkoutRewards` on a phone and a landscape iPad. The test follows the page from the result through Save to the XP total. The phone uses the win and the iPad uses the loss. The separate offline recorder test checks how many submissions reach the server.
+
+For a visual check, follow the previous effort from a slow opening to a tie at halfway. On the phone the portrait sits beside the view switch. The ghost, Rook and the traveller should be distinguishable at the tie. The chart measures the previous effort throughout, even when the lead over Rook changes.
+
 In a disposable simulator test, the Row and PadRow fixtures take the rival scenes arrival, race, win and loss. For finishes, add the existing `--ironroad-race-plays` argument so the button guard can advance beyond the instant the controls appear. Keep the guard in the app. Confirm that Save disappears and the saved result arrives. A tap by itself is insufficient.
 
 Capture the entire iPad screen after rotation with `XCUIScreen.main.screenshot()`. Read the image orientation when checking dimensions. A landscape app frame alone can still produce a cropped attachment.

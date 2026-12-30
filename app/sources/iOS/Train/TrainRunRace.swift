@@ -111,7 +111,15 @@ struct TrainRunRace: View {
                     RiverRaceView(race: race, reading: reading)
                         .frame(height: isPad ? 460 : 318)
                         .overlay(alignment: .topTrailing) {
-                            TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
+                            // Size the arrival against the actual switch, which can have two or three buttons.
+                            HStack(alignment: .top, spacing: 8) {
+                                if let opponent = reading.rowOpponent, opponent.joinedFor < RowRivalInstant.momentSeconds {
+                                    RiverArrival(wide: false)
+                                    Spacer(minLength: 0)
+                                }
+                                TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).fixedSize()
+                            }
+                            .padding(.top, 62).padding(.horizontal, isPad ? 28 : 14)
                         }
                 }
                 IronroadStyle.phoneBronze.frame(height: 4)
@@ -316,20 +324,9 @@ struct RiverRaceView: View {
                 }
                 GeometryReader { proxy in
                     let width = proxy.size.width
-                    let top = max(118, proxy.size.height * 0.395)
+                    let top = max(111, proxy.size.height * 0.32)
                     if opponent.joinedFor < RowRivalInstant.momentSeconds {
-                        HStack(spacing: 9) {
-                            RiverPortrait(side: wide ? 65 : 56)
-                            VStack(alignment: .leading, spacing: 1) {
-                                label("Rook joined the race", wide ? 28 : 23, IronroadStyle.figure)
-                                label("“Bet you can’t keep up.”", wide ? 25 : 21, IronroadStyle.cream)
-                            }
-                        }
-                        .padding(.leading, 6).padding(.trailing, 14).padding(.vertical, 6)
-                        .background(.black.opacity(0.81), in: RoundedRectangle(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(IronroadStyle.phoneBronze))
-                        .padding(.leading, wide ? 28 : 16).padding(.top, wide ? 45 : 100)
-                        .accessibilityIdentifier("train.row.arrival")
+                        if wide { RiverArrival(wide: true).padding(.leading, 28).padding(.top, 45) }
                     } else {
                         if let name = moment.name {
                             chip(name + "  " + RaceWords.gap(moment.gap), wide ? 23 : 17, JourneyScene.ghostName)
@@ -403,6 +400,28 @@ struct RiverRaceView: View {
     private func chip(_ words: String, _ size: CGFloat, _ colour: Color) -> some View {
         label(words, size, colour).padding(.horizontal, wide ? 18 : 10).padding(.vertical, 4)
             .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: wide ? 8 : 6))
+    }
+}
+
+private struct RiverArrival: View {
+    let wide: Bool
+
+    var body: some View {
+        HStack(spacing: wide ? 9 : 6) {
+            RiverPortrait(side: wide ? 65 : 46)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Rook joined the race").font(IronroadStyle.gameFont(size: wide ? 28 : 20))
+                    .foregroundStyle(IronroadStyle.figure)
+                Text("“Bet you can’t keep up.”").font(IronroadStyle.gameFont(size: wide ? 25 : 18))
+                    .foregroundStyle(IronroadStyle.cream)
+            }
+            .lineLimit(1).minimumScaleFactor(0.68)
+        }
+        .padding(.leading, 6).padding(.trailing, wide ? 14 : 8).padding(.vertical, wide ? 6 : 4)
+        .background(.black.opacity(0.81), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(IronroadStyle.phoneBronze))
+        .allowsHitTesting(false)
+        .accessibilityIdentifier("train.row.arrival")
     }
 }
 

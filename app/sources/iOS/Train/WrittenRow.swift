@@ -58,8 +58,11 @@ final class WrittenRow: RunSource {
         let isOfMedals = board.isOfMedals, scored = Self.isTimed || frame != nil
         let seconds = frame?.seconds ?? (Self.isTimed ? 227 : isBehind ? 761.0 : isOfMedals ? 947 : 953)
         if let frame {
-            // Halfway at the old pace of 2:16. At 15:29, rowing 2:08, close to within three metres of Rook.
-            points = [(0, 0), (680, 2_500), (899, 3_341.2125), (929, 3_458.4), (frame == .loss ? RivalFrame.loss.seconds : RivalFrame.win.seconds, 5_000)]
+            // Lose ground, catch the ghost and draw level at halfway. Both sides of the chart
+            // should survive Rook joining. Close to within three metres of him at 15:29.
+            points = [(0, 0), (140, 505), (280, 991), (400, 1_442), (520, 1_901), (610, 2_250),
+                      (680, 2_500), (790, 2_924), (850, 3_144), (899, 3_341.2125), (929, 3_458.4),
+                      (frame == .loss ? RivalFrame.loss.seconds : RivalFrame.win.seconds, 5_000)]
         } else {
             points = Self.isTimed ? TrainFixture.photograph == .rowTimed ? Self.timed : Self.timedWon : isOfMedals ? Self.medalPoints : Self.points
         }
