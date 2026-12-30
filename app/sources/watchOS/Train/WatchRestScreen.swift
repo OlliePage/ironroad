@@ -158,25 +158,29 @@ struct WatchRestRoad: View {
 
     var body: some View {
         let blend = RestRoad.blend(light), left = scale.size.width - 301, top = scale.size.height - 352
-        ZStack(alignment: .topLeading) {
-            RestValley(road: "RestRoadTall", light: light)
-                .frame(width: 301.5, height: 450)
-                .offset(x: left, y: top)
-            if let portrait = RestPortrait(ownBody, wide: false, standing: false, light: light) {
-                let box = portrait.frame
-                portrait.frame(width: box.width * 1.5, height: box.height * 1.5)
-                    .offset(x: left + box.minX * 1.5, y: top + box.minY * 1.5)
-            } else {
-                let figure = OwnBodyArt.shipped.figure("RestRoadTallSitting", of: ownBody)
-                let place = figure.box(CGRect(x: left + 217.5, y: top + 237, width: 73.5, height: 97.5))
-                lit(blend) { index in
-                    Image(uiImage: figure.drawings[index]).resizable().interpolation(.high).frame(width: place.width, height: place.height)
+        let pose = "RestRoadTallSitting"
+        let portrait = RestPortrait(ownBody, wide: false, standing: false, light: light)
+        WardrobeFigures(poses: portrait == nil ? [pose] : []) { dressed in
+            ZStack(alignment: .topLeading) {
+                RestValley(road: "RestRoadTall", light: light)
+                    .frame(width: 301.5, height: 450)
+                    .offset(x: left, y: top)
+                if let portrait {
+                    let box = portrait.frame
+                    portrait.frame(width: box.width * 1.5, height: box.height * 1.5)
+                        .offset(x: left + box.minX * 1.5, y: top + box.minY * 1.5)
+                } else {
+                    let figure = dressed[pose] ?? OwnBodyArt.shipped.figure(pose, of: ownBody)
+                    let place = figure.box(CGRect(x: left + 217.5, y: top + 237, width: 73.5, height: 97.5))
+                    lit(blend) { index in
+                        Image(uiImage: figure.drawings[index]).resizable().interpolation(.high).frame(width: place.width, height: place.height)
+                    }
+                    .offset(x: place.minX, y: place.minY)
                 }
-                .offset(x: place.minX, y: place.minY)
             }
+            .frame(width: scale.size.width, height: scale.size.height, alignment: .topLeading)
+            .clipped()
         }
-        .frame(width: scale.size.width, height: scale.size.height, alignment: .topLeading)
-        .clipped()
     }
 
     /// As much of each of the two lights as there should be (`RestRoadScene.lit`).
