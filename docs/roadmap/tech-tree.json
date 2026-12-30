@@ -11270,17 +11270,19 @@
       "id": "it-smith-wager",
       "area": "items",
       "title": "The Blacksmith's Wager",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "releaseExemption": "Optional visitor requested on 30 December 2026. The existing game can ship independently.",
       "summary": "A rare visitor stakes silver armour against a harder session. Show the agreed targets, gear and seven-day deadline in Challenges, Train and the weekly plan.",
-      "session": "Codex/it-smith-wager — Pin one wager to a routine and settle it from recorded sets.",
       "depends": [
         "it-random-events-server",
         "it-visitors-board-progress"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/product/2026-12-30-blacksmiths-wager.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/it-smith-wager"
     },
     {
       "id": "it-lamp-ritual",
