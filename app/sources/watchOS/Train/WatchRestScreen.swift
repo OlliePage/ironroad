@@ -86,9 +86,15 @@ struct WatchRestScreen: View {
                     .init(color: .black.opacity(0.6), location: 1)
                 ], startPoint: .top, endPoint: .bottom)
                 TimelineView(.periodic(from: start, by: 1)) { moment in
-                    benchClock(train.time(moment.date), scale)
+                    let now = train.time(moment.date)
+                    // The score belongs to the set just completed. Keep the next
+                    // set on screen after the opening update, even after a resume.
+                    let showMargin = now < rest.startedAt.addingTimeInterval(12) && now < rest.endsAt
+                    ZStack(alignment: .topLeading) {
+                        benchClock(now, scale)
+                        comparison(lift, score: showMargin ? train.store.rookScore : nil, scale)
+                    }
                 }
-                comparison(lift, score: train.store.rookScore, scale)
             } else {
                 TimelineView(.periodic(from: start, by: 1)) { moment in
                     road(train.time(moment.date), scale)
@@ -143,13 +149,13 @@ struct WatchRestScreen: View {
     /// Keep the margin inside the same capsule, leaving the bench in view.
     private func comparison(_ lift: RookLift, score: RookScore?, _ scale: WatchBoardScale) -> some View {
         let height: CGFloat = score == nil ? 40 : 48
-        return HStack(spacing: scale(5)) {
-            RookPortrait(size: scale(34))
+        return HStack(spacing: scale(6)) {
+            RookPortrait(size: scale(32))
             Text(RowRivalInstant.name)
-                .font(IronroadStyle.gameFont(size: scale(20)))
+                .font(IronroadStyle.gameFont(size: scale(19)))
                 .foregroundStyle(Color(hex: 0xEEC1FA))
-                .fixedSize()
-            Color(hex: 0x885D77).frame(width: scale(1), height: scale(23))
+                .frame(width: scale(40), alignment: .leading)
+            Color(hex: 0x926880).opacity(0.75).frame(width: scale(1), height: scale(22))
             VStack(spacing: 0) {
                 Text(WorkoutLogCopy.rookSet(lift))
                     .font(IronroadStyle.gameFont(size: scale(20)))
@@ -165,9 +171,9 @@ struct WatchRestScreen: View {
         }
         .padding(.leading, scale(4)).padding(.trailing, scale(10))
         .frame(width: scale(180), height: scale(height))
-        .background(LinearGradient(colors: [Color(hex: 0x33212F), Color(hex: 0x1D1116)],
+        .background(LinearGradient(colors: [Color(hex: 0x34232E), Color(hex: 0x191114)],
                                    startPoint: .top, endPoint: .bottom), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color(hex: 0xBC9176), lineWidth: scale(1)))
+        .overlay(Capsule().strokeBorder(Color(hex: 0xB28971), lineWidth: scale(1)))
         .shadow(color: .black.opacity(0.55), radius: scale(2), y: scale(2))
         .placed(scale, 14, 232 - height, 180, height)
         .accessibilityIdentifier("watch.train.rook.rest")

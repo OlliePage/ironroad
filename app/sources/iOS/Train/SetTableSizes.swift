@@ -18,7 +18,8 @@ struct SetTableSizes {
     // The rows.
     let head: CGFloat, headText: CGFloat
     var row: CGFloat
-    let rowGap: CGFloat, inset: CGFloat, trailing: CGFloat, columnGap: CGFloat
+    var rowGap: CGFloat
+    let inset: CGFloat, trailing: CGFloat, columnGap: CGFloat
     let block: CGFloat, blockCorner: CGFloat, blockText: CGFloat, blockGap: CGFloat
     /// The boards' × is of a taller face, and its line stands lower than the others.
     let timesDrop: CGFloat
@@ -32,9 +33,16 @@ struct SetTableSizes {
     private(set) var rookColumn: CGFloat = 0
     var rookSpace: CGFloat { rookColumn > 0 ? rookColumn + 10 : 0 }
 
+    var rivalPanelGap: CGFloat { inlineRook && row < 42 ? 16 : 0 }
+
     func withRook() -> Self {
         var result = self
         result.inlineRook = true
+        if block == Self.phone.block {
+            // The shorter logged rows leave room to separate the active set.
+            result.row = 36
+            result.rowGap = 3
+        }
         return result
     }
 

@@ -18,6 +18,9 @@ struct SetTableHeads: View {
     let heads: LiveWorkoutPresentation.Heads
     let sizes: SetTableSizes
 
+    let store: LiveWorkoutStore
+    let workout: LiveWorkout
+
     var body: some View {
         SetColumns(sizes: sizes) {
             head(WorkoutLogCopy.setHead).frame(width: sizes.block, alignment: .leading)
@@ -28,22 +31,36 @@ struct SetTableHeads: View {
         } count: {
             head(heads.count)
         } rival: {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 4) {
-                    RookPortrait(size: sizes.head - 3)
-                    Text(RowRivalInstant.name)
-                        .font(IronroadStyle.gameFont(size: sizes.headText))
-                        .foregroundStyle(Color(hex: 0xE9BFEA))
+            if let score = store.rookScore {
+                RookScoreButton(store: store, workout: workout, score: score, text: sizes.headText) {
+                    rivalHeading(disclosesScore: true)
                 }
-                .fixedSize()
-                RookPortrait(size: sizes.head - 3)
+            } else {
+                rivalHeading(disclosesScore: false)
             }
         } xp: {
             head(WorkoutLogCopy.xpHead)
         } check: {
             EmptyView()
         }
-        .frame(height: sizes.head)
+        .frame(height: sizes.inlineRook ? max(32, sizes.head) : sizes.head)
+    }
+
+    private func rivalHeading(disclosesScore: Bool) -> some View {
+        HStack(spacing: 3) {
+            RookPortrait(size: max(22, sizes.head - 4))
+            ViewThatFits(in: .horizontal) {
+                Text(RowRivalInstant.name)
+                    .font(IronroadStyle.gameFont(size: sizes.headText))
+                    .fixedSize()
+                Color.clear.frame(width: 0)
+            }
+            if disclosesScore {
+                TrainChevron().stroke(lineWidth: 1.5).frame(width: 8, height: 4)
+            }
+        }
+        .foregroundStyle(Color(hex: 0xE9BFEA))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func head(_ words: String) -> some View {
@@ -101,7 +118,7 @@ struct LiveSetTable: View {
                         }
                     }
                 }
-                .padding(.top, current && row.id == rows.first?.id ? 2 : 0)
+                .padding(.top, current ? (row.id == rows.first?.id ? 2 : sizes.rivalPanelGap) : 0)
                 .padding(.bottom, current ? sizes.panelGap : sizes.rowGap)
             }
             if page.workout.current == nil, page.workout.correcting == nil {
@@ -232,11 +249,11 @@ struct SetColumns<Block: View, Last: View, Load: View, Count: View, Rival: View,
                 let width = max(0, proxy.size.width - fixed - rest)
                 HStack(spacing: sizes.columnGap) {
                     block.padding(.trailing, sizes.blockGap)
-                    ZStack { Color.clear; last }.frame(width: width * 0.22)
+                    ZStack { Color.clear; last }.frame(width: width * 0.24)
                     ZStack { Color.clear; load }.frame(width: width * 0.17)
-                    ZStack { Color.clear; count }.frame(width: width * 0.14)
-                    ZStack { Color.clear; rival }.frame(width: width * 0.27)
-                    ZStack { Color.clear; xp }.frame(width: width * 0.20)
+                    ZStack { Color.clear; count }.frame(width: width * 0.15)
+                    ZStack { Color.clear; rival }.frame(width: width * 0.25)
+                    ZStack { Color.clear; xp }.frame(width: width * 0.19)
                     ZStack(alignment: sizes.checkPlace) { Color.clear; check }.frame(width: sizes.tickColumn).padding(.leading, sizes.tickGap)
                 }
                 .frame(height: proxy.size.height)
@@ -337,7 +354,8 @@ private struct SetRowView: View {
         .background {
             if isLogged {
                 HitTimeline(hit: hit) { time in
-                    TrainPalette.logged.mix(with: TrainPalette.flash, by: time.map(SetHitMotion.flash) ?? 0)
+                    RoundedRectangle(cornerRadius: sizes.inlineRook || sizes.rookColumn > 0 ? 5 : 0)
+                        .fill(TrainPalette.logged.mix(with: TrainPalette.flash, by: time.map(SetHitMotion.flash) ?? 0))
                 }
             }
         }
@@ -471,21 +489,34 @@ struct CurrentSetPanel: View {
                     Spacer(minLength: 0)
                     if let advice {
                         RestAdvice(words: advice).padding(.trailing, sizes.panelPadding.trailing)
-                    } else if sizes.rookColumn == 0, let lift = page.workout.rookLift(row.id),
-                              page.workout.row(row.id)?.set.weightKilograms != lift.kilograms || store.rookScore == nil
-                                || lift.reps > store.strip.count {
-                        Menu {
-                            Button(WorkoutLogCopy.trainSolo) { store.change(isNews: false) { $0.trainSolo() } }
-                        } label: {
-                            HStack(spacing: 4) {
-                                RookPortrait(size: sizes.lastText + 4)
+                    } else if sizes.rookColumn == 0, !isPutRight, let lift = page.workout.rookLift(row.id) {
+                        if let score = store.rookScore {
+                            if let reps = score.leadAt {
+                                Text(WorkoutLogCopy.repsForLead(reps))
+                                    .font(IronroadStyle.gameFont(size: sizes.headText))
+                                    .foregroundStyle(IronroadStyle.figure)
+                                    .lineLimit(2).minimumScaleFactor(0.75)
+                                    .multilineTextAlignment(.trailing)
+                                    .padding(.trailing, sizes.panelPadding.trailing)
+                                    .accessibilityIdentifier("train.rook.target")
+                            } else if lift.reps > store.strip.count {
+                                // A count beyond the picker cannot carry the portrait.
+                                RookPill(lift: lift, size: sizes.headText, showLoad: true)
+                                    .frame(maxWidth: sizes.headText * 4.5)
+                                    .padding(.trailing, sizes.panelPadding.trailing)
+                            }
+                        } else {
+                            // Older comparison drafts have no match score to open.
+                            Menu {
+                                Button(WorkoutLogCopy.trainSolo) { store.change(isNews: false) { $0.trainSolo() } }
+                            } label: {
                                 RookPill(lift: lift, size: sizes.headText, showLoad: true)
                                     .frame(maxWidth: sizes.headText * 4.5)
                             }
+                            .buttonStyle(.plain)
+                            .padding(.trailing, sizes.panelPadding.trailing)
+                            .accessibilityIdentifier("train.rook")
                         }
-                        .buttonStyle(.plain)
-                        .padding(.trailing, sizes.panelPadding.trailing)
-                        .accessibilityIdentifier("train.rook")
                     }
                 }
                 .frame(height: sizes.weight.height)

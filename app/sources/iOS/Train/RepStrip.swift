@@ -111,9 +111,11 @@ struct RepStrip: View {
         private func marks(_ count: Int) -> some View {
             let both = count == rook && count == record
             let size = both ? min(sizes.rosette.strip, (sizes.cell.width - 4) / 2) : sizes.rosette.strip
+            let portrait = both ? size : min(sizes.stripTop * 2, size + 2)
             return HStack(spacing: 2) {
                 if count == rook {
-                    RookPortrait(size: size)
+                    RookPortrait(size: portrait)
+                        .background(Circle().fill(Color(hex: 0x2D1F2B)).padding(-1))
                         .accessibilityIdentifier("train.rep.\(count).rook")
                 }
                 if count == record {
@@ -121,14 +123,14 @@ struct RepStrip: View {
                         .accessibilityIdentifier("train.rep.\(count * step).rosette")
                 }
             }
-            .offset(y: -sizes.rosette.over)
+            .offset(y: count == rook ? -portrait / 2 : -sizes.rosette.over)
             .allowsHitTesting(false)
         }
 
         private func cell(_ count: Int) -> some View {
             let isAim = count == aim
             let paid: Double? = if xp.indices.contains(count - 1), case .xp(let xp) = xp[count - 1] { xp } else { nil }
-            return VStack(spacing: -2) {
+            return VStack(spacing: rook == nil ? -2 : 3) {
                 Text(verbatim: "\(count * step)")
                     .font(IronroadStyle.gameFont(size: sizes.cellText))
                     .foregroundStyle(isAim ? IronroadStyle.figure : IronroadStyle.cream)
@@ -142,7 +144,7 @@ struct RepStrip: View {
             }
             .fixedSize()
             // Under its count a cell has its XP; without one the count is in the middle.
-            .padding(.bottom, paid == nil ? 0 : sizes.cellFoot + (isAim ? sizes.aimLift : 0))
+            .padding(.bottom, paid == nil ? 0 : sizes.cellFoot + (isAim ? sizes.aimLift : 0) + (rook == nil ? 0 : 3))
             .frame(width: sizes.cell.width, height: sizes.cell.height, alignment: paid == nil ? .center : .bottom)
             .background {
                 let shape = RoundedRectangle(cornerRadius: sizes.cellCorner)
