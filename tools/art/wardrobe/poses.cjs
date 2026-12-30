@@ -2,7 +2,8 @@
 // The other poses share shoulder, elbow, hip and knee anchors. A rower faces aft.
 const { tile, segment, sprites } = require('./rig.cjs');
 const { mantle } = require('./mantle.cjs');
-const { stroke } = require('./stroke.cjs');
+const { rowingArm } = require('./rowing-arm.cjs');
+const { stroke, socket } = require('./stroke.cjs');
 const { linen } = require('./linen.cjs');
 const { joinElbow } = require('./skin-light.cjs');
 const { sin, cos, hypot, atan2, acos, PI } = Math,
@@ -82,7 +83,7 @@ function frame(mode, f, l, i, item, g, worn) {
           ? 0.34
           : sit ? 0.19 : 0;
   const shoulder = row ? boat.shoulder : add(hip, 80, turn - PI / 2),
-    head = add(hip, row ? 151 : 130, turn - PI / 2);
+    head = row ? boat.head : add(hip, 130, turn - PI / 2);
 
   // Positions in the original rest layout. The seat and feet share the
   // same anchors at every strength, including in the cropped Watch view.
@@ -186,14 +187,15 @@ function frame(mode, f, l, i, item, g, worn) {
     return;
   }
   if (l === 'pendant') {
-    const collar = add(hip, row ? 106 : 104, turn - PI / 2);
+    const scarf = row && worn === 'llama_wool_scarf';
+    const collar = add(hip, row ? (scarf ? 98 : 106) : 104, turn - PI / 2);
     const swing = stride ? sin(tau * f) * (run ? 0.13 : 0.065) : row ? -0.19 * recovery : 0;
     tile(g, 'extras', [851, 67, 377, 549], [1042, 133], [collar[0] + 9, collar[1]],
       row ? 0.098 : 0.115, row ? 0.102 : 0.121, -0.31 + turn * 0.48 + swing);
     return;
   }
   if (l.endsWith('arm') || l.endsWith('gloves')) {
-    const s = [shoulder[0] + (far ? 7 : -5), shoulder[1] + (far ? -4 : 0)];
+    const s = row ? (far ? [shoulder[0] + 14, shoulder[1] - 5] : shoulder) : [shoulder[0] + (far ? 7 : -5), shoulder[1] + (far ? -4 : 0)];
     let elbow, hand;
     if (sit) {
       // Both forearms bear against the thighs. The far wrist projects past
@@ -204,8 +206,8 @@ function frame(mode, f, l, i, item, g, worn) {
       elbow = [s[0] + 55, s[1] + (far ? 0 : 1)];
       hand = [hip[0] + (far ? 122 : 110), hip[1] - 105];
     } else if (row) {
-      hand = [boat.grip[0] + (far ? 18 : 0), boat.grip[1] - (far ? 8 : 0)];
-      elbow = joint(s, hand, 60, 71, 1);
+      hand = [boat.grip[0] + (far ? 14 : 0), boat.grip[1] - (far ? 8 : 0)];
+      elbow = joint(s, hand, 61, 68, 1);
       if (l === 'far-arm') {
         // Far scull disappears behind the rail, not inside the fist.
         const end = [425 + (425 - hand[0]) * 1.84, 400];
@@ -244,11 +246,12 @@ function frame(mode, f, l, i, item, g, worn) {
       const angle = atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
       const long = kit === 3;
       tile(g, 'upper', long ? [611, 1076, 201, 152] : [687, 831, 138, 86],
-        long ? [749, 1176] : [757, 881], hand, 0.229, 0.234, angle - 0.55, far);
+        long ? [749, 1176] : [757, 881], hand, row ? 0.259 : 0.229, row ? 0.268 : 0.234, angle - 0.55, far);
       return;
     }
+    if (row) return rowingArm(g, s, elbow, hand, skin, far);
     let y = skin ? 562 : 0;
-    segment(g, 'arms', [20, 166 + y, 570, 340], [162, 308 + y], [498, 365 + y], s, elbow, row ? (skin ? 1.02 : 0.88) : skin ? 1.18 : 1);
+    segment(g, 'arms', [20, 166 + y, 570, 340], [162, 308 + y], [498, 365 + y], s, elbow, skin ? 1.18 : 1);
     // The torso already carries the deltoid. Unify the two bands of
     // shadow with reflected light, keeping the arm opaque over a cape.
     if (!far) {
@@ -271,7 +274,7 @@ function frame(mode, f, l, i, item, g, worn) {
       [1131, 343 + y],
       elbow,
       hand,
-      row ? (skin ? 1.1 : 0.99) : skin ? 1.28 : 1.15,
+      skin ? 1.28 : 1.15,
     ));
     return;
   }
@@ -281,7 +284,7 @@ function frame(mode, f, l, i, item, g, worn) {
       // on both, even for a vest that leaves the chest exposed.
       const rival = worn === 'rook';
       tile(g, 'rowers', [rival ? 768 : 0, 0, 768, 1024],
-        [rival ? 1100 : 465, 960], hip, skin ? 0.209 : 0.187, 0.192, turn);
+        [rival ? 1126 : 465, 960], hip, skin ? 0.19 : 0.166, 0.165, turn);
       if (l === 'torso') return;
     }
     const kind = l === 'torso' ? skin : kit,
@@ -298,7 +301,7 @@ function frame(mode, f, l, i, item, g, worn) {
       // Fit the collar round the neck, keeping the existing skin underneath.
       const top = 207;
       tile(g, 'upright', [x + 159, y + top, 322, height - top],
-        [x + 321, y + 559], [-3, 0], skin ? 0.395 : 0.363, 0.322);
+        [x + 284, y + 308], socket, skin ? 0.365 : 0.332, 0.322);
       g.restore();
       return;
     }
@@ -306,15 +309,16 @@ function frame(mode, f, l, i, item, g, worn) {
     return;
   }
   if (l === 'headgear') {
-    let pos = kit === 2 ? [1018, 761] : [1034, 1052];
+    const visor = row && (worn === 'plate_helm' || worn === 'blackiron_helm');
+    const pos = kit === 2 ? [1018, 761] : [1034, 1052];
     tile(
       g,
       'upper',
       [880, footRow[kit], 284, kit == 2 ? 289 : 309],
       pos,
-      [head[0] - 3, head[1] - 3],
-      0.409,
-      0.403,
+      [head[0] - 3, head[1] - (visor ? 7 : 3)],
+      row ? 0.31 : 0.409,
+      row ? 0.31 : 0.403,
       turn - 0.02,
     );
     return;

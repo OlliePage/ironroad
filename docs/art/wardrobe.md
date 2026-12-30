@@ -130,10 +130,12 @@ The [rowing atlas](../../design/concepts/train/wardrobe/rowers.png) pairs the tr
 
 The [stroke](../../tools/art/wardrobe/stroke.cjs) uses the same twelve phases for both boats. The feet stay on the stretcher as the seat slides. The shoulders swing after the legs drive, the elbows come back beside the ribs and the hands move away before the knees come up. The shaft runs through a fixed oarlock. Check the recovery as well as the drive.
 
+For rowing, register the centre of the sleeve opening in the upright crop at (125, 308). The body and every top use the same shoulder position relative to the hip. Fit the arm to that opening before adding a glove, hood or cape. The [rowing arm renderer](../../tools/art/wardrobe/rowing-arm.cjs) shades one continuous surface over both bones. The atlas supplies the texture inside the arm. Its painted outlines would draw a second edge through the elbow. Check the unbroken outline and the wrist on the grip at the catch, drive, finish and recovery. Compare the lightest and strongest builds in leather, plate and cloth at full size before looking at the Watch.
+
 With the wardrobe dependencies installed, run these from the repository root.
 
 - `node tools/art/wardrobe/rowers.cjs` rebuilds the black boat, the fallback traveller and Rook's portrait in the shared catalogue. Supply a PNG path in external scratch for a contact sheet.
-- `python3 -m unittest tools.art.tests.test_rowers` checks every top at both builds in every stroke and checks the packaged drawings.
+- `python3 -m unittest tools.art.tests.test_rowers` checks head fit across tops, shoulder coverage, the path to the grip and the packaged drawings.
 - `python3 tools/art/own_body.py check` checks the entire book. Use the existing wardrobe verification process for fitted clothing. A release needs the matching wardrobe published with the app.
 
 On a debug build use `--ironroad-train-state Row --ironroad-rival` or `PadRow` on the tablet. Without the rival argument the usual row stays quiet. On Watch use `--ironroad-train-state` with `WatchRiverRivalJoined`, `WatchRiverRival`, `WatchRiverRivalPassed` or `WatchRiverRivalFinish` for the companion's four moments.

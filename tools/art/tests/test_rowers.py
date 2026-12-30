@@ -3,7 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import wardrobe as shop  # noqa: E402
@@ -33,10 +33,39 @@ class Rowers(unittest.TestCase):
                 self.assertNotIn(plain, fitted)
                 with Image.open(root / next(p for p in fitted if p.startswith("chestpiece-"))) as shirt:
                     for index, (rect, head) in enumerate(heads):
-                        # Directional skin lighting may change the colour, never
-                        # the silhouette or the seat-to-eye distance.
-                        self.assertTrue(head.getchannel("A").tobytes() == shirt.crop(rect).getchannel("A").tobytes(),
-                                        (item, level, index))
+                        # Above the ears the silhouette must match exactly.
+                        # A raised collar may add pixels beside the jaw, but
+                        # every opaque head pixel must survive the swap.
+                        bare = head.getchannel("A")
+                        worn = shirt.crop(rect).getchannel("A")
+                        crown = (0, 0, width, 32)
+                        self.assertIsNone(ImageChops.difference(bare, worn).crop(crown).getbbox(), (item, level, index))
+                        self.assertIsNone(ImageChops.subtract(bare, worn).getbbox(), (item, level, index))
+
+    def test_arm_covers_armhole_and_connects_to_the_handle(self):
+        # Landmarks on the dressed sheet, independent of the generator.
+        # The former near arm exposed the centre of the cuirass socket and
+        # left the deltoid above its rim, even though every head test passed.
+        poses = [
+            (0, (466, 234), (410, 257), (342, 250)),
+            (4, (550, 237), (504, 277), (442, 250)),
+            (7, (565, 241), (563, 302), (515, 253)),
+            (10, (529, 234), (475, 262), (408, 277)),
+        ]
+        root = shop.ART / "TrainRowStroke"
+        for stage in ("01", "20"):
+            with Image.open(root / f"arm-{stage}.png") as arm:
+                alpha = arm.getchannel("A")
+                for i, socket, elbow, grip in poses:
+                    x, y = socket
+                    offset = i * (arm.width // 12)
+                    x += offset
+                    self.assertGreater(alpha.crop((x-10, y-10, x+11, y+11)).getextrema()[0], 127, (stage, i))
+                    for (x0, y0), (x1, y1) in ((socket, elbow), (elbow, grip)):
+                        for step in range(65):
+                            x = offset + round(x0 + (x1-x0) * step / 64)
+                            y = round(y0 + (y1-y0) * step / 64)
+                            self.assertGreater(alpha.getpixel((x, y)), 127, (stage, i, x, y))
 
     def test_the_black_boat_and_traveller_move_at_the_same_registration(self):
         folder = shop.body.ROOT / "app/sources/Shared/TrainRunAssets.xcassets"
