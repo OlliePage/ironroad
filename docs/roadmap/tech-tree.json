@@ -12201,7 +12201,7 @@
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
       "depends": [
@@ -12216,7 +12216,8 @@
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-match"
+      "branch": "Codex/sh-rook-match",
+      "session": "Codex/sh-rook-match — Fit the iPad add-set control without clipping either first row"
     },
     {
       "id": "sh-rook-offer",
@@ -12237,7 +12238,7 @@
       "id": "sh-rook-profile",
       "area": "shell",
       "title": "Choose a private training rival",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Save a rival name, challenge and weekly limit for one player across devices. Match the limit to recent training days.",
       "depends": [
@@ -12251,7 +12252,8 @@
         "game/tests/IronroadPersistenceTests/RivalProfileTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-profile"
+      "branch": "Codex/sh-rook-profile",
+      "session": "Codex/sh-rook-profile — Give the rival an independent season, gradual training progression and native profiles"
     },
     {
       "id": "sh-rook-river",
