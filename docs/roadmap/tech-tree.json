@@ -4112,6 +4112,20 @@
       "releaseExemption": "Tests only: players receive nothing from it."
     },
     {
+      "id": "pl-wager-coverage",
+      "area": "platform",
+      "title": "Cover wager routes and records in release checks",
+      "status": "active",
+      "size": "S",
+      "summary": "Include the smith’s two write routes and private records in the access and privacy checks.",
+      "session": "Codex/pl-wager-coverage — Check wager access on phone and Watch and document the account records",
+      "depends": [
+        "it-smith-wager"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "pl-notification-scoping",
       "area": "platform",
       "title": "Scope the five notification stores",
@@ -5295,7 +5309,8 @@
         "pl-rehearsal-library",
         "pr-chest-finish",
         "sh-forge-weight",
-        "sh-lift-return"
+        "sh-lift-return",
+        "pl-wager-coverage"
       ],
       "evidence": [],
       "updated": "2026-12-30"
