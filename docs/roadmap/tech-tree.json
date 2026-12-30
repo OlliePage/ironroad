@@ -2543,6 +2543,23 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "ch-art-delivery",
+      "area": "character",
+      "title": "Pack each wearable for download",
+      "status": "branch",
+      "size": "M",
+      "summary": "Keep base figures on the device and prepare immutable artwork files for the kit worn in each training pose.",
+      "depends": [
+        "ch-own-body-ride"
+      ],
+      "evidence": [
+        "docs/art/wardrobe-delivery.md"
+      ],
+      "updated": "2026-12-30",
+      "releaseExemption": "An offline export tool. App releases continue to bundle the same artwork.",
+      "branch": "Codex/ch-art-delivery"
+    },
+    {
       "id": "ch-style-anchor",
       "area": "character",
       "title": "Character style anchor",
@@ -2689,7 +2706,8 @@
         "ch-own-body-ride",
         "ch-outfit-workshop",
         "ch-item-style",
-        "ch-rest-iron"
+        "ch-rest-iron",
+        "ch-wardrobe-cache"
       ],
       "evidence": [
         "docs/art/critique-rubric.md"
@@ -2851,6 +2869,24 @@
         "https://github.com/OlliePage/ironroad/pull/48"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "ch-wardrobe-cache",
+      "area": "character",
+      "title": "Keep just the artwork needed for the current outfit",
+      "status": "branch",
+      "size": "M",
+      "summary": "Verify and store the wearable drawings a player needs on this device, with a bounded offline cache.",
+      "depends": [
+        "ch-own-body-ride"
+      ],
+      "evidence": [
+        "app/sources/Shared/Orchestration/WardrobeCache.swift",
+        "docs/art/wardrobe-cache.md",
+        "game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-wardrobe-cache"
     },
     {
       "id": "ch-visual-standard",
@@ -12964,6 +13000,21 @@
       "branch": "Codex/ch-rest-study"
     },
     {
+      "id": "ch-continuous-figure",
+      "releaseExemption": "Art refinement for the existing exercise and rest poses, independent of the release gate.",
+      "area": "character",
+      "title": "Draw the whole figure through a stretch",
+      "status": "active",
+      "size": "M",
+      "summary": "Draw shoulders, linen, knees and ankles together for rest and pause. Improve the joins in fitted movement.",
+      "session": "Codex/ch-rest-study — Address doubled contours, broken ankles and loose linen on the road and at rest",
+      "depends": [
+        "ch-traveller-front"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "ch-traveller-source-preflight",
       "area": "character",
       "title": "Traveller historical source input preflight",
@@ -14056,15 +14107,17 @@
       "releaseExemption": "Visual refinement to the traveller and front page. Independent of the current release.",
       "area": "character",
       "title": "The traveller seen from the front",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show six growth milestones in the current training style across the app and front page.",
-      "session": "Codex/ch-rest-study — Replace the old front-facing traveller and document the growth that is available",
       "depends": [
         "ch-cloak-fall"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/art/own-body-brief.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
     },
     {
       "id": "nt-workout-xp-toast",
