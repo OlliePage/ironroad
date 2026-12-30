@@ -111,7 +111,13 @@ struct WatchBesideRiver: View {
                 .placed(scale, 26, 34, 156, 50)
             if helper.heartIsMissing(at: now) { WatchBesideNoHeart(scale: scale).placed(scale, 29, 172, 150, 44) }
         }
-        plate(moment).placed(scale, 14, 116, 180, 24)
+        if activity == .cycling, case .rival(let rival) = moment,
+           let line = RoadRook.forFigure(.bicycle)?.speech(rival, onWrist: true) {
+            WatchRoadSpeech(line: line, ahead: rival.gap <= 0, scale: scale)
+                .placed(scale, 25, 114, 158, 22)
+        } else {
+            plate(moment).placed(scale, 14, 116, 180, 24)
+        }
     }
 
     /// Whoever is raced, or why there is no race just now.
@@ -128,9 +134,6 @@ struct WatchBesideRiver: View {
         case .lost: return Text(verbatim: helper.helpsPad ? WorkoutLogCopy.waitingForPad : WorkoutLogCopy.waitingForPhone).foregroundStyle(WatchTrainColour.amber)
         case .paused: return Text(verbatim: RunCopy.pausedHead).foregroundStyle(WatchTrainColour.amber)
         case .rival(let rival):
-            if activity == .cycling, let words = RoadRook.forFigure(.bicycle)?.speech(rival, onWrist: true) {
-                return Text(verbatim: "Rook  " + words).foregroundStyle(WatchTrainColour.cream)
-            }
             if rival.joinedFor < RowRivalInstant.momentSeconds {
                 return Text(verbatim: "\(RowRivalInstant.name) joined!").foregroundStyle(WatchTrainColour.figure)
             }

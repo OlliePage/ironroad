@@ -51,3 +51,40 @@ extension RowRivalResult {
         return lead + " by " + (margin < 60 ? "\(Int(margin.rounded())) s" : RaceWords.time(margin))
     }
 }
+
+/// A swim has no measured halfway crossing. Offer a target from the previous
+/// swim's pace, never a race result. Recalculate when the entered distance changes.
+public struct SwimChallenge: Equatable, Sendable {
+    public let metres: Double
+    public let elapsed: Double
+    public let target: Double
+
+    public init?(_ swim: RunBody, previous: RunHistoryItem?) {
+        guard swim.activity == .swimming, swim.runID.uuid.15 < 64,
+              let finish = swim.finishPressedAt, let distance = swim.typedMetres,
+              (500...20_000).contains(distance),
+              let previous, previous.startedAt < swim.clock.startedAt, previous.isIndoor == swim.isIndoor,
+              (0.9...1.1).contains(previous.distanceMetres / distance) else { return nil }
+        let pace = previous.raceSeconds * 1_000 / previous.distanceMetres
+        let seconds = swim.clock.raceSeconds(at: finish)
+        guard PaceUnit.per100Metres.range.contains(pace),
+              PaceUnit.per100Metres.range.contains(seconds * 1_000 / distance) else { return nil }
+        metres = distance
+        elapsed = seconds.rounded()
+        // Rook's usual five per cent speed advantage, over the entered distance.
+        target = (pace * distance / 1_000 / 1.05).rounded()
+    }
+
+    public var comparison: String {
+        let gap = abs(elapsed - target)
+        guard gap > 0 else { return "On target" }
+        let margin = gap < 60 ? "\(Int(gap)) s" : RaceWords.time(gap)
+        return margin + (elapsed < target ? " under target" : " over target")
+    }
+
+    public var reply: String {
+        if elapsed == target { return "Did you borrow my clock?" }
+        if elapsed > target { return "I’ll save you a lane." }
+        return target - elapsed == 1 ? "A second. Unbelievable." : "I’ll need a faster turn."
+    }
+}

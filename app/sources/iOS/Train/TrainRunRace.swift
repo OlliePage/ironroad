@@ -180,9 +180,10 @@ struct TrainRunRace: View {
     @ViewBuilder
     private func chart(_ points: [GapPoint], _ reading: RunReading, isLow: Bool) -> some View {
         let body = reading.body
+        let instant = body.activity == .rowing ? nil : body.race?.instant(atRaceSeconds: body.clock.raceSeconds(at: reading.now))
         TrainGapChart(points: points, caption: showsMap || isLow ? nil : RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: JourneyKit.kit(for: body.activity).pace),
                       reaches: body.reached(at: reading.now) ?? 1, medals: body.medalLines(at: reading.now),
-                      isPace: body.chartIsPace, isLow: isLow)
+                      isPace: body.chartIsPace, isLow: isLow, personalGap: instant?.rival == nil ? nil : instant?.gap)
             .frame(maxHeight: showsMap ? 104 : nil)
             .padding(.top, isLow ? 6 : showsMap ? 14 : 26)
     }

@@ -221,17 +221,61 @@ struct TrainRunFinish: View {
     /// The picture over everything else: iPhone, and an iPad's window that is not wide.
     private func column(_ sizes: RunFinishSizes) -> some View {
         VStack(spacing: 0) {
-            picture(sizes)
-                // The question of how far needs the room.
-                .frame(height: sizes.picture - (page.asksWatts ? 86 : page.asksHowFar ? 68 : 0) - (page.leftGoing == nil ? 0 : 108))
-                // A medal and its words take its place.
-                .overlay(alignment: .bottomLeading) { if win == nil, raced == nil, rival == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
-                .padding(.bottom, 8)
+            if let swim = swimChallenge {
+                swimHeader(swim)
+            } else {
+                picture(sizes)
+                    // The question of how far needs the room.
+                    .frame(height: sizes.picture - (page.asksWatts ? 86 : page.asksHowFar ? 68 : 0) - (page.leftGoing == nil ? 0 : 108))
+                    // A medal and its words take its place.
+                    .overlay(alignment: .bottomLeading) { if win == nil, raced == nil, rival == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
+                    .padding(.bottom, 8)
+            }
             told(sizes).padding(.horizontal, sizes.side)
             paid(sizes)
         }
         // The picture goes up under the clock.
         .ignoresSafeArea(edges: .top)
+    }
+
+    // The pool distance can still be edited. This is a pace target for the value
+    // in the field, never a measured crossing or a saved race against Rook.
+    private var swimChallenge: SwimChallenge? {
+        guard !isPad, saved == .no, reading.body.activity == .swimming, !reading.isTooFast,
+              page.canSave, page.stopped == nil, page.leftGoing == nil else { return nil }
+        return SwimChallenge(reading.body, previous: reading.before)
+    }
+
+    private func swimHeader(_ swim: SwimChallenge) -> some View {
+        VStack(spacing: 10) {
+            HStack {
+                name(.phone)
+                Spacer(minLength: 4)
+                Text(verbatim: RunCopy.metres(swim.metres)).foregroundStyle(IronroadStyle.cream)
+                    .font(IronroadStyle.gameFont(size: 25))
+            }
+            RoadSpeech(gap: swim.comparison, line: swim.reply, finish: true).frame(height: 66)
+            HStack {
+                time("You", swim.elapsed, leading: true)
+                Spacer(minLength: 8)
+                time("Rook’s target", swim.target, leading: false)
+            }
+            IronroadStyle.phoneBronze.frame(height: 1)
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .padding(.horizontal, 16)
+        .padding(.top, 71).padding(.bottom, 8)
+    }
+
+    private func time(_ label: String, _ seconds: Double, leading: Bool) -> some View {
+        VStack(alignment: leading ? .leading : .trailing, spacing: 2) {
+            Text(verbatim: label).font(IronroadStyle.gameFont(size: 20))
+                .foregroundStyle(leading ? IronroadStyle.muted : Color(hex: 0xEDC2F5))
+            IronroadStyle.numberText(RaceWords.time(seconds), size: 43)
+                .font(IronroadStyle.gameFont(size: 43))
+                .foregroundStyle(leading ? IronroadStyle.figure : IronroadStyle.cream)
+        }
+        .padding(.horizontal, 8)
     }
 
     private func wide(_ size: CGSize) -> some View {

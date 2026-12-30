@@ -46,3 +46,32 @@ struct RoadRookTests {
         #expect(RoadRook.gap(1.6) == "2 m behind")
     }
 }
+
+extension RoadRookTests {
+    @Test("The swim target uses elapsed time and the corrected distance, without creating a race")
+    func swimTarget() throws {
+        let id = try #require(UUID(uuidString: "33E4F259-ED82-443F-B5AA-1F3B4AD49A00"))
+        var body = RunBody(runID: id, activity: .swimming, isIndoor: true, plannedMetres: 1_200,
+                           startedAt: start, distanceSource: .typed)
+        func previous(indoor: Bool = true, distance: Double = 1_200) -> RunHistoryItem {
+            RunHistoryItem(id: "past", recordID: nil, title: "Pool swim", startedAt: start - 86_400,
+                           activeSeconds: 1_730, raceSeconds: 1_740, distanceMetres: distance,
+                           hasTrack: false, source: "ironroad", isIndoor: indoor)
+        }
+        body.typedMetres = 1_200
+        #expect(SwimChallenge(body, previous: previous()) == nil)
+        body.clock.pause(at: start + 1_640)
+        body.finishPressedAt = start + 1_656
+        let result = try #require(SwimChallenge(body, previous: previous()))
+        #expect(result.elapsed == 1_656 && result.target == 1_657)
+        #expect(result.comparison == "1 s under target")
+        #expect(SwimChallenge(body, previous: previous(indoor: false)) == nil)
+        #expect(SwimChallenge(body, previous: previous(distance: 900)) == nil)
+        body.typedMetres = 1_100
+        let revised = try #require(SwimChallenge(body, previous: previous()))
+        #expect(revised.target == 1_519)
+        #expect(body.race == nil && body.rivalResult(at: start + 1_656) == nil)
+        body.typedMetres = nil
+        #expect(SwimChallenge(body, previous: previous()) == nil)
+    }
+}

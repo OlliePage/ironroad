@@ -343,12 +343,10 @@ struct WatchRunPicture: View {
             JourneyScene(instant: instant, kit: kit, art: art, turns: turns)
             if let rival = instant.rival, let words = RoadRook.forFigure(kit.figure) {
                 let line = words.speech(rival, onWrist: true) ?? RoadRook.gap(rival.gap)
-                Text(verbatim: "Rook  " + line)
-                    .font(IronroadStyle.gameFont(size: scale(17))).foregroundStyle(IronroadStyle.cream)
-                    .lineLimit(1).minimumScaleFactor(0.65).padding(.horizontal, scale(7)).frame(height: scale(21))
-                    .background(Color(hex: 0x251A26), in: RoundedRectangle(cornerRadius: scale(5)))
+                WatchRoadSpeech(line: line, ahead: rival.gap <= 0, scale: scale)
+                    .frame(width: scale(158), height: scale(25))
                     .anchorPreference(key: WatchRunBadgeBounds.self, value: .bounds) { $0 }
-                    .frame(width: scale.size.width - scale(12)).offset(x: scale(6), y: scale(29))
+                    .frame(width: scale.size.width - scale(12)).offset(x: scale(6), y: scale(33))
             } else if let badge { WatchRunBadgeView(badge: badge, medal: instant.ghosts.first { $0.isMain }?.medal, middle: middle, top: top, scale: scale) }
         }
         .overlayPreferenceValue(WatchRunBadgeBounds.self) { badge in
@@ -511,5 +509,38 @@ struct WatchRunWristDown: View {
             }
         }
         .containerIdentifier("watch.run.wrist-down")
+    }
+}
+
+/// A single line under the clock on foot, or under the heart zones on the paired bike.
+struct WatchRoadSpeech: View {
+    let line: String
+    let ahead: Bool
+    let scale: WatchBoardScale
+
+    var body: some View {
+        let rim = Color(hex: 0xBD916E), plum = Color(hex: 0x231720)
+        HStack(spacing: scale(6)) {
+            Text(verbatim: RowRivalInstant.name).foregroundStyle(Color(hex: 0xEDC2F5))
+            Text(verbatim: line).foregroundStyle(IronroadStyle.cream).frame(maxWidth: .infinity)
+        }
+        .font(IronroadStyle.gameFont(size: scale(17)))
+        .lineLimit(1).minimumScaleFactor(0.65)
+        .padding(.horizontal, scale(8))
+        .frame(maxHeight: .infinity)
+        .background(plum, in: RoundedRectangle(cornerRadius: scale(7)))
+        .overlay(RoundedRectangle(cornerRadius: scale(7)).strokeBorder(rim, lineWidth: scale(1)))
+        .overlay {
+            GeometryReader { proxy in
+                let x = proxy.size.width * (ahead ? 0.76 : 0.24), y = proxy.size.height - scale(1)
+                let tip = Path { path in
+                    path.move(to: CGPoint(x: x - scale(11), y: y))
+                    path.addLine(to: CGPoint(x: x, y: y + scale(6)))
+                    path.addLine(to: CGPoint(x: x, y: y))
+                }
+                tip.fill(plum)
+                tip.stroke(rim, lineWidth: scale(1))
+            }
+        }
     }
 }

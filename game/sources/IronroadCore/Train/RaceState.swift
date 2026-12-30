@@ -321,7 +321,9 @@ public struct RaceState: Codable, Sendable, Equatable {
     /// The strip under the road, from the same metres as the picture. The flag
     /// stands where the run says (`RunBody.flagMetres`). With a time set, `done` is how much of it has gone.
     public func strip(_ instant: RaceInstant, flagMetres: Double?, done: Double? = nil) -> RunStrip {
-        RunStrip(you: instant.you, ghosts: instant.ghosts, plannedMetres: flagMetres, done: done, stones: stones, every: kit.splitMetres)
+        var strip = RunStrip(you: instant.you, ghosts: instant.ghosts, plannedMetres: flagMetres, done: done, stones: stones, every: kit.splitMetres)
+        if instant.rival != nil, kit.figure != .boat { strip.hasFlag = false }
+        return strip
     }
 }
 
