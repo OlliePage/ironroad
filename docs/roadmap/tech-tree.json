@@ -2731,7 +2731,8 @@
         "ch-outfit-workshop",
         "ch-item-style",
         "ch-rest-iron",
-        "ch-wardrobe-cache"
+        "ch-wardrobe-cache",
+        "ch-wardrobe-stream"
       ],
       "evidence": [
         "docs/art/critique-rubric.md"
@@ -2912,6 +2913,22 @@
       ],
       "updated": "2026-12-30",
       "branch": "Codex/ch-wardrobe-cache"
+    },
+    {
+      "id": "ch-wardrobe-stream",
+      "area": "character",
+      "title": "Prepare the current outfit before training",
+      "status": "active",
+      "size": "L",
+      "summary": "Let each device pick up its fitted layers at launch, keep a complete figure offline and check a small build before switching on downloads.",
+      "session": "Codex/ch-wardrobe-stream — Integrate verified, device-sized wardrobe delivery, warm-up and rendering behind a build setting.",
+      "depends": [
+        "ch-art-delivery",
+        "ch-wardrobe-cache",
+        "ch-rest-iron"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-visual-standard",
