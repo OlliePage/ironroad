@@ -12103,6 +12103,7 @@
         "sh-rook-work-in"
       ],
       "evidence": [
+        "docs/superpowers/specs/2026-12-30-rook-workout-match.md",
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
