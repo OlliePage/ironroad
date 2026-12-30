@@ -3,8 +3,10 @@
   "releases": [
     {
       "date": "2026-12-30",
+      "label": "Version 68",
       "notes": [
-        "Enjoy more detailed scenery and see your own kit as you walk, run, cycle or row."
+        "Enjoy more detailed scenery and see your own kit as you walk, run, cycle or row.",
+        "On iPhone, the Train tab now stands on a riveted stone of its own, which turns bronze when open."
       ]
     },
     {

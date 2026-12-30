@@ -368,7 +368,7 @@
       ]
     },
     {
-      "what": "The road at rest, and the loaded bar",
+      "what": "The road at rest, the loaded bar, and the Train tab's stone",
       "paths": [
         "app/sources/Shared/TrainRoad.xcassets/*",
         "app/sources/iOS/TrainAssets.xcassets/*"
@@ -377,6 +377,7 @@
       "from": "put together in code from the app's own pictures, December 2026",
       "evidence": [
         "tools/art/rest_bar.py",
+        "tools/art/train_tab_stone.py",
         "design/concepts/train/art"
       ]
     },
