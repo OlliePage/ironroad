@@ -16111,18 +16111,19 @@
       "id": "sh-train-ipad-rail",
       "area": "shell",
       "title": "Train in the middle of the iPad's tabs",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "On iPad, Train is a larger riveted stone in the middle of the tabs, with the others above and below it.",
       "depends": [
         "sh-train-tab-stone"
       ],
       "evidence": [
-        "app/sources/iOS/WorldMap/PhoneShellTabs.swift"
+        "app/sources/iOS/WorldMap/PhoneShellTabs.swift",
+        "https://github.com/OlliePage/ironroad/pull/823",
+        "teardown 2026-12-30: freed 15.6 GB; worktree removed; simulators: 2 removed, 0 kept"
       ],
       "updated": "2026-12-30",
-      "releaseExemption": "Part of an addition Ollie asked for on 30 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-ipad-rail"
+      "releaseExemption": "Part of an addition Ollie asked for on 30 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-ipad-watch-direct",
