@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 70, TestFlight build 3677",
-      "commit": "873aedeff / 5db18565d",
+      "label": "Version 70.1, TestFlight build 3678",
+      "commit": "e039e79c9 / 5db18565d",
       "date": "2026-12-30"
     }
   },
@@ -10708,6 +10708,23 @@
       "updated": "2026-10-14"
     },
     {
+      "id": "sh-phone-edge-to-edge",
+      "area": "shell",
+      "title": "Carry the iPhone frame to the edges of the screen",
+      "status": "branch",
+      "size": "S",
+      "summary": "Let the stone bars fill the screen around the system controls, with full-width pages and search in the same shell.",
+      "releaseExemption": "An improvement to the existing iPhone layout. The game can launch without it.",
+      "depends": [
+        "sh-shell-floating-bar"
+      ],
+      "evidence": [
+        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-phone-edge-to-edge"
+    },
+    {
       "id": "sh-lift-row-tap",
       "area": "shell",
       "title": "Whole lift row opens the lift",
@@ -12172,7 +12189,10 @@
         "sh-rook-match"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-12-30-rook-finish.md"
+        "app/sources/iOS/PhoneKineticsForgeView.swift",
+        "docs/superpowers/plans/2026-12-30-rook-finish.md",
+        "docs/superpowers/specs/2026-12-30-rook-finish.md",
+        "game/tests/IronroadCoreTests/RookVoiceTests.swift"
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-finish"
@@ -12181,51 +12201,61 @@
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
       "depends": [
         "sh-rook-work-in"
       ],
       "evidence": [
+        "app/sources/iOS/Train/RepStrip.swift",
+        "app/sources/iOS/Train/RestRoadScreen.swift",
         "app/sources/watchOS/Train/WatchRestScreen.swift",
         "docs/superpowers/plans/2026-12-30-rook-workout-match.md",
         "docs/superpowers/specs/2026-12-30-rook-workout-match.md",
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-match",
-      "session": "Codex/sh-rook-match — Keep the rest clock above the spotter and separate unlike loads"
+      "branch": "Codex/sh-rook-match"
     },
     {
       "id": "sh-rook-offer",
       "area": "shell",
       "title": "Rook’s workout wager on the phone",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Offer a funded contest, keep its agreed sets across retries and reveal both balances after the forge.",
-      "session": "Codex/sh-rook-offer — Verify full-page workout offers, delayed decisions and the post-forge transfer",
       "depends": [
         "sh-rook-stakes",
         "sh-rook-finish"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/operations/2026-12-30-rook-offer.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-offer"
     },
     {
       "id": "sh-rook-profile",
       "area": "shell",
       "title": "Choose a private training rival",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Save a rival name, challenge and weekly limit for one player across devices. Match the limit to recent training days.",
-      "session": "Codex/sh-rook-profile — Build the player’s rival profile and check training frequency",
       "depends": [
         "sh-rook-work-in",
         "sh-rook-boat"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "game/sources/IronroadCore/Train/RivalProfile.swift",
+        "game/sources/IronroadPersistence/SQLiteRivalProfileStore.swift",
+        "game/sources/IronroadServer/RivalRoutes.swift",
+        "game/tests/IronroadPersistenceTests/RivalProfileTests.swift",
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-profile",
+      "pauseReason": "Ordered rolls and seasons implemented. Rerun the corrected rival persistence cases within the next branch test window before marking verified."
     },
     {
       "id": "sh-rook-river",
@@ -12238,9 +12268,18 @@
         "sh-rook-boat"
       ],
       "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "app/sources/Shared/Train/LiveRun.swift",
+        "app/sources/iOS/Pad/PadTrainRow.swift",
+        "app/sources/iOS/Train/ExercisePage.swift",
+        "app/sources/iOS/Train/TrainRunFinish.swift",
+        "app/sources/iOS/Train/TrainRunPaused.swift",
         "app/sources/iOS/Train/TrainRunRace.swift",
+        "app/sources/iOS/Train/WrittenRow.swift",
         "app/sources/watchOS/Train/WatchBesideRiver.swift",
         "app/tests/iOS/LiveRunTests.swift",
+        "app/tests/iOS/PadBesideLinkTests.swift",
+        "app/tests/iOSUITests/TrainRunTests.swift",
         "app/tests/watchOS/WatchBesideSessionTests.swift",
         "docs/operations/2026-12-30-rook-river.md",
         "game/sources/IronroadCore/Train/BesideRow.swift",
@@ -12248,7 +12287,7 @@
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-river",
-      "session": "Codex/sh-rook-river — Verify native landscape and receipt, and repair the Watch invitation on late pairing"
+      "session": "Codex/sh-rook-river — Align the Watch rowing controls, comparisons and finish with their native designs"
     },
     {
       "id": "sh-rook-road",
@@ -12264,11 +12303,13 @@
         "app/sources/Shared/Train/JourneyScene.swift",
         "app/sources/iOS/Pad/PadTrainRow.swift",
         "app/sources/iOS/Train/TrainRunFinish.swift",
-        "app/sources/watchOS/Train/WatchRunRoadPage.swift"
+        "app/sources/iOS/Train/TrainRunRace.swift",
+        "app/sources/watchOS/Train/WatchRunRoadPage.swift",
+        "game/tests/IronroadCoreTests/RoadRookTests.swift"
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-road",
-      "session": "Codex/sh-rook-road — Space the three bikes on a phone and review real previous efforts beside the map"
+      "session": "Codex/sh-rook-road — Use spare height above live iPhone ghost race figures for the road"
     },
     {
       "id": "sh-rook-stakes",
@@ -18141,7 +18182,7 @@
       "id": "sh-train-routine-search",
       "area": "shell",
       "title": "Give routines and past sessions room to browse",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Give more space to the routine list in Train and open search full screen, with a way back to the same choices.",
       "releaseExemption": "An improvement to the existing routine chooser. The game can launch without it.",
@@ -18149,10 +18190,10 @@
         "sh-one-routine-screen"
       ],
       "evidence": [
-        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift"
+        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-train-routine-search"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-train-treadmill",

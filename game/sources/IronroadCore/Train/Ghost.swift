@@ -23,9 +23,12 @@ public struct Ghost: Codable, Sendable, Equatable {
 
     public let kind: GhostKind
     public let name: String
-    /// How far it had gone at every ten seconds. Empty when nobody knows, and
-    /// it then keeps to its average pace.
+    /// How far it had gone at every ten seconds, or every `stepSeconds`. Empty when
+    /// nobody knows, and it then keeps to its average pace.
     public let track: [Double]
+    /// Missing in every ghost whose track is a run's own, by tens of seconds.
+    private let finerStep: Double?
+    public var stepSeconds: Double { finerStep ?? Double(ActivityTrackSubmission.stepSeconds) }
     /// Its whole run, which gives the average.
     public let raceSeconds: Double
     public let distanceMetres: Double
@@ -37,11 +40,12 @@ public struct Ghost: Codable, Sendable, Equatable {
     /// The medal that run holds, which its name wears, switched on or not. Missing in a run that an older app began.
     public var medal: Medal?
 
-    public init(kind: GhostKind, name: String, track: [Double] = [], raceSeconds: Double, distanceMetres: Double,
+    public init(kind: GhostKind, name: String, track: [Double] = [], stepSeconds: Double? = nil, raceSeconds: Double, distanceMetres: Double,
                 headStartMetres: Double, joined: Join? = nil, runID: String? = nil) {
         self.kind = kind
         self.name = name
         self.track = track
+        finerStep = stepSeconds
         self.raceSeconds = raceSeconds
         self.distanceMetres = distanceMetres
         self.headStartMetres = headStartMetres
@@ -85,7 +89,7 @@ public struct Ghost: Codable, Sendable, Equatable {
 
     private func ownSeconds(at metres: Double) -> Double {
         guard metres > 0, distanceMetres > 0 else { return 0 }
-        let even = metres * raceSeconds / distanceMetres, step = Double(ActivityTrackSubmission.stepSeconds)
+        let even = metres * raceSeconds / distanceMetres, step = stepSeconds
         guard metres < distanceMetres, raceSeconds > 0 else { return even }
         for index in 0...track.count {
             guard let (from, to) = stretch(at: Double(index) * step) else { return even }
@@ -95,10 +99,10 @@ public struct Ghost: Codable, Sendable, Equatable {
         return even
     }
 
-    /// The ten seconds this moment falls in. The last stretch ends at the end of
+    /// The step this moment falls in, ten seconds or finer. The last stretch ends at the end of
     /// the run, however many seconds that leaves it.
     private func stretch(at seconds: Double) -> (from: Point, to: Point)? {
-        let step = Double(ActivityTrackSubmission.stepSeconds)
+        let step = stepSeconds
         let count = min(track.count, max(0, Int((raceSeconds / step).rounded(.up)) - 1))
         guard !track.isEmpty, raceSeconds > 0 else { return nil }
         func point(_ index: Int) -> Point {
