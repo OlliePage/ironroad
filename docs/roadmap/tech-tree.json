@@ -9274,7 +9274,7 @@
       "releaseExemption": "A design review with practice data in debug builds only. No release depends on it.",
       "area": "shell",
       "title": "See the training appraisal in the app",
-      "status": "branch",
+      "status": "paused",
       "size": "M",
       "summary": "Review example rest, workout receipt and return screens on iPhone, iPad and Watch in the app with practice data.",
       "depends": [
@@ -9286,7 +9286,8 @@
         "docs/art/2026-12-30-training-walkthrough.md"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-appraisal-screens"
+      "branch": "Codex/sh-appraisal-screens",
+      "pauseReason": "The Push A walkthrough stays on its review branch. If the receipt design goes ahead, use saved workout and server records and verify a retry after relaunch."
     },
     {
       "id": "sh-atrophy-plan",
@@ -13132,7 +13133,7 @@
       "id": "ch-rowing-pair",
       "area": "character",
       "title": "Two rowers with their own faces and a race on the river",
-      "status": "branch",
+      "status": "paused",
       "size": "L",
       "summary": "Keep the traveller recognisable at every stroke and let Rook join a row in his own black boat, including on the wrist.",
       "depends": [
@@ -13145,7 +13146,8 @@
         "tools/art/wardrobe/rowing-arm.cjs"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/ch-rowing-pair"
+      "branch": "Codex/ch-rowing-pair",
+      "pauseReason": "The black boat races with the existing stroke. Keep the two rowers on the study branch until the catch and finish poses are approved. Decide on the pennant separately."
     },
     {
       "id": "ch-exercise-art-coverage-tooling",
