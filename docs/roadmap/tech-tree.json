@@ -12059,15 +12059,21 @@
       "id": "sh-rook-boat",
       "area": "shell",
       "title": "Rook joins a machine row in a black boat",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Use the existing rowing stroke with a black hull and plum pennant. Show the same encounter, pass and result across phone, tablet and Watch.",
-      "session": "Codex/sh-rook-boat — Enable rowing and coordinate the first release with Rook in workouts",
       "depends": [
         "sh-row-rival-engine"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "app/tests/iOS/LiveRunTests.swift",
+        "app/tests/iOS/MachineSessionTests.swift",
+        "app/tests/watchOS/WatchBesideSessionTests.swift",
+        "docs/operations/2026-12-30-rook-rollout.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-boat"
     },
     {
       "id": "sh-row-report-fixes",
