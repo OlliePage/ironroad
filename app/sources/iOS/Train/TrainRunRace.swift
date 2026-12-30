@@ -112,10 +112,8 @@ struct TrainRunRace: View {
                 } else if let race = road, page.distance != nil {
                     // Reserve space for the zone times when a live pulse is available.
                     let hasPulse = roadPulse(page) != nil
-                    // Each 26-point skill row borrows space from both the scenery and the chart.
-                    let roadHeight = max(260, 352 - 18 * CGFloat(page.skills.count))
                     TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns)
-                        .frame(minHeight: hasPulse ? 260 : 282, maxHeight: hasPulse ? roadHeight : 414)
+                        .frame(minHeight: hasPulse ? 318 : 282, maxHeight: hasPulse ? 352 : 414)
                         .layoutPriority(hasPulse ? 0 : 1)
                         .overlay(alignment: .topTrailing) {
                             TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, 14)
@@ -145,7 +143,6 @@ struct TrainRunRace: View {
                                     TrainRunStrip(strip: strip).padding(.top, 5)
                                 }
                                 RoadVitals(page: page, beats: beats)
-                                if !page.skills.isEmpty { RunSkillRows(rows: page.skills).padding(.top, 8) }
                             }
                             VStack(spacing: 0) { measured(reading, page) }
                         }
@@ -290,6 +287,7 @@ struct TrainRunRace: View {
 private struct RoadVitals: View {
     let page: RunNumbers
     let beats: String
+    private var showsSkills: Bool { !page.skills.isEmpty }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -305,7 +303,7 @@ private struct RoadVitals: View {
             }
         }
         .frame(height: 78)
-        .padding(.top, 6)
+        .padding(.top, showsSkills ? 2 : 6)
 
         HStack(alignment: .bottom, spacing: 8) {
             ForEach(page.zones, id: \.number) { zone in
@@ -329,10 +327,16 @@ private struct RoadVitals: View {
             }
         }
         .containerIdentifier("train.run.zones")
-        .frame(minHeight: page.skills.isEmpty ? 86 : 72, maxHeight: 154)
-        .padding(.top, 8)
+        .frame(minHeight: showsSkills ? 72 : 86, maxHeight: 154)
+        .padding(.top, showsSkills ? 4 : 8)
 
-        RaceFigures(page: page).padding(.top, page.skills.isEmpty ? 18 : 8)
+        // Keep the speech clear of the runners by fitting the skills below the road.
+        if showsSkills {
+            RaceFigures(page: page, size: 30, caption: 15).padding(.top, 5)
+            RunSkillRows(rows: page.skills, scale: 0.75).padding(.top, 5)
+        } else {
+            RaceFigures(page: page).padding(.top, 18)
+        }
     }
 
     private func colour(_ zone: RunNumbers.Zone) -> Color {
