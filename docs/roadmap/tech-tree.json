@@ -12173,6 +12173,7 @@
       ],
       "evidence": [
         "game/sources/IronroadPersistence/SQLiteRowRivalEvidence.swift",
+        "game/sources/IronroadPersistence/SQLiteRowRivalLedger.swift",
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
       ],
       "updated": "2026-12-30",
@@ -12191,11 +12192,12 @@
       "evidence": [
         "app/sources/iOS/PhoneKineticsForgeView.swift",
         "docs/superpowers/plans/2026-12-30-rook-finish.md",
+        "docs/superpowers/specs/2026-12-30-rook-finish.md",
         "game/tests/IronroadCoreTests/RookVoiceTests.swift"
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-finish",
-      "session": "Codex/sh-rook-finish — Keep the illustrated forge wall behind the final title on iPhone"
+      "session": "Codex/sh-rook-finish — Frame the ordinary result separately from the earned dialogue"
     },
     {
       "id": "sh-rook-match",
@@ -12217,7 +12219,7 @@
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-match",
-      "session": "Codex/sh-rook-match — Fit the iPad add-set control without clipping either first row"
+      "session": "Codex/sh-rook-match — Keep the Watch capsule steady and show the next lift under the paired iPad log"
     },
     {
       "id": "sh-rook-offer",
@@ -12226,13 +12228,16 @@
       "status": "active",
       "size": "L",
       "summary": "Offer a funded contest, keep its agreed sets across retries and reveal both balances after the forge.",
-      "session": "Codex/sh-rook-offer — Recover ambiguous acceptance, preserve saved outcomes and rehearse the forge against local receipts",
       "depends": [
         "sh-rook-stakes",
         "sh-rook-finish"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/operations/2026-12-30-rook-offer.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-offer",
+      "session": "Codex/sh-rook-offer — Separate wager receipts from the personalised forge and inn exchanges"
     },
     {
       "id": "sh-rook-profile",

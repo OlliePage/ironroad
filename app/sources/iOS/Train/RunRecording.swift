@@ -32,6 +32,7 @@ enum RunRecording {
         let run = LiveRun(.init(
             client: { settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) } },
             scope: { settings.accountScope },
+            hearts: measures ? HeartTraceFiles() : nil,
             recorder: recorder,
             distance: { kind, file in
                 if kind.machine != nil, machine.isHeld(for: kind.machine) {
