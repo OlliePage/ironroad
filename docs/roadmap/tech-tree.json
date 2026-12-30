@@ -2422,6 +2422,20 @@
       "session": "claude/ch-renderer — Gate 1's speed: a journey sheet in under 60 seconds with the same pixels, and golden frames for the look"
     },
     {
+      "id": "ch-rest-study",
+      "area": "character",
+      "title": "Rest artwork preview at every width",
+      "status": "active",
+      "size": "S",
+      "summary": "Keep the preview clock between its controls even when the browser substitutes its own typeface.",
+      "session": "Codex/ch-rest-study — Check clock fit on all three screens",
+      "depends": [
+        "ch-own-body-ride"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "ch-swift-port",
       "area": "character",
       "title": "S3 determinism port",
