@@ -85,6 +85,10 @@ Use [Cape & wrap](wardrobe-gallery.html#cloth) and step through a turn, then a r
 
 On each moving cape, watch a single fold travel from the shoulder to the loose edge. The brooch follows the shoulder. Wool has more drag than light chalk linen. `mantle.cjs` maps the painted folds, trim and crest together onto the moving cloth. Choose a weight for each new cape and check the end of the loop against its beginning. Keep the seated and standing rest poses still. Render these changes into the app strips before review.
 
+Check the full cape on both the leanest and strongest runner in [Cape & wrap](wardrobe-gallery.html?outfit=cloth&motion=TrainRunStride). Aim for knee height. Even as the hem rises, it should trail below the linen through every running and walking stride. The cloth hangs closer when standing, gathers at the seat or gunwale and streams above the bicycle wheel. Keep the light on the crest moving with its fold.
+
+Check the exposed joints with the arms and legs moving in opposite directions. The light comes from high on the left. The far limbs should retain warm reflected light and the outside contour should stay darker than an elbow crease. `skin-light.cjs` lights each bare layer after posing, before any hand-painted correction. Check the knee and ankle with different thigh and calf sizes.
+
 The 54 additional fits reuse painted anatomy and joint anchors. The upper, lower and accessory scripts preserve the tailoring, materials and markings. Each writes to its own fresh directory. Compare the results against `design/concepts/train/wardrobe/items/` before reviewing any revisions. Skirts and the kilt split into moving panels around the knee. The Ironbelly Sash takes the cape slot but draws just over the belt. Check its position through the rowing stroke.
 
 ```sh

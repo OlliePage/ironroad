@@ -154,6 +154,8 @@ el('zoom').onclick=()=>{
   el('zoom').textContent=zoom?'Zoom out':'Zoom in';
 };
 const chosen=wearable.find(row=>row.id===wardrobeQuery.get('item'));
+const motion=wardrobeQuery.get('motion');
+if (Object.hasOwn(motions,motion)) el('motion').value=motion;
 if(location.hash==='#cloth'||wardrobeQuery.get('outfit')==='cloth') el('set').value='Cape & wrap';
 if(chosen) el('set').value='Leather';
 outfit();

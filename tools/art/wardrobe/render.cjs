@@ -4,6 +4,7 @@ const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const fs = require('node:fs'),
   path = require('node:path');
 const { setup, sprites, ride } = require('./rig.cjs');
+const { lightSkin } = require('./skin-light.cjs');
 const { frame, modes, phases } = require('./poses.cjs');
 const assert = require('node:assert/strict');
 const read = JSON.parse(fs.readFileSync(0, 'utf8'));
@@ -69,6 +70,7 @@ async function strip(job) {
       frame(mode.key, mode.key === 'Row' ? phases[i] : i / count, layer, index, fit, g, job.worn);
     }
     g.restore();
+    lightSkin(g, job, i);
     if (fixes[i]) {
       g.clearRect(w * i, 0, w, h);
       g.drawImage(await png(fixes[i], w, h), w * i, 0);

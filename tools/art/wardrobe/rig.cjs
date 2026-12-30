@@ -111,7 +111,7 @@ function draw(c, name, i, item, f, worn) {
       hip,
       knee,
       leg >= 2 ? 0.79 + 0.086 * i : leg === 0 ? 0.82 + 0.12 * i : 0.88 + (i - 3) * 0.12,
-      far,
+      far && leg >= 2,
     );
   }
   if (name.endsWith('calf') || name.endsWith('shin')) {
@@ -150,7 +150,7 @@ function draw(c, name, i, item, f, worn) {
       knee,
       ankle,
       type >= 2 ? 0.79 + 0.066 * i : type == 0 ? 0.78 + 0.1 * i : 0.81 + (i - 3) * 0.115,
-      far,
+      far && type >= 2,
     );
     if (type < 2) c.restore();
   }
@@ -173,7 +173,7 @@ function draw(c, name, i, item, f, worn) {
       type == 3 ? 0.48 : 0.47,
       type == 3 ? 0.394 : 0.454,
       toe,
-      far,
+      far && type >= 2,
     );
     if (type == 0) c.restore();
     tile(c, 'cycle', [1046, 782, 160, 90], [1120, 798], pedal, 0.35, 0.27, toe);
@@ -197,7 +197,7 @@ function draw(c, name, i, item, f, worn) {
   }
   if (name == 'sash') tile(c, 'extras', [0, 0, 828, 646], [414, 323], [222, 308], 0.18, 0.165, 0.16);
   if (name == 'mantle')
-    mantle(c, sprites.extras, [shoulder[0] + 10, shoulder[1] - 38], 0.396, 0.313, 0.105, 'Ride', f, worn);
+    mantle(c, sprites.extras, [shoulder[0] + 10, shoulder[1] - 38], 0.492, 0.356, 0.14, 'Ride', f, worn);
   if (name == 'torso' || name == 'chestpiece') {
     c.save();
     c.beginPath();
@@ -247,7 +247,6 @@ function draw(c, name, i, item, f, worn) {
       from,
       to,
       (skin == 0 ? 0.68 + 0.13 * i : 0.85 + 0.108 * (i - 3)) * (far ? 0.88 : 1),
-      far,
     );
   }
   if (name == 'gloves' || name == 'far-gloves') {

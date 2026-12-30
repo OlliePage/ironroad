@@ -3,6 +3,7 @@
 const { tile, segment, sprites } = require('./rig.cjs');
 const { mantle } = require('./mantle.cjs');
 const { linen } = require('./linen.cjs');
+const { joinElbow } = require('./skin-light.cjs');
 const { sin, cos, hypot, atan2, acos, PI } = Math,
   tau = 2 * PI;
 const kinds = {
@@ -160,9 +161,11 @@ function frame(mode, f, l, i, item, g, worn) {
   if (l === 'mantle') {
     // Wind lifts the hem behind the runner. At rest it drops back against
     // the stone, or gathers above the gunwale during the stroke.
-    const fall = run ? -0.15 : walk ? -0.44 : row ? -0.24 : sit ? -0.59 : -0.72;
+    const fall = run ? -0.49 : walk ? -0.72 : row ? -0.25 : sit ? -0.78 : -1.09;
+    const length = run ? 0.335 : walk ? 0.306 : row ? 0.195 : sit ? 0.185 : 0.29;
+    const span = stride ? 0.217 : row || sit ? 0.147 : 0.185;
     mantle(g, sprites.extras, [shoulder[0] + 1, shoulder[1] - 21],
-      row || sit ? 0.149 : 0.202, sit ? 0.119 : 0.147, fall, mode, f, worn);
+      length, span, fall, mode, f, worn);
     return;
   }
   if (l === 'pendant') {
@@ -222,8 +225,8 @@ function frame(mode, f, l, i, item, g, worn) {
       return;
     }
     let y = skin ? 562 : 0;
-    segment(g, 'arms', [20, 166 + y, 570, 340], [162, 308 + y], [498, 365 + y], s, elbow, skin ? 1.18 : 1, far);
-    segment(
+    segment(g, 'arms', [20, 166 + y, 570, 340], [162, 308 + y], [498, 365 + y], s, elbow, skin ? 1.18 : 1);
+    joinElbow(g, elbow, () => segment(
       g,
       'arms',
       [615, 156 + y, 623, 345],
@@ -232,8 +235,7 @@ function frame(mode, f, l, i, item, g, worn) {
       elbow,
       hand,
       skin ? 1.28 : 1.15,
-      far,
-    );
+    ));
     return;
   }
   if (l === 'torso' || l === 'chestpiece') {
@@ -344,8 +346,23 @@ function frame(mode, f, l, i, item, g, worn) {
       h,
       knee,
       type < 2 ? (skin ? 0.82 : 0.97) : 0.91 + 0.16 * skin,
-      far,
+      far && type >= 2,
     );
+    if (type < 2) {
+      // Only the centre of the shin is shared by both calf sizes. Blend
+      // the underside of the kneecap into that strip, retaining its sides.
+      g.save();
+      g.translate(...knee);
+      g.rotate(atan2(ankle[1] - knee[1], ankle[0] - knee[0]));
+      const shade = g.createRadialGradient(13, 0, 1, 13, 0, 13);
+      shade.addColorStop(0, 'rgba(0,0,0,0.96)');
+      shade.addColorStop(0.48, 'rgba(0,0,0,0.78)');
+      shade.addColorStop(1, 'transparent');
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = shade;
+      g.fillRect(0, -13, 26, 26);
+      g.restore();
+    }
   }
   if (l.endsWith('shin') || l.endsWith('bootleg')) {
     const type = l.endsWith('shin') ? skin : kit;
@@ -375,12 +392,38 @@ function frame(mode, f, l, i, item, g, worn) {
       knee,
       ankle,
       type < 2 ? (skin ? 0.83 : 1) : 0.83 + 0.16 * skin,
-      far,
+      far && type >= 2,
     );
   }
   if (l.endsWith('foot') || l.endsWith('shoe')) {
     const pivot = [[957, 191], [], [964, 824], [960, 1136]][foot];
-    tile(g, 'parts', [860, footRow[foot] + 85, 321, 220], pivot, ankle, 0.278, 0.252, angle, far);
+    if (!foot) {
+      // Round the square top of the foot painting into the ankle.
+      g.save();
+      g.beginPath();
+      g.arc(...ankle, 14, 0, tau);
+      g.translate(...ankle);
+      g.rotate(angle);
+      g.rect(-24, -3, 80, 36);
+      g.clip();
+      g.rotate(-angle);
+      g.translate(-ankle[0], -ankle[1]);
+    }
+    tile(g, 'parts', [860, footRow[foot] + 85, 321, 220], pivot, ankle, 0.278, 0.252, angle, far && foot >= 2);
+    if (!foot) {
+      g.restore();
+      // Let the shin show through at the top of the ankle painting.
+      g.save();
+      g.translate(...ankle);
+      g.rotate(atan2(ankle[1] - knee[1], ankle[0] - knee[0]) - PI / 2);
+      const seam = g.createRadialGradient(0, -15, 2, 0, -15, 10);
+      seam.addColorStop(0, 'black');
+      seam.addColorStop(1, 'transparent');
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = seam;
+      g.fillRect(-10, -25, 20, 20);
+      g.restore();
+    }
   }
 }
 

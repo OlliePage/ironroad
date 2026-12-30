@@ -97,6 +97,20 @@ class Wardrobe(unittest.TestCase):
                     self.assertGreater(min(areas), 0)
                     self.assertGreater(max(areas) - min(areas), max(areas) * 0.01)
 
+    def test_full_capes_trail_below_the_wrap_throughout_the_stride(self):
+        for pose in ("TrainRunStride", "TrainWalkStride"):
+            layers = shop.book()["pictures"][pose]
+            capes = shop.body.promised([layer for layer in layers if layer["name"] == "mantle"])
+            with Image.open(shop.ART / pose / "linen.png") as wrap:
+                width = wrap.width // shop.body.DRAWINGS[pose]
+                linen = wrap.getchannel("A")
+                for file in capes:
+                    with self.subTest(pose=pose, file=file), Image.open(shop.ART / pose / file) as strip:
+                        cloth = strip.getchannel("A")
+                        for x in range(0, wrap.width, width):
+                            box = (x, 0, x + width, wrap.height)
+                            self.assertGreater(cloth.crop(box).getbbox()[3], linen.crop(box).getbbox()[3])
+
     def test_one_correction_only_changes_the_named_pose_and_build(self):
         draft, _ = shop.plan("fellrunners_vest", "leather_jerkin")
         corrections = self.root / "corrections/TrainRideTurn/chestpiece-fellrunners_vest-01"

@@ -11,10 +11,10 @@ const width = 828,
   pinY = 121;
 const profiles = {
   // Free edge travel (atlas px), wind lift, waves along the train, shoulder bounce.
-  Ride: [104, 44, 1.15, 9],
-  Run: [94, 57, 1.04, 58],
-  Walk: [49, 6, 0.78, 22],
-  Row: [71, 27, 0.86, 0],
+  Ride: [134, 49, 1.1, 9],
+  Run: [126, 18, 0.93, 48],
+  Walk: [68, 4, 0.75, 22],
+  Row: [88, 27, 0.86, 0],
 };
 const weight = {
   cape_of_the_iron_bar: 1.35,
@@ -53,7 +53,7 @@ function cloth(mode, phase, mass, sx, sy) {
       const breeze = ((travel * swish) / mass) * slack;
       // Separate rising and trailing folds, with wind loading the upper edge
       // more than the weighted selvage. The loose edge follows the torso late.
-      const ripple = breeze * (0.75 * sin(pulse) + 0.28 * sin(eddy));
+      const ripple = breeze * (0.88 * sin(pulse) + 0.22 * sin(eddy));
       const gravity = (mass - 1) * 55 - lift * (1.19 - 0.47 * band) - 65 * drive;
       const y = v + ripple + gravity * slack + bounce * reach * (cos(2 * t) - 0.68 * cos(2 * t - 0.53 * lag));
       const z = breeze * (0.42 * cos(pulse) + 0.35 * sin(eddy + 6 * band));
@@ -114,7 +114,10 @@ function triangle(dst, src, a, b, c) {
 function mantle(g, atlasCanvas, anchor, sx, sy, angle, mode, f, itemID) {
   g.save();
   g.translate(...anchor);
-  g.rotate(angle);
+  // Gravity pulls the pleats down from the shoulder. Turning the whole
+  // sheet about the clasp would swing its inner edge across the chest.
+  if (angle < 0) g.transform(cos(angle), sin(angle), -0.42 * sin(angle), 0.94, 0, 0);
+  else g.rotate(angle);
   g.scale(sx, sy);
   g.translate(-pinX, -pinY);
   if (profiles[mode]) {
