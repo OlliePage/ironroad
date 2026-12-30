@@ -21,6 +21,7 @@ settings:
     # What's new: tools/scripts/release_version.py.
     MARKETING_VERSION: 60
     IRONROAD_SOURCE_REVISION: local
+    IRONROAD_WARDROBE_BASE_URL: "https://olliepage.github.io/ironroad/wardrobe/"
     SWIFT_VERSION: 6.0
 
 targets:

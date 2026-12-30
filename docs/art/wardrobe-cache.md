@@ -1,6 +1,6 @@
 # The wardrobe on one device
 
-The default release carries the full wardrobe and draws it offline. An opt-in build carries the base layers, the complete book and two resources at the bundle root. `wardrobe.json` identifies the exact book and layers, and `wardrobe-origin.txt` gives the trusted HTTPS artwork base. Both resources are required to enable downloads. Follow the [delivery guide](wardrobe-delivery.md) to verify the build and origin before use, and the [static hosting guide](wardrobe-host.md) to prepare the objects. No live origin is configured by this repository.
+iPhone, iPad and Watch builds carry the base layers, the complete book and two resources at the bundle root. `wardrobe.json` identifies the exact book and layers, and `wardrobe-origin.txt` gives the trusted HTTPS artwork base. Both resources are required to enable downloads. Follow the [delivery guide](wardrobe-delivery.md) to verify the build and origin before use, and the [static hosting guide](wardrobe-host.md) to prepare the objects.
 
 ## Prepare a player's wardrobe
 

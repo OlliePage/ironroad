@@ -7,6 +7,7 @@ contact Apple. The explicit upload mode uses an existing private API key.
 """
 import argparse
 import fnmatch
+import hashlib
 import json
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
@@ -46,6 +47,12 @@ BUNDLES = {
     'PlugIns/IronroadNotificationContent.appex': MAIN_ID + '.notification-content',
     'Watch/Ironroad.app': MAIN_ID + '.watch',
     'Watch/Ironroad.app/PlugIns/IronroadComplications.appex': MAIN_ID + '.watch.complications',
+}
+# SHA-256 of the verified catalogue bytes at the production artwork origin.
+WARDROBE_ORIGIN = b'https://olliepage.github.io/ironroad/wardrobe/'
+WARDROBE_CATALOGUES = {
+    '': '48504aae20609b3439c8b3bda6d0b7524df7af85981f0b3a7ed334b3dc3a1f5b',
+    'Watch/Ironroad.app': '2f2efc8717ce38a8e6fc607a01e0bbf215bac1ac517ae38c481e19c1afdf715e',
 }
 # Only a developer build uses these; app/project.yml leaves them out of a Release build.
 DEVELOPER_FOLDERS = ('Bakes', 'DemoFixtures')
@@ -233,6 +240,42 @@ def refuse_large_watch(app, measure=watch_size):
                           'Take out pictures that only the iPhone shows, or make the Watch smaller copies.')
 
 
+def audit_wardrobe(app):
+    for relative, pinned_digest in WARDROBE_CATALOGUES.items():
+        bundle = app / relative
+        label = 'Watch' if relative else 'iPhone and iPad'
+
+        def resource(path):
+            file = bundle / path
+            if file.is_symlink() or not file.is_file():
+                raise UpdateError(f'{label} wardrobe is missing a regular file at {path}.')
+            return file.read_bytes()
+
+        if resource('wardrobe-origin.txt') != WARDROBE_ORIGIN:
+            raise UpdateError(f'{label} wardrobe origin differs from the verified release origin.')
+        catalogue = resource('wardrobe.json')
+        if hashlib.sha256(catalogue).hexdigest() != pinned_digest:
+            raise UpdateError(f'{label} wardrobe catalogue differs from the verified release catalogue.')
+        index = json.loads(catalogue)
+        body = bundle / 'own-body'
+        if body.is_symlink() or not body.is_dir():
+            raise UpdateError(f'{label} wardrobe is missing its own-body directory.')
+        if hashlib.sha256(resource('own-body/book.json')).hexdigest() != index['bookSHA256']:
+            raise UpdateError(f'{label} wardrobe book differs from its catalogue.')
+        layers = {path: record for path, record in index['files'].items() if 'item' not in record}
+        expected = layers.keys() | {'book.json'}
+        actual = {path.relative_to(body).as_posix() for path in body.rglob('*')
+                  if path.is_symlink() or not path.is_dir()}
+        if missing := expected - actual:
+            raise UpdateError(f'{label} wardrobe is missing a local layer: {min(missing)}.')
+        if extra := actual - expected:
+            raise UpdateError(f'{label} wardrobe contains an unexpected local layer: {min(extra)}.')
+        for path, record in layers.items():
+            data = resource(f'own-body/{path}')
+            if len(data) != record['bytes'] or hashlib.sha256(data).hexdigest() != record['sha256']:
+                raise UpdateError(f'{label} wardrobe local layer differs from its catalogue: {path}.')
+
+
 def audit(app, revision, number, *, distribution=False, signed=signed_entitlements, for_friends=False,
           expected_version=None):
     if any(path.name == 'BundledWorlds.json' or path.name.startswith('.env')
@@ -337,6 +380,7 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
                 raise UpdateError('Watch shared Keychain group missing: ' + identifier)
         records.append(identifier)
     refuse_large_watch(app)
+    audit_wardrobe(app)
     return dict(version=version, buildNumber=number, revision=revision,
                 bundles=records, productionPushVerified=distribution, forFriends=for_friends)
 

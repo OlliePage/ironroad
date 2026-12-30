@@ -1,4 +1,6 @@
+import hashlib
 import importlib.util
+import json
 import plistlib
 import re
 import sys
@@ -20,6 +22,10 @@ class PreparationTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.run = Path(self.temp.name)
         self.cache = self.run / 'shared-package-cache'
+        self.wardrobe_catalogues = {}
+        pins = patch.object(tf, 'WARDROBE_CATALOGUES', self.wardrobe_catalogues)
+        pins.start()
+        self.addCleanup(pins.stop)
         # The checkout is made up too, so there is no project in it to read.
         for name, stand_in in (('PACKAGE_CACHE', self.cache), ('check_source', Mock()), ('release_number', Mock(return_value=60))):
             patcher = patch.object(tf, name, stand_in)
@@ -48,7 +54,28 @@ class PreparationTests(unittest.TestCase):
                 info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True, WKBackgroundModes=['workout-processing'],
                             NSLocationWhenInUseUsageDescription='Draws a route.', UIBackgroundModes=['remote-notification', 'location', 'audio'])
             (bundle / 'Info.plist').write_bytes(plistlib.dumps(info))
+            if relative in ('', 'Watch/Ironroad.app'):
+                self.package_wardrobe(bundle, relative)
         return app
+
+    def package_wardrobe(self, bundle, relative):
+        def digest(data):
+            return hashlib.sha256(data).hexdigest()
+
+        body = bundle / 'own-body'
+        (body / 'Rest').mkdir(parents=True, exist_ok=True)
+        book = json.dumps({'device': relative or 'phone'}).encode()
+        layer = b'base artwork'
+        (body / 'book.json').write_bytes(book)
+        (body / 'Rest/base.png').write_bytes(layer)
+        index = {'schema': 1, 'bookSHA256': digest(book), 'files': {
+            'Rest/base.png': {'bytes': len(layer), 'sha256': digest(layer)},
+            'Rest/vest.png': {'bytes': 4, 'sha256': digest(b'vest'), 'item': 'vest'},
+        }}
+        catalogue = json.dumps(index).encode()
+        (bundle / 'wardrobe.json').write_bytes(catalogue)
+        (bundle / 'wardrobe-origin.txt').write_bytes(tf.WARDROBE_ORIGIN)
+        self.wardrobe_catalogues[relative] = digest(catalogue)
 
     def entitlements(self, bundle):
         identifier = plistlib.loads((bundle / 'Info.plist').read_bytes())['CFBundleIdentifier']
@@ -95,6 +122,32 @@ class PreparationTests(unittest.TestCase):
         app = self.package()
         result = tf.audit(app, SHA, '3000', distribution=True, signed=self.entitlements)
         self.assertEqual(len(result['bundles']), 6)
+
+    def test_both_signed_wardrobes_must_match_the_verified_release(self):
+        app = self.package()
+        cases = (
+            ('wardrobe-origin.txt', b'https://example.org/', 'origin differs'),
+            ('wardrobe.json', b'{}', 'catalogue differs'),
+            ('own-body/book.json', b'{}', 'book differs'),
+            ('own-body/Rest/base.png', b'fake artwork', 'layer differs'),
+            ('own-body/Rest/base.png', None, 'missing a local layer'),
+            ('own-body/Rest/vest.png', b'vest', 'unexpected local layer'),
+        )
+        for relative, label in (('', 'iPhone and iPad'), ('Watch/Ironroad.app', 'Watch')):
+            for path, contents, error in cases:
+                with self.subTest(device=label, path=path, error=error):
+                    file = app / relative / path
+                    original = file.read_bytes() if file.exists() else None
+                    if contents is None:
+                        file.unlink()
+                    else:
+                        file.write_bytes(contents)
+                    with self.assertRaisesRegex(tf.UpdateError, f'{label} wardrobe.*{error}'):
+                        tf.audit(app, SHA, '3000', distribution=True, signed=self.entitlements)
+                    if original is None:
+                        file.unlink()
+                    else:
+                        file.write_bytes(original)
 
     def test_a_new_version_is_taken_in_all_six_bundles_and_refused_in_five(self):
         version = re.search(r'MARKETING_VERSION: (\S+)', (tf.ROOT / 'app/project.yml').read_text()).group(1)
