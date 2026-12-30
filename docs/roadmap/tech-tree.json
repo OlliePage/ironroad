@@ -16,9 +16,9 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 68, TestFlight build 3669",
-      "commit": "2f1e06019 / e34aff4b2",
-      "date": "2026-12-29"
+      "label": "Version 68.1, TestFlight build 3670",
+      "commit": "9d0073d02 / e34aff4b2",
+      "date": "2026-12-30"
     }
   },
   "statuses": [
@@ -3621,7 +3621,7 @@
       "id": "sh-full-run-faults",
       "area": "shell",
       "title": "What version 68's full test run found",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "The iPad's list of routines stays still when one is ticked, and the test of a workout with no signal reaches what it is there to check.",
       "depends": [
@@ -3630,7 +3630,7 @@
       "evidence": [
         "app/tests/iOSUITests/IronroadJourneyTests.swift"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "releaseExemption": "A small repair after version 68 that Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -16701,13 +16701,14 @@
         "docs/operations/2026-12-29-version-62-release.md",
         "docs/operations/2026-12-29-version-63-release.md",
         "docs/operations/2026-12-29-version-68-release.md",
+        "docs/operations/2026-12-30-version-68-1-release.md",
         "docs/superpowers/plans/2026-12-27-train-14-row-a-boat.md",
         "teardown 2026-12-29: kept resources — Photographs and logs of the comparing are still used; the main worktree is in use by the release",
         "teardown 2026-12-29: kept resources — Waits for a real machine",
         "teardown 2026-12-29: kept resources — never tried on a real machine",
-        "teardown 2026-12-29: kept resources — never tried on a real machine"
+        "teardown 2026-12-30: kept resources — never tried on a real machine"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -16744,11 +16745,12 @@
         "docs/operations/2026-12-29-version-62-release.md",
         "docs/operations/2026-12-29-version-63-release.md",
         "docs/operations/2026-12-29-version-68-release.md",
+        "docs/operations/2026-12-30-version-68-1-release.md",
         "https://github.com/OlliePage/ironroad/pull/760",
         "teardown 2026-12-29: kept resources — never tried on a real machine",
-        "teardown 2026-12-29: kept resources — never tried on a real machine"
+        "teardown 2026-12-30: kept resources — never tried on a real machine"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -16770,13 +16772,14 @@
         "docs/operations/2026-12-29-version-62-release.md",
         "docs/operations/2026-12-29-version-63-release.md",
         "docs/operations/2026-12-29-version-68-release.md",
+        "docs/operations/2026-12-30-version-68-1-release.md",
         "docs/superpowers/plans/2026-12-27-train-15-treadmill-and-bicycle.md",
         "teardown 2026-12-29: kept resources — Photographs and logs of the comparing are still used; the main worktree is in use by the release",
         "teardown 2026-12-29: kept resources — Waits for a real machine",
         "teardown 2026-12-29: kept resources — never tried on a real machine",
-        "teardown 2026-12-29: kept resources — never tried on a real machine"
+        "teardown 2026-12-30: kept resources — never tried on a real machine"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
