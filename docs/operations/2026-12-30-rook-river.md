@@ -26,6 +26,8 @@ The invitation has an ID. A different target, a different ghost, leaving setup o
 - The Watch simulator passed 31 session checks. The seven rowing views use the existing boat artwork. The native captures are layout evidence, with no sign-off on a new portrait or rowing animation.
 - The iPhone simulator passed four distinct recorder and connection checks. One follows Rook on a scripted rowing machine. Two cover a late iPhone relay and a direct Watch connection taking priority. The fourth cancels an invitation during preparation and then starts a new row. A 25-second wait does not count. After 60 active seconds and 240 m, two offline Save commands leave one queued workout and a cleared draft. The test server receives one submission after reconnection.
 - Both native journeys passed on an iPhone 17 Pro and an 11-inch iPad Pro in landscape. The iPhone win led to Save, View rewards and the XP total. The iPad loss kept the 4-second personal best on the left and showed the XP breakdown on the right after Save. Both used simulated results.
+- In the iPad simulator the three recorder checks and the rotation and live zone check passed. At 158 bpm, Zone 4 advanced from 0:24 to 0:35 while the other four times held. A scripted Watch start identified the iPad on both sizes. The Watch zone navigation check passed.
+- On 40 mm and 46 mm Watch simulators the result opened the figures after a win and after a loss. Back to finish restored Save workout. Cancelling Discard kept the row. Both test results include a launch warning about an invalid frame dimension. There is no source location in the warning. The reviewed captures show both boats and the controls. Check launch on a physical Watch.
 - A physical rower and Watch still need the handoff checks below. A simulated receipt can show the layout. Only the server can confirm what the player earned.
 
 ## Reviewing the native screens
@@ -34,9 +36,11 @@ Run `TrainRunTests/testSavingARivalRowReachesWorkoutRewards` on a phone and a la
 
 For a visual check, follow the previous effort from a slow opening to a tie at halfway. On the phone the portrait sits beside the view switch. The ghost, Rook and the traveller should be distinguishable at the tie. When the boats separate, read each gap beside its boat. The iPhone gives the river and figures the space from the ghost graph. Solo pace, pause and map views keep their usual controls. Landscape iPad retains its chart and pace caption, with the current gap shown only on the river.
 
-On iPhone with a fresh pulse and a known heart zone, check that all five times fit and the highlighted zone follows the pulse. At the scripted arrival Zone 3 is active. At 3,458 m the longest bar still belongs to Zone 3, but Zone 4 is active. Play the race forward and check that Zone 4 time changes while the other clocks stay still. A lost Watch keeps its connection notice and a missing reading never supplies a guessed zone. The larger XP figure uses the existing forecast.
+On iPhone and iPad with a fresh pulse and a known heart zone, check that all five times fit and the highlighted zone follows the pulse. At the scripted arrival Zone 3 is active. At 3,458 m the longest bar still belongs to Zone 3, but Zone 4 is active. Play the race forward and check that Zone 4 time changes while the other clocks stay still. A lost Watch keeps its connection notice and a missing reading never supplies a guessed zone. The larger XP figure uses the existing forecast.
 
 In a disposable simulator test, the Row and PadRow fixtures take the rival scenes arrival, race, win and loss. For finishes, add the existing `--ironroad-race-plays` argument so the button guard can advance beyond the instant the controls appear. Keep the guard in the app. Confirm that Save disappears and the saved result arrives. A tap by itself is insufficient.
+
+Check the iPad in both orientations. In the wide layout the five times sit under the river. Keep the split chart and the Finish control in view when rotating. At 3,458 m the ghost should sit below the 43 m label with water between the hull and the bank.
 
 Capture the entire iPad screen after rotation with `XCUIScreen.main.screenshot()`. Read the image orientation when checking dimensions. A landscape app frame alone can still produce a cropped attachment.
 
@@ -44,7 +48,10 @@ On the Watch simulator, check both the 40 mm and 46 mm screens. Use `--ironroad-
 
 - On Controls, Pause and Finish should be reachable without scrolling.
 - On Numbers, read the distance and pulse separately. Rook is 3 m ahead and Last time is 43 m back.
-- On Finish, the margin and pending XP sit above Save workout. Keep going and Discard remain separate. This view precedes the save.
+- On the river, tap Zones or swipe up. Check the five times against Watch readings. Swipe down to return. A stale pulse must never imply a current zone.
+- On Finish, read who won above the two boats. The leading boat should match the verdict even after the last live pace expires. A tie goes to Rook. A solo row has one boat and no verdict against Rook.
+- Tap the result beside the information icon to check distance, active time and any pending XP. Choose Back to finish to return to the crossing. The result button stays below the system clock and outside the live swipe gestures. The time advantage includes pauses, so it can differ from a comparison of active times.
+- Save workout sends the request to the recording device. Keep going reopens the row. The bin asks before discarding. No reward is confirmed here.
 
 ## Checks before release
 
