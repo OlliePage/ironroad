@@ -203,8 +203,8 @@ struct JourneyScene: View {
         case .standing: lift = 0
         case .stride(let phase): lift = sin(CGFloat(phase) * .pi / 6) * 1.25
         }
-        let base = CGPoint(x: rect.minX + rect.width * 0.81, y: rect.minY + rect.height * 0.55)
-        RookPennant.draw(in: context, at: base, scale: rect.width / 120, lift: lift)
+        let base = CGPoint(x: rect.minX + rect.width * 0.83, y: rect.minY + rect.height * 0.55)
+        RookPennant.draw(in: context, at: base, scale: rect.width / 120, lift: lift, onBoat: true)
     }
 
     // MARK: - The road
@@ -229,7 +229,11 @@ struct JourneyScene: View {
             context.fill(Path(blend), with: .linearGradient(Gradient(colors: [Color(hex: 0x2B2B45), Color(hex: 0x2B2B45).opacity(0)]),
                                                             startPoint: CGPoint(x: 0, y: edge), endPoint: CGPoint(x: 0, y: blend.maxY)))
         }
-        row(art.ground, JourneyFrame.groundLength, kit.ground.height, top: kit.ground.top * frame.scale, gone: frame.ground, scale: frame.scale)
+        // Raise the bank as the third boat comes in so the ghost still sits on water.
+        let arrival = instant.rival.map { min(1, max(0, $0.joinedFor / 1.5)) } ?? 0
+        let riverHeight = 1 + (frame.isOnWrist ? 0 : 0.24 * arrival)
+        row(art.ground, JourneyFrame.groundLength, kit.ground.height * riverHeight, top: kit.ground.top * riverHeight * frame.scale,
+            gone: frame.ground, scale: frame.scale)
         let shade = CGRect(x: 0, y: 0, width: size.width, height: size.height * 0.35)
         context.fill(Path(shade), with: .linearGradient(
             Gradient(colors: [IronroadStyle.background.opacity(0.8), IronroadStyle.background.opacity(0)]),
@@ -323,18 +327,23 @@ struct JourneyScene: View {
         let front = (instant.inFrontFor ?? instant.behindFor).map(FrontWords.init), isPast = instant.inFrontFor != nil
         var taken: [CGRect] = []
         let lanes = riverLanes(frame)
+        // TrainRunViewSwitch has three 46-point buttons in the upper trailing corner.
+        func labelEnd(at top: CGFloat) -> CGFloat {
+            if lanes != nil, !frame.isOnWrist, size.width < 700, top < 112 { return min(size.width - 156, end(size, at: top)) }
+            return end(size, at: top)
+        }
         if let rival = instant.rival, let lanes, front == nil {
             let joined = rival.joinedFor < RowRivalInstant.momentSeconds
             let distance = RaceWords.distance(abs(rival.gap), .rowing)
             let direction = rival.gap < 0 ? "ahead" : "behind"
             let gap = abs(rival.gap) < 0.5 ? "level" : "\(distance) \(direction)"
-            let words = joined ? "Rook joined!" : "Rook  \(gap)"
+            let words = joined ? "\(RowRivalInstant.name) joined!" : "\(RowRivalInstant.name)  \(gap)"
             let ink = joined ? IronroadStyle.figure : rival.gap < 0 ? IronroadStyle.lagging : IronroadStyle.progress
             let text = context.resolve(Text(verbatim: words).font(IronroadStyle.gameFont(size: sizes.text)).foregroundStyle(ink))
             let measured = text.measure(in: CGSize(width: size.width - 32, height: 60))
             let width = measured.width + sizes.inset.width * 2
             let top = max(8, lanes.rook.minY - measured.height - 3)
-            let left = min(max(8, lanes.rook.midX - width / 2), end(size, at: top) - width - 8)
+            let left = min(max(8, lanes.rook.midX - width / 2), labelEnd(at: top) - width - 8)
             let box = whole(CGRect(x: left, y: top, width: width, height: measured.height + sizes.taller))
             context.fill(Path(roundedRect: box, cornerRadius: sizes.corner), with: .color(IronroadStyle.background.opacity(0.87)))
             context.draw(text, at: CGPoint(x: box.midX, y: box.midY))
@@ -348,7 +357,7 @@ struct JourneyScene: View {
             let room = badge.measure(in: CGSize(width: size.width - 32 - mark, height: 60))
             let top = (lanes?.ghost(at: runner.middle, above: 0).minY ?? (size.height - kit.figure.top.ghost * frame.scale)) - (kit.figure.isOnFoot ? sizes.name : sizes.name - 6)
             let width = room.width + 2 * sizes.inset.width + mark
-            let left = min(max(runner.middle + head - width / 2, 8), end(size, at: top) - 8 - width)
+            let left = min(max(runner.middle + head - width / 2, 8), labelEnd(at: top) - 8 - width)
             let box = whole(CGRect(x: left, y: top, width: width, height: room.height + sizes.taller))
             context.fill(Path(roundedRect: box, cornerRadius: sizes.corner), with: .color(IronroadStyle.background.opacity(0.77)))
             if let medal { draw(medal, sizes.small, at: CGPoint(x: box.minX + sizes.inset.width + sizes.small / 2, y: box.midY), context) }
@@ -461,7 +470,7 @@ struct JourneyScene: View {
 }
 
 enum RookPennant {
-    static func draw(in context: GraphicsContext, at base: CGPoint, scale: CGFloat, lift: CGFloat = 0) {
+    static func draw(in context: GraphicsContext, at base: CGPoint, scale: CGFloat, lift: CGFloat = 0, onBoat: Bool = false) {
         var flag = context
         flag.translateBy(x: base.x, y: base.y)
         flag.scaleBy(x: scale, y: scale)
@@ -469,6 +478,8 @@ enum RookPennant {
         pole.move(to: CGPoint(x: 0, y: 4.5))
         pole.addLine(to: CGPoint(x: 0, y: -17))
         flag.stroke(pole, with: .color(Color(hex: 0xDDAF68)), lineWidth: 1.2)
+        // Keep the cloth clear of the shoulder at full extension.
+        if onBoat { flag.scaleBy(x: 0.68, y: 1) }
         var silk = Path()
         silk.addLines([CGPoint(x: 0, y: -16), CGPoint(x: -16, y: -17 + lift), CGPoint(x: -12, y: -13 + lift),
                        CGPoint(x: -16, y: -9 + lift), CGPoint(x: 0, y: -8)])
@@ -487,7 +498,6 @@ extension ColorMatrix {
         (ink.b1, ink.b2, ink.b3) = (0, 0.15, 0.7)
         return ink
     }()
-
 
     /// The pale blue of a ghost that has no medal.
     static let ghost = lit(red: 1.755, green: 1.86, blue: 1.946)
@@ -564,7 +574,6 @@ struct RestValley: View {
             }
     }
 }
-
 
 /// Presentation only. Positions follow the measured gap and compress near the
 /// screen edges. A paused or finished row stays where the two boats stopped.
