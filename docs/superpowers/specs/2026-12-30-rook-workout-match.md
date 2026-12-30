@@ -19,7 +19,7 @@ A player trailing by 172 whose next opponent set brings 760 would move 39 ahead 
 - On a wide iPad give Rook a separate column beside the player's log. Use the same vertical positions for both sets. Leave room for Add a set under the picker when the rows can fit without shrinking the set buttons. Show XP for completed pairs only. Subtract consecutive rounded totals for the row awards, so the awards add back to the score. Compact windows retain the inline treatment.
 - On Watch show his count on the rep drum. Use his portrait in place of the record rosette while his count is visible. If the weights differ or his count is off the drum, show his figures separately. During rest show the illustrated bench with the timer above and a single capsule below. For the first 12 seconds the capsule can also show the margin. Then keep just the portrait, name and lift. Solo keeps the normal road.
 
-The portrait uses the first panel of the selected training illustration. The rest scene comes from the shared-rack study. The references establish the intended composition. A green design check still requires a separate visual review on that device.
+The portrait uses the first panel of the selected training illustration. The shared iPhone and Watch bench illustration follows the shared-rack composition, with Rook’s stubble, rolled charcoal sleeves and plum tie from the training illustration. Use that same character for portraits, the wager, the forge and the inn. The early sleeveless lifter and counter paintings are retired. The references establish the intended composition. A green design check still requires a separate visual review on that device.
 
 ## Separate follow-ups
 
