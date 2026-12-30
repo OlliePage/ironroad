@@ -12044,7 +12044,7 @@
       "id": "sh-rook-work-in",
       "area": "shell",
       "title": "Rook works in between lifting sets",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "An occasional training partner for familiar lifts, with a saved set comparison and a turn during rest. No currency changes.",
       "depends": [
@@ -12054,7 +12054,8 @@
         "game/tests/IronroadCoreTests/RookWorkoutTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-work-in"
+      "branch": "Codex/sh-rook-work-in",
+      "session": "Codex/sh-rook-work-in — Move the native Watch comparison clear of the seated traveller and verify on a fresh simulator"
     },
     {
       "id": "sh-rook-boat",
