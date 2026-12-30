@@ -12182,7 +12182,7 @@
       "id": "sh-rook-finish",
       "area": "shell",
       "title": "Rook settles after the forge",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Keep a workout result by player and workout, show personal XP and the forge first, then let Rook react to the final score.",
       "depends": [
@@ -12194,7 +12194,8 @@
         "game/tests/IronroadCoreTests/RookVoiceTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-finish"
+      "branch": "Codex/sh-rook-finish",
+      "session": "Codex/sh-rook-finish — Keep the illustrated forge wall behind the final title on iPhone"
     },
     {
       "id": "sh-rook-match",
@@ -12284,7 +12285,7 @@
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
       "depends": [
@@ -12298,7 +12299,8 @@
         "game/tests/IronroadCoreTests/RoadRookTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-road"
+      "branch": "Codex/sh-rook-road",
+      "session": "Codex/sh-rook-road — Show the personal gap once during a Rook encounter and reconcile the shared chart"
     },
     {
       "id": "sh-rook-stakes",
