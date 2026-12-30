@@ -31,7 +31,7 @@ extension BesideState.Race {
                   cadence: run.activity == .cycling ? run.turns?.perMinute(at: now) : nil,
                   // "Reconnecting", with the last gap, while the machine is out of reach.
                   ghostName: instant.name, ghostMetres: ghost.map { _ in metres - instant.gap }, ghostMetresPerSecond: ghostSpeed,
-                  levels: reached + (next.map { [$0] } ?? []), at: metres)
+                  rival: instant.rival, levels: reached + (next.map { [$0] } ?? []), at: metres)
     }
 }
 
@@ -68,6 +68,7 @@ public struct BesideRoad: Equatable, Sendable {
     private var heard: BesideState?
     private var you = RoadGlide()
     private var ghost: Runner?
+    private var rival: Runner?
     private var pedals = TurnCount()
     private var passedAt: Double?, wasPassedAt: Double?
     private var bursts: [Burst] = []
@@ -101,6 +102,7 @@ public struct BesideRoad: Equatable, Sendable {
         if before == nil { you.read(metres: metres, at: second - 1, speed: 0) }
         you.read(metres: metres, at: second, speed: race?.metresPerSecond ?? guessed)
         ghost = race?.ghostMetres.map { Runner(metres: $0, at: second, speed: race?.ghostMetresPerSecond ?? 0, shown: ghost?.drawn(at: second)) }
+        rival = race?.rival.map { Runner(metres: $0.metres, at: second, speed: $0.isStanding ? 0 : $0.metresPerSecond, shown: rival?.drawn(at: second)) }
         if let cadence = race?.cadence { pedals.take(cadence, at: now) }
         if let before {
             // It goes back to nothing when another ghost is chosen.
@@ -129,6 +131,15 @@ public struct BesideRoad: Equatable, Sendable {
             instant.name = race.ghostName
             // As the iPhone tells it, and not as it is drawn.
             instant.gap = metres - ghostMetres
+        }
+        if let rival, let reading = race.rival {
+            let age = max(0, second - heardAt)
+            let line = race.plannedMetres ?? .infinity
+            let at = min(rival.drawn(at: second), line)
+            instant.rival = RowRivalInstant(metres: at, gap: reading.gap, metresPerSecond: reading.metresPerSecond,
+                                            joinedFor: reading.joinedFor + age, passedFor: reading.passedFor.map { $0 + age },
+                                            fellFor: reading.fellFor.map { $0 + age },
+                                            isStanding: pausedAt != nil || at >= line || rival.isStanding(at: second))
         }
         instant.stones = race.levels.map { .init(skill: $0.skill, level: $0.level, atMetres: $0.isReached ? $0.atMetres : max($0.atMetres, instant.you)) }
         instant.bursts = bursts.filter { (0..<RaceState.burstSeconds).contains(second - $0.at) }.map { .init(atMetres: $0.metres, seconds: second - $0.at) }
