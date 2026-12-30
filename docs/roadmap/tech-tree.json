@@ -16939,16 +16939,19 @@
       "id": "sh-train-tab-stone",
       "area": "shell",
       "title": "The Train tab is a riveted stone",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Train's tab on iPhone is a dark stone with a tan edge and bronze rivets, so the eye goes to it first. Bronze when open.",
-      "session": "claude/sh-train-tab-stone — the riveted stone tile on the iPhone's Train tab",
       "depends": [
         "sh-train-first-look"
       ],
-      "evidence": [],
+      "evidence": [
+        "app/sources/iOS/WorldMap/PhoneShellTabs.swift",
+        "tools/art/train_tab_stone.py"
+      ],
       "updated": "2026-12-30",
-      "releaseExemption": "Part of an addition Ollie asked for on 30 December 2026; the iPhone game does not wait for it."
+      "releaseExemption": "Part of an addition Ollie asked for on 30 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-tab-stone"
     },
     {
       "id": "sh-train-time-target",
