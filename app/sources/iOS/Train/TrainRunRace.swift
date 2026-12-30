@@ -107,6 +107,16 @@ struct TrainRunRace: View {
                         .overlay(alignment: .topTrailing) {
                             TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
                         }
+                } else if let race = reading.body.race, !isPad, !showsMap, !reading.body.clock.isPaused,
+                          !reading.body.chartIsPace, page.distance != nil,
+                          [ActivityType.running, .walking, .cycling].contains(race.activity) {
+                    // Give spare height to the road first. The figures and controls keep their minimum space.
+                    TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns)
+                        .frame(minHeight: 282, maxHeight: 414)
+                        .layoutPriority(1)
+                        .overlay(alignment: .topTrailing) {
+                            TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, 14)
+                        }
                 } else if let race = reading.body.race {
                     TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns)
                         .frame(height: isPad ? 460 : 318)

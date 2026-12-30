@@ -389,12 +389,19 @@ struct JourneyScene: View {
             let width = symbol.size.width * factor, height = symbol.size.height * factor
             let middle = bikes?.rook ?? roadMiddle(rival, frame, size)
             let left = phone ? right - width : min(right - width, max(leading, middle - width * 0.6))
-            let top: CGFloat = phone ? (speaking ? 108 : 131) : min(78, max(24, size.height - 270))
-            let box = CGRect(x: left, y: top, width: width, height: height)
             // Bound the pointer by the whole drawing, including hair in every stride.
             // On a short road leave it off when there is no daylight below the plate.
             let foot = size.height - (frame.yourTop + roadRise(frame) - kit.figure.size.height) * frame.scale
             let head = foot - kit.figure.size.height * roadScale(frame)
+            // On taller roads keep the pointer just above Rook and the quiet badge level with the ghost.
+            let top: CGFloat
+            if phone {
+                let ghostTop = size.height - kit.figure.top.ghost * frame.scale - sizes.name
+                top = speaking ? max(108, floor(head) - height - 16) : max(131, ghostTop - 4)
+            } else {
+                top = min(78, max(24, size.height - 270))
+            }
+            let box = CGRect(x: left, y: top, width: width, height: height)
             let depth = min(9 * factor, floor(head) - box.maxY - 5)
             if speaking, depth >= 3 {
                 let x = min(box.maxX - 16, max(box.minX + 26, middle))
