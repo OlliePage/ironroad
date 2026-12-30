@@ -175,7 +175,7 @@ struct WorkoutPourScreen<List: View>: View {
     private var isTall: Bool { isPad && pageHeight >= 1_000 }
     private var sizes: FinishSizes {
         if isPad { return .pad }
-        guard model.summary?.rook != nil else { return .phone }
+        guard hasMatch else { return .phone }
         return .phoneMatch(page: pageSize, skills: model.outcome.skillAwards.count)
     }
     /// As the Log has it, which another page may have opened since.
@@ -335,7 +335,7 @@ struct WorkoutPourScreen<List: View>: View {
             VStack(spacing: 0) {
                 ForEach(frame.rows, id: \.skill) { row in
                     FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: "+" + XPFormat.whole(row.xp),
-                                   gainColour: !isPad && model.summary?.rook != nil ? IronroadStyle.muted : IronroadStyle.figure,
+                                   gainColour: !isPad && hasMatch ? IronroadStyle.muted : IronroadStyle.figure,
                                    levelColour: row.hasRisen ? TrainPalette.good : IronroadStyle.figure,
                                    risenFor: frame.banner?.subject.skill == row.skill ? frame.bannerElapsed : nil, sizes: sizes, isSmall: isSmall)
                 }
