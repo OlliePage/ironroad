@@ -4996,7 +4996,8 @@
         "sh-stone-drawer",
         "sh-drawer-quick-press",
         "fi-open-fight-kept",
-        "sh-rook-road"
+        "sh-rook-road",
+        "sh-rook-river"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -12156,6 +12157,20 @@
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-match"
+    },
+    {
+      "id": "sh-rook-river",
+      "area": "shell",
+      "title": "Race Rook from the first stroke to the saved row",
+      "status": "active",
+      "size": "M",
+      "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
+      "session": "Codex/sh-rook-river — Match rowing layouts and verify the native save path",
+      "depends": [
+        "sh-rook-boat"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-rook-road",
