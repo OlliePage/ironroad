@@ -2463,6 +2463,7 @@
     },
     {
       "id": "ch-rest-reference",
+      "releaseExemption": "Preserves the rest paintings already in the app and aligns the local art previews. No release depends on the preview.",
       "area": "character",
       "title": "Keep the painted rest traveller in view",
       "status": "active",
