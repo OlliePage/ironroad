@@ -12165,7 +12165,7 @@
       "id": "sh-rook-evidence",
       "area": "shell",
       "title": "Find the two recorded rows behind a Rook challenge",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Resolve the player’s recorded machine row and the earlier effort, including duplicate Health records, before checking any surprise race reward. No inventory changes.",
       "depends": [
@@ -12176,7 +12176,8 @@
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-evidence"
+      "branch": "Codex/sh-rook-evidence",
+      "session": "Codex/sh-rook-evidence — Bind the recorded rowing encounter to the authenticated player and verify a one-time outcome"
     },
     {
       "id": "sh-rook-finish",
@@ -12262,7 +12263,7 @@
       "id": "sh-rook-river",
       "area": "shell",
       "title": "Race Rook from the first stroke to the saved row",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
       "depends": [
@@ -12287,7 +12288,8 @@
         "game/tests/IronroadCoreTests/RowRivalTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-river"
+      "branch": "Codex/sh-rook-river",
+      "session": "Codex/sh-rook-river — Align the Watch rowing controls, comparisons and finish with their native designs"
     },
     {
       "id": "sh-rook-road",
