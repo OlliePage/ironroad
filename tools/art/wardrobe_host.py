@@ -7,8 +7,9 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
-import shutil
 import tempfile
+
+MAX_TREE_BYTES = 512 * 1024 * 1024
 
 
 def require(condition: bool, message: str) -> None:
@@ -34,9 +35,13 @@ def checked_file(root: Path, relative: str) -> Path:
 
 
 def safe_root(path: Path) -> Path:
-    require(not path.is_symlink(), f"Symlink root refused: {path}")
+    absolute = path.absolute()
+    cursor = Path(absolute.anchor)
+    for part in absolute.parts[1:]:
+        cursor /= part
+        require(not cursor.is_symlink(), f"Symlink path component refused: {cursor}")
     require(path.is_dir(), f"Not a directory: {path}")
-    return path.absolute()
+    return absolute
 
 
 def catalogue(remote: Path, name: str) -> tuple[bytes, dict]:
@@ -56,6 +61,7 @@ def read_remote(remote: Path, *, validate_content: bool = True) -> dict[str, byt
     """Validate every regular file in a remote tree and return exact bytes."""
     remote = safe_root(remote)
     entries: dict[str, bytes] = {}
+    total = 0
     for path in sorted(remote.rglob("*")):
         require(not path.is_symlink(), f"Symlink refused: {path}")
         if path.is_dir():
@@ -65,6 +71,8 @@ def read_remote(remote: Path, *, validate_content: bool = True) -> dict[str, byt
         pure = PurePosixPath(relative)
         require(not pure.is_absolute() and all(p not in ("", ".", "..") for p in pure.parts),
                 f"Unsafe path: {relative}")
+        total += path.stat().st_size
+        require(total <= MAX_TREE_BYTES, f"Remote tree exceeds {MAX_TREE_BYTES} byte supported limit")
         entries[relative] = path.read_bytes()
 
     for relative, data in entries.items():
@@ -136,7 +144,11 @@ def client_files(local: Path, remote: Path) -> dict[str, bytes]:
                 all(part not in ("", ".", "..") for part in pure.parts), f"Unsafe layer path: {logical!r}")
         require(isinstance(info, dict), f"Invalid layer record: {logical}")
         if "item" not in info:
-            checked_file(local, f"own-body/{logical}")
+            data = checked_file(local, f"own-body/{logical}").read_bytes()
+            digest, size = info.get("sha256"), info.get("bytes")
+            require(isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest), f"Invalid base digest: {logical}")
+            require(type(size) is int and size >= 0, f"Invalid base byte count: {logical}")
+            require(len(data) == size and sha(data) == digest, f"Missing or corrupt base layer: {logical}")
             continue
         digest, size = info.get("sha256"), info.get("bytes")
         require(isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest), f"Invalid digest: {logical}")
@@ -158,12 +170,14 @@ def stage(phone: Path, watch: Path, destination: Path, previous: Path | None = N
     """Validate all inputs, then atomically create a complete fresh remote tree."""
     require(not destination.exists() and not destination.is_symlink(), f"Output already exists: {destination}")
     parent = destination.absolute().parent
-    require(parent.is_dir() and not parent.is_symlink(), f"Output parent must be an existing real directory: {parent}")
+    parent = safe_root(parent)
     payload: dict[str, bytes] = {}
     _merge(payload, client_files(phone / "local", phone / "remote"))
     _merge(payload, client_files(watch / "local", watch / "remote"))
     if previous is not None:
         _merge(payload, read_remote(previous))
+    require(sum(map(len, payload.values())) <= MAX_TREE_BYTES,
+            f"Combined tree exceeds {MAX_TREE_BYTES} byte supported limit")
     # No writes to the final output happen until every source has passed validation.
     with tempfile.TemporaryDirectory(prefix=".wardrobe-host-", dir=parent) as scratch:
         staged = Path(scratch) / "remote"
@@ -171,9 +185,17 @@ def stage(phone: Path, watch: Path, destination: Path, previous: Path | None = N
             target = staged / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-        # Detect a destination created by a concurrent caller before rename.
-        require(not destination.exists() and not destination.is_symlink(), f"Output appeared during staging: {destination}")
-        os.rename(staged, destination)
+        # Cooperating staging calls use this short exclusive sibling claim.
+        lock = parent / f".{destination.name}.wardrobe-host-lock"
+        try:
+            lock.mkdir()
+        except FileExistsError as error:
+            raise ValueError(f"Another staging operation owns output lock: {lock}") from error
+        try:
+            require(not destination.exists() and not destination.is_symlink(), f"Output appeared during staging: {destination}")
+            os.rename(staged, destination)
+        finally:
+            lock.rmdir()
     return {"files": len(payload), "bytes": sum(map(len, payload.values())),
             "catalogues": sum(path.startswith("catalogues/") for path in payload),
             "objects": sum(path.startswith("objects/") for path in payload)}

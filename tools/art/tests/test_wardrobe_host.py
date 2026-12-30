@@ -16,7 +16,7 @@ class WardrobeHost(unittest.TestCase):
     def setUpClass(cls):
         temp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(temp.cleanup)
-        cls.root = Path(temp.name)
+        cls.root = Path(temp.name).resolve()
         cls.phone = cls.root / "phone"
         cls.watch = cls.root / "watch"
         delivery.export(delivery.body.ART, cls.phone)
@@ -74,8 +74,29 @@ class WardrobeHost(unittest.TestCase):
             host.stage(self.phone, self.watch, output)
         link = self.root / "linked-remote"
         link.symlink_to(self.phone / "remote", target_is_directory=True)
-        with self.assertRaisesRegex(ValueError, "Symlink root refused"):
+        with self.assertRaisesRegex(ValueError, "Symlink path component refused"):
             host.read_remote(link)
+
+    def test_symlink_ancestor_and_concurrent_output_claim_are_refused(self):
+        alias = self.root / "alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "Symlink path component refused"):
+            host.read_remote(alias / "phone/remote")
+        output = self.root / "claimed"
+        (self.root / ".claimed.wardrobe-host-lock").mkdir()
+        with self.assertRaisesRegex(ValueError, "owns output lock"):
+            host.stage(self.phone, self.watch, output)
+        self.assertFalse(output.exists())
+
+    def test_corrupt_bundled_base_layer_is_rejected(self):
+        damaged = self.root / "bad-base"
+        import shutil
+        shutil.copytree(self.phone, damaged)
+        index = json.loads((damaged / "local/wardrobe.json").read_bytes())
+        logical = next(path for path, info in index["files"].items() if "item" not in info)
+        (damaged / "local/own-body" / logical).write_bytes(b"changed base bytes")
+        with self.assertRaisesRegex(ValueError, "corrupt base layer"):
+            host.stage(damaged, self.watch, self.root / "bad-base-output")
 
     def test_verify_reports_missing_and_corrupt_assets(self):
         output = self.root / "incomplete"
