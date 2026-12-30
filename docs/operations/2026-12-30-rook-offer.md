@@ -14,6 +14,19 @@ Acceptance binds the ordered server sets to the original row IDs. During a match
 
 Give personal XP and the normal forge their own turns. Query the same account for the canonical result. Check the workout and wager IDs, signed transfer and both balance movements. A failed read leaves retry and later available. Never present an estimated balance as settled. A declined or expired quote can never supply a paid win.
 
+## Local checks
+
+The Debug iPhone simulator replayed responses from an isolated SQLite rehearsal. The invitation, stake selection, running comparison and forge used normal controls. A second launch opened the saved result for that same fixture. No real accounts or live service were involved.
+
+| Match | Player XP | Rook XP | Player after forging, then settlement | Rook before and after settlement |
+|---|---:|---:|---:|---:|
+| 15 sets, risk 4 to win 6 | 49,584 | 49,433 | 63 → 69 | 70 → 64 |
+| 5 sets, risk 6 to win 4 | 16,384 | 17,261 | 100 → 94 | 34 → 40 |
+
+These were selected scenarios. Neither demonstrates calibrated win chances. Separate checks covered late offers, uncertain acceptance, leaving for a solo workout, recovery of a damaged result archive and returning to a free rematch.
+
+On a wide iPad the workout column keeps the agreement above Swap and Finish. Both amounts come from the accepted quote for this wager. When a restored draft has only the wager ID, display “Wager accepted” until the terms are available.
+
 ## Before release
 
 - Decide how to abandon a bound match, resolve prolonged outages and surface the remaining commitment across devices.

@@ -620,6 +620,9 @@ struct LiveWorkoutScreen: View {
                 }
             }
             .scrollIndicators(.hidden)
+            if isPad, let id = workout.rookWagerID {
+                PadRookWager(id: id, quote: store.rookQuote)
+            }
             if !isAllDone {
                 HStack(spacing: 12) {
                     swapButton(inHand, height: 76, width: isUpright ? nil : 154)

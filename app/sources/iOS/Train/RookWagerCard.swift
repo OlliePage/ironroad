@@ -259,6 +259,46 @@ struct RookWagerCard: View {
     }
 }
 
+/// Keep the agreement visible above Swap and Finish when the log has a side column.
+/// An accepted draft may outlive the terms in memory. Never guess the stakes.
+struct PadRookWager: View {
+    let id: String
+    let quote: RookWager?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 9) {
+                Image("KineticCoin").resizable().scaledToFit().frame(width: 26, height: 26)
+                Text("Workout wager").foregroundStyle(IronroadStyle.figure)
+            }
+            if let quote, quote.id == id, quote.state == .accepted {
+                HStack {
+                    Text("Your stake")
+                    Spacer()
+                    Text("\(quote.yourStake)")
+                }
+                .foregroundStyle(IronroadStyle.cream)
+                HStack {
+                    Text("\(RowRivalInstant.name)’s stake")
+                    Spacer()
+                    Text("\(quote.rookStake)")
+                }
+                .foregroundStyle(Color(hex: 0xF1CBFA))
+            } else {
+                Text("Wager accepted").foregroundStyle(IronroadStyle.cream)
+            }
+            Text("Highest total XP wins")
+                .font(IronroadStyle.gameFont(size: 17))
+                .foregroundStyle(IronroadStyle.muted)
+        }
+        .font(IronroadStyle.gameFont(size: 21))
+        .lineLimit(1).minimumScaleFactor(0.75)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .accessibilityIdentifier("train.rook.wager.column")
+    }
+}
+
 /// A resumed draft can know its wager ID before it has recovered the quote.
 struct RookStakes: View {
     let id: String

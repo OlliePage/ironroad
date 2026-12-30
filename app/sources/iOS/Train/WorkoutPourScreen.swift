@@ -692,14 +692,14 @@ private struct RookMatchReceipt: View {
 
     private var score: some View {
         VStack(spacing: isPad ? 22 : result.transfer != nil ? 11 : 16) {
-            Text(verdict)
-                .font(IronroadStyle.gameFont(size: isPad ? 36 : 28))
+            IronroadStyle.numberText(verdict, size: isPad ? 36 : 28)
+                .frame(maxWidth: .infinity, alignment: line?.scene == .payback ? .leading : .center)
                 .foregroundStyle(difference > 0 ? IronroadStyle.figure : IronroadStyle.cream)
                 .accessibilityIdentifier("train.finish.rook.verdict")
             HStack {
-                Text("You  \(XPFormat.whole(result.you))").foregroundStyle(IronroadStyle.cream)
+                IronroadStyle.numberText("You  \(XPFormat.whole(result.you))", size: isPad ? 25 : 20).foregroundStyle(IronroadStyle.cream)
                 Spacer(minLength: 12)
-                Text("\(name)  \(XPFormat.whole(result.rook))").foregroundStyle(plum)
+                IronroadStyle.numberText("\(name)  \(XPFormat.whole(result.rook))", size: isPad ? 25 : 20).foregroundStyle(plum)
             }
             TrainPalette.gold.opacity(0.5).frame(height: 1)
             if let transfer = result.transfer {
@@ -718,8 +718,10 @@ private struct RookMatchReceipt: View {
                 }
                 if let yours = result.yourBefore, let newYours = result.yourAfter,
                    let his = result.rookBefore, let newHis = result.rookAfter {
-                    balance("Your balance", yours, newYours, colour: IronroadStyle.figure)
-                    balance("\(name)’s balance", his, newHis, colour: plum)
+                    Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: isPad ? 22 : 11) {
+                        balance("Your balance", yours, newYours, labelColour: IronroadStyle.cream, colour: IronroadStyle.figure)
+                        balance("\(name)’s balance", his, newHis, labelColour: plum, colour: plum)
+                    }
                 }
             } else {
                 Text("\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.sets(result.count))")
@@ -733,14 +735,14 @@ private struct RookMatchReceipt: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func balance(_ label: String, _ before: Int64, _ after: Int64, colour: Color) -> some View {
-        HStack(spacing: 12) {
-            Text(label).foregroundStyle(IronroadStyle.cream)
-            Spacer(minLength: 4)
-            Text(KineticsFormat.amount(before)).foregroundStyle(IronroadStyle.muted)
+    private func balance(_ label: String, _ before: Int64, _ after: Int64, labelColour: Color, colour: Color) -> some View {
+        GridRow {
+            Text(label).foregroundStyle(labelColour).frame(maxWidth: .infinity, alignment: .leading)
+            IronroadStyle.numberText(KineticsFormat.amount(before), size: isPad ? 25 : 20)
+                .foregroundStyle(IronroadStyle.muted)
             Image(systemName: "arrow.right").font(.system(size: 14)).foregroundStyle(IronroadStyle.muted)
-            Text(KineticsFormat.amount(after))
-                .font(IronroadStyle.gameFont(size: isPad ? 31 : 26)).foregroundStyle(colour)
+            IronroadStyle.numberText(KineticsFormat.amount(after), size: isPad ? 31 : 26)
+                .foregroundStyle(colour)
         }
     }
 }
