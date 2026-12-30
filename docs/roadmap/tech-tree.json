@@ -5291,7 +5291,8 @@
         "sh-forge-again-in-log",
         "sh-atrophy-plan",
         "pl-rehearsal-library",
-        "pr-chest-finish"
+        "pr-chest-finish",
+        "sh-forge-weight"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -8169,6 +8170,22 @@
         "teardown 2026-12-28: freed 5.5 GB; worktree kept (no worktree at that path); simulators: 1 removed, 0 kept"
       ],
       "updated": "2026-12-28"
+    },
+    {
+      "id": "sh-forge-weight",
+      "area": "shell",
+      "title": "A heavier forge hammer",
+      "status": "branch",
+      "size": "S",
+      "summary": "Each hammer blow makes a deeper thud and builds in the hand towards the last strike.",
+      "depends": [
+        "sh-forge-muscle-blows"
+      ],
+      "evidence": [
+        "app/tests/iOS/PhoneFeedbackTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-forge-weight"
     },
     {
       "id": "sh-complication-skill-picker",
@@ -12969,12 +12986,15 @@
       "status": "active",
       "size": "L",
       "summary": "Keep the traveller recognisable at every stroke and let Rook join a row in his own black boat, including on the wrist.",
-      "session": "Codex/ch-rowing-pair — Draw, animate and check the rowing pair across phone, tablet and wrist",
       "depends": [
         "ch-train-own-body"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/watchOS/WatchBesideSessionTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rowing-pair",
+      "session": "Codex/ch-rowing-pair — Rebuild the arm and torso joints around the fitted clothing and review the whole silhouette"
     },
     {
       "id": "ch-exercise-art-coverage-tooling",
