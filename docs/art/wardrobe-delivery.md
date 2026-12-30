@@ -1,6 +1,6 @@
 # Downloadable training artwork
 
-The [wardrobe tool](wardrobe.md) produces the approved layers for training poses. Regular builds and the default release bundle the full wardrobe and render it offline. An opt-in build bundles every base layer and the fixed artwork, then fetches wearable layers from its configured HTTPS artwork origin. The tools below prepare and verify files offline. No live origin is configured by this repository.
+The [wardrobe tool](wardrobe.md) produces the approved layers for training poses. iPhone, iPad and Watch builds bundle every base layer and the fixed artwork, then fetch wearable layers from the HTTPS origin set in `app/project.yml`. The tools below prepare and verify files offline.
 
 ## Export both devices
 
@@ -34,11 +34,11 @@ python3 tools/art/wardrobe_host.py stage "$WORK/phone" "$WORK/wrist" "$WORK/host
 python3 tools/art/wardrobe_host.py verify "$WORK/host/remote" "$WORK/phone" "$WORK/wrist"
 ```
 
-Follow the [static hosting guide](wardrobe-host.md) to retain older supported catalogues and verify the exact tree selected for serving. Before using an opt-in build, verify the certificate for the exact configured HTTPS host and check the exact base path, including any path prefix. Read back both pinned catalogues and every required object from that base over HTTPS. Require a direct HTTP 200 response at each digest URL and compare the byte counts and SHA-256 values with the verified exports. Check the phone and Watch catalogues separately. Local verification alone does not establish that those URLs are available.
+Follow the [static hosting guide](wardrobe-host.md) to retain older supported catalogues and verify the exact tree selected for serving. Before releasing a new artwork catalogue, verify the certificate for the exact configured HTTPS host and check the exact base path, including any path prefix. Read back both pinned catalogues and every required object from that base over HTTPS. Require a direct HTTP 200 response at each digest URL and compare the byte counts and SHA-256 values with the verified exports. Check the phone and Watch catalogues separately. Local verification alone does not establish that those URLs are available.
 
 ## Build with the verified origin
 
-Set `IRONROAD_WARDROBE_BASE_URL` as an Xcode build setting for both the phone and Watch targets, or pass it to `xcodebuild`. Use the absolute HTTPS base that passed verification, without credentials, query or fragment. Set `IRONROAD_WARDROBE_PYTHON` to the path of an existing Python executable with Pillow if Xcode cannot find one.
+`app/project.yml` sets `IRONROAD_WARDROBE_BASE_URL` for both Debug and Release, including the embedded Watch app. To test a different verified host, pass its absolute HTTPS base without credentials, query or fragment. Set `IRONROAD_WARDROBE_PYTHON` to the path of an existing Python executable with Pillow if Xcode cannot find one.
 
 ```sh
 xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad "IRONROAD_WARDROBE_BASE_URL=$ARTWORK_ORIGIN" "IRONROAD_WARDROBE_PYTHON=$PILLOW_PYTHON" build
@@ -46,7 +46,9 @@ xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad "IRONROAD_WARDROBE_B
 
 Here `ARTWORK_ORIGIN` is the verified URL and `PILLOW_PYTHON` is that executable path. Leave out the Python setting when Xcode already finds a suitable interpreter. The build adds the exact URL as UTF-8 in `wardrobe-origin.txt` with no trailing newline. The signing step seals it together with the catalogue, book and local artwork.
 
-Before distributing or using the builds, compare `wardrobe-origin.txt` in both signed apps byte for byte with the verified URL, and compare their `wardrobe.json` and `own-body/book.json` byte for byte with the respective `local` files from both exports. A mismatch requires a fresh export and origin verification for those build inputs. Leave the URL setting unset for the default offline release.
+The TestFlight audit checks the signed archive and export against the verified origin and the two catalogue hashes pinned in `tools/scripts/prepare_testflight.py`. Each pinned catalogue identifies the expected book and bundled layers. When artwork changes, verify both new exports at the origin and update the two pins before releasing.
+
+Pass `IRONROAD_WARDROBE_BASE_URL=` explicitly to `xcodebuild` for a local full-wardrobe build where the artwork fits. The full Watch wardrobe exceeds its build budget.
 
 ## Measure a download
 
