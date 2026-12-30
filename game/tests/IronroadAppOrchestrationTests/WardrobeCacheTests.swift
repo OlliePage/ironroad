@@ -313,7 +313,7 @@ private final class WardrobeFixture: URLProtocol {
             client.urlProtocol(self, didFailWithError: URLError(.badURL))
             return
         }
-        let status = ["redirect": 302, "failure": 503, "partial": 206][scenario] ?? 200
+        let status = ["redirect": 302, "failure": 503, "missing": 404, "partial": 206][scenario] ?? 200
         let destination = URL(string: "https://other.invalid/followed")!
         var headers = ["Content-Type": "image/png", "Set-Cookie": "tracking=unwanted"]
         if scenario == "redirect" { headers["Location"] = destination.absoluteString }
@@ -366,15 +366,18 @@ struct WardrobeTransportTests {
         }
     }
 
-    @Test(arguments: ["redirect", "failure", "partial", "declared", "short", "long", "encoded"])
+    @Test(arguments: ["redirect", "failure", "missing", "partial", "declared", "short", "long", "encoded"])
     func rejectsUnexpectedResponses(_ scenario: String) async throws {
         let sender = try transport(scenario)
         do {
             _ = try await sender.fetch(Self.object)
             Issue.record("Expected the transport to reject \(scenario)")
+        } catch is WardrobeCache.Transport.TemporaryResponse {
+            #expect(scenario == "failure")
         } catch WardrobeCache.Fault.incorrectData {
             #expect(["short", "long"].contains(scenario))
         } catch let error as URLError {
+            #expect(scenario != "failure")
             #expect(error.code == .badServerResponse || scenario == "redirect" && error.code == .cancelled)
         }
     }

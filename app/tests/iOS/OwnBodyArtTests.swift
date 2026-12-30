@@ -1,5 +1,6 @@
 import CryptoKit
 import IronroadCore
+import os
 import UIKit
 import XCTest
 
@@ -106,36 +107,75 @@ final class OwnBodyArtTests: XCTestCase {
         XCTAssertNil(afterSignOut)
     }
 
+    @MainActor
+    func testWardrobeRetriesTemporaryResponsesAndPublishesVerifiedRoadPoses() async throws {
+        let paused = "TrainRunPaused", stride = "TrainRunStride"
+        let fixture = try wardrobeFixture(paused, also: [stride])
+        let body = OwnBody(levels: [:], worn: [.head: "leather_hood"])
+        let origin = folder.appendingPathComponent("wardrobe-origin.txt")
+        try "  https://wardrobe.invalid\n".write(to: origin, atomically: true, encoding: .utf8)
+        let resources = WardrobeSession.Resources(local: folder, origin: origin, protocolClass: WardrobeRetryProtocol.self)
+
+        for firstStatus in [503, 404] {
+            WardrobeRetryProtocol.stub.withLock { $0 = .init(firstStatus: firstStatus, art: fixture.hat) }
+            defer { WardrobeRetryProtocol.stub.withLock { $0 = nil } }
+            let session = WardrobeSession(root: fixture.cacheRoot.appendingPathComponent(String(firstStatus)), resources: resources)
+            let updates = WardrobeUpdates()
+            await session.prepare(scope: "alice", body: body) { updates.ready.append($0) }
+            let attempts = WardrobeRetryProtocol.stub.withLock { $0?.attempts }
+            if firstStatus == 503 {
+                XCTAssertEqual(attempts, 2)
+                XCTAssertEqual(updates.ready.compactMap(\.poses), [Set([paused]), Set([paused, stride])])
+                let first = try XCTUnwrap(updates.ready.first)
+                XCTAssertFalse(first.includesAll([paused, stride]))
+                let last = try XCTUnwrap(updates.ready.last)
+                XCTAssertTrue(last.includesAll([paused, stride]))
+                let dressed = await last.figure(paused, using: fixture.art)
+                XCTAssertNotNil(dressed)
+            } else {
+                XCTAssertEqual(attempts, 1)
+                XCTAssertTrue(updates.ready.isEmpty)
+            }
+        }
+    }
+
+    @MainActor private final class WardrobeUpdates {
+        var ready = [WardrobeReady]()
+    }
+
     private struct WardrobeFixture: Sendable {
         let art: OwnBodyArt
         let hat: Data
         let cacheRoot: URL
     }
 
-    private func wardrobeFixture(_ pose: String) throws -> WardrobeFixture {
+    private func wardrobeFixture(_ pose: String, also otherPoses: [String] = []) throws -> WardrobeFixture {
         let local = folder.appendingPathComponent("own-body", isDirectory: true)
-        let poseFolder = local.appendingPathComponent(pose, isDirectory: true)
-        try FileManager.default.createDirectory(at: poseFolder, withIntermediateDirectories: true)
-        let book = BodyArtBook(pictures: [pose: [
+        try FileManager.default.createDirectory(at: local, withIntermediateDirectories: true)
+        let poses = [pose] + otherPoses
+        let layers: [BodyArtBook.Layer] = [
             .init(name: "body", skills: [.chest], stages: [1, 20]),
             .init(name: "hat", slot: .head, items: ["leather_hood"]),
-        ]])
+        ]
+        let book = BodyArtBook(pictures: Dictionary(uniqueKeysWithValues: poses.map { ($0, layers) }))
         let raw = try JSONEncoder().encode(book)
         try raw.write(to: local.appendingPathComponent("book.json"))
         let lean = try XCTUnwrap(UIImage(cgImage: paused(.green, height: 68)).pngData())
         let grown = try XCTUnwrap(UIImage(cgImage: paused(.red, height: 68)).pngData())
         let hat = try XCTUnwrap(UIImage(cgImage: paused(.blue, height: 10)).pngData())
-        try lean.write(to: poseFolder.appendingPathComponent("body-01.png"))
-        try grown.write(to: poseFolder.appendingPathComponent("body-20.png"))
-
         func digest(_ data: Data) -> String {
             CryptoKit.SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         }
-        let files: [String: [String: Any]] = [
-            "\(pose)/body-01.png": ["bytes": lean.count, "sha256": digest(lean)],
-            "\(pose)/body-20.png": ["bytes": grown.count, "sha256": digest(grown)],
-            "\(pose)/hat-leather_hood.png": ["bytes": hat.count, "sha256": digest(hat), "item": "leather_hood"],
-        ]
+        var files = [String: [String: Any]]()
+        for pose in poses {
+            let poseFolder = local.appendingPathComponent(pose, isDirectory: true)
+            try FileManager.default.createDirectory(at: poseFolder, withIntermediateDirectories: true)
+            try lean.write(to: poseFolder.appendingPathComponent("body-01.png"))
+            try grown.write(to: poseFolder.appendingPathComponent("body-20.png"))
+            files["\(pose)/body-01.png"] = ["bytes": lean.count, "sha256": digest(lean)]
+            files["\(pose)/body-20.png"] = ["bytes": grown.count, "sha256": digest(grown)]
+            files["\(pose)/hat-leather_hood.png"] = ["bytes": hat.count, "sha256": digest(hat), "item": "leather_hood"]
+        }
         try JSONSerialization.data(withJSONObject: ["schema": 1, "bookSHA256": digest(raw), "files": files])
             .write(to: folder.appendingPathComponent("wardrobe.json"))
         return WardrobeFixture(art: OwnBodyArt(folder: local, baseOnly: true), hat: hat, cacheRoot: folder.appendingPathComponent("cache"))
@@ -243,4 +283,37 @@ final class OwnBodyArtTests: XCTestCase {
         context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         return bytes
     }
+}
+
+private final class WardrobeRetryProtocol: URLProtocol {
+    struct Reply: Sendable {
+        let firstStatus: Int
+        let art: Data
+        var attempts = 0
+    }
+
+    static let stub = OSAllocatedUnfairLock<Reply?>(initialState: nil)
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, let client,
+              let (status, art) = Self.stub.withLock({ reply -> (Int, Data)? in
+                  guard var value = reply else { return nil }
+                  value.attempts += 1
+                  reply = value
+                  return (value.attempts == 1 ? value.firstStatus : 200, value.art)
+              }),
+              let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)
+        else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        if status == 200 { client.urlProtocol(self, didLoad: art) }
+        client.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }

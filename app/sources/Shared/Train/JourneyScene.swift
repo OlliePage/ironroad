@@ -95,16 +95,19 @@ private struct JourneyArtLoader: ViewModifier {
         let kit: JourneyKit?
         let body: OwnBody?
         let scope: String?
-        let ready: WardrobeReady?
+        let ready: UUID?
     }
 
     func body(content: Content) -> some View {
-        let available = kit.flatMap { kit in ready.flatMap { $0.includes(kit.figure.strip) ? $0 : nil } }
-        let subject = Subject(kit: kit, body: ownBody, scope: scope, ready: available)
+        let available: WardrobeReady? = kit.flatMap { kit in
+            let poses = kit.figure.isOnFoot ? [kit.figure.strip, "TrainRunPaused"] : [kit.figure.strip]
+            return ready.flatMap { $0.includesAll(poses) ? $0 : nil }
+        }
+        let subject = Subject(kit: kit, body: ownBody, scope: scope, ready: available?.id)
         content.task(id: subject) {
             guard let kit = subject.kit, art?.kit != kit || art?.body != subject.body ||
-                    art?.scope != subject.scope || art?.wardrobe != subject.ready?.id else { return }
-            let drawn = await JourneyArt.load(kit, of: subject.body, scope: subject.scope, ready: subject.ready)
+                    art?.scope != subject.scope || art?.wardrobe != subject.ready else { return }
+            let drawn = await JourneyArt.load(kit, of: subject.body, scope: subject.scope, ready: available)
             if !Task.isCancelled { art = drawn }
         }
     }

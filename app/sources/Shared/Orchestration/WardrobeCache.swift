@@ -279,6 +279,8 @@ extension WardrobeCache {
     /// The app supplies the static artwork root. Never accept a server-provided
     /// download URL, or send a player's sign-in to the artwork host.
     final class Transport: Sendable {
+        struct TemporaryResponse: Error {}
+
         private let base: URL
         private let session: URLSession
 
@@ -313,7 +315,9 @@ extension WardrobeCache {
             return try await withTaskCancellationHandler {
                 defer { task.cancel() }
                 try Task.checkCancellation()
-                guard let http = response as? HTTPURLResponse, http.url == url, http.statusCode == 200,
+                guard let http = response as? HTTPURLResponse, http.url == url else { throw URLError(.badServerResponse) }
+                if [500, 502, 503, 504].contains(http.statusCode) { throw TemporaryResponse() }
+                guard http.statusCode == 200,
                       http.expectedContentLength == -1 || http.expectedContentLength == Int64(object.bytes),
                       (http.value(forHTTPHeaderField: "Content-Encoding") ?? "identity").lowercased() == "identity"
                 else { throw URLError(.badServerResponse) }
