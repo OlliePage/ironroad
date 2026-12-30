@@ -12074,7 +12074,7 @@
       "id": "sh-rook-work-in",
       "area": "shell",
       "title": "Rook works in between lifting sets",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "An occasional training partner for familiar lifts, with a saved set comparison and a turn during rest. No currency changes.",
       "depends": [
@@ -12082,16 +12082,16 @@
       ],
       "evidence": [
         "app/sources/watchOS/Train/WatchRestScreen.swift",
-        "game/tests/IronroadCoreTests/RookWorkoutTests.swift"
+        "game/tests/IronroadCoreTests/RookWorkoutTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-work-in"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-rook-boat",
       "area": "shell",
       "title": "Rook joins a machine row in a black boat",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Use the existing rowing stroke with a black boat. Show the same encounter, pass and result across phone, tablet and Watch.",
       "depends": [
@@ -12101,10 +12101,10 @@
         "app/sources/Shared/Train/JourneyScene.swift",
         "app/tests/iOS/MachineSessionTests.swift",
         "app/tests/watchOS/WatchBesideSessionTests.swift",
-        "docs/operations/2026-12-30-rook-rollout.md"
+        "docs/operations/2026-12-30-rook-rollout.md",
+        "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-boat"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-rook-match",
