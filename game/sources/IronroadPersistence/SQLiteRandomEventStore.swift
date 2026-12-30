@@ -118,7 +118,7 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                 liftingEnabled: liftingVisitorsEnabled, healthVisitors: healthVisitorsEnabled
                     ? Dictionary(uniqueKeysWithValues: RandomEventVisitors.healthMinutes.map { ($0, judged[$0] != nil) }) : nil,
                 records: RandomEventVisitorRecord.all(in: past),
-                smithWager: smithEnabled == true ? try latestSmithWager(at: date, in: db, for: user) : nil,
+                smithWager: smithEnabled == true ? try latestSmithWager(at: date, hidingSeen: true, in: db, for: user) : nil,
                 smithEnabled: smithEnabled)
         }
     }
@@ -161,6 +161,14 @@ public struct SQLiteRandomEventStore: RandomEventStore {
         guard liftingVisitorsEnabled else { throw RandomEventStoreError.unavailable }
         return try await database.writer.write { db in
             try recordSmithDecision(request, at: date, in: db, for: user)
+        }
+    }
+
+    public func markSmithFarewell(_ request: SmithFarewellRequest, at date: Date, for user: UserID) async throws -> SmithFarewellRequest {
+        try validateEventDate(date)
+        guard liftingVisitorsEnabled else { throw RandomEventStoreError.unavailable }
+        return try await database.writer.write { db in
+            try recordSmithFarewell(request, at: date, in: db, for: user)
         }
     }
 

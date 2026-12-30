@@ -853,6 +853,21 @@ public enum WebhookRouter {
                 return apiError(.conflict, code: "wager_changed", message: "Check your latest wager in Visitors.")
             } catch { return eventFailure(error) }
         }
+        players.post("/events/wager/seen", .appWrite) { request, _, caller -> Response in
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let farewell = try decodeExactJSON(SmithFarewellRequest.self, from: data, keys: ["id"])
+                guard !farewell.id.isEmpty, !farewell.id.utf8.contains(0) else { throw StrictJSONError.invalid }
+                return try apiJSONResponse(.ok, try await randomEvents.markSmithFarewell(farewell, at: now(), for: caller.user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the wager.")
+            } catch RandomEventStoreError.conflict {
+                return apiError(.conflict, code: "wager_changed", message: "Check your latest wager in Visitors.")
+            } catch { return eventFailure(error) }
+        }
         players.post("/events/:eventID/complete", .appWrite, watch: .ordinary) { request, context, caller -> Response in
             guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             guard let rawID = context.parameters.get("eventID"), let eventID = Int64(rawID), eventID > 0 else {

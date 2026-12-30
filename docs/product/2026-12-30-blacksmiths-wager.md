@@ -3,6 +3,8 @@
 The smith visits **Challenges → Visitors**. A swipe or the cross hides the Home link for that visit on this device.
 Passing keeps the Silver Stag. Accepting hands it over, even when it is worn, and starts seven days on the server clock.
 The hammer coin opens the same terms from the routine and week. Moving the plan leaves the deadline alone.
+When the week ends, the coin fades and reads “Expired”. Tapping it or returning to Challenges shows the
+smith’s farewell. Acknowledging it clears the faded coins. An unanswered offer leaves no stake or farewell.
 
 ## Who gets a visit
 

@@ -117,7 +117,7 @@ def plan(local: Path, *, device="phone", poses=(), items=(), levels=None, cache=
              if "slot" in layer for item in layer["items"]}
     worn = {}
     for item in items:
-        item = book.get("sharedFits", {}).get(item, item)
+        item = body.SHARED_FITS.get(item, item)
         require(item in slots, f"No drawing of {item}")
         slot = slots[item]
         require(slot not in worn, f"Already wearing an item on {slot}")

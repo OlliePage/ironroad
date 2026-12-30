@@ -20,7 +20,7 @@ struct SmithWorkoutProgress: View {
                     line(count)
                 } else if mode == .sets, let current = workout.current, let block = workout.block(current.block),
                           let target = wager.targets.first(where: { $0.templateID == block.templateID }) {
-                    line("\(count) · \(target.target) reps in \(target.sets) sets at \(target.weightKilograms.formatted()) kg")
+                    line("\(count) · \(target.target) reps in \(target.sets) sets at \(KilogramCopy.liftedKilograms(target.weightKilograms))")
                 } else {
                     line("\(count) targets for \(wager.gold.name)")
                 }
@@ -34,7 +34,7 @@ struct SmithWorkoutProgress: View {
     private func line(_ text: String) -> some View {
         HStack(spacing: 5) {
             Image("SmithCoin").resizable().scaledToFit().frame(width: 25, height: 25)
-            Text(text).font(IronroadStyle.font(.number, size: 19))
+            IronroadStyle.numberText(text, size: 19)
                 .foregroundStyle(Color(hex: 0xE0C18B)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .padding(.vertical, 3)

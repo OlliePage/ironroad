@@ -47,32 +47,35 @@ struct SmithRoutineMark: View {
     var open: (() -> Void)? = nil
 
     var body: some View {
-        if let route, route.wager.state == .accepted, route.wager.routineID == routineID {
+        if let route, route.wager.routineID == routineID,
+           route.wager.state == .accepted || (route.wager.state == .expired && route.wager.acceptedAt != nil) {
             TimelineView(.everyMinute) { _ in
                 let now = route.now
-                if let left = route.wager.countdown(at: now) {
-                    let late = day.map { $0 >= route.wager.expiresAt } ?? false
-                    let urgent = route.wager.expiresAt.timeIntervalSince(now) < 86_400
-                    Button {
-                        if let open { open() } else { route.open() }
-                    } label: {
-                        HStack(spacing: 2) {
-                            Image("SmithCoin").resizable().scaledToFit().frame(width: 30, height: 30)
-                                .shadow(color: .black.opacity(0.5), radius: 1, y: 1)
-                            Text(late ? "After deadline" : left)
-                                .font(IronroadStyle.font(.number, size: late ? 16 : 19))
-                                .foregroundStyle(Color(hex: late || urgent ? 0xEDA969 : 0xD6BB87))
-                                .frame(maxWidth: late ? 55 : nil)
-                                .fixedSize(horizontal: !late, vertical: true)
-                        }
-                        .padding(.trailing, 5)
-                        .frame(minHeight: 40)
-                        .contentShape(Rectangle())
+                let left = route.wager.countdown(at: now)
+                let expired = left == nil
+                let late = !expired && (day.map { $0 >= route.wager.expiresAt } ?? false)
+                let urgent = route.wager.expiresAt.timeIntervalSince(now) < 86_400
+                Button {
+                    if let open { open() } else { route.open() }
+                } label: {
+                    HStack(spacing: 2) {
+                        Image("SmithCoin").resizable().scaledToFit().frame(width: 30, height: 30)
+                            .saturation(expired ? 0.12 : 1)
+                            .opacity(expired ? 0.33 : 1)
+                            .shadow(color: .black.opacity(0.5), radius: 1, y: 1)
+                        Text(late ? "After deadline" : (left ?? "Expired"))
+                            .font(IronroadStyle.font(.number, size: late || expired ? 16 : 19))
+                            .foregroundStyle(expired ? IronroadStyle.muted : Color(hex: late || urgent ? 0xEDA969 : 0xD6BB87))
+                            .frame(maxWidth: late ? 55 : nil)
+                            .fixedSize(horizontal: !late, vertical: true)
                     }
-                    .fixedSize()
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("smith.pin.\(routineID)")
+                    .padding(.trailing, 5)
+                    .frame(minHeight: 40)
+                    .contentShape(Rectangle())
                 }
+                .fixedSize()
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("smith.pin.\(routineID)")
             }
         }
     }
@@ -168,6 +171,67 @@ struct SmithVisitorCard: View {
             }
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The smith waits in Challenges for a goodbye. The expired coin stays on
+/// the routine until the player closes this page, even across a relaunch.
+struct SmithFarewellScreen: View {
+    let wager: SmithWager
+    let confirmed: Bool
+    let dismiss: () async -> Bool
+    @State private var saving = false
+    @State private var failed = false
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                Image("SmithForge").resizable().scaledToFit()
+                    .saturation(0.55)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                VStack(spacing: 6) {
+                    Text("Wager expired")
+                        .font(IronroadStyle.font(.title, size: 32))
+                        .foregroundStyle(IronroadStyle.figure)
+                    Text("\(wager.routineTitle) · \(wager.deadline)")
+                        .font(IronroadStyle.font(.body, size: 19))
+                        .foregroundStyle(IronroadStyle.muted)
+                }
+                Text("“I can’t stand here all day. See you next time.”")
+                    .font(IronroadStyle.font(.body, size: 25))
+                Text(confirmed ? "The smith kept your \(wager.silver.name)." : "Sync to check the result.")
+                    .font(IronroadStyle.font(.body, size: 19))
+                    .foregroundStyle(IronroadStyle.muted)
+                if failed {
+                    Text("Couldn’t save. Try again.")
+                        .font(IronroadStyle.font(.body, size: 18))
+                        .foregroundStyle(IronroadStyle.lagging)
+                }
+                Button {
+                    guard !saving else { return }
+                    saving = true
+                    Task {
+                        failed = !(await dismiss())
+                        saving = false
+                    }
+                } label: {
+                    Text("UNTIL NEXT TIME")
+                        .font(IronroadStyle.font(.link, size: 23))
+                        .foregroundStyle(IronroadStyle.figure)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .stoneSurface(Color(hex: 0x774E2B), border: IronroadStyle.phoneBronze, cornerRadius: 8, seed: 4_765)
+                }
+                .buttonStyle(.plain)
+                .disabled(saving)
+                .accessibilityIdentifier("smith.farewell.done")
+            }
+            .multilineTextAlignment(.center)
+            .foregroundStyle(IronroadStyle.cream)
+            .padding(18)
+            .frame(maxWidth: 500)
+            .frame(maxWidth: .infinity)
+        }
+        .background(IronroadStyle.background)
     }
 }
 
@@ -283,7 +347,7 @@ struct SmithWagerScreen: View {
             Text("\(wager.routineTitle) · \(matched) of \(wager.targets.count) targets hit")
         }
         if offered || accepted {
-            action(offered ? "REVIEW WAGER" : "\(wager.routineTitle.uppercased()) TARGETS") { step = .targets }
+            action(offered ? "REVIEW WAGER" : "\(wager.routineTitle) targets") { step = .targets }
         } else {
             action("VISITORS") { leave(.visitors) }
         }
@@ -332,8 +396,9 @@ struct SmithWagerScreen: View {
     }
 
     @ViewBuilder private var targets: some View {
-        Text("\(wager.routineTitle) · Hit \(wager.required) of \(wager.targets.count)")
-            .font(IronroadStyle.font(.title, size: 26)).foregroundStyle(IronroadStyle.figure)
+        IronroadStyle.wordsText("\(wager.routineTitle) · Hit \(wager.required) of \(wager.targets.count)", size: 26)
+            .lineLimit(2).minimumScaleFactor(0.8)
+            .foregroundStyle(IronroadStyle.figure)
         VStack(spacing: 0) {
             HStack {
                 Text("Total reps").frame(maxWidth: .infinity, alignment: .leading)
@@ -347,8 +412,8 @@ struct SmithWagerScreen: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(target.title).multilineTextAlignment(.leading)
-                        Text("\(target.sets) sets · \(target.weightKilograms.formatted()) kg")
-                            .font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+                        IronroadStyle.numberText("\(target.sets) sets · \(KilogramCopy.liftedKilograms(target.weightKilograms))", size: 17)
+                            .foregroundStyle(IronroadStyle.muted)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Text(String(target.usual)).frame(width: 49)
@@ -367,7 +432,7 @@ struct SmithWagerScreen: View {
                 action("RISK SILVER") { step = .confirm }
             }
         } else if let openRoutine {
-            action("SEE \(wager.routineTitle.uppercased())", run: openRoutine)
+            action("See \(wager.routineTitle)", run: openRoutine)
         } else {
             action("BACK TO WAGER") { step = .comparison }
         }
@@ -381,13 +446,22 @@ struct SmithWagerScreen: View {
         Text("Miss the targets or deadline and you lose the silver.")
             .foregroundStyle(IronroadStyle.lagging)
         action(sending ? "WAITING…" : "CONFIRM WAGER") { decide(true) }
-        Button("Cancel") { step = .targets; failed = false }.buttonStyle(.plain).frame(minHeight: 44)
+        Button {
+            step = .targets
+            failed = false
+        } label: {
+            Text("Cancel")
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(sending)
     }
 
     private func action(_ label: String, secondary: Bool = false, run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Text(label)
-                .font(IronroadStyle.font(.link, size: 22))
+            IronroadStyle.wordsText(label, size: 22)
+                .lineLimit(2).minimumScaleFactor(0.8)
                 .foregroundStyle(secondary ? IronroadStyle.cream : IronroadStyle.figure)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: 51)

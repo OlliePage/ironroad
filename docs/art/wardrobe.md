@@ -30,7 +30,7 @@ The [CSV](wardrobe-coverage.csv) checks 68 items across eleven poses. “Drawn�
 | tattered_cape | cape | All eleven |
 | road_amulet | amulet | All eleven |
 
-The book’s `sharedFits` field gives Silver Stag the Plate fit and Golden Stag the Blackiron fit. The bag and the wager use their individual paintings. The fitted layers are shared on phone and Watch.
+The app’s `BodyArtBook.fit(for:)` gives Silver Stag the Plate fit and Golden Stag the Blackiron fit. The bag and the wager use their individual paintings. The fitted layers are shared on phone and Watch.
 
 Choose by construction. A closed greave covers the calf on the bike, leather leggings leave it exposed. A long robe that has to cross both thighs needs new layer ordering and joint placement. Add those to the book and rig before fitting that silhouette. A single flat inventory icon can guide fabric and colour but cannot supply the missing views.
 

@@ -768,13 +768,19 @@ extension PhoneRandomEventStoreTests {
         let later = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
             fetchEvents: { _, _ in throw SkillsAPIError.transport }, now: { accepted.expiresAt })
         await later.refresh()
-        #expect(later.smithWager == nil)
+        let expiredStake = accepted.resolved(state: .expired, at: accepted.expiresAt)
+        #expect(later.smithWager == expiredStake)
+        #expect(later.smithFarewell == expiredStake)
+        #expect(!later.smithExpiryConfirmed)
         #expect(!later.smithOnHome)
+        #expect(!later.hasSmithVisit)
         later.setActive(false)
 
-        let expired = offer.resolved(state: .expired, at: offer.expiresAt)
-        let loss = accepted.resolved(state: .expired, at: accepted.expiresAt)
-        for (receipt, days, visible) in [(expired, 0, false), (loss, 6, true), (loss, 7, false)] {
+        let expiredOffer = offer.resolved(state: .expired, at: offer.expiresAt)
+        let loss = accepted.resolved(state: .lost, at: accepted.expiresAt)
+        let win = accepted.resolved(state: .won, at: accepted.expiresAt)
+        for (receipt, days, visible) in [(expiredOffer, 0, false), (expiredStake, 30, true),
+                                         (loss, 6, true), (loss, 7, false), (win, 7, false)] {
             let serverTime = receipt.expiresAt.addingTimeInterval(Double(days) * 86_400)
             let board = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
                 fetchEvents: { _, _ in
@@ -783,8 +789,99 @@ extension PhoneRandomEventStoreTests {
                 }, now: { serverTime })
             await board.refresh()
             #expect((board.smithWager != nil) == visible)
+            #expect((board.smithFarewell != nil) == (receipt == expiredStake))
+            #expect(board.smithExpiryConfirmed == (receipt == expiredStake))
             #expect(!board.smithOnHome)
             board.setActive(false)
         }
+    }
+}
+
+private actor SmithSeenRecorder {
+    private(set) var ids: [String] = []
+
+    func mark(_ request: SmithFarewellRequest) throws -> SmithFarewellRequest {
+        ids.append(request.id)
+        if ids.count == 1 { throw SkillsAPIError.transport }
+        return request
+    }
+
+    func waitFor(_ count: Int) async throws {
+        for _ in 0..<200 where ids.count < count { try await Task.sleep(for: .milliseconds(10)) }
+        try #require(ids.count == count)
+    }
+}
+
+extension PhoneRandomEventStoreTests {
+    @Test func smithFarewellAcknowledgementSurvivesOfflineRestartAndRetriesForOnlyItsOwner() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://event.example.test"
+        settings.readKey = "account-a"
+        settings.appWriteKey = "write-a"
+        let persistence = PhoneRandomEventPersistence(rootOverride: root)
+        let cardio = CardioAwardStore(settings: settings, healthKit: NoEventHealth())
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let deadline = start.addingTimeInterval(SmithRules.lifetime)
+        func stake(_ id: String) -> SmithWager {
+            SmithWager(id: id, routineID: "push-a", routineTitle: "Push A", offeredAt: start,
+                       expiresAt: deadline, acceptedAt: start, state: .accepted,
+                       silver: SmithArmour.silver, gold: SmithArmour.gold, targets: [], required: 3)
+        }
+        let accepted = stake("first")
+        var cached = PhoneRandomEventDocument()
+        cached.cachedAt = start
+        cached.cachedPayload = .init(enabled: false, active: nil, completed: [], serverNow: start,
+                                     smithWager: accepted, smithEnabled: true)
+        try await persistence.save(cached, scope: settings.accountScope)
+        let server = SmithSeenRecorder()
+        let seen: PhoneRandomEventStore.MarkSmithSeen = { _, key, request in
+            #expect(key == "write-a")
+            return try await server.mark(request)
+        }
+        let offline = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+            fetchEvents: { _, _ in throw SkillsAPIError.transport }, markSmithSeen: seen, now: { deadline })
+        await offline.refresh()
+        #expect(!(await offline.dismissSmithFarewell("second")))
+        #expect(await offline.dismissSmithFarewell(accepted.id))
+        #expect(offline.smithFarewell == nil)
+        #expect(offline.smithWager == nil)
+        try await server.waitFor(1)
+        let saved = try await persistence.load(scope: settings.accountScope)
+        #expect(saved.seenSmithFarewellID == accepted.id)
+        #expect(saved.cachedPayload?.smithWager == accepted)
+        offline.setActive(false)
+
+        func read(_ wager: SmithWager) async -> PhoneRandomEventStore {
+            let board = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+                fetchEvents: { _, _ in
+                    .init(enabled: false, active: nil, completed: [], serverNow: deadline, smithWager: wager, smithEnabled: true)
+                }, markSmithSeen: seen, now: { deadline })
+            await board.refresh()
+            return board
+        }
+
+        let expired = accepted.resolved(state: .expired, at: deadline)
+        let restarted = await read(expired)
+        #expect(restarted.smithFarewell == nil)
+        try await server.waitFor(2)
+        await restarted.refresh()
+        #expect(await server.ids == [accepted.id, accepted.id])
+        settings.readKey = "account-b"
+        #expect(!(await restarted.dismissSmithFarewell(accepted.id)))
+        await restarted.refresh()
+        #expect(restarted.smithFarewell == expired)
+        restarted.setActive(false)
+
+        settings.readKey = "account-a"
+        let lateWin = accepted.resolved(state: .won, at: deadline)
+        let winner = await read(lateWin)
+        #expect(winner.smithWager == lateWin)
+        #expect(winner.smithFarewell == nil)
+        winner.setActive(false)
+        let next = await read(stake("second").resolved(state: .expired, at: deadline))
+        #expect(next.smithFarewell?.id == "second")
+        next.setActive(false)
     }
 }

@@ -37,6 +37,7 @@ final class PhoneRandomEventStore: ObservableObject {
     typealias DeclareVisitors = @Sendable (URL, String, [RandomEventVisitorID: Bool]) async throws -> RandomEventsPayload
     typealias EnableSmith = @Sendable (URL, String) async throws -> RandomEventsPayload
     typealias DecideWager = @Sendable (URL, String, SmithWagerDecision) async throws -> SmithWager
+    typealias MarkSmithSeen = @Sendable (URL, String, SmithFarewellRequest) async throws -> SmithFarewellRequest
     typealias MarkSeen = @Sendable (URL, String, Int64, Bool) async throws -> RandomEventSeenReceipt
     /// A brand-new device shows a reward this fresh even if nothing has shown it yet.
     private static let freshRewardWindow: TimeInterval = 3 * 86_400
@@ -134,6 +135,7 @@ final class PhoneRandomEventStore: ObservableObject {
     private let declareVisitors: DeclareVisitors
     private let enableSmith: EnableSmith
     private let decideWager: DecideWager
+    private let markSmithSeen: MarkSmithSeen
     private var smithExpiry: Task<Void, Never>?
     private let markSeen: MarkSeen
     private let now: @Sendable () -> Date
@@ -161,6 +163,7 @@ final class PhoneRandomEventStore: ObservableObject {
         fetchEvents: FetchEvents? = nil, submitCompletion: SubmitCompletion? = nil,
         registerCapability: RegisterCapability? = nil, declareVisitors: DeclareVisitors? = nil,
         markSeen: MarkSeen? = nil, enableSmith: EnableSmith? = nil, decideWager: DecideWager? = nil,
+        markSmithSeen: MarkSmithSeen? = nil,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         self.settings = settings
@@ -192,6 +195,10 @@ final class PhoneRandomEventStore: ObservableObject {
         self.decideWager = decideWager ?? { url, key, decision in
             try await Self.request(url: url.appendingPathComponent("events/wager"), key: key,
                 body: APIJSONCoding.encode(decision))
+        }
+        self.markSmithSeen = markSmithSeen ?? { url, key, request in
+            try await Self.request(url: url.appendingPathComponent("events/wager/seen"), key: key,
+                body: APIJSONCoding.encode(request))
         }
         self.now = now
     }
@@ -292,7 +299,10 @@ final class PhoneRandomEventStore: ObservableObject {
         let scope = currentScope
         var proofRetryPending = false
         awaitingAnswer = true
-        defer { awaitingAnswer = false }
+        defer {
+            awaitingAnswer = false
+            sendSmithFarewellIfNeeded(scope: scope)
+        }
         do {
             if activeScope != scope {
                 payload = nil
@@ -638,18 +648,73 @@ final class PhoneRandomEventStore: ObservableObject {
 
     var smithNow: Date { presentationNow ?? now() }
 
-    var smithWager: SmithWager? {
+    /// Time can close the window while the phone is offline. Keep the receipt
+    /// untouched so a late, qualifying workout can still replace this farewell.
+    private var smithStatus: SmithWager? {
         guard activeScope == currentScope, let wager = payload?.smithWager else { return nil }
         switch wager.state {
         case .declined: return nil
         case .offered, .accepted:
-            guard let instant = presentationNow, instant < wager.expiresAt else { return nil }
-        case .expired where wager.acceptedAt == nil: return nil
-        case .won, .lost, .expired:
+            guard let instant = presentationNow else { return nil }
+            if instant >= wager.expiresAt {
+                guard wager.state == .accepted, wager.acceptedAt != nil else { return nil }
+                return wager.resolved(state: .expired, at: wager.expiresAt)
+            }
+        case .expired:
+            guard wager.acceptedAt != nil else { return nil }
+        case .won, .lost:
             guard let instant = presentationNow, let ended = wager.endedAt,
                   instant < ended.addingTimeInterval(Self.smithResultWindow) else { return nil }
         }
         return wager
+    }
+
+    var smithWager: SmithWager? {
+        guard let wager = smithStatus else { return nil }
+        if wager.state == .expired, document.seenSmithFarewellID == wager.id { return nil }
+        return wager
+    }
+
+    var smithFarewell: SmithWager? {
+        guard let wager = smithWager, wager.state == .expired else { return nil }
+        return wager
+    }
+
+    var smithExpiryConfirmed: Bool {
+        activeScope == currentScope && payload?.smithWager?.state == .expired && payload?.smithWager?.acceptedAt != nil
+    }
+
+    func dismissSmithFarewell(_ id: String) async -> Bool {
+        await acquireForPlayer()
+        defer { releaseOperation() }
+        guard let scope = activeScope, permits(scope), smithFarewell?.id == id else { return false }
+        var candidate = document
+        candidate.seenSmithFarewellID = id
+        do {
+            try await commit(candidate, scope: scope)
+            objectWillChange.send()
+            sendSmithFarewellIfNeeded(scope: scope)
+            return true
+        } catch {
+            if permits(scope) { errorMessage = "Couldn't save the smith's farewell. Try again." }
+            return false
+        }
+    }
+
+    /// The local acknowledgement is durable before sending. Like the other
+    /// visitors' receipts, it travels outside the player's operation lock.
+    private func sendSmithFarewellIfNeeded(scope: String) {
+        guard permits(scope), activeScope == scope, let wager = smithStatus, wager.state == .expired,
+              document.seenSmithFarewellID == wager.id, let write = settings.writeConfiguration,
+              write.url == settings.configuration?.url else { return }
+        let key = "smith:\(wager.id)"
+        guard seenSent.insert(key).inserted else { return }
+        Task { [weak self, markSmithSeen] in
+            do {
+                let receipt = try await markSmithSeen(write.url, write.key, .init(id: wager.id))
+                if receipt.id != wager.id { self?.forgetSeen(key, scope: scope) }
+            } catch { self?.forgetSeen(key, scope: scope) }
+        }
     }
 
     var hasSmithVisit: Bool {
@@ -698,12 +763,12 @@ final class PhoneRandomEventStore: ObservableObject {
         }
     }
 
-    /// Keep a result on the board for a week, even if the next visit takes longer.
+    /// Wins and losses leave the board after a week. Expired stakes wait for acknowledgement.
     private static let smithResultWindow: TimeInterval = 7 * 86_400
 
     private func scheduleSmithExpiry() {
         smithExpiry?.cancel()
-        guard active, let wager = smithWager else { return }
+        guard active, let wager = smithWager, wager.state != .expired else { return }
         let deadline = wager.endedAt?.addingTimeInterval(Self.smithResultWindow) ?? wager.expiresAt
         let delay = deadline.timeIntervalSince(smithNow)
         smithExpiry = Task { [weak self] in

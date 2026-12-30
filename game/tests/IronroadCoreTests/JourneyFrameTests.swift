@@ -392,7 +392,8 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         race.resume(atRaceSeconds: 140)
         // 5:30 a kilometre, by a runner at 4 m a second.
         _ = run(&race, from: 140, metres: you, speeds: Array(repeating: 4, count: 5))
-        #expect(near(race.instant(atRaceSeconds: 145).gap, 20 - 9 - 5 * 1_000 / 330))
+        let ghostMetres = 5.0 * 1_000 / 330
+        #expect(near(race.instant(atRaceSeconds: 145).gap, 20 - 9 - ghostMetres))
     }
 
     @Test func withNoDistanceTheRoadMovesAndNobodyIsRaced() {

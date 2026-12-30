@@ -24,6 +24,9 @@ struct RandomEventRouteTests {
         }
     }
     private actor EventStub: RandomEventStore {
+        func markSmithFarewell(_ request: SmithFarewellRequest, at date: Date, for user: UserID) -> SmithFarewellRequest {
+            request
+        }
         private(set) var decisions: [SmithWagerDecision] = []
         func decideSmithWager(_ request: SmithWagerDecision, at date: Date, for user: UserID) throws -> SmithWager {
             decisions.append(request)
@@ -79,6 +82,29 @@ struct RandomEventRouteTests {
         }
         #expect(await store.answers == [.init([:], smithWager: true)])
         #expect(await store.decisions == [.init(id: "offer", accept: true)])
+    }
+
+    @Test("Only a writer can acknowledge a smith farewell, with just the wager ID")
+    func smithFarewell() async throws {
+        let valid = #"{"id":"offer"}"#
+        try await application(store: EventStub()).test(.router) { client in
+            let requests: [(String, String, HTTPResponse.Status)] = [
+                ("read-key", valid, .unauthorized),
+                ("write-key", #"{"id":"offer","accept":true}"#, .badRequest),
+                ("write-key", #"{"id":""}"#, .badRequest),
+                ("write-key", valid, .ok)
+            ]
+            for (key, body, status) in requests {
+                try await client.execute(uri: "/events/wager/seen", method: .post, headers: [.authorization: key],
+                                         body: ByteBuffer(string: body)) { response in
+                    #expect(response.status == status)
+                    if status == .ok {
+                        let receipt = try APIJSONCoding.decode(SmithFarewellRequest.self, from: Data(response.body.readableBytesView))
+                        #expect(receipt.id == "offer")
+                    }
+                }
+            }
+        }
     }
 
     @Test("Read and write credentials retain their separate scopes")

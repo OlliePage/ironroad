@@ -1957,7 +1957,15 @@ struct PhoneRootScreen: View {
                     presentsRandomEvent = true
                 }
             }
-            if let smithPage, let wager = randomEvents.smithWager, smithPage.id == wager.id,
+            if isActive, pendingDiaryPushRoute == nil, let expired = randomEvents.smithFarewell {
+                SmithFarewellScreen(wager: expired, confirmed: randomEvents.smithExpiryConfirmed) {
+                    guard await randomEvents.dismissSmithFarewell(expired.id) else { return false }
+                    if smithPage?.id == expired.id { smithPage = nil }
+                    return true
+                }
+                .id(expired.id)
+                .task { if runsLiveRefreshes { await randomEvents.refresh() } }
+            } else if let smithPage, let wager = randomEvents.smithWager, smithPage.id == wager.id,
                challengesPresentation.showsVisitor, pendingDiaryPushRoute == nil {
                 SmithWagerScreen(wager: wager, origin: smithPage.origin, store: randomEvents,
                                  leave: leaveSmith, openRoutine: smithRoutine(wager))

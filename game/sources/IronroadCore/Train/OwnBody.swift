@@ -103,12 +103,16 @@ public struct BodyArtBook: Codable, Sendable, Equatable {
     public let scales: [String: Int]?
 
     /// The smith's two cuirasses use the fitted plate and blackiron cuts in motion.
-    public let sharedFits: [String: String]?
+    /// Keep these aliases outside the signed book so already cached layers still match.
+    public func fit(for item: ItemID) -> String {
+        switch item.rawValue {
+        case SmithArmour.silver.productID: "plate_cuirass"
+        case SmithArmour.gold.productID: "blackiron_cuirass"
+        default: item.rawValue
+        }
+    }
 
-    public func fit(for item: ItemID) -> String { sharedFits?[item.rawValue] ?? item.rawValue }
-
-    public init(pictures: [String: [Layer]], scales: [String: Int]? = nil, sharedFits: [String: String]? = nil) {
-        self.sharedFits = sharedFits
+    public init(pictures: [String: [Layer]], scales: [String: Int]? = nil) {
         self.pictures = pictures
         self.scales = scales
     }

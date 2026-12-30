@@ -20,6 +20,8 @@ import sys
 
 from PIL import Image
 
+from wardrobe_coverage import SHARED_FITS
+
 ROOT = Path(__file__).resolve().parents[2]
 SHARED = Path("app/sources/Shared/SkillAssets.xcassets")
 PHONE = Path("app/sources/iOS/RoadwardenAssets.xcassets")
@@ -182,7 +184,7 @@ def audit(root):
     poses = Counter(item for layers in pictures.values()
                     for item in {s for layer in layers for s in layer.get("items", [])})
     ids = {row["id"] for row in rows}
-    for item, drawing in book.get("sharedFits", {}).items():
+    for item, drawing in SHARED_FITS.items():
         require(drawing in poses and item not in poses, f"Check the shared fit for {item}")
         poses[item] = poses[drawing]
     require(not (aliases.keys() - ids), f"Unknown aliases in CatalogueArt: {aliases.keys() - ids}")

@@ -917,6 +917,31 @@ extension SQLiteLiftingVisitorTests {
         #expect(try await Self.bag(database)[offer.gold.productID] == nil)
     }
 
+    @Test("The smith waits for a farewell receipt without blocking a late workout result")
+    func smithWagerFarewell() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let board = try await Self.smithBoard(database)
+        let offer = try #require(try await board.events(at: Self.day(0), for: .owner).smithWager)
+        let request = SmithFarewellRequest(id: offer.id)
+        _ = try await board.decideSmithWager(.init(id: offer.id, accept: true), at: Self.day(1), for: .owner)
+        await #expect(throws: RandomEventStoreError.conflict) {
+            try await board.markSmithFarewell(request, at: Self.day(7), for: .owner)
+        }
+        try await Self.commit(database, Self.workout("draw7", Self.lifts(.chest, count: 6), endingAt: Self.day(9)))
+        let expired = try #require(try await board.events(at: Self.day(9), for: .owner).smithWager)
+        #expect(expired.id == offer.id && expired.state == .expired)
+        let other = try UserID("other")
+        await #expect(throws: RandomEventStoreError.notFound) {
+            try await board.markSmithFarewell(request, at: Self.day(9), for: other)
+        }
+        #expect(try await board.markSmithFarewell(request, at: Self.day(9), for: .owner) == request)
+        let secondPhone = SQLiteRandomEventStore(database: database, liftingVisitorsEnabled: true)
+        #expect(try await secondPhone.events(at: Self.day(10), for: .owner).smithWager == nil)
+        try await Self.smithLift(database, on: 7, reps: 9, deliveredAt: Self.day(10))
+        #expect(try await board.markSmithFarewell(request, at: Self.day(10), for: .owner) == request)
+        #expect(try await secondPhone.events(at: Self.day(10), for: .owner).smithWager?.state == .won)
+    }
+
     @Test("A phone without wager support keeps its original visitor draw")
     func smithWagerCapability() async throws {
         let database = try IronroadDatabase.inMemory()

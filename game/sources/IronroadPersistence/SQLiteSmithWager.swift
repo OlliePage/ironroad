@@ -19,6 +19,7 @@ func migrateSmithWagers(in db: Database) throws {
             payload_json TEXT NOT NULL,
             silver_granted TEXT,
             gold_granted TEXT,
+            farewell_seen_at DOUBLE,
             UNIQUE(user_id, source_workout_id)
         );
         CREATE INDEX smith_wager_latest ON smith_wager(user_id, offered_at DESC);
@@ -39,12 +40,30 @@ private func lastOffer(in db: Database, for user: UserID) throws -> SmithWager? 
 
 /// Time alone ends the wager, even if the player never opens Challenges.
 /// The stake was removed at acceptance. Reading the clock cannot debit it again.
-func latestSmithWager(at date: Date, in db: Database, for user: UserID) throws -> SmithWager? {
+func latestSmithWager(at date: Date, hidingSeen: Bool = false, in db: Database, for user: UserID) throws -> SmithWager? {
     guard let wager = try lastOffer(in: db, for: user), date >= wager.offeredAt else { return nil }
     if date >= wager.expiresAt, wager.state == .offered || wager.state == .accepted {
+        if hidingSeen, wager.state == .accepted,
+           try Double.fetchOne(db, sql: "SELECT farewell_seen_at FROM smith_wager WHERE user_id = ? AND id = ?",
+                               arguments: [user.rawValue, wager.id]) != nil { return nil }
         return wager.resolved(state: .expired, at: wager.expiresAt)
     }
     return wager
+}
+
+/// Acknowledging the timeout is separate from the outcome. A late sync
+/// can still settle a session finished in time and show that result.
+func recordSmithFarewell(_ request: SmithFarewellRequest, at date: Date, in db: Database,
+                         for user: UserID) throws -> SmithFarewellRequest {
+    guard let row = try Row.fetchOne(db, sql: """
+        SELECT payload_json, farewell_seen_at FROM smith_wager WHERE user_id = ? AND id = ?
+        """, arguments: [user.rawValue, request.id]) else { throw RandomEventStoreError.notFound }
+    if row["farewell_seen_at"] as Double? != nil { return request }
+    let wager = try APIJSONCoding.decode(SmithWager.self, from: Data((row["payload_json"] as String).utf8))
+    guard wager.state == .accepted, date >= wager.expiresAt else { throw RandomEventStoreError.conflict }
+    try db.execute(sql: "UPDATE smith_wager SET farewell_seen_at = ? WHERE user_id = ? AND id = ?",
+                   arguments: [date.timeIntervalSince1970, user.rawValue, request.id])
+    return request
 }
 
 private func save(_ wager: SmithWager, grantedGold: String? = nil, in db: Database, for user: UserID) throws {
@@ -125,6 +144,9 @@ func offerSmithWager(workoutID: String, occurredAt: Date, now: Date, rules: Rand
     let silverID = SmithArmour.silver.productID
     let goldID = SmithArmour.gold.productID
     guard stream.passes(percent: 20), try quantity(goldID, in: db, for: user) == 0 else { return false }
+    // A regular visitor can still arrive while a farewell awaits its reader.
+    if let previous = try latestSmithWager(at: now, hidingSeen: true, in: db, for: user),
+       previous.state == .expired, previous.acceptedAt != nil { return false }
     let count = try quantity(silverID, in: db, for: user)
     guard count == 0 || count == 1 else { return false }
     let start = now.addingTimeInterval(-rules.historyDays * RandomEventRules.secondsPerDay)

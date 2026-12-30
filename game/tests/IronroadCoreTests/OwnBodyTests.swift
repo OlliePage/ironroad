@@ -77,6 +77,11 @@ struct OwnBodyTests {
                 let ground = pose.hasPrefix("Rest") ? ["\(pose)/ground.png"] : []
                 #expect(book.files(for: pose, of: OwnBody(levels: levels)) == ground + ["\(pose)/whole-\(stage).png"])
             }
+            for (stag, fit) in [(SmithArmour.silver, "plate_cuirass"), (SmithArmour.gold, "blackiron_cuirass")] {
+                let armoured = OwnBody(levels: [:], worn: [.body: ItemID(rawValue: stag.productID)])
+                let layers = try #require(book.files(for: pose, of: armoured))
+                #expect(layers.contains { $0.contains(fit) })
+            }
             let dressed = OwnBody(levels: [:], worn: [.head: ItemID(rawValue: "plate_helm")])
             let files = try #require(book.files(for: pose, of: dressed))
             #expect(files.contains("\(pose)/headgear-plate_helm.png"))

@@ -4,6 +4,9 @@ import json
 import re
 import sqlite3
 
+# Mirrors BodyArtBook.fit(for:). The published book contains only distinct drawings.
+SHARED_FITS = {"silver_stag_cuirass": "plate_cuirass", "golden_stag_cuirass": "blackiron_cuirass"}
+
 # Hands are on handlebars and oars, and a ring or an arrow is smaller than a pixel.
 SLOTS = ("head", "cape", "neck", "body", "legs", "hands", "feet")
 
@@ -60,13 +63,12 @@ def coverage_rows(root):
             for p in (root / "design/concepts/train/wardrobe/items").glob("*/fit.json")}
     book = json.loads((art / "book.json").read_text())
     pictures = book["pictures"]
-    shared = book.get("sharedFits", {})
     for name in drawings:
         pictures.setdefault(name, [])
     available = {name: {p.name for p in (art / name).glob("*.png")} for name in pictures}
     yield ["item", "slot", *pictures]
     for slot, items in sorted(gear.items()):
         for item in sorted(items):
-            drawing = shared.get(item, item)
+            drawing = SHARED_FITS.get(item, item)
             yield [item, slot, *(coverage_cell(name, layers, drawing, slot, available[name], fits.get(drawing, drawing))
                                  for name, layers in pictures.items())]

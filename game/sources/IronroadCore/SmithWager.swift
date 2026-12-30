@@ -35,6 +35,11 @@ public struct SmithTarget: Codable, Sendable, Equatable {
     }
 }
 
+public struct SmithFarewellRequest: Codable, Sendable, Equatable {
+    public let id: String
+    public init(id: String) { self.id = id }
+}
+
 public struct SmithWagerDecision: Codable, Sendable, Equatable {
     public let id: String
     public let accept: Bool
