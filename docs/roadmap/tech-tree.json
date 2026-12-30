@@ -4115,17 +4115,18 @@
       "id": "pl-wager-coverage",
       "area": "platform",
       "title": "Cover wager routes and records in release checks",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Include the smith’s two write routes and private records in the access and privacy checks.",
       "depends": [
         "it-smith-wager"
       ],
       "evidence": [
+        "game/tests/IronroadQATests/PrivacyPageTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed",
         "tools/scripts/tests/test_rehearsal_room.py"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/pl-wager-coverage"
+      "updated": "2026-12-30"
     },
     {
       "id": "pl-notification-scoping",
