@@ -45,7 +45,7 @@ struct TrainRunRacePages: View {
                     PadTrainRow(window: CGSize(width: proxy.size.width + edges.leading + edges.trailing, height: proxy.size.height + edges.top + edges.bottom),
                                 read: read, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, showsRoad: $showsRoad, actions: actions, race: race)
                 } else {
-                    column(isPad: proxy.size.width >= 700)
+                    column(isPad: proxy.size.width >= 700, height: proxy.size.height)
                 }
             }
         } else if isPad, !showsRoad || read(.now).body.clock.isPaused {
@@ -57,9 +57,9 @@ struct TrainRunRacePages: View {
     }
 
     @ViewBuilder
-    private func column(isPad: Bool) -> some View {
+    private func column(isPad: Bool, height: CGFloat = 0) -> some View {
         if showsRoad {
-            TrainRunRace(read: read, isPad: isPad, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, medals: runs?.medals,
+            TrainRunRace(read: read, isPad: isPad, columnHeight: height, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, medals: runs?.medals,
                          turn: { turn($0) }, showsRoad: $showsRoad, actions: actions, race: race)
         } else if read(.now).body.clock.isPaused {
             TrainRunPaused(read: read, isPad: isPad, actions: actions)
@@ -75,6 +75,7 @@ struct TrainRunRacePages: View {
 struct TrainRunRace: View {
     let read: (Date) -> RunReading
     let isPad: Bool
+    var columnHeight: CGFloat = 0
     /// Who can be changed to while it is held.
     let offers: [GhostOffer]
     /// Whoever a choice stands for, with their own track.
@@ -100,8 +101,9 @@ struct TrainRunRace: View {
     var body: some View {
         RunTimeline(read: read) { reading in
             let page = RunNumbers(reading)
-            let expandsRiver = !isPad && !showsMap && reading.rowOpponent != nil && !reading.body.chartIsPace
-            let showsZones = expandsRiver && !page.zones.isEmpty && beside?.isGone != true
+            let isRiver = !showsMap && reading.rowOpponent != nil && !reading.body.chartIsPace
+            let expandsRiver = !isPad && isRiver
+            let showsZones = isRiver && !page.zones.isEmpty && beside?.isGone != true
             VStack(spacing: 0) {
                 if let desk, showsMap {
                     TrainRunMap(run: reading.body, desk: desk)
@@ -113,7 +115,7 @@ struct TrainRunRace: View {
                 } else if let race = reading.body.race {
                     RiverRaceView(race: race, reading: reading)
                         .frame(minHeight: expandsRiver ? 260 : nil, maxHeight: expandsRiver ? (showsZones ? 352 : 430) : nil)
-                        .frame(height: expandsRiver ? nil : (isPad ? 460 : 318))
+                        .frame(height: expandsRiver ? nil : (showsZones ? min(530, max(245, columnHeight * 0.42)) : (isPad ? 460 : 318)))
                         .overlay(alignment: .topTrailing) {
                             // Size the arrival against the actual switch, which can have two or three buttons.
                             HStack(alignment: .top, spacing: 8) {
@@ -129,15 +131,19 @@ struct TrainRunRace: View {
                 IronroadStyle.phoneBronze.frame(height: 4)
                 VStack(spacing: 0) {
                     if page.xp != nil {
-                        RunXPLine(page: page, size: expandsRiver ? 32 : 26).padding(.top, expandsRiver ? 8 : 14)
+                        RunXPLine(page: page, size: showsZones && isPad ? 42 : expandsRiver ? 32 : 26, next: showsZones && isPad ? 26 : 20)
+                            .padding(.top, expandsRiver ? 8 : 14)
                     }
                     if page.distance == nil {
                         unmeasured(page)
                     } else if showsZones, let beats = page.beats {
                         if let strip = reading.body.strip(at: reading.now) {
-                            TrainRunStrip(strip: strip).padding(.top, 5)
+                            TrainRunStrip(strip: strip, isLarge: isPad).padding(.top, 5)
                         }
-                        RiverVitals(page: page, beats: beats)
+                        RiverVitals(page: page, beats: beats, tablet: isPad)
+                        if isPad, columnHeight >= 1_020, let points = reading.body.raceChart(at: reading.now) {
+                            chart(points, reading, isLow: false).frame(maxHeight: 160)
+                        }
                     } else if showsMap, !isRaised(reading), reading.body.clock.isPaused {
                         // Held under the map there is less room than there is to say. The buttons are wider than
                         // the words over them, and a scroll view cuts off whatever is wider than itself.
@@ -422,6 +428,7 @@ struct RiverRaceView: View {
 private struct RiverVitals: View {
     let page: RunNumbers
     let beats: String
+    let tablet: Bool
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
@@ -431,18 +438,33 @@ private struct RiverVitals: View {
                 TrainRunPaused.pulse(beats)
                 if let current = page.zones.first(where: \.isNow) {
                     Text("Zone \(current.number)")
-                        .font(IronroadStyle.gameFont(size: 22))
-                        .foregroundStyle(colour(current))
+                        .font(IronroadStyle.gameFont(size: tablet ? 26 : 22))
+                        .foregroundStyle(RiverZoneBars.colour(current))
                         .accessibilityIdentifier("train.run.zone.current")
                 }
             }
         }
         .frame(height: 78)
-        .padding(.top, 6)
+        .padding(.top, tablet ? 14 : 6)
 
+        RiverZoneBars(zones: page.zones, label: tablet ? 23 : 17, time: tablet ? 30 : 22)
+            .frame(minHeight: 86, maxHeight: tablet ? 242 : 154)
+            .padding(.top, tablet ? 18 : 8)
+        RaceFigures(page: page, size: tablet ? 54 : 36, caption: tablet ? 22 : 17)
+            .padding(.top, tablet ? 24 : 18)
+    }
+}
+
+/// The phone and both iPad orientations use the same scale and live marker.
+struct RiverZoneBars: View {
+    let zones: [RunNumbers.Zone]
+    let label: CGFloat
+    let time: CGFloat
+
+    var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            ForEach(page.zones, id: \.number) { zone in
-                let tint = colour(zone)
+            ForEach(zones, id: \.number) { zone in
+                let tint = Self.colour(zone)
                 VStack(spacing: 3) {
                     GeometryReader { area in
                         let tall = max(4, area.size.height * zone.share)
@@ -452,24 +474,21 @@ private struct RiverVitals: View {
                             .frame(height: tall)
                             .frame(maxHeight: .infinity, alignment: .bottom)
                     }
-                    Text("Z\(zone.number)").font(IronroadStyle.gameFont(size: 17))
+                    Text("Z\(zone.number)").font(IronroadStyle.gameFont(size: label))
                         .foregroundStyle(zone.isNow ? tint : IronroadStyle.muted)
-                    Text(zone.time).font(IronroadStyle.gameFont(size: 22))
+                    Text(zone.time).font(IronroadStyle.gameFont(size: time))
                         .foregroundStyle(zone.isNow ? tint : (zone.isEmpty ? IronroadStyle.muted : IronroadStyle.cream))
-                        .lineLimit(1).minimumScaleFactor(0.56).frame(height: 22)
+                        .lineLimit(1).minimumScaleFactor(0.56).frame(height: time)
                         .accessibilityIdentifier("train.run.zone.\(zone.number).time")
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        .frame(minHeight: 86, maxHeight: 154)
-        .padding(.top, 8)
         .containerIdentifier("train.run.zones")
-        RaceFigures(page: page).padding(.top, 18)
     }
 
-    private func colour(_ zone: RunNumbers.Zone) -> Color {
-        zone.isEmpty && !zone.isNow ? TrainPalette.line : RunZoneBars.colours[zone.number - 1]
+    static func colour(_ zone: RunNumbers.Zone) -> Color {
+        zone.isEmpty && !zone.isNow ? TrainPalette.line : RunZoneBars.colours[(zone.number - 1) % RunZoneBars.colours.count]
     }
 }
 

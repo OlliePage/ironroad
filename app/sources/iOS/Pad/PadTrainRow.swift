@@ -23,6 +23,8 @@ struct PadTrainRow: View {
     /// Nil where there is no map.
     @Environment(RunDesk.self) private var desk: RunDesk?
 
+    @Environment(\.watchBeside) private var beside
+
     /// The third way to see it, which is a page of its own (`PadTrainMap`).
     private var showsMap: Bool { desk?.view == .map }
     /// The square stands over the road, which is too low for it in a low window.
@@ -83,26 +85,40 @@ struct PadTrainRow: View {
         }
         IronroadStyle.phoneBronze.frame(height: 5)
         VStack(spacing: 0) {
-            RunXPLine(page: page, size: 36, next: 26).padding(.top, 15)
+            let liveZones = reading.rowOpponent != nil && !page.zones.isEmpty && beside?.isGone != true
+            RunXPLine(page: page, size: liveZones ? 40 : 36, next: 26).padding(.top, liveZones ? 11 : 15)
             strip(reading).padding(.top, 10)
             // On foot it is larger (`PadRun`, `MedalPad`), up to the 10 km that would run into the heart.
             let isLarge = JourneyKit.kit(for: reading.body.activity).figure.isOnFoot && !page.isTimed && (page.distance ?? "").count <= 4
-            HStack(alignment: .top, spacing: 44) {
+            HStack(alignment: .top, spacing: liveZones ? 30 : 44) {
                 VStack(spacing: isLarge ? 16 : 14) {
                     HStack(alignment: .bottom, spacing: 12) {
                         distance(page, size: isLarge ? 116 : 100, unit: 26)
                         Spacer(minLength: 0)
-                        heart(page, picture: 50, size: 66).padding(.bottom, 4)
+                        if liveZones, let current = page.zones.first(where: \.isNow) {
+                            VStack(spacing: 3) {
+                                heart(page, picture: 46, size: 62)
+                                Text("Zone \(current.number)").font(IronroadStyle.gameFont(size: 24))
+                                    .foregroundStyle(RiverZoneBars.colour(current))
+                                    .accessibilityIdentifier("train.run.zone.current")
+                            }
+                        } else {
+                            heart(page, picture: 50, size: 66).padding(.bottom, 4)
+                        }
                     }
                     .frame(height: isLarge ? 92 : 84, alignment: .bottom)
                     RaceFigures(page: page, size: 50, caption: 20)
                 }
                 .frame(width: 390)
+                if liveZones {
+                    RiverZoneBars(zones: page.zones, label: 20, time: 25)
+                        .frame(width: (window.width - 2 * Self.edge - 450) * 0.58)
+                }
                 Group {
                     if reading.body.clock.isPaused { controls(reading) } else { chart(reading) }
                 }
                 .frame(maxWidth: .infinity)
-                if !page.zones.isEmpty { PadZoneBars(zones: page.zones).frame(width: 156) }
+                if !liveZones, !page.zones.isEmpty { PadZoneBars(zones: page.zones).frame(width: 156) }
             }
             .frame(height: 168, alignment: .top)
             .padding(.top, 18)

@@ -1,6 +1,18 @@
-# Rowing with Rook on a second screen
+# Rowing with Rook on iPad, iPhone and Watch
 
 The iPhone or iPad pairs with the rower and records the workout. A paired Watch can show the target and previous time before the first stroke. The recording device owns the clock, the draft and the single save. A Watch with no recorder cannot pair with a rowing machine on its own yet.
+
+## Choosing the recorder
+
+Use one recorder. [Concept2’s PM5 guidance](https://www.concept2.com/support/monitors/pm5/troubleshooting) under errors 396 and 22291 warns that competing recording apps can interfere. Close ErgData before joining from Ironroad. Pair the PM5 inside Ironroad on the device keeping the workout. A heart strap can feed the PM5 separately.
+
+On iPadOS 26 or later the iPad can use the machine directly, including without a nearby iPhone. Set up a distance row and pick the earlier effort there. The machine supplies distance and stroke rate. The app prefers fresh wearable readings, with the machine pulse available as a fallback. A live pulse and a known maximum are needed for the zone graph.
+
+For an iPad recording with the Watch as the main display, complete the key handoff first. The iPad creates a key, iCloud Keychain carries it to the player's iPhone, and the iPhone hands it to the Watch. Open Ironroad on the Watch at the machine. The direct Bluetooth link uses Ironroad’s service on iPad. It leaves the PM5 connection with the iPad. With the iPhone away, keep the iPad in Bluetooth range of both the Watch and PM5. The iPad keeps the draft and handles Save, including retry after a network outage.
+
+The recording device identifies itself on a new invitation. A phone relaying an iPad invitation preserves the iPad identity. Older invitations can omit it. Never infer a phone recording from a relay alone.
+
+A direct Watch-to-PM5 connection is technically plausible. [Apple documents BLE connections on watchOS](https://developer.apple.com/videos/play/wwdc2021/10005/) and [Brisaloca describes this combination](https://apps.apple.com/us/app/brisaloca-rowing/id6817373000). Ironroad's standalone Watch workout picker currently offers running and walking. A Watch-only row still needs a machine connection, real readings, reconnection and a single saved workout verified with hardware.
 
 ## Starting from Watch
 
@@ -27,6 +39,12 @@ On iPhone with a fresh pulse and a known heart zone, check that all five times f
 In a disposable simulator test, the Row and PadRow fixtures take the rival scenes arrival, race, win and loss. For finishes, add the existing `--ironroad-race-plays` argument so the button guard can advance beyond the instant the controls appear. Keep the guard in the app. Confirm that Save disappears and the saved result arrives. A tap by itself is insufficient.
 
 Capture the entire iPad screen after rotation with `XCUIScreen.main.screenshot()`. Read the image orientation when checking dimensions. A landscape app frame alone can still produce a cropped attachment.
+
+On the Watch simulator, check both the 40 mm and 46 mm screens. Use `--ironroad-train-state` with `WatchRiverRivalControls`, `WatchRiverRivalNumbers` and `WatchRiverRivalFinish`. The fixtures supply the readings. The clock at the top right belongs to watchOS.
+
+- On Controls, Pause and Finish should be reachable without scrolling.
+- On Numbers, read the distance and pulse separately. Rook is 3 m ahead and Last time is 43 m back.
+- On Finish, the margin and pending XP sit above Save workout. Keep going and Discard remain separate. This view precedes the save.
 
 ## Checks before release
 

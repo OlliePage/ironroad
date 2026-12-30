@@ -179,7 +179,7 @@ struct PadBesideLinkTests {
         #expect(both.canOfferRow && !both.isReady)
 
         let offer = BesideState(workoutID: "row", kind: .row, startedAt: bench.now, pausedAt: bench.now,
-                                row: BesideRow(phase: .setup, plannedMetres: 2_000, rowerConnected: true))
+                                row: BesideRow(phase: .setup, plannedMetres: 2_000, rowerConnected: true, recorder: .pad))
         await both.ask(offer)
         await bench.until { !bench.watch.asked.isEmpty }
         let shown = try #require(bench.watch.asked.first)
@@ -205,7 +205,7 @@ struct PadBesideLinkTests {
         let wrist = try iPhone(near: watch)
         #expect(both.canOfferRow && both.isReady)
         let offer = BesideState(workoutID: "row", kind: .row, startedAt: bench.now, pausedAt: bench.now,
-                                row: BesideRow(phase: .setup, plannedMetres: 2_000, rowerConnected: true))
+                                row: BesideRow(phase: .setup, plannedMetres: 2_000, rowerConnected: true, recorder: .pad))
         await both.ask(offer)
         #expect(told(wrist, by: watch).first?.row == offer.row)
         #expect(told(bench.iPhone, by: phone).isEmpty)
