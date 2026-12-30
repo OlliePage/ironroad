@@ -17,7 +17,7 @@ struct LampSpendPresentationTests {
         let options = LampSpendPresentation.options(
             grade: .standard, quantity: 1, totalXPBySkill: totals(94, overrides: [.back: start(of: 10)])
         )
-        #expect(options.map(\.skill) == Skill.allCases)
+        #expect(options.map(\.skill) == Skill.gridOrder)
         let chest = options[0]
         #expect(chest.isAvailable && chest.level == 94)
         #expect(chest.preview?.xp == 41_348)

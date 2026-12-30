@@ -394,7 +394,7 @@ struct XPForecastCompareScreen: View {
             }
             difference
             XPForecastHeading(title: "SKILL BY SKILL", detail: "PLAN · REST")
-            list(Skill.allCases)
+            list(Skill.gridOrder)
         }
     }
 
@@ -417,7 +417,7 @@ struct XPForecastCompareScreen: View {
                 ForEach(0..<columns, id: \.self) { column in
                     VStack(alignment: .leading, spacing: 8) {
                         XPForecastHeading(title: column == 0 ? "SKILL BY SKILL" : " ", detail: "PLAN · REST")
-                        list(Array(Skill.allCases.dropFirst(column * half).prefix(half)), rowHeight: rowHeight)
+                        list(Array(Skill.gridOrder.dropFirst(column * half).prefix(half)), rowHeight: rowHeight)
                     }
                 }
             }

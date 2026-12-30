@@ -75,13 +75,13 @@ struct SkillsWidgetSnapshot: Codable, Equatable, Sendable {
         HomeHeadline(levelsBySkill: Dictionary(skills.map { ($0.skill, $0.level) }, uniquingKeysWith: { first, _ in first }))
     }
     var lowestSkills: [SkillsWidgetRow] {
-        let order = Dictionary(uniqueKeysWithValues: Skill.allCases.enumerated().map { ($1, $0) })
+        let order = Dictionary(uniqueKeysWithValues: Skill.gridOrder.enumerated().map { ($1, $0) })
         return Array(skills.sorted {
             $0.level == $1.level ? order[$0.skill, default: 0] < order[$1.skill, default: 0] : $0.level < $1.level
         }.prefix(5))
     }
     var orderedSkills: [SkillsWidgetRow] {
-        Skill.allCases.compactMap { skill in skills.first { $0.skill == skill } }
+        Skill.gridOrder.compactMap { skill in skills.first { $0.skill == skill } }
     }
     func isStale(at date: Date) -> Bool { date.timeIntervalSince(updatedAt) >= SkillsWidgetContract.staleInterval }
     // Appearance is last-known state, just like skill levels. Age only changes

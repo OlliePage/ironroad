@@ -240,7 +240,7 @@ struct PadSkillsPage: View {
     }
 
     private func move(_ move: SkillsPageLayout.Move) {
-        let skills = grid.snapshots.map(\.skill)
+        let skills = grid.gridSnapshots(across: shown.tilesPerRow).map(\.skill)
         guard let index = skills.firstIndex(of: open.skill),
               let next = SkillsPageLayout.neighbour(of: index, move, tilesPerRow: shown.tilesPerRow, count: skills.count)
         else { return }
@@ -292,7 +292,7 @@ struct PadSkillsGrid: View {
                 powerRow.padding(.bottom, 8)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SkillsPageLayout.tileGap),
                                          count: layout.tilesPerRow), spacing: SkillsPageLayout.tileGap) {
-                    ForEach(grid.snapshots) { snapshot in
+                    ForEach(grid.gridSnapshots(across: layout.tilesPerRow)) { snapshot in
                         Button { choose(snapshot.skill) } label: {
                             PadSkillTile(snapshot: snapshot, layout: layout, isChosen: snapshot.skill == chosen)
                         }

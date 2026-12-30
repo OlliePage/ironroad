@@ -33,7 +33,7 @@ struct PhoneSkillGridScreen: View {
                             .accessibilityIdentifier("phone.skills.fitness")
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
-                        ForEach(viewModel.snapshots) { snapshot in
+                        ForEach(viewModel.gridSnapshots()) { snapshot in
                             SkillsLink(route: .skill(snapshot.skill)) {
                                 PhoneSkillDetailScreen(
                                     snapshot: snapshot, skillGridViewModel: viewModel,

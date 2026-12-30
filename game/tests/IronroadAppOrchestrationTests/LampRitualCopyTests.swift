@@ -65,7 +65,7 @@ struct LampRitualCopyTests {
             .merging([.quads: start(of: 28) - 1, .chest: start(of: 30) - 1]) { $1 }
         let ordered = LampRitualOrdering.watch(LampSpendPresentation.options(grade: .lesser, quantity: 1, totalXPBySkill: totals))
         #expect(ordered.prefix(2).map(\.skill) == [.chest, .quads])
-        #expect(ordered.dropFirst(2).map(\.skill) == Skill.allCases.filter { $0 != .chest && $0 != .quads })
+        #expect(ordered.dropFirst(2).map(\.skill) == Skill.gridOrder.filter { $0 != .chest && $0 != .quads })
     }
 
     @Test("A skill keeps its card when new XP brings another one to the front")

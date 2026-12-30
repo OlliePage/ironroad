@@ -5530,6 +5530,20 @@
       "releaseExemption": "Completed owner-only server picker, retained as history; not a prerequisite for a friend's production-only install."
     },
     {
+      "id": "sh-settings-connectors",
+      "area": "shell",
+      "title": "Settings with one Connectors page, skills in body order",
+      "status": "active",
+      "size": "L",
+      "summary": "Settings drops from 18 rows to 11, everything linked to Ironroad sits in Connectors, and the skill grid follows the body. Swiping back works, the forge vibrates, and the castle gate shows behind Settings.",
+      "session": "claude/settings-connectors — building Settings, Connectors and the skill order",
+      "depends": [
+        "sh-row-report-fixes"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-setup-code",
       "area": "shell",
       "title": "One code, not four keys",
