@@ -1,6 +1,7 @@
 """Prove the packaged data can supply the app's chosen layers, including offline."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -96,3 +97,30 @@ class WardrobeDelivery(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, error):
                 delivery.export(bad, target)
             self.assertFalse(target.exists())
+
+    def test_watch_export_refuses_uncompiled_phone_drawings(self):
+        target = self.root / "wrong-platform"
+        with self.assertRaisesRegex(ValueError, "Watch"):
+            delivery.export(self.source, target, watch=True)
+        self.assertFalse(target.exists())
+
+    @unittest.skipUnless(os.environ.get("IRONROAD_WATCH_BODY"), "needs the host compiler's own-body folder")
+    def test_the_watch_build_has_a_distinct_index_and_only_its_own_rest_pose(self):
+        source = Path(os.environ["IRONROAD_WATCH_BODY"])
+        wrist = self.root / "watch"
+        version = delivery.export(source, wrist, watch=True)
+        self.assertNotEqual(version, self.version)
+        local = wrist / "local"
+        index = json.loads((local / "wardrobe.json").read_bytes())
+        raw = (source / "book.json").read_bytes()
+        self.assertEqual((local / "own-body/book.json").read_bytes(), raw)
+        self.assertEqual(index["bookSHA256"], hashlib.sha256(raw).hexdigest())
+        rest = {p.split("/")[0] for p in index["files"] if p.startswith("RestRoad")}
+        self.assertEqual(rest, {"RestRoadTallSitting"})
+        self.assertEqual(set(index["files"]), {p.relative_to(source).as_posix() for p in source.glob("*/*.png")})
+        for path, entry in index["files"].items():
+            self.assertEqual(entry["sha256"], hashlib.sha256((source / path).read_bytes()).hexdigest())
+        plan = delivery.plan(local, device="watch", items=["plate_cuirass"])
+        self.assertGreater(plan["bytes"], 0)
+        self.assertEqual(delivery.plan(local, device="watch", items=["plate_cuirass"],
+                                       cache=wrist / "remote")["bytes"], 0)

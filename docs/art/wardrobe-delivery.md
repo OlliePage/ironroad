@@ -22,13 +22,25 @@ The source defaults to `design/assets/own-body`. The exporter checks the book ag
 
 The index has `schema` 1, `bookSHA256` for the exact book bytes and a `files` dictionary keyed by the relative paths returned by `BodyArtBook.files`. Each record has integer `bytes` and a lowercase hexadecimal `sha256`. Wearable layers also carry `item`, the raw catalogue item ID. Its absence means the layer is bundled. Object paths are relative to the origin serving `remote/`.
 
+## Stage the Watch separately
+
+Use the `own-body` folder already produced by [the Watch compiler](../../tools/art/watch-training.swift) from the same checkout. Set `IRONROAD_WATCH_BODY` to its absolute path. The exporter reads those 2× PNGs and preserves the exact compiled book bytes. Its index therefore matches the Watch bundle. It checks the source artwork at full resolution, then verifies the Watch layers against the expected poses and frame sizes. The painted rest portraits, icons and scenery outside that folder remain separate.
+
+```sh
+python3 tools/art/wardrobe_delivery.py export "$WORK/wrist" --watch --source "$IRONROAD_WATCH_BODY"
+python3 tools/art/wardrobe_delivery.py plan "$WORK/wrist/local" --device watch --pose RestRoadTallSitting --wear plate_cuirass
+python3 -m unittest discover -s tools/art/tests -p test_wardrobe_delivery.py
+```
+
+The Watch catalogue includes the seven movement and finish poses and only the seated portrait at rest. The test reads the compiled files when `IRONROAD_WATCH_BODY` is exported in the environment. Each device needs the index that ships with its own book. Both editions can share the same remote object store. The app cache accepts layers up to 2 MiB each.
+
 ## Measure a download
 
 ```sh
-python3 tools/art/wardrobe_delivery.py plan "$WORK/kit/local" --device watch --pose RestRoadTallSitting --wear plate_cuirass --level chest=55
+python3 tools/art/wardrobe_delivery.py plan "$WORK/kit/local" --device phone --pose RestRoadTallSitting --wear plate_cuirass --level chest=55
 ```
 
-The plan reports missing object paths and their total bytes. Repeat `--wear` for other slots, `--level` for other skills and `--pose` for other screens. Unspecified skills start at level 1. Omitting poses selects all poses for that device. The Watch uses only the tall seated artwork at rest. Phone and iPad can use both shapes of the valley. Add `--cache "$WORK/kit/remote"` to simulate a fully populated cache. Missing and damaged objects both count towards a download.
+The plan reports missing object paths and their total bytes. Repeat `--wear` for other slots, `--level` for other skills and `--pose` for other screens. Unspecified skills start at level 1. Omitting poses selects all poses for that device. The device flag filters poses. For Watch byte counts use the Watch export above. Phone and iPad can use both shapes of the valley. Add `--cache "$WORK/kit/remote"` to simulate a fully populated cache. Missing and damaged objects both count towards a download.
 
 ## Integrate with a future release
 
