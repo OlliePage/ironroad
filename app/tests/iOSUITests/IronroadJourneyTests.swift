@@ -854,7 +854,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.route-map.close")
         gone("phone.route-map.screen")
         // Where they stood, with the chart to open again.
-        tap("phone.vista.chart")
+        tap("phone.vista.chart", until: element("phone.route-map.screen").exists)
         touch(element("phone.route-map.node.shallows"), "The next stop")
         tap("phone.route-map.walk")
         gone("phone.route-map.screen")
@@ -1138,8 +1138,18 @@ final class IronroadJourneyTests: XCTestCase {
         if !isLost { tapInView(first.identifier, line: line) }
     }
 
+    /// The page can still be sliding in, and a touch goes where the row was. So it is touched once it stands still.
     private func tapRow(_ title: String, line: UInt = #line) {
-        touch(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch, title, line: line)
+        guard !isLost else { return }
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        if comes(row) {
+            var (last, now) = (CGRect.null, row.frame)
+            for _ in 0..<20 where now != last {
+                Thread.sleep(forTimeInterval: 0.1)
+                (last, now) = (now, row.frame)
+            }
+        }
+        touch(row, title, line: line)
     }
 
     private func type(_ text: String, into identifier: String, line: UInt = #line) {
