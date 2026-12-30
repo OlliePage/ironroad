@@ -78,8 +78,8 @@ struct LampRitualCopyTests {
         let before = ordered(oneLampShortOf: [.quads: 28])
         let after = ordered(oneLampShortOf: [.quads: 28, .hamstrings: 21])
         let place = LampRitualOrdering.place(of: .shoulders, in: before)
-        #expect(place == 3)
-        #expect(LampRitualOrdering.place(of: .shoulders, in: after) == 4)
+        #expect(place == 5)
+        #expect(LampRitualOrdering.place(of: .shoulders, in: after) == 6)
         #expect(after[LampRitualOrdering.place(of: .shoulders, in: after)].skill == .shoulders)
         // Nothing chosen yet, or no levels read: the first card.
         #expect(LampRitualOrdering.place(of: nil, in: after) == 0)

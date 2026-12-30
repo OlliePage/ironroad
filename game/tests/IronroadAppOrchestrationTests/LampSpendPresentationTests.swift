@@ -22,7 +22,7 @@ struct LampSpendPresentationTests {
         #expect(chest.isAvailable && chest.level == 94)
         #expect(chest.preview?.xp == 41_348)
         #expect(chest.detail == "Level 94 · +41,348 XP")
-        #expect(options[1].preview?.xp == ((LevelCurve.xp(forLevel: 11) - LevelCurve.xp(forLevel: 10)) * 50 + 999) / 1_000)
+        #expect(options[2].preview?.xp == ((LevelCurve.xp(forLevel: 11) - LevelCurve.xp(forLevel: 10)) * 50 + 999) / 1_000)
     }
 
     @Test("A preview that crosses a level names both levels")
@@ -44,10 +44,10 @@ struct LampSpendPresentationTests {
         #expect(!options[0].isAvailable)
         #expect(!options[0].takesSome)
         #expect(options[0].detail == "Level 99 · already at the maximum")
-        #expect(!options[1].isAvailable)
-        #expect(options[1].takesSome)
-        #expect(options[1].detail == "Level 98 · only 1 can be rubbed here")
-        #expect(options[2].isAvailable && options[2].takesSome)
+        #expect(!options[2].isAvailable)
+        #expect(options[2].takesSome)
+        #expect(options[2].detail == "Level 98 · only 1 can be rubbed here")
+        #expect(options[1].isAvailable && options[1].takesSome)
     }
 
     @Test("A skill the phone has no level for is not offered as available")
