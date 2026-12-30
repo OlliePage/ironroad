@@ -935,6 +935,7 @@
 		910782F145BC236565B2D50C /* RestPortrait.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B7EB6B2B8CB9ECD6D32BA77 /* RestPortrait.swift */; };
 		912CF1960E5A378D2412AC97 /* StrengthStandardsReadValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BDB0ADBA3D62A6A7BB7497E /* StrengthStandardsReadValidation.swift */; };
 		9162C28E4FB946D6054A31FA /* PhoneFirstRunReviewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95686139FE53570B340D8F9C /* PhoneFirstRunReviewScreen.swift */; };
+		9163837850163EC80CAE79B4 /* WardrobeCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C451A3D12A1BB8D3215165F /* WardrobeCache.swift */; };
 		917DE869BDFF9F901D8221A9 /* RecoveryEnergyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3B9B560A4DEC02F88E26EA6 /* RecoveryEnergyStore.swift */; };
 		91E316FE5D032DBD249D0E53 /* BesidePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44740CB5023E001AE00115DE /* BesidePresentation.swift */; };
 		91F7425B5BB7591F779928CC /* LogLiftsPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F95056636A8FAFC483E4BC9 /* LogLiftsPresentation.swift */; };
@@ -1113,6 +1114,7 @@
 		AB2CB01490CC24D9C4700F3C /* RunCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3C24E7C5965FDC92C01E666 /* RunCopy.swift */; };
 		AB7CB1A0B3BAD360D61136F0 /* CelebrationFeedbackRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 560FDE4DCFD9A5187D5C1590 /* CelebrationFeedbackRecorder.swift */; };
 		ABEE60D39A7C58BDD47D6997 /* ShopPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D449736FA507E1D7A616C233 /* ShopPresentation.swift */; };
+		AC02C24415B4BF068AF353AF /* WardrobeCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C451A3D12A1BB8D3215165F /* WardrobeCache.swift */; };
 		AC480D2F834C39A303EF7605 /* WorldRunDoor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1992F8A94D1A9DDFFAC3D440 /* WorldRunDoor.swift */; };
 		AC6FA4D59FBCB79EB1C09686 /* shrub_0.usdz in Resources */ = {isa = PBXBuildFile; fileRef = 318FDAB9F8E39D777B385D69 /* shrub_0.usdz */; };
 		AC8CAA4A23B4D8C525EFE0C1 /* VistaLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E57EA6D9D619C5EFBE05046 /* VistaLook.swift */; };
@@ -1360,6 +1362,7 @@
 		D2F05DDD769FA0B9EC3A827F /* ServerRefusedKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11D6CDFC0B358C175A125C50 /* ServerRefusedKey.swift */; };
 		D31F603CF56D78FEEE241A5B /* PhoneLevelUpSequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A15876DF8CEB560F615237C /* PhoneLevelUpSequenceTests.swift */; };
 		D37305560E32A0C9CF3D0FC6 /* WorldMapNodeMarker.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5EF28C55936B6D25BF057DB /* WorldMapNodeMarker.swift */; };
+		D3A21B35089ECAC078D770A7 /* WardrobeCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C451A3D12A1BB8D3215165F /* WardrobeCache.swift */; };
 		D3B6AAB979DFB7F49E954A1D /* PhoneBagMixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E22A240790243B781A52C0C /* PhoneBagMixTests.swift */; };
 		D3D97AD534FDF09465A11587 /* CelebrationEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 864017BC262D3C3D3D439938 /* CelebrationEvent.swift */; };
 		D3DE70B13E81C4A24F8114A4 /* RouteFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52A0A92AF7607C26391BEC9B /* RouteFileTests.swift */; };
@@ -2098,6 +2101,7 @@
 		4C0C679469322DB454D0C532 /* TravellerKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravellerKit.swift; sourceTree = "<group>"; };
 		4C20517B1F4EE5DDB95531D3 /* WatchOutingCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchOutingCopy.swift; sourceTree = "<group>"; };
 		4C2868A6C50B6C69C73C1DDD /* WatchBesidePractice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBesidePractice.swift; sourceTree = "<group>"; };
+		4C451A3D12A1BB8D3215165F /* WardrobeCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WardrobeCache.swift; sourceTree = "<group>"; };
 		4CEA2C761D3443B0F598B558 /* FightEncounterCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FightEncounterCard.swift; sourceTree = "<group>"; };
 		4CF2C1E22D3D1E2FF5B0825F /* WhetstonePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhetstonePresentation.swift; sourceTree = "<group>"; };
 		4D1F0A01BF2FC0D01EAF4CD9 /* PhoneFirstRunJoining.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneFirstRunJoining.swift; sourceTree = "<group>"; };
@@ -3955,6 +3959,7 @@
 				341F1BEDDD84DE5BBC3366D6 /* TrainPanelLift.swift */,
 				CB93C50566880B9707A9CA92 /* TrainPanelRun.swift */,
 				485EC98FEFB463DDF6A42F4E /* VisitorEncounterLayout.swift */,
+				4C451A3D12A1BB8D3215165F /* WardrobeCache.swift */,
 				978ABD8151DF0CCF1E8F7FCF /* WatchActionCopy.swift */,
 				635B1A32C95144116FAAE5A5 /* WatchGearCopy.swift */,
 				97656C7F21B10A533B422D14 /* WatchGrant.swift */,
@@ -5419,6 +5424,7 @@
 				1020F70E3F4CBB81D026E633 /* VistaStepMesh.swift in Sources */,
 				AD7E3413ED06874BD6D562F4 /* VistaSteps.swift in Sources */,
 				1B0863313A28CBE4C1CD763F /* VistaWorld.swift in Sources */,
+				D3A21B35089ECAC078D770A7 /* WardrobeCache.swift in Sources */,
 				673E77A6460D0D8DD2ADB451 /* WatchActionCopy.swift in Sources */,
 				89BD0215CCE01B89C9721472 /* WatchComplicationData.swift in Sources */,
 				F1FD1B5CEEA571782947BC78 /* WatchComplicationStore.swift in Sources */,
@@ -5879,6 +5885,7 @@
 				2BE3661815953A27CFDEFA3D /* VistaStepMesh.swift in Sources */,
 				7F0926C802C0E17324B61DBD /* VistaSteps.swift in Sources */,
 				3E2A74E516FEECFD8ACC97C4 /* VistaWorld.swift in Sources */,
+				AC02C24415B4BF068AF353AF /* WardrobeCache.swift in Sources */,
 				5D75076B898D05BE2CBEA547 /* WatchActionCopy.swift in Sources */,
 				C2EBFB62B9D7CC1DC201D236 /* WatchActions.swift in Sources */,
 				8BA62573E31342485A50EA4E /* WatchActivityQuestion.swift in Sources */,
@@ -6716,6 +6723,7 @@
 				74FD0E6FEE0EDB4149CD5201 /* VistaSteps.swift in Sources */,
 				40E91EEAB55E6DBD3BD7857E /* VistaView.swift in Sources */,
 				DCF86C23A0977209DA625C13 /* VistaWorld.swift in Sources */,
+				9163837850163EC80CAE79B4 /* WardrobeCache.swift in Sources */,
 				3DC43D3CB08104BD3281BCEA /* WatchActionCopy.swift in Sources */,
 				D6AD3931AA4FFA2E0D3F9797 /* WatchBeside.swift in Sources */,
 				B092032DF0DB89FEF9AA7CF7 /* WatchGearCopy.swift in Sources */,
