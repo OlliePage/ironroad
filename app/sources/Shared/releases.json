@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-30",
+      "notes": [
+        "Your rider grows as you train and wears the leather or plate armour you equip."
+      ]
+    },
+    {
       "date": "2026-12-29",
       "label": "Version 68",
       "notes": [

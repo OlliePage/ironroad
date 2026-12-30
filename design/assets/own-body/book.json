@@ -1,3 +1,31 @@
 {
-  "pictures": {}
+  "pictures": {
+    "TrainRideTurn": [
+      {"name": "far-calf", "skills": ["calves"], "stages": [1, 4, 8, 12, 16, 20]},
+      {"name": "far-shin", "skills": ["calves"], "stages": [1, 4, 8, 12, 16, 20], "slot": "legs", "items": ["plate_greaves"]},
+      {"name": "far-thigh", "skills": ["quads", "hamstrings"], "stages": [1, 4, 8, 12, 16, 20], "hiddenBy": ["legs"]},
+      {"name": "far-breeches", "skills": ["quads", "hamstrings"], "stages": [1, 4, 8, 12, 16, 20], "slot": "legs", "items": ["leather_leggings", "plate_greaves"]},
+      {"name": "far-foot", "hiddenBy": ["feet"]},
+      {"name": "far-shoe", "slot": "feet", "items": ["wooden_heeled_boots", "plate_sabatons"]},
+      {"name": "far-arm", "skills": ["shoulders", "biceps", "triceps", "forearms"], "stages": [1, 4, 8, 12, 16, 20]},
+      {"name": "bicycle"},
+      {"name": "mantle", "slot": "cape", "items": ["tattered_cape"]},
+      {"name": "torso", "skills": ["chest", "back", "core"], "stages": [1, 4, 8, 12, 16, 20], "hiddenBy": ["body"]},
+      {"name": "chestpiece", "skills": ["chest", "back", "core"], "stages": [1, 4, 8, 12, 16, 20], "slot": "body", "items": ["leather_jerkin", "plate_cuirass"]},
+      {"name": "near-calf", "skills": ["calves"], "stages": [1, 4, 8, 12, 16, 20]},
+      {"name": "near-shin", "skills": ["calves"], "stages": [1, 4, 8, 12, 16, 20], "slot": "legs", "items": ["plate_greaves"]},
+      {"name": "near-thigh", "skills": ["quads", "hamstrings"], "stages": [1, 4, 8, 12, 16, 20], "hiddenBy": ["legs"]},
+      {"name": "near-breeches", "skills": ["quads", "hamstrings"], "stages": [1, 4, 8, 12, 16, 20], "slot": "legs", "items": ["leather_leggings", "plate_greaves"]},
+      {"name": "near-foot", "hiddenBy": ["feet"]},
+      {"name": "near-shoe", "slot": "feet", "items": ["wooden_heeled_boots", "plate_sabatons"]},
+      {"name": "linen", "skills": ["glutes"], "stages": [1, 4, 8, 12, 16, 20], "hiddenBy": ["legs"]},
+      {"name": "belt", "skills": ["glutes"], "stages": [1, 4, 8, 12, 16, 20], "slot": "legs", "items": ["leather_leggings", "plate_greaves"]},
+      {"name": "pendant", "slot": "neck", "items": ["road_amulet"]},
+      {"name": "arm", "skills": ["shoulders", "biceps", "triceps", "forearms"], "stages": [1, 4, 8, 12, 16, 20]},
+      {"name": "grip", "hiddenBy": ["hands"]},
+      {"name": "gloves", "slot": "hands", "items": ["leather_palm_guards", "plate_gauntlets"]},
+      {"name": "head"},
+      {"name": "headgear", "slot": "head", "items": ["leather_hood", "plate_helm"]}
+    ]
+  }
 }
