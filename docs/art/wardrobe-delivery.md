@@ -1,51 +1,57 @@
 # Downloadable training artwork
 
-The [wardrobe tool](wardrobe.md) produces the approved layers that a training pose uses. The delivery tool separates the always available body from the drawings that depend on what a player wears. It works offline. The app still bundles its full wardrobe.
+The [wardrobe tool](wardrobe.md) produces the approved layers for training poses. Regular builds and the default release bundle the full wardrobe and render it offline. An opt-in build bundles every base layer and the fixed artwork, then fetches wearable layers from its configured HTTPS artwork origin. The tools below prepare and verify files offline. No live origin is configured by this repository.
 
-## Stage a package
+## Export both devices
 
-Use a fresh output path under the run's verified scratch folder. The tool requires the same Python and Pillow environment as the wardrobe checks.
+Run from the repository root. Set `WORK` to a fresh directory in the run's verified scratch folder. Use the same checkout and Xcode toolchain that will build the apps, and the same Python with Pillow used for the art checks.
 
 ```sh
-python3 tools/art/wardrobe_delivery.py export "$WORK/kit"
+mkdir -p "$WORK/full-watch" "$WORK/host"
+SDKROOT="$(xcrun --no-cache --sdk macosx --show-sdk-path)" xcrun --no-cache --sdk macosx swift -module-cache-path "$WORK/WatchArtModules" tools/art/watch-training.swift "$PWD" "$WORK/full-watch" --body-only
+python3 tools/art/wardrobe_delivery.py export "$WORK/phone"
+python3 tools/art/wardrobe_delivery.py export "$WORK/wrist" --watch --source "$WORK/full-watch/own-body"
 ```
 
-The source defaults to `design/assets/own-body`. The exporter checks the book against the game catalogue and frame geometry, verifies PNGs and writes a new directory. It prints the SHA-256 of the exact catalogue bytes. An existing destination is refused. Each product has a separate role.
+The phone export also serves iPad. It reads `design/assets/own-body`. The Watch exporter reads the compiled 2× PNG files and preserves the exact compiled book. It checks the original artwork before checking the expected poses and sizes in the compiled copy. Watch keeps only `RestRoadTallSitting` among the layered rest poses. The painted rest portraits, icons and scenery remain bundled separately.
+
+Each export validates its book and artwork, refuses an existing destination and prints the SHA-256 of its catalogue bytes.
 
 | File relative to the package | Use |
 | --- | --- |
-| `local/own-body/book.json` | The original complete book, byte for byte |
+| `local/own-body/book.json` | The complete device book, byte for byte |
 | `local/own-body/<pose>/<file>.png` | Every layer with no equipment slot, in all its drawn sizes |
 | `local/wardrobe.json` | The index to bundle with that book |
-| `remote/objects/<sha256>.png` | One file per distinct wearable drawing, shared wherever the bytes match |
+| `remote/objects/<sha256>.png` | One file per distinct wearable drawing |
 | `remote/catalogues/<sha256>.json` | The same index under its immutable name |
 
-The index has `schema` 1, `bookSHA256` for the exact book bytes and a `files` dictionary keyed by the relative paths returned by `BodyArtBook.files`. Each record has integer `bytes` and a lowercase hexadecimal `sha256`. Wearable layers also carry `item`, the raw catalogue item ID. Its absence means the layer is bundled. Object paths are relative to the origin serving `remote/`.
+The index has `schema` 1, `bookSHA256` for the exact book bytes and a `files` dictionary keyed by the relative paths returned by `BodyArtBook.files`. Each record has a byte count and a lowercase SHA-256. Wearable layers also carry `item`, the raw catalogue item ID. Layers without `item` are bundled.
 
-## Stage the Watch separately
-
-Use the `own-body` folder already produced by [the Watch compiler](../../tools/art/watch-training.swift) from the same checkout. Set `IRONROAD_WATCH_BODY` to its absolute path. The exporter reads those 2× PNGs and preserves the exact compiled book bytes. Its index therefore matches the Watch bundle. It checks the source artwork at full resolution, then verifies the Watch layers against the expected poses and frame sizes. The painted rest portraits, icons and scenery outside that folder remain separate.
+## Stage and verify the object store
 
 ```sh
-python3 tools/art/wardrobe_delivery.py export "$WORK/wrist" --watch --source "$IRONROAD_WATCH_BODY"
-python3 tools/art/wardrobe_delivery.py plan "$WORK/wrist/local" --device watch --pose RestRoadTallSitting --wear plate_cuirass
-python3 -m unittest discover -s tools/art/tests -p test_wardrobe_delivery.py
+python3 tools/art/wardrobe_host.py stage "$WORK/phone" "$WORK/wrist" "$WORK/host/remote"
+python3 tools/art/wardrobe_host.py verify "$WORK/host/remote" "$WORK/phone" "$WORK/wrist"
 ```
 
-The Watch catalogue includes the seven movement and finish poses and only the seated portrait at rest. The test reads the compiled files when `IRONROAD_WATCH_BODY` is exported in the environment. Each device needs the index that ships with its own book. Both editions can share the same remote object store. The app cache accepts layers up to 2 MiB each.
+Follow the [static hosting guide](wardrobe-host.md) to retain older supported catalogues and verify the exact tree selected for serving. Before using an opt-in build, verify the certificate for the exact configured HTTPS host and check the exact base path, including any path prefix. Read back both pinned catalogues and every required object from that base over HTTPS. Require a direct HTTP 200 response at each digest URL and compare the byte counts and SHA-256 values with the verified exports. Check the phone and Watch catalogues separately. Local verification alone does not establish that those URLs are available.
+
+## Build with the verified origin
+
+Set `IRONROAD_WARDROBE_BASE_URL` as an Xcode build setting for both the phone and Watch targets, or pass it to `xcodebuild`. Use the absolute HTTPS base that passed verification, without credentials, query or fragment. Set `IRONROAD_WARDROBE_PYTHON` to the path of an existing Python executable with Pillow if Xcode cannot find one.
+
+```sh
+xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad "IRONROAD_WARDROBE_BASE_URL=$ARTWORK_ORIGIN" "IRONROAD_WARDROBE_PYTHON=$PILLOW_PYTHON" build
+```
+
+Here `ARTWORK_ORIGIN` is the verified URL and `PILLOW_PYTHON` is that executable path. Leave out the Python setting when Xcode already finds a suitable interpreter. The build adds the exact URL as UTF-8 in `wardrobe-origin.txt` with no trailing newline. The signing step seals it together with the catalogue, book and local artwork.
+
+Before distributing or using the builds, compare `wardrobe-origin.txt` in both signed apps byte for byte with the verified URL, and compare their `wardrobe.json` and `own-body/book.json` byte for byte with the respective `local` files from both exports. A mismatch requires a fresh export and origin verification for those build inputs. Leave the URL setting unset for the default offline release.
 
 ## Measure a download
 
 ```sh
-python3 tools/art/wardrobe_delivery.py plan "$WORK/kit/local" --device phone --pose RestRoadTallSitting --wear plate_cuirass --level chest=55
+python3 tools/art/wardrobe_delivery.py plan "$WORK/phone/local" --device phone --pose RestRoadTallSitting --wear plate_cuirass --level chest=55
 ```
 
-The plan reports missing object paths and their total bytes. Repeat `--wear` for other slots, `--level` for other skills and `--pose` for other screens. Unspecified skills start at level 1. Omitting poses selects all poses for that device. The device flag filters poses. For Watch byte counts use the Watch export above. Phone and iPad can use both shapes of the valley. Add `--cache "$WORK/kit/remote"` to simulate a fully populated cache. Missing and damaged objects both count towards a download.
-
-## Integrate with a future release
-
-Publish objects first. Check they are available before publishing the catalogue or releasing a client that pins it. Keep each supported client's objects available. A corrected image receives a new URL while every unchanged image keeps its cache key.
-
-Start with the signed app's local index and matching book. Select the player's drawn layers per pose with `BodyArtBook.files`. After a change of clothes or physique, fetch only missing objects. Check size and SHA-256 before making an object available. Keep the last complete pose on screen until all layers for the replacement are ready. A new player offline can always draw a complete unequipped figure from the bundled files.
-
-The export contains artwork metadata only. It does not grant items, contact a server, change the app bundle or publish files.
+The plan reports missing object paths and their total bytes. Repeat `--wear` for other slots, `--level` for other skills and `--pose` for other screens. Unspecified skills start at level 1. Omitting poses selects all poses for that device. Use `"$WORK/wrist/local" --device watch` for Watch byte counts. Add `--cache "$WORK/host/remote"` to check the staged store. Missing and damaged objects both count towards a download.

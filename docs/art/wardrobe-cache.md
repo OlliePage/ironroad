@@ -1,36 +1,18 @@
 # The wardrobe on one device
 
-`WardrobeCache` is the reader for the bundled `wardrobe.json` and `own-body/book.json`.
-It has no live host and no screen calls it yet. Keep the current bundle intact until the
-production objects are available and the app has a complete fallback for every pose.
+The default release carries the full wardrobe and draws it offline. An opt-in build carries the base layers, the complete book and two resources at the bundle root. `wardrobe.json` identifies the exact book and layers, and `wardrobe-origin.txt` gives the trusted HTTPS artwork base. Both resources are required to enable downloads. Follow the [delivery guide](wardrobe-delivery.md) to verify the build and origin before use, and the [static hosting guide](wardrobe-host.md) to prepare the objects. No live origin is configured by this repository.
 
-- Create one cache for the signed-in player's `ConnectionSettings.accountScope`. Use the
-  bundle resource directory as `local`. Do this off the main thread.
-- First call `prepare` without a fetcher for the saved outfit. This protects it while
-  the latest bag and skills arrive. Repeat with the refreshed outfit and the transport.
-  Always supply the full list of poses to keep, with the most likely one first.
-  On Watch, the only rest picture used today is `RestRoadTallSitting`.
-- Create `WardrobeCache.Transport(base:)` once with the app's trusted HTTPS artwork
-  root and pass `transport.fetch` to `prepare`. A refresh can supersede an offline
-  check for the same outfit. Cancelling the initiating task stops the transfer.
-- The transport requests only the selected hashes in an ephemeral session without
-  player credentials, cookies or a second response cache. Redirects are refused.
-  A transfer stops at the first excess byte. The cache checks the exact size and
-  SHA-256 against the bundled catalogue before writing a file. A new catalogue
-  requires a new bundle.
-- `layers` reads one pose offline in the order used by `BodyArtBook.files`. Decode the
-  returned data with the existing size checks before swapping in the finished figure.
-  On failure keep the last complete image for this player, or draw the bundled stand-in.
-  Discard a completed image if the player or intended outfit has changed.
-- On sign-out call `retire()` before `PlayerTraces.clear`. Each player's files are kept
-  under their own token and excluded from backups. Only the names of the last complete set of objects
-  and a checksum are kept. A missing or corrupt list prevents eviction until a complete
-  outfit is verified again.
+## Prepare a player's wardrobe
 
-The default limit is 20 MiB of downloaded PNG data per account, with a 2 MiB limit
-per layer. The budget must fit both the last prepared and the incoming outfit while
-they change over. An object shared by both counts once. Files outside those sets are
-removed as needed, preferring to keep pieces used recently in the current session.
-A failed transfer can leave verified pieces available for the retry.
+- `WardrobeSession` opens a cache off the main thread for the active signed-in player's account scope. It prepares the current outfit when the app is active and the player's body is known. Changes to the body, outfit or account replace the preparation. A superseded task cannot publish art for the new selection.
+- The session checks the cache before trying the origin. It prepares the seated rest poses first, followed by the other poses in the device book. Watch has only `RestRoadTallSitting` among the layered rest poses.
+- The transport requests only missing object hashes from the configured base. It uses a temporary network session with no player credentials, cookies or response cache and refuses redirects. The cache checks exact length and SHA-256 before writing an object. Changing the catalogue requires a new bundle.
+- Signing out stops cache writes before the app clears the player's files and retires that cache. Accounts have separate cache files excluded from backups. The cache saves the names and a checksum of the last complete object set. If this record is missing or damaged, eviction waits for a complete outfit to be verified again.
 
-The tests are in `game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift`.
+## Draw a complete figure
+
+Preparing and reading layers happen outside drawing. The renderer reads verified layers in the order given by `BodyArtBook.files` and checks their dimensions before assembling a pose. It displays a complete figure for the current account and outfit when available. Until then it draws the unequipped figure from the bundle or uses the bundled stand-in. The painted rest portraits remain separate.
+
+Each account can keep up to 20 MiB of downloaded PNG data, with a 2 MiB limit per layer. Both the last prepared outfit and the incoming outfit must fit during a change. A shared object counts once. The cache may remove other objects, preferring to keep pieces used recently in the current session. A failed transfer can leave verified pieces for the next attempt.
+
+Cache tests are in `game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift`.
