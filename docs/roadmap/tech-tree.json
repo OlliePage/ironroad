@@ -15877,7 +15877,8 @@
         "sh-train-watch-session",
         "sh-train-pad-rows",
         "sh-one-routine-screen",
-        "sh-train-finished-list"
+        "sh-train-finished-list",
+        "sh-train-tab-stone"
       ],
       "evidence": [
         "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md",
@@ -16933,6 +16934,21 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-tab-stone",
+      "area": "shell",
+      "title": "The Train tab is a riveted stone",
+      "status": "active",
+      "size": "S",
+      "summary": "Train's tab on iPhone is a dark stone with a tan edge and bronze rivets, so the eye goes to it first. Bronze when open.",
+      "session": "claude/sh-train-tab-stone — the riveted stone tile on the iPhone's Train tab",
+      "depends": [
+        "sh-train-first-look"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30",
+      "releaseExemption": "Part of an addition Ollie asked for on 30 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-time-target",
