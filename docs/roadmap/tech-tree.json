@@ -12161,15 +12161,18 @@
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
-      "session": "Codex/sh-rook-road — Build and check road encounters with separate running, walking and cycling workers",
       "depends": [
         "sh-row-rival-engine"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "app/sources/watchOS/Train/WatchRunRoadPage.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-road"
     },
     {
       "id": "sh-row-report-fixes",
