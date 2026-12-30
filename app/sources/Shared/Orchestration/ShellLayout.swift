@@ -32,6 +32,10 @@ struct ShellLayout: Equatable, Sendable {
     static let railWidth: CGFloat = 96
     static let railGap: CGFloat = 16
     static let railTabHeights: ClosedRange<CGFloat> = 56...86
+    /// Train's larger tile in the middle of the rail, and the least plain
+    /// stone left above and below it together before the other tabs shrink.
+    static let railTrainHeight: CGFloat = 116
+    static let railTrainMargin: CGFloat = 36
     /// A shrunk workout's bar at its usual height: one line of name on iPhone,
     /// and on iPad the bar with the gap above it.
     static let phoneLiveBarHeight: CGFloat = 50
@@ -114,8 +118,7 @@ struct ShellLayout: Equatable, Sendable {
     static func make(size: CGSize, inFight: Bool, previous: Style? = nil, showsTrain: Bool = false,
                      liveBarHeight: CGFloat = 0) -> ShellLayout {
         style(shellWidth: size.width, previous: previous) == .pad
-            ? pad(size: size, tabs: ShellDestination.railGroups(inFight: false, showsTrain: showsTrain).joined().count,
-                  liveBarHeight: liveBarHeight)
+            ? pad(size: size, showsTrain: showsTrain, liveBarHeight: liveBarHeight)
             : phone(size: size, inFight: inFight, liveBarHeight: liveBarHeight)
     }
 
@@ -139,12 +142,14 @@ struct ShellLayout: Equatable, Sendable {
                 : nil)
     }
 
-    private static func pad(size: CGSize, tabs: Int, liveBarHeight: CGFloat) -> ShellLayout {
+    private static func pad(size: CGSize, showsTrain: Bool, liveBarHeight: CGFloat) -> ShellLayout {
         let rail = CGRect(x: 0, y: 0, width: railWidth, height: size.height)
         let left = rail.maxX + railGap
         let page = CGRect(x: left, y: 2, width: max(0, size.width - left - 1), height: max(0, size.height - 4))
         let panel = CGRect(x: page.minX, y: page.minY, width: page.width, height: max(0, page.height - liveBarHeight))
-        let tabCount = CGFloat(tabs)
+        let tabCount = CGFloat(ShellDestination.railGroups(inFight: false, showsTrain: false).joined().count)
+        let trainHeight = showsTrain ? railTrainHeight : 0
+        let spare = showsTrain ? railTrainHeight + railTrainMargin : 80
         let padding: CGFloat = panel.width < 760 ? 14 : 20
         let titleHeight: CGFloat = 60
         let titleTop: CGFloat = 4
@@ -157,8 +162,8 @@ struct ShellLayout: Equatable, Sendable {
         return ShellLayout(
             style: .pad, well: CGRect(origin: .zero, size: size), panel: panel, rail: rail,
             railTabHeight: min(railTabHeights.upperBound, max(railTabHeights.lowerBound,
-                                                              ((size.height - 80) / tabCount).rounded(.down))),
-            railScrolls: size.height < tabCount * railTabHeights.lowerBound,
+                                                              ((size.height - spare) / tabCount).rounded(.down))),
+            railScrolls: size.height < tabCount * railTabHeights.lowerBound + trainHeight,
             resources: resources, bell: bell, contentPadding: padding, titleTopPadding: titleTop,
             titleSize: panel.width < 760 ? 26 : 32, titleHeight: titleHeight,
             titleTrailingInset: panel.maxX - padding - resources.minX + 12,
@@ -179,11 +184,11 @@ struct ShellLayout: Equatable, Sendable {
 }
 
 extension ShellDestination {
-    /// The iPad's rail, top to bottom: the iPhone's top row, then its bottom
-    /// row. A fight leaves only the bottom row's four.
+    /// The iPad's rail, top to bottom: the iPhone's top row, Train by itself in
+    /// the middle, then the bottom row. A fight leaves only the bottom row's four.
     static func railGroups(inFight: Bool, showsTrain: Bool) -> [[ShellDestination]] {
         let now = tabs(inFight: inFight, showsTrain: showsTrain)
-        return [now.top, now.bottom].filter { !$0.isEmpty }
+        return [now.top, now.bottom.filter { $0 == .train }, now.bottom.filter { $0 != .train }].filter { !$0.isEmpty }
     }
 
     /// Command and a number for each tab down the rail, as far as nine keys go.

@@ -93,17 +93,18 @@ struct ShellLayoutTests {
         #expect(ShellLayout.make(size: Self.shell(window: width), inFight: false).titleHoldsSwitch == beside)
     }
 
-    @Test("The rail's nine tabs, or ten with Train, fit a full-height iPad and never shrink below 56 points",
-          arguments: [(985, 86, 86), (787, 78, 70), (697, 68, 61), (550, 56, 56), (480, 56, 56)]
+    @Test("The rail's nine tabs, with or without Train's larger tile, fit a full-height iPad and never shrink below 56 points",
+          arguments: [(985, 86, 86), (787, 78, 70), (697, 68, 60), (619, 59, 56), (550, 56, 56), (480, 56, 56)]
               as [(CGFloat, CGFloat, CGFloat)])
-    func tabHeights(height: CGFloat, nine: CGFloat, ten: CGFloat) {
+    func tabHeights(height: CGFloat, alone: CGFloat, besideTrain: CGFloat) {
         let size = Self.shell(window: 1210, height: height)
         let without = ShellLayout.make(size: size, inFight: false)
-        #expect(without.railTabHeight == nine)
+        #expect(without.railTabHeight == alone)
         #expect(without.railScrolls == (height < 9 * 56))
         let with = ShellLayout.make(size: size, inFight: false, showsTrain: true)
-        #expect(with.railTabHeight == ten)
-        #expect(with.railScrolls == (height < 560))
+        #expect(with.railTabHeight == besideTrain)
+        #expect(with.railScrolls == (height < 9 * 56 + 116))
+        #expect(with.railScrolls || 9 * with.railTabHeight + ShellLayout.railTrainHeight <= height, "Nothing overlaps Train")
     }
 
     @Test("A shrunk workout's bar floats over the foot of the iPhone's page and moves nothing")
@@ -197,22 +198,22 @@ struct ShellLayoutTests {
         }
     }
 
-    @Test("The iPad's rail lists the tabs in the phone's order: the top row, then the bottom row")
+    @Test("The iPad's rail lists the phone's top row, then Train by itself, then the rest of the bottom row")
     func railOrder() {
         for showsTrain in [false, true] {
             let now = ShellDestination.tabs(inFight: false, showsTrain: showsTrain)
-            #expect(ShellDestination.railGroups(inFight: false, showsTrain: showsTrain) == [now.top, now.bottom])
+            #expect(ShellDestination.railGroups(inFight: false, showsTrain: showsTrain)
+                == (showsTrain ? [now.top, [.train], now.bottom.filter { $0 != .train }] : [now.top, now.bottom]))
             #expect(ShellDestination.railGroups(inFight: true, showsTrain: showsTrain)
                 == [[.bag, .home, .adventureLog, .settings]])
         }
-        #expect(ShellDestination.railGroups(inFight: false, showsTrain: true)[1][2] == .train)
     }
 
     @Test("A keyboard numbers the first nine tabs down the rail, and Settings keeps Command-comma")
     func shortcuts() {
         let with = ShellDestination.shortcuts(showsTrain: true)
         #expect(with.map(\.key) == ["1", "2", "3", "4", "5", "6", "7", "8", "9"])
-        #expect(with[6].tab == .home && with[7].tab == .train && with[8].tab == .adventureLog)
+        #expect(with[5].tab == .train && with[7].tab == .home && with[8].tab == .adventureLog)
         let without = ShellDestination.shortcuts(showsTrain: false)
         #expect(without.count == 9)
         #expect(without[6].tab == .home && without[7].tab == .adventureLog && without[8].tab == .settings)
