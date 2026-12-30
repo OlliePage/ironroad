@@ -188,6 +188,13 @@ final class TrainPlace {
         return model.groups.contains { $0.id == folder && $0.rows.contains { $0.id == pick } }
     }
 
+    /// Show the match on return without changing the folders saved for planning.
+    func chooseFromSearch(_ pick: ChooserPick, folder: String) {
+        ticked = [pick]
+        foldedFolders.remove(folder)
+        openedFolders.insert(folder)
+    }
+
     func toggle(folder: String, in model: ChooserModel, _ forecast: XPForecastPhoneStore?) {
         let closes = isOpen(folder: folder, in: model, forecast)
         if closes {
