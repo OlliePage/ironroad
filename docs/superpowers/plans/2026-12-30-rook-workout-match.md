@@ -42,3 +42,7 @@ These screens still differ visually from their studies, particularly the separat
 ## Updated device evidence, 30 December
 
 The Debug build from `513c6b25c` passed the landscape iPad journey with controlled practice inputs. Both columns show 3,064 XP over the same two lifts and the warm-ups stay on the player's side. The bench view on iPhone gives way to personal history during rest. At equal scores the picker keeps eight selected while showing that nine takes the lead. The Watch shows a full bench scene and a single line after the opening margin. The newer portrait, the space opposite the warm-ups and the absent wager remain visible differences. The captures document layout, not release readiness. The iOS and Watch SDK checks and artwork validation passed.
+
+### Follow-up comparison
+
+The 46 mm Watch rest scene passed a second side-by-side review with the chosen training portrait, which replaces the earlier profile. The extra margin state remains a separate review. At `1d7e9cce6` the phone column gives the XP award a separate gutter, centres the portrait and name over the comparison, and trims space above the table. The iOS SDK check passed. The spacing still needs native comparison.
