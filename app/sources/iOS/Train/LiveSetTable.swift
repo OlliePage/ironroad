@@ -461,6 +461,15 @@ struct CurrentSetPanel: View {
     let sizes: SetTableSizes
     /// What to do to the bar, on the rest road.
     var advice: String?
+    var onRestRoad = false
+
+    private var rookReps: Int? {
+        guard !isPutRight, let lift = page.workout.rookLift(row.id) else { return nil }
+        // On the road the comparison strip already gives both figures. A face
+        // under a different load would imply that Rook lifted that weight.
+        if onRestRoad, page.workout.row(row.id)?.set.weightKilograms != lift.kilograms { return nil }
+        return lift.reps
+    }
 
     private var kind: LiftEntryKind { page.kind(block) }
     /// The seconds are being typed, or the kind chosen that only the strip leads to.
@@ -527,7 +536,7 @@ struct CurrentSetPanel: View {
                 Spacer(minLength: 0)
                 RepStrip(xp: store.strip, step: kind == .timed ? LiveWorkoutScorer.holdStep : 1, aim: page.aim(row.id),
                          record: isPutRight ? nil : LiveRecords.rosette(page.workout, through: store.strip.count),
-                         rook: isPutRight ? nil : page.workout.rookLift(row.id)?.reps, sizes: sizes, log: log)
+                         rook: rookReps, sizes: sizes, log: log)
                     .modifier(TapsOnceStill())
                     // Another set starts its own strip, at its own aim. A new weight does not.
                     .id(row.id)
