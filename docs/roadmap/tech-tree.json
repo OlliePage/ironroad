@@ -5289,10 +5289,11 @@
         "sh-forge-muscle-blows",
         "sh-forge-again-in-log",
         "sh-atrophy-plan",
-        "pl-rehearsal-library"
+        "pl-rehearsal-library",
+        "pr-chest-finish"
       ],
       "evidence": [],
-      "updated": "2026-12-29"
+      "updated": "2026-12-30"
     },
     {
       "id": "go-update-progress",
@@ -8817,6 +8818,18 @@
       ],
       "updated": "2026-12-27",
       "releaseExemption": "Review plan only; completion does not claim implemented cardio scoring. Runtime delivery nodes must be registered and connected to the production goal when the calibration and implementation scope are settled."
+    },
+    {
+      "id": "pr-chest-finish",
+      "area": "progression",
+      "title": "Finish a workout chest in one tap",
+      "status": "active",
+      "size": "M",
+      "summary": "Show the rewards together and let Done close the result on all three devices.",
+      "session": "Codex/pr-chest-finish — Use the approved workout chest design with tap-only Watch selection and the existing reward opening.",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "pr-activity-calibration",
