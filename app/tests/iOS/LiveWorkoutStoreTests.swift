@@ -214,6 +214,28 @@ struct LiveWorkoutStoreTests {
         #expect(sent.rookSlots == nil && sent.startedAt == Self.six)
     }
 
+    @Test("Leaving an unreachable wager keeps a separate solo draft only on the original account")
+    func rookWagerOffline() async throws {
+        let (device, id, _, server) = try rookDraft()
+        let store = server.open()
+        await store.requestRookQuote(for: id)
+        await store.answerRookQuote(accept: true)
+        try #require(store.rookUncertain && server.accepted)
+        let offline = server.open(local: false)
+        device.scope = "two"
+        offline.continueWithoutWager()
+        #expect(offline.rookUncertain)
+        device.scope = "one"
+        offline.continueWithoutWager()
+        let solo = try device.draft().body
+        #expect(solo.id != id && solo.pendingRookDecision == nil && solo.rookWagerID == nil)
+        let resumed = server.open()
+        resumed.log(.repetitions(8))
+        let sent = try #require(try device.draft().body.submission(finishedAt: device.now + 60, keepBoth: false))
+        #expect(sent.id == solo.id.uuidString.lowercased() && sent.rookSlots == nil)
+        #expect(server.calls == ["POST /train/rook/offer", "POST /train/rook/decision"])
+    }
+
     @Test("A lost Rook acceptance locks logging until the same account recovers it without a second stake")
     func rookWagerRecovery() async throws {
         let (device, id, first, server) = try rookDraft()

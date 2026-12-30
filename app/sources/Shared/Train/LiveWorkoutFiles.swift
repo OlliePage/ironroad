@@ -288,29 +288,51 @@ struct LiveWorkoutFiles {
 
     // MARK: - Local rival encounters
 
-    /// Keep only the most recent results. The server owns the workout itself.
-    /// Read errors never turn an existing archive into an empty one.
+    private static let rookResults = "rook-results.json"
+    private static let rookRecovery = "rook-recovery.json"
+
+    /// Never replace unreadable history. Keep a separate bounded list of summaries
+    /// until we can fold it back into the player's archive with one atomic write.
     func rememberRook(_ summary: WorkoutFinishSummary, scope: String) throws {
         guard !scope.isEmpty, summary.hasRookMatch else { return }
-        var history = try rookHistory(scope)
-        // A push may have delivered a verified transfer before the POST returned.
-        if let wager = summary.rookWagerID, summary.rook == nil,
-           history.contains(where: { $0.workoutID == summary.workoutID && $0.rookWagerID == wager && $0.rook?.transfer != nil }) {
+        let archive = try? rookHistory(Self.rookResults, scope)
+        let recovery = try? rookHistory(Self.rookRecovery, scope)
+        let recent = rookEntries([summary] + (recovery ?? []) + (archive ?? []))
+        let data = try JSONEncoder().encode(recent)
+        if archive != nil, (try? write(data, Self.rookResults, scope)) != nil {
+            if recovery?.isEmpty == false { try? remove(Self.rookRecovery, scope) }
             return
         }
-        history.removeAll { $0.workoutID == summary.workoutID }
-        history.insert(summary, at: 0)
-        try write(JSONEncoder().encode(Array(history.prefix(32))), "rook-results.json", scope)
+        guard recovery != nil else { throw Problem.notReadableYet }
+        try write(data, Self.rookRecovery, scope)
     }
 
-    private func rookHistory(_ scope: String) throws -> [WorkoutFinishSummary] {
-        guard let data = try read("rook-results.json", scope) else { return [] }
+    private func rookHistory(_ name: String, _ scope: String) throws -> [WorkoutFinishSummary] {
+        guard let data = try read(name, scope) else { return [] }
         return try JSONDecoder().decode([WorkoutFinishSummary].self, from: data)
+    }
+
+    /// A push may have settled the same wager before the POST returned or
+    /// while only one of the two files could be opened.
+    private func rookEntries(_ entries: [WorkoutFinishSummary]) -> [WorkoutFinishSummary] {
+        var recent: [WorkoutFinishSummary] = []
+        for entry in entries {
+            if let i = recent.firstIndex(where: { $0.workoutID == entry.workoutID }) {
+                if recent[i].rook == nil, recent[i].rookWagerID == entry.rookWagerID, entry.rook?.transfer != nil {
+                    recent[i] = entry
+                }
+            } else if recent.count < 32 {
+                recent.append(entry)
+            }
+        }
+        return recent
     }
 
     func rookSummary(for id: String?, scope: String) -> WorkoutFinishSummary? {
         guard !scope.isEmpty, let id else { return nil }
-        if let saved = try? rookHistory(scope).first(where: { $0.workoutID == id }) { return saved }
+        let recovery = (try? rookHistory(Self.rookRecovery, scope)) ?? []
+        let archive = (try? rookHistory(Self.rookResults, scope)) ?? []
+        if let saved = rookEntries(recovery + archive).first(where: { $0.workoutID == id }) { return saved }
         // The push notification can arrive before the POST responds. Read only
         // the matching pending file, without repairing or draining the outbox.
         guard LoggedWorkouts.isLoggedHere(workoutID: id) else { return nil }

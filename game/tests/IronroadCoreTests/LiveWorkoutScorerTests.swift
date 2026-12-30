@@ -207,6 +207,24 @@ struct LiveWorkoutScorerTests {
                   }, receipt: receipt)
     }
 
+    @Test("A solo copy preserves warm-ups but can never submit the original uncertain wager")
+    func wagerSoloRecovery() throws {
+        var draft = Self.match()
+        try Self.log(&draft, minute: 1)
+        #expect(draft.soloAfterLostDecision() == nil)
+        let accepted = Self.wager(draft)
+        draft.pendingRookDecision = accepted.id
+        var solo = try #require(draft.soloAfterLostDecision())
+        #expect(solo.id != draft.id && solo.blocks == draft.blocks && solo.startedAt == draft.startedAt)
+        #expect(solo.pendingRookDecision == nil && solo.rookWagerID == nil)
+        #expect(!solo.canBindRookWager(accepted) && solo.rookInvitation(at: solo.current) == nil)
+        try Self.log(&solo, minute: 2)
+        let sent = try #require(solo.submission(finishedAt: Self.six, keepBoth: false))
+        #expect(sent.id != accepted.workoutID && sent.rookSlots == nil)
+        let bound = draft.bindRookWager(accepted)
+        #expect(bound && draft.soloAfterLostDecision() == nil)
+    }
+
     @Test("A paid match replaces the local draw only on a matching server acceptance")
     func wagerBinding() throws {
         var workout = Self.match()

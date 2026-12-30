@@ -134,7 +134,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         case distance(metres: Double?, seconds: Double)
     }
 
-    public let id: UUID
+    public private(set) var id: UUID
     public let routineID: String?
     /// The plan it was started from. Optional, as older drafts have none.
     public let planID: String?
@@ -250,6 +250,17 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
 
     /// The logged set being put right. It stays logged all the while.
     public var correcting: RowReference? { reopened.flatMap { open in open.row.map { RowReference(block: open.block, row: $0) } } }
+
+    /// A missing response is never a cancellation. Only the new workout can
+    /// continue solo. Any existing reservation belongs to the original ID.
+    public func soloAfterLostDecision() -> Self? {
+        guard pendingRookDecision != nil, rookWagerID == nil, finishedAt == nil else { return nil }
+        var copy = self
+        copy.id = UUID()
+        copy.pendingRookDecision = nil
+        copy.trainSolo()
+        return copy
+    }
 
     public func block(_ id: UUID) -> Block? { blocks.first { $0.id == id } }
 

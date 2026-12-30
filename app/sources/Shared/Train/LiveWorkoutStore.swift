@@ -1024,6 +1024,26 @@ final class LiveWorkoutStore {
         await resolveRookDecision(client, current, send: decision)
     }
 
+    /// Explicit opt-out after an ambiguous response. Keep the work already
+    /// logged, but never submit or retry acceptance under the original ID.
+    func continueWithoutWager() {
+        guard !rookDeciding, canLog, scope == services.scope(), !scope.isEmpty,
+              let original = workout, let solo = original.soloAfterLostDecision() else { return }
+        guard case .draft(let saved)? = try? services.files.readDraft(scope: scope),
+              saved.revision == revision, saved.body.id == original.id,
+              saved.body.pendingRookDecision == original.pendingRookDecision,
+              saved.body.rookWagerID == nil else {
+            problem = .couldNotOpen
+            return
+        }
+        write(solo)
+        guard problem == nil else { return }
+        workout = solo
+        rookQuote = nil
+        showFigures(solo)
+        onWrite?()
+    }
+
     func retryRookDecision() async {
         guard !rookDeciding, let current = workout, current.pendingRookDecision != nil,
               scope == services.scope(), !scope.isEmpty, let client = services.client(),

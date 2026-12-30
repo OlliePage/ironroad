@@ -272,10 +272,11 @@ struct RookStakes: View {
     }
 }
 
-/// A lost response does not mean a declined wager. Leave the decision with
-/// the store until the service has confirmed whether it holds the stake.
+/// Retrying can finish an interrupted acceptance. Training solo starts a
+/// different workout without making any claim about the original stake.
 struct RookDecisionStatus: View {
     let store: LiveWorkoutStore
+    @State private var choosingSolo = false
 
     var body: some View {
         ZStack {
@@ -294,14 +295,28 @@ struct RookDecisionStatus: View {
                     }
                     .accessibilityIdentifier("train.rook.wager.pending")
                 } else {
-                    Text("No reply yet. Your stake may already be held.")
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button("Check again") {
-                        Task { await store.retryRookDecision() }
+                    if choosingSolo {
+                        Text("Keep your sets in a new solo workout? You won’t be able to return to this match. Any stake stays reserved for up to 24 hours from acceptance.")
+                            .fixedSize(horizontal: false, vertical: true)
+                        if store.problem != nil {
+                            Text("Couldn’t switch workouts. Your original session is still here.")
+                                .foregroundStyle(TrainPalette.rest)
+                        }
+                        Button("Continue solo") { store.continueWithoutWager() }
+                            .buttonStyle(TrainStartButtonStyle(height: 50, text: 24))
+                            .accessibilityIdentifier("train.rook.wager.solo.confirm")
+                        Button("Back") { choosingSolo = false }
+                            .buttonStyle(TrainQuietButtonStyle(height: 46, text: 22))
+                    } else {
+                        Text("No reply yet. Retrying can confirm your stake if it hasn’t gone through.")
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Retry wager") { Task { await store.retryRookDecision() } }
+                            .buttonStyle(TrainStartButtonStyle(height: 50, text: 24))
+                            .accessibilityIdentifier("train.rook.wager.retry")
+                        Button("Train solo") { choosingSolo = true }
+                            .buttonStyle(TrainQuietButtonStyle(height: 46, text: 22))
+                            .accessibilityIdentifier("train.rook.wager.solo")
                     }
-                    .buttonStyle(TrainStartButtonStyle(height: 50, text: 24))
-                    .accessibilityIdentifier("train.rook.wager.retry")
                 }
             }
             .font(IronroadStyle.gameFont(size: 21))

@@ -99,14 +99,20 @@ final class WorkoutOutbox {
         var kept = unsent, saved: Saved, answer: TrialEvent.Answer, goesOn = true
         do {
             let receipt = try await client.saveLoggedWorkout(body: unsent.body)
-            if let summary = unsent.matchSummary, receipt.workoutID == summary.workoutID {
-                try? services.files.rememberRook(summary, scope: asked)
-            }
             note(.ok, of: unsent)
             // Before it leaves the outbox, so that closing the app here loses nothing.
             toHealth?.add(unsent, scope: asked)
-            // Left on the disk it would only be sent again, and paid no second time.
-            try? services.files.removeUnsent(id: unsent.id, scope: asked)
+            // A successful POST still counts as saved. If neither archive can
+            // take the summary, leave the original bytes for an idempotent retry.
+            let canRemove: Bool
+            if let summary = unsent.matchSummary {
+                canRemove = !asked.isEmpty && receipt.workoutID == summary.workoutID
+                    && summary.workoutID == LoggedWorkouts.workoutID(for: unsent.id)
+                    && (try? services.files.rememberRook(summary, scope: asked)) != nil
+            } else {
+                canRemove = true
+            }
+            if canRemove { try? services.files.removeUnsent(id: unsent.id, scope: asked) }
             if asked == scope {
                 workouts.removeAll { $0.id == unsent.id }
                 answers[unsent.id] = Saved(receipt)

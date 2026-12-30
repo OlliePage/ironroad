@@ -311,6 +311,54 @@ struct SaveWorkoutTests {
         #expect(next.unsent == [] && device.kept("unsent") == [])
     }
 
+    @Test("A damaged results archive cannot lose a saved wager on relaunch", arguments: [false, true])
+    func recoverWager(bothDamaged: Bool) async throws {
+        let device = Device()
+        defer { try? FileManager.default.removeItem(at: device.folder) }
+        let key = UUID().uuidString.lowercased(), id = LoggedWorkouts.workoutID(for: key)
+        let summary = WorkoutFinishSummary(workoutID: id, title: "Push", minutes: 5, sets: 1, lastXP: nil,
+                                           setsBeaten: 0, skills: [], hasDistance: false, rookWagerID: "wager")
+        let sent = LoggedWorkoutSubmission(schemaVersion: 1, id: key, routineID: "push-a", title: "Push", startedAt: Self.six,
+                                           endedAt: Self.six + 300, keepBoth: false, exercises: [])
+        var pending = try UnsentWorkout(id: key, body: APIJSONCoding.encode(sent), title: sent.title, startedAt: sent.startedAt,
+                                       endedAt: sent.endedAt, setCount: 1, previewXP: nil)
+        pending.matchSummary = summary
+        try device.files.write(pending, scope: device.scope)
+        let folder = try #require(device.kept("unsent-").first).deletingLastPathComponent()
+        let original = folder.appendingPathComponent("rook-results.json")
+        let recovery = folder.appendingPathComponent("rook-recovery.json")
+        let damaged = Data("unreadable".utf8)
+        try damaged.write(to: original)
+        if bothDamaged { try damaged.write(to: recovery) }
+
+        await device.store().sendUnsent()
+        #expect(try device.unsent() == (bothDamaged ? [pending] : []))
+        #expect(device.files.rookSummary(for: id, scope: "two") == nil)
+        #expect(device.files.rookSummary(for: id, scope: device.scope) == summary)
+        if bothDamaged {
+            #expect(try Data(contentsOf: recovery) == damaged)
+            try FileManager.default.removeItem(at: recovery)
+        }
+        await device.store().sendUnsent()
+        #expect(try device.unsent().isEmpty)
+        #expect(device.server.sent.map(\.body) == Array(repeating: pending.body, count: bothDamaged ? 2 : 1))
+        #expect(try Data(contentsOf: original) == damaged)
+        #expect(device.files.rookSummary(for: id, scope: device.scope) == summary)
+
+        // A receipt arrives while history is still damaged. Once restored, an
+        // older POST must neither erase the transfer nor duplicate the workout.
+        let wager = RookWager(id: "wager", workoutID: key, routineID: "push-a", state: .won, winChance: 40,
+                              yourStake: 4, rookStake: 6, expiresAt: Self.six, sets: [.init(templateID: "press", index: 0, lift: nil)],
+                              receipt: .init(you: 800, rook: 700, transfer: 6, yourBefore: 4000, rookBefore: 6000,
+                                             yourAfter: 10000, rookAfter: 0))
+        let settled = try #require(summary.settled(with: wager))
+        try device.files.rememberRook(settled, scope: device.scope)
+        try JSONEncoder().encode([summary]).write(to: original)
+        try device.files.rememberRook(summary, scope: device.scope)
+        #expect(try JSONDecoder().decode([WorkoutFinishSummary].self, from: Data(contentsOf: original)) == [settled])
+        #expect(!FileManager.default.fileExists(atPath: recovery.path))
+    }
+
     // MARK: - A new iPhone, filled from a backup
 
     @Test("One not sent yet is in the backup, and both iPhones send the same bytes")
