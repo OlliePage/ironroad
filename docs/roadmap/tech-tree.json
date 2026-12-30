@@ -2633,7 +2633,8 @@
         "ch-realitykit",
         "ch-fight-treatment",
         "qa-live-render-budget",
-        "ch-train-own-body"
+        "ch-train-own-body",
+        "ch-own-body-ride"
       ],
       "evidence": [
         "docs/art/critique-rubric.md"
@@ -6659,6 +6660,20 @@
       "updated": "2026-10-15",
       "branch": "codex/avatar-body-source",
       "pauseReason": "Accepted rounded-v4 source and author inputs are preserved in merged PR401. Production channels/identity, mixed growth and poses, garments/materials, motion and live game-camera qualification remain open; original historical runtime PR52 is retired, not implemented."
+    },
+    {
+      "id": "ch-own-body-ride",
+      "area": "character",
+      "title": "Your own rider on the bicycle",
+      "status": "active",
+      "size": "M",
+      "summary": "The cyclist grows with the player's lifting skills and wears the gear they put on. Eight pedal positions keep feet on the original pedals.",
+      "session": "Codex/ch-own-body-ride — Draw the first layered traveller for the ride and review it at six levels.",
+      "depends": [
+        "ch-train-own-body"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-pet-deer",
@@ -15892,7 +15907,8 @@
         "sh-train-watch-session",
         "sh-train-pad-rows",
         "sh-one-routine-screen",
-        "sh-train-finished-list"
+        "sh-train-finished-list",
+        "sh-train-tab-stone"
       ],
       "evidence": [
         "docs/superpowers/specs/2026-12-27-train-in-ironroad-design.md",
@@ -16948,6 +16964,24 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-tab-stone",
+      "area": "shell",
+      "title": "The Train tab is a riveted stone",
+      "status": "branch",
+      "size": "S",
+      "summary": "Train's tab on iPhone is a dark stone with a tan edge and bronze rivets, so the eye goes to it first. Bronze when open.",
+      "depends": [
+        "sh-train-first-look"
+      ],
+      "evidence": [
+        "app/sources/iOS/WorldMap/PhoneShellTabs.swift",
+        "tools/art/train_tab_stone.py"
+      ],
+      "updated": "2026-12-30",
+      "releaseExemption": "Part of an addition Ollie asked for on 30 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-tab-stone"
     },
     {
       "id": "sh-train-time-target",
