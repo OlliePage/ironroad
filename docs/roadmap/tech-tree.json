@@ -8195,7 +8195,7 @@
       "releaseExemption": "Appraisal evidence, connected practice tests and design review only. No player feature depends on this verification.",
       "area": "shell",
       "title": "Follow connected workouts from Train to the Log",
-      "status": "branch",
+      "status": "done",
       "size": "M",
       "summary": "Trace real practice-server payouts, the forge and chest, and what the player finds on return. Keep design alternatives separate from recorded evidence.",
       "depends": [
@@ -8205,10 +8205,10 @@
         "app/tests/iOSUITests/IronroadJourneyTests.swift",
         "app/tests/iOSUITests/TrainRunTests.swift",
         "docs/operations/2026-12-30-connected-workouts.md",
-        "tools/qa/test_check_train.py"
+        "tools/qa/test_check_train.py",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-connected-journeys"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-fitness-wiki-native",
@@ -8824,15 +8824,15 @@
       "id": "pr-chest-finish",
       "area": "progression",
       "title": "Finish a workout chest in one tap",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Show the rewards together and let Done close the result on all three devices.",
       "depends": [],
       "evidence": [
-        "app/sources/Shared/Train/JourneyScene.swift"
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "teardown 2026-12-30: kept resources — Codex/pr-chest-finish owns /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/pr-chest-finish and /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-chest-finish/02585876-27b6-41e5-b46b-58e396c5846e for internal TestFlight run 20261230T161730Z-90b0e12f. Review on availability or by 17:30 GMT on 30 December 2026."
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/pr-chest-finish"
+      "updated": "2026-12-30"
     },
     {
       "id": "pr-activity-calibration",
