@@ -80,15 +80,20 @@ struct ForgeSynth: Sendable {
             }
         }
         for level in 0...4 {
-            let power = (Double(level) + 0.5) / 4.2, base = 532 * (1.12 - power * 0.16)
-            made[.clang(level)] = make(1.6) { sound in
-                for (ratio, loudness, length) in [(1, 0.30, 1.5), (2.32, 0.22, 1.15), (3.86, 0.17, 0.8), (5.41, 0.12, 0.5),
-                                                  (7.9, 0.07, 0.28), (10.3, 0.04, 0.18)] {
-                    sound.tone(base * ratio, length * (0.6 + power * 0.5), loudness * (0.35 + power * 0.5))
-                }
-                sound.tone(150, 0.28, 0.9 * power, to: 42)
-                sound.hiss(3_800, 0.07, 0.7 * power)
-                sound.hiss(240, 0.16, 0.9 * power)
+            let weight = Double(level) / 4
+            let gain = 0.56 + 0.44 * weight
+            let base = 275 - 65 * weight
+            made[.clang(level)] = make(0.7) { sound in
+                // A short crunch at contact, then the mass of the hammer.
+                sound.hiss(1_650, to: 650, 0.065, 0.55 * gain, attack: 0.0006)
+                sound.hiss(540, to: 260, 0.26, 1.3 * gain)
+                sound.tone(172 - 28 * weight, 0.32 + 0.18 * weight, 0.96 * gain, to: 88, at: 0.004)
+                // The anvil needs body above the bass on a phone speaker.
+                // Only a little bright steel survives the first instant.
+                sound.tone(base, 0.42 + 0.22 * weight, 0.70 * gain)
+                sound.tone(base * 1.57, 0.36, 0.40 * gain, at: 0.002)
+                sound.tone(base * 2.64, 0.24, 0.22 * gain)
+                sound.tone(base * 4.71, 0.13, 0.12 * gain)
             }
         }
         for step in 0..<14 {
