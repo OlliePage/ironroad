@@ -147,10 +147,18 @@ struct SetTableSizes {
     /// The finished rows a little lower, where that is all it takes to keep
     /// every one of them whole above the set in hand while the rest bar stands.
     func fitting(finished: Int, in height: CGFloat) -> SetTableSizes {
-        let room = (height - panel - panelGap) / CGFloat(max(1, finished)) - rowGap
-        guard finished > 0, room < row, room >= block + 2 else { return self }
+        guard finished > 0 else { return self }
+        let count = CGFloat(finished)
+        let room = (height - panel - panelGap) / count - rowGap
+        let minimum = block + 2
+        guard room >= minimum else { return self }
+        // In the two logs, leave room for Add a set and the scroll footer.
+        // Otherwise the last tap can slide both first rows under the headings.
+        let footer = rookColumn > 0 ? addHeight + 12 : 0
+        let available = max(minimum, room - footer / count)
+        guard available < row else { return self }
         var fitted = self
-        fitted.row = room.rounded(.down)
+        fitted.row = available.rounded(.down)
         return fitted
     }
 
