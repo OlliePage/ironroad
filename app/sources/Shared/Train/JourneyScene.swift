@@ -433,9 +433,8 @@ struct RestValley: View {
 
     var body: some View {
         let daylight = min(1, max(0, light))
-        let tint = OwnBodyArt.night.map { $0 + (1 - $0) * daylight }
         Image(road + "Valley").resizable().interpolation(.high)
-            .colorMultiply(Color(red: tint[0], green: tint[1], blue: tint[2]))
+            .colorMultiply(RestPortrait.sunlight(daylight))
             .overlay {
                 if daylight < 0.5 {
                     ZStack {

@@ -195,6 +195,44 @@ def check_source(source, for_friends=False):
         require_privacy_policy(plistlib.loads((source / 'app/sources/iOS/Info.plist').read_bytes()))
 
 
+# Apple refuses a Watch app of more than 75 MB, and only says so after the upload (error 90389). For build
+# 3672 Apple counted 112 MB, and so does `watch_size`. This stops just short of the limit.
+WATCH_LIMIT = 74_000_000
+
+
+def largest_slice(path):
+    """The size of a program for one kind of Watch: Apple sends each Watch only its own."""
+    data = path.read_bytes()
+    if data[:4] != b'\xca\xfe\xba\xbe':
+        return len(data)
+    count = int.from_bytes(data[4:8], 'big')
+    return max(int.from_bytes(data[8 + 20 * each + 12:8 + 20 * each + 16], 'big') for each in range(count))
+
+
+def watch_size(watch):
+    """What the Watch app comes to on a Watch, after Apple has taken out what that Watch does not use."""
+    total = 0
+    for path in watch.rglob('*'):
+        if path.is_symlink() or not path.is_file():
+            continue
+        if path.name == 'Assets.car':
+            with tempfile.TemporaryDirectory() as folder:
+                thinned = Path(folder) / 'Assets.car'
+                subprocess.run(['xcrun', 'assetutil', '--idiom', 'watch', '--scale', '2', '-o', thinned, path],
+                               check=True, capture_output=True, timeout=120)
+                total += thinned.stat().st_size
+        else:
+            total += largest_slice(path)
+    return total
+
+
+def refuse_large_watch(app, measure=watch_size):
+    size = measure(app / 'Watch/Ironroad.app')
+    if size > WATCH_LIMIT:
+        raise UpdateError(f'The Watch app is {size / 1e6:.0f} MB and Apple takes no more than 75. '
+                          'Take out pictures that only the iPhone shows, or make the Watch smaller copies.')
+
+
 def audit(app, revision, number, *, distribution=False, signed=signed_entitlements, for_friends=False,
           expected_version=None):
     if any(path.name == 'BundledWorlds.json' or path.name.startswith('.env')
@@ -298,6 +336,7 @@ def audit(app, revision, number, *, distribution=False, signed=signed_entitlemen
             if TEAM + '.' + MAIN_ID + '.watch.complications' not in ent.get('keychain-access-groups', []):
                 raise UpdateError('Watch shared Keychain group missing: ' + identifier)
         records.append(identifier)
+    refuse_large_watch(app)
     return dict(version=version, buildNumber=number, revision=revision,
                 bundles=records, productionPushVerified=distribution, forFriends=for_friends)
 
