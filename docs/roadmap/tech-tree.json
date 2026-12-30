@@ -2881,20 +2881,20 @@
       "id": "ch-wardrobe-cache",
       "area": "character",
       "title": "Keep just the artwork needed for the current outfit",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Verify and store the wearable drawings a player needs on this device, with a bounded offline cache.",
       "depends": [
         "ch-own-body-ride"
       ],
       "evidence": [
+        "app/Ironroad.xcodeproj/project.pbxproj",
         "app/sources/Shared/Orchestration/WardrobeCache.swift",
         "docs/art/wardrobe-cache.md",
         "game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/ch-wardrobe-cache",
-      "session": "Codex/ch-wardrobe-cache — Add the bounded, credential-free artwork transport and verify it offline."
+      "branch": "Codex/ch-wardrobe-cache"
     },
     {
       "id": "ch-visual-standard",
