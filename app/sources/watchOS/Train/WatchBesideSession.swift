@@ -332,6 +332,22 @@ final class WatchBesideSession: BesideHelping {
         }
     }
 
+    /// Send a request back on the same link as the pulse. The host alone
+    /// changes the workout, including the final save or discard.
+    func requestRow(_ action: BesideRowAction, for shown: BesideState) {
+        let command = BesideRowCommand(shown, action: action, at: now)
+        guard lostAt == nil, let state, command.applies(to: state, now: now), let data = command.data else { return }
+        let via = isOnWire ? wire : nil
+        Task {
+            guard lostAt == nil, let latest = self.state, command.applies(to: latest, now: now) else { return }
+            do {
+                if let via { try await via.tell(data) } else { try await session.send(data) }
+            } catch {
+                if self.state?.workoutID == state.workoutID { services.haptic(.refused) }
+            }
+        }
+    }
+
     // MARK: - What the heart says
 
     /// The time up to this beat belongs to the zone before it, as in a run of the Watch's own.

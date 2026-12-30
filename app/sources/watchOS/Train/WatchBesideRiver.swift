@@ -186,6 +186,235 @@ struct WatchZoneBars: View {
     }
 }
 
+/// The three pages on a row that can be controlled from the wrist. The workout
+/// remains on the recording device, including when the player presses Save.
+struct WatchRowRace: View {
+    let train: WatchTrain
+    let helper: WatchBesideSession
+    let state: BesideState
+    let row: BesideRow
+    let art: JourneyArt?
+    let now: Date
+    let pulse: Int?
+    let scale: WatchBoardScale
+    @State private var discardRequest: BesideState?
+
+    private var face: WatchBesideFace { train.besideFace }
+    private var clock: String { WorkoutLogCopy.clock(state.activeSeconds(at: now)) }
+    private var metres: String { state.metres.map { RunCopy.distance($0, .rowing) } ?? RunCopy.noPace }
+    private var figures: RunNumbers? { RunNumbers(state, now: now, beats: pulse) }
+    private var rival: RowRivalInstant? { helper.road.instant(at: now)?.rival }
+    private var isPaused: Bool { state.pausedAt != nil }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            IronroadStyle.background
+            switch row.phase {
+            case .setup: setup
+            case .finish: finish
+            case .live:
+                switch face.rowPage {
+                case .controls: controls
+                case .numbers: numbers
+                case .river: river
+                }
+            }
+        }
+        .alert(RunCopy.discard(.rowing), isPresented: Binding(
+            get: { discardRequest != nil }, set: { if !$0 { discardRequest = nil } }
+        ), presenting: discardRequest) { requested in
+            Button(RunCopy.keepIt, role: .cancel) {}
+            Button(WorkoutLogCopy.discard, role: .destructive) { helper.requestRow(.discard, for: requested) }
+        }
+        .containerIdentifier("watch.beside.river")
+    }
+
+    private func line(_ words: String, _ size: CGFloat, _ colour: Color) -> some View {
+        IronroadStyle.wordsText(words, size: scale(size)).font(IronroadStyle.gameFont(size: scale(size)))
+            .lineLimit(1).minimumScaleFactor(0.55).fixedSize(horizontal: false, vertical: true).foregroundStyle(colour)
+    }
+
+    @ViewBuilder
+    private var heading: some View {
+        if !face.showsBack {
+            let live = row.phase == .live
+            line(live ? clock : "Row", 21, live ? WatchTrainColour.cream : WatchTrainColour.figure)
+                .placed(scale, live ? 22 : 24, 8, 102, 21, alignment: .leading)
+                .accessibilityIdentifier("watch.row.title")
+        }
+    }
+
+    private func button(_ title: String, _ action: BesideRowAction, _ look: WatchTrainButtonStyle.Look,
+                        _ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, size: CGFloat = 23) -> some View {
+        Button {
+            if action == .discard { discardRequest = state } else { helper.requestRow(action, for: state) }
+        } label: {
+            Text(verbatim: title).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .buttonStyle(WatchTrainButtonStyle(look: look, scale: scale, width: width, height: height, corner: height * 0.44, text: size))
+        .placed(scale, x, y, width, height)
+        .accessibilityIdentifier("watch.row.\(action)")
+    }
+
+    @ViewBuilder
+    private var setup: some View {
+        WatchBesideScene(train: train, helper: helper, activity: .rowing, art: art, dusk: 0, still: now, scale: scale, height: 110)
+        heading
+        line(row.plannedMetres.map { RunCopy.metres($0) } ?? "Open row", 33, WatchTrainColour.figure)
+            .placed(scale, 12, 115, 184, 34)
+        if let previous = row.previousSeconds {
+            line("\(RaceWords.lastTime)  \(RaceWords.time(previous))", 20, WatchTrainColour.cream).placed(scale, 12, 148, 184, 22)
+        }
+        line(row.rowerConnected ? "Rower connected" : "Waiting for rower", 17,
+             row.rowerConnected ? WatchTrainColour.done : WatchTrainColour.amber).placed(scale, 12, 170, 184, 20)
+        button("Start row", .start, .gold, 18, 196, 172, 41).disabled(!row.rowerConnected).opacity(row.rowerConnected ? 1 : 0.5)
+    }
+
+    @ViewBuilder
+    private var river: some View {
+        if !isPaused, let up = helper.road.levelUp(at: now) {
+            WatchBesideLevel(train: train, helper: helper, art: art, skill: up.mark.skill, level: up.mark.level, scale: scale)
+        } else if !isPaused, let rival, (rival.passedFor != nil && rival.gap.rounded() > 0) || (rival.fellFor != nil && rival.gap.rounded() < 0) {
+            WatchBesideScene(train: train, helper: helper, activity: .rowing, art: art, dusk: 0, scale: scale, headToHead: true)
+            LinearGradient(colors: [.black.opacity(0.75), .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: scale(160))
+            heading
+            let ahead = rival.gap > 0
+            line(RaceWords.distance(abs(rival.gap), .rowing), 55, ahead ? WatchTrainColour.done : WatchTrainColour.amber)
+                .placed(scale, 14, 35, 180, 56).accessibilityIdentifier("watch.beside.turn")
+            line((ahead ? "ahead of " : "behind ") + RowRivalInstant.name, 24, WatchTrainColour.cream)
+                .placed(scale, 14, 91, 180, 26)
+        } else {
+            WatchBesideScene(train: train, helper: helper, activity: .rowing, art: art, dusk: isPaused ? 0.8 : 0, scale: scale, height: 140)
+            heading
+            badge
+            WatchTrainColour.line.placed(scale, 0, 140, 208, 2)
+            distanceAndHeart(at: 163, large: false)
+            line(figures?.pace ?? RunCopy.noPace, 27, figures?.paceColour ?? WatchTrainColour.cream)
+                .placed(scale, 12, 184, 52, 28, alignment: .leading)
+            line("/500 m", 16, WatchTrainColour.quiet).placed(scale, 65, 191, 55, 19, alignment: .leading)
+            if let cadence = figures?.cadence {
+                line("\(cadence) spm", 19, WatchTrainColour.cream).placed(scale, 119, 190, 76, 21, alignment: .trailing)
+            }
+            progress
+            dots
+        }
+    }
+
+    private var badge: some View {
+        Group {
+            if isPaused {
+                line(RunCopy.pausedHead, 22, WatchTrainColour.amber)
+            } else if !row.rowerConnected {
+                line("Waiting for rower", 20, WatchTrainColour.amber)
+            } else if let rival {
+                if rival.joinedFor < RowRivalInstant.momentSeconds {
+                    line("\(RowRivalInstant.name) joined!", 25, WatchTrainColour.figure)
+                } else {
+                    WatchBesideGap.rivalWords(rival.gap, size: scale(22)).font(IronroadStyle.gameFont(size: scale(22)))
+                        .lineLimit(1).minimumScaleFactor(0.65)
+                }
+            } else if let ghost = WatchBesideGap(helper.road.instant(at: now)) {
+                ghost.words(size: scale(20)).font(IronroadStyle.gameFont(size: scale(20))).lineLimit(1).minimumScaleFactor(0.65)
+            }
+        }
+        .padding(.horizontal, scale(9)).frame(maxWidth: scale(176), minHeight: scale(29))
+        .background(RoundedRectangle(cornerRadius: scale(5)).fill(Color.black.opacity(0.82)))
+        .placed(scale, 16, 29, 176, 34)
+        .accessibilityIdentifier("watch.beside.plate")
+    }
+
+    @ViewBuilder
+    private func distanceAndHeart(at y: CGFloat, large: Bool) -> some View {
+        WatchRunDistance(distance: metres, head: RunCopy.metresHead, size: large ? 47 : 39, unit: 16,
+                         unitColour: WatchTrainColour.quiet, scale: scale)
+            .placed(scale, large ? 12 : 10, y - 24, pulse == nil ? 184 : 118, 48, alignment: .leading)
+        if let pulse {
+            HStack(spacing: scale(2)) {
+                WatchRunHeart(size: scale(26))
+                line(String(pulse), large ? 26 : 28, WatchTrainColour.cream)
+            }
+            .placed(scale, 128, y - 16, 64, 32, alignment: .leading)
+            .accessibilityIdentifier("watch.beside.heart")
+        }
+    }
+
+    @ViewBuilder
+    private var progress: some View {
+        if let share = helper.road.share(at: now) {
+            let fill = CGFloat(min(1, max(0, share))) * 170
+            Capsule().fill(WatchTrainColour.toCome).placed(scale, 19, 221, 170, 5)
+            Capsule().fill(WatchTrainColour.figure).placed(scale, 19, 221, fill, 5)
+            Rectangle().fill(WatchTrainColour.figure).overlay(Rectangle().strokeBorder(Color.black, lineWidth: scale(1.5)))
+                .placed(scale, 14 + fill, 218.5, 10, 10)
+        }
+    }
+
+    private var dots: some View {
+        HStack(spacing: scale(5)) {
+            ForEach(WatchBesideFace.RowPage.allCases, id: \.self) { page in
+                Circle().fill(Color.white.opacity(page == face.rowPage ? 0.94 : 0.32)).frame(width: scale(5), height: scale(5))
+            }
+        }
+        .placed(scale, 84, 232, 40, 10)
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        heading
+        line("\(metres) m", 36, WatchTrainColour.figure).placed(scale, 14, 41, 180, 38)
+        button(isPaused ? "Resume" : RunCopy.pause, isPaused ? .resume : .pause, .plain, 13, 94, 182, 51)
+        button(RunCopy.finish, .finish, .gold, 13, 158, 182, 51)
+        dots
+    }
+
+    @ViewBuilder
+    private var numbers: some View {
+        heading
+        distanceAndHeart(at: 61, large: true)
+        cell(figures?.pace ?? RunCopy.noPace, RunCopy.rowPace, 12, 110, figures?.paceColour ?? WatchTrainColour.cream)
+        cell(figures?.cadence ?? RunCopy.noPace, RunCopy.strokes, 116, 110, WatchTrainColour.cream)
+        WatchTrainColour.line.placed(scale, 13, 155, 182, 1)
+        if let rival { lead(RowRivalInstant.name, rival.gap, 176, WatchTrainColour.cream) }
+        if let ghost = WatchBesideGap(helper.road.instant(at: now)) { lead(ghost.name, ghost.gap, 205, JourneyScene.ghostName) }
+        dots
+    }
+
+    @ViewBuilder
+    private func lead(_ name: String, _ gap: Double, _ y: CGFloat, _ colour: Color) -> some View {
+        let words = gap.rounded() == 0 ? "Level" : RaceWords.distance(abs(gap), .rowing) + (gap > 0 ? " back" : " ahead")
+        line(name, 21, colour).placed(scale, 13, y - 12, 84, 24, alignment: .leading)
+        line(words, 20, gap >= 0 ? WatchTrainColour.done : WatchTrainColour.amber).placed(scale, 99, y - 12, 95, 24, alignment: .trailing)
+    }
+
+    @ViewBuilder
+    private func cell(_ value: String, _ name: String, _ x: CGFloat, _ y: CGFloat, _ colour: Color) -> some View {
+        line(value, 31, colour).placed(scale, x, y - 17, 86, 34, alignment: .leading)
+        line(name, 15, WatchTrainColour.quiet).placed(scale, x, y + 13, 86, 20, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var finish: some View {
+        heading
+        if let result = state.rivalResult {
+            let margin = abs(result.gapSeconds)
+            let winner = result.youWon ? "You beat \(RowRivalInstant.name)" : "\(RowRivalInstant.name) won"
+            let by = margin < 1 ? "under 1 s" : DiaryFormat.count(margin.rounded()) + " s"
+            line("\(winner) by \(by)", 21, result.youWon ? WatchTrainColour.done : WatchTrainColour.amber)
+                .placed(scale, 12, 36, 184, 26).accessibilityIdentifier("watch.row.result")
+        }
+        cell(metres, "Metres", 13, 80, WatchTrainColour.figure)
+        cell(clock, RunCopy.time, 119, 80, WatchTrainColour.cream)
+        if let xp = row.xpWaiting {
+            line("\(DiaryFormat.count(Double(xp))) \(WorkoutLogCopy.xpWaiting)", 20, WatchTrainColour.figure)
+                .placed(scale, 10, 115, 188, 24).accessibilityIdentifier("watch.row.xp")
+        }
+        button(WorkoutLogCopy.saveOnWatch, .save, .gold, 10, 145, 188, 42)
+        button(WorkoutLogCopy.keepGoing, .keepGoing, .plain, 14, 194, 93, 37, size: 19)
+        button(WorkoutLogCopy.discard, .discard, .red, 111, 194, 82, 37, size: 19)
+    }
+}
+
 /// The river of a row or the road of a ride, drawn on between the iPhone's messages, fifteen pictures a second.
 private struct WatchBesideScene: View {
     let train: WatchTrain
@@ -196,6 +425,8 @@ private struct WatchBesideScene: View {
     /// One picture that stands still, for a wrist that is down.
     var still: Date?
     let scale: WatchBoardScale
+    var height: CGFloat?
+    var headToHead = false
 
     var body: some View {
         ZStack {
@@ -206,7 +437,8 @@ private struct WatchBesideScene: View {
                 }
             }
         }
-        .frame(width: scale.size.width, height: scale.size.height)
+        .frame(width: scale.size.width, height: height.map { scale($0) } ?? scale.size.height)
+        .clipped()
         .allowsHitTesting(false)
     }
 
@@ -218,6 +450,11 @@ private struct WatchBesideScene: View {
     private func instant(_ now: Date, _ kit: JourneyKit) -> RaceInstant {
         // Until the iPhone has said how far, it goes by at a usual speed. No figure is made of that.
         var instant = helper.road.instant(at: now) ?? RaceInstant(you: kit.usualSpeed * max(0, now.timeIntervalSince(helper.beganAt)))
+        if helper.state?.row?.phase == .setup {
+            instant = RaceInstant(you: 0)
+            instant.isStanding = true
+        }
+        if headToHead { instant.ghosts = [] }
         if dusk > 0 { instant.isStanding = true }
         instant.dusk = dusk
         // A level has a page to itself.

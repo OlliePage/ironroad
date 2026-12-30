@@ -107,35 +107,158 @@ struct RowRivalFinishScene: View {
     }
 }
 
-/// The rival gets the sky above the two boats. It costs no room in the XP rows or the save controls.
+/// Only the verdict sits over the water. Leave the rowers and both hulls clear.
 struct RowRivalFinishWords: View {
     let result: RowRivalResult
     let isPad: Bool
 
     var body: some View {
-        VStack(spacing: 2) {
-            IronroadStyle.wordsText(title, size: isPad ? 32 : 23)
-                .font(IronroadStyle.gameFont(size: isPad ? 32 : 23))
-                .foregroundStyle(result.youWon ? TrainPalette.good : IronroadStyle.cream)
-            Text(verbatim: response).font(IronroadStyle.gameFont(size: isPad ? 24 : 18))
-                .foregroundStyle(IronroadStyle.cream)
-        }
-        .lineLimit(1).minimumScaleFactor(0.75)
-        .padding(.horizontal, 12).padding(.vertical, 6)
-        .background(IronroadStyle.background.opacity(0.9), in: RoundedRectangle(cornerRadius: 9))
-        .accessibilityIdentifier("train.run.rook.finish")
+        let size: CGFloat = isPad ? 36 : 26
+        IronroadStyle.wordsText(title, size: size)
+            .font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(result.youWon ? TrainPalette.good : IronroadStyle.cream)
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .padding(.horizontal, isPad ? 20 : 14).padding(.vertical, 6)
+            .background(IronroadStyle.background.opacity(0.9), in: RoundedRectangle(cornerRadius: 9))
+            .accessibilityIdentifier("train.run.rook.finish")
     }
 
     private var title: String {
+        if abs(result.gapSeconds) < 0.05 { return "Rook wins the tie" }
         let lead = result.youWon ? "You beat Rook" : "Rook won"
-        let seconds = abs(result.gapSeconds)
-        if seconds < 0.05 { return "Rook wins the tie" }
-        if seconds < 1 { return lead + " by under 1 s" }
-        return lead + " by " + (seconds < 60 ? "\(Int(seconds.rounded())) s" : RaceWords.time(seconds))
+        return lead + " by " + Self.margin(result.gapSeconds)
     }
+
+    static func margin(_ gap: Double) -> String {
+        let seconds = abs(gap)
+        if seconds < 1 { return "under 1 s" }
+        return seconds.rounded() < 60 ? DiaryFormat.count(seconds.rounded()) + " s" : RaceWords.time(seconds)
+    }
+}
+
+/// The finish line and the end of the workout need not be the same place.
+struct RowRivalBreakdown: View {
+    let result: RowRivalResult
+    let metres: Double
+    let page: RunFinish
+    let bestBy: Double?
+    let isPad: Bool
 
     private var response: String {
         if result.youWon { return "“Next time I’m starting early.”" }
+        if bestBy != nil { return "“Your fastest ever. Still second.”" }
         return "“Nice view of my boat?”"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: isPad ? 24 : 16) {
+            HStack {
+                Text(page.name).foregroundStyle(IronroadStyle.figure)
+                    .accessibilityIdentifier("train.run.name")
+                Spacer(minLength: 8)
+                IronroadStyle.numberText(RaceWords.distance(metres, .rowing), size: isPad ? 32 : 26)
+                    .foregroundStyle(IronroadStyle.cream)
+            }
+            .font(IronroadStyle.gameFont(size: isPad ? 32 : 26))
+            .lineLimit(1).minimumScaleFactor(0.75)
+            HStack(alignment: .top, spacing: 8) {
+                figure(RaceWords.time(result.yourSeconds), "Your time", IronroadStyle.figure)
+                figure(RaceWords.time(result.rivalSeconds), "Rook", IronroadStyle.cream)
+                if isPad || bestBy == nil {
+                    figure(RaceWords.time(result.yourSeconds * 500 / metres), "Pace /500 m", IronroadStyle.cream)
+                }
+                if let bestBy {
+                    figure(RowRivalFinishWords.margin(bestBy), "PB by", TrainPalette.good)
+                }
+            }
+            TrainPalette.edge.frame(height: 1)
+            HStack(spacing: 12) {
+                RiverPortrait(side: isPad ? 76 : 52, finish: !result.youWon)
+                VStack(alignment: .leading, spacing: isPad ? 8 : 4) {
+                    Text("Rook").foregroundStyle(Color(hex: 0xEAC0F6))
+                        .font(IronroadStyle.gameFont(size: isPad ? 26 : 22))
+                    Text(verbatim: response).foregroundStyle(IronroadStyle.cream)
+                        .font(IronroadStyle.gameFont(size: isPad ? 30 : 24))
+                    if !result.youWon {
+                        Text("You keep all your gear.").foregroundStyle(IronroadStyle.muted)
+                            .font(IronroadStyle.gameFont(size: isPad ? 23 : 18))
+                    }
+                }
+            }
+        }
+        .padding(.top, isPad ? 24 : 18)
+    }
+
+    private func figure(_ value: String, _ label: String, _ colour: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: value).foregroundStyle(colour)
+                .font(IronroadStyle.gameFont(size: isPad ? 50 : 42))
+            Text(verbatim: label).foregroundStyle(IronroadStyle.muted)
+                .font(IronroadStyle.gameFont(size: isPad ? 24 : 20))
+        }
+        .lineLimit(1).minimumScaleFactor(0.65)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .containerIdentifier("train.run.fact")
+    }
+}
+
+/// Compare the same points on both tracks. On iPad this makes use of the space
+/// where the skill awards will appear once the workout has been saved.
+struct RowGhostFinish: View {
+    let row: RunBody
+    let metres: Double
+    let result: RowRivalResult
+    let race: RaceFinish.Page
+    let wide: Bool
+
+    private var finish: RaceResult { race.end.result }
+    private var colour: Color { finish.counts && !finish.ghostWon ? TrainPalette.good : IronroadStyle.cream }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: wide ? 18 : 6) {
+            HStack {
+                text("Your ghost", wide ? 34 : 23, IronroadStyle.figure)
+                Spacer()
+                text(RaceWords.time(finish.raceSeconds + finish.gapSeconds), wide ? 42 : 25, IronroadStyle.cream)
+            }
+            text(race.words.whose, wide ? 25 : 19, IronroadStyle.muted)
+            if wide, finish.counts, !row.track.isEmpty {
+                splits.padding(.vertical, 12)
+            }
+            if let line = GhostWords.lines(race.end, .rowing).first {
+                text(line, wide ? 28 : 21, colour)
+            }
+            if wide { text(race.words.score, 24, IronroadStyle.muted) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .containerIdentifier("train.run.rook.ghost")
+    }
+
+    private var splits: some View {
+        let mine = Ghost(kind: .past(id: row.runID.uuidString), name: "You", track: row.track,
+                         raceSeconds: result.yourSeconds, distanceMetres: metres, headStartMetres: 0)
+        return VStack(spacing: 13) {
+            HStack {
+                text("Distance", 22, IronroadStyle.muted).frame(maxWidth: .infinity, alignment: .leading)
+                text("You", 22, IronroadStyle.muted).frame(maxWidth: .infinity, alignment: .trailing)
+                text("Ghost", 22, IronroadStyle.muted).frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            ForEach(1...5, id: \.self) { step in
+                let mark = metres * Double(step) / 5
+                let you = mine.raceSeconds(atMetres: mark), ghost = finish.ghost.raceSeconds(atMetres: mark)
+                TrainPalette.edge.frame(height: 1)
+                HStack {
+                    text(RaceWords.distance(mark, .rowing), 25, IronroadStyle.muted).frame(maxWidth: .infinity, alignment: .leading)
+                    text(RaceWords.time(you), 28, ghost - you >= 0.05 ? TrainPalette.good : IronroadStyle.cream)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    text(RaceWords.time(ghost), 28, IronroadStyle.cream).frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+        }
+    }
+
+    private func text(_ words: String, _ size: CGFloat, _ colour: Color) -> some View {
+        IronroadStyle.wordsText(words, size: size).font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(colour).fixedSize(horizontal: false, vertical: true)
     }
 }

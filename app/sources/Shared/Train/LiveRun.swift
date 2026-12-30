@@ -139,6 +139,11 @@ final class LiveRun {
     /// Active time when it was last written.
     @ObservationIgnored private var writtenAt = 0.0
     @ObservationIgnored private var lastDistanceAt: Date?
+    @ObservationIgnored private var lastWristCommand: Date?
+    #if os(iOS)
+    private(set) var offeredRow: BesideState?
+    @ObservationIgnored private var startOfferedRow: (() -> Void)?
+    #endif
     @ObservationIgnored private var claimed: String?
     /// The last time it was asked, so that each new doubt is dated once.
     @ObservationIgnored private var wasInDoubt = false
@@ -268,7 +273,12 @@ final class LiveRun {
         // Reading the question can take a while.
         guard asked == scope, placeIsFree() else { return false }
         leaveFinish()
-        let at = now, runID = UUID(), source = self.source(kind, runID)
+        var runID = UUID()
+        #if os(iOS)
+        if kind.activity == .rowing, let offeredRow, let id = UUID(uuidString: offeredRow.workoutID) { runID = id }
+        cancelRowOffer()
+        #endif
+        let at = now, source = self.source(kind, runID)
         // What the player had done on a machine before START was done before START.
         let began = at.addingTimeInterval(-(source?.beforeStart?.seconds ?? 0))
         var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: target.metres,
@@ -923,6 +933,9 @@ final class LiveRun {
         }
         forget()
         leaveFinish()
+        #if os(iOS)
+        cancelRowOffer()
+        #endif
         scope = next
         unsent = []
         await load()
@@ -947,3 +960,62 @@ extension SkillsAPIClient {
         return try? await workout(id: id).activities?.first { $0.activityID == receipt.activityID }?.question
     }
 }
+
+#if os(iOS)
+extension LiveRun {
+    /// The machine is paired, but the workout and its clock begin only on Start.
+    func offerRow(metres: Double, ghost: Ghost?, start: @escaping () -> Void) {
+        guard body == nil, ending == nil, !isStarting, scope == services.scope() else { return }
+        let previous = ghost.flatMap { $0.runID != nil && $0.distanceMetres == metres ? $0.raceSeconds : nil }
+        let ready = BesideRow(phase: .setup, plannedMetres: metres, previousSeconds: previous, rowerConnected: true)
+        let at = now
+        offeredRow = BesideState(workoutID: UUID().uuidString.lowercased(), kind: .row, startedAt: at, pausedAt: at, row: ready)
+        startOfferedRow = start
+        moved?(.turned)
+    }
+
+    func cancelRowOffer() {
+        guard offeredRow != nil else { return }
+        offeredRow = nil
+        startOfferedRow = nil
+        if !isStarting { moved?(.turned) }
+    }
+
+    /// No command surface for a typed distance, a different account, a pending
+    /// machine handover or a workout that has already gone to the outbox.
+    var wristRow: BesideRow? {
+        guard scope == services.scope(), let body, body.activity == .rowing, body.distanceSource == .machine,
+              body.unclaimed == nil, body.stretches == nil, !isFinishing || body.canBeSaved else { return nil }
+        let ready = !isFinishing && body.clock.isPaused && (body.metres ?? 0) == 0 && body.plannedMetres != nil
+        let ghost = body.race?.race.ghost
+        let previous = ghost.flatMap { $0.runID != nil && $0.distanceMetres == body.plannedMetres ? $0.raceSeconds : nil }
+        let xp = isFinishing ? reading(at: now)?.worth?.total : nil
+        return BesideRow(phase: isFinishing ? .finish : ready ? .setup : .live,
+                         plannedMetres: ready ? body.plannedMetres : nil, previousSeconds: ready ? previous : nil,
+                         rowerConnected: distance?.kind == .machine && signal != .lost,
+                         xpWaiting: xp.flatMap { Int(exactly: $0.rounded()) })
+    }
+
+    /// Use the recording device's normal write path, including local persistence
+    /// when offline. Only the next host state can confirm a transition.
+    func takeRowCommand(_ command: BesideRowCommand) async {
+        if command.action == .start, body == nil, let offeredRow, scope == services.scope(),
+           command.applies(to: offeredRow, now: now), let start = startOfferedRow {
+            startOfferedRow = nil
+            start()
+            return
+        }
+        guard let body, let row = wristRow, command.applies(to: BesideState(body, row: row), now: now),
+              lastWristCommand.map({ command.at > $0 }) ?? true else { return }
+        lastWristCommand = command.at
+        switch command.action {
+        case .start, .resume: resume()
+        case .pause: pause()
+        case .finish: await finish()
+        case .save: await save()
+        case .keepGoing: keepGoing()
+        case .discard: await discard()
+        }
+    }
+}
+#endif

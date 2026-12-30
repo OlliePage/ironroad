@@ -22,6 +22,11 @@ final class PadBesideLinks: BesideLink {
                        phone: PadBesideLink(radio: BluetoothSeeker(), key: { NearbyKeys.keychain.read(settings.accountScope) }, trial: .shared))
     }
 
+    func onRowCommand(_ receive: @escaping (BesideRowCommand) -> Void) {
+        watch.rowCommand = receive
+        phone.rowCommand = receive
+    }
+
     var state: BesideLinkState {
         let both = [watch.state, phone.state]
         if both.contains(.helping) { return .helping }

@@ -47,6 +47,8 @@ struct ExercisePage: View {
         let isOpen: Bool, start: () -> Void, putAway: () -> Void
     }
 
+    @Environment(LiveRun.self) private var live: LiveRun?
+    @Environment(\.watchBeside) private var beside
     @State private var showsHistory = false
     @State private var isFindingMachine = false
     @Environment(\.workoutInstant) private var still
@@ -117,6 +119,10 @@ struct ExercisePage: View {
         .overlay {
             if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
         }
+        .onChange(of: aim) { live?.cancelRowOffer() }
+        .onChange(of: runs?.ghost) { live?.cancelRowOffer() }
+        .onChange(of: machine?.isJoined) { live?.cancelRowOffer() }
+        .onDisappear { live?.cancelRowOffer() }
         .onAppear { if history != nil { showsHistory = true } }
         .onChange(of: machine != nil, initial: true) { if findsMachine, $1 { isFindingMachine = true } }
         .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
@@ -146,7 +152,24 @@ struct ExercisePage: View {
             .lineLimit(1)
             .fixedSize()
             Spacer(minLength: 0)
-            if question != nil || button == WorkoutLogCopy.start { WatchReadyNotice() }
+            if question != nil || button == WorkoutLogCopy.start {
+                if let live, let metres = aim.target.metres, aim.kind.activity == .rowing,
+                   machine?.isJoined == true, beside?.isReady == true, question != nil {
+                    Button(live.offeredRow == nil ? "Start on Watch" : "Cancel Watch start") {
+                        if live.offeredRow != nil { live.cancelRowOffer() }
+                        else {
+                            live.offerRow(metres: metres, ghost: runs?.ghost) {
+                                guard machine?.isJoined == true else { live.cancelRowOffer(); return }
+                                press()
+                            }
+                        }
+                    }
+                    .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.figure)
+                    .frame(minHeight: 44).accessibilityIdentifier("train.row.watch.start")
+                    .onAppear { beside?.setUp(true) }
+                    .onDisappear { beside?.setUp(false) }
+                } else { WatchReadyNotice() }
+            }
             if let remove {
                 Button(action: remove) {
                     Text(ChooserCopy.remove).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.decayText)

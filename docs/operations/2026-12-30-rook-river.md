@@ -1,0 +1,27 @@
+# Rowing with Rook on a second screen
+
+The iPhone or iPad pairs with the rower and records the workout. A paired Watch can show the target and previous time before the first stroke. The recording device owns the clock, the draft and the single save. A Watch with no recorder cannot pair with a rowing machine on its own yet.
+
+## What the branch checks
+
+- Seven core checks cover the race and the exchange of Watch commands. The receiving device checks the player, row, phase, clock and age of each command.
+- The Watch simulator passed 31 session checks. The seven rowing views use the existing boat artwork. The native captures are layout evidence, with no sign-off on a new portrait or rowing animation.
+- Two recorder checks passed on the iPhone simulator. One follows Rook on a scripted rowing machine. The other begins with a paused row at zero metres. After 60 active seconds and 240 m, two offline Save commands left one queued workout and a cleared draft. The test server received one submission after reconnection.
+- The offer before the first stroke and the handoff between physical devices still need the checks below. A simulated result before Save shows the comparison. Only a receipt can show what the player earned.
+
+## Checks before release
+
+- With a joined rower and a distance target, choose Start on Watch. Cancel once, then offer the row again. Check that the previous invitation cannot start it, and that waiting on the start screen adds no time to the race.
+- With a comparable previous effort, check a quiet race and one with Rook at halfway. The ghost keeps its own split. The optional rival changes neither the player's XP nor the original ghost result.
+- Compare the gap, pace and strokes per minute with the connected machine. Swipe from the river to the controls or the figures. Pause, resume and finish. Try Keep going and finish a second time.
+- Check Discard asks for confirmation. With no network, save a row from the Watch and press Save again. Verify one queued row on the recording device and one entry in the Log after reconnecting. Check a stale message or a different player cannot act on a new row.
+- Repeat with iPhone, iPad connected directly to Watch and iPad using iPhone as relay. A simulated reading can check layout and a scripted machine can check the recorder. Neither proves a physical pairing.
+
+## Follow-up for the rare drop
+
+The picture of Rook's gloves is a proposal. The rowing comparison can run offline. The server has no record of which rival joined and cannot currently confirm that a player won an item.
+
+- `game/sources/IronroadCore/Train/RowRival.swift` uses a local workout identifier, the selected previous effort, the active time at halfway and interpolated crossing times. A client can calculate a win. It cannot issue an inventory receipt.
+- `app/sources/Shared/Train/RunSender.swift` receives the health activity receipt before submitting the track. The track carries distance samples, the target and the ordinary ghost result. It does not specify the Rook challenge, the chosen earlier record or the exact halfway pause split. `game/sources/IronroadServer/ActivityTrackRoutes.swift` accepts a fixed set of fields.
+- Resolve the canonical outing after duplicate Health imports, as in `game/sources/IronroadPersistence/SQLiteActivityTrackStore.swift`. Bind one challenge to that outing and owner, verify the earlier effort belongs to them and settle the finish using agreed timing evidence. Roll once on a verified win and persist the decision, including a miss, with the inventory transaction. An offline retry, another device or a replay must return the same decision. A loss or tie never removes anything.
+- Add a real cosmetic owned by Rook with approved inventory and wearable art for phone and Watch. Deliver the award through the player's ordinary receipt and bag. Show the Watch drop only after confirmation, including when confirmation arrives after the recorder has disconnected. No flag, local unlock or speculative award.

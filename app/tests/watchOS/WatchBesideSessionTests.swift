@@ -391,6 +391,41 @@ struct WatchBesideSessionTests {
         #expect(!bench.helper.isHelping && bench.session.finished == 0)
     }
 
+    @Test("A row is controlled on the recording device. A stale confirmation cannot discard a later finish", arguments: [false, true])
+    func rowingControls(onPad: Bool) async throws {
+        let bench = HelpingBench(hasWire: true)
+        let active = await bench.helper.asked(.init(activity: .rowing, isIndoor: true), byPad: onPad)
+        try #require(active)
+        let start = bench.now - 1_324
+        func hear(_ state: BesideState) {
+            if onPad { bench.pad.say(state) } else { bench.session.hear(state) }
+        }
+        let live = BesideState(workoutID: HelpingBench.id, revision: 1, kind: .row, startedAt: start, metres: 5_000,
+                               row: .init(phase: .live, rowerConnected: true))
+        hear(live)
+        bench.helper.requestRow(.finish, for: live)
+        await bench.settle()
+        #expect(bench.helper.state?.row?.phase == .live)
+
+        let first = BesideState(workoutID: HelpingBench.id, revision: 2, kind: .row, startedAt: start, pausedAt: bench.now, metres: 5_000,
+                                row: .init(phase: .finish, xpWaiting: 24_208))
+        hear(first)
+        await bench.pass(1)
+        let next = BesideState(workoutID: HelpingBench.id, revision: 3, kind: .row, startedAt: start, pausedAt: bench.now, metres: 5_003,
+                               row: .init(phase: .finish, xpWaiting: 24_221))
+        hear(next)
+        bench.helper.requestRow(.discard, for: first)
+        bench.helper.requestRow(.save, for: next)
+        await bench.settle()
+        let messages = onPad ? bench.pad.told : bench.session.told
+        #expect(messages.compactMap { BesideRowCommand($0)?.action } == [.finish, .save])
+        #expect(bench.wire.told.isEmpty && bench.session.finished == 0)
+        #expect(bench.helper.isHelping)
+        hear(next.numbered(4).over)
+        await bench.settle()
+        #expect(!bench.helper.isHelping && bench.session.discarded == 1)
+    }
+
     // MARK: - The heart
 
     @Test("The heart is told once a second at most, and not before there is a workout to tell it for")

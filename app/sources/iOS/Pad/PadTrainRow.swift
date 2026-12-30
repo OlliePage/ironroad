@@ -26,7 +26,7 @@ struct PadTrainRow: View {
     /// The third way to see it, which is a page of its own (`PadTrainMap`).
     private var showsMap: Bool { desk?.view == .map }
     /// The square stands over the road, which is too low for it in a low window.
-    private var hasSquare: Bool { desk != nil && showsRoad && window.height >= 720 }
+    private var hasSquare: Bool { desk != nil && showsRoad && window.height >= 720 && read(.now).rowOpponent == nil }
     /// Of the whole map, which the square shows a part of. Both have the one picture.
     private var map: CGSize { CGSize(width: window.width - PadTrainMap.beside, height: window.height - PadTrainMap.beneath) }
 
@@ -77,8 +77,8 @@ struct PadTrainRow: View {
     private func river(_ reading: RunReading, _ page: RunNumbers) -> some View {
         if let race = reading.body.race {
             // What is under it takes 404, with the room for the home bar.
-            TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns, isWide: true,
-                         corner: hasSquare ? CGSize(width: InkedMapCorner.side + 22, height: 312) : .zero)
+            RiverRaceView(race: race, reading: reading, wide: true,
+                          corner: hasSquare ? CGSize(width: InkedMapCorner.side + 22, height: 312) : .zero)
                 .frame(height: min(430, max(180, window.height - 404)))
         }
         IronroadStyle.phoneBronze.frame(height: 5)
@@ -118,7 +118,7 @@ struct PadTrainRow: View {
                           caption: RaceWords.caption(ghost: run.race?.race.ghost, average: TrainRunRace.average(reading),
                                                      unit: JourneyKit.kit(for: run.activity).pace),
                           reaches: run.reached(at: reading.now) ?? 1, medals: run.medalLines(at: reading.now),
-                          isPace: run.chartIsPace, text: 20)
+                          isPace: run.chartIsPace, text: 20, personalGap: reading.rowOpponent == nil ? nil : reading.rowMoment?.gap)
         }
     }
 

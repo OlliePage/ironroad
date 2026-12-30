@@ -7,7 +7,7 @@ extension BesideState.Race {
     /// Nil for a run and a walk, which have no such page on a Watch that helps,
     /// and until something has said how far it is. Nil in a pause too: nobody
     /// looks at the road then, and there is nothing to tell once a second.
-    public init?(_ run: RunBody, at now: Date) {
+    public init?(_ run: RunBody, at now: Date, strokes: Double? = nil) {
         guard run.activity == .rowing || run.activity == .cycling, !run.clock.isPaused, let metres = run.metres,
               let race = run.race, race.isMeasured else { return nil }
         let seconds = run.clock.raceSeconds(at: now), active = run.clock.activeSeconds(at: now)
@@ -28,7 +28,7 @@ extension BesideState.Race {
         let next = race.stones.ahead.first.map { Mark(skill: $0.skill, level: $0.level, atMetres: $0.atMetres, isReached: false) }
         let reached = race.stones.passed.suffix(BesideState.mostLevels - 1).map { Mark(skill: $0.skill, level: $0.level, atMetres: $0.atMetres, isReached: true) }
         self.init(plannedMetres: run.flagMetres(at: now), plannedSeconds: run.plannedSeconds, metresPerSecond: speed, usualSpeed: usual,
-                  cadence: run.activity == .cycling ? run.turns?.perMinute(at: now) : nil,
+                  cadence: run.activity == .cycling ? run.turns?.perMinute(at: now) : strokes,
                   // "Reconnecting", with the last gap, while the machine is out of reach.
                   ghostName: instant.name, ghostMetres: ghost.map { _ in metres - instant.gap }, ghostMetresPerSecond: ghostSpeed,
                   rival: instant.rival, levels: reached + (next.map { [$0] } ?? []), at: metres)

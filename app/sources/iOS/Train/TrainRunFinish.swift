@@ -123,6 +123,7 @@ struct TrainRunFinish: View {
     var asksToDiscard = false
 
     @State private var pour: WorkoutPourModel?
+    @State private var showsRewards = false
     @State private var isClimbing = false
     @State private var pictureFrame = CGRect.zero
     @State private var figuresFoot: CGFloat = 0
@@ -137,6 +138,7 @@ struct TrainRunFinish: View {
     @State private var skillsTop: CGFloat = 0
     @State private var typed: String?
     @FocusState private var typing: Field?
+    @Environment(RunDesk.self) private var desk: RunDesk?
     @Environment(\.workoutMoment) private var moment
     @Environment(\.celebrationFeedback) private var feedback
     @Environment(\.scenePhase) private var scenePhase
@@ -148,6 +150,11 @@ struct TrainRunFinish: View {
     private static let space = "run.finish"
     private var page: RunFinish { RunFinish(reading) }
     private var rival: RowRivalResult? { reading.body.rivalResult(at: reading.now) }
+    /// A question about the workout always takes precedence over the result.
+    private var showsRiver: Bool {
+        reading.body.activity == .rowing && rival != nil && (reading.body.plannedMetres ?? 0) > 0 && !page.asksHowFar && !page.asksWatts && page.leftGoing == nil
+    }
+    private var waitsForRewards: Bool { !isPad && showsRiver && !showsRewards && win == nil }
     /// Who won, once it is saved. A medal that was won has its climb and its words there instead, and the race a line under them.
     private var raced: RaceFinish.Page? { saved == .no || win != nil ? nil : race?.page }
     private var phone: RunFinishSizes { raced != nil ? .raced(page.skills.count) : page.skills.count > 5 ? .many : isCrowded ? .close : .phone }
@@ -159,7 +166,15 @@ struct TrainRunFinish: View {
                 chestPage
             } else {
                 GeometryReader { proxy in
-                    if isPad, proxy.size.width >= PadTrainRun.widest { wide(proxy.size) } else { column(isPad ? .pad : phone) }
+                    let wideEnough = isPad && proxy.size.width >= PadTrainRun.widest
+                    if showsRiver, let rival, let metres = reading.body.plannedMetres,
+                       wideEnough || waitsForRewards || (result == nil && win == nil) {
+                        riverFinish(rival, metres: metres, size: proxy.size, wide: wideEnough)
+                    } else if wideEnough {
+                        wide(proxy.size)
+                    } else {
+                        column(isPad ? .pad : phone)
+                    }
                 }
                 // An iPad's pages are measured from the edges of its window, as its boards are.
                 .ignoresSafeArea(edges: isPad ? .all : [])
@@ -200,7 +215,7 @@ struct TrainRunFinish: View {
     /// A medal's climb, and the XP as that ends. With no medal, or with one
     /// heard of once the XP has begun, the XP waits for nothing.
     private func begin() {
-        guard pour == nil, !isClimbing else { return }
+        guard pour == nil, !isClimbing, !waitsForRewards else { return }
         if win != nil, owesClimb {
             isClimbing = true
             return climbStarted()
@@ -247,6 +262,107 @@ struct TrainRunFinish: View {
         }
     }
 
+    /// The ghost can be last time even on a personal best. Use the same best
+    /// as the start screen, and never compare against a nearby distance.
+    private func bestBy(_ finish: RowRivalResult, metres: Double) -> Double? {
+        guard let best = desk?.runs(for: reading.body.kind)?.offers.first(where: { $0.row == .best })?.item,
+              best.startedAt < reading.body.clock.startedAt, abs(best.distanceMetres - metres) < 0.5,
+              best.raceSeconds - finish.yourSeconds >= 0.05 else { return nil }
+        return best.raceSeconds - finish.yourSeconds
+    }
+
+    /// On a phone the rewards follow the race. On a wide iPad they replace
+    /// the split times beside it, keeping the boats and the verdict in place.
+    private func riverFinish(_ finish: RowRivalResult, metres: Double, size: CGSize, wide: Bool) -> some View {
+        let sizes: RunFinishSizes = wide ? .wide : isPad ? .pad : .phone
+        let pictureHeight = wide ? max(240, size.height * 0.54) : min(sizes.picture, max(214, size.height * 0.39))
+        let side = sizes.side
+        let facts = ScrollView {
+            VStack(spacing: 0) {
+                picture(sizes).frame(height: pictureHeight).clipped()
+                TrainPalette.edge.frame(height: wide ? 3 : 1)
+                RowRivalBreakdown(result: finish, metres: metres, page: page, bestBy: bestBy(finish, metres: metres), isPad: isPad)
+                    .padding(.horizontal, side)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { figuresFoot = $0 }
+                if !wide, let ghost = race?.page {
+                    RowGhostFinish(row: reading.body, metres: metres, result: finish, race: ghost, wide: false)
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .background(TrainPalette.well, in: RoundedRectangle(cornerRadius: 8))
+                        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(TrainPalette.quietEdge) }
+                        .padding(.horizontal, side).padding(.top, 18)
+                }
+                if let distance = reading.body.distance, distance > metres + 0.5 {
+                    let whole = reading.body.clock.raceSeconds(at: reading.body.end(at: reading.now))
+                    let summary = "Whole workout: " + RaceWords.distance(distance, .rowing) + " in " + RaceWords.time(whole)
+                    IronroadStyle.wordsText(summary, size: sizes.caption).font(IronroadStyle.gameFont(size: sizes.caption))
+                        .foregroundStyle(IronroadStyle.cream).padding(.top, 12)
+                }
+                if let both = page.bothTimes {
+                    IronroadStyle.wordsText(both, size: sizes.caption).font(IronroadStyle.gameFont(size: sizes.caption))
+                        .foregroundStyle(IronroadStyle.muted).padding(.top, 8)
+                }
+            }
+            .padding(.bottom, 12)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        return Group {
+            if wide {
+                HStack(spacing: 0) {
+                    facts.frame(width: size.width - min(520, max(424, size.width * 0.424)))
+                    IronroadStyle.phoneBronze.frame(width: 3)
+                    if pour != nil {
+                        paid(sizes)
+                    } else {
+                        VStack(spacing: 0) {
+                            ScrollView {
+                                if let ghost = race?.page {
+                                    RowGhostFinish(row: reading.body, metres: metres, result: finish, race: ghost, wide: true)
+                                        .padding(.horizontal, side).padding(.top, 60)
+                                }
+                            }
+                            .scrollBounceBehavior(.basedOnSize)
+                            riverActions(sizes)
+                        }
+                    }
+                }
+            } else {
+                VStack(spacing: 0) {
+                    facts
+                    riverActions(sizes)
+                }
+                .ignoresSafeArea(edges: .top)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func riverActions(_ sizes: RunFinishSizes) -> some View {
+        if waitsForRewards, let result {
+            VStack(spacing: 16) {
+                HStack {
+                    Text("Workout saved").foregroundStyle(IronroadStyle.muted)
+                    Spacer()
+                    IronroadStyle.numberText("+" + XPFormat.whole(result.outcome.totalXP) + " XP", size: 24)
+                        .foregroundStyle(IronroadStyle.figure)
+                }
+                .font(IronroadStyle.gameFont(size: 24))
+                .lineLimit(1).minimumScaleFactor(0.7)
+                Button("View rewards") {
+                    showsRewards = true
+                    begin()
+                }
+                .buttonStyle(TrainStartButtonStyle(height: sizes.save, text: sizes.saveText))
+                .accessibilityIdentifier("train.run.rook.rewards")
+            }
+            .padding(.horizontal, sizes.side).padding(.bottom, sizes.foot)
+        } else if saved == .waiting {
+            Text(WorkoutLogCopy.xpOnItsWay).font(IronroadStyle.gameFont(size: sizes.saveText))
+                .foregroundStyle(IronroadStyle.muted).padding(.bottom, sizes.foot + 24)
+        } else {
+            foot(nil, sizes)
+        }
+    }
+
     // MARK: - What the run was
 
     private func picture(_ sizes: RunFinishSizes) -> some View {
@@ -265,7 +381,7 @@ struct TrainRunFinish: View {
                 LinearGradient(colors: [dark.opacity(0.85), dark.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)
             }
             .overlay(alignment: .bottom) {
-                if sizes.picture != RunFinishSizes.wide.picture {
+                if rival == nil, sizes.picture != RunFinishSizes.wide.picture {
                     LinearGradient(colors: [dark.opacity(0), dark], startPoint: .top, endPoint: .bottom).frame(height: 50)
                 }
             }
@@ -273,7 +389,7 @@ struct TrainRunFinish: View {
                 if let rival {
                     RowRivalFinishWords(result: rival, isPad: isPad)
                         .padding(.horizontal, sizes.side)
-                        .padding(.top, isPad ? 36 : 60)
+                        .padding(.top, isPad ? 72 : 82)
                 }
             }
     }

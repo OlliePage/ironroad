@@ -108,7 +108,7 @@ struct TrainRunRace: View {
                             TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
                         }
                 } else if let race = reading.body.race {
-                    TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns)
+                    RiverRaceView(race: race, reading: reading)
                         .frame(height: isPad ? 460 : 318)
                         .overlay(alignment: .topTrailing) {
                             TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
@@ -170,7 +170,7 @@ struct TrainRunRace: View {
                     .padding(.top, 8)
             }
         } else {
-            let skills = showsMap ? [] : page.skills
+            let skills = showsMap || reading.rowOpponent != nil ? [] : page.skills
             if !skills.isEmpty { RunSkillRows(rows: skills, scale: isPad ? 1.6 : 1).padding(.top, isPad ? 24 : 8) }
             if let points = body.raceChart(at: reading.now) { chart(points, reading, isLow: !skills.isEmpty && !isPad) }
         }
@@ -180,9 +180,10 @@ struct TrainRunRace: View {
     @ViewBuilder
     private func chart(_ points: [GapPoint], _ reading: RunReading, isLow: Bool) -> some View {
         let body = reading.body
+        let instant = body.race?.instant(atRaceSeconds: body.clock.raceSeconds(at: reading.now))
         TrainGapChart(points: points, caption: showsMap || isLow ? nil : RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: JourneyKit.kit(for: body.activity).pace),
                       reaches: body.reached(at: reading.now) ?? 1, medals: body.medalLines(at: reading.now),
-                      isPace: body.chartIsPace, isLow: isLow)
+                      isPace: body.chartIsPace, isLow: isLow, personalGap: instant?.rival == nil ? nil : instant?.gap)
             .frame(maxHeight: showsMap ? 104 : nil)
             .padding(.top, isLow ? 6 : showsMap ? 14 : 26)
     }
@@ -279,5 +280,144 @@ struct RaceFigures: View {
             Text(caption).font(IronroadStyle.gameFont(size: self.caption)).foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension RunReading {
+    var rowMoment: RaceInstant? {
+        guard body.activity == .rowing, !body.clock.isPaused else { return nil }
+        return body.race?.instant(atRaceSeconds: body.clock.raceSeconds(at: now))
+    }
+
+    var rowOpponent: RowRivalInstant? { rowMoment?.rival }
+}
+
+/// Keep the ordinary road, pause controls and map intact. During an encounter
+/// label the two opponents independently, leaving the river clear of text.
+struct RiverRaceView: View {
+    let race: RaceState
+    let reading: RunReading
+    var wide = false
+    var corner = CGSize.zero
+
+    @Environment(RunDesk.self) private var desk: RunDesk?
+    @Environment(\.workoutInstant) private var still
+    @State private var art: JourneyArt?
+
+    var body: some View {
+        if let moment = reading.rowMoment, let opponent = moment.rival {
+            ZStack {
+                IronroadStyle.background
+                if let art {
+                    TimelineView(.animation(minimumInterval: 1 / 30, paused: still != nil)) { tick in
+                        let seconds = reading.body.clock.raceSeconds(at: still ?? tick.date)
+                        JourneyScene(instant: race.instant(atRaceSeconds: seconds), kit: race.kit, art: art, isBare: true)
+                    }
+                }
+                GeometryReader { proxy in
+                    let width = proxy.size.width
+                    let top = max(118, proxy.size.height * 0.395)
+                    if opponent.joinedFor < RowRivalInstant.momentSeconds {
+                        HStack(spacing: 9) {
+                            RiverPortrait(side: wide ? 65 : 52)
+                            VStack(alignment: .leading, spacing: 1) {
+                                label("Rook joined the race", wide ? 28 : 21, IronroadStyle.figure)
+                                label("“Bet you can’t keep up.”", wide ? 25 : 19, IronroadStyle.cream)
+                            }
+                        }
+                        .padding(.leading, 6).padding(.trailing, 14).padding(.vertical, 6)
+                        .background(.black.opacity(0.81), in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(IronroadStyle.phoneBronze))
+                        .padding(.leading, wide ? 28 : 16).padding(.top, wide ? 45 : 108)
+                        .accessibilityIdentifier("train.row.arrival")
+                    } else {
+                        if let name = moment.name {
+                            chip(name + "  " + RaceWords.gap(moment.gap), wide ? 23 : 17, JourneyScene.ghostName)
+                                .frame(width: width * 0.42).position(x: width * (wide ? 0.19 : 0.23), y: top + 10)
+                        }
+                        chip("Rook  " + gap(opponent.gap), wide ? 28 : 21,
+                             opponent.gap < 0 ? IronroadStyle.lagging : IronroadStyle.progress)
+                            .frame(width: width * 0.47).position(x: width * (wide ? 0.64 : 0.72), y: top + 7)
+                            .accessibilityIdentifier("train.row.rival-gap")
+                        if wide {
+                            HStack(spacing: 10) {
+                                RiverPortrait(side: 56)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack {
+                                        label("Rook", 23, IronroadStyle.cream)
+                                        Spacer()
+                                        label(RaceWords.distance(opponent.metres, .rowing), 22, IronroadStyle.figure)
+                                    }
+                                    if opponent.metresPerSecond > 0 {
+                                        label(RaceWords.time(500 / opponent.metresPerSecond) + " /500 m", 21, IronroadStyle.cream)
+                                    }
+                                }
+                            }
+                            .frame(width: 264).padding(10).background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 10))
+                            .padding(.leading, 28).padding(.top, 44)
+                            bestRows.frame(maxWidth: .infinity, alignment: .trailing)
+                                .padding(.trailing, 32).padding(.top, 98)
+                        }
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+            .loads($art, for: race.kit)
+        } else {
+            TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns, isWide: wide, corner: corner)
+        }
+    }
+
+    private func gap(_ metres: Double) -> String {
+        if abs(metres) < 0.5 { return "level" }
+        return RaceWords.distance(abs(metres), .rowing) + (metres < 0 ? " ahead" : " back")
+    }
+
+    @ViewBuilder private var bestRows: some View {
+        if let runs = desk?.runs(for: reading.body.kind), let target = reading.body.plannedMetres,
+           let offer = runs.medals, offer.distance == target, !offer.holders.isEmpty {
+            let ghosts = runs.medalGhosts(Set(Medal.allCases))
+            VStack(alignment: .leading, spacing: 6) {
+                label("Your best rows", 20, IronroadStyle.cream)
+                ForEach(ghosts) { holder in
+                    let seconds = reading.body.clock.raceSeconds(at: reading.now)
+                    let metres = reading.body.metres ?? 0
+                    let lead = metres - holder.ghost.metres(atRaceSeconds: seconds, you: metres)
+                    HStack(spacing: 8) {
+                        label(String(holder.medal.place), 18, IronroadStyle.figure)
+                        label(RaceWords.time(holder.ghost.raceSeconds), 20, IronroadStyle.cream)
+                        Spacer()
+                        label(gap(lead), 18, lead < 0 ? IronroadStyle.lagging : IronroadStyle.progress)
+                    }
+                }
+            }
+            .frame(width: 198).padding(12).background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
+    private func label(_ words: String, _ size: CGFloat, _ colour: Color) -> some View {
+        Text(verbatim: words).font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(colour).lineLimit(1).minimumScaleFactor(0.68)
+    }
+
+    private func chip(_ words: String, _ size: CGFloat, _ colour: Color) -> some View {
+        label(words, size, colour).padding(.horizontal, wide ? 18 : 10).padding(.vertical, 4)
+            .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: wide ? 8 : 6))
+    }
+}
+
+/// The same portrait windows as the road encounter, in the original art's coordinates.
+struct RiverPortrait: View {
+    let side: CGFloat
+    var finish = false
+
+    var body: some View {
+        let k = side / (finish ? 221 : 220)
+        Image("RookAtPractice").resizable()
+            .frame(width: 887 * k, height: 1774 * k)
+            .offset(x: -(finish ? 466 : 451) * k, y: -(finish ? 632 : 46) * k)
+            .frame(width: side, height: side, alignment: .topLeading)
+            .clipShape(Circle())
+            .overlay(Circle().strokeBorder(IronroadStyle.phoneBronze))
     }
 }

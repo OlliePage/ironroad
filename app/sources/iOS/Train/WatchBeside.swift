@@ -91,7 +91,7 @@ final class WatchBeside {
 
     private func follow() {
         // Nor of a stretch, for which it has no page yet (`WorkoutInHand`).
-        let inHand = store.workout?.id ?? run?.body.flatMap { $0.stretches == nil ? $0.runID : nil }
+        let inHand = store.workout?.id ?? run?.body.flatMap { $0.stretches == nil ? $0.runID : nil } ?? run?.offeredRow.flatMap { UUID(uuidString: $0.workoutID) }
         if inHand != workoutID {
             (workoutID, isTold, hasHelped, wasPaused, began, beatsAtSet) = (inHand, false, false, false, nil, nil)
             stopSaying()

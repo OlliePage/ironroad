@@ -14,6 +14,7 @@ enum WatchBesideBoards {
         case riverPassed = "WatchRiverPassed", riverFell = "WatchRiverFell", riverLevel = "WatchRiverLevel", riverFinding = "WatchRiverFinding"
         case riverPaused = "WatchRiverPaused", riverDown = "WatchRiverDown", riverMinute = "WatchRiverMinute", riverPad = "WatchRiverPad"
         case rival = "WatchRiverRival", rivalJoined = "WatchRiverRivalJoined", rivalPassed = "WatchRiverRivalPassed", rivalFinish = "WatchRiverRivalFinish"
+        case rivalStart = "WatchRiverRivalStart", rivalControls = "WatchRiverRivalControls", rivalNumbers = "WatchRiverRivalNumbers"
 
         var isRiver: Bool { rawValue.hasPrefix("WatchRiver") }
         var isDown: Bool { [.down, .riverDown, .riverMinute].contains(self) }
@@ -21,7 +22,16 @@ enum WatchBesideBoards {
         var isRow: Bool { self == .row || self == .rowPlain || isRiver }
         var isRun: Bool { self == .run || self == .paused || isRace }
         /// 15:53 of the row, and 27:45 of the ride.
-        var gone: Double { self == .rivalFinish ? 1_324 : isRow ? 953 : isRace ? 1_665 : 1_408 }
+        var gone: Double {
+            switch self {
+            case .rivalStart: 0
+            case .rivalJoined: 673
+            case .rival, .rivalNumbers, .rivalControls: 929
+            case .rivalPassed: 1_303
+            case .rivalFinish: 1_324
+            default: isRow ? 953 : isRace ? 1_665 : 1_408
+            }
+        }
         /// The heart from each second on, by which the zones on the board fill up.
         var hearts: [(from: Double, beats: Int)] {
             isRow ? [(0, 106), (154, 134), (414, 147), (918, 158)] : [(0, 106), (266, 134), (720, 147), (1_550, 161)]
@@ -37,7 +47,9 @@ enum WatchBesideBoards {
             case .ready: 109
             case .run: 159
             case .paused: 128
-            case .row, .rowPlain, .rival, .rivalJoined, .rivalPassed, .rivalFinish: 158
+            case .rivalStart: nil
+            case .rivalJoined: 151
+            case .row, .rowPlain, .rival, .rivalNumbers, .rivalControls, .rivalPassed, .rivalFinish: 158
             case .riverFinding: 123
             case .riverPaused: 128
             case .riverPassed, .riverFell, .riverLevel, .riverDown, .riverMinute, .riverPad: 158
@@ -51,14 +63,20 @@ enum WatchBesideBoards {
         let now = page.instant, id = "5c0e7a52-0000-4000-8000-00000000b001"
         guard !page.isRace else {
             typealias Race = BesideState.Race
-            if [.rival, .rivalJoined, .rivalPassed, .rivalFinish].contains(page) {
-                let metres: Double = page == .rivalFinish ? 5_000 : page == .rivalJoined ? 2_502 : 3_483
+            if page == .rivalStart {
+                return BesideState(workoutID: id, revision: 2, kind: .row, startedAt: now, pausedAt: now, metres: 0,
+                                   row: BesideRow(phase: .setup, plannedMetres: 5_000, previousSeconds: 1_360, rowerConnected: true))
+            }
+            if [.rival, .rivalNumbers, .rivalControls, .rivalJoined, .rivalPassed, .rivalFinish].contains(page) {
+                let metres: Double = page == .rivalFinish ? 5_000 : page == .rivalJoined ? 2_501 : page == .rivalPassed ? 4_906 : 3_458
                 let gap: Double = page == .rivalFinish ? 15 : page == .rivalPassed ? 2 : -3
-                let rival = RowRivalInstant(metres: metres - gap, gap: gap, metresPerSecond: 3.86, joinedFor: page == .rivalJoined ? 1 : 255,
+                let rival = RowRivalInstant(metres: metres - gap, gap: gap, metresPerSecond: 3.86, joinedFor: page == .rivalJoined ? 1.5 : 255,
                                             passedFor: page == .rivalPassed ? 1 : nil)
-                let race = Race(plannedMetres: 5_000, metresPerSecond: 500 / 128, usualSpeed: 500 / 136, ghostName: RaceWords.lastTime,
-                                ghostMetres: metres - 43, ghostMetresPerSecond: 500 / 136, rival: rival)
-                return BesideState(workoutID: id, revision: 2, kind: .row, startedAt: now - page.gone, metres: metres, race: race)
+                let race = Race(plannedMetres: 5_000, metresPerSecond: 500.0 / (page == .rivalJoined ? 133.0 : 128.0), usualSpeed: 500 / 136,
+                                cadence: page == .rivalJoined ? 26 : 27, ghostName: RaceWords.lastTime,
+                                ghostMetres: metres - (page == .rivalJoined ? 12 : 43), ghostMetresPerSecond: 500 / 136, rival: rival)
+                return BesideState(workoutID: id, revision: 2, kind: .row, startedAt: now - page.gone, metres: metres, race: race,
+                                   row: BesideRow(phase: .live, plannedMetres: 5_000, rowerConnected: true))
             }
             // Back 57 half a kilometre on, and Endurance 62 seven tenths of one.
             let race = page.isRow
@@ -83,7 +101,8 @@ enum WatchBesideBoards {
         let now = page.instant, first = state(page), isPaused = page == .riverPaused
         if page == .rivalFinish {
             return BesideState(workoutID: first.workoutID, revision: 3, kind: .row, startedAt: first.startedAt, pausedAt: now, metres: 5_000,
-                               rivalResult: RowRivalResult(yourSeconds: page.gone, rivalSeconds: page.gone + 4))
+                               rivalResult: RowRivalResult(yourSeconds: page.gone, rivalSeconds: page.gone + 4),
+                               row: BesideRow(phase: .finish, plannedMetres: 5_000, rowerConnected: true, xpWaiting: 24_208))
         }
         guard [.riverPassed, .riverFell, .riverLevel, .riverPaused, .riverPad].contains(page) else { return nil }
         let ghost: Double = page == .riverPassed ? 3_482 : page == .riverFell ? 3_487 : 3_473
@@ -107,7 +126,7 @@ enum WatchBesideBoards {
                 // From START, so that the heart has been heard all the way.
                 let start = practice.now
                 if page != .riverFinding { session.hear(BesideState(workoutID: state(page).workoutID, revision: 1, kind: state(page).kind, startedAt: start)) }
-                for heart in page.hearts {
+                for heart in page.hearts where heart.from < page.gone {
                     practice.now = start + heart.from
                     session.latest = WatchPulse(beatsPerMinute: heart.beats, at: practice.now)
                     // It must be heard before the clock goes on, or its time is in the zone before.
@@ -122,6 +141,10 @@ enum WatchBesideBoards {
             if page == .gone { session.loseLink() }
             await settle()
             train.pose(shown: nil)
+            if page == .rivalControls || page == .rivalNumbers {
+                train.besideFace.follow(train.beside?.state, pulse: page.beats, now: practice.now)
+                train.besideFace.rowPage = page == .rivalControls ? .controls : .numbers
+            }
             train.besideFace.showsNumbers = page == .rowPlain || page == .ridePlain
             train.besideFace.pose(pulseAtSet: 114, recordAt: page == .record ? practice.now : nil)
         }
