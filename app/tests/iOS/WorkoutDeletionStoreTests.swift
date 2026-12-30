@@ -62,6 +62,24 @@ struct WorkoutDeletionStoreTests {
         return answer
     }
 
+    @Test("A ride's heart rate, which is on this iPhone alone, goes with it, and only once it is gone from the server")
+    func heartGoesToo() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("deletion-" + UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let hearts = HeartTraceFiles(folder: folder), scope = settings.accountScope, start = Date(timeIntervalSince1970: 1_798_000_000)
+        for name in ["w1", "w2"] {
+            let ride = RunBody(runID: UUID(), activity: .cycling, isIndoor: true, plannedMetres: nil, startedAt: start, distanceSource: .typed)
+            for second in 0...300 { hearts.add(.init(raceSeconds: Double(second), beats: 150), to: ride.runID, scope: scope) }
+            hearts.keep(ride, until: start + 300, scope: scope)
+            hearts.name(ride.runID, name, scope: scope)
+        }
+        let server = Server(), store = WorkoutDeletionStore(settings: settings, clientProvider: { server }, hearts: hearts)
+        await store.ask(.one(id: "w1"))
+        #expect(hearts.rides(scope: scope).count == 2)
+        await store.delete()
+        #expect(store.stage == .done && hearts.rides(scope: scope).map(\.activityID) == ["w2"])
+    }
+
     @Test("Nothing goes until the player has read what would and has said yes")
     func asksFirst() async throws {
         let server = Server(), store = store(server)

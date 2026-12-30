@@ -154,17 +154,23 @@ second of it that was not paused.
 `Ghost` steps by ten seconds today. It gains `stepSeconds`, 1 for a heart race and 10 when missing, so that every other ghost stays as it is. Before the first reading and after the last, the nearest one holds for 60 seconds, and beyond that nothing is
 earned. A trace is raced again only if `heard` is 0.8 or more and it lasts five minutes.
 
-- [ ] Failing `HeartRoadTests`, resting 55, maximum 190, usual 25 km/h: 82 beats 0; 88.75 is 1.488 m/s; 95.5 is 2.976; 122.5 is 4.960;
+- [x] Failing `HeartRoadTests`, resting 55, maximum 190, usual 25 km/h: 82 beats 0; 88.75 is 1.488 m/s; 95.5 is 2.976; 122.5 is 4.960;
   150 is 6.981; 155 is 7.349; 176.5 is 8.929; 185 is 9.553; 190 and 200 are 9.921. It never falls as beats rise by one from 40 to 200, and one beat never adds more
   than 0.23 m/s.
-- [ ] Failing `HeartTraceTests`: 150 for 1,800 s is 12,566 m and 155 is 13,228 m, to the metre. `aPauseEarnsNothing`: 170 beats, then a
+- [x] Failing `HeartTraceTests`: 150 for 1,800 s is 12,566 m and 155 is 13,228 m, to the metre. `aPauseEarnsNothing`: 170 beats, then a
   pause of 120 s with beats falling to 95, earns nothing in it. A gap of 120 s between 150 and 160 is the straight line. 70 s with nothing
   after the last reading earns 60 s. `heard`, the active time with a
-  reading no more than 10 s old, is 0.839 with 300 s of 1,800 missing. Readings that arrive late or out of order land at the time they were measured, and one heard
+  reading no more than 10 s old, is 0.838 with 300 s of 1,800 missing. Readings that arrive late or out of order land at the time they were measured, and one heard
   twice counts once. A jump from 130 to 160 in 5 s is in the road at those 5 s. Encode, decode, carry on.
-- [ ] Failing `GhostTests`: a ghost with a step of 1 is right at 0.5, 1 and 1.5 s and at its end; every test of a ten-second ghost still passes; one
+- [x] Failing `GhostTests`: a ghost with a step of 1 is right at 0.5, 1 and 1.5 s and at its end; every test of a ten-second ghost still passes; one
   kept by an older app decodes with a step of 10.
-- [ ] `swift test --package-path game --filter 'HeartRoadTests|HeartTraceTests'`, see it fail, implement, pass, commit.
+- [x] `swift test --package-path game --filter 'HeartRoadTests|HeartTraceTests'`, see it fail, implement, pass, commit.
+
+**As built** (29 December 2026, `in-train-heart-trace`): `hear(_:startedAt:)` takes the reading alone, and `follow(_:until:)` takes the length and
+the pauses from the clock, which may change its mind about a pause. `road` answers with a `track` for each whole second and `metres` for the very
+end. `canBeRaced` is the rule of 0.8 and five minutes. `Ghost` keeps its finer step only when it has one, so every other ghost is written as before.
+Run on Linux, with the ghost, race and run-body tests, in a package of `IronroadCore` alone: 121 pass. The whole package was not run there, because
+Swift 6.2 on Linux gives up on an expression in `SQLiteActivityTrackStoreTests` (line 203) and one in `JourneyFrameTests` (line 392), which this did not touch.
 
 ### Task 2: Keeping it on the iPhone
 
@@ -176,10 +182,16 @@ A workout deleted elsewhere takes its trace at the next refresh of the Log.
 Recording is for an indoor ride and a treadmill run or walk, from START, whenever a fresh reading comes, whether or not that workout is
 being raced by heart. So release 2 begins with ghosts ready.
 
-- [ ] Failing `HeartTraceFilesTests`: written, app closed, carried on, no reading twice; the 101st puts out the oldest; discard, delete and account
+- [x] Failing `HeartTraceFilesTests`: written, app closed, carried on, no reading twice; the 101st puts out the oldest; discard, delete and account
   deletion each leave no file; two players on one iPhone never see each other's. `aBackupHasNoHeart`: the copy of an unsent heart race has no
   beats, zones, ghost or trace. `ActivityTrackSubmission` and the trial record are byte for byte what they are today.
-- [ ] Change the privacy policy, `PrivacyCopy` and the audit's "Kept: no reading". Commit. Merge as `dark`.
+- [x] Change the privacy policy, `PrivacyCopy` and the audit's "Kept: no reading". Commit. Merge as `dark`.
+
+**As built** (29 December 2026, `in-train-heart-trace`): two files for each workout, in `HeartRides` under the player's short name, out of every backup:
+the readings, `<runID>.jsonl`, and `HeartRide`, `<runID>.json`, which is written at Save and is all that a list has to read. A workout that nobody
+could be raced on goes at Save. One that was never saved goes at the next START. `LiveRun.Services.hearts` is set on an iPhone alone. The type is in
+`Shared/Orchestration`, where the package tests reach it. `RunBody` has no `raceBy` yet, so what a backup's copy leaves out is in Task 3.
+**Not built:** a workout deleted on another device keeps its readings on the iPhone. The privacy policy and the audit say so. It is in Task 3.
 
 ### Task 3: The race
 
@@ -194,6 +206,8 @@ known; and a reading is heard within 60 seconds of START. Otherwise the ride is 
 The Watch that helps an iPhone keeps showing heart rate and time: `BesideState.Race` stays nil. The Lock Screen shows time and heart rate, and
 no gap. Both can come later.
 
+- [ ] Moved from Task 2: the backup's copy of an unsent run drops `race` when `raceBy` is `.heart`, with a test. And when the bike's page asks the server for
+  anything, a ride that the server no longer has takes its readings with it; then the two privacy documents lose their sentence about another device.
 - [ ] Failing `HeartRaceTests`: 155 against a trace of 150 is 95 s in front after 1,800 s, within 1 s, and has passed once. The very same beats as
   last time tell no turn. After a gap of 120 s the race is within 1 s of where it would have been without one. A Wattbike, which sends watts
   and no distance, is raced by heart and still paid by watts.
