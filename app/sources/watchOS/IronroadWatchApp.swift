@@ -193,6 +193,9 @@ struct IronroadWatchApp: App {
                         WatchWorkoutDetailScreen(workoutID: id, settings: settings,
                             resultID: workouts.results.result(for: id)?.id, onResult: openResult, hub: workouts)
                             .id(ReadRequestIdentity.current(settings).scope + ":" + id)
+                    case .trainBox(let dropID):
+                        WatchBoxScreen(hub: workouts, box: workouts.box(dropID))
+                            .id(ReadRequestIdentity.current(settings).scope + ":" + dropID)
                     case .box(let dropID, let entryID):
                         WatchBoxScreen(hub: workouts, box: workouts.box(dropID), entryID: entryID,
                             onInventory: { outcomePath.append(.tab(.inventory)) })
@@ -204,7 +207,7 @@ struct IronroadWatchApp: App {
                     }
                     }
                     // A workout has the whole face, to the edge that its rest runs round.
-                    .toolbar(destination == .tab(.train) ? .hidden : .visible, for: .navigationBar)
+                    .toolbar(navigationBar(for: destination), for: .navigationBar)
                 }
             }
             .overlay { WatchMorningEnergyOverlay(settings: settings, mayShow: mayShowMorning, isDue: $morningIsDue) }
@@ -387,15 +390,23 @@ struct IronroadWatchApp: App {
         outcomePath = [.tab(.train)]
     }
 
+    private func navigationBar(for destination: WatchOutcomeDestination) -> Visibility {
+        switch destination {
+        case .tab(.train): .hidden
+        case .trainBox: .automatic // The closed chest has Back. The reveal fills the face.
+        default: .visible
+        }
+    }
+
     /// Off a finished workout: to the box it brought while that is shut, and otherwise to the launcher.
     private func leaveTrain(_ outcome: WorkoutOutcomePayload?) {
         guard let outcome, workouts.boxes.box(for: outcome).button == .openBox,
-              let dropID = SealedRewardReveal(reward: outcome.reward)?.dropID, let workoutID = outcome.workoutID else {
+              let dropID = SealedRewardReveal(reward: outcome.reward)?.dropID, outcome.workoutID != nil else {
             // RACE IT AGAIN: the page before its START is up already.
             if train.run?.page != .setUp { outcomePath = [] }
             return
         }
-        outcomePath = [.box(dropID: dropID, entryID: workoutID)]
+        outcomePath = [.tab(.train), .trainBox(dropID: dropID)]
     }
 
     private func openResult(_ eventID: String) {

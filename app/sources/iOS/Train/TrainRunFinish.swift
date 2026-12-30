@@ -791,19 +791,8 @@ struct TrainRunFinish: View {
     @ViewBuilder
     private var chestPage: some View {
         if let chest = pour?.chest {
-            VStack(spacing: 12) {
-                PhoneSealedRewardPage(title: SealedRewardRevealCopy.name(chest.reveal.casket), chest: chest, isActive: true,
-                                      open: openChest, close: { isChestOpen = false })
-                // With no signal it stays shut. It is in the Log, so the player is not kept here.
-                if case .failed = chest.reveal.state {
-                    Button(WorkoutLogCopy.done, action: actions.leave)
-                        .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
-                        .padding(.horizontal, 16)
-                        .accessibilityIdentifier("train.finish.done")
-                }
-            }
-            .frame(maxWidth: isPad ? 600 : .infinity)
-            .padding(.bottom, isPad ? 24 : 18)
+            WorkoutChestPage(chest: chest, isPad: isPad, retry: openChest,
+                             back: { isChestOpen = false }, done: actions.leave)
         }
     }
 

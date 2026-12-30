@@ -143,7 +143,7 @@ struct WorkoutPourScreen<List: View>: View {
     private var pets: [Skill] { model.outcome.petWins }
 
     var body: some View {
-        FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList, list: listWithRecords) {
+        FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList && !isChestOpen, list: listWithRecords) {
             if isChestOpen { chestPage } else { pour }
         }
         .onGeometryChange(for: Bool.self) { [hasList, isPad, contentPadding] proxy in
@@ -366,19 +366,8 @@ struct WorkoutPourScreen<List: View>: View {
     @ViewBuilder
     private var chestPage: some View {
         if let chest = model.chest {
-            VStack(spacing: 12) {
-                PhoneSealedRewardPage(title: SealedRewardRevealCopy.name(chest.reveal.casket), chest: chest, isActive: true,
-                                      open: openChest, close: { isChestOpen = false })
-                // With no signal it stays shut. It is in the Log, so the player is not kept here.
-                if case .failed = chest.reveal.state {
-                    Button(WorkoutLogCopy.done, action: close)
-                        .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
-                        .accessibilityIdentifier("train.finish.done")
-                }
-            }
-            .frame(maxWidth: isPad ? 600 : .infinity)
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, isPad ? 24 : 0)
+            WorkoutChestPage(chest: chest, isPad: isPad, retry: openChest,
+                             back: { isChestOpen = false }, done: close)
         }
     }
 
@@ -409,5 +398,135 @@ private struct FadesIn: ViewModifier {
             .opacity(isShown ? 1 : 0)
             .allowsHitTesting(isShown)
             .animation(isStill ? nil : .easeOut(duration: 0.25), value: isShown)
+    }
+}
+
+/// Train has already shown the workout. Once the server confirms the contents,
+/// the only remaining action is the same exit as a workout without a chest.
+struct WorkoutChestPage: View {
+    let chest: SealedRewardOpening
+    let isPad: Bool
+    let retry: () -> Void
+    let back: () -> Void
+    let done: () -> Void
+
+    var body: some View {
+        if case .opened(let drop) = chest.reveal.state {
+            WorkoutChestContents(drop: drop, opening: chest, done: done)
+                .padMainKeys(isPad, action: done)
+                .padCloseKey(isPad, action: done)
+                .padding(.bottom, isPad ? 24 : 12)
+        } else {
+            VStack(spacing: 12) {
+                PhoneSealedRewardPage(title: SealedRewardRevealCopy.name(chest.reveal.casket),
+                                      chest: chest, isActive: true, open: retry, close: back)
+                // A failed opening remains available in the Log.
+                if case .failed = chest.reveal.state {
+                    Button(WorkoutLogCopy.done, action: done)
+                        .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
+                        .padding(.horizontal, 16)
+                        .accessibilityIdentifier("train.finish.done")
+                }
+            }
+            .frame(maxWidth: isPad ? 600 : .infinity)
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, isPad ? 24 : 12)
+        }
+    }
+}
+
+private struct WorkoutChestContents: View {
+    let drop: OpenedWorkoutDrop
+    let opening: SealedRewardOpening
+    let done: () -> Void
+    @State private var raised = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            let wide = size.width >= 560
+            let columns = wide ? 3 : 2
+            let rows = max(1, (drop.items.count + columns - 1) / columns)
+            let art = min(size.width * (wide ? 0.40 : 0.62), size.height * 0.37)
+            let side = min(size.width * (drop.items.count == 1 ? 0.55 : wide ? 0.28 : 0.41),
+                           max(74, size.height * (rows > 1 ? 0.16 : 0.26)))
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 8) {
+                        Spacer(minLength: 8)
+                        Text(drop.items.isEmpty ? SealedRewardRevealCopy.empty : SealedRewardRevealCopy.youFound)
+                            .font(IronroadStyle.gameFont(size: wide ? 38 : 27))
+                            .foregroundStyle(IronroadStyle.figure)
+                        Spacer(minLength: 0)
+                        ForEach(0..<rows, id: \.self) { row in
+                            let end = drop.items.count - (rows - row - 1) * columns
+                            HStack(alignment: .top, spacing: 8) {
+                                ForEach(max(0, end - columns)..<end, id: \.self) { index in
+                                    item(drop.items[index], side: side, wide: wide)
+                                }
+                            }
+                            .opacity(raised ? 1 : 0)
+                            .offset(y: raised ? 0 : art * 0.45)
+                        }
+                        Spacer(minLength: 0)
+                        Image("RoadwardenCasketOpenLit").resizable().scaledToFit()
+                            .frame(width: art, height: art)
+                            .shadow(color: .black, radius: 10, y: 6)
+                        Spacer(minLength: 0)
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: max(0, size.height - 100))
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                Button(WorkoutLogCopy.done, action: done)
+                    .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
+                    .frame(maxWidth: 340)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 20)
+                    .accessibilityIdentifier("phone.outcome.reward-done")
+            }
+            .background {
+                Image("LampRitualStone").resizable().scaledToFill()
+                    .frame(width: size.width, height: size.height)
+                    .clipped().overlay(Color.black.opacity(0.44))
+                    .overlay {
+                        Image("LampRitualRewardLight").resizable()
+                            .opacity(raised ? 0.72 : 0)
+                    }
+            }
+            .overlay { CelebrationMetalFrame().allowsHitTesting(false) }
+        }
+        .onAppear {
+            if opening.freshOpenID == nil { raised = true }
+            else { withAnimation(.easeOut(duration: 0.55)) { raised = true } }
+            opening.finishShow()
+        }
+    }
+
+    private func item(_ stack: ItemStack, side: CGFloat, wide: Bool) -> some View {
+        let name = ItemCatalog.name(of: stack.itemID)
+        return VStack(spacing: 2) {
+            ItemArtwork(itemID: stack.itemID, fit: .slot)
+                .frame(width: side, height: side)
+                .shadow(color: .black.opacity(0.65), radius: 5, y: 3)
+                .overlay(alignment: .topTrailing) {
+                    if opening.newItemIDs.contains(stack.itemID.rawValue) {
+                        Text(SealedRewardRevealCopy.newFind)
+                            .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.levelUp)
+                    }
+                }
+            Text(stack.quantity > 1 ? "\(name) ×\(stack.quantity)" : name)
+                .font(IronroadStyle.gameFont(size: wide ? 28 : 21))
+                .foregroundStyle(IronroadStyle.cream)
+                .lineLimit(3).minimumScaleFactor(0.7)
+            if let boost = EquipmentBoostSummary.chestLine(stack.itemID) {
+                Text(boost).font(IronroadStyle.gameFont(size: wide ? 21 : 16))
+                    .foregroundStyle(IronroadStyle.figure)
+            }
+        }
+        .shadow(color: .black, radius: 2, y: 2)
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("phone.outcome.sealed-reward.item.\(stack.itemID.rawValue)")
     }
 }

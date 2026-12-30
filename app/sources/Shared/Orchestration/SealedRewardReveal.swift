@@ -124,6 +124,7 @@ public enum SealedRewardRevealCopy {
     public static let done = "Done"
     public static let takeAll = "TAKE ALL"
     public static let addedToBag = "Added to your inventory."
+    public static let youFound = "You found"
     public static let itemsFound = "ITEMS FOUND"
     public static let commonAdded = "Loot added to your inventory."
     public static let alreadyOpened = "Already opened. These went to your inventory."
@@ -167,7 +168,7 @@ public enum SealedRewardRevealCopy {
     }
 
     static var all: [String] {
-        let fixed = [sealed, sealedElsewhere, opening, opened, stillSealed, openAction, addedToBag, itemsFound, commonAdded, alreadyOpened,
+        let fixed = [sealed, sealedElsewhere, opening, opened, stillSealed, openAction, addedToBag, itemsFound, youFound, commonAdded, alreadyOpened,
                      empty, unreadable, tapToOpen, newFind, openNext, viewInventory, continueToReward, done, takeAll]
         let pieces = OutfitLadder.live.itemIDs.union(SkillGearRules.live.itemIDs).union(Barbells.itemIDs).compactMap(EquipmentBoostSummary.chestLine)
         return fixed + pieces + [SealedRewardReveal.Casket.loot, .clue].flatMap { [heading($0), name($0), openTitle($0)] }
