@@ -16,9 +16,11 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
     public let skills: [Skill]
     /// A run, row or ride inside it, which is paid as an award of its own.
     public let hasDistance: Bool
+    public let rook: RookResult?
+    public let rookStory: RookStory?
 
     public init(workoutID: String, title: String, minutes: Int, sets: Int, lastXP: Double?, setsBeaten: Int, setsShort: Int? = nil,
-                skills: [Skill], hasDistance: Bool) {
+                skills: [Skill], hasDistance: Bool, rook: RookResult? = nil, rookStory: RookStory? = nil) {
         self.workoutID = workoutID
         self.title = title
         self.minutes = minutes
@@ -28,6 +30,8 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
         self.setsShort = setsShort
         self.skills = skills
         self.hasDistance = hasDistance
+        self.rook = rook
+        self.rookStory = rookStory
     }
 
     /// A row that says what went up beside last time's has beaten it, and one that says what fell is short of it.
@@ -51,7 +55,8 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
             workoutID: LoggedWorkouts.workoutID(for: workout.id.uuidString.lowercased()), title: workout.title,
             minutes: max(1, Int((seconds / 60).rounded())), sets: workout.setsDone, lastXP: workout.lastXP,
             setsBeaten: count { SetComparison.line($0, last: $1, kind: $2) }, setsShort: count { SetComparison.fall($0, last: $1, kind: $2) },
-            skills: Self.order(workout, figures ?? workout.figures), hasDistance: known.contains { $0?.entryKind == .distance })
+            skills: Self.order(workout, figures ?? workout.figures), hasDistance: known.contains { $0?.entryKind == .distance },
+            rook: workout.rookResult(), rookStory: RookStory(workout))
     }
 
     /// How much more it paid than last time, or how much less, for a workout of `total`. Nil the first time, and with a

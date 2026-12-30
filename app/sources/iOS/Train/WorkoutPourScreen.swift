@@ -86,7 +86,20 @@ final class WorkoutPourModel {
     }
 
     var extraLines: [FinishExtraLine] { FinishExtraLine.lines(detail) }
-    var tiles: [FinishTile] { FinishTile.tiles(outcome, detail: detail, summary: summary) }
+    var tiles: [FinishTile] {
+        var tiles = FinishTile.tiles(outcome, detail: detail, summary: summary)
+        if summary?.rook != nil {
+            tiles.removeAll { if case .kinetics = $0 { true } else { false } }
+        }
+        return tiles
+    }
+
+    /// The result from the server already includes the forged coins. Opening
+    /// this scene only plays the blows, and a replay never claims them again.
+    var matchForge: KineticsForgeReceipt? {
+        guard summary?.rook != nil, pours, let receipt = outcome.kinetics, receipt.eligibleUnits > 0 else { return nil }
+        return receipt
+    }
     /// Under the tiles: the records where there is more than one, each set that fell short, and what was left out.
     var records: [FinishRecordGroup] { FinishRecordGroup.list(detail) }
 
@@ -107,6 +120,8 @@ struct WorkoutPourServices {
     var drops = WorkoutLogDrops.none
     var itemLog: PhoneItemLogStore?
     var settings: ConnectionSettings?
+    var rookLine: ((WorkoutFinishSummary) -> RookLine?)?
+    var rookReply: ((RookReply, RookLine) -> Void)?
 }
 
 /// The XP of a workout logged here, going from the total into each skill, and
@@ -119,12 +134,16 @@ struct WorkoutPourScreen<List: View>: View {
     /// Nil where the page has it for its title.
     let words: String?
     var hasList = false
-    /// The pour is over, or was never to be.
+    /// The pour is over and any match result has been reached.
     let ended: () -> Void
     let close: () -> Void
     @ViewBuilder let list: (_ isUpright: Bool) -> List
 
     @State private var isChestOpen = false
+    private enum Step { case xp, forge, result }
+    @State private var step = Step.xp
+    @State private var line: RookLine?
+    @State private var replied = false
     @State private var isOnScreen = false
     @State private var headHeight: CGFloat = 0
     @State private var pageHeight: CGFloat = 0
@@ -141,25 +160,36 @@ struct WorkoutPourScreen<List: View>: View {
     private var reveal: SealedRewardReveal? { model.chest?.reveal.asListed(in: services.drops) }
     private var hasChest: Bool { services.openSealedReward != nil && reveal?.isShut == true }
     private var pets: [Skill] { model.outcome.petWins }
+    private var match: RookResult? { model.summary?.rook }
+    private var hasEnded: Bool { match == nil ? model.isOver : step == .result }
 
     var body: some View {
-        FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList && !isChestOpen, list: listWithRecords) {
-            if isChestOpen { chestPage } else { pour }
+        ZStack {
+            if step == .forge, let receipt = model.matchForge {
+                forge(receipt)
+            } else if step == .result, let match, !isChestOpen {
+                receipt(match)
+            } else {
+                FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList && !isChestOpen, list: listWithRecords) {
+                    if isChestOpen { chestPage } else { pour }
+                }
+            }
         }
         .onGeometryChange(for: Bool.self) { [hasList, isPad, contentPadding] proxy in
             hasList && isPad && proxy.size.width - 2 * contentPadding >= TrainPageLayout.twoColumnWidth
         } action: { hasColumn = $0 }
         .contentShape(Rectangle())
-        // Anywhere at all: straight to the end.
+        // A tap completes the XP here. The forge has its own Skip.
         .gesture(TapGesture().onEnded { model.finishNow() }, including: model.isOver ? .subviews : .all)
         .onAppear { isOnScreen = true }
         .onDisappear {
             isOnScreen = false
             model.chest?.leave()
-            ended()
+            // An interrupted match still owes its forge and result.
+            if match == nil { ended() }
         }
         .onChange(of: scenePhase) { _, phase in if phase != .active { model.chest?.leave() } }
-        .onChange(of: model.isOver, initial: true) { _, isOver in if isOver { ended() } }
+        .onChange(of: hasEnded, initial: true) { _, finished in if finished { ended() } }
         .task {
             let id = model.outcome.workoutID
             await model.play(services.readWorkout.flatMap { read in id.map { id in { try await read(id) } } })
@@ -269,6 +299,8 @@ struct WorkoutPourScreen<List: View>: View {
     }
 
     private func collected(_ frame: WorkoutPourPlan.Frame, isSmall: Bool, room: CGFloat) -> some View {
+        // A chest opens after the match, never as a shortcut past the forge.
+        let hasChest = self.hasChest && match == nil
         let isBeside = isPad && !isTall
         let chest: CGFloat = isTall ? 276 : isPad ? 180 : 150
         let prizes: FinishPrizes.Sizes = isTall ? .tall : isPad ? .pad : .phone, records = hasColumn ? [] : model.records
@@ -348,9 +380,10 @@ struct WorkoutPourScreen<List: View>: View {
         ZStack {
             Color.clear
             if isFinished {
-                Button(hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done) { if hasChest { openChest() } else { close() } }
+                let next = afterXP
+                Button(next.title, action: next.action)
                     .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
-                    .accessibilityIdentifier(hasChest ? "train.finish.chest" : "train.finish.done")
+                    .accessibilityIdentifier(next.id)
                     // It comes up where the tap that ended the pour may have been.
                     .modifier(TapsOnceStill())
                     .transition(.opacity)
@@ -359,6 +392,74 @@ struct WorkoutPourScreen<List: View>: View {
         .frame(height: sizes.done)
         .padding(.top, isPad ? 4 : 8)
         .animation(moment == nil ? .easeOut(duration: 0.25) : nil, value: isFinished)
+    }
+
+    private var afterXP: (title: String, id: String, action: () -> Void) {
+        if model.matchForge != nil { return ("Go to the forge", "train.finish.forge", { step = .forge }) }
+        if match != nil { return ("See match result", "train.finish.result", showResult) }
+        return (doneTitle, doneID, done)
+    }
+
+    private var doneTitle: String { hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done }
+    private var doneID: String { hasChest ? "train.finish.chest" : "train.finish.done" }
+    private func done() {
+        if hasChest { openChest() } else { close() }
+    }
+
+    // MARK: - The match
+
+    @ViewBuilder
+    private func forge(_ receipt: KineticsForgeReceipt) -> some View {
+        let scene = PhoneKineticsForgeView(awards: model.outcome.skillAwards, totalXP: model.outcome.totalXP,
+                                          receipt: receipt, onContinue: showResult, doneTitle: "Continue",
+                                          isWide: isPad, startsAtFirstBlow: true, close: showResult, skip: showResult)
+        if isPad {
+            scene.background { PadGateBackdrop(isDimmed: true).ignoresSafeArea() }
+        } else {
+            // The inbox already has its own navigation bar.
+            let phone = scene
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(IronroadStyle.phoneRail, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Skip", action: showResult).accessibilityIdentifier("phone.forge.skip")
+                    }
+                }
+            if hasList { NavigationStack { phone } } else { phone }
+        }
+    }
+
+    private func showResult() {
+        guard step != .result, let summary = model.summary, summary.rook != nil else { return }
+        line = services.rookLine?(summary)
+        step = .result
+    }
+
+    private func receipt(_ result: RookResult) -> some View {
+        VStack(spacing: 12) {
+            RookMatchReceipt(result: result, title: model.summary?.title ?? model.outcome.workoutTitle, line: line,
+                             isQuiet: services.rookLine != nil && line == nil, isPad: isPad)
+            Group {
+                if let line, !line.replies.isEmpty, !replied, let send = services.rookReply {
+                    RookChoices(line: line) { reply in
+                        guard !replied else { return }
+                        replied = true
+                        send(reply, line)
+                        done()
+                    }
+                } else {
+                    Button(doneTitle, action: done)
+                        .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
+                        .accessibilityIdentifier(doneID)
+                }
+            }
+            .modifier(TapsOnceStill())
+            .frame(maxWidth: 600)
+            .padding(.horizontal, 16)
+        }
+        .padding(.bottom, isPad && !isTall ? 24 : sizes.foot + 4)
+        .containerIdentifier("train.finish.rook")
     }
 
     // MARK: - The chest
@@ -376,6 +477,136 @@ struct WorkoutPourScreen<List: View>: View {
         isChestOpen = true
         chest.open(settings: services.settings, itemLog: services.itemLog, feedback: feedback,
                    isOnScreen: { isOnScreen && isChestOpen && scenePhase == .active }, request: request)
+    }
+}
+
+/// Rook's score is over the agreed sets only. Personal XP and the coins
+/// forged from it belong to the pages that have just finished.
+private struct RookMatchReceipt: View {
+    let result: RookResult
+    let title: String
+    let line: RookLine?
+    let isQuiet: Bool
+    let isPad: Bool
+    private let plum = Color(hex: 0xF1CBFA)
+    private var name: String { RowRivalInstant.name }
+    private var difference: Int { result.you - result.rook }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let wide = isPad && proxy.size.width >= 850 && proxy.size.width > proxy.size.height
+            ScrollView {
+                VStack(spacing: 12) {
+                    Text(title)
+                        .font(IronroadStyle.gameFont(size: isPad ? 26 : 20))
+                        .foregroundStyle(IronroadStyle.muted)
+                        .multilineTextAlignment(.center)
+                    if wide {
+                        HStack(spacing: 30) {
+                            conversation(height: 260)
+                            score
+                        }
+                        .padding(.horizontal, 28)
+                    } else {
+                        // The encore has its own five-set panel below the speech.
+                        let compact = line?.benchKilograms != nil || proxy.size.height < 540
+                        conversation(height: min(compact ? 160 : 300, proxy.size.width * 0.54))
+                        score
+                    }
+                }
+                .padding(.top, 8)
+                .frame(maxWidth: wide ? 1_120 : 600, minHeight: wide ? proxy.size.height : nil, alignment: wide ? .center : .top)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    @ViewBuilder
+    private func conversation(height: CGFloat) -> some View {
+        if let line {
+            RookConversation(line: line, pictureHeight: height)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                RookScenePicture(scene: difference > 0 ? .payback : difference < 0 ? .encore : .offer, height: height)
+                TrainPalette.gold.frame(height: 2)
+                if !isQuiet {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(name).foregroundStyle(plum)
+                        Text("“\(reaction)”").foregroundStyle(IronroadStyle.cream)
+                    }
+                    .font(IronroadStyle.gameFont(size: isPad ? 25 : 20))
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 10)
+                }
+            }
+            .background(Color(hex: 0x291D24))
+        }
+    }
+
+    private var reaction: String {
+        if difference == 0 { return "A draw? I counted twice." }
+        if difference == 1 { return "One point. I should’ve kept my mouth shut." }
+        if difference > 0 { return "All right, you got me. Same time next week?" }
+        return "\(XPFormat.whole(difference)) XP. I’ll take it."
+    }
+
+    private var verdict: String {
+        if difference == 0 { return "It’s a draw" }
+        return "\(difference > 0 ? "You" : name) won by \(XPFormat.whole(difference)) XP"
+    }
+
+    private var score: some View {
+        VStack(spacing: isPad ? 22 : 16) {
+            Text(verdict)
+                .font(IronroadStyle.gameFont(size: isPad ? 36 : 28))
+                .foregroundStyle(difference > 0 ? IronroadStyle.figure : IronroadStyle.cream)
+                .accessibilityIdentifier("train.finish.rook.verdict")
+            HStack {
+                Text("You  \(XPFormat.whole(result.you))").foregroundStyle(IronroadStyle.cream)
+                Spacer(minLength: 12)
+                Text("\(name)  \(XPFormat.whole(result.rook))").foregroundStyle(plum)
+            }
+            TrainPalette.gold.opacity(0.5).frame(height: 1)
+            if let transfer = result.transfer {
+                if transfer == 0 {
+                    Text("No Kinetics changed hands").foregroundStyle(IronroadStyle.cream)
+                } else {
+                    HStack(spacing: 10) {
+                        Image("KineticCoin").resizable().scaledToFit().frame(width: 40, height: 40)
+                        let unit = transfer.magnitude == 1 ? "Kinetic" : "Kinetics"
+                        Text("\(CountFormat.whole(transfer)) \(unit) \(transfer > 0 ? "from" : "to") \(name)")
+                            .font(IronroadStyle.gameFont(size: isPad ? 28 : 24))
+                            .foregroundStyle(transfer > 0 ? TrainPalette.good : TrainPalette.rest)
+                        Spacer(minLength: 0)
+                    }
+                }
+                if let yours = result.yourBefore, let newYours = result.yourAfter,
+                   let his = result.rookBefore, let newHis = result.rookAfter {
+                    balance("Your balance", yours, newYours, colour: IronroadStyle.figure)
+                    balance("\(name)’s balance", his, newHis, colour: plum)
+                }
+            } else {
+                Text("\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.sets(result.count))")
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+        }
+        .font(IronroadStyle.gameFont(size: isPad ? 25 : 20))
+        .lineLimit(1).minimumScaleFactor(0.65)
+        .padding(.horizontal, isPad ? 24 : 20)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func balance(_ label: String, _ before: Int64, _ after: Int64, colour: Color) -> some View {
+        HStack(spacing: 12) {
+            Text(label).foregroundStyle(IronroadStyle.cream)
+            Spacer(minLength: 4)
+            Text(KineticsFormat.amount(before)).foregroundStyle(IronroadStyle.muted)
+            Image(systemName: "arrow.right").font(.system(size: 14)).foregroundStyle(IronroadStyle.muted)
+            Text(KineticsFormat.amount(after))
+                .font(IronroadStyle.gameFont(size: isPad ? 31 : 26)).foregroundStyle(colour)
+        }
     }
 }
 

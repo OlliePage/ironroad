@@ -113,7 +113,8 @@ struct PhoneWorkoutOutcomeScreen: View {
     /// The pour takes the place of a forge, and only for a workout logged here.
     static func pourOwed(_ detail: PhoneOutcomeDetail, in inbox: PhoneOutcomeInbox) -> WorkoutPourModel? {
         guard case .canonical(let outcome) = detail, inbox.owesPour(outcome) else { return nil }
-        return WorkoutPourModel(outcome: outcome, summary: nil, pours: true)
+        let summary = LiveWorkoutFiles().rookSummary(for: outcome.workoutID, scope: inbox.presentationIdentity.readScope)
+        return WorkoutPourModel(outcome: outcome, summary: summary, pours: true)
     }
 
     private var renderTaskIdentity: PhoneOutcomeRenderTaskIdentity {
@@ -173,7 +174,7 @@ struct PhoneWorkoutOutcomeScreen: View {
                 // it has already struck outlive a change of width.
                 if let pour {
                     WorkoutPourScreen(model: pour, services: .init(readWorkout: readWorkout, openSealedReward: openSealedReward, drops: drops,
-                                                                   itemLog: itemLog, settings: settings),
+                                                                   itemLog: itemLog, settings: settings).withRook(files: LiveWorkoutFiles(), scope: renderIdentity.readScope),
                                       isPad: isWide, contentPadding: 24, words: pour.outcome.workoutTitle,
                                       ended: { inbox.finishPour(pour.outcome.id, identity: renderIdentity) }, close: { dismiss() }) { _ in EmptyView() }
                         .padding(.top, isWide ? 24 : 0)
@@ -264,7 +265,8 @@ struct PhoneWorkoutOutcomeScreen: View {
             }
         }
         .onDisappear {
-            if !isForgeAlone { inbox.finishForge(detail.id, identity: renderIdentity) }
+            // A pour owns its own completion, which can be after the forge.
+            if !isForgeAlone && pour == nil { inbox.finishForge(detail.id, identity: renderIdentity) }
         }
         .onAppear { isScreenVisible = true }
         .onDisappear {

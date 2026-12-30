@@ -251,6 +251,7 @@
 		26EBFA92928C640201E125AF /* PhonePauseCurtain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A6108336D90FFF3BC06ACD7 /* PhonePauseCurtain.swift */; };
 		27131340BBA551375B71C848 /* PhoneWorkoutPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEE8482DAB4907A63B74ECBD /* PhoneWorkoutPresentationTests.swift */; };
 		27154EDF521432C2110B880F /* ActivityReceiptLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6809BE2B257B708388211D7D /* ActivityReceiptLookup.swift */; };
+		2718AC0C2493DF80ED4E8141 /* RookConversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C16DE480FAEBA625B1BB819 /* RookConversation.swift */; };
 		272B3B97D617256B42F15C68 /* PhoneConnectPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADB7D1E498A9633D5B552E64 /* PhoneConnectPromptTests.swift */; };
 		274FFB5E5340A5761F31AB79 /* PlanWeekPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A496B666FD315D2602AA5170 /* PlanWeekPresentation.swift */; };
 		275DEE99AECF541A096EBA90 /* WatchComplicationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B594F3F382CC1F76D1DFDE5 /* WatchComplicationTests.swift */; };
@@ -1952,6 +1953,7 @@
 		2B7D1927E563B5503ADACD47 /* IronroadSkillsWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IronroadSkillsWidget.swift; sourceTree = "<group>"; };
 		2BE825159A92B5C96C1CC1D6 /* WatchOutingViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchOutingViewTests.swift; sourceTree = "<group>"; };
 		2C0E89A338819E9C07C6B1B3 /* WatchRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRun.swift; sourceTree = "<group>"; };
+		2C16DE480FAEBA625B1BB819 /* RookConversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RookConversation.swift; sourceTree = "<group>"; };
 		2C276C2769F1F500DCBD660E /* SkillIcons.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = SkillIcons.xcassets; sourceTree = "<group>"; };
 		2C6F91A4F76CD802F62BB7D6 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		2C8ED41D971794D839EB8098 /* PhoneSkillTrainingHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillTrainingHistory.swift; sourceTree = "<group>"; };
@@ -3537,6 +3539,7 @@
 				11D51713D2F9F7D97999BE84 /* RestRoadScene.swift */,
 				790606EEDD876FAC2389F2CD /* RestRoadScreen.swift */,
 				183C2795FE366C210F90B3D4 /* RestSetPanel.swift */,
+				2C16DE480FAEBA625B1BB819 /* RookConversation.swift */,
 				1D50D7627F88079818BCEE91 /* RoutineExerciseCard.swift */,
 				3B8FFE92CF43A847784311F7 /* RoutineFolderPicker.swift */,
 				3A30AC613FE6F9D4A3AF1AA2 /* RoutinePage.swift */,
@@ -6613,6 +6616,7 @@
 				50072610646219C6958BC438 /* RewardLightView.swift in Sources */,
 				1F8DC0FA9785B2761AD97A3F /* RoadwardenCloth.metal in Sources */,
 				1DBBED8C2C94F248AB30AA71 /* RookArtwork.swift in Sources */,
+				2718AC0C2493DF80ED4E8141 /* RookConversation.swift in Sources */,
 				1F944BE19F13ADE1AABD102F /* RouteChartDrawing.swift in Sources */,
 				DF32882A74EB952F1EA26073 /* RouteChartScreen.swift in Sources */,
 				99211DA152A5CBD7D8761D67 /* RouteChartWindow.swift in Sources */,

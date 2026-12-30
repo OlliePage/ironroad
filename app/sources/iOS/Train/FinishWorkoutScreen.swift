@@ -312,6 +312,7 @@ private struct FinishPour<List: View>: View {
     let leave: () -> Void
     let list: (Bool) -> List
     @State private var model: WorkoutPourModel
+    @State private var renderIdentity: PhoneOutcomePresentationIdentity
 
     init(result: PhoneClaimedResult, summary: WorkoutFinishSummary, inbox: PhoneOutcomeInbox, services: WorkoutPourServices, isPad: Bool,
          contentPadding: CGFloat, words: String?, leave: @escaping () -> Void, list: @escaping (Bool) -> List) {
@@ -323,12 +324,15 @@ private struct FinishPour<List: View>: View {
         self.leave = leave
         self.list = list
         _model = State(initialValue: WorkoutPourModel(outcome: result.outcome, summary: summary, pours: result.pours))
+        _renderIdentity = State(initialValue: inbox.presentationIdentity)
     }
 
     var body: some View {
         WorkoutPourScreen(model: model, services: services, isPad: isPad, contentPadding: contentPadding, words: words, hasList: true,
-                          ended: { inbox.finishPour(model.outcome.id, identity: inbox.presentationIdentity) }, close: leave, list: list)
-            .task { await inbox.didRenderCanonical(.init(outcome: model.outcome, identity: inbox.presentationIdentity)) }
+                          ended: { inbox.finishPour(model.outcome.id, identity: renderIdentity) }, close: leave, list: list)
+            .task {
+                await inbox.didRenderFinish(.init(outcome: model.outcome, identity: renderIdentity), hasMatch: model.summary?.rook != nil)
+            }
     }
 }
 

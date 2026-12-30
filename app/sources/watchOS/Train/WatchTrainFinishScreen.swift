@@ -4,6 +4,7 @@ import SwiftUI
 /// The end of a workout: save it, go on, or throw it away. Once it is saved,
 /// what it brought pours into its skills.
 struct WatchTrainFinishScreen: View {
+    @State private var viewedAwards: String?
     let train: WatchTrain
     let finish: LiveWorkoutStore.Finish
     /// Leaves the page, by way of the box if the workout brought one.
@@ -15,11 +16,17 @@ struct WatchTrainFinishScreen: View {
 
     var body: some View {
         if let outcome = train.result?.workoutOutcome {
-            WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: WorkoutFinishSummary.order(finish.workout, finish.figures), pets: outcome.petWins),
-                             gain: WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? .now, figures: finish.figures)
-                                 .gainOnLastTime(total: outcome.totalXP),
-                             shortfalls: train.shortfalls,
-                             since: train.resultAt ?? .now, time: train.time) { leave(outcome) }
+            let summary = WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? .now, figures: finish.figures)
+            let match = summary.workoutID == outcome.workoutID ? summary.rook : nil
+            if let match, viewedAwards == summary.workoutID {
+                WatchRookResult(result: match) { leave(outcome) }
+            } else {
+                WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: summary.skills, pets: outcome.petWins),
+                                 gain: summary.gainOnLastTime(total: outcome.totalXP), shortfalls: train.shortfalls,
+                                 since: train.resultAt ?? .now, time: train.time, hasMatch: match != nil) {
+                    if match != nil { viewedAwards = summary.workoutID } else { leave(outcome) }
+                }
+            }
         } else if train.isAskingToDiscard {
             WatchDiscardScreen(sets: finish.workout.setsDone, xp: finish.reading?.total,
                                discard: { Task { await train.discard() } }, keep: { train.isAskingToDiscard = false })
@@ -124,6 +131,47 @@ struct WatchTrainFinishScreen: View {
     }
 }
 
+/// A separate page keeps the personal awards intact even in a loss.
+/// Dismissing it follows the normal chest and result acknowledgement route.
+private struct WatchRookResult: View {
+    let result: RookResult
+    let done: () -> Void
+
+    var body: some View {
+        WatchTrainPage { scale in
+            Text(WorkoutLogCopy.matchXP)
+                .font(IronroadStyle.gameFont(size: scale(18)))
+                .foregroundStyle(WatchTrainColour.cream)
+                .placed(scale, 20, 12, 110, 24, alignment: .leading)
+            RookPortrait(size: scale(51)).placed(scale, 78.5, 38, 51, 51)
+            Text(result.you == result.rook ? "Draw" : result.you > result.rook ? "You won" : "Rook won")
+                .font(IronroadStyle.gameFont(size: scale(28)))
+                .foregroundStyle(WatchTrainColour.figure)
+                .placed(scale, 12, 92, 184, 30)
+            HStack(spacing: 0) {
+                total("You", result.you, WatchTrainColour.cream, scale)
+                Color(hex: 0x926880).frame(width: scale(1), height: scale(35))
+                total(RowRivalInstant.name, result.rook, Color(hex: 0xEEC1FA), scale)
+            }
+            .frame(width: scale(182), height: scale(56))
+            .background(Color(hex: 0x291C24), in: RoundedRectangle(cornerRadius: scale(10)))
+            .placed(scale, 13, 129, 182, 56)
+            WatchDoneButton(scale: scale, done: done)
+        }
+        .containerIdentifier("watch.train.rook.result")
+    }
+
+    private func total(_ name: String, _ xp: Int, _ colour: Color, _ scale: WatchBoardScale) -> some View {
+        VStack(spacing: scale(1)) {
+            Text(name).font(IronroadStyle.gameFont(size: scale(16)))
+            IronroadStyle.numberText(XPFormat.whole(xp), size: scale(22))
+        }
+        .lineLimit(1).minimumScaleFactor(0.65)
+        .foregroundStyle(colour)
+        .frame(maxWidth: .infinity)
+    }
+}
+
 struct WatchDoneButton: View {
     let scale: WatchBoardScale
     let done: () -> Void
@@ -150,6 +198,7 @@ struct WatchSavedScreen: View {
     let time: (Date) -> Date
     /// What there is to say of a run beside its XP, a line each: "5th of 10 at 6 km."
     var notes: [String] = []
+    var hasMatch = false
     let done: () -> Void
 
     /// What stands between the total and the skills.
@@ -169,7 +218,14 @@ struct WatchSavedScreen: View {
             TimelineView(.animation(minimumInterval: 1 / 20)) { moment in
                 pour(plan.frame(at: time(moment.date).timeIntervalSince(since)), scale)
             }
-            WatchDoneButton(scale: scale, done: done)
+            if hasMatch {
+                Button("Match result", action: done)
+                    .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 184, height: 36, text: 19))
+                    .placed(scale, 12, 196, 184, 36)
+                    .accessibilityIdentifier("watch.train.rook.show")
+            } else {
+                WatchDoneButton(scale: scale, done: done)
+            }
         }
         .containerIdentifier("watch.train.saved")
     }
