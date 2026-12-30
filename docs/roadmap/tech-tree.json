@@ -12251,7 +12251,7 @@
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
       "depends": [
@@ -12264,7 +12264,8 @@
         "app/sources/watchOS/Train/WatchRunRoadPage.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-road"
+      "branch": "Codex/sh-rook-road",
+      "session": "Codex/sh-rook-road — Space the three bikes on a phone and review real previous efforts beside the map"
     },
     {
       "id": "sh-rook-stakes",
