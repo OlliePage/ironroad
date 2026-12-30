@@ -46,6 +46,8 @@ struct RivalProfileTests {
                 for index in 1...2 {
                     let end = now.addingTimeInterval(-Double(day) * 86400 + Double(index) * 3600)
                     let id = "lift-\(day)-\(index)"
+                    try conn.execute(sql: "INSERT INTO xp_award (user_id, workout_id, kind, occurred_at) VALUES ('owner', ?, 'earned', ?)",
+                                     arguments: [id, end.timeIntervalSince1970])
                     try conn.execute(sql: "INSERT INTO workout_log (user_id, workout_id, title, ended_at) VALUES ('owner', ?, 'Gym', ?)",
                                      arguments: [id, end.timeIntervalSince1970])
                     try conn.execute(sql: "INSERT INTO workout_exercise (user_id, workout_id, exercise_index, title) VALUES ('owner', ?, 0, 'Bench')",
