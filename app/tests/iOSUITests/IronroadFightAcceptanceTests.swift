@@ -120,6 +120,7 @@ final class IronroadFightAcceptanceTests: XCTestCase {
         clearAnyOutcomePresentation()
         button("phone.navigation.settings").tap()
         assertVisible("phone.settings.screen")
+        button("phone.settings.connectors").tap()
         button("phone.settings.connection").tap()
         assertVisible("phone.settings.connection.screen")
         reveal("phone.settings.developer-disclosure").tap()

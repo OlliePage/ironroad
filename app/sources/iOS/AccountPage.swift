@@ -2,27 +2,25 @@ import IronroadCore
 import SwiftUI
 import UIKit
 
-/// Connecting on iPad. Apple's button is all that most players see. Setup codes,
-/// addresses and keys are folded away, which has nothing to do with room.
-struct PadSettingsConnection: View {
+/// Settings › Connectors › Apple account. Apple's button is all that most
+/// players see. Setup codes, addresses and keys are folded away, which has
+/// nothing to do with room.
+struct AccountPage: View {
     @ObservedObject var settings: ConnectionSettings
     @Bindable var form: SettingsForm
-    let layout: SettingsPadLayout
-    var hevy: PhoneHevyConnectionStore?
-    let onConnected: (() -> Void)?
+    /// Where a full setup code takes the player once it has connected them.
+    let onConnected: () -> Void
+    /// An iPad's page stays open: its first line then says what it is connected to.
+    let onSaved: () -> Void
+    @Environment(\.openWelcome) private var openWelcome
     @Environment(\.joinAsNewPlayer) private var joinAsNewPlayer
 
     var body: some View {
-        PadSettingsWords(form.status, size: PadPanes.Size.button)
-            .accessibilityIdentifier("phone.settings.connection.status")
-            .padding(.vertical, 8)
-            .padSettingsCard()
-            .task(id: settings.configurationVersion) { await hevy?.refresh() }
-        if let world = form.worldToSignInTo { signInCard(world).padSettingsCard(padding: 20) }
-        if settings.isSignedIn {
-            PadSignedIn(hasEnded: form.endedWorld != nil, signIn: form.signIn).padSettingsCard(padding: 20)
-        }
-        if let hevy { PadHevyConnection(store: hevy) }
+        let isSignedIn = settings.isSignedIn && form.endedWorld == nil
+        ConnectorIntro(connector: .apple, words: isSignedIn ? SettingsCopy.accountIntro : form.status,
+                       identifier: isSignedIn ? "phone.settings.signed-in" : "phone.settings.connection.status")
+        if let world = form.worldToSignInTo { signInCard(world) }
+        if settings.isSignedIn { SettingsSignedIn(hasEnded: form.endedWorld != nil, signIn: form.signIn) }
         if let world = form.selectedBundledWorld { worldCard(world) }
         if form.offersDeveloperSettings { developerCard }
         if form.showsSetupCode {
@@ -35,7 +33,7 @@ struct PadSettingsConnection: View {
         // Whatever the answer, the player is on this page by their own hand.
         form.chosen = .connection
         switch answer {
-        case .connected(canWrite: true): onConnected?()
+        case .connected(canWrite: true): onConnected()
         case .asksToReplace:
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         case .connected, .refused: break
@@ -43,18 +41,15 @@ struct PadSettingsConnection: View {
     }
 
     private func signInCard(_ world: ServerWorld) -> some View {
-        PadSignIn(world: world, signIn: form.signIn) { finish(.connected(canWrite: true)) }
+        SettingsSignIn(world: world, signIn: form.signIn) { finish(.connected(canWrite: true)) }
     }
 
     // MARK: The setup code
 
     private var setupCodeCard: some View {
-        // A narrow pane has no room for the two side by side.
-        let isNarrow = layout.paneWidth < 420
-        let pair = isNarrow ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-        return VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 16) {
             PadSettingsLabel(ConnectionCopy.setupCodeHeader)
-            pair {
+            HStack(spacing: 10) {
                 SetupCodeField(setupCode: $form.setupCode, placeholder: "")
                     .submitLabel(.go)
                     .onSubmit { finish(form.apply(form.setupCode)) }
@@ -72,7 +67,7 @@ struct PadSettingsConnection: View {
                     finish(form.apply(pasted))
                 }
                 .buttonStyle(SettingsButtonStyle())
-                .frame(width: isNarrow ? nil : 120)
+                .frame(width: 96)
                 .accessibilityIdentifier("phone.settings.setup-code.paste")
             }
             if let message = form.setupCodeMessage {
@@ -86,7 +81,7 @@ struct PadSettingsConnection: View {
             }
             PadSettingsWords(ConnectionCopy.setupCodeHint, size: PadPanes.Size.small, colour: IronroadStyle.muted)
         }
-        .padSettingsCard(padding: 20)
+        .accountCard()
         // A code dragged over from another window is a paste by another road.
         .dropDestination(for: String.self) { dropped, _ in
             guard let code = dropped.first else { return false }
@@ -110,7 +105,7 @@ struct PadSettingsConnection: View {
                     .accessibilityIdentifier("phone.settings.setup-code.cancel-replacement")
             }
         }
-        .padSettingsCard(padding: 20)
+        .accountCard()
     }
 
     // MARK: A build that carries its owner's keys
@@ -137,7 +132,7 @@ struct PadSettingsConnection: View {
             .buttonStyle(SettingsButtonStyle(weight: .quiet))
             .accessibilityIdentifier("phone.settings.bundled-connect")
         }
-        .padSettingsCard(padding: 20)
+        .accountCard()
     }
 
     // MARK: Developer settings
@@ -162,10 +157,9 @@ struct PadSettingsConnection: View {
                     PadSettingsWords(error, colour: IronroadStyle.decayText)
                         .accessibilityIdentifier("phone.settings.error")
                 }
-                // The page stays open: its first line now says what it is connected to.
                 Button(SettingsCopy.saveConnection) {
                     form.chosen = .connection
-                    _ = form.save()
+                    if form.save() { onSaved() }
                 }
                 .buttonStyle(SettingsButtonStyle())
                 .accessibilityIdentifier("phone.settings.save")
@@ -176,10 +170,13 @@ struct PadSettingsConnection: View {
                     PadSettingsWords(ConnectionCopy.joinAsNewHint(on: DeviceWords.kind), size: PadPanes.Size.small,
                                      colour: IronroadStyle.muted)
                 }
+                Button(SettingsCopy.welcomeTitle) { openWelcome() }
+                    .buttonStyle(SettingsButtonStyle(weight: .quiet))
+                    .accessibilityIdentifier("phone.settings.welcome")
             }
         }
         .padding(.vertical, -4)
-        .padSettingsCard()
+        .accountCard()
     }
 
     @ViewBuilder private var fields: some View {
@@ -209,4 +206,8 @@ struct PadSettingsConnection: View {
         .buttonStyle(.plain)
         .padHover(cornerRadius: 5)
     }
+}
+
+private extension View {
+    func accountCard() -> some View { frame(maxWidth: .infinity, alignment: .leading).padding(14).settingsSurface() }
 }

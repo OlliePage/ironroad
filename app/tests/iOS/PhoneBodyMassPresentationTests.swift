@@ -135,7 +135,7 @@ final class PhoneBodyMassPresentationTests: XCTestCase {
         let host = try WorkoutViewHost.settingsPanel(PhoneBodyMassScreen(store: fixture.model, refresh: {}))
         defer { host.close() }
         try await settle()
-        let (field, keyboard) = try await host.typing(in: "e.g. 82.4", clearance: 60)
+        let (field, keyboard) = try await host.typing(inField: { _ in true }, called: "weight", clearance: 60)
         XCTAssertLessThan(field.maxY, keyboard.minY - 60)
     }
 

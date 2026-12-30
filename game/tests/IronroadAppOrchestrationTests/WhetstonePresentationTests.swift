@@ -13,7 +13,7 @@ struct WhetstonePresentationTests {
                                        .quads: Double(LevelCurve.xp(forLevel: 99))]
         let options = WhetstonePresentation.options(
             totalXPBySkill: totals, atWork: [WhetstoneAtWork(skill: .back, level: 50, charge: 5_000, left: 1_200.2, usedAt: date)])
-        #expect(options.map(\.skill) == Skill.allCases)
+        #expect(options.map(\.skill) == Skill.gridOrder)
         let details = Dictionary(uniqueKeysWithValues: options.map { ($0.skill, $0.detail) })
         #expect(details[.chest] == "+413,472 XP")
         #expect(details[.back] == "1,201 XP left")

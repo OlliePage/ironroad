@@ -280,7 +280,7 @@ struct PadPlacesTests {
         form.weight.pick(yesterday)
         form.chosen = .bodyWeight
         #expect(form.weight.pickedAt == yesterday)
-        form.chosen = .sleep
+        form.chosen = .fadingSpeed
         #expect(form.weight.pickedAt == (typed.isEmpty ? nil : yesterday))
     }
 

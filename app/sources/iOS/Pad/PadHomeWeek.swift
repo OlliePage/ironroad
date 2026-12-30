@@ -108,6 +108,7 @@ struct PadHomeBack: View {
         .buttonStyle(.plain)
         .padHover(cornerRadius: 5)
         .accessibilityIdentifier("phone.panel.back")
+        .swipesBack(action)
     }
 }
 

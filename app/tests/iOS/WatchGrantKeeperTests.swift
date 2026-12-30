@@ -1330,7 +1330,7 @@ final class WatchChangesSettingsPresentationTests: XCTestCase {
         var text = ""
         for width: CGFloat in [390, 320] {
             let host = try WorkoutViewHost(VStack(spacing: 0) {
-                CelebrationSoundsRow(settings: phone.settings)
+                SettingsRowLabel(title: DiaryCopy.celebrationSoundsSetting, symbol: "sparkles")
                 SettingsWatchChangesRow(keeper: phone.keeper)
             }.background(IronroadStyle.inset).frame(width: width).preferredColorScheme(.dark))
             defer { host.close() }

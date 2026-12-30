@@ -54,7 +54,7 @@ struct PhoneSkillsWidgetTests {
         let saved = try #require(f.store.load())
         #expect(saved.totalLevel == skills.totalLevel)
         #expect(saved.totalLevel == 300)
-        #expect(saved.lowestSkills.map(\.skill) == Array(Skill.allCases.prefix(5)))
+        #expect(saved.lowestSkills.map(\.skill) == Array(Skill.gridOrder.prefix(5)))
         #expect(saved.portrait(at: Date()) == .unarmed)
         let bytes = try Data(contentsOf: f.store.directory.appendingPathComponent("snapshot.json"))
         let text = String(decoding: bytes, as: UTF8.self)

@@ -90,8 +90,8 @@ struct FriendsPresentation: Equatable {
 
     /// The grid, in the Skills page's order. A skill this app does not know is
     /// left out, though it still counts in the total the server gives.
-    static func tiles(_ levels: FriendLevels) -> [Tile] {
-        Skill.allCases.map { skill in
+    static func tiles(_ levels: FriendLevels, across columns: Int = 3) -> [Tile] {
+        Skill.grid(across: columns).map { skill in
             Tile(skill: skill, level: levels.skills.first { $0.skill == skill.rawValue }?.level ?? LevelCurve.minimumLevel)
         }
     }

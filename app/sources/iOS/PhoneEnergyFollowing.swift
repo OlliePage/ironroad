@@ -41,8 +41,8 @@ extension RecoveryEnergyStore {
         return sleepSpeaksForItself ? sleepState.detail : "Your latest Energy reading counts real sleep. Each night counts once."
     }
     var sleepSwitchDetail: String {
-        !sleepSwitchIsOn && sleepCountsElsewhere ? "Your latest Energy reading counts real sleep."
-            : SettingsCopy.sleepDetail(isOn: sleepSwitchIsOn)
+        if sleepSwitchIsOn { return sleepIsMissing ? sleepTitle : SettingsCopy.sleepOn }
+        return sleepCountsElsewhere ? SettingsCopy.sleepElsewhere : SettingsCopy.sleepOff
     }
 }
 

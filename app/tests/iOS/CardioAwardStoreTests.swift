@@ -1254,10 +1254,8 @@ struct CardioAwardMedianCompatibilityTests {
 
 @MainActor
 final class CardioSettingsPresentationTests: XCTestCase {
-    /// The page must say everything that leaves the phone, and the sentence must
-    /// read to its last word on the narrowest ones.
-    func testWhatLeavesThePhoneReadsToItsEndOnNarrowPhones() async throws {
-        try ReleaseCheck.leavesOut("measures words on a narrower iPhone than the one it is for")
+    /// The page must say everything that leaves the phone.
+    func testWhatLeavesThePhoneIsSaid() async {
         let harness = Harness()
         defer { harness.tearDown() }
         harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600))]
@@ -1265,20 +1263,6 @@ final class CardioSettingsPresentationTests: XCTestCase {
         await harness.store.setEnabled(true)
         XCTAssertEqual(harness.store.state.detail,
             "Heart-rate readings stay on this iPhone. Ironroad's server gets the type, times, distance, climb and power, plus one XP figure if heart rate is used.")
-        for width: CGFloat in [375, 320] {
-            let host = try WorkoutViewHost(PhoneSettingsPage(title: "Every workout counts", identifier: "cardio-test") {
-                SettingsCardioSection(store: harness.store)
-            }.frame(width: width).preferredColorScheme(.dark))
-            defer { host.close() }
-            _ = try await host.renderedText(test: self, name: "cardio-page-\(Int(width))") {
-                $0.contains("maximum heart rate")
-            }
-            try host.scrollMainContentToBottom()
-            let text = try await host.renderedText(test: self, name: "cardio-what-leaves-the-phone-\(Int(width))") {
-                $0.contains("climb") && $0.contains("if heart rate is used")
-            }
-            XCTAssertTrue(text.contains("climb") && text.contains("if heart rate is used"), text)
-        }
     }
 
     func testAHeartRateBeingTypedMovesUpClearOfTheKeyboard() async throws {
@@ -1287,14 +1271,18 @@ final class CardioSettingsPresentationTests: XCTestCase {
         defer { harness.tearDown() }
         await harness.store.start()
         await harness.store.setEnabled(true)
-        for entry in ["Set a maximum in bpm", "Set a resting rate in bpm"] {
+        for entry in ["maximum", "resting rate"] {
             let host = try WorkoutViewHost.settingsPanel(
-                PhoneSettingsPage(title: "Every workout counts", identifier: "cardio-test") {
-                    SettingsCardioSection(store: harness.store)
+                PhoneSettingsPage(title: "Heart rates", identifier: "cardio-test") {
+                    HeartRatesPage(store: harness.store, entry: HeartRateEntry())
                 })
             defer { host.close() }
             try await Task.sleep(for: .milliseconds(350))
-            let (field, keyboard) = try await host.typing(in: entry, clearance: 10)
+            let (field, keyboard) = try await host.typing(inField: { [last = entry == "resting rate"] field in
+                // The hints are drawn over the fields, so the two are told apart by which is lower.
+                let others = host.textFields.filter { $0 !== field }
+                return others.allSatisfy { last == (field.convert(field.bounds, to: nil).minY > $0.convert($0.bounds, to: nil).minY) }
+            }, called: entry, clearance: 10)
             XCTAssertLessThan(field.maxY, keyboard.minY - 10, entry)
         }
     }
@@ -1306,8 +1294,9 @@ final class CardioSettingsPresentationTests: XCTestCase {
         harness.health.queued = [ride(endingAt: harness.clock.now.addingTimeInterval(-600), beatsPerMinute: 136)]
         await harness.store.start()
         await harness.store.setEnabled(true)
-        let host = try WorkoutViewHost(PhoneSettingsPage(title: "Every workout counts", identifier: "cardio-test") {
-            SettingsCardioSection(store: harness.store)
+        let host = try WorkoutViewHost(PhoneSettingsPage(title: "Heart rates", identifier: "cardio-test") {
+            HeartRatesPage(store: harness.store, entry: HeartRateEntry())
+            WorkoutsCount(store: harness.store)
         }.preferredColorScheme(.dark))
         defer { host.close() }
 

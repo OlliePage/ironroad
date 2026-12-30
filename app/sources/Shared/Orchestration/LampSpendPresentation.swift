@@ -45,7 +45,7 @@ public enum LampSpendPresentation {
     public static func options(
         grade: LampGrade, quantity: Int, totalXPBySkill: [Skill: Double], rules: LampRules = .default
     ) -> [SkillOption] {
-        Skill.allCases.map { skill in
+        Skill.gridOrder.map { skill in
             guard let total = totalXPBySkill[skill] else {
                 return SkillOption(skill: skill, level: nil, preview: nil, usable: 0, detail: "Level not loaded")
             }

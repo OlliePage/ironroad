@@ -7,60 +7,28 @@ struct PhoneWorkoutSyncStatusView: View {
     @ObservedObject var viewModel: PhoneWorkoutSyncStatusViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(Self.title)
-                .font(IronroadStyle.gameFont(size: 21))
-                .foregroundStyle(IronroadStyle.figure)
-
-            if viewModel.isLastKnown {
-                Text(Self.showingSaved)
-                    .foregroundStyle(IronroadStyle.cream)
-            }
-
+        SourceStatusCard(badge: .hevy, title: Self.title) {
+            if viewModel.isLastKnown { PadSettingsWords(Self.showingSaved) }
             if let snapshot = viewModel.snapshot {
-                sourceFacts(snapshot)
+                ForEach(Self.standing(snapshot), id: \.message) { PadSettingsWords($0.message, colour: $0.isFailure ? IronroadStyle.decayText : IronroadStyle.cream) }
+                ForEach(Self.contacts(snapshot), id: \.name) { SourceStatusFact(name: $0.name, value: Self.formatted($0.time)) }
+                if Self.awaitsFirstImport(snapshot) { PadSettingsWords(Self.noImport) }
+                ForEach(Self.backlog(snapshot), id: \.self) { PadSettingsWords($0) }
             } else if viewModel.readFailure == nil {
-                Text(Self.nothingYet)
+                PadSettingsWords(Self.nothingYet)
             }
-
-            if let message = viewModel.errorMessage {
-                Text(message).foregroundStyle(IronroadStyle.cream)
-            }
+            if let message = viewModel.errorMessage { PadSettingsWords(message) }
             if let date = viewModel.lastSuccessfulUpdate {
-                Text("\(Self.lastRead) \(Self.formatted(date))")
-                    .foregroundStyle(IronroadStyle.muted)
+                PadSettingsWords("\(Self.lastRead) \(Self.formatted(date))", size: 17, colour: IronroadStyle.muted)
             }
-            Text(Self.readState(isLoading: viewModel.isLoading, hasSnapshot: viewModel.snapshot != nil))
-            if let message = viewModel.cacheErrorMessage {
-                Text(message).foregroundStyle(IronroadStyle.cream)
-            }
+            PadSettingsWords(Self.readState(isLoading: viewModel.isLoading, hasSnapshot: viewModel.snapshot != nil), size: 17,
+                             colour: IronroadStyle.muted)
+            if let message = viewModel.cacheErrorMessage { PadSettingsWords(message) }
         }
-        .font(.system(size: 12))
-        .foregroundStyle(IronroadStyle.header)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .stoneSurface(IronroadStyle.phoneRail, border: IronroadStyle.phoneBronze,
-                      cornerRadius: 5, seed: 3_010, shadow: false)
         .containerIdentifier("phone.workout.source-status")
     }
 
-    @ViewBuilder
-    private func sourceFacts(_ snapshot: WorkoutSyncPayload) -> some View {
-        ForEach(Self.standing(snapshot), id: \.words) { line in
-            Text(line.words).foregroundStyle(line.isFailure ? IronroadStyle.cream : IronroadStyle.header)
-        }
-
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(Self.contacts(snapshot), id: \.name) { contact in
-                Text("\(contact.name): \(Self.formatted(contact.time))")
-            }
-            if Self.awaitsFirstImport(snapshot) { Text(Self.noImport) }
-        }
-
-        ForEach(Self.backlog(snapshot), id: \.self) { Text($0) }
-    }
-
-    static let title = "HEVY STATUS"
+    static let title = "Hevy"
     static let showingSaved = "Showing saved source status."
     static let nothingYet = "Waiting for source status."
     static let noImport = "No workout import recorded yet."
@@ -70,19 +38,19 @@ struct PhoneWorkoutSyncStatusView: View {
         isLoading ? "Reading source status…" : hasSnapshot ? "Source status loaded" : "No source status loaded"
     }
 
-    struct Standing { let words: String; var isFailure = false }
+    struct Standing { let message: String; var isFailure = false }
     struct Contact { let name: String; let time: Date }
 
     static func standing(_ snapshot: WorkoutSyncPayload) -> [Standing] {
-        guard snapshot.configured else { return [Standing(words: "Hevy isn't connected.")] }
+        guard snapshot.configured else { return [Standing(message: "Hevy isn't connected.")] }
         var lines: [Standing] = []
         if let failure = snapshot.failureCode {
-            lines.append(Standing(words: failure.message, isFailure: true))
+            lines.append(Standing(message: failure.message, isFailure: true))
         } else if !snapshot.scanPending {
-            lines.append(Standing(words: snapshot.lastCompletedSourceCheckAt == nil
+            lines.append(Standing(message: snapshot.lastCompletedSourceCheckAt == nil
                                   ? "Waiting for the first Hevy check." : "Hevy check complete"))
         }
-        if snapshot.scanPending { lines.append(Standing(words: "Checking for missed workouts.")) }
+        if snapshot.scanPending { lines.append(Standing(message: "Checking for missed workouts.")) }
         return lines
     }
 

@@ -133,18 +133,17 @@ for the player.
   ends, how many records have fallen and ghosts been passed, and for a rowing machine or a bike its race (`BesideReader.swift`
   reads it, `PhoneBesideLink.swift` and `WatchBesideSession.swift` carry it). Apple's own link between a workout on two of one
   player's devices carries both.
-- **iPhone to iPad,** only with "Heart rate on your iPad" on in the iPhone's Settings (`NearbyHeart.swift`): the same two
-  messages, for a workout on the iPad, over Bluetooth (`NearbyRadio.swift`). Each is sealed whole with ChaChaPoly from Apple's
+- **iPhone to iPad,** for a player who has a Watch and Ironroad on an iPad (`NearbyHeart.swift`; a switch until 30 December
+  2026): the same two messages, for a workout on the iPad, over Bluetooth (`NearbyRadio.swift`). Each is sealed whole with ChaChaPoly from Apple's
   CryptoKit, and opens for one minute (`NearbyParcel.swift`). A reading is sent only to an iPad that has first sent something
   the key opens (`NearbyRelay.swift`).
-- **The key** is made on the iPhone when the switch is turned on. iCloud Keychain brings it to the player's other devices. Each
-  player has one of their own, and it is never sent to the server. Turning the switch off deletes it from all of them
-  (`NearbyKey.swift`), and so does deleting the account, on whichever iPhone or iPad that is done. Signing out leaves it. A
-  device that finds no key has the switch off.
-- **With the switch off,** as it is to begin with, the iPhone does not advertise, the iPad does not look, and neither asks for
-  Bluetooth for it. `NearbyRelayTests.swift` and `PadBesideLinkTests.swift` hold them to it. A yes to Bluetooth for a rowing machine
-  does not turn it on.
-- **With it on,** the iPhone can be found at any time and the iPad looks during its workouts. Somebody near with a Bluetooth
+- **The key** is made on the iPhone once there is a Watch and an iPad. iCloud Keychain brings it to the player's other devices. Each
+  player has one of their own, and it is never sent to the server. Deleting the account deletes it from all of them
+  (`NearbyKey.swift`), on whichever iPhone or iPad that is done. Signing out leaves it.
+- **Without a Watch, or without Ironroad on an iPad,** the iPhone does not advertise and does not ask for Bluetooth for it.
+  `NearbyRelayTests.swift` and `PadBesideLinkTests.swift` hold them to it. A player who says no to Bluetooth, or turns it off
+  for Ironroad in the Settings app, stops it.
+- **With both,** the iPhone can be found at any time and the iPad looks during its workouts. Somebody near with a Bluetooth
   scanner can tell that such an iPhone is there. The number it gives out is the same for every player and names nobody.
 - **Kept:** no reading. It is held in memory and shown for ten seconds, and it is in no file, log or trial record. The seconds in
   each of five heart zones stay in the run's file on the device it was begun on, until the run is sent or discarded.
@@ -152,7 +151,7 @@ for the player.
 
 ### 1. Recorded workouts
 
-- **From:** Health, with its switch on in Settings › Every workout counts ("Recorded workouts" until 28 December 2026): kind, start, end, active time, distance, energy burned,
+- **From:** Health, with its switch on in Settings › Connectors › Apple Health ("Every workout counts" until 30 December 2026): kind, start, end, active time, distance, energy burned,
   average cycling power and whether it was indoors (`HealthKitWorkoutClient.swift:418-446`), and the climb
   (`HealthKitDiaryOutingClient.swift:127-136`). Turning it on looks back 14 days
   (`CardioAwardStore.swift:49,256`).
@@ -217,7 +216,7 @@ for the player.
 
 ### 4. Sleep
 
-- **From:** Health, with "Sleep recovery" on: each sample's times, stage and source
+- **From:** Health, with "Sleep" on ("Sleep recovery" until 30 December 2026): each sample's times, stage and source
   (`HealthKitSleepClient.swift:98-148`, `SleepRecovery.swift:40-49`). Turning it on reads everything since the
   app made its Energy file, which is when this iPhone first connected, with no limit
   (`RecoveryEnergyStore.swift:161,377,656-659`, `HealthKitSleepClient.swift:106-118`). Someone who turns it on
@@ -387,7 +386,7 @@ Added 28 December 2026. Under the same switch as lifts typed in Ironroad.
   are kept (`SQLiteWorkoutReingestion.swift:60-80`). A deletion takes away the XP and leaves the details
   (`SQLiteWorkoutReingestion.swift:84-115`), except that an older workout's copy goes at a weekly check
   (`LiftHistoryImportService.swift:40,322-331`).
-- **Switched off in Settings › Every workout counts:** the server still reads Hevy's list of what has changed, and scores
+- **Switched off in Settings › Connectors › Hevy:** the server still reads Hevy's list of what has changed, and scores
   none of what finished while it was off. It keeps when Hevy was switched on and off (`hevy_source_change`), and
   the id and end time of each workout left out (`hevy_workout_left_out`), so that it stays out afterwards. Erasing the account
   clears both (`SQLiteWorkoutSourceStore.swift`, `AccountTableManifest.swift`).

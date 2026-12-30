@@ -1796,7 +1796,6 @@ struct PhoneRootScreen: View {
                 hevySwitch: hevySwitch,
                 hevyConnection: hevyConnection,
                 workoutHistory: workoutHistory,
-                logsHere: showsTrain,
                 friends: friends
             )
             if shellLayout.style == .pad {

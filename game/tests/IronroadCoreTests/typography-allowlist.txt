@@ -15,6 +15,9 @@
 # Audited screens: each remaining site with its own reason.
 app/sources/iOS/PhoneAdventureLogScreen.swift: Button { ask(toDelete: workout.id) } label: { Label("Delete", systemImage: "trash") } # the swipe-to-delete action's system trash glyph, drawn by iOS's own swipe action
 app/sources/iOS/Train/HevyMark.swift: .font(.system(size: size * 9.5 / 34, weight: .bold)) # Hevy's own badge, which the agreed board draws in the system face, not the house one
+app/sources/iOS/ConnectorMark.swift: Image(systemName: "apple.logo").resizable().scaledToFit() # Apple's own logo, for the Apple account, on the board Ollie approved on 30 December 2026
+app/sources/iOS/SettingsRows.swift: Image(systemName: symbol).font(.system(size: 20, weight: .regular)) # the rows' outline icons, as Settings has always had them and as the approved board draws them
+app/sources/iOS/SettingsRows.swift: Image(systemName: symbol).font(.system(size: 20, weight: .regular)) # the rows' outline icons, as Settings has always had them and as the approved board draws them
 
 ## not yet moved to the house styles; outside the screens the 3 October 2026 audit cleared (PC1)
 app/sources/iOS/Fight/FightActionRow.swift: .font(.system(size: 10))
@@ -54,19 +57,6 @@ app/sources/iOS/PhoneBagItemDetail.swift: Text(Self.quantity(stack)).font(.headl
 app/sources/iOS/PhoneBagItemDetail.swift: Text(ItemExamine.text(for: stack.itemID)).font(.body)
 app/sources/iOS/PhoneBagItemDetail.swift: Text(stack.quantity.formatted()).font(.caption.bold().monospacedDigit())
 app/sources/iOS/PhoneBagItemDetail.swift: if let note = Self.note(for: stack.itemID) { Text(note).font(.subheadline) }
-app/sources/iOS/PhoneBodyMassScreen.swift: .font(.caption)
-app/sources/iOS/PhoneBodyMassScreen.swift: .font(.caption)
-app/sources/iOS/PhoneBodyMassScreen.swift: .font(.caption)
-app/sources/iOS/PhoneBodyMassScreen.swift: .font(.footnote)
-app/sources/iOS/PhoneBodyMassScreen.swift: .font(.footnote)
-app/sources/iOS/PhoneBodyMassScreen.swift: .font(.footnote)
-app/sources/iOS/PhoneBodyMassScreen.swift: .font(.headline)
-app/sources/iOS/PhoneBodyMassScreen.swift: .font(.headline)
-app/sources/iOS/PhoneBodyMassScreen.swift: .font(.headline)
-app/sources/iOS/PhoneBodyMassScreen.swift: .font(.subheadline)
-app/sources/iOS/PhoneBodyMassScreen.swift: .font(.subheadline)
-app/sources/iOS/PhoneBodyMassScreen.swift: .font(.title2.weight(.semibold))
-app/sources/iOS/PhoneBodyMassScreen.swift: Text(error).font(.footnote)
 app/sources/iOS/PhoneDiaryRewardChestScreen.swift: .font(.system(.subheadline, design: .serif))
 app/sources/iOS/PhoneDiaryRewardChestScreen.swift: .font(.system(.title2, design: .serif).bold())
 app/sources/iOS/PhoneDiaryRewardChestScreen.swift: Text(" ").font(.body)
@@ -147,7 +137,6 @@ app/sources/iOS/PhoneOutcomeBanner.swift: .font(.system(size: 10, weight: .black
 app/sources/iOS/PhoneOutcomeBanner.swift: .font(.system(size: 10, weight: .bold))
 app/sources/iOS/PhoneOutcomeBanner.swift: .font(.system(size: 13, weight: .bold))
 app/sources/iOS/PhoneOutcomeBanner.swift: .font(.system(size: 13, weight: .medium))
-app/sources/iOS/PhoneReadStatusView.swift: .font(.system(size: 12))
 app/sources/iOS/PhoneRootScreen.swift: .font(.system(size: 12))
 app/sources/iOS/PhoneRootScreen.swift: .font(.system(size: 13))
 app/sources/iOS/PhoneRootScreen.swift: .font(.system(size: 9, weight: .black, design: .rounded))
@@ -185,18 +174,6 @@ app/sources/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 13))
 app/sources/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 13, weight: .semibold)).foregroundStyle(IronroadStyle.header)
 app/sources/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 15, weight: .medium))
 app/sources/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 16, weight: .medium))
-app/sources/iOS/PhoneWorkoutSyncStatusView.swift: .font(.system(size: 12))
-app/sources/iOS/SettingsBodyMassHealthSyncSection.swift: .font(.system(size: 11))
-app/sources/iOS/SettingsBodyMassHealthSyncSection.swift: .font(.system(size: 11))
-app/sources/iOS/SettingsBodyMassHealthSyncSection.swift: .font(.system(size: 22))
-app/sources/iOS/SettingsDecayPauseSection.swift: .font(.system(size: 11))
-app/sources/iOS/SettingsDecayPauseSection.swift: .font(.system(size: 11))
-app/sources/iOS/SettingsPrayerSection.swift: .font(.system(size: 11))
-app/sources/iOS/SettingsScreen.swift: .font(.footnote)
-app/sources/iOS/SettingsScreen.swift: Image(systemName: "sparkles").font(.system(size: 21, weight: .regular))
-app/sources/iOS/SettingsScreen.swift: Image(systemName: "sparkles").font(.system(size: 21, weight: .regular))
-app/sources/iOS/SettingsScreen.swift: Image(systemName: icon).font(.system(size: 21, weight: .regular))
-app/sources/iOS/SettingsScreen.swift: Image(systemName: icon).font(.system(size: 21, weight: .regular))
 app/sources/iOS/WorldMap/PhoneShellNavigationDepth.swift: .font(.system(size: 12, weight: .black))
 app/sources/iOS/WorldMap/WorldMapNodeMarker.swift: .font(
 app/sources/watchOS/WatchActivityReceiptView.swift: .font(.system(size: 7, weight: .heavy))
@@ -295,10 +272,6 @@ app/sources/iOS/PhoneNotificationOverlay.swift: Image(systemName: inbox.isShowin
 app/sources/iOS/PhoneOutcomeBanner.swift: Image(systemName: "xmark")
 app/sources/iOS/PhoneRootScreen.swift: Image(systemName: "bell")
 app/sources/iOS/PhoneSkillDetailScreen.swift: Label("CHECKED AGAINST HISTORY", systemImage: "checkmark.seal.fill")
-app/sources/iOS/SettingsBodyMassHealthSyncSection.swift: Image(systemName: "scalemass")
-app/sources/iOS/SettingsScreen.swift: Label(error, systemImage: "exclamationmark.triangle.fill")
-app/sources/iOS/SettingsScreen.swift: systemImage: "checkmark.circle.fill"
-app/sources/iOS/SettingsScreen.swift: systemImage: setupCodeFailed
 app/sources/iOS/WorldMap/WorldMapNodeMarker.swift: Image(systemName: glyph)
 app/sources/watchOS/WatchEquipmentScreens.swift: Image(systemName: "shippingbox").foregroundStyle(WatchMasterStyle.muted)
 app/sources/watchOS/WatchEquipmentScreens.swift: Image(systemName: entry.assetName).resizable().scaledToFit().scaleEffect(0.55)
