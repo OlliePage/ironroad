@@ -77,6 +77,41 @@ private struct PhoneShellTabButton: View {
     }
 }
 
+/// Only the stone continues behind the system controls. The tab buttons, their
+/// measured frames and the page animations stay inside the safe area.
+struct PhoneFrameEdges: View {
+    let insets: EdgeInsets
+    let inFight: Bool
+
+    var body: some View {
+        Color.clear
+            .overlay(alignment: .top) {
+                if insets.top > 0 {
+                    stone(height: insets.top, top: true)
+                        .offset(y: -insets.top)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if insets.bottom > 0 {
+                    stone(height: insets.bottom, top: false)
+                        .offset(y: insets.bottom)
+                }
+            }
+            .allowsHitTesting(false)
+    }
+
+    private func stone(height: CGFloat, top: Bool) -> some View {
+        Color.clear
+            .frame(height: height)
+            .stoneSurface(top && inFight ? IronroadStyle.background : IronroadStyle.frame,
+                          border: .clear, cornerRadius: 0, seed: top ? 9_801 : 9_802)
+            .overlay {
+                LinearGradient(colors: [.black.opacity(0.55), .clear],
+                               startPoint: top ? .top : .bottom, endPoint: top ? .bottom : .top)
+            }
+    }
+}
+
 struct PhoneFrameNavigationBar: View {
     enum Edge { case top, bottom }
     let items: [ShellDestination]
@@ -102,10 +137,7 @@ struct PhoneFrameNavigationBar: View {
         .padding(.horizontal, PhoneShellOverlayLayout.sideRailWidth)
         .stoneSurface(IronroadStyle.frame, border: .clear, cornerRadius: 0,
                       seed: edge == .top ? 9_801 : 9_802)
-        .overlay(alignment: .top) {
-            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.8)).frame(height: 1)
-        }
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: edge == .top ? .bottom : .top) {
             Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.8)).frame(height: 1)
         }
     }

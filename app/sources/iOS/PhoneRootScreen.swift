@@ -371,9 +371,10 @@ struct PhoneRootScreen: View {
             }
 
             GeometryReader { proxy in
-                let layout = ShellLayout.make(size: proxy.size, inFight: fight.isInFight, previous: shellLayout.style,
-                                              showsTrain: showsTrain,
-                                              liveBarHeight: liveBarHeight(on: ShellLayout.style(shellWidth: proxy.size.width, previous: shellLayout.style)))
+                let style = ShellLayout.style(windowWidth: proxy.size.width, previous: shellLayout.style)
+                let size = style.frameSize(in: proxy.size)
+                let layout = ShellLayout.make(size: size, style: style, inFight: fight.isInFight,
+                                              showsTrain: showsTrain, liveBarHeight: liveBarHeight(on: style))
                 let well = layout.well
                 let pillarWidth = layout.style == .pad ? 0 : PhoneShellOverlayLayout.sideRailWidth
                 ZStack(alignment: .topLeading) {
@@ -443,8 +444,8 @@ struct PhoneRootScreen: View {
                         .allowsHitTesting(shell.isShowingJourney && !shellOverlayVisible)
                         PhoneShellPillar(isTrailing: true).frame(width: pillarWidth)
                     }
-                    .frame(width: proxy.size.width, height: well.height)
-                    .position(x: proxy.size.width / 2, y: well.midY)
+                    .frame(width: size.width, height: well.height)
+                    .position(x: size.width / 2, y: well.midY)
 
                     PhoneShellOverlay(
                         destination: shell.openDestination,
@@ -522,6 +523,7 @@ struct PhoneRootScreen: View {
                         )
                     } }
                 }
+                .frame(width: size.width, height: size.height)
                 .overlay(alignment: .topLeading) {
                     if let source = fitnessGuideSource {
                         // A tab opens its page and puts the card away, so the iPad's rail is left alone.
@@ -558,7 +560,7 @@ struct PhoneRootScreen: View {
                         showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog)
                             // New routine stands there.
                             && !(layout.style == .phone && planHasFoot),
-                        topInset: layout.bell.y - 22, trailingInset: proxy.size.width - layout.bell.x - 22,
+                        topInset: layout.bell.y - 22, trailingInset: size.width - layout.bell.x - 22,
                         availableHeight: max(240, well.height - 76))
                         .environment(\.shellLayout, layout)
                 }
@@ -583,16 +585,21 @@ struct PhoneRootScreen: View {
                 }
                 // Retained panel outlines must not protrude beyond either rail.
                 .clipped()
+                .background {
+                    if style == .phone {
+                        PhoneFrameEdges(insets: proxy.safeAreaInsets, inFight: fight.isInFight)
+                    }
+                }
                 .coordinateSpace(name: "phone.shell")
                 .onPreferenceChange(PhoneShellTabFrames.self) { tabFrames = $0 }
                 .environment(\.shellLayout, layout)
+                .padding(.horizontal, style.margin)
+                .padding(.bottom, style.foot)
                 .onChange(of: layout, initial: true) { old, new in
                     shellLayout = new
                     if old.style == .pad, new.style == .phone { leavesOnePageForTheKit() }
                 }
             }
-            .padding(.horizontal, 7)
-            .padding(.bottom, 3)
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         // Foreground notifications float over the app's top navigation, using
@@ -624,7 +631,8 @@ struct PhoneRootScreen: View {
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
         .modifier(RoutineHost(store: liveWorkout, place: place.train, forecast: xpForecast, plan: place.plan, isPhone: shellLayout.style == .phone))
-        .modifier(ExercisesHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
+        .modifier(ExercisesHost(store: liveWorkout, forecast: XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled ? xpForecast : nil,
+                                place: place.train, isPhone: shellLayout.style == .phone))
         .modifier(PlanExerciseHost(store: xpForecast, live: liveWorkout, place: place, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
@@ -2578,9 +2586,6 @@ private struct PhoneShellBoundary: View {
             PhoneShellPillar().frame(width: PhoneShellOverlayLayout.sideRailWidth)
             Spacer(minLength: 0)
             PhoneShellPillar(isTrailing: true).frame(width: PhoneShellOverlayLayout.sideRailWidth)
-        }
-        .overlay {
-            Rectangle().strokeBorder(IronroadStyle.phoneBronze.opacity(0.7), lineWidth: 1)
         }
     }
 }

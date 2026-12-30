@@ -46,9 +46,11 @@ final class IronroadTrainRoutineTests: XCTestCase {
     func testFindRoutineAndStartFromTrain() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad keeps its search in the column")
         app = XCUIApplication()
-        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-train-fixture", "--ironroad-train-records-runs"]
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-home-first", "--ironroad-train-fixture", "--ironroad-train-records-runs"]
         app.launch()
-        if !element("train.page").exists { tap("phone.navigation.train") }
+        XCTAssertTrue(element("phone.home.screen").waitForExistence(timeout: 20))
+        photograph("Home frame")
+        tap("phone.navigation.train")
         let start = app.buttons["chooser.press"].firstMatch
         let field = app.textFields["chooser.search"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 20))

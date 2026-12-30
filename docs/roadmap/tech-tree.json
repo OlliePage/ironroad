@@ -10711,16 +10711,18 @@
       "id": "sh-phone-edge-to-edge",
       "area": "shell",
       "title": "Carry the iPhone frame to the edges of the screen",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Let the stone bars fill the screen around the system controls, with full-width pages and search in the same shell.",
       "releaseExemption": "An improvement to the existing iPhone layout. The game can launch without it.",
-      "session": "Codex/sh-phone-edge-to-edge — Extend the phone frame and keep controls clear of the camera and home indicator",
       "depends": [
         "sh-shell-floating-bar"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-phone-edge-to-edge"
     },
     {
       "id": "sh-lift-row-tap",

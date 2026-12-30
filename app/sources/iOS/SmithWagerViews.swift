@@ -397,7 +397,7 @@ struct SmithWagerScreen: View {
 
     @ViewBuilder private var targets: some View {
         IronroadStyle.wordsText("\(wager.routineTitle) · Hit \(wager.required) of \(wager.targets.count)", size: 26)
-            .lineLimit(2).minimumScaleFactor(0.8)
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(IronroadStyle.figure)
         VStack(spacing: 0) {
             HStack {
@@ -461,7 +461,7 @@ struct SmithWagerScreen: View {
     private func action(_ label: String, secondary: Bool = false, run: @escaping () -> Void) -> some View {
         Button(action: run) {
             IronroadStyle.wordsText(label, size: 22)
-                .lineLimit(2).minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(secondary ? IronroadStyle.cream : IronroadStyle.figure)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: 51)
