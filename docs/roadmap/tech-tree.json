@@ -16070,6 +16070,23 @@
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-ipad-rail",
+      "area": "shell",
+      "title": "Train in the middle of the iPad's tabs",
+      "status": "branch",
+      "size": "S",
+      "summary": "On iPad, Train is a larger riveted stone in the middle of the tabs, with the others above and below it.",
+      "depends": [
+        "sh-train-tab-stone"
+      ],
+      "evidence": [
+        "app/sources/iOS/WorldMap/PhoneShellTabs.swift"
+      ],
+      "updated": "2026-12-30",
+      "releaseExemption": "Part of an addition Ollie asked for on 30 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-ipad-rail"
+    },
+    {
       "id": "sh-train-ipad-watch-direct",
       "area": "shell",
       "title": "An iPad and a Watch with no iPhone",
