@@ -12180,7 +12180,7 @@
       "id": "sh-rook-finish",
       "area": "shell",
       "title": "Rook settles after the forge",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Keep a workout result by player and workout, show personal XP and the forge first, then let Rook react to the final score.",
       "depends": [
@@ -12190,13 +12190,14 @@
         "docs/superpowers/plans/2026-12-30-rook-finish.md"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-finish"
+      "branch": "Codex/sh-rook-finish",
+      "session": "Codex/sh-rook-finish — Show the actual lift for one improved set before the forge"
     },
     {
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
       "depends": [
@@ -12210,7 +12211,8 @@
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-match"
+      "branch": "Codex/sh-rook-match",
+      "session": "Codex/sh-rook-match — Keep one face over the active rep and leave more room between mixed loads and XP"
     },
     {
       "id": "sh-rook-offer",
@@ -12219,7 +12221,7 @@
       "status": "active",
       "size": "L",
       "summary": "Offer a funded contest, keep its agreed sets across retries and reveal both balances after the forge.",
-      "session": "Codex/sh-rook-offer — Verify full-page workout offers, delayed decisions and the post-forge transfer",
+      "session": "Codex/sh-rook-offer — Recover ambiguous acceptance, preserve saved outcomes and rehearse the forge against local receipts",
       "depends": [
         "sh-rook-stakes",
         "sh-rook-finish"
@@ -12251,30 +12253,34 @@
       "id": "sh-rook-river",
       "area": "shell",
       "title": "Race Rook from the first stroke to the saved row",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
       "depends": [
         "sh-rook-boat"
       ],
       "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "app/sources/Shared/Train/LiveRun.swift",
+        "app/sources/iOS/Train/ExercisePage.swift",
+        "app/sources/iOS/Train/TrainRunFinish.swift",
         "app/sources/iOS/Train/TrainRunRace.swift",
         "app/sources/watchOS/Train/WatchBesideRiver.swift",
         "app/tests/iOS/LiveRunTests.swift",
+        "app/tests/iOS/PadBesideLinkTests.swift",
         "app/tests/watchOS/WatchBesideSessionTests.swift",
         "docs/operations/2026-12-30-rook-river.md",
         "game/sources/IronroadCore/Train/BesideRow.swift",
         "game/tests/IronroadCoreTests/RowRivalTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-river",
-      "session": "Codex/sh-rook-river — Verify native landscape and receipt, and repair the Watch invitation on late pairing"
+      "branch": "Codex/sh-rook-river"
     },
     {
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
       "depends": [
@@ -12284,11 +12290,11 @@
         "app/sources/Shared/Train/JourneyScene.swift",
         "app/sources/iOS/Pad/PadTrainRow.swift",
         "app/sources/iOS/Train/TrainRunFinish.swift",
-        "app/sources/watchOS/Train/WatchRunRoadPage.swift"
+        "app/sources/watchOS/Train/WatchRunRoadPage.swift",
+        "game/tests/IronroadCoreTests/RoadRookTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-road",
-      "session": "Codex/sh-rook-road — Space the three bikes on a phone and review real previous efforts beside the map"
+      "branch": "Codex/sh-rook-road"
     },
     {
       "id": "sh-rook-stakes",
