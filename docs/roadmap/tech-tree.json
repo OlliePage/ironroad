@@ -10644,7 +10644,7 @@
       "id": "sh-lift-return",
       "area": "shell",
       "title": "Recognise a saved lift from Home and the Log",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Name one verified personal-best set on the workout that owns it. Follow the same saved lift on return and check the iPad first set.",
       "depends": [
@@ -10655,10 +10655,11 @@
         "app/sources/iOS/PhoneNewBestRosette.swift",
         "app/tests/iOS/PhonePersonalBestPresentationTests.swift",
         "game/tests/IronroadPersistenceTests/SQLitePersonalBestTests.swift",
-        "game/tests/IronroadServerTests/WorkoutHistoryRouteTests.swift"
+        "game/tests/IronroadServerTests/WorkoutHistoryRouteTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/840",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-lift-return"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-inventory-wording",
