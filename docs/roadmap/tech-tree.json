@@ -12252,24 +12252,28 @@
       "id": "sh-rook-river",
       "area": "shell",
       "title": "Race Rook from the first stroke to the saved row",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
       "depends": [
         "sh-rook-boat"
       ],
       "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "app/sources/Shared/Train/LiveRun.swift",
+        "app/sources/iOS/Train/ExercisePage.swift",
+        "app/sources/iOS/Train/TrainRunFinish.swift",
         "app/sources/iOS/Train/TrainRunRace.swift",
         "app/sources/watchOS/Train/WatchBesideRiver.swift",
         "app/tests/iOS/LiveRunTests.swift",
+        "app/tests/iOS/PadBesideLinkTests.swift",
         "app/tests/watchOS/WatchBesideSessionTests.swift",
         "docs/operations/2026-12-30-rook-river.md",
         "game/sources/IronroadCore/Train/BesideRow.swift",
         "game/tests/IronroadCoreTests/RowRivalTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-river",
-      "session": "Codex/sh-rook-river — Verify native landscape and receipt, and repair the Watch invitation on late pairing"
+      "branch": "Codex/sh-rook-river"
     },
     {
       "id": "sh-rook-road",
