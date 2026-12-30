@@ -82,24 +82,32 @@ struct ForgeSynth: Sendable {
         for level in 0...4 {
             let weight = Double(level) / 4
             let gain = 0.56 + 0.44 * weight
-            made[.clang(level)] = make(0.8) { sound in
-                // A short steel edge over the weight of the hammer and block.
-                sound.hiss(2_700, to: 1_250, 0.038, 0.61 * gain, attack: 0.0003)
-                sound.hiss(780, to: 410, 0.24, 1.05 * gain)
-                sound.hiss(365, to: 215, 0.27, 1.4 * gain)
-                sound.tone(119, 0.34, (0.35 + 0.42 * weight) * gain, at: 0.003)
-                sound.tone(206, 0.48, 0.56 * gain, at: 0.001)
+            made[.clang(level)] = make(1.45) { sound in
+                // The hammer stops against the hot iron in a few milliseconds.
+                // Vary the grain of the contact without changing the anvil.
+                sound.noise = 9 + UInt32(level)
+                sound.hiss(3_900, to: 1_800, 0.044, 0.94 * gain, attack: 0.0002)
+                sound.hiss(2_100, to: 900, 0.11, 1.95 * gain, attack: 0.0003)
+                sound.tone(756, 0.11, 0.42 * gain)
+                sound.tone(284, 0.16, (0.21 + 0.13 * weight) * gain)
+                sound.tone(164, 0.14, 0.19 * gain, at: 0.001)
 
-                // Keep the anvil's pitch fixed. The low modes carry the ring
-                // on a phone speaker after the bright edge has died away.
-                let ring = 0.8 + 0.2 * weight
-                sound.tone(321, 0.79 * ring, 0.39 * gain)
-                sound.tone(506, 0.46 * ring, 0.22 * gain, at: 0.002)
-                sound.tone(737, 0.64 * ring, 0.23 * gain)
-                sound.tone(1_217, 0.47 * ring, 0.15 * gain)
-                sound.tone(1_236, 0.36 * ring, 0.09 * gain, at: 0.001)
-                sound.tone(1_897, 0.23 * ring, 0.11 * gain)
-                sound.tone(2_773, 0.12 * ring, 0.06 * gain)
+                // The main resonances measured in a blacksmith’s hammer blows.
+                // The first note fades into a rougher, higher ring.
+                sound.tone(1_454, 0.68, 0.30 * gain)
+                sound.tone(1_924, 0.31, 0.17 * gain)
+                sound.tone(2_334, 0.15, 0.21 * gain)
+                sound.tone(3_168, 0.65, 0.105 * gain)
+
+                // The higher ring builds 50–75 ms after contact. Stagger it
+                // between blows so it does not sound like a repeated bell.
+                let onset = [0.050, 0.068, 0.056, 0.074, 0.062][level]
+                sound.hiss(3_500, 0.48, 0.23 * gain, attack: 0.005)
+                sound.hiss(4_032, 1.31, 0.029 * gain, attack: onset, damping: 0.038)
+                sound.hiss(5_980, 1.20, 0.020 * gain, attack: onset, damping: 0.067)
+                sound.tone(4_032, 1.35, 0.081 * gain, at: onset)
+                sound.tone(4_000, 1.08, 0.055 * gain, at: 0.018)
+                sound.tone(6_049, 1.28, 0.050 * gain, at: onset + 0.018)
             }
         }
         for step in 0..<14 {
@@ -134,7 +142,8 @@ struct ForgeSynth: Sendable {
     }
 
     /// Noise through one narrow filter, which can slide.
-    mutating func hiss(_ pitch: Double, to end: Double? = nil, _ length: Double, _ loudness: Double, attack: Double = 0.002) {
+    mutating func hiss(_ pitch: Double, to end: Double? = nil, _ length: Double, _ loudness: Double,
+                       attack: Double = 0.002, damping: Double = 1.3) {
         let count = min(samples.count, Int(length * Self.rate)), rise = max(1, attack * Self.rate)
         let fade = pow(0.0001 / loudness, 1 / max(1, Double(count) - rise))
         var low = 0.0, band = 0.0, level = loudness
@@ -143,7 +152,7 @@ struct ForgeSynth: Sendable {
             noise = noise &* 1_664_525 &+ 1_013_904_223
             let input = Double(noise) / 2_147_483_648 - 1, tune = 2 * sin(.pi * min(centre, 7_000) / Self.rate)
             low += tune * band
-            band += tune * (input - low - 1.3 * band)
+            band += tune * (input - low - damping * band)
             let isRising = Double(index) < rise
             samples[index] += Float(band * (isRising ? loudness * Double(index) / rise : level))
             if !isRising { level *= fade }
