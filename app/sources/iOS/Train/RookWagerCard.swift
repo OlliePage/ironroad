@@ -266,7 +266,9 @@ struct PadRookWager: View {
     let quote: RookWager?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 9) {
+            TrainPalette.gold.opacity(0.45).frame(height: 1)
+                .padding(.bottom, 6)
             HStack(spacing: 9) {
                 Image("KineticCoin").resizable().scaledToFit().frame(width: 26, height: 26)
                 Text("Workout wager").foregroundStyle(IronroadStyle.figure)
