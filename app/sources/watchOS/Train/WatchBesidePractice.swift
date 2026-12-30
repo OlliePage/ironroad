@@ -2,7 +2,7 @@
 import Foundation
 import IronroadCore
 
-/// The boards of a Watch that helps, through its real session with the iPhone's
+/// The boards of a Watch that helps, through its real session with scripted
 /// messages written here (`--ironroad-train-state <board>`).
 @MainActor
 enum WatchBesideBoards {
@@ -16,6 +16,7 @@ enum WatchBesideBoards {
         case rival = "WatchRiverRival", rivalJoined = "WatchRiverRivalJoined", rivalPassed = "WatchRiverRivalPassed", rivalFinish = "WatchRiverRivalFinish"
         case rivalStart = "WatchRiverRivalStart", rivalControls = "WatchRiverRivalControls", rivalNumbers = "WatchRiverRivalNumbers"
 
+        case rivalZones = "WatchRiverRivalZones"
         var isRiver: Bool { rawValue.hasPrefix("WatchRiver") }
         var isDown: Bool { [.down, .riverDown, .riverMinute].contains(self) }
         var isRace: Bool { [.row, .rowPlain, .ride, .ridePlain].contains(self) || isRiver }
@@ -26,7 +27,7 @@ enum WatchBesideBoards {
             switch self {
             case .rivalStart: 0
             case .rivalJoined: 673
-            case .rival, .rivalNumbers, .rivalControls: 929
+            case .rival, .rivalNumbers, .rivalZones, .rivalControls: 929
             case .rivalPassed: 1_303
             case .rivalFinish: 1_324
             default: isRow ? 953 : isRace ? 1_665 : 1_408
@@ -49,7 +50,7 @@ enum WatchBesideBoards {
             case .paused: 128
             case .rivalStart: nil
             case .rivalJoined: 151
-            case .row, .rowPlain, .rival, .rivalNumbers, .rivalControls, .rivalPassed, .rivalFinish: 158
+            case .row, .rowPlain, .rival, .rivalNumbers, .rivalZones, .rivalControls, .rivalPassed, .rivalFinish: 158
             case .riverFinding: 123
             case .riverPaused: 128
             case .riverPassed, .riverFell, .riverLevel, .riverDown, .riverMinute, .riverPad: 158
@@ -65,9 +66,9 @@ enum WatchBesideBoards {
             typealias Race = BesideState.Race
             if page == .rivalStart {
                 return BesideState(workoutID: id, revision: 2, kind: .row, startedAt: now, pausedAt: now, metres: 0,
-                                   row: BesideRow(phase: .setup, plannedMetres: 5_000, previousSeconds: 1_360, rowerConnected: true))
+                                   row: BesideRow(phase: .setup, plannedMetres: 5_000, previousSeconds: 1_360, rowerConnected: true, recorder: .pad))
             }
-            if [.rival, .rivalNumbers, .rivalControls, .rivalJoined, .rivalPassed, .rivalFinish].contains(page) {
+            if [.rival, .rivalNumbers, .rivalZones, .rivalControls, .rivalJoined, .rivalPassed, .rivalFinish].contains(page) {
                 let metres: Double = page == .rivalFinish ? 5_000 : page == .rivalJoined ? 2_501 : page == .rivalPassed ? 4_906 : 3_458
                 let gap: Double = page == .rivalFinish ? 15 : page == .rivalPassed ? 2 : -3
                 let rival = RowRivalInstant(metres: metres - gap, gap: gap, metresPerSecond: 3.86, joinedFor: page == .rivalJoined ? 1.5 : 255,
@@ -112,20 +113,33 @@ enum WatchBesideBoards {
                            overtakes: page == .riverPassed ? 1 : 0, overtaken: page == .riverFell ? 1 : 0, race: isPaused || page == .riverPad ? nil : race)
     }
 
+    /// Exercises the Watch's iPad message path in the simulator, without a radio.
+    @MainActor
+    private final class PracticePad: BesideWire {
+        var heard: (@MainActor (Data) -> Void)?
+        func listen(_ heard: @escaping @MainActor (Data) -> Void) { self.heard = heard }
+        func tell(_ data: Data) async throws {}
+    }
+
     static func make(_ page: Page, _ practice: WatchTrainPractice) -> WatchTrain {
         // By which 159 is in the fourth zone.
         practice.heartReference = WatchRunBoards.heart
         practice.now = page.instant - WatchBesideSession.heartIsLateAfter
         let train = practice.make(), session = ScriptedWatchSession()
-        train.lend(session, .init(now: { practice.now }, sleep: { _ in try await Task.sleep(for: .seconds(86_400)) }))
+        let pad = state(page).row == nil ? nil : PracticePad()
+        train.lend(session, .init(now: { practice.now }, sleep: { _ in try await Task.sleep(for: .seconds(86_400)) }, pad: pad))
         Task {
+            @MainActor func send(_ message: BesideState) {
+                if let pad, let data = message.data { pad.heard?(data) } else { session.hear(message) }
+            }
             func settle() async { for _ in 0..<40 { await Task.yield() } }
             if page.isRace { practice.now = page.instant - page.gone }
-            _ = await train.beside?.asked(page.isRace ? state(page).recording : page.isRun ? WorkoutRecordingKind(activity: .running, isIndoor: false) : nil)
+            let kind: WorkoutRecordingKind? = page.isRace ? state(page).recording : page.isRun ? WorkoutRecordingKind(activity: .running, isIndoor: false) : nil
+            _ = await train.beside?.asked(kind, byPad: pad != nil)
             if page.isRace {
                 // From START, so that the heart has been heard all the way.
                 let start = practice.now
-                if page != .riverFinding { session.hear(BesideState(workoutID: state(page).workoutID, revision: 1, kind: state(page).kind, startedAt: start)) }
+                if page != .riverFinding { send(BesideState(workoutID: state(page).workoutID, revision: 1, kind: state(page).kind, startedAt: start)) }
                 for heart in page.hearts where heart.from < page.gone {
                     practice.now = start + heart.from
                     session.latest = WatchPulse(beatsPerMinute: heart.beats, at: practice.now)
@@ -134,16 +148,18 @@ enum WatchBesideBoards {
                 }
             }
             practice.now = page.instant
-            if page != .riverFinding { session.hear(state(page)) }
-            if let next = after(page) { session.hear(next) }
+            if page != .riverFinding { send(state(page)) }
+            if let next = after(page) { send(next) }
             if page == .riverLevel { practice.now += 0.8 }
             if let beats = page.beats { session.latest = WatchPulse(beatsPerMinute: beats, at: practice.now) }
             if page == .gone { session.loseLink() }
             await settle()
             train.pose(shown: nil)
-            if page == .rivalControls || page == .rivalNumbers {
-                train.besideFace.follow(train.beside?.state, pulse: page.beats, now: practice.now)
-                train.besideFace.rowPage = page == .rivalControls ? .controls : .numbers
+            if [.rivalControls, .rivalNumbers, .rivalZones].contains(page) {
+                let face = train.besideFace
+                face.follow(train.beside?.state, pulse: page.beats, now: practice.now)
+                face.swipeRow(CGSize(width: page == .rivalControls ? 60 : page == .rivalNumbers ? -60 : 0,
+                                     height: page == .rivalZones ? -60 : 0))
             }
             train.besideFace.showsNumbers = page == .rowPlain || page == .ridePlain
             train.besideFace.pose(pulseAtSet: 114, recordAt: page == .record ? practice.now : nil)

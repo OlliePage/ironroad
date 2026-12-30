@@ -16,8 +16,27 @@ final class WatchBesideFace {
     private(set) var isPutAway = false
     /// Of a race: the page with the figures, under the road.
     var showsNumbers = false
-    enum RowPage: Int, CaseIterable { case controls, river, numbers }
+    enum RowPage: Int { case controls, river, numbers, zones }
     var rowPage = RowPage.river
+
+    /// Controls and figures sit either side of the river. The crown also
+    /// reaches the heart chart, just beyond the figures.
+    func swipeRow(_ offset: CGSize) {
+        if abs(offset.height) > abs(offset.width) {
+            if rowPage == .river, offset.height < 0 { return showZones(true) }
+            if rowPage == .zones { return showZones(offset.height < 0) }
+        } else if rowPage == .zones {
+            rowPage = .river
+        } else if rowPage == .numbers, offset.width < 0 {
+            return
+        }
+        turnRowPage(forward: (abs(offset.width) > abs(offset.height) ? offset.width : offset.height) < 0)
+    }
+
+    func showZones(_ show: Bool) {
+        rowPage = show ? .zones : .river
+        showsBack = false
+    }
 
     func turnRowPage(forward: Bool) {
         guard let next = RowPage(rawValue: rowPage.rawValue + (forward ? 1 : -1)) else { return }
@@ -127,11 +146,7 @@ struct WatchBesideScreen: View {
         .contentShape(Rectangle())
         .onTapGesture { if isOnRiver { face.showsBack.toggle() } }
         .gesture(DragGesture(minimumDistance: 20).onEnded { drag in
-            if rowPages {
-                let offset = drag.translation
-                face.turnRowPage(forward: (abs(offset.width) > abs(offset.height) ? offset.width : offset.height) < 0)
-                return
-            }
+            if rowPages { return face.swipeRow(drag.translation) }
             guard hasNumbers, abs(drag.translation.height) > abs(drag.translation.width) else { return }
             face.showsNumbers = drag.translation.height < 0
         })

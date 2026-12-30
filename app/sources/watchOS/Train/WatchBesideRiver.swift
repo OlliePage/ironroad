@@ -186,7 +186,7 @@ struct WatchZoneBars: View {
     }
 }
 
-/// The three pages on a row that can be controlled from the wrist. The workout
+/// The pages on a row that can be controlled from the wrist. The workout
 /// remains on the recording device, including when the player presses Save.
 struct WatchRowRace: View {
     let train: WatchTrain
@@ -217,6 +217,7 @@ struct WatchRowRace: View {
                 case .controls: controls
                 case .numbers: numbers
                 case .river: river
+                case .zones: heartZones
                 }
             }
         }
@@ -266,7 +267,9 @@ struct WatchRowRace: View {
         if let previous = row.previousSeconds {
             line("\(RaceWords.lastTime)  \(RaceWords.time(previous))", 20, WatchTrainColour.cream).placed(scale, 12, 148, 184, 22)
         }
-        line(row.rowerConnected ? "Rower connected" : "Waiting for rower", 17,
+        let recorder = row.recorder ?? (helper.helpsPad ? .pad : nil)
+        let connection = recorder == .pad ? "Via iPad" : recorder == .phone ? "Via iPhone" : "Linked session"
+        line(row.rowerConnected ? connection : "Waiting for rower", 17,
              row.rowerConnected ? WatchTrainColour.done : WatchTrainColour.amber).placed(scale, 12, 170, 184, 20)
         button("Start row", .start, .gold, 18, 196, 172, 41).disabled(!row.rowerConnected).opacity(row.rowerConnected ? 1 : 0.5)
     }
@@ -299,6 +302,7 @@ struct WatchRowRace: View {
             }
             progress
             dots
+            zoneLink(open: true)
         }
     }
 
@@ -363,11 +367,75 @@ struct WatchRowRace: View {
 
     private var dots: some View {
         HStack(spacing: scale(5)) {
-            ForEach(WatchBesideFace.RowPage.allCases, id: \.self) { page in
+            ForEach([WatchBesideFace.RowPage.controls, .river, .numbers], id: \.self) { page in
                 Circle().fill(Color.white.opacity(page == face.rowPage ? 0.94 : 0.32)).frame(width: scale(5), height: scale(5))
             }
         }
-        .placed(scale, 84, 232, 40, 10)
+        .placed(scale, face.rowPage == .river ? 56 : 84, 232, 40, 10)
+    }
+
+    private func zoneLink(open: Bool) -> some View {
+        Button { face.showZones(open) } label: {
+            HStack(spacing: scale(3)) {
+                Image(systemName: open ? "chevron.up" : "chevron.down")
+                    .font(.system(size: scale(10), weight: .bold))
+                line(open ? "Zones" : "River", 17, WatchTrainColour.cream)
+            }
+            .foregroundStyle(WatchTrainColour.cream)
+            .frame(width: scale(72), height: scale(32))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .placed(scale, open ? 91 : 68, open ? 220 : 211, 72, 32)
+        .accessibilityIdentifier(open ? "watch.row.showZones" : "watch.row.showRiver")
+    }
+
+    /// The active clock comes from the recorder. The heart readings, their
+    /// freshness and the time in each zone belong to this Watch.
+    @ViewBuilder
+    private var heartZones: some View {
+        heading
+        let zone = pulse.flatMap { train.run?.live.zone(of: Double($0)) }
+        let page = RunNumbers(state, now: now, beats: pulse, zone: zone, zoneSeconds: helper.zoneSeconds(at: now))
+        if let beats = pulse {
+            HStack(spacing: scale(3)) {
+                WatchRunHeart(size: scale(30))
+                line(String(beats), 36, WatchTrainColour.cream)
+            }
+            .placed(scale, 101, 38, 96, 36, alignment: .trailing)
+            .accessibilityIdentifier("watch.row.zone.pulse")
+        }
+        if let page, let current = page.zones.first(where: \.isNow) {
+            line(RunCopy.zone(current.number), 30, tint(current))
+                .placed(scale, 12, 38, 88, 36, alignment: .leading)
+                .accessibilityIdentifier("watch.row.zone.current")
+            HStack(alignment: .bottom, spacing: scale(3)) {
+                ForEach(page.zones, id: \.number) { zone in
+                    let colour = tint(zone)
+                    VStack(spacing: scale(2)) {
+                        LinearGradient(colors: [colour.opacity(zone.isNow ? 1 : 0.74), colour.opacity(zone.isNow ? 0.76 : 0.32)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .overlay(alignment: .top) { colour.frame(height: scale(zone.isNow ? 4 : 2)) }
+                            .frame(height: scale(max(4, 86 * zone.share)))
+                        line("Z\(zone.number)", 16, zone.isNow ? colour : WatchTrainColour.quiet)
+                        line(zone.time, 18, zone.isNow ? colour : zone.isEmpty ? WatchTrainColour.quiet : WatchTrainColour.cream)
+                            .frame(height: scale(19))
+                            .accessibilityIdentifier("watch.row.zone.\(zone.number).time")
+                    }
+                    .frame(width: scale(35))
+                }
+            }
+            .placed(scale, 10.5, 79, 187, 130, alignment: .bottom)
+            .containerIdentifier("watch.row.zones")
+        } else {
+            let status = isPaused ? RunCopy.pausedHead : pulse == nil ? "Waiting for pulse" : "Zones unavailable"
+            line(status, 22, WatchTrainColour.cream).placed(scale, 12, 103, 184, 32)
+        }
+        zoneLink(open: false)
+    }
+
+    private func tint(_ zone: RunNumbers.Zone) -> Color {
+        zone.isEmpty && !zone.isNow ? WatchTrainColour.toCome : Color(hex: WatchZoneBars.colours[zone.number - 1])
     }
 
     @ViewBuilder

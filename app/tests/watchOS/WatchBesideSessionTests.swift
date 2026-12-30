@@ -466,6 +466,41 @@ struct WatchBesideSessionTests {
         #expect(bench.helper.road.instant(at: bench.now) == nil)
     }
 
+    @Test("A direct iPad row keeps the shorter current zone lit and the controls one swipe away")
+    func rowZonePage() async throws {
+        let bench = HelpingBench()
+        bench.practice.heartReference = WatchHeartReference(maximum: 180, resting: 55)
+        let began = await bench.helper.asked(.init(activity: .rowing, isIndoor: true), byPad: true)
+        try #require(began)
+        let state = BesideState(workoutID: HelpingBench.id, revision: 1, kind: .row, startedAt: bench.now, metres: 400,
+                                race: .init(metresPerSecond: 4), row: .init(phase: .live, rowerConnected: true))
+        bench.pad.say(state)
+        let face = bench.train.besideFace
+        face.follow(bench.helper.state, pulse: nil, now: bench.now)
+        await bench.beat(147)
+        await bench.pass(20)
+        face.swipeRow(CGSize(width: 2, height: -50))
+        await bench.beat(158)
+        await bench.pass(4)
+        let beats = try #require(bench.helper.pulse(at: bench.now))
+        let current = bench.train.run?.live.zone(of: Double(beats))
+        let page = try #require(RunNumbers(state, now: bench.now, beats: beats, zone: current, zoneSeconds: bench.helper.zoneSeconds(at: bench.now)))
+        #expect(face.rowPage == .zones)
+        #expect(page.zones.map(\.time) == ["0:00", "0:00", "0:20", "0:04", "0:00"])
+        #expect(page.zones.first(where: \.isNow)?.number == 4)
+        face.swipeRow(CGSize(width: 60, height: 2))
+        #expect(face.rowPage == .controls)
+        face.swipeRow(CGSize(width: -60, height: 2))
+        face.swipeRow(CGSize(width: -60, height: 2))
+        #expect(face.rowPage == .numbers)
+        face.turnRowPage(forward: true)
+        #expect(face.rowPage == .zones)
+        face.swipeRow(CGSize(width: 0, height: 45))
+        #expect(face.rowPage == .river)
+        bench.pad.say(state.over.numbered(2))
+        await bench.settle()
+    }
+
     @Test("A beat that is handed over late begins its zone at its own second")
     func lateBeat() async throws {
         let bench = HelpingBench()
