@@ -210,7 +210,7 @@ struct JourneyScene: View {
         let scale = rect.width / 120
         flag.scaleBy(x: scale, y: scale)
         var pole = Path()
-        pole.move(to: .zero)
+        pole.move(to: CGPoint(x: 0, y: 4.5))
         pole.addLine(to: CGPoint(x: 0, y: -17))
         flag.stroke(pole, with: .color(Color(hex: 0xDDAF68)), lineWidth: 1.2)
         let lift: CGFloat
