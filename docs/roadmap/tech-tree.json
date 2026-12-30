@@ -8176,20 +8176,21 @@
       "id": "sh-forge-weight",
       "area": "shell",
       "title": "A heavier forge hammer",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Each hammer blow makes a deeper thud and builds in the hand towards the last strike.",
       "depends": [
         "sh-forge-muscle-blows"
       ],
       "evidence": [
+        "PR 832 merged at 64000f4d6",
         "app/sources/Shared/releases.json",
         "app/sources/iOS/Forge/ForgeEngine.swift",
         "app/sources/iOS/Forge/ForgeSounds.swift",
-        "app/tests/iOS/PhoneFeedbackTests.swift"
+        "app/tests/iOS/PhoneFeedbackTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-forge-weight"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-complication-skill-picker",
