@@ -649,7 +649,7 @@ struct TrainRunFinish: View {
                         }
                     }
                     .frame(maxWidth: .infinity, minHeight: sizes.card, maxHeight: sizes.card, alignment: .bottom)
-                    ending(sizes)
+                    ending(sizes, isFinished: frame.isFinished)
                     onceMore(sizes)
                 }
                 .opacity(frame.isFinished ? 1 : 0)
@@ -731,8 +731,10 @@ struct TrainRunFinish: View {
         }
     }
 
-    private func ending(_ sizes: RunFinishSizes) -> some View {
-        Button(forges ? RunCopy.forge : hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done) {
+    private func ending(_ sizes: RunFinishSizes, isFinished: Bool) -> some View {
+        // The button reserves its space while the XP is landing. Give it its action ID only when it can be pressed.
+        let actionID = forges ? "train.run.forge" : hasChest ? "train.finish.chest" : "train.finish.done"
+        return Button(forges ? RunCopy.forge : hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done) {
             if forges {
                 withAnimation(.easeOut(duration: 0.25)) { isForging = true }
             } else if hasChest {
@@ -742,7 +744,7 @@ struct TrainRunFinish: View {
             }
         }
         .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.saveText))
-        .accessibilityIdentifier(forges ? "train.run.forge" : hasChest ? "train.finish.chest" : "train.finish.done")
+        .accessibilityIdentifier(isFinished ? actionID : "train.run.pouring")
     }
 
     private func chestPicture(_ width: CGFloat) -> some View {
