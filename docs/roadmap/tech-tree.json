@@ -18073,6 +18073,21 @@
       "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-routine-search",
+      "area": "shell",
+      "title": "Give routines and past sessions room to browse",
+      "status": "active",
+      "size": "S",
+      "summary": "Give more space to the routine list in Train and open search full screen, with a way back to the same choices.",
+      "releaseExemption": "An improvement to the existing routine chooser. The game can launch without it.",
+      "session": "Codex/sh-train-routine-search — Improve browsing and searching routines on iPhone",
+      "depends": [
+        "sh-one-routine-screen"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-train-treadmill",
       "area": "shell",
       "title": "Join a treadmill",
