@@ -5248,6 +5248,7 @@
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
         "sh-rook-work-in",
+        "sh-rook-match",
         "ui-log-back",
         "sh-log-tab-blur",
         "sh-widget-avatar-persistence",
@@ -5293,7 +5294,8 @@
         "sh-atrophy-plan",
         "pl-rehearsal-library",
         "pr-chest-finish",
-        "sh-forge-weight"
+        "sh-forge-weight",
+        "sh-lift-return"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -8176,20 +8178,21 @@
       "id": "sh-forge-weight",
       "area": "shell",
       "title": "A heavier forge hammer",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Each hammer blow makes a deeper thud and builds in the hand towards the last strike.",
       "depends": [
         "sh-forge-muscle-blows"
       ],
       "evidence": [
+        "PR 832 merged at 64000f4d6",
         "app/sources/Shared/releases.json",
         "app/sources/iOS/Forge/ForgeEngine.swift",
         "app/sources/iOS/Forge/ForgeSounds.swift",
-        "app/tests/iOS/PhoneFeedbackTests.swift"
+        "app/tests/iOS/PhoneFeedbackTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-forge-weight"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-complication-skill-picker",
@@ -10598,6 +10601,21 @@
       "updated": "2026-09-28"
     },
     {
+      "id": "sh-lift-return",
+      "area": "shell",
+      "title": "Recognise a saved lift from Home and the Log",
+      "status": "active",
+      "size": "M",
+      "summary": "Name one verified personal-best set on the workout that owns it. Follow the same saved lift on return and check the iPad first set.",
+      "session": "Codex/sh-lift-return — Follow a confirmed lift through Home and the Log, keeping the existing workout and plan.",
+      "depends": [
+        "tf-new-best-where",
+        "sh-connected-journeys"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-inventory-wording",
       "area": "shell",
       "title": "Inventory, never bag",
@@ -12042,29 +12060,53 @@
       "id": "sh-rook-work-in",
       "area": "shell",
       "title": "Rook works in between lifting sets",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "An occasional training partner for familiar lifts, with a saved set comparison and a turn during rest. No currency changes.",
-      "session": "Codex/sh-rook-work-in — Build and verify account-scoped lifting encounters using existing logs and rest surfaces alongside the cardio rollout",
       "depends": [
         "in-train-figures"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/watchOS/Train/WatchRestScreen.swift",
+        "game/tests/IronroadCoreTests/RookWorkoutTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-work-in"
     },
     {
       "id": "sh-rook-boat",
       "area": "shell",
       "title": "Rook joins a machine row in a black boat",
-      "status": "active",
+      "status": "branch",
       "size": "M",
-      "summary": "Use the existing rowing stroke with a black hull and plum pennant. Show the same encounter, pass and result across phone, tablet and Watch.",
-      "session": "Codex/sh-rook-boat — Enable rowing and coordinate the first release with Rook in workouts",
+      "summary": "Use the existing rowing stroke with a black boat. Show the same encounter, pass and result across phone, tablet and Watch.",
       "depends": [
         "sh-row-rival-engine"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "app/tests/iOS/MachineSessionTests.swift",
+        "app/tests/watchOS/WatchBesideSessionTests.swift",
+        "docs/operations/2026-12-30-rook-rollout.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-boat"
+    },
+    {
+      "id": "sh-rook-match",
+      "area": "shell",
+      "title": "A workout match with Rook",
+      "status": "branch",
+      "size": "M",
+      "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
+      "depends": [
+        "sh-rook-work-in"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-match"
     },
     {
       "id": "sh-row-report-fixes",
