@@ -104,6 +104,17 @@ struct WatchRestScreen: View {
                 // Its line is taller than its place, which would make the figures smaller. They stand in the middle of it.
                 .fixedSize(horizontal: false, vertical: true)
                 .placed(scale, 6, 38, 196, 70)
+            if let workout = train.workout, let row = train.shown, row == workout.current,
+               let lift = workout.rookLift(row) {
+                Text("\(RowRivalInstant.name)  \(WorkoutLogCopy.rookSet(lift))")
+                    .font(IronroadStyle.gameFont(size: scale(20)))
+                    .foregroundStyle(Color(hex: 0xF1CBFA))
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .padding(.horizontal, scale(8)).frame(height: scale(30))
+                    .background(Color(hex: 0x2D1F2B), in: Capsule())
+                    .overlay(Capsule().stroke(Color(hex: 0xAC7999), lineWidth: scale(1)))
+                    .placed(scale, 16, 125, 176, 30)
+            }
             if let next { nextSet(next, scale) }
         }
     }
