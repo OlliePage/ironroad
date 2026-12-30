@@ -141,12 +141,15 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
 
     func testLogColdReentryUsesOnlyItsAccountCacheAndRefreshesOnMount() async throws {
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
-        let api = ControlledWorkoutRead(WorkoutListPayload(workouts: [Self.summary(best: true)]))
+        var row = Self.summary(best: true)
+        row.bestSet = Self.best
+        let api = ControlledWorkoutRead(WorkoutListPayload(workouts: [row]))
         let first = fixture.history(api: api)
         await first.refresh()
         XCTAssertEqual(first.workouts.first?.hasNewBest, true)
         let restarted = fixture.history(api: api)
         XCTAssertEqual(restarted.workouts.first?.hasNewBest, true, "Normal model construction restores the scoped cache")
+        XCTAssertEqual(restarted.workouts.first?.bestSet, Self.best)
         await api.holdNext()
         addTeardownBlock { await api.releaseAll() }
         let host = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.settings,
@@ -168,14 +171,24 @@ final class PhonePersonalBestPresentationTests: XCTestCase {
     func testActualLogRowAndDetailUseApprovedArtAndKeepXP() async throws {
         try ReleaseCheck.leavesOut("reads where a best is marked")
         let fixture = WorkoutReadFixture(); defer { fixture.removeCache() }
-        let model = fixture.history(api: ControlledWorkoutRead(.init(workouts: [Self.summary(best: true)])))
+        var workout = Self.summary(best: true)
+        workout.bestSet = Self.best
+        let home = try WorkoutViewHost(PhoneHomeLatestWorkoutCard(workout: workout)
+            .frame(width: 320).background(IronroadStyle.background))
+        defer { home.close() }
+        let homeText = try await home.renderedText(test: self, name: "personal-best-on-home",
+            until: { $0.contains("bench press") && $0.contains("100") })
+        XCTAssertTrue(homeText.contains("bench press") && homeText.contains("100") && homeText.contains("120"), homeText)
+        home.close()
+        let model = fixture.history(api: ControlledWorkoutRead(.init(workouts: [workout])))
         let log = try WorkoutViewHost(PhoneAdventureLogScreen(settings: fixture.settings,
             unseenOutcomeCount: 0, openOutcomeInbox: {}, viewModel: model, managesLifecycle: true)
             .environment(\.scenePhase, .active))
         defer { log.close() }
         let rowText = try await log.renderedText(test: self, name: "personal-best-hosted-actual-Log-row",
-            until: { $0.contains("bench day") && $0.contains("120") })
+            until: { $0.contains("bench press") && $0.contains("100") && $0.contains("120") })
         XCTAssertTrue(rowText.contains("bench day") && rowText.contains("120"), rowText)
+        XCTAssertTrue(rowText.contains("bench press") && rowText.contains("100"), rowText)
         log.close()
         let detailPayload = Self.detail(best: true)
         let detail = try WorkoutViewHost(NavigationStack {

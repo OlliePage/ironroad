@@ -673,6 +673,7 @@ struct PhoneHomeLatestWorkoutCard: View {
                 .layoutPriority(1)
             }
 
+            WorkoutBestSetLine(workout: workout, showsRosette: true)
             if let debit = workout.recoveryEnergyDebit {
                 HStack(spacing: 6) {
                     RecoveryEnergyBootIcon()

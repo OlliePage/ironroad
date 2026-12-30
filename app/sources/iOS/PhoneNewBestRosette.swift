@@ -11,6 +11,34 @@ enum PhoneNewBestPresentation {
     }
 }
 
+/// One set in the existing workout link. The Log already has a rosette on its title.
+struct WorkoutBestSetLine: View {
+    let workout: WorkoutSummaryPayload
+    let showsRosette: Bool
+
+    var body: some View {
+        if workout.detailsAvailable, workout.hasNewBest, workout.recoveryEnergyXP?.status != .pending,
+           let best = workout.bestSet, best.isPresentationEligible {
+            let title = best.exerciseTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let metric = LiftRecordCopy.historySet(kilograms: KilogramCopy.liftedKilograms(best.weightKilograms),
+                                                   loadKind: .load, reps: PhoneLogFormat.number(best.repetitions))
+            HStack(spacing: 8) {
+                if showsRosette { PhoneNewBestRosette(size: 24) }
+                Text(title.flatMap { $0.isEmpty ? nil : $0 } ?? best.name)
+                    .font(IronroadStyle.gameFont(size: 17))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                IronroadStyle.numberText(metric, size: 18)
+                    .foregroundStyle(IronroadStyle.figure)
+                    .fixedSize()
+            }
+        }
+    }
+}
+
 struct PhoneNewBestRosette: View {
     var image: Image?
     var size: CGFloat = 24

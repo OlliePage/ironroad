@@ -95,6 +95,8 @@ struct WorkoutHistoryRouteTests {
             let response = try await client.execute(uri: "/workouts/w1", method: .get, headers: [.authorization: Self.readKey])
             let payload = try JSONDecoder().decode(WorkoutDetailPayload.self, from: Data(buffer: response.body))
             #expect(payload.newBests?.first?.previousEstimatedOneRepMaxKilograms == 110)
+            let shown = try #require(payload.presentableNewBests.first)
+            #expect(rows.map(\.bestSet) == [shown.best, nil])
             #expect(payload.bonusWeekend == weekend)
             #expect(payload.totalXP == detail.totalXP && payload.exercises == detail.exercises)
         }
@@ -145,22 +147,48 @@ struct WorkoutHistoryRouteTests {
         }
         let records = FixedPersonalBests(bests: ["edited": [best(110)], "kept": [best(110)],
                                                  "level": [best(116.7)], "summary": [best(110)]])
-        func flags(_ history: any WorkoutHistoryStore) async throws -> [Bool] {
+        func rows(_ history: any WorkoutHistoryStore) async throws -> [WorkoutSummaryPayload] {
             try await makeApplication(history: history, liftRecords: records, liftHistoryEnabled: true).test(.router) { client in
                 let list = try await client.execute(uri: "/workouts", method: .get, headers: [.authorization: Self.readKey])
                 #expect(list.status == .ok)
-                return try JSONDecoder().decode(WorkoutListPayload.self, from: Data(buffer: list.body)).workouts.map(\.hasNewBest)
+                return try JSONDecoder().decode(WorkoutListPayload.self, from: Data(buffer: list.body)).workouts
             }
         }
         let edited = EditedHistory(summaries: summaries, frozen: ["edited", "none"])
-        #expect(try await flags(edited) == [false, true, false, false, false])
+        let listed = try await rows(edited)
+        #expect(listed.map(\.hasNewBest) == [false, true, false, false, false])
+        #expect(listed.map(\.bestSet) == [nil, best(110), nil, nil, nil])
         let asked = await edited.asked
         #expect(asked.map { $0.0 } == [["edited", "kept"]], "asked once, and only about workouts with a best to show")
         #expect(asked.map { $0.1 } == [.owner])
 
         let without = EditedHistory(summaries: Array(summaries.suffix(1)), frozen: ["none"])
-        #expect(try await flags(without) == [false])
+        #expect(try await rows(without).map(\.hasNewBest) == [false])
         #expect(await without.asked.isEmpty, "a list with no best reads no preserved originals")
+    }
+
+    @Test func listNamesTheFirstConfirmedSetInExerciseOrderWithoutGuessingBetweenConflictingSets() async throws {
+        let first = WorkoutNewBestPayload(key: "bench", name: "Bench Press", skill: .chest, templateID: "bb",
+            exerciseIndex: 0, setIndex: 2, weightKilograms: 80, repetitions: 9,
+            previousEstimatedOneRepMaxKilograms: 101.3, estimatedOneRepMaxKilograms: 104,
+            exerciseTitle: "Bench Press (Barbell)")
+        let later = WorkoutNewBestPayload(key: "row", name: "Row", skill: .back, templateID: "row",
+            exerciseIndex: 1, setIndex: 0, weightKilograms: 100, repetitions: 5,
+            previousEstimatedOneRepMaxKilograms: 110, estimatedOneRepMaxKilograms: 116.7)
+        let pending = RecoveryEnergyXPOutcomePayload(status: .pending, preWorkoutBalance: nil, tier: nil,
+            multiplier: .init(numerator: 1, denominator: 1), formulaVersion: 1, baseXP: 120, awardedXP: 120)
+        let rows = ["two", "pending", "conflict"].map {
+            WorkoutSummaryPayload(id: $0, title: "Lift", startedAt: nil, endedAt: Self.date, exerciseCount: 2,
+                attributions: [], detailsAvailable: true, recoveryEnergyXP: $0 == "pending" ? pending : nil)
+        }
+        let records = FixedPersonalBests(bests: ["two": [later, first], "pending": [first], "conflict": [first, first]])
+        let history = StubHistory(summaries: rows, details: [:])
+        try await makeApplication(history: history, liftRecords: records, liftHistoryEnabled: true).test(.router) { client in
+            let list = try await client.execute(uri: "/workouts", method: .get, headers: [.authorization: Self.readKey])
+            let entries = try JSONDecoder().decode(WorkoutListPayload.self, from: Data(buffer: list.body)).workouts
+            #expect(entries.map(\.hasNewBest) == [true, true, true])
+            #expect(entries.map(\.bestSet) == [first, nil, nil])
+        }
     }
 
     private struct FrozenHistory: WorkoutHistoryStore {

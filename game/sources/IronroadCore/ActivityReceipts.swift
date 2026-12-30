@@ -10,6 +10,7 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
     case measured, estimated
     case recordedInHevy, recordedInHealth, recordedInBoth
     case recordedInIronroad, recordedInIronroadAndHealth
+    case recordedInIronroadAndHevy, recordedInAllThree
     case ironroad, hevy, appleHealth
     case revisedLinked, revisedConfirmedSame, revisedSeparated, revisedCorrection, revisedAfterDeletion
     case revisedFullerReading, revisedAfterDataDeletion, deletedByPlayer, beforeJoining
@@ -29,6 +30,8 @@ public enum ActivityReceiptCopy: String, Sendable, CaseIterable {
         case .recordedInBoth: "Recorded in Hevy and Apple Health, and counted once"
         case .recordedInIronroad: "Recorded in Ironroad"
         case .recordedInIronroadAndHealth: "Recorded in Ironroad and Apple Health, and counted once"
+        case .recordedInIronroadAndHevy: "Recorded in Ironroad and Hevy, and counted once"
+        case .recordedInAllThree: "Recorded in Ironroad, Hevy and Apple Health, and counted once"
         case .ironroad: "Ironroad"
         case .hevy: "Hevy"
         case .appleHealth: "Apple Health"
@@ -279,20 +282,25 @@ public enum ActivityReceipts {
     ///   logged in Ironroad (`LoggedWorkouts.isLoggedHere`), whose rows are
     ///   scored by Hevy's way and never came from it.
     public static func sourcesLine(for sources: [ActivitySourcePayload], isLoggedHere: Bool = false) -> String {
-        let recordedSources = Set(sources.filter { $0.state != .pending }.map(\.source))
-        if recordedSources.isSuperset(of: [.hevy, .health]) {
-            return (isLoggedHere ? ActivityReceiptCopy.recordedInIronroadAndHealth : .recordedInBoth).message
+        sourcesLine(recordingApps: Set(sources.filter { $0.state != .pending }.map { source -> LogBadge in
+            source.source == .health ? .health : (isLoggedHere ? .ironroad : .hevy)
+        }))
+    }
+
+    /// A workout recorded in Ironroad can arrive through either import route.
+    /// Name each recording app once, independently of which record paid the XP.
+    public static func sourcesLine(recordingApps apps: Set<LogBadge>) -> String {
+        let line: ActivityReceiptCopy
+        switch (apps.contains(.ironroad), apps.contains(.hevy), apps.contains(.health)) {
+        case (true, true, true): line = .recordedInAllThree
+        case (true, true, false): line = .recordedInIronroadAndHevy
+        case (true, false, true): line = .recordedInIronroadAndHealth
+        case (true, false, false): line = .recordedInIronroad
+        case (false, true, true): line = .recordedInBoth
+        case (false, false, true): line = .recordedInHealth
+        case (false, _, false): line = .recordedInHevy
         }
-        if recordedSources.contains(.hevy) {
-            return (isLoggedHere ? ActivityReceiptCopy.recordedInIronroad : .recordedInHevy).message
-        }
-        if recordedSources.contains(.health) {
-            return ActivityReceiptCopy.recordedInHealth.message
-        }
-        // No recorded source yet is not reachable in practice (an activity
-        // always has a founding record), but a source line must still
-        // resolve to something rather than trap.
-        return ActivityReceiptCopy.recordedInHevy.message
+        return line.message
     }
 
     /// The app that recorded an entry with no Hevy workout behind it: an
