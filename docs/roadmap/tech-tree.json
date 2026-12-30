@@ -5350,7 +5350,7 @@
       "id": "pl-xp-delay-drill",
       "area": "quality",
       "title": "Rehearse delayed XP comparisons offline",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Use sample players to detect a missing daily XP check, persistent disagreement and recovery, with no live alert or player information.",
       "depends": [
@@ -5359,11 +5359,11 @@
       ],
       "evidence": [
         "docs/operations/2026-12-30-xp-check-drill.md",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed",
         "tools/scripts/tests/test_xp_check_drill.py",
         "tools/scripts/xp_check_drill.py"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/pl-xp-delay-drill"
+      "updated": "2026-12-30"
     },
     {
       "id": "qa-roadmap-pages",
@@ -9274,7 +9274,7 @@
       "releaseExemption": "A design review with practice data in debug builds only. No release depends on it.",
       "area": "shell",
       "title": "See the training appraisal in the app",
-      "status": "branch",
+      "status": "paused",
       "size": "M",
       "summary": "Review example rest, workout receipt and return screens on iPhone, iPad and Watch in the app with practice data.",
       "depends": [
@@ -9286,7 +9286,8 @@
         "docs/art/2026-12-30-training-walkthrough.md"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-appraisal-screens"
+      "branch": "Codex/sh-appraisal-screens",
+      "pauseReason": "The Push A walkthrough stays on its review branch. If the receipt design goes ahead, use saved workout and server records and verify a retry after relaunch."
     },
     {
       "id": "sh-atrophy-plan",
@@ -10568,16 +10569,21 @@
       "id": "sh-log-recorded-in",
       "area": "shell",
       "title": "Name the recording app on the workout page",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Explain where a workout came from on iPhone and iPad, keeping the XP figure separate.",
       "releaseExemption": "A clarification to the workout page already in use. The game can launch without this wording change.",
-      "session": "Codex/sh-log-recorded-in — Clarify the recording source on the workout page following TestFlight feedback",
       "depends": [
         "sh-train-log-badge"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOS/LogBadgeTests.swift",
+        "game/tests/IronroadCoreTests/ActivityReceiptsTests.swift",
+        "game/tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteActivityTrackStoreTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-log-recorded-in"
     },
     {
       "id": "sh-challenges-tab",
@@ -10634,16 +10640,21 @@
       "id": "sh-lift-return",
       "area": "shell",
       "title": "Recognise a saved lift from Home and the Log",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Name one verified personal-best set on the workout that owns it. Follow the same saved lift on return and check the iPad first set.",
-      "session": "Codex/sh-lift-return — Follow a confirmed lift through Home and the Log, keeping the existing workout and plan.",
       "depends": [
         "tf-new-best-where",
         "sh-connected-journeys"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/iOS/PhoneNewBestRosette.swift",
+        "app/tests/iOS/PhonePersonalBestPresentationTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLitePersonalBestTests.swift",
+        "game/tests/IronroadServerTests/WorkoutHistoryRouteTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-lift-return"
     },
     {
       "id": "sh-inventory-wording",
@@ -13127,7 +13138,7 @@
       "id": "ch-rowing-pair",
       "area": "character",
       "title": "Two rowers with their own faces and a race on the river",
-      "status": "branch",
+      "status": "paused",
       "size": "L",
       "summary": "Keep the traveller recognisable at every stroke and let Rook join a row in his own black boat, including on the wrist.",
       "depends": [
@@ -13140,7 +13151,8 @@
         "tools/art/wardrobe/rowing-arm.cjs"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/ch-rowing-pair"
+      "branch": "Codex/ch-rowing-pair",
+      "pauseReason": "The black boat races with the existing stroke. Keep the two rowers on the study branch until the catch and finish poses are approved. Decide on the pennant separately."
     },
     {
       "id": "ch-exercise-art-coverage-tooling",
@@ -17302,6 +17314,24 @@
       ],
       "updated": "2026-12-30",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-machines-nearest",
+      "area": "shell",
+      "title": "Train offers only the machine beside you",
+      "status": "branch",
+      "size": "S",
+      "summary": "START no longer asks about a machine across the gym or one of another sort. The list still has them, last, and says why. Where nothing is found it says that some makes, such as Precor, share nothing.",
+      "depends": [
+        "sh-train-machines-look"
+      ],
+      "evidence": [
+        "app/tests/iOS/MachineSessionTests.swift",
+        "docs/research/2026-12-27-gym-machines.md"
+      ],
+      "updated": "2026-12-30",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-machines-nearest"
     },
     {
       "id": "sh-train-treadmill-bike",
