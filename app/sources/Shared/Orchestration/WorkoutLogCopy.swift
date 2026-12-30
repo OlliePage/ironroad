@@ -498,9 +498,10 @@ public enum WorkoutLogCopy {
         "\(rookSet(invitation.last)) last time. Fancy a match?"
     }
 
-    static func rookMargin(_ score: RookScore) -> String {
+    static func rookMargin(_ score: RookScore, compact: Bool = false) -> String {
         let gap = score.you - score.rook
         if gap == 0 { return "Level" }
+        if compact { return XPFormat.whole(abs(gap)) + (gap > 0 ? " XP ahead" : " XP behind") }
         return (gap > 0 ? "You lead by " : "\(RowRivalInstant.name) leads by ") + XPFormat.whole(abs(gap))
     }
 

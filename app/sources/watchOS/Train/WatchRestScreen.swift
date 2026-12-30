@@ -111,7 +111,7 @@ struct WatchRestScreen: View {
                         .font(IronroadStyle.gameFont(size: scale(20)))
                         .foregroundStyle(Color(hex: 0xF1CBFA))
                     if let score = train.store.rookScore {
-                        IronroadStyle.numberText("\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.rookMargin(score))", size: scale(16))
+                        IronroadStyle.numberText(WorkoutLogCopy.rookMargin(score, compact: true), size: scale(16))
                             .font(IronroadStyle.gameFont(size: scale(16)))
                             .foregroundStyle(WatchTrainColour.cream)
                     }
