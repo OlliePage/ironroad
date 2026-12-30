@@ -5541,7 +5541,8 @@
         "sh-row-report-fixes"
       ],
       "evidence": [
-        "app/sources/iOS/ConnectorPages.swift"
+        "app/sources/iOS/ConnectorPages.swift",
+        "app/sources/iOS/SettingsRows.swift"
       ],
       "releaseExemption": "Faults and redesign Ollie asked for on 30 December 2026; the game's release does not wait for it.",
       "updated": "2026-12-30",
