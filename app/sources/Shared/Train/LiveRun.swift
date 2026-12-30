@@ -18,6 +18,8 @@ final class LiveRun {
         var canRecord = true
         var defaults = UserDefaults.standard
         var files = LiveWorkoutFiles()
+        /// Where every heart-rate reading of a workout is kept to race it later. Nil on a device that keeps none.
+        var hearts: HeartTraceFiles?
         var recorder: any WorkoutRecorder
         /// What measures this sort of run here. Nil when nothing does, and the distance is typed at the end.
         var distance: (_ kind: WorkoutRecordingKind, _ routeFile: URL) -> (any RaceDistanceSource)? = { _, _ in nil }
@@ -284,6 +286,7 @@ final class LiveRun {
         }
         body = started
         write()
+        services.hearts?.begin(scope: scope)
         setTimeAlert()
         services.trial?.begin(kind: kind.activity.rawValue + (kind.isIndoor ? " indoor" : ""), startedAt: began)
         note(.session(.started), at: at)
@@ -441,6 +444,10 @@ final class LiveRun {
             note(.gap(.heart, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
         }
         worn = reading
+        // What a machine says of a heart never comes here, and is not kept.
+        if let body, body.kind.keepsHeart, !isFinishing {
+            services.hearts?.add(.init(reading, startedAt: body.clock.startedAt), to: body.runID, scope: scope)
+        }
     }
 
     /// Once a second. Every sum here is made from dates, so a second missed, or
@@ -810,6 +817,7 @@ final class LiveRun {
         }
         // One left behind is taken away when the disk is next read (`load`).
         try? services.files.removeDraft(scope: scope)
+        if run.kind.keepsHeart { services.hearts?.keep(run, until: run.end(at: now), scope: scope) }
         ending = run
         owesRace = true
         saved = .sending
@@ -830,6 +838,7 @@ final class LiveRun {
         note(.session(.discarded), at: now)
         forget()
         try? FileManager.default.removeItem(at: services.files.routeFile(run.runID, scope: scope))
+        services.hearts?.remove(run.runID, scope: scope)
         let recorder = services.recorder
         await giveHealthTime { await recorder.discard(workoutID: run.runID.uuidString.lowercased()) }
     }
@@ -872,6 +881,7 @@ final class LiveRun {
         guard unsent.contains(where: { $0.runID == runID && $0.setAsideReason != nil }),
               (try? services.files.removeUnsentRun(runID, scope: scope)) != nil else { return }
         try? FileManager.default.removeItem(at: services.files.routeFile(runID, scope: scope))
+        services.hearts?.remove(runID, scope: scope)
         readUnsent()
     }
 
@@ -883,6 +893,7 @@ final class LiveRun {
     }
 
     private func received(_ runID: UUID, _ receipt: HealthActivityReceiptPayload) {
+        services.hearts?.name(runID, receipt.activityID, scope: scope)
         guard ending?.runID == runID else { return }
         if receipt.linkState == .pending {
             // No result is coming for it.
