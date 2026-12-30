@@ -13523,17 +13523,17 @@
       "id": "qa-journeys-after-69",
       "area": "quality",
       "title": "The full check passes again after version 69",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Three tests of the full run held old words, a hidden name or a row still sliding in; the app was right.",
       "depends": [
         "qa-journeys-iphone"
       ],
       "evidence": [
-        "app/tests/iOSUITests/IronroadJourneyTests.swift"
+        "app/tests/iOSUITests/IronroadJourneyTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/820"
       ],
-      "updated": "2026-12-30",
-      "branch": "claude/journeys-after-69"
+      "updated": "2026-12-30"
     },
     {
       "id": "qa-journeys-ipad-watch",
