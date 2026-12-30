@@ -97,6 +97,10 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
         } catch { cacheError = ReadSnapshotCacheError.unreadable.localizedDescription }
     }
 
+    var valueInCurrentScope: Value? {
+        identity?.scope == ReadRequestIdentity.current(settings).scope ? value : nil
+    }
+
     private func accepts(_ owner: Int, _ scope: ReadRequestIdentity) -> Bool {
         !Task.isCancelled && generation == owner && identity == scope && scope == .current(settings)
     }

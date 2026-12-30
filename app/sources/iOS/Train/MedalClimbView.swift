@@ -45,7 +45,7 @@ struct MedalClimbView: View {
                 ?? CGRect(x: 0, y: 0, width: page.width, height: 318), figuresFoot: figuresFoot - page.minY, displayScale: displayScale)
             WardrobeFigures(poses: MedalClimbArt.poses) { dressed in
                 TimelineView(.animation(paused: isOver || moment != nil)) { timeline in
-                    if let art, art.subject == subject {
+                    if let art, art.subject.scope == subject.scope {
                         let frame = climb.frame(at: isOver ? climb.seconds : moment ?? started.map(timeline.date.timeIntervalSince) ?? 0)
                         ZStack(alignment: .topLeading) {
                             MedalClimbScene(frame: frame, art: art.pictures.wearing(dressed), medal: climb.win.medal, kind: kind, place: place)

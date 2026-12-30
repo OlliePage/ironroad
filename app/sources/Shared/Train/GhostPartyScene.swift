@@ -170,7 +170,7 @@ struct GhostPartyStage: View {
             let subject = Subject(scope: scope, body: ownBody)
             WardrobeFigures(poses: GhostPartyArt.poses) { dressed in
                 TimelineView(.animation(minimumInterval: pace, paused: heldAt != nil)) { timeline in
-                    if let art, art.subject == subject {
+                    if let art, art.subject.scope == subject.scope {
                         let since = heldAt ?? started.map(timeline.date.timeIntervalSince) ?? 0
                         GhostPartyScene(frame: party.frame(at: since), art: art.pictures.wearing(dressed),
                                         medal: page.end.result.ghost.medal, winner: party.winner, scale: scale)

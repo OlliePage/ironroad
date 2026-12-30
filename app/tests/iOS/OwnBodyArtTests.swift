@@ -93,8 +93,11 @@ final class OwnBodyArtTests: XCTestCase {
         let unprepared = await bobReady.figure(pose, using: fixture.art)
         XCTAssertNil(unprepared)
 
+        let suite = "wardrobe-test-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
         reopened.stopWrites()
-        XCTAssertTrue(PlayerTraces(folder: fixture.cacheRoot).clear("alice"))
+        XCTAssertTrue(PlayerTraces(folder: fixture.cacheRoot, defaults: defaults).clear("alice"))
         do {
             try await reopened.prepare([pose], of: body) { _ in fixture.hat }
             XCTFail("A signed-out player's cache must stay closed")

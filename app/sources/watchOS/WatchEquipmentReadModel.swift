@@ -76,6 +76,10 @@ final class WatchBagReadModel: ObservableObject {
     /// What the server says is worn from the bag. The Barbell is not here: its
     /// own record says whether it is (`WatchEquipmentReadModel`).
     var worn: [WornSlot: ItemID] { read.value?.wornBySlot ?? [:] }
+    var wardrobeOutfit: (worn: [WornSlot: ItemID], readAt: Date)? {
+        guard let bag = read.valueInCurrentScope, let readAt = read.lastSuccessfulReadStartedAt ?? read.lastSuccessfulUpdate else { return nil }
+        return (bag.wornBySlot, readAt)
+    }
     /// Whether the server pays lifting XP by outfit, and whether shakes and potions can be drunk.
     var outfitsCount: Bool { read.value?.liftingXPMultiplier != nil }
     var mixingAvailable: Bool { read.value?.mixingAvailable == true }

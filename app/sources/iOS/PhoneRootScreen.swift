@@ -943,6 +943,17 @@ struct PhoneRootScreen: View {
             && outcomeInbox.notifications.contains { $0.workoutOutcome != nil }
     }
 
+    private var wardrobeBody: OwnBody? {
+        guard settings.wardrobe.isEnabled else { return viewModel.ownBody(worn: bagStore.snapshot?.wornBySlot) }
+        let skillRead = viewModel.acceptedRead
+        guard let outfit = bagStore.wardrobeOutfit,
+              skillRead?.payload.wornBySlot == nil ||
+                outfit.readAt >= (viewModel.lastSuccessfulReadStartedAt ?? skillRead?.updatedAt ?? .distantPast) else {
+            return viewModel.ownBody()
+        }
+        return viewModel.ownBody(worn: outfit.worn)
+    }
+
     // Keep layout and lifecycle as separate expressions so the complete shell
     // remains tractable for the SwiftUI type checker as services are added.
     var body: some View {
@@ -951,8 +962,7 @@ struct PhoneRootScreen: View {
         .environment(whetstones)
         .environment(liveWorkout)
         .environment(bestiary)
-        .wardrobe(for: settings, body: viewModel.ownBody(worn: bagStore.snapshot?.wornBySlot),
-                  bodyScope: viewModel.acceptedRead?.identity.scope)
+        .wardrobe(for: settings, body: wardrobeBody, bodyScope: viewModel.acceptedRead?.identity.scope)
         .environment(\.openConnection, { openConnection() })
         .environment(\.openBodyWeight, { openBodyWeight() })
         .environment(\.signInHasEnded, settings.signInHasEnded)

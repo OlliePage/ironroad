@@ -30,6 +30,7 @@ actor WardrobeCache {
     }
 
     typealias Fetch = @Sendable (Request) async throws -> Data
+    typealias PoseReady = @Sendable (String) async -> Void
 
     private struct Entry: Decodable, Sendable, Hashable {
         let sha256: String
@@ -94,18 +95,22 @@ actor WardrobeCache {
 
     /// Pass the complete set of poses to retain on this device, in priority order.
     /// Until every layer is ready, keep the previous outfit available offline.
-    func prepare(_ poses: [String], of body: OwnBody, fetch: Fetch? = nil) async throws {
+    func prepare(_ poses: [String], of body: OwnBody, poseReady: PoseReady? = nil, fetch: Fetch? = nil) async throws {
         try Task.checkCancellation()
         guard !poses.isEmpty else { throw Fault.invalidCatalogue }
         var wanted = [String: Entry](), order = [String]()
+        var outfits = [(pose: String, objects: Set<String>)]()
         for pose in poses {
+            var objects = Set<String>()
             for (file, entry) in try selection(pose, of: body) {
                 if entry.item == nil {
                     _ = try Self.read(bundled.appendingPathComponent(file), entry)
-                } else if wanted.updateValue(entry, forKey: entry.name) == nil {
-                    order.append(entry.name)
+                } else {
+                    objects.insert(entry.name)
+                    if wanted.updateValue(entry, forKey: entry.name) == nil { order.append(entry.name) }
                 }
             }
+            outfits.append((pose, objects))
         }
         // The first online refresh can overtake an offline launch check. It
         // must have a chance to fetch layers the check alone cannot supply.
@@ -120,18 +125,31 @@ actor WardrobeCache {
             try Task.checkCancellation()
             let previous = savedOutfit()
             try lifetime.whileOpen { try reserve(wanted, protecting: previous) }
+            var verified = Set<String>(), waiting = outfits[...]
+            func announceReadyPoses() async throws {
+                guard let poseReady else { return }
+                while let next = waiting.first, next.objects.isSubset(of: verified) {
+                    waiting = waiting.dropFirst()
+                    await poseReady(next.pose)
+                    try Task.checkCancellation()
+                }
+            }
+            try await announceReadyPoses()
             for name in order {
                 try Task.checkCancellation()
                 guard let entry = wanted[name] else { throw Fault.invalidCatalogue }
                 let file = objects.appendingPathComponent(name)
-                if (try? Self.read(file, entry)) != nil { continue }
-                guard let fetch else { throw Fault.missingLayer }
-                let data = try await fetch(Request(path: "objects/" + name, bytes: entry.bytes))
-                try Task.checkCancellation()
-                try entry.verify(data)
-                try lifetime.whileOpen {
-                    try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                if (try? Self.read(file, entry)) == nil {
+                    guard let fetch else { throw Fault.missingLayer }
+                    let data = try await fetch(Request(path: "objects/" + name, bytes: entry.bytes))
+                    try Task.checkCancellation()
+                    try entry.verify(data)
+                    try lifetime.whileOpen {
+                        try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                    }
                 }
+                verified.insert(name)
+                try await announceReadyPoses()
             }
             try Task.checkCancellation()
             let worn = Set(order)

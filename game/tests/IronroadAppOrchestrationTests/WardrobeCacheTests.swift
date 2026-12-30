@@ -28,7 +28,7 @@ struct WardrobeCacheTests {
     private static func digest(_ data: Data) -> String { SHA256.hexDigest(Array(data)) }
 
     /// Duplicate plate art across two poses, with the other stage and unworn items absent on disk.
-    private func device(_ run: (URL) async throws -> Void) async throws {
+    private func device(riderPlate: Data? = nil, _ run: (URL) async throws -> Void) async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let layers: [BodyArtBook.Layer] = [
@@ -45,7 +45,9 @@ struct WardrobeCacheTests {
             var bytes = Self.ground, info = [String: Any]()
             if let item = ["plate", "leather", "hood"].first(where: { path.contains("-" + $0) }) {
                 info["item"] = item
-                if path.hasSuffix("plate-20.png") { bytes = Self.steel }
+                if path.hasSuffix("plate-20.png") {
+                    bytes = path.hasPrefix(Self.ride + "/") ? riderPlate ?? Self.steel : Self.steel
+                }
                 else if path.hasSuffix("leather-01.png") { bytes = Self.hide }
                 else if item == "hood" { bytes = Self.hood }
                 else { bytes = Data("other".utf8) }
@@ -81,6 +83,34 @@ struct WardrobeCacheTests {
             await #expect(throws: WardrobeCache.Fault.missingLayer) {
                 _ = try await other.layers(Self.seated, of: Self.cuirass)
             }
+        }
+    }
+
+    private actor Readiness {
+        private(set) var poses = [String]()
+        func record(_ pose: String) { poses.append(pose) }
+    }
+
+    @Test func seatedPoseIsAvailableWhileTheNextPoseIsStillDownloading() async throws {
+        let ride = Data("ride!".utf8)
+        try await device(riderPlate: ride) { root in
+            let cache = try WardrobeCache(local: root, player: "one", root: root)
+            let readiness = Readiness()
+            let pins = root.appendingPathComponent("Wardrobe/\(PlayerTraces.token("one"))/current.json")
+            await #expect(throws: URLError.self) {
+                try await cache.prepare([Self.seated, Self.ride], of: Self.cuirass, poseReady: readiness.record) { request in
+                    if request.path == "objects/\(Self.digest(ride)).png" {
+                        #expect(await readiness.poses == [Self.seated])
+                        #expect(try await cache.layers(Self.seated, of: Self.cuirass) == [Self.ground, Self.steel])
+                        #expect(!FileManager.default.fileExists(atPath: pins.path))
+                        throw URLError(.notConnectedToInternet)
+                    }
+                    #expect(request.path == "objects/\(Self.digest(Self.steel)).png")
+                    return Self.steel
+                }
+            }
+            #expect(await readiness.poses == [Self.seated])
+            #expect(!FileManager.default.fileExists(atPath: pins.path))
         }
     }
 

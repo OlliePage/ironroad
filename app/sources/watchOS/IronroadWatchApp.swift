@@ -359,7 +359,7 @@ struct IronroadWatchApp: App {
                 if WatchOutingResultPlace.isFree(outcomePath) { notifications.openArrived(item) }
             }
             .environment(\.watchOutingsTaken, workouts.outingsTaken)
-            .wardrobe(for: settings, body: viewModel.ownBody(), bodyScope: viewModel.acceptedRead?.identity.scope)
+            .modifier(WatchWardrobe(settings: settings, skills: viewModel, bag: workouts.bag))
             .onChange(of: settings.configurationVersion) { _, _ in
                 // Retire navigation from the old account before handling the
                 // latest automatically-synced iPhone configuration.
@@ -425,5 +425,24 @@ struct IronroadWatchApp: App {
             }
         case .canonical, .routeFallback: break
         }
+    }
+}
+
+/// A wear or take-off rereads the bag before the next scheduled skills read.
+private struct WatchWardrobe: ViewModifier {
+    let settings: ConnectionSettings
+    let skills: SkillGridViewModel
+    @ObservedObject var bag: WatchBagReadModel
+
+    func body(content: Content) -> some View {
+        let skillRead = skills.acceptedRead
+        let worn: [WornSlot: ItemID]?
+        if settings.wardrobe.isEnabled, let outfit = bag.wardrobeOutfit,
+           skillRead?.payload.wornBySlot == nil || outfit.readAt >= (skills.lastSuccessfulReadStartedAt ?? skillRead?.updatedAt ?? .distantPast) {
+            worn = outfit.worn
+        } else {
+            worn = nil
+        }
+        return content.wardrobe(for: settings, body: skills.ownBody(worn: worn), bodyScope: skillRead?.identity.scope)
     }
 }

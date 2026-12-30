@@ -20,6 +20,10 @@ final class PhoneBagStore: ObservableObject {
     @Published private var storedItems: [ItemStack] = []
     @Published private var loadedReady = false
     var snapshot: BagPayload? { isPreview || scope == currentScope ? storedSnapshot : nil }
+    var wardrobeOutfit: (worn: [WornSlot: ItemID], readAt: Date)? {
+        guard !isPreview, let snapshot, let readAt = lastSuccessfulReadStartedAt ?? savedOutfitAt else { return nil }
+        return (snapshot.wornBySlot, readAt)
+    }
     var items: [ItemStack] { isPreview || scope == currentScope ? storedItems : [] }
     var ready: Bool { isPreview || (scope == currentScope && loadedReady) }
     /// What the server says is worn in each slot, for this account only.
@@ -43,6 +47,7 @@ final class PhoneBagStore: ObservableObject {
     @Published private(set) var isLastKnown = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var lastSuccessfulReadStartedAt: Date?
+    private var savedOutfitAt: Date?
     @Published private(set) var lastSmallCelebration: SmallCelebrationNotice?
     /// Called when a bag from the server changes what the next workout pays:
     /// something was put on or taken off, or a drink began or stopped waiting.
@@ -462,6 +467,7 @@ final class PhoneBagStore: ObservableObject {
         storedItems = []
         loadedReady = false
         lastSuccessfulReadStartedAt = nil
+        savedOutfitAt = nil
         isLoading = false
         endUpdating()
         wearErrorMessage = nil
@@ -477,6 +483,7 @@ final class PhoneBagStore: ObservableObject {
             if let saved = try cache.load(scope: next) {
                 storedItems = try BagInventoryProjection.rows(saved.value).map(\.stack)
                 storedSnapshot = saved.value
+                savedOutfitAt = saved.savedAt
                 loadedReady = true
                 isLastKnown = true
             }

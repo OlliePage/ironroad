@@ -17,7 +17,7 @@ final class WardrobeSession {
         return Resources(local: local, origin: origin)
     }()
 
-    private struct Player {
+    private struct Player: Sendable {
         let scope: String
         let cache: WardrobeCache
         let fetch: WardrobeCache.Fetch
@@ -27,7 +27,7 @@ final class WardrobeSession {
     private let root: URL
     private let resources: Resources?
     private var current: Player?
-    private var request: (scope: String, id: UUID)?
+    private var request: (scope: String, id: UUID, seated: Set<String>)?
 
     init(root: URL, resources: Resources? = WardrobeSession.bundledResources) {
         self.root = root
@@ -49,11 +49,11 @@ final class WardrobeSession {
         if request?.scope == scope || current?.scope == scope { leave() }
     }
 
-    func prepare(scope: String, body: OwnBody, show: (WardrobeReady) -> Void) async {
+    func prepare(scope: String, body: OwnBody, show: @escaping @MainActor @Sendable (WardrobeReady) -> Void) async {
         guard let resources, !Task.isCancelled else { return }
         leave(except: scope)
         let id = UUID()
-        request = (scope, id)
+        request = (scope, id, [])
         defer { if request?.id == id { request = nil } }
 
         if current == nil {
@@ -73,37 +73,45 @@ final class WardrobeSession {
         }
         guard let player = current, !player.poses.isEmpty else { return }
 
-        // Read the saved outfit first, then fetch any missing pieces. Each pose
-        // may be usable even if another pose prevents the entire outfit being pinned.
-        let cached: Bool
+        let seated: WardrobeCache.PoseReady = { [weak self] pose in
+            guard pose.hasSuffix("Sitting") else { return }
+            await self?.showSeated(pose, player: player, body: body, id: id, show: show)
+        }
+        // Put the saved outfit first and allow each seated pose to appear as
+        // soon as its own layers are verified. The disk pin still needs every pose.
         do {
-            try await player.cache.prepare(player.poses, of: body)
-            cached = true
+            try await player.cache.prepare(player.poses, of: body, poseReady: seated)
         } catch {
-            cached = false
+            guard !Task.isCancelled, request?.id == id else { return }
+            try? await player.cache.prepare(player.poses, of: body, poseReady: seated, fetch: player.fetch)
         }
         guard !Task.isCancelled, request?.id == id else { return }
-        show(WardrobeReady(scope: scope, body: body, cache: player.cache))
-        guard !cached else { return }
-        try? await player.cache.prepare(player.poses, of: body, fetch: player.fetch)
-        guard !Task.isCancelled, request?.id == id else { return }
-        show(WardrobeReady(scope: scope, body: body, cache: player.cache))
+        show(WardrobeReady(scope: scope, body: body, cache: player.cache, id: id, poses: Set(player.poses)))
+    }
+
+    private func showSeated(_ pose: String, player: Player, body: OwnBody, id: UUID,
+                            show: (WardrobeReady) -> Void) {
+        guard !Task.isCancelled, var request, request.id == id, request.seated.insert(pose).inserted else { return }
+        self.request = request
+        show(WardrobeReady(scope: player.scope, body: body, cache: player.cache, id: id, poses: request.seated))
     }
 }
 
 /// Changes whenever a preparation could have made more poses available.
 struct WardrobeReady: Equatable, Sendable {
-    let id = UUID()
     let scope: String
     let body: OwnBody
     let cache: WardrobeCache
+    var id = UUID()
+    var poses: Set<String>? = nil
 
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id && lhs.poses == rhs.poses }
+    func includes(_ pose: String) -> Bool { poses?.contains(pose) ?? true }
 
     func matches(scope: String?, body: OwnBody?) -> Bool { self.scope == scope && self.body == body }
 
     func figure(_ name: String, using art: OwnBodyArt) async -> FigureArt? {
-        guard !Task.isCancelled, let layers = try? await cache.layers(name, of: body), !Task.isCancelled else { return nil }
+        guard includes(name), !Task.isCancelled, let layers = try? await cache.layers(name, of: body), !Task.isCancelled else { return nil }
         return await Task.detached(priority: .utility) { art.figure(name, of: body, layers: layers) }.value
     }
 }
@@ -125,7 +133,7 @@ private struct WardrobeHost: ViewModifier {
     func body(content: Content) -> some View {
         let session = settings.wardrobe
         let scope = settings.wardrobeScope
-        let wearer = !session.isEnabled || bodyScope == scope ? body : nil
+        let wearer = !session.isEnabled || (scope != nil && bodyScope == scope) ? body : nil
         let subject = Subject(scope: scope, body: wearer, active: phase == .active, version: settings.configurationVersion)
         content
             .environment(\.ownBody, wearer)
@@ -135,8 +143,11 @@ private struct WardrobeHost: ViewModifier {
                 if ready?.scope != scope { ready = nil }
             }
             .task(id: subject) {
-                guard session.isEnabled, subject.active, let scope = subject.scope, let body = subject.body else { return }
-                await session.prepare(scope: scope, body: body) { ready = $0 }
+                guard session.isEnabled, subject.active, let scope = subject.scope, let body = subject.body,
+                      settings.wardrobeScope == scope, settings.configurationVersion == subject.version else { return }
+                await session.prepare(scope: scope, body: body) {
+                    if settings.wardrobeScope == scope && settings.configurationVersion == subject.version { ready = $0 }
+                }
             }
     }
 }
@@ -160,16 +171,22 @@ struct WardrobeFigures<Content: View>: View {
     @State private var loaded: (wardrobe: WardrobeReady, art: [String: FigureArt])?
 
     private struct Subject: Equatable {
-        let wardrobe: WardrobeReady?
+        let wardrobe: UUID?
         let poses: [String]
     }
 
     var body: some View {
-        let subject = Subject(wardrobe: ready, poses: poses)
-        let art = if let loaded, let ready, loaded.wardrobe.matches(scope: ready.scope, body: ready.body) { loaded.art } else { [:] }
+        let available = poses.filter { ready?.includes($0) == true }
+        let subject = Subject(wardrobe: available.isEmpty ? nil : ready?.id, poses: available)
+        let art: [String: FigureArt] = if let loaded, let ready, loaded.wardrobe.matches(scope: ready.scope, body: ready.body) {
+            loaded.art
+        } else { [:] }
         content(art)
             .task(id: subject) {
-                guard let ready = subject.wardrobe else { loaded = nil; return }
+                guard let ready, !subject.poses.isEmpty else {
+                    if ready == nil { loaded = nil }
+                    return
+                }
                 var art = [String: FigureArt]()
                 for pose in subject.poses {
                     if let figure = await ready.figure(pose, using: .shipped) { art[pose] = figure }
