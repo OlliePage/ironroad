@@ -5319,7 +5319,8 @@
         "sh-lift-return",
         "pl-wager-coverage",
         "sh-rook-finish",
-        "sh-rook-offer"
+        "sh-rook-offer",
+        "sh-rook-profile"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -12203,6 +12204,21 @@
       "depends": [
         "sh-rook-stakes",
         "sh-rook-finish"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "sh-rook-profile",
+      "area": "shell",
+      "title": "Choose a private training rival",
+      "status": "active",
+      "size": "M",
+      "summary": "Save a rival name, challenge and weekly limit for one player across devices. Match the limit to recent training days.",
+      "session": "Codex/sh-rook-profile — Build the player’s rival profile and check training frequency",
+      "depends": [
+        "sh-rook-work-in",
+        "sh-rook-boat"
       ],
       "evidence": [],
       "updated": "2026-12-30"
