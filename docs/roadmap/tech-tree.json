@@ -2920,17 +2920,25 @@
       "id": "ch-wardrobe-stream",
       "area": "character",
       "title": "Prepare the current outfit before training",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Let each device pick up its fitted layers at launch, keep a complete figure offline and check a small build before switching on downloads.",
-      "session": "Codex/ch-wardrobe-stream — Integrate verified, device-sized wardrobe delivery, warm-up and rendering behind a build setting.",
       "depends": [
         "ch-art-delivery",
         "ch-wardrobe-cache",
         "ch-rest-iron"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/Shared/Train/WardrobeSession.swift",
+        "app/tests/iOS/OwnBodyArtTests.swift",
+        "app/tests/iOS/PhoneBagStoreTests.swift",
+        "docs/art/wardrobe-delivery.md",
+        "tools/art/tests/test_wardrobe_host.py",
+        "tools/art/wardrobe-bundle.sh",
+        "tools/art/wardrobe_host.py"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-wardrobe-stream"
     },
     {
       "id": "ch-visual-standard",
