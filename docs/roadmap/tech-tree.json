@@ -12251,7 +12251,7 @@
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
       "depends": [
@@ -12259,12 +12259,12 @@
       ],
       "evidence": [
         "app/sources/Shared/Train/JourneyScene.swift",
+        "app/sources/iOS/Pad/PadTrainRow.swift",
         "app/sources/iOS/Train/TrainRunFinish.swift",
         "app/sources/watchOS/Train/WatchRunRoadPage.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-road",
-      "session": "Codex/sh-rook-road — Road pointers, wide title and swim alignment in the draft await a fresh native pass"
+      "branch": "Codex/sh-rook-road"
     },
     {
       "id": "sh-rook-stakes",
