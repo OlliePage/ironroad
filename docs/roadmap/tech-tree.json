@@ -10925,7 +10925,7 @@
       "id": "ch-item-style",
       "area": "character",
       "title": "One visual language for inventory and worn kit",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Audit every catalogue picture and its sources, draw missing and revised items, and define how equipment, icons and avatars fit the world.",
       "depends": [
@@ -10939,7 +10939,8 @@
         "tools/art/item_audit.py"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/ch-own-body-ride"
+      "branch": "Codex/ch-own-body-ride",
+      "session": "Codex/ch-own-body-ride — Adopt the field guide across visual work and enforce it in routine checks"
     },
     {
       "id": "it-loot-casket-art",
