@@ -34,6 +34,28 @@ struct PhoneFeedbackTests {
         #expect(forge.realTime < 3 + (player == "held down" ? 19 : 16.5), "\(forge.realTime)")
     }
 
+    @Test("Even small, equal awards build to the full hammer blow", arguments: [1, 5, 12])
+    func hammerBuilds(count: Int) throws {
+        let xp = Array(repeating: 100.0, count: count)
+        let receipt = try Kinetics.forge(xp: xp.reduce(0, +), bankedUnits: 0)
+        let forge = ForgeEngine(blows: ForgeBlow.blows(xp: xp, receipt: receipt), receipt: receipt)
+        let senses = ForgeSensesSpy()
+        forge.senses = senses
+        forge.begin()
+        forge.show(at: 30)
+
+        #expect(senses.impacts.count == count)
+        #expect(senses.impacts.last?.intensity == 1)
+        #expect(senses.levels.last == 4)
+        for (earlier, later) in zip(senses.impacts, senses.impacts.dropFirst()) {
+            #expect(earlier.intensity < later.intensity)
+        }
+        if count > 1 {
+            #expect(senses.levels.first != senses.levels.last)
+            #expect(senses.levels == senses.levels.sorted())
+        }
+    }
+
     @Test("Time away from the forge is not forge time, and leaving stills the hand")
     func forgePauses() throws {
         let receipt = try Kinetics.forge(xp: 9_000, bankedUnits: 0)
@@ -81,9 +103,14 @@ struct PhoneFeedbackTests {
 
 @MainActor
 private final class ForgeSensesSpy: ForgeSenses {
-    private(set) var clangs = 0
+    private(set) var levels: [Int] = []
+    private(set) var impacts: [ForgeFeel] = []
+    var clangs: Int { levels.count }
     private(set) var stops = 0
-    func feel(_ feel: ForgeFeel) { #expect((0...1).contains(feel.intensity) && (0...1).contains(feel.sharpness)) }
-    func play(_ sound: ForgeSound) { if case .clang = sound { clangs += 1 } }
+    func feel(_ feel: ForgeFeel) {
+        #expect((0...1).contains(feel.intensity) && (0...1).contains(feel.sharpness))
+        if impacts.count < clangs, feel.duration == 0, feel.delay == 0 { impacts.append(feel) }
+    }
+    func play(_ sound: ForgeSound) { if case .clang(let level) = sound { levels.append(level) } }
     func stop() { stops += 1 }
 }

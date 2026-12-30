@@ -300,6 +300,7 @@
       "what": "App icons, and the mark cut from them",
       "paths": [
         "app/sources/Shared/SkillAssets.xcassets/*AppIcon.appiconset/*",
+        "app/sources/watchOS/WristBrand.xcassets/*AppIcon.appiconset/*",
         "app/sources/Shared/SkillAssets.xcassets/*IronroadMark.imageset/*"
       ],
       "right": "made for us",
@@ -377,8 +378,9 @@
       "what": "Layered athletes, kit, bicycle and skiff",
       "paths": ["design/assets/own-body/*"],
       "right": "made for us",
-      "from": "OpenAI ImageGen illustrations from Ironroad references, assembled in jointed poses in December 2026.",
-      "evidence": ["docs/art/own-body-brief.md", "design/assets/own-body/book.json", "design/concepts/train/wardrobe/seat.prompt.txt"]
+      "from": "OpenAI ImageGen illustrations from Ironroad references with original fitted kit, assembled in jointed poses in December 2026.",
+      "evidence": ["docs/art/own-body-brief.md", "design/assets/own-body/book.json", "design/concepts/train/wardrobe/seat.prompt.txt",
+        "tools/art/wardrobe/upper-fits.cjs", "tools/art/wardrobe/lower-fits.cjs", "tools/art/wardrobe/accessory-fits.cjs"]
     },
     {
       "what": "The road at rest, the loaded bar, and the Train tab's stone",
@@ -389,6 +391,7 @@
       "right": "ours",
       "from": "Ironroad illustrations and equipment rendered in code, with two ImageGen valley paintings based on our original layouts, December 2026",
       "evidence": [
+        "docs/art/2026-12-30-rest-paintings.md",
         "design/concepts/train/rest-valley",
         "tools/art/wardrobe/rest-bar.cjs",
         "tools/art/rest_bar.py",

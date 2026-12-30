@@ -222,24 +222,28 @@ final class IronroadJourneyTests: XCTestCase {
         see("train.finish.save")
         let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
         tap("train.finish.save")
-        // It pours where the finish stood, to what was shown before. A tap goes to its end.
+        // Let the skills and level banners finish before comparing with the saved estimate.
         read("train.finish.caption", "== 'XP'", 40)
         XCTAssertFalse(app.buttons["Close"].exists, "The result covered its own finish")
         photograph("practice-pour")
-        tap("train.finish.total")
-        seeEither("train.finish.chest", "train.finish.done")
+        let endings = NSPredicate(format: "identifier IN {'train.finish.chest', 'train.finish.done'}")
+        let next = app.buttons.matching(endings).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 60), "The skills did not finish")
         XCTAssertEqual(Int(words("train.finish.total").filter(\.isNumber)), shown)
         photograph("practice-collected")
-        if button("train.finish.chest").exists {
+        let openedChest = next.identifier == "train.finish.chest"
+        if openedChest {
             tap("train.finish.chest", until: !element("train.finish.total").exists)
-            tap("phone.outcome.reward-done")
-            see("train.finish.done")
+            see("phone.outcome.reward-done")
             photograph("practice-chest-opened")
+            tap("phone.outcome.reward-done")
+        } else {
+            tap("train.finish.done", until: !element("train.finish.page").exists)
         }
-        tap("train.finish.done", until: !element("train.finish.page").exists)
+        gone("train.finish.page")
         see("train.page")
         gone("train.bar")
-        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+        try await server.check(ironroad: 1, hevy: 0, shown: shown, chestOpened: openedChest)
 
         // Nothing tells of it again, now or at the next opening, and the Log has the same total.
         let notice = button("phone.outcome.banner.open"), close = app.buttons["Close"].firstMatch
@@ -864,7 +868,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.route-map.close")
         gone("phone.route-map.screen")
         // Where they stood, with the chart to open again.
-        tap("phone.vista.chart")
+        tap("phone.vista.chart", until: element("phone.route-map.screen").exists)
         touch(element("phone.route-map.node.shallows"), "The next stop")
         tap("phone.route-map.walk")
         gone("phone.route-map.screen")
@@ -1148,8 +1152,18 @@ final class IronroadJourneyTests: XCTestCase {
         if !isLost { tapInView(first.identifier, line: line) }
     }
 
+    /// The page can still be sliding in, and a touch goes where the row was. So it is touched once it stands still.
     private func tapRow(_ title: String, line: UInt = #line) {
-        touch(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch, title, line: line)
+        guard !isLost else { return }
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        if comes(row) {
+            var (last, now) = (CGRect.null, row.frame)
+            for _ in 0..<20 where now != last {
+                Thread.sleep(forTimeInterval: 0.1)
+                (last, now) = (now, row.frame)
+            }
+        }
+        touch(row, title, line: line)
     }
 
     private func type(_ text: String, into identifier: String, line: UInt = #line) {

@@ -50,7 +50,10 @@ final class WrittenRow: RunSource {
         runs.choose(.lastTime)
         let start = (WrittenRace.plays || Self.isTimed ? .now : instant).addingTimeInterval(-seconds - moment)
         (began, last) = (start, start)
-        var made = RunBody(runID: UUID(), activity: .rowing, isIndoor: true, plannedMetres: Self.isTimed ? nil : 5_000, plannedSeconds: Self.isTimed ? 600 : nil, startedAt: start,
+        // Keep the usual boards quiet. --ironroad-rival exercises the real draw and crossing on both sizes of screen.
+        let withRival = ProcessInfo.processInfo.arguments.contains("--ironroad-rival")
+        let runID = UUID(uuidString: withRival ? "00000000-0000-4000-8000-000000000001" : "00000000-0000-4000-8000-0000000000FF")!
+        var made = RunBody(runID: runID, activity: .rowing, isIndoor: true, plannedMetres: Self.isTimed ? nil : 5_000, plannedSeconds: Self.isTimed ? 600 : nil, startedAt: start,
                            distanceSource: .machine, figures: Self.isTimed ? Self.figures : RunBoards.figures(.rowing))
         var ghost = runs.ghost
         // The other boards were drawn before there were medals.
@@ -58,7 +61,8 @@ final class WrittenRow: RunSource {
         // As in `WrittenRace`: held for 0:42, and still 10 m behind.
         if [.rowPause, .padRowPause].contains(board) { ghost = ghost?.settingOff(after: moment) }
         made.race = RaceState(activity: .rowing, plannedMetres: Self.isTimed ? nil : 5_000, ghost: ghost, medals: runs.medalGhosts,
-                              levels: Self.isTimed ? Dictionary(uniqueKeysWithValues: Self.skills.map { ($0.skill, LevelCurve.level(forXP: $0.xp)) }) : [.back: 56])
+                              levels: Self.isTimed ? Dictionary(uniqueKeysWithValues: Self.skills.map { ($0.skill, LevelCurve.level(forXP: $0.xp)) }) : [.back: 56],
+                              allowsRowRival: withRival)
         body = made
         for second in stride(from: 1.0, through: seconds + (Self.isTimed ? moment : 0), by: 1) { reach(start.addingTimeInterval(second)) }
         let here = start.addingTimeInterval(seconds)

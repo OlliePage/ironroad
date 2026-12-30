@@ -6,6 +6,7 @@ struct SkillGridAcceptedRead: Sendable {
     let payload: SkillsPayload
     let identity: ReadRequestIdentity
     let updatedAt: Date
+    let outfitObservedAt: Date
 }
 
 @MainActor
@@ -104,8 +105,9 @@ final class SkillGridViewModel: ObservableObject {
     #if DEBUG
     static func bonusWeekendReview(_ weekend: BonusWeekend?) -> SkillGridViewModel {
         let model = preview(kineticsBalance: 8)
+        let date = Date()
         model.acceptedRead = .init(payload: .init(skills: [], totalLevel: model.totalLevel, bonusWeekend: weekend),
-            identity: .init(scope: "bonus-weekend-proof", configurationVersion: 0), updatedAt: Date())
+            identity: .init(scope: "bonus-weekend-proof", configurationVersion: 0), updatedAt: date, outfitObservedAt: date)
         return model
     }
     /// The lamp ritual review: the render's illustrative levels marked as freshly
@@ -184,11 +186,11 @@ final class SkillGridViewModel: ObservableObject {
             lastSuccessfulReadStartedAt = requestStartedAt
             let date = now()
             lastSuccessfulUpdate = date
-            acceptedRead = .init(payload: payload, identity: identity, updatedAt: date)
+            acceptedRead = .init(payload: payload, identity: identity, updatedAt: date, outfitObservedAt: requestStartedAt)
             levelsLost = levelsLostMemory.untold(in: payload, scope: identity.scope, now: date)
             errorMessage = nil
             do {
-                try cache.save(payload, at: date, scope: identity.scope)
+                try cache.save(payload, at: date, scope: identity.scope, observedAt: requestStartedAt)
                 cacheErrorMessage = nil
             } catch {
                 cacheErrorMessage = ReadSnapshotCacheError.cannotSave.localizedDescription
@@ -254,7 +256,8 @@ final class SkillGridViewModel: ObservableObject {
                 apply(SkillsPayload(skills: record.value.skills, totalLevel: record.value.totalLevel,
                                     kinetics: record.value.kinetics, bestPower: record.value.bestPower), marksLoaded: true)
                 lastSuccessfulUpdate = record.savedAt
-                acceptedRead = .init(payload: record.value, identity: identity, updatedAt: record.savedAt)
+                acceptedRead = .init(payload: record.value, identity: identity, updatedAt: record.savedAt,
+                                     outfitObservedAt: record.observedAt ?? record.savedAt)
             }
         } catch {
             levelsLostMemory.begin(scope: identity.scope, lastSeen: nil, now: now())

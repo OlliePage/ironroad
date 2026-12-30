@@ -35,6 +35,7 @@ struct ChooserRow: View {
     var isTight = false
     let tick: () -> Void
     let open: () -> Void
+    var openSmith: (() -> Void)? = nil
 
     /// Whether a column `width` wide has no room for the rows as an iPhone has them.
     static func isTight(in width: CGFloat) -> Bool { width < 380 }
@@ -45,6 +46,9 @@ struct ChooserRow: View {
             Button(action: tick) { face }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("chooser.row.\(row.id.identifier)")
+            if case .routine(let id) = row.id {
+                SmithRoutineMark(routineID: id, open: openSmith)
+            }
             if row.hasPage {
                 Button(action: open) {
                     PhoneLinkChevron().foregroundStyle(IronroadStyle.header)

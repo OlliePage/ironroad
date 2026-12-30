@@ -22,7 +22,19 @@ struct SetTableSizes {
     let block: CGFloat, blockCorner: CGFloat, blockText: CGFloat, blockGap: CGFloat
     /// The boards' × is of a taller face, and its line stands lower than the others.
     let timesDrop: CGFloat
-    let lastColumn: CGFloat, lastText: CGFloat, loadColumn: CGFloat, countColumn: CGFloat, figure: CGFloat, xp: CGFloat
+    let lastColumn: CGFloat, lastText: CGFloat
+    var loadColumn: CGFloat, countColumn: CGFloat
+    let figure: CGFloat, xp: CGFloat
+
+    /// Borrow space from the two centred figures. Keep the headers aligned
+    /// and leave the weight picker and rep buttons at their usual sizes.
+    func withRook() -> Self {
+        var result = self
+        result.loadColumn = max(55, loadColumn * 0.78)
+        result.countColumn = max(36, countColumn * 0.62)
+        return result
+    }
+
     let tickColumn: CGFloat, tickGap: CGFloat, checkPlace: Alignment, check: CGSize, checkLine: CGFloat
     let addHeight: CGFloat, addText: CGFloat
     // The set in hand.

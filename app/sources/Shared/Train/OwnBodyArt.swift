@@ -34,7 +34,8 @@ struct FigureArt: Sendable {
 /// `design/assets/own-body`. When a picture has not been drawn, or has a file
 /// missing or of the wrong size, the stand-in is shown: never half a body.
 final class OwnBodyArt: Sendable {
-    static let shipped = OwnBodyArt(folder: Bundle.main.url(forResource: "own-body", withExtension: nil))
+    static let shipped = OwnBodyArt(folder: Bundle.main.url(forResource: "own-body", withExtension: nil),
+                                    baseOnly: WardrobeSession.bundledResources != nil)
 
     private struct Key: Hashable {
         let name: String
@@ -43,29 +44,22 @@ final class OwnBodyArt: Sendable {
 
     let book: BodyArtBook?
     private let folder: URL?
+    private let baseOnly: Bool
     private let made = OSAllocatedUnfairLock<[Key: FigureArt]>(initialState: [:])
 
-    init(folder: URL?) {
+    init(folder: URL?, baseOnly: Bool = false) {
         self.folder = folder
+        self.baseOnly = baseOnly
         book = folder.flatMap { try? Data(contentsOf: $0.appendingPathComponent("book.json")) }
             .flatMap { try? JSONDecoder().decode(BodyArtBook.self, from: $0) }
     }
 
     /// Before the first skills read, rest on the same stone with the lean, unequipped figure.
     func figure(_ name: String, of body: OwnBody?) -> FigureArt {
-        let actor = body ?? (name.hasPrefix("RestRoad") ? OwnBody(levels: [:]) : nil)
+        let actor = (baseOnly ? body?.withoutClothing : body) ?? (name.hasPrefix("RestRoad") ? OwnBody(levels: [:]) : nil)
         let key = Key(name: name, body: book?.pictures[name] == nil ? nil : actor)
         if let known = made.withLock({ $0[key] }) { return known }
-        let across = BodyArtBook.drawings[name] ?? 1, down = Self.lights(name)
-        let own = key.body.flatMap { sheet(name, of: $0) }, sheet = own ?? JourneyArt.picture(name).cgImage
-        let scale = CGFloat(own == nil ? 1 : (book?.pixelScale(for: name) ?? 1))
-        let drawings = (0..<across * down).map { index in
-            guard let sheet else { return UIImage() }
-            let width = sheet.width / across, height = sheet.height / down
-            let rect = CGRect(x: index % across * width, y: index / across * height, width: width, height: height)
-            return sheet.cropping(to: rect).map { UIImage(cgImage: $0, scale: scale, orientation: .up) } ?? UIImage()
-        }
-        let figure = FigureArt(drawings: drawings, margin: own == nil ? 0 : CGFloat(BodyArtBook.margin))
+        let figure = figure(name, sheet: key.body.flatMap { sheet(name, of: $0) })
         made.withLock {
             // Two detailed rides fit alongside the small figures. Do not keep forty 8 MB riders.
             let budget = 20 * 1024 * 1024
@@ -77,12 +71,39 @@ final class OwnBodyArt: Sendable {
         return figure
     }
 
+    /// Accept only a complete, verified set in the book’s order.
+    func figure(_ name: String, of body: OwnBody, layers: [Data]) -> FigureArt? {
+        guard let files = book?.files(for: name, of: body), !files.isEmpty, files.count == layers.count,
+              let own = sheet(name, count: files.count, layer: { UIImage(data: layers[$0])?.cgImage }) else { return nil }
+        return figure(name, sheet: own)
+    }
+
+    private func figure(_ name: String, sheet own: CGImage?) -> FigureArt {
+        let across = BodyArtBook.drawings[name] ?? 1, down = Self.lights(name)
+        let sheet = own ?? JourneyArt.picture(name).cgImage
+        let scale = CGFloat(own == nil ? 1 : (book?.pixelScale(for: name) ?? 1))
+        let drawings = (0..<across * down).map { index in
+            guard let sheet else { return UIImage() }
+            let width = sheet.width / across, height = sheet.height / down
+            let rect = CGRect(x: index % across * width, y: index / across * height, width: width, height: height)
+            return sheet.cropping(to: rect).map { UIImage(cgImage: $0, scale: scale, orientation: .up) } ?? UIImage()
+        }
+        return FigureArt(drawings: drawings, margin: own == nil ? 0 : CGFloat(BodyArtBook.margin))
+    }
+
     /// At rest the stand-in is painted nine times over, from night at the top to day.
     private static func lights(_ name: String) -> Int { name.hasPrefix("RestRoad") ? 9 : 1 }
 
     /// All its drawings in one. Of a body at rest only the day is drawn, and the other eight lights are made here.
     func sheet(_ name: String, of body: OwnBody) -> CGImage? {
-        guard let folder, let book, let scale = book.pixelScale(for: name), let files = book.files(for: name, of: body),
+        guard let folder, let files = book?.files(for: name, of: baseOnly ? body.withoutClothing : body) else { return nil }
+        return sheet(name, count: files.count) {
+            UIImage(contentsOfFile: folder.appendingPathComponent(files[$0]).path)?.cgImage
+        }
+    }
+
+    private func sheet(_ name: String, count: Int, layer: (Int) -> CGImage?) -> CGImage? {
+        guard let scale = book?.pixelScale(for: name),
               let standIn = UIImage(named: name)?.cgImage else { return nil }
         let lights = Self.lights(name), margin = BodyArtBook.margin
         let width = (standIn.width + 2 * margin * (BodyArtBook.drawings[name] ?? 1)) * scale
@@ -92,9 +113,9 @@ final class OwnBodyArt: Sendable {
             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ), let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         context.interpolationQuality = .none
-        for file in files {
+        for index in 0..<count {
             let drawn = autoreleasepool {
-                guard let layer = UIImage(contentsOfFile: folder.appendingPathComponent(file).path)?.cgImage,
+                guard let layer = layer(index),
                       layer.width == width, layer.height == height else { return false }
                 // The day is the last of the nine, and Core Graphics counts up from the foot.
                 context.draw(layer, in: CGRect(x: 0, y: 0, width: width, height: height))

@@ -17,10 +17,42 @@ public struct OwnBody: Hashable, Sendable {
         self.worn = worn
     }
 
+    private init(grown: [Skill: Int], worn: [WornSlot: ItemID]) {
+        self.grown = grown
+        self.worn = worn
+    }
+
+    public var withoutClothing: OwnBody { .init(grown: grown, worn: [:]) }
+
     /// The same twentieths of 99 levels as `tools/character/pixel/levels.py`.
     public static func stage(level: Int) -> Int {
         min(stages, max(1, 1 + (level - 1) * stages / LevelCurve.maximumLevel))
     }
+
+    /// A front portrait is a whole painting, including the two uneven builds.
+    /// Compare the mean stage of each half, giving legs and upper body equal weight.
+    public var frontPortrait: String {
+        func mean(_ skills: [Skill]) -> Double {
+            Double(skills.reduce(0) { $0 + grown[$1, default: 1] }) / Double(skills.count)
+        }
+        let upper = mean([.chest, .back, .shoulders, .biceps, .triceps, .forearms, .core])
+        let lower = mean([.quads, .hamstrings, .glutes, .calves])
+        var selected = "1"
+        var nearest = Double.infinity
+        for (name, top, legs) in Self.portraits {
+            let dx = upper - Double(Self.stage(level: top))
+            let dy = lower - Double(Self.stage(level: legs))
+            let distance = dx * dx + dy * dy
+            if distance < nearest {
+                selected = name
+                nearest = distance
+            }
+        }
+        return "TravellerFront" + selected
+    }
+
+    private static let portraits: [(String, Int, Int)] =
+        [1, 20, 40, 60, 80, 99].map { (String($0), $0, $0) } + [("Upper", 80, 20), ("Lower", 20, 80)]
 }
 
 /// Which pictures of the player's own body have been drawn, and how each is put
@@ -70,6 +102,16 @@ public struct BodyArtBook: Codable, Sendable, Equatable {
     /// Physical pixels per unit of the original frame. Older books are drawn at 1×.
     public let scales: [String: Int]?
 
+    /// The smith's two cuirasses use the fitted plate and blackiron cuts in motion.
+    /// Keep these aliases outside the signed book so already cached layers still match.
+    public func fit(for item: ItemID) -> String {
+        switch item.rawValue {
+        case SmithArmour.silver.productID: "plate_cuirass"
+        case SmithArmour.gold.productID: "blackiron_cuirass"
+        default: item.rawValue
+        }
+    }
+
     public init(pictures: [String: [Layer]], scales: [String: Int]? = nil) {
         self.pictures = pictures
         self.scales = scales
@@ -83,12 +125,16 @@ public struct BodyArtBook: Codable, Sendable, Equatable {
     /// The files that make up a picture, the furthest back first. Nil when it has not been drawn.
     public func files(for name: String, of body: OwnBody) -> [String]? {
         guard let layers = pictures[name] else { return nil }
-        let drawn = Set(layers.compactMap { layer in layer.item(on: body) == nil ? nil : layer.slot })
+        let fitted = body.worn.mapValues { fit(for: $0) }
+        let drawn = Set(layers.compactMap { layer in layer.item(on: fitted) == nil ? nil : layer.slot })
+        // A whole painting replaces the anatomy, never the ground or an equipped piece.
+        let whole = drawn.isEmpty && layers.contains { $0.name == "whole" }
         return layers.compactMap { layer in
+            guard layer.name == "ground" || (layer.name == "whole") == whole else { return nil }
             guard drawn.isDisjoint(with: layer.hiddenBy ?? []) else { return nil }
             var parts = [layer.name]
             if layer.slot != nil {
-                guard let item = layer.item(on: body) else { return nil }
+                guard let item = layer.item(on: fitted) else { return nil }
                 parts.append(item)
             }
             if let stage = layer.stage(of: body) { parts.append(Self.number(stage)) }
@@ -115,8 +161,8 @@ public struct BodyArtBook: Codable, Sendable, Equatable {
 private extension BodyArtBook.Layer {
     var isGrown: Bool { !(skills ?? []).isEmpty }
 
-    func item(on body: OwnBody) -> String? {
-        guard let slot, let worn = body.worn[slot]?.rawValue, items?.contains(worn) == true else { return nil }
+    func item(on fitted: [WornSlot: String]) -> String? {
+        guard let slot, let worn = fitted[slot], items?.contains(worn) == true else { return nil }
         return worn
     }
 

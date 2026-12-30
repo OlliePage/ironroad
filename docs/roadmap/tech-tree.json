@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 68.1, TestFlight build 3670",
-      "commit": "9d0073d02 / e34aff4b2",
+      "label": "Version 69.4, TestFlight build 3675",
+      "commit": "b5d9f7ad5 / bcc477955",
       "date": "2026-12-30"
     }
   },
@@ -2298,7 +2298,7 @@
       "releaseExemption": "Additional training art requested by Ollie on 30 December 2026. The current release can ship independently.",
       "area": "character",
       "title": "All 66 items fitted for training",
-      "status": "branch",
+      "status": "live",
       "size": "L",
       "summary": "Give every wearable a fitted drawing for every training and rest pose.",
       "depends": [
@@ -2308,8 +2308,7 @@
       "evidence": [
         "docs/art/wardrobe-coverage.csv"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-rest-study"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-contract",
@@ -2440,11 +2439,50 @@
       "session": "claude/ch-renderer — Gate 1's speed: a journey sheet in under 60 seconds with the same pixels, and golden frames for the look"
     },
     {
+      "id": "ch-rest-iron",
+      "area": "character",
+      "title": "Rest on the road with painted iron and a seated traveller",
+      "status": "live",
+      "size": "M",
+      "summary": "A first set of painted poses and weights between sets, with the existing clock and offline wardrobe.",
+      "depends": [
+        "ch-own-body-ride"
+      ],
+      "evidence": [
+        "app/sources/Shared/Train/RestPortrait.swift",
+        "app/sources/iOS/Train/RestIron.swift",
+        "app/tests/iOS/RestRoadScreenTests.swift",
+        "app/tests/watchOS/WatchTrainTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/826",
+        "tools/art/watch-training.swift",
+        "teardown 2026-12-30: kept resources — Codex/ch-rest-iron is running the release for TestFlight build 3673 in this checkout and scratch folder. Review at 14.54 GMT today or clear when Apple finishes processing.",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "ch-rest-reference",
+      "releaseExemption": "Preserves the rest paintings already in the app and aligns the local art previews. No release depends on the preview.",
+      "area": "character",
+      "title": "Keep the painted rest traveller in view",
+      "status": "done",
+      "size": "S",
+      "summary": "Keep the rest portraits in the app and show the same painted figure in the wardrobe previews.",
+      "depends": [
+        "ch-rest-iron",
+        "ch-continuous-figure"
+      ],
+      "evidence": [
+        "docs/art/own-body-brief.md"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "ch-rest-study",
       "releaseExemption": "Local preview tool, outside the released app.",
       "area": "character",
       "title": "Rest artwork preview at every width",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Keep the preview clock between its controls even when the browser substitutes its own typeface.",
       "depends": [
@@ -2454,8 +2492,7 @@
         "docs/art/rest-valley.html",
         "docs/art/wardrobe.js"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-rest-study"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-swift-port",
@@ -2525,6 +2562,24 @@
         "docs/art/critique-rubric.md"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "ch-art-delivery",
+      "area": "character",
+      "title": "Pack each wearable for download",
+      "status": "live",
+      "size": "M",
+      "summary": "Keep base figures on the device and prepare immutable artwork files for the kit worn in each training pose.",
+      "depends": [
+        "ch-own-body-ride"
+      ],
+      "evidence": [
+        "docs/art/wardrobe-delivery.md",
+        "tools/art/tests/test_wardrobe_delivery.py",
+        "tools/art/wardrobe_delivery.py"
+      ],
+      "updated": "2026-12-30",
+      "releaseExemption": "An offline export tool. App releases continue to bundle the same artwork."
     },
     {
       "id": "ch-style-anchor",
@@ -2672,7 +2727,12 @@
         "ch-train-own-body",
         "ch-own-body-ride",
         "ch-outfit-workshop",
-        "ch-item-style"
+        "ch-item-style",
+        "ch-rest-iron",
+        "ch-wardrobe-cache",
+        "ch-wardrobe-stream",
+        "ch-wardrobe-release",
+        "ch-rowing-pair"
       ],
       "evidence": [
         "docs/art/critique-rubric.md"
@@ -2834,6 +2894,67 @@
         "https://github.com/OlliePage/ironroad/pull/48"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "ch-wardrobe-cache",
+      "area": "character",
+      "title": "Keep just the artwork needed for the current outfit",
+      "status": "live",
+      "size": "M",
+      "summary": "Verify and store the wearable drawings a player needs on this device, with a bounded offline cache.",
+      "depends": [
+        "ch-own-body-ride"
+      ],
+      "evidence": [
+        "app/Ironroad.xcodeproj/project.pbxproj",
+        "app/sources/Shared/Orchestration/WardrobeCache.swift",
+        "docs/art/wardrobe-cache.md",
+        "game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "ch-wardrobe-release",
+      "area": "character",
+      "title": "Deliver the fitted wardrobe to training devices",
+      "status": "live",
+      "size": "M",
+      "summary": "Serve the approved wardrobe over HTTPS, verify the signed catalogues and make outfit downloads available on all three devices.",
+      "depends": [
+        "ch-wardrobe-stream"
+      ],
+      "evidence": [
+        "app/project.yml",
+        "app/sources/Shared/releases.json",
+        "docs/art/wardrobe-delivery.md",
+        "tools/scripts/prepare_testflight.py",
+        "tools/scripts/tests/test_prepare_testflight.py",
+        "teardown 2026-12-30: kept resources — Codex/ch-wardrobe-release owns this checkout and the two release simulators for build 3674. Recheck the run receipt for cleanup at completion or by 31 December 2026 at 15:15 GMT."
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "ch-wardrobe-stream",
+      "area": "character",
+      "title": "Prepare the current outfit before training",
+      "status": "live",
+      "size": "L",
+      "summary": "Let each device pick up its fitted layers at launch, keep a complete figure offline and check a small build before switching on downloads.",
+      "depends": [
+        "ch-art-delivery",
+        "ch-wardrobe-cache",
+        "ch-rest-iron"
+      ],
+      "evidence": [
+        "app/sources/Shared/Train/WardrobeSession.swift",
+        "app/tests/iOS/OwnBodyArtTests.swift",
+        "app/tests/iOS/PhoneBagStoreTests.swift",
+        "docs/art/wardrobe-delivery.md",
+        "tools/art/tests/test_wardrobe_host.py",
+        "tools/art/wardrobe-bundle.sh",
+        "tools/art/wardrobe_host.py"
+      ],
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-visual-standard",
@@ -3991,6 +4112,20 @@
       "releaseExemption": "Tests only: players receive nothing from it."
     },
     {
+      "id": "pl-wager-coverage",
+      "area": "platform",
+      "title": "Cover wager routes and records in release checks",
+      "status": "active",
+      "size": "S",
+      "summary": "Include the smith’s two write routes and private records in the access and privacy checks.",
+      "session": "Codex/pl-wager-coverage — Check wager access on phone and Watch and document the account records",
+      "depends": [
+        "it-smith-wager"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "pl-notification-scoping",
       "area": "platform",
       "title": "Scope the five notification stores",
@@ -5126,6 +5261,8 @@
         "go-friends",
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
+        "sh-rook-work-in",
+        "sh-rook-match",
         "ui-log-back",
         "sh-log-tab-blur",
         "sh-widget-avatar-persistence",
@@ -5169,10 +5306,14 @@
         "sh-forge-muscle-blows",
         "sh-forge-again-in-log",
         "sh-atrophy-plan",
-        "pl-rehearsal-library"
+        "pl-rehearsal-library",
+        "pr-chest-finish",
+        "sh-forge-weight",
+        "sh-lift-return",
+        "pl-wager-coverage"
       ],
       "evidence": [],
-      "updated": "2026-12-29"
+      "updated": "2026-12-30"
     },
     {
       "id": "go-update-progress",
@@ -5204,6 +5345,25 @@
         "docs/product/2026-10-03-app-audit-register.json"
       ],
       "updated": "2026-12-29"
+    },
+    {
+      "id": "pl-xp-delay-drill",
+      "area": "quality",
+      "title": "Rehearse delayed XP comparisons offline",
+      "status": "branch",
+      "size": "S",
+      "summary": "Use sample players to detect a missing daily XP check, persistent disagreement and recovery, with no live alert or player information.",
+      "depends": [
+        "pl-xp-history",
+        "pl-monitoring"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-30-xp-check-drill.md",
+        "tools/scripts/tests/test_xp_check_drill.py",
+        "tools/scripts/xp_check_drill.py"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/pl-xp-delay-drill"
     },
     {
       "id": "qa-roadmap-pages",
@@ -6744,7 +6904,7 @@
       "id": "ch-own-body-ride",
       "area": "character",
       "title": "Your own rider on the bicycle",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "The cyclist grows with the player's lifting skills and wears the gear they put on. Eight pedal positions keep feet on the original pedals.",
       "depends": [
@@ -8030,6 +8190,26 @@
       "updated": "2026-12-28"
     },
     {
+      "id": "sh-forge-weight",
+      "area": "shell",
+      "title": "A heavier forge hammer",
+      "status": "merged",
+      "size": "S",
+      "summary": "Each hammer blow makes a deeper thud and builds in the hand towards the last strike.",
+      "depends": [
+        "sh-forge-muscle-blows"
+      ],
+      "evidence": [
+        "PR 832 merged at 64000f4d6",
+        "app/sources/Shared/releases.json",
+        "app/sources/iOS/Forge/ForgeEngine.swift",
+        "app/sources/iOS/Forge/ForgeSounds.swift",
+        "app/tests/iOS/PhoneFeedbackTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-complication-skill-picker",
       "area": "shell",
       "title": "Skill and total-level complications",
@@ -8048,6 +8228,26 @@
         "docs/ironroad-app-spec.md#screens"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "sh-connected-journeys",
+      "releaseExemption": "Appraisal evidence, connected practice tests and design review only. No player feature depends on this verification.",
+      "area": "shell",
+      "title": "Follow connected workouts from Train to the Log",
+      "status": "done",
+      "size": "M",
+      "summary": "Trace real practice-server payouts, the forge and chest, and what the player finds on return. Keep design alternatives separate from recorded evidence.",
+      "depends": [
+        "sh-train-run"
+      ],
+      "evidence": [
+        "app/tests/iOSUITests/IronroadJourneyTests.swift",
+        "app/tests/iOSUITests/TrainRunTests.swift",
+        "docs/operations/2026-12-30-connected-workouts.md",
+        "tools/qa/test_check_train.py",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-fitness-wiki-native",
@@ -8230,6 +8430,23 @@
         "https://github.com/OlliePage/ironroad/pull/84"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-watch-size",
+      "area": "platform",
+      "title": "A Watch app too big for Apple stops the release early",
+      "status": "done",
+      "size": "S",
+      "summary": "A release whose Watch app is too big for Apple stops before the upload, instead of being refused by Apple afterwards.",
+      "depends": [
+        "sh-train-ipad-rail"
+      ],
+      "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/827",
+        "tools/scripts/prepare_testflight.py"
+      ],
+      "updated": "2026-12-30",
+      "releaseExemption": "A fix to the way a release is made, found on 30 December 2026."
     },
     {
       "id": "pl-ironroad-workspace-move",
@@ -8643,6 +8860,20 @@
       "releaseExemption": "Review plan only; completion does not claim implemented cardio scoring. Runtime delivery nodes must be registered and connected to the production goal when the calibration and implementation scope are settled."
     },
     {
+      "id": "pr-chest-finish",
+      "area": "progression",
+      "title": "Finish a workout chest in one tap",
+      "status": "live",
+      "size": "M",
+      "summary": "Show the rewards together and let Done close the result on all three devices.",
+      "depends": [],
+      "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "teardown 2026-12-30: kept resources — Codex/pr-chest-finish owns /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/pr-chest-finish and /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-chest-finish/02585876-27b6-41e5-b46b-58e396c5846e for internal TestFlight run 20261230T161730Z-90b0e12f. Review on availability or by 17:30 GMT on 30 December 2026."
+      ],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "pr-activity-calibration",
       "area": "progression",
       "title": "Calibrate source-agnostic activity scoring",
@@ -9037,6 +9268,25 @@
         "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "sh-appraisal-screens",
+      "releaseExemption": "A design review with practice data in debug builds only. No release depends on it.",
+      "area": "shell",
+      "title": "See the training appraisal in the app",
+      "status": "branch",
+      "size": "M",
+      "summary": "Review example rest, workout receipt and return screens on iPhone, iPad and Watch in the app with practice data.",
+      "depends": [
+        "sh-train-log-iphone"
+      ],
+      "evidence": [
+        "app/sources/iOS/Train/AppraisalReview.swift",
+        "app/sources/watchOS/Train/WatchTrainFinishScreen.swift",
+        "docs/art/2026-12-30-training-walkthrough.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-appraisal-screens"
     },
     {
       "id": "sh-atrophy-plan",
@@ -10315,6 +10565,21 @@
       "updated": "2026-09-27"
     },
     {
+      "id": "sh-log-recorded-in",
+      "area": "shell",
+      "title": "Name the recording app on the workout page",
+      "status": "active",
+      "size": "S",
+      "summary": "Explain where a workout came from on iPhone and iPad, keeping the XP figure separate.",
+      "releaseExemption": "A clarification to the workout page already in use. The game can launch without this wording change.",
+      "session": "Codex/sh-log-recorded-in — Clarify the recording source on the workout page following TestFlight feedback",
+      "depends": [
+        "sh-train-log-badge"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-challenges-tab",
       "area": "shell",
       "title": "Notice Board tab renamed Challenges",
@@ -10364,6 +10629,21 @@
         "iPhone build 3253 installed 2026-09-28 14:49 BST"
       ],
       "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-lift-return",
+      "area": "shell",
+      "title": "Recognise a saved lift from Home and the Log",
+      "status": "active",
+      "size": "M",
+      "summary": "Name one verified personal-best set on the workout that owns it. Follow the same saved lift on return and check the iPad first set.",
+      "session": "Codex/sh-lift-return — Follow a confirmed lift through Home and the Log, keeping the existing workout and plan.",
+      "depends": [
+        "tf-new-best-where",
+        "sh-connected-journeys"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-inventory-wording",
@@ -10981,7 +11261,7 @@
       "id": "ch-item-style",
       "area": "character",
       "title": "One visual language for inventory and worn kit",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Audit every catalogue picture and its sources, draw missing and revised items, and define how equipment, icons and avatars fit the world.",
       "depends": [
@@ -11034,6 +11314,24 @@
         "teardown 2026-10-03: freed 1.8 GB; worktree removed"
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "it-smith-wager",
+      "area": "items",
+      "title": "The Blacksmith's Wager",
+      "status": "merged",
+      "size": "L",
+      "releaseExemption": "Optional visitor requested on 30 December 2026. The existing game can ship independently.",
+      "summary": "A rare visitor stakes silver armour against a harder session. Show the agreed targets, gear and seven-day deadline in Challenges, Train and the weekly plan.",
+      "depends": [
+        "it-random-events-server",
+        "it-visitors-board-progress"
+      ],
+      "evidence": [
+        "docs/product/2026-12-30-blacksmiths-wager.md",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-30"
     },
     {
       "id": "it-lamp-ritual",
@@ -11788,6 +12086,60 @@
       "updated": "2026-10-04"
     },
     {
+      "id": "sh-rook-work-in",
+      "area": "shell",
+      "title": "Rook works in between lifting sets",
+      "status": "merged",
+      "size": "M",
+      "summary": "An occasional training partner for familiar lifts, with a saved set comparison and a turn during rest. No currency changes.",
+      "depends": [
+        "in-train-figures"
+      ],
+      "evidence": [
+        "app/sources/watchOS/Train/WatchRestScreen.swift",
+        "game/tests/IronroadCoreTests/RookWorkoutTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "sh-rook-boat",
+      "area": "shell",
+      "title": "Rook joins a machine row in a black boat",
+      "status": "merged",
+      "size": "M",
+      "summary": "Use the existing rowing stroke with a black boat. Show the same encounter, pass and result across phone, tablet and Watch.",
+      "depends": [
+        "sh-row-rival-engine"
+      ],
+      "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "app/tests/iOS/MachineSessionTests.swift",
+        "app/tests/watchOS/WatchBesideSessionTests.swift",
+        "docs/operations/2026-12-30-rook-rollout.md",
+        "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "sh-rook-match",
+      "area": "shell",
+      "title": "A workout match with Rook",
+      "status": "branch",
+      "size": "M",
+      "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
+      "depends": [
+        "sh-rook-work-in"
+      ],
+      "evidence": [
+        "app/sources/watchOS/Train/WatchRestScreen.swift",
+        "docs/superpowers/specs/2026-12-30-rook-workout-match.md",
+        "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-match"
+    },
+    {
       "id": "sh-row-report-fixes",
       "area": "shell",
       "title": "The ghost in sight, the hammer whole and a vibration switch",
@@ -11811,6 +12163,26 @@
       ],
       "updated": "2026-12-29",
       "releaseExemption": "Faults Ollie reported on 29 December 2026 from a row; the game's release does not wait for them."
+    },
+    {
+      "id": "sh-row-rival-engine",
+      "area": "shell",
+      "title": "Race a comparable rival on a measured row",
+      "status": "dark",
+      "size": "M",
+      "summary": "Keep the race, personal ghost and Watch readings consistent when a second boat joins at halfway. Presentation stays separate.",
+      "depends": [
+        "sh-train-machines"
+      ],
+      "evidence": [
+        "game/sources/IronroadCore/Train/BesideRace.swift",
+        "game/sources/IronroadCore/Train/RowRival.swift",
+        "game/tests/IronroadCoreTests/RowRivalTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/834",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-30",
+      "switchedOffBy": "Existing race screens leave allowsRowRival off. The illustrated boats and Watch presentation are still in draft."
     },
     {
       "id": "nt-celebrations",
@@ -12752,6 +13124,25 @@
       "updated": "2026-10-12"
     },
     {
+      "id": "ch-rowing-pair",
+      "area": "character",
+      "title": "Two rowers with their own faces and a race on the river",
+      "status": "branch",
+      "size": "L",
+      "summary": "Keep the traveller recognisable at every stroke and let Rook join a row in his own black boat, including on the wrist.",
+      "depends": [
+        "ch-train-own-body",
+        "sh-row-rival-engine",
+        "sh-rook-boat"
+      ],
+      "evidence": [
+        "app/tests/watchOS/WatchBesideSessionTests.swift",
+        "tools/art/wardrobe/rowing-arm.cjs"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rowing-pair"
+    },
+    {
       "id": "ch-exercise-art-coverage-tooling",
       "area": "character",
       "title": "Read-only exercise artwork coverage tooling",
@@ -12873,6 +13264,54 @@
         "https://github.com/OlliePage/ironroad/pull/634"
       ],
       "updated": "2026-12-29"
+    },
+    {
+      "id": "ch-cloak-fall",
+      "releaseExemption": "Visual refinement to the wardrobe. Independent of the current release.",
+      "area": "character",
+      "title": "Full capes and natural light",
+      "status": "live",
+      "size": "M",
+      "summary": "Carry the hem past the hip and light exposed limbs from one direction.",
+      "depends": [
+        "ch-cloth-motion"
+      ],
+      "evidence": [
+        "docs/art/wardrobe.md"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "ch-cloth-motion",
+      "releaseExemption": "Follow-up to wardrobe coverage. Independent of the current release.",
+      "area": "character",
+      "title": "Cloth follows the traveller",
+      "status": "live",
+      "size": "M",
+      "summary": "Fit the waist wrap to moving thighs and carry motion through each cape from the shoulder to the hem.",
+      "depends": [
+        "ch-all-fits"
+      ],
+      "evidence": [
+        "docs/art/wardrobe-gallery.html"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
+      "id": "ch-continuous-figure",
+      "releaseExemption": "Art refinement for the existing exercise and rest poses, independent of the release gate.",
+      "area": "character",
+      "title": "Draw the whole figure through a stretch",
+      "status": "live",
+      "size": "M",
+      "summary": "Draw shoulders, linen, knees and ankles together for rest and pause. Improve the joins in fitted movement.",
+      "depends": [
+        "ch-traveller-front"
+      ],
+      "evidence": [
+        "docs/art/own-body-brief.md"
+      ],
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-traveller-source-preflight",
@@ -13488,6 +13927,22 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-journeys-after-69",
+      "area": "quality",
+      "title": "The full check passes again after version 69",
+      "status": "done",
+      "size": "S",
+      "summary": "Three tests of the full run held old words, a hidden name or a row still sliding in; the app was right.",
+      "depends": [
+        "qa-journeys-iphone"
+      ],
+      "evidence": [
+        "app/tests/iOSUITests/IronroadJourneyTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/820"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "qa-journeys-ipad-watch",
       "area": "quality",
       "title": "Four journeys check the iPad and the Watch",
@@ -13945,6 +14400,22 @@
       ],
       "updated": "2026-12-29",
       "switchedOffBy": "The pictures are still to be drawn, by another model. Until then the training screens show the stand-in."
+    },
+    {
+      "id": "ch-traveller-front",
+      "releaseExemption": "Visual refinement to the traveller and front page. Independent of the current release.",
+      "area": "character",
+      "title": "The traveller seen from the front",
+      "status": "live",
+      "size": "M",
+      "summary": "Show six growth milestones in the current training style across the app and front page.",
+      "depends": [
+        "ch-cloak-fall"
+      ],
+      "evidence": [
+        "docs/art/own-body-brief.md"
+      ],
+      "updated": "2026-12-30"
     },
     {
       "id": "nt-workout-xp-toast",
@@ -16020,6 +16491,24 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-ipad-rail",
+      "area": "shell",
+      "title": "Train in the middle of the iPad's tabs",
+      "status": "live",
+      "size": "S",
+      "summary": "On iPad, Train is a larger riveted stone in the middle of the tabs, with the others above and below it.",
+      "depends": [
+        "sh-train-tab-stone"
+      ],
+      "evidence": [
+        "app/sources/iOS/WorldMap/PhoneShellTabs.swift",
+        "https://github.com/OlliePage/ironroad/pull/823",
+        "teardown 2026-12-30: freed 15.6 GB; worktree removed; simulators: 2 removed, 0 kept"
+      ],
+      "updated": "2026-12-30",
+      "releaseExemption": "Part of an addition Ollie asked for on 30 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-ipad-watch-direct",

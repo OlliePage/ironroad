@@ -1,11 +1,26 @@
 import Foundation
 import IronroadCore
 import Testing
+import UIKit
 @testable import Ironroad
 
 @MainActor
 @Suite("Lifting from the Watch")
 struct WatchTrainTests {
+    @Test("The wrist can draw the valley, outfit and races without a network or phone")
+    func localPaintings() throws {
+        for name in ["RestRoadTallValley", "RestSeated", "RestFitted", "KineticCoin", "Item_plate_cuirass",
+                     "TrainRunFar", "TrainRunGround", "TrainRowRiver"] {
+            #expect(UIImage(named: name)?.cgImage != nil, "Missing on Watch: \(name)")
+        }
+        let wearer = OwnBody(levels: [.chest: 55], worn: [.body: "plate_cuirass", .legs: "leather_leggings"])
+        for pose in ["RestRoadTallSitting", "TrainRideTurn", "TrainWalkStride", "TrainRunStride", "TrainRowStroke",
+                     "TrainRunPaused", "TrainGhostBeaten", "TrainGhostCheer"] {
+            let image = OwnBodyArt.shipped.sheet(pose, of: wearer)
+            #expect(image != nil, "Incomplete drawing on Watch: \(pose)")
+        }
+    }
+
     private func begun(_ practice: WatchTrainPractice, _ routine: String = "push-a") async throws -> WatchTrain {
         let train = practice.make()
         await train.becameActive()

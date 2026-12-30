@@ -76,6 +76,8 @@ enum WatchOutcomeHaptic: Sendable, Equatable {
     case restOver
     /// The set just logged beat a record.
     case record
+    /// A new boat is on the river.
+    case rivalJoined
     /// You have just gone past the ghost.
     case overtake
     /// The ghost has just gone past you: heavy, and twice.
@@ -175,6 +177,8 @@ enum WatchOutcomeDestination: Hashable {
     case discovery(workoutID: String?, findID: String?)
     /// A loot box or clue casket, from the entry of History it waits on.
     case box(dropID: String, entryID: String)
+    /// Opened from a just-finished workout. Done returns to Train.
+    case trainBox(dropID: String)
     case whatsNew
     /// `pr-xp-forecast-nudges`: the Today card a planner nudge opens.
     case forecastToday
@@ -403,6 +407,7 @@ final class SystemWatchHaptics: WatchHapticPlaying {
         case .smallReward: WKInterfaceDevice.current().play(.click)
         case .refused: WKInterfaceDevice.current().play(.failure)
         case .restOver: WKInterfaceDevice.current().play(.start)
+        case .rivalJoined: WKInterfaceDevice.current().play(.directionUp)
         case .overtake: WKInterfaceDevice.current().play(.click)
         case .overtaken: Self.play([.directionDown, .directionDown], apart: 350)
         case .ghostWins: Self.play([.failure, .notification, .success], apart: 450)

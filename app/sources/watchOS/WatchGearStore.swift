@@ -84,6 +84,8 @@ final class WatchGearStore: ObservableObject {
         }
     }
 
+    func smithPiece(_ itemID: ItemID) -> SmithGear? { bag.smithPiece(itemID) }
+
     /// What a held piece has left. Nil for a thing that never wears out.
     func left(for piece: Piece) -> Int? {
         switch piece {

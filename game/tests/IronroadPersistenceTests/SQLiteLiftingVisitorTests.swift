@@ -795,3 +795,159 @@ private struct CapturingLogHandler: LogHandler {
         recorder.record(.init(level: level, text: ([message.description] + fields).joined(separator: " ")))
     }
 }
+
+// MARK: - The Blacksmith's Wager
+
+extension SQLiteLiftingVisitorTests {
+    /// Record the exact phone submission before the score commit, as in the
+    /// ingestion route. The same title on two routines must never bind them.
+    @discardableResult
+    private static func smithLift(_ database: IronroadDatabase, on dayNumber: Double, routine: String = "push-a",
+                                  reps: Int = 8, enabled: Bool = true, deliveredAt: Date? = nil,
+                                  rules: RandomEventRules = certain) async throws -> String {
+        let end = day(dayNumber)
+        let set = LoggedSet(kind: "normal", weightKilograms: 50, repetitions: reps)
+        let lift = LoggedWorkoutSubmission(schemaVersion: 1, id: UUID().uuidString.lowercased(), routineID: routine,
+            title: "Push A", startedAt: end.addingTimeInterval(-3600), endedAt: end, keepBoth: false,
+            exercises: ["Bench", "Incline", "Fly"].map {
+                .init(templateID: $0, title: $0, supersetID: nil, sets: [set, set])
+            })
+        let recorded = try await SQLiteLoggedWorkoutStore(database: database).record(lift,
+            body: APIJSONCoding.encode(lift), receivedAt: deliveredAt ?? end, for: .owner)
+        #expect(recorded == .recorded)
+        let id = LoggedWorkouts.workoutID(for: lift.id)
+        let trace = TracedSet(skill: .chest, weight: 50, repetitions: Double(reps), holdSeconds: nil)
+        let sample = workout(id, [trace, trace], endingAt: end)
+        let detail = WorkoutDetailPayload(id: id, title: lift.title, startedAt: lift.startedAt, endedAt: end,
+            attributions: [.init(skill: .chest, xp: 300)],
+            exercises: lift.exercises.enumerated().map { index, lift in
+                WorkoutExercisePayload(index: index, title: lift.title, templateID: lift.templateID,
+                                       sets: sample.exercises[0].sets, isWeightAndReps: true)
+            }, detailsAvailable: true, detailMessage: nil, recoveryEnergyDebit: RecoveryEnergyWorkoutDebit(
+                workoutID: id, startedAt: lift.startedAt, occurredAt: end, title: lift.title, cost: 20, formulaVersion: 1))
+        try await commit(database, detail, deliveredAt: deliveredAt, enabled: enabled, rules: rules)
+        return id
+    }
+
+    /// "draw0" and "draw7" both roll a smith for the owner's stream.
+    private static func smithBoard(_ database: IronroadDatabase, capable: Bool = true) async throws -> SQLiteRandomEventStore {
+        let board = SQLiteRandomEventStore(database: database, liftingVisitorsEnabled: true)
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES (?, ?, 1)",
+                           arguments: [UserID.owner.rawValue, String(repeating: "a", count: 64)])
+        }
+        for day in [-21.0, -14, -7] {
+            try await smithLift(database, on: day, enabled: false)
+        }
+        if capable {
+            try await board.setCapability(.init([:], smithWager: true), at: day(-1), for: .owner)
+        }
+        try await commit(database, workout("draw0", lifts(.chest, count: 6), endingAt: day(0)))
+        return board
+    }
+
+    @Test("Smith shares a lifting draw, escrows only once and honours frozen terms on the next matching workout")
+    func smithWagerWin() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let board = try await Self.smithBoard(database)
+        let visits = try await board.events(at: Self.day(0), for: .owner)
+        let offer = try #require(visits.smithWager)
+        #expect(visits.smithEnabled == true && visits.active == nil)
+        #expect(offer.state == .offered && offer.routineID == "push-a")
+        #expect(offer.expiresAt == Self.day(7))
+        #expect(try await Self.bag(database)[offer.silver.productID] == 1)
+        let decision = SmithWagerDecision(id: offer.id, accept: true)
+        let other = try UserID("other")
+        await #expect(throws: RandomEventStoreError.notFound) {
+            try await board.decideSmithWager(decision, at: Self.day(1), for: other)
+        }
+        let accepted = try await board.decideSmithWager(decision, at: Self.day(1), for: .owner)
+        #expect(accepted.state == .accepted && accepted.expiresAt == Self.day(8))
+        #expect(try await board.decideSmithWager(decision, at: Self.day(2), for: .owner) == accepted)
+        #expect(try await Self.bag(database)[offer.silver.productID] == 0)
+        try await database.writer.write { db in
+            try db.execute(sql: "UPDATE smith_gear SET bonus_percent = 101 WHERE product_id = ?", arguments: [offer.gold.productID])
+        }
+        try await Self.smithLift(database, on: 6, routine: "another-id", reps: 10)
+        #expect(try await Self.events(database).isEmpty)
+        #expect(try await board.events(at: Self.day(6), for: .owner).smithWager == accepted)
+        let winning = try await Self.smithLift(database, on: 7, reps: 9, deliveredAt: Self.day(9))
+        let won = try #require(try await board.events(at: Self.day(9), for: .owner).smithWager)
+        #expect(won.state == .won && won.matched == 3 && won.workoutID == winning)
+        let owned = try await database.writer.read { db in try smithGear(productID: offer.gold.productID, in: db, for: .owner) }
+        #expect(owned == offer.gold)
+        #expect(try await Self.bag(database)[offer.gold.productID] == 1)
+        let log = try await SQLiteItemLogStore(database: database).itemLog(for: .owner).groups.flatMap(\.entries)
+        #expect(log.first { $0.id == offer.gold.productID }?.timesFound == 1)
+        #expect(log.first { $0.id == offer.silver.productID }?.timesFound == 1)
+    }
+
+    @Test("The first attempt spends the stake, and a better second workout cannot reverse a loss")
+    func smithWagerLoss() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let board = try await Self.smithBoard(database)
+        let offer = try #require(try await board.events(at: Self.day(0), for: .owner).smithWager)
+        let decision = SmithWagerDecision(id: offer.id, accept: true)
+        _ = try await board.decideSmithWager(decision, at: Self.day(1), for: .owner)
+        let first = try await Self.smithLift(database, on: 2)
+        try await Self.smithLift(database, on: 4, reps: 10)
+        let result = try #require(try await board.events(at: Self.day(4), for: .owner).smithWager)
+        #expect(result.state == .lost && result.matched == 0 && result.workoutID == first)
+        let bag = try await Self.bag(database)
+        #expect(bag[offer.gold.productID] == nil && bag[offer.silver.productID] == 0)
+    }
+
+    @Test("Declining keeps silver, the cooldown holds, and the week's deadline excludes a late finish")
+    func smithWagerExpiry() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let board = try await Self.smithBoard(database)
+        let offer = try #require(try await board.events(at: Self.day(0), for: .owner).smithWager)
+        _ = try await board.decideSmithWager(.init(id: offer.id, accept: false), at: Self.day(1), for: .owner)
+        try await Self.commit(database, Self.workout("draw12", Self.lifts(.chest, count: 6), endingAt: Self.day(2)))
+        #expect(try await board.events(at: Self.day(2), for: .owner).smithWager?.state == .declined)
+        #expect(try await Self.events(database).isEmpty)
+        try await Self.commit(database, Self.workout("draw7", Self.lifts(.chest, count: 6), endingAt: Self.day(6)))
+        let next = try #require(try await board.events(at: Self.day(6), for: .owner).smithWager)
+        #expect(next.id != offer.id && next.state == .offered)
+        #expect(try await Self.bag(database)[offer.silver.productID] == 1)
+        _ = try await board.decideSmithWager(.init(id: next.id, accept: true), at: Self.day(7), for: .owner)
+        #expect(try await board.events(at: Self.day(14), for: .owner).smithWager?.state == .expired)
+        try await Self.smithLift(database, on: 14, reps: 10, rules: .init(arrivalChancePercent: 0))
+        #expect(try await Self.bag(database)[offer.silver.productID] == 0)
+        #expect(try await Self.bag(database)[offer.gold.productID] == nil)
+    }
+
+    @Test("The smith waits for a farewell receipt without blocking a late workout result")
+    func smithWagerFarewell() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let board = try await Self.smithBoard(database)
+        let offer = try #require(try await board.events(at: Self.day(0), for: .owner).smithWager)
+        let request = SmithFarewellRequest(id: offer.id)
+        _ = try await board.decideSmithWager(.init(id: offer.id, accept: true), at: Self.day(1), for: .owner)
+        await #expect(throws: RandomEventStoreError.conflict) {
+            try await board.markSmithFarewell(request, at: Self.day(7), for: .owner)
+        }
+        try await Self.commit(database, Self.workout("draw7", Self.lifts(.chest, count: 6), endingAt: Self.day(9)))
+        let expired = try #require(try await board.events(at: Self.day(9), for: .owner).smithWager)
+        #expect(expired.id == offer.id && expired.state == .expired)
+        let other = try UserID("other")
+        await #expect(throws: RandomEventStoreError.notFound) {
+            try await board.markSmithFarewell(request, at: Self.day(9), for: other)
+        }
+        #expect(try await board.markSmithFarewell(request, at: Self.day(9), for: .owner) == request)
+        let secondPhone = SQLiteRandomEventStore(database: database, liftingVisitorsEnabled: true)
+        #expect(try await secondPhone.events(at: Self.day(10), for: .owner).smithWager == nil)
+        try await Self.smithLift(database, on: 7, reps: 9, deliveredAt: Self.day(10))
+        #expect(try await board.markSmithFarewell(request, at: Self.day(10), for: .owner) == request)
+        #expect(try await secondPhone.events(at: Self.day(10), for: .owner).smithWager?.state == .won)
+    }
+
+    @Test("A phone without wager support keeps its original visitor draw")
+    func smithWagerCapability() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let board = try await Self.smithBoard(database, capable: false)
+        let visits = try await board.events(at: Self.day(0), for: .owner)
+        #expect(visits.smithEnabled == false && visits.smithWager == nil && visits.active != nil)
+        #expect(try await Self.bag(database)[SmithArmour.silver.productID] == nil)
+    }
+}

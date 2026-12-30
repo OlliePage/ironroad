@@ -30,7 +30,8 @@ public enum EquipmentBoostSummary {
 
     /// What a piece of kit does and asks for, one line each.
     /// `liftingXPMultiplier` and `skillGear` are nil where gear does not count.
-    public static func facts(_ item: ItemDefinition, liftingXPMultiplier: Double?, skillGear: SkillGearRules? = nil) -> [String] {
+    public static func facts(_ item: ItemDefinition, liftingXPMultiplier: Double?, skillGear: SkillGearRules? = nil,
+                             smithGear: SmithGear? = nil) -> [String] {
         var facts: [String] = []
         if let liftingXPMultiplier { facts.append(OutfitCopy.piece(liftingXPMultiplier)) }
         if let skillGear, let piece = skillGear.piece(item.id) {
@@ -44,7 +45,7 @@ public enum EquipmentBoostSummary {
         if let level = levelFact(item) { facts.append(level) }
         if let use = GearWear.use(of: item.id), use == .fight || liftingXPMultiplier != nil
             || skillGear != nil && (skillGear?.piece(item.id) != nil || Barbells.itemIDs.contains(item.id)) {
-            facts.append(GearWearCopy.lifetime(use))
+            facts.append(GearWearCopy.lifetime(use, smithGear: SmithArmour.piece(item.id, snapshot: smithGear)))
         }
         if let slot = item.slot { facts.append("\(slot.rawValue.capitalized) slot") }
         return facts

@@ -1,0 +1,7 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/upper-fits.cjs
+subject: gilded_laurel head
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_gilded_laurel.imageset/Item_gilded_laurel@3x.png
+reference 2: design/concepts/train/wardrobe/upper.png
+prompt: Chased gold laurel leaves on a burgundy tie. Registered to leather_hood at 880, 625, 284, 289.

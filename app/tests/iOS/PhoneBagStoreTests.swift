@@ -148,6 +148,67 @@ struct PhoneBagStoreTests {
         #expect(try cache.load(scope: scope)?.value.worn.isEmpty == true)
     }
 
+    @Test func acceptedWearOutranksASkillsReadStartedWhileItWasInFlight() async throws {
+        let gate = Gate()
+        let (store, _, _, root) = wearingStore(wearItem: { _, _, _, itemID, slot in
+            await gate.pass()
+            return Self.bag(wearing: itemID, in: slot)
+        })
+        defer { try? FileManager.default.removeItem(at: root) }
+        await store.refresh()
+        let previous = try #require(store.wardrobeOutfit)
+        let wear = Task { await store.wear("wayfarer_boots", in: .feet) }
+        await settle(gate)
+        let skillsReadStartedAt = Date()
+        #expect(store.wardrobeOutfit?.readAt == previous.readAt)
+
+        await gate.open()
+        #expect(await wear.value)
+        let outfit = try #require(store.wardrobeOutfit)
+        let wearStartedAt = try #require(store.lastSuccessfulReadStartedAt)
+        #expect(outfit.worn == [.feet: "wayfarer_boots"])
+        #expect(wearStartedAt <= skillsReadStartedAt)
+        #expect(outfit.readAt >= skillsReadStartedAt)
+        #expect(outfit.readAt > wearStartedAt)
+    }
+
+    @Test func restoredWardrobeKeepsWearAheadOfAnOlderSkillsOutfitSavedLater() async throws {
+        let wearGate = Gate()
+        let skillsGate = Gate()
+        let (bag, settings, bagCache, root) = wearingStore(wearItem: { _, _, _, itemID, slot in
+            await wearGate.pass()
+            return Self.bag(wearing: itemID, in: slot)
+        })
+        defer { try? FileManager.default.removeItem(at: root) }
+        let skillsCache = ReadSnapshotCache<SkillsPayload>.skills(rootURL: root)
+        let skills = SkillGridViewModel(settings: settings, cache: skillsCache, request: { _, _ in
+            let oldOutfit = SkillsPayload(skills: [], totalLevel: 1, worn: [])
+            await skillsGate.pass()
+            return oldOutfit
+        })
+        let wear = Task { await bag.wear("wayfarer_boots", in: .feet) }
+        await settle(wearGate)
+        let read = Task { await skills.refresh() }
+        await settle(skillsGate)
+
+        await wearGate.open()
+        let wore = await wear.value
+        await skillsGate.open()
+        await read.value
+        #expect(wore)
+
+        let restoredBag = PhoneBagStore(settings: settings, cache: bagCache)
+        let restoredSkills = SkillGridViewModel(settings: settings, cache: skillsCache)
+        let outfit = try #require(restoredBag.wardrobeOutfit)
+        let stale = try #require(restoredSkills.acceptedRead)
+        #expect(outfit.worn == [.feet: "wayfarer_boots"])
+        #expect(stale.payload.wornBySlot == [:])
+        #expect(stale.outfitObservedAt < outfit.readAt)
+        #expect(stale.updatedAt > outfit.readAt)
+        #expect(restoredSkills.lastSuccessfulUpdate == stale.updatedAt)
+        #expect(restoredSkills.lastSuccessfulReadStartedAt == nil)
+    }
+
     /// The plan on Home prices what is worn, so it is read again after a
     /// change, and not after a read or a write that changed nothing.
     @Test func onlyAChangeInWhatIsWornAsksForThePlanAgain() async {

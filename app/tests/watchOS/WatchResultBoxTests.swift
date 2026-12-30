@@ -230,6 +230,7 @@ final class WatchResultBoxTests {
         store.leave("evening-row")
         await opening.value
         #expect(state == opened(again: false))
+        #expect(!store.isFresh("evening-row"))
         #expect(played.isEmpty)
         store.close("evening-row")
         #expect(state == opened(again: false))

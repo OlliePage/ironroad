@@ -827,7 +827,7 @@ public enum WebhookRouter {
                 let capability = try decodeExactJSON(RandomEventCapabilityRequest.self, from: data, keys: [],
                     optionalKeys: RandomEventCapabilityRequest.keys)
                 // An empty request answers for nobody, and a null is not an answer.
-                guard !capability.answers.isEmpty else { throw StrictJSONError.invalid }
+                guard !capability.answers.isEmpty || capability.smithWager != nil else { throw StrictJSONError.invalid }
                 let user = caller.user
                 let date = now()
                 try await randomEvents.setCapability(capability, at: date, for: user)
@@ -836,6 +836,36 @@ public enum WebhookRouter {
                 return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
+            } catch { return eventFailure(error) }
+        }
+        players.post("/events/wager", .appWrite) { request, _, caller -> Response in
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let decision = try decodeExactJSON(SmithWagerDecision.self, from: data, keys: ["id", "accept"])
+                guard !decision.id.isEmpty else { throw StrictJSONError.invalid }
+                return try apiJSONResponse(.ok, try await randomEvents.decideSmithWager(decision, at: now(), for: caller.user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the wager.")
+            } catch RandomEventStoreError.conflict {
+                return apiError(.conflict, code: "wager_changed", message: "Check your latest wager in Visitors.")
+            } catch { return eventFailure(error) }
+        }
+        players.post("/events/wager/seen", .appWrite) { request, _, caller -> Response in
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let farewell = try decodeExactJSON(SmithFarewellRequest.self, from: data, keys: ["id"])
+                guard !farewell.id.isEmpty, !farewell.id.utf8.contains(0) else { throw StrictJSONError.invalid }
+                return try apiJSONResponse(.ok, try await randomEvents.markSmithFarewell(farewell, at: now(), for: caller.user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the wager.")
+            } catch RandomEventStoreError.conflict {
+                return apiError(.conflict, code: "wager_changed", message: "Check your latest wager in Visitors.")
             } catch { return eventFailure(error) }
         }
         players.post("/events/:eventID/complete", .appWrite, watch: .ordinary) { request, context, caller -> Response in
@@ -2109,7 +2139,8 @@ public enum WebhookRouter {
             let bag = bag.withShopOpen(shop?.isOpen ?? false)
             guard let outfits else { return bag }
             let worn = bag.wornBySlot, levels = try await wearLevels(for: user)
-            return bag.withLiftingXPMultiplier(outfits.wornPieces(worn, levelsBySkill: levels).liftingXPMultiplier)
+            return bag.withLiftingXPMultiplier(outfits.wornPieces(
+                worn, levelsBySkill: levels, smithGear: bag.gear?.smithPiece(worn[.body])).liftingXPMultiplier)
                 .withSkillGear(ScoringVersion.withOutfits.skillGear?.boosts(worn: worn, levelsBySkill: levels))
         }
         @Sendable func withPieceBoost(_ find: EquipmentDiscoveryPayload) -> EquipmentDiscoveryPayload {

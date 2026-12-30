@@ -1,4 +1,6 @@
 """Catalogue and approval checks. The full renderer runs with wardrobe.py verify."""
+import csv
+import io
 import json
 import sys
 import tempfile
@@ -13,6 +15,22 @@ import wardrobe as shop  # noqa: E402
 
 
 class Wardrobe(unittest.TestCase):
+    def test_whole_figure_keeps_the_ground_and_yields_to_each_visible_item(self):
+        book = shop.book()
+        pictures, fits = book["pictures"], shop.body.SHARED_FITS
+        for pose in ("TrainRunPaused", "RestRoadTallStanding", "RestRoadWideStanding"):
+            layers = pictures[pose]
+            ground = ["ground.png"] if pose.startswith("Rest") else []
+            for level in (1, 20, 40, 60, 80, 99):
+                levels = dict.fromkeys(shop.body.SKILLS, level)
+                plain = shop.body.files(layers, levels, {})
+                self.assertEqual(plain, ground + [f"whole-{shop.body.stage(level):02}.png"])
+                self.assertEqual(plain, shop.body.files(layers, levels, {"ring": "lotus_ring"}))
+                for item, slot in shop.SLOTS.items():
+                    dressed = shop.body.files(layers, levels, {slot: item})
+                    self.assertFalse(any(name.startswith("whole-") for name in dressed))
+                    self.assertTrue(any(fits.get(item, item) in name for name in dressed), (pose, level, item))
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -39,12 +57,75 @@ class Wardrobe(unittest.TestCase):
         self.assertEqual({j["layer"] for j in jobs if j["picture"] == "TrainRideTurn"},
                          {"far-shin", "near-shin", "far-breeches", "near-breeches", "belt"})
 
-    def test_no_made_up_slots_and_no_implicit_cape_support(self):
+    def test_no_made_up_slots_and_capes_in_every_pose(self):
         for item in ("no_such_item", "../a", "plate_helm"):
             with self.assertRaises(ValueError):
                 shop.plan(item, "leather_jerkin")
         _, names = shop.plan("belted_plaid", "tattered_cape")
-        self.assertEqual(names, ["TrainRideTurn"])
+        self.assertEqual(set(names), set(shop.body.DRAWINGS))
+
+    def test_every_wearable_has_all_its_strips_and_the_report_is_current(self):
+        with patch("sys.stdout", new_callable=io.StringIO) as report:
+            shop.coverage()
+            text = report.getvalue()
+        header, *rows = csv.reader(io.StringIO(text))
+        self.assertEqual(set(header[2:]), set(shop.body.DRAWINGS))
+        self.assertEqual({r[0] for r in rows}, set(shop.SLOTS))
+        self.assertGreaterEqual(len(rows), 66)
+        for row in rows:
+            self.assertEqual(row[2:], ["drawn"] * len(shop.body.DRAWINGS), row[0])
+        self.assertEqual(text, (shop.body.ROOT / "docs/art/wardrobe-coverage.csv").read_text())
+
+    def test_partial_pairs_and_missing_sizes_do_not_count(self):
+        name = "TrainRideTurn"
+        layers = shop.book()["pictures"][name]
+        files = set(shop.body.promised(layers))
+        files.remove("chestpiece-abbey_robe-08.png")
+        self.assertEqual(shop.wardrobe_coverage.coverage_cell(name, layers, "abbey_robe", "body", files), "needs art")
+        near = [l for l in layers if l["name"] != "far-gloves"]
+        self.assertEqual(shop.wardrobe_coverage.coverage_cell(name, near, "abbey_handwraps", "hands", files), "needs art")
+        shorts = [l for l in layers if not l["name"].endswith("-shin")]
+        cell = shop.wardrobe_coverage.coverage_cell
+        self.assertEqual(cell(name, shorts, "chain_leggings", "legs", files, "plate_greaves"), "needs art")
+        self.assertEqual(cell(name, shorts, "heather_kilt", "legs", files, "leather_leggings"), "drawn")
+
+    def test_sash_wraps_over_belt_instead_of_hanging_from_shoulders(self):
+        for layers in shop.book()["pictures"].values():
+            files = shop.body.files(layers, {}, {"cape": "ironbelly_sash", "legs": "plate_greaves"})
+            belt = next(i for i, file in enumerate(files) if file.startswith("belt-"))
+            self.assertEqual(files[belt+1], "sash-ironbelly_sash.png")
+            self.assertFalse(any(file.startswith("mantle-") for file in files))
+
+    def test_cloth_folds_instead_of_only_turning_at_a_pivot(self):
+        # Translation and rotation preserve projected area apart from slight
+        # edge rounding. A folding hem exposes and hides fabric as it moves.
+        for pose in ("TrainRideTurn", "TrainRunStride", "TrainWalkStride", "TrainRowStroke"):
+            layers = shop.book()["pictures"][pose]
+            cloth = [layer for layer in layers if layer["name"] in ("linen", "mantle")]
+            for file in shop.body.promised(cloth):
+                with self.subTest(pose=pose, file=file), Image.open(shop.ART / pose / file) as strip:
+                    alpha = strip.getchannel("A")
+                    width = strip.width // shop.body.DRAWINGS[pose]
+                    areas = []
+                    for x in range(0, strip.width, width):
+                        frame = alpha.crop((x, 0, x + width, strip.height))
+                        areas.append(sum(frame.histogram()[128:]))
+                    self.assertGreater(min(areas), 0)
+                    self.assertGreater(max(areas) - min(areas), max(areas) * 0.01)
+
+    def test_full_capes_trail_below_the_wrap_throughout_the_stride(self):
+        for pose in ("TrainRunStride", "TrainWalkStride"):
+            layers = shop.book()["pictures"][pose]
+            capes = shop.body.promised([layer for layer in layers if layer["name"] == "mantle"])
+            with Image.open(shop.ART / pose / "linen.png") as wrap:
+                width = wrap.width // shop.body.DRAWINGS[pose]
+                linen = wrap.getchannel("A")
+                for file in capes:
+                    with self.subTest(pose=pose, file=file), Image.open(shop.ART / pose / file) as strip:
+                        cloth = strip.getchannel("A")
+                        for x in range(0, wrap.width, width):
+                            box = (x, 0, x + width, wrap.height)
+                            self.assertGreater(cloth.crop(box).getbbox()[3], linen.crop(box).getbbox()[3])
 
     def test_one_correction_only_changes_the_named_pose_and_build(self):
         draft, _ = shop.plan("fellrunners_vest", "leather_jerkin")

@@ -1,0 +1,7 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/upper-fits.cjs
+subject: fellrunners_cap head
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_cap.imageset/Item_fellrunners_cap@3x.png
+reference 2: design/concepts/train/wardrobe/upper.png
+prompt: Low olive crown with a plum band, bronze stud and curved peak. Registered to leather_hood at 880, 625, 284, 289.

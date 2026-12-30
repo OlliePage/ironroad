@@ -12,7 +12,7 @@ private struct PhoneShellTabButton: View {
     let isLocked: Bool
     let showsVisitor: Bool
     let unseenOutcomeCount: Int
-    /// Train on the iPhone stands on a riveted stone of its own, so the eye
+    /// Train stands on a riveted stone of its own, so the eye
     /// goes to it first (Ollie, 30 Dec 2026).
     var standsOnStone = false
     let select: (ShellDestination) -> Void
@@ -112,7 +112,8 @@ struct PhoneFrameNavigationBar: View {
 }
 
 /// The iPad's tabs: one stone column, the iPhone's top row at the head of it
-/// and its bottom row at the foot, with plain stone between the two.
+/// and its bottom row at the foot. Train stands larger in the space between
+/// the two (Ollie, 30 Dec 2026).
 struct PhoneShellRail: View {
     let groups: [[ShellDestination]]
     let layout: ShellLayout
@@ -140,25 +141,36 @@ struct PhoneShellRail: View {
     }
 
     private var tabs: some View {
-        VStack(spacing: 0) {
-            ForEach(groups.indices, id: \.self) { index in
-                if index > 0 { gap }
-                ForEach(groups[index]) { item in
+        let hasTrain = groups.contains([.train])
+        let columns = groups.filter { $0 != [.train] }
+        return VStack(spacing: 0) {
+            ForEach(columns.indices, id: \.self) { index in
+                if index > 0 { gap(hasTrain: hasTrain) }
+                ForEach(columns[index]) { item in
                     PhoneShellTabButton(
                         item: item, isSelected: selected == item, iconSize: 46, titleSize: 13,
-                        height: layout.railTabHeight, divider: item == groups[index].first ? nil : .top,
+                        height: layout.railTabHeight, divider: item == columns[index].first ? nil : .top,
                         isLocked: mapLocked && item == .map, showsVisitor: hasActiveVisitor,
                         unseenOutcomeCount: 0, select: select)
                 }
             }
-            if groups.count == 1 { Spacer(minLength: 0) }
+            if columns.count == 1 { Spacer(minLength: 0) }
         }
     }
 
-    private var gap: some View {
+    private func gap(hasTrain: Bool) -> some View {
         let line = Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.65)).frame(height: 1)
         return Rectangle().fill(IronroadStyle.inset.opacity(0.22))
-            .frame(minHeight: 0, maxHeight: .infinity)
+            .frame(minHeight: hasTrain ? ShellLayout.railTrainHeight : 0, maxHeight: .infinity)
+            .overlay {
+                if hasTrain {
+                    PhoneShellTabButton(
+                        item: .train, isSelected: selected == .train, iconSize: 64, titleSize: 16,
+                        height: ShellLayout.railTrainHeight, divider: nil, isLocked: false, showsVisitor: false,
+                        unseenOutcomeCount: 0, standsOnStone: true, select: select)
+                        .padding(.horizontal, 2)
+                }
+            }
             .overlay(alignment: .top) { line }
             .overlay(alignment: .bottom) { line }
     }

@@ -69,7 +69,7 @@ struct LiveSetTable: View {
                         .transformAnchorPreference(key: PanelAnchorKey.self, value: .bounds) { $0?.openSet = $1 }
                         .id(Self.currentID)
                 } else {
-                    SetRowView(row: row, hit: hit?.row == row.id ? hit : nil, sizes: sizes, place: place,
+                    SetRowView(row: row, rook: page.workout.rookLift(row.id), hit: hit?.row == row.id ? hit : nil, sizes: sizes, place: place,
                                undo: !isOpenAgain && row.id == lastLogged ? { undo() } : nil,
                                correct: isOpenAgain && row.state == .logged ? { correct(row.id) } : nil)
                         .padding(.bottom, sizes.rowGap)
@@ -244,6 +244,7 @@ private extension LiveWorkoutPresentation.Row {
 /// A set that is logged, or still to do.
 private struct SetRowView: View {
     let row: LiveWorkoutPresentation.Row
+    let rook: RookLift?
     /// Only when this is the set just logged.
     let hit: LiveWorkoutStore.Hit?
     let sizes: SetTableSizes
@@ -298,19 +299,20 @@ private struct SetRowView: View {
         } count: {
             figure(row.count)
         } xp: {
-            switch row.xp {
-            case .figure(let xp):
-                IronroadStyle.numberText(xp, size: sizes.xp)
-                    .font(IronroadStyle.gameFont(size: sizes.xp))
-                    .foregroundStyle(row.kind == "warmup" ? IronroadStyle.muted : IronroadStyle.figure)
-                    .fixedSize()
-            case .waiting:
-                Text(WorkoutLogCopy.xpWaiting)
-                    .font(IronroadStyle.gameFont(size: sizes.headText))
-                    .foregroundStyle(TrainPalette.loggedLast)
-                    .fixedSize()
-            case .blank:
-                EmptyView()
+            if let rook, isLogged {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 5) {
+                        RookPill(lift: rook, size: sizes.headText)
+                        experience
+                    }.fixedSize()
+                    HStack(spacing: 3) {
+                        RookPill(lift: rook, size: sizes.headText, compact: true)
+                        experience
+                    }.fixedSize()
+                    experience
+                }
+            } else {
+                experience
             }
         } check: {
             if row.hasRecord, row.hasLetter {
@@ -325,6 +327,24 @@ private struct SetRowView: View {
     }
 
     @ViewBuilder
+    private var experience: some View {
+        switch row.xp {
+        case .figure(let xp):
+            IronroadStyle.numberText(xp, size: sizes.xp)
+                .font(IronroadStyle.gameFont(size: sizes.xp))
+                .foregroundStyle(row.kind == "warmup" ? IronroadStyle.muted : IronroadStyle.figure)
+                .fixedSize()
+        case .waiting:
+            Text(WorkoutLogCopy.xpWaiting)
+                .font(IronroadStyle.gameFont(size: sizes.headText))
+                .foregroundStyle(TrainPalette.loggedLast)
+                .fixedSize()
+        case .blank:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
     private func figure(_ figure: String?) -> some View {
         if let figure {
             Text(figure)
@@ -332,6 +352,23 @@ private struct SetRowView: View {
                 .foregroundStyle(isLogged ? IronroadStyle.cream : TrainPalette.toDo)
                 .fixedSize()
         }
+    }
+}
+
+private struct RookPill: View {
+    let lift: RookLift
+    let size: CGFloat
+    var compact = false
+
+    var body: some View {
+        let name = compact ? "" : "\(RowRivalInstant.name)  "
+        Text(name + WorkoutLogCopy.rookSet(lift, compact: true))
+            .font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(Color(hex: 0xF1CBFA))
+            .lineLimit(1).minimumScaleFactor(0.8)
+            .padding(.horizontal, compact ? 4 : 7).padding(.vertical, 3)
+            .background(Color(hex: 0x2D1F2B), in: Capsule())
+            .overlay(Capsule().stroke(Color(hex: 0xAC7999)))
     }
 }
 
@@ -375,7 +412,18 @@ struct CurrentSetPanel: View {
                     .frame(width: sizes.lastColumn)
                     if kind != .bodyweight, kind != .timed { weight }
                     Spacer(minLength: 0)
-                    if let advice { RestAdvice(words: advice).padding(.trailing, sizes.panelPadding.trailing) }
+                    if let advice {
+                        RestAdvice(words: advice).padding(.trailing, sizes.panelPadding.trailing)
+                    } else if let lift = page.workout.rookLift(row.id) {
+                        Menu {
+                            Button("Train solo") { store.change { $0.trainSolo() } }
+                        } label: {
+                            RookPill(lift: lift, size: sizes.lastText)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.trailing, sizes.panelPadding.trailing)
+                        .accessibilityIdentifier("train.rook")
+                    }
                 }
                 .frame(height: sizes.weight.height)
                 .padding(.leading, sizes.panelPadding.leading)

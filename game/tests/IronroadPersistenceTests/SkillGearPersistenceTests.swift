@@ -372,7 +372,11 @@ struct SkillGearPersistenceTests {
                                      body: ByteBuffer(string: #"{"itemID":null}"#)) { response in
                 let boosts = try bag(response)
                 #expect((boosts != nil) == engine)
-                if let boosts { #expect(abs((boosts.multipliers(in: nil)[.prayer] ?? 0) - 1.03 * 1.05 * 1.03 * 1.02) < 1e-9) }
+                if let boosts {
+                    let expectedPrayer = 1.03 * 1.05 * 1.03 * 1.02
+                    let actualPrayer = boosts.multipliers(in: nil)[.prayer] ?? 0
+                    #expect(abs(actualPrayer - expectedPrayer) < 1e-9)
+                }
             }
         }
         let version = try await player.database.writer.read { db in

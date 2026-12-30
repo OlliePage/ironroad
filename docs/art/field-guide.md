@@ -80,6 +80,25 @@ Give each item a name a traveller could say across a counter. Write in UK Englis
 
 ## The same person on every screen
 
+**Workout reference.** Begin with the [painted traveller between sets](own-body-brief.md#the-painted-workout-traveller).
+Compare [linen in the valley](rest-valley.html) and [the seated cuirass](wardrobe-gallery.html).
+Keep the neck flowing into the shoulders, the forearm resting on the thigh and the cloth
+compressed under it. The soles and stone share a shadow. Carry that anatomy, weight and light
+into every new build and motion. The early pixel rider, the old thin figures and the six
+standing studies are history. The front portraits below show progression only.
+
+![The same traveller from level 1 to 99](../images/brochure/growth.jpg)
+
+Use the [front portrait guide](own-body-brief.md#front-view-in-skills) for Skills, Watch, the large widget
+and the README. Hold the eyes and feet steady across all eight drawings. Follow the neck down into the
+collarbones and check how light falls across the chest. Draw each uneven build as one figure.
+
+**Start with an ordinary adult (AD-083).** At levels 1 and 20 the waist is relaxed and almost flat
+in profile. Soften the chest and limbs. Leave ribs and abdominal divisions out. Show the first gains
+in the shoulders, arms and thighs before deepening the shadows between muscles. In front and side
+views, compare the jaw, shoulder, waist and heel at the same scale. Keep head size and limb length
+steady. The October start and the round-bellied draft stay in the archive.
+
 An inventory painting answers what the player owns. The [wardrobe](wardrobe.md) answers how that object fits the person. The link is the item ID. Across the two, keep the same collar cut, trim, buckle count, wear location and palette. Match what a player can point to.
 
 For the training study, paint a continuous head, neck, collar and torso for each required posture. The moving arm owns the shoulder. Keep the fabric behind it. Start with a forward lean for cycling and an upright torso for the other current poses. Repaint wherever a bend reveals different folds. Keep the face, hairline and direction of light stable. A hood covers hair. It must never interrupt the jaw.

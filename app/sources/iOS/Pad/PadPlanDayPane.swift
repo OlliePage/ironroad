@@ -178,8 +178,7 @@ private struct PadPlanSessionCard: View {
                         .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(IronroadStyle.phoneBronze.opacity(0.6), lineWidth: 1) }
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(session.title).font(IronroadStyle.font(.body, size: 23)).foregroundStyle(IronroadStyle.cream)
-                        .lineLimit(1).truncationMode(.tail)
+                    ForecastRoutineTitle(session: session, plan: store.plan(id: session.planID), day: tile.day.start)
                     Text(XPForecastPlanText.meta(session.coverage))
                         .font(IronroadStyle.font(.body, size: PadPanes.Size.small))
                         .foregroundStyle(session.coverage.isComplete ? IronroadStyle.muted : IronroadStyle.lagging)

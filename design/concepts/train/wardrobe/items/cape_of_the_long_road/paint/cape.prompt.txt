@@ -1,0 +1,6 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/accessory-fits.cjs
+reference 1: design/concepts/train/wardrobe/extras.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_cape_of_the_long_road.imageset/Item_cape_of_the_long_road@3x.png
+prompt: Deep moss wool, curling road embroidery, gold binding and a pointed train. Match the tattered_cape attachment in the training atlas. Render the isolated cape on a transparent canvas.

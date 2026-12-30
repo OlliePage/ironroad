@@ -118,7 +118,6 @@ struct VistaView: View {
         .task(id: pet) { await stage.show(pet: pet) }
         .task { await stage.open(region) }
         .task(id: isActive) { if isActive { await stage.keepCool() } }
-        .accessibilityIdentifier("phone.vista")
     }
 }
 

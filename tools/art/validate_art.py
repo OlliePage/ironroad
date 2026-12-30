@@ -16,6 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import wardrobe_coverage
+
 ORIGINS = {"USER", "AI"}
 STATUSES = {"in build", "proposed", "rejected", "anchor"}
 SUPERSEDED = re.compile(r"^superseded by (AD-\d{3})$")
@@ -407,6 +409,23 @@ def check_field_guide(root: Path) -> list[str]:
                           (guide, "item-gallery.html")):
         if not (root / name).is_file() or pointer not in (root / name).read_text():
             errors.append(f"T-ART-09 {name}: restore the link to {pointer}")
+    portraits = root / "app/sources/watchOS/WatchArt.xcassets"
+    drawings = set()
+    for build in ("1", "20", "40", "60", "80", "99", "Upper", "Lower"):
+        name = "TravellerFront" + build
+        path = portraits / f"{name}.imageset" / f"{name}.png"
+        if not path.is_file():
+            errors.append(f"T-ART-09 {name}: missing front portrait")
+            continue
+        digest = hashlib.sha256(path.read_bytes()).digest()
+        if digest in drawings:
+            errors.append(f"T-ART-09 {name}: repeats another build")
+        drawings.add(digest)
+    for plate in ("growth.jpg", "mixed.jpg"):
+        path = root / "docs/images/brochure" / plate
+        for page in (root / "README.md", root / "docs/art/own-body-brief.md"):
+            if not path.is_file() or not page.is_file() or f"images/brochure/{plate}" not in page.read_text():
+                errors.append(f"T-ART-09 {page.name}: missing front plate {plate}")
     icon = "design/branding/exports/iron-road-icon-1024.png"
     assets = "app/sources/Shared/SkillAssets.xcassets"
     pins = {
@@ -436,7 +455,15 @@ def check_field_guide(root: Path) -> list[str]:
             for device in ("phone", "watch"):
                 if not (root / row[device]).is_file():
                     errors.append(f"T-ART-09 {row['id']}: missing {device} artwork")
-    except (OSError, TypeError, KeyError, csv.Error, sqlite3.Error) as exc:
+        coverage = list(wardrobe_coverage.coverage_rows(root))
+        with (root / "docs/art/wardrobe-coverage.csv").open() as source:
+            if list(csv.reader(source)) != coverage:
+                errors.append("T-ART-09 Refresh the wardrobe coverage report")
+        for item, slot, *cells in coverage[1:]:
+            for pose, status in zip(coverage[0][2:], cells):
+                if status != "drawn":
+                    errors.append(f"T-ART-09 {item} ({slot}) in {pose} {status}")
+    except (OSError, TypeError, KeyError, ValueError, csv.Error, sqlite3.Error) as exc:
         errors.append(f"T-ART-09 Inventory cannot be checked: {exc}")
     return errors
 

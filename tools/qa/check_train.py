@@ -222,13 +222,23 @@ class Lifts:
         self._world.fire_webhook(workout['id'])
         self._world.wait_until_scored(workout['id'])   # Also what it says of one it did not pay.
 
-    def check(self, ironroad: int, hevy: int, outings: int = 0, shown: float | None = None, level: int | None = None) -> None:
+    def check(self, ironroad: int, hevy: int, outings: int = 0, shown: float | None = None, level: int | None = None,
+              chestOpened: int | None = None) -> None:
         """So many of each are new in the Log, the server is well, and the skills have what the app showed: the XP they gained
-        and their total level."""
+        and their total level. For one lift or outing, check whether it won nothing (0) or the player opened its chest (1)."""
         new = [workout for workout in self._ids() if workout not in self._known]
         ours, out = (sum(workout.startswith(kind) for workout in new) for kind in ('ironroad-', 'activity-health-'))
         require((ours, len(new) - ours - out, out) == (ironroad, hevy, outings),
                 f'not {ironroad} from Ironroad, {hevy} from Hevy and {outings} outings in the Log, but {new}.')
+        if chestOpened is not None:
+            require(type(chestOpened) is int and chestOpened in (0, 1), 'chestOpened must be 0 or 1.')
+            require(len(new) == 1 and ours + out == 1, f'checking a chest needs one new Ironroad lift or outing, got {new}.')
+            bundles = self._world.expect('/drops')['bundles']
+            states = [bundle['state'] for bundle in bundles if bundle['workoutID'] == new[0]]
+            # At SessionDropConstants.maximumBundlesListed the list can leave out an opened chest.
+            require(states or len(bundles) < 100, f'the full /drops list cannot rule out a chest for {new[0]}.')
+            expected = ['opened'] if chestOpened else []
+            require(states == expected, f'expected {expected} for {new[0]} in /drops, got {states}.')
         gained = self._world.total_xp() - self._xp
         if shown is not None:
             print(f'   The app showed {shown:,.0f} XP, and the skills gained {gained:,.1f}.', flush=True)

@@ -1,0 +1,8 @@
+origin: generated
+status: proposed
+date: 2026-12-30
+subject: still_hour_skirt shin
+tool: tools/art/wardrobe/lower-fits.cjs
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_skirt.imageset/Item_still_hour_skirt@3x.png
+reference 2: design/concepts/train/wardrobe/parts.png
+prompt: Split blue riding skirt with ivory inset, gold borders and sun wheel. Cut the shin for the plate_greaves pivots. Use warm upper-left light and warm contour. Preserve the transparent joint margins.

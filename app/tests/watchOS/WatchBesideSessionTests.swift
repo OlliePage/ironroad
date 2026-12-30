@@ -354,6 +354,43 @@ struct WatchBesideSessionTests {
         #expect(bench.haptics == [.record, .overtake, .overtaken])
     }
 
+    @Test("The black boat joins once, a pass of both boats taps once, and the finish outlasts the pause")
+    func rival() async throws {
+        let bench = HelpingBench()
+        _ = await bench.helper.asked(WorkoutRecordingKind(activity: .rowing, isIndoor: true))
+        let start = bench.now - 625
+        func say(_ revision: Int, _ rival: RowRivalInstant?, overtakes: Int = 0) {
+            let ghost = bench.now.timeIntervalSince(start) * 4
+            let metres = rival.map { $0.metres + $0.gap } ?? ghost
+            let race = BesideState.Race(plannedMetres: 5_000, metresPerSecond: 4, ghostName: RaceWords.lastTime, ghostMetres: ghost, rival: rival)
+            bench.session.hear(BesideState(workoutID: HelpingBench.id, revision: revision, kind: .row, startedAt: start,
+                                           metres: metres, overtakes: overtakes, race: race))
+        }
+        say(1, nil)
+        let joined = RowRivalInstant(metres: 2_500, gap: 0, metresPerSecond: 4.2, joinedFor: 0)
+        say(2, joined)
+        say(3, joined)
+        #expect(bench.haptics == [.rivalJoined])
+        await bench.pass(10)
+        let passed = RowRivalInstant(metres: 2_542, gap: 2, metresPerSecond: 4.2, joinedFor: 10, passedFor: 0)
+        say(4, passed, overtakes: 1)
+        say(5, passed, overtakes: 1)
+        say(2, joined)
+        #expect(bench.haptics == [.rivalJoined, .overtake])
+        guard case .rival(let rival) = WatchBesideRiver.Moment.now(bench.helper, at: bench.now) else {
+            Issue.record("The ghost's pass hid the rival's pass")
+            return
+        }
+        #expect(rival.gap == 2)
+        await bench.pass(581)
+        let result = RowRivalResult(yourSeconds: 1_216, rivalSeconds: 1_220)
+        let finish = BesideState(workoutID: HelpingBench.id, revision: 6, kind: .row, startedAt: start, pausedAt: bench.now, metres: 5_000, rivalResult: result)
+        bench.session.hear(finish)
+        #expect(WatchBesideRiver.Moment.now(bench.helper, at: bench.now) == .finish(result))
+        bench.session.hear(finish.numbered(7).over)
+        #expect(!bench.helper.isHelping && bench.session.finished == 0)
+    }
+
     // MARK: - The heart
 
     @Test("The heart is told once a second at most, and not before there is a workout to tell it for")

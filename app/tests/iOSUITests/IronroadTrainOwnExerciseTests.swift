@@ -76,8 +76,9 @@ final class IronroadTrainOwnExerciseTests: XCTestCase {
         if chest.exists {
             tap("train.finish.chest")
             tap("phone.outcome.reward-done")
+        } else {
+            tap("train.finish.done")
         }
-        tap("train.finish.done")
 
         // It is there after the app is closed. Removed, it can be brought back, and then it is gone.
         app.terminate()

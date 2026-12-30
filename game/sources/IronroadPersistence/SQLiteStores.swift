@@ -314,7 +314,9 @@ public struct SQLiteWorkoutScoreStore: WorkoutScoreStore {
     public func wornOutfit(from ladder: OutfitLadder) async throws -> [WornOutfitPiece] {
         try await database.writer.read { db in
             let levels = try readTotals(in: db, for: user).map { ($0.skill, $0.peakLevel) }
-            return ladder.wornPieces(try bagReadWorn(db, for: user), levelsBySkill: Dictionary(uniqueKeysWithValues: levels))
+            let worn = try bagReadWorn(db, for: user)
+            return try ladder.wornPieces(worn, levelsBySkill: Dictionary(uniqueKeysWithValues: levels),
+                                         smithGear: smithPiece(worn[.body], in: db, for: user))
         }
     }
 
