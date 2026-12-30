@@ -2635,7 +2635,8 @@
         "qa-live-render-budget",
         "ch-train-own-body",
         "ch-own-body-ride",
-        "ch-outfit-workshop"
+        "ch-outfit-workshop",
+        "ch-item-style"
       ],
       "evidence": [
         "docs/art/critique-rubric.md"
@@ -10918,6 +10919,21 @@
         "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "ch-item-style",
+      "area": "character",
+      "title": "One visual language for inventory and worn kit",
+      "status": "active",
+      "size": "L",
+      "summary": "Audit every catalogue picture and its sources, draw missing and revised items, and define how equipment, icons and avatars fit the world.",
+      "session": "Codex/ch-own-body-ride — Review catalogue, candidates and visible kit together and build the illustrated style guide.",
+      "depends": [
+        "ch-outfit-workshop",
+        "it-approved-asset-library"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "it-loot-casket-art",
