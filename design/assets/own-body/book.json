@@ -1,5 +1,6 @@
 {
   "scales": {"TrainRideTurn": 6, "TrainRunStride": 6, "TrainWalkStride": 6, "TrainRowStroke": 6, "TrainRunPaused": 6, "TrainGhostCheer": 6, "TrainGhostBeaten": 6, "RestRoadTallSitting": 6, "RestRoadTallStanding": 6, "RestRoadWideSitting": 6, "RestRoadWideStanding": 6},
+  "sharedFits": {"silver_stag_cuirass": "plate_cuirass", "golden_stag_cuirass": "blackiron_cuirass"},
   "pictures": {
     "TrainRideTurn": [
       {"name": "far-calf", "skills": ["calves"], "stages": [1, 4, 8, 12, 16, 20]},

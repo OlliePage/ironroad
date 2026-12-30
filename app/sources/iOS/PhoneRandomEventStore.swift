@@ -35,6 +35,8 @@ final class PhoneRandomEventStore: ObservableObject {
     typealias SubmitCompletion = @Sendable (URL, String, Int64, Data) async throws -> RandomEventCompletionReceipt
     typealias RegisterCapability = @Sendable (URL, String, Bool) async throws -> RandomEventsPayload
     typealias DeclareVisitors = @Sendable (URL, String, [RandomEventVisitorID: Bool]) async throws -> RandomEventsPayload
+    typealias EnableSmith = @Sendable (URL, String) async throws -> RandomEventsPayload
+    typealias DecideWager = @Sendable (URL, String, SmithWagerDecision) async throws -> SmithWager
     typealias MarkSeen = @Sendable (URL, String, Int64, Bool) async throws -> RandomEventSeenReceipt
     /// A brand-new device shows a reward this fresh even if nothing has shown it yet.
     private static let freshRewardWindow: TimeInterval = 3 * 86_400
@@ -130,6 +132,9 @@ final class PhoneRandomEventStore: ObservableObject {
     private let submitCompletion: SubmitCompletion
     private let registerCapability: RegisterCapability
     private let declareVisitors: DeclareVisitors
+    private let enableSmith: EnableSmith
+    private let decideWager: DecideWager
+    private var smithExpiry: Task<Void, Never>?
     private let markSeen: MarkSeen
     private let now: @Sendable () -> Date
     private var document = PhoneRandomEventDocument()
@@ -155,7 +160,7 @@ final class PhoneRandomEventStore: ObservableObject {
         persistence: PhoneRandomEventPersistence = .init(),
         fetchEvents: FetchEvents? = nil, submitCompletion: SubmitCompletion? = nil,
         registerCapability: RegisterCapability? = nil, declareVisitors: DeclareVisitors? = nil,
-        markSeen: MarkSeen? = nil,
+        markSeen: MarkSeen? = nil, enableSmith: EnableSmith? = nil, decideWager: DecideWager? = nil,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         self.settings = settings
@@ -180,6 +185,14 @@ final class PhoneRandomEventStore: ObservableObject {
             try await Self.request(url: url.appendingPathComponent("events/\(id)/seen"), key: key,
                 body: APIJSONCoding.encode(RandomEventSeenRequest(rewarded: rewarded)))
         }
+        self.enableSmith = enableSmith ?? { url, key in
+            try await Self.request(url: url.appendingPathComponent("events/capability"), key: key,
+                body: APIJSONCoding.encode(RandomEventCapabilityRequest([:], smithWager: true)))
+        }
+        self.decideWager = decideWager ?? { url, key, decision in
+            try await Self.request(url: url.appendingPathComponent("events/wager"), key: key,
+                body: APIJSONCoding.encode(decision))
+        }
         self.now = now
     }
 
@@ -187,7 +200,7 @@ final class PhoneRandomEventStore: ObservableObject {
         active = value
         // The server may have been updated since it was last told.
         if value { seenSent = [] }
-        if !value { expiryTask?.cancel() } else { scheduleExpiry() }
+        if !value { expiryTask?.cancel(); smithExpiry?.cancel() } else { scheduleExpiry() }
     }
 
     func refresh() async {
@@ -311,6 +324,11 @@ final class PhoneRandomEventStore: ObservableObject {
             guard permits(scope) else { return }
             fetched = try await settleOtherVisitors(fetched, readURL: read.url, scope: scope)
             guard permits(scope) else { return }
+            if fetched.smithEnabled == false, let write = settings.writeConfiguration, read.url == write.url {
+                // A lifting visitor needs no Health grant. Older servers omit the switch.
+                fetched = (try? await enableSmith(write.url, write.key)) ?? fetched
+                guard permits(scope) else { return }
+            }
             try await reconcile(fetched, scope: scope)
             // Expiry removes a visit from GET active, but cannot erase a
             // qualifying pre-expiry outing already saved while offline.
@@ -521,7 +539,7 @@ final class PhoneRandomEventStore: ObservableObject {
         let isFirstRead = document.cachedAt == nil && document.cachedPayload == nil && document.presentations.isEmpty
         let instant = fetched.serverNow ?? now()
         var candidate = document
-        var bagChanged = false
+        var bagChanged = payload?.smithWager != fetched.smithWager
         candidate.seenFarewells = RandomEventFarewellPolicy.retained(candidate.seenFarewells ?? [:], at: instant)
         candidate.cachedPayload = fetched
         candidate.cachedAt = now()
@@ -618,7 +636,86 @@ final class PhoneRandomEventStore: ObservableObject {
         return anchor.date.addingTimeInterval(max(0, ProcessInfo.processInfo.systemUptime - anchor.uptime))
     }
 
+    var smithNow: Date { presentationNow ?? now() }
+
+    var smithWager: SmithWager? {
+        guard activeScope == currentScope, let wager = payload?.smithWager else { return nil }
+        switch wager.state {
+        case .declined: return nil
+        case .offered, .accepted:
+            guard let instant = presentationNow, instant < wager.expiresAt else { return nil }
+        case .expired where wager.acceptedAt == nil: return nil
+        case .won, .lost, .expired:
+            guard let instant = presentationNow, let ended = wager.endedAt,
+                  instant < ended.addingTimeInterval(Self.smithResultWindow) else { return nil }
+        }
+        return wager
+    }
+
+    var hasSmithVisit: Bool {
+        guard let wager = smithWager else { return false }
+        return wager.state == .offered || wager.state == .accepted
+    }
+
+    var smithOnHome: Bool { hasSmithVisit && smithWager?.id != document.dismissedSmithID }
+
+    func hideSmith(_ id: String) async {
+        await acquireForPlayer()
+        defer { releaseOperation() }
+        guard let scope = activeScope, permits(scope), smithWager?.id == id else { return }
+        var candidate = document
+        candidate.dismissedSmithID = id
+        do {
+            try await commit(candidate, scope: scope)
+            objectWillChange.send()
+        } catch { errorMessage = "Couldn't hide the wager. Try again." }
+    }
+
+    /// Accepting spends gear. Keep the authoritative receipt even if the
+    /// follow-up read is interrupted, and never queue an offline decision.
+    func answerSmith(_ id: String, accept: Bool) async -> Bool {
+        await acquireForPlayer()
+        defer { releaseOperation() }
+        guard let scope = activeScope, permits(scope), var current = payload,
+              smithWager?.id == id, smithWager?.state == .offered,
+              let write = settings.writeConfiguration, write.url == settings.configuration?.url else { return false }
+        do {
+            let receipt = try await decideWager(write.url, write.key, .init(id: id, accept: accept))
+            guard permits(scope), receipt.id == id else { return false }
+            current.smithWager = receipt
+            var candidate = document
+            candidate.cachedPayload = current
+            // Keep cachedAt paired with the original GET's serverNow.
+            payload = current
+            scheduleExpiry()
+            completionRevision &+= 1
+            try? await commit(candidate, scope: scope)
+            await performRefresh()
+            return receipt.state == (accept ? .accepted : .declined)
+        } catch {
+            if permits(scope) { await performRefresh() }
+            return false
+        }
+    }
+
+    /// Keep a result on the board for a week, even if the next visit takes longer.
+    private static let smithResultWindow: TimeInterval = 7 * 86_400
+
+    private func scheduleSmithExpiry() {
+        smithExpiry?.cancel()
+        guard active, let wager = smithWager else { return }
+        let deadline = wager.endedAt?.addingTimeInterval(Self.smithResultWindow) ?? wager.expiresAt
+        let delay = deadline.timeIntervalSince(smithNow)
+        smithExpiry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(max(0, delay))) } catch { return }
+            guard let self, self.active, self.payload?.smithWager == wager else { return }
+            self.objectWillChange.send()
+            if wager.endedAt == nil { await self.refresh() }
+        }
+    }
+
     private func scheduleExpiry() {
+        scheduleSmithExpiry()
         expiryTask?.cancel()
         guard active, let expiry = payload?.active?.departsAt, let instant = presentationNow else { return }
         let delay = max(0, expiry.timeIntervalSince(instant))

@@ -716,3 +716,75 @@ extension PhoneRandomEventStoreTests {
         store.setActive(false)
     }
 }
+
+extension PhoneRandomEventStoreTests {
+    @Test func smithDismissalLeavesTermsAvailableAndAnAcceptedWagerSurvivesALostRead() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://event.example.test"
+        settings.readKey = "account-a"
+        settings.appWriteKey = "write"
+        let persistence = PhoneRandomEventPersistence(rootOverride: root)
+        let cardio = CardioAwardStore(settings: settings, healthKit: NoEventHealth())
+        let instant = Date(timeIntervalSince1970: 1_800_000_000)
+        let offer = SmithWager(id: "wager", routineID: "push-a", routineTitle: "Push A",
+            offeredAt: instant, expiresAt: instant.addingTimeInterval(600), state: .offered,
+            silver: .init(productID: "silver", name: "Silver", bonusPercent: 25, workouts: 20, repairCost: 40),
+            gold: .init(productID: "gold", name: "Gold", bonusPercent: 65, workouts: 12, repairCost: 60),
+            targets: [], required: 3)
+        let accepted = offer.resolved(state: .accepted, at: instant)
+        let first = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+            fetchEvents: { _, _ in .init(enabled: false, active: nil, completed: [], serverNow: instant, smithEnabled: false) },
+            enableSmith: { _, key in
+                #expect(key == "write")
+                return .init(enabled: false, active: nil, completed: [], serverNow: instant, smithWager: offer, smithEnabled: true)
+            }, now: { instant })
+        await first.refresh()
+        #expect(first.smithOnHome)
+        await first.hideSmith(offer.id)
+        #expect(!first.smithOnHome)
+        #expect(first.smithWager == offer)
+        first.setActive(false)
+
+        let second = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+            fetchEvents: { _, _ in throw SkillsAPIError.transport },
+            decideWager: { _, key, request in
+                #expect(key == "write")
+                #expect(request == SmithWagerDecision(id: offer.id, accept: true))
+                return accepted
+            }, now: { instant })
+        await second.refresh()
+        #expect(!second.smithOnHome)
+        #expect(await second.answerSmith(offer.id, accept: true))
+        #expect(second.smithWager == accepted)
+        #expect(try await persistence.load(scope: settings.accountScope).cachedPayload?.smithWager == accepted)
+        #expect(!(await second.answerSmith(offer.id, accept: true)))
+        settings.readKey = "account-b"
+        #expect(second.smithWager == nil)
+        settings.readKey = "account-a"
+        second.setActive(false)
+
+        let later = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+            fetchEvents: { _, _ in throw SkillsAPIError.transport }, now: { accepted.expiresAt })
+        await later.refresh()
+        #expect(later.smithWager == nil)
+        #expect(!later.smithOnHome)
+        later.setActive(false)
+
+        let expired = offer.resolved(state: .expired, at: offer.expiresAt)
+        let loss = accepted.resolved(state: .expired, at: accepted.expiresAt)
+        for (receipt, days, visible) in [(expired, 0, false), (loss, 6, true), (loss, 7, false)] {
+            let serverTime = receipt.expiresAt.addingTimeInterval(Double(days) * 86_400)
+            let board = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+                fetchEvents: { _, _ in
+                    .init(enabled: false, active: nil, completed: [], serverNow: serverTime,
+                          smithWager: receipt, smithEnabled: true)
+                }, now: { serverTime })
+            await board.refresh()
+            #expect((board.smithWager != nil) == visible)
+            #expect(!board.smithOnHome)
+            board.setActive(false)
+        }
+    }
+}

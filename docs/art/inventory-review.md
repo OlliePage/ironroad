@@ -4,9 +4,9 @@
 
 ## Current coverage
 
-Every one of the 137 active items in the [register](item-audit.csv) resolves on phone, iPad and Watch. The 47 new pictures replace the earlier missing art. Retired Coins has a gallery drawing only. The bag still uses the Kinetics pouch. See AD-075 in the [decision log](decision-log.md).
+Every one of the 139 active items in the [register](item-audit.csv) resolves on phone, iPad and Watch. The 47 new pictures replace the earlier missing art. Retired Coins has a gallery drawing only. The bag still uses the Kinetics pouch. See AD-075 in the [decision log](decision-log.md).
 
-[Catalogue](item-gallery.html#catalogue) shows the latest illustrations for all 138 rows, including 13 labelled revisions. [In app](item-gallery.html#app) shows exactly the sources used by the two bag renderers. Two thick shakes still share the original pictures of their ordinary counterparts, so the 137 rows refer to 135 distinct primary pictures. The [38 outside designs](item-gallery.html#archive) are new paintings. The historical sketches and the two earlier reserve masters are retained behind source links. No item, statistic or drop has been added.
+[Catalogue](item-gallery.html#catalogue) shows the latest illustrations for all 140 rows, including 13 labelled revisions. [In app](item-gallery.html#app) shows exactly the sources used by the two bag renderers. Two thick shakes still share the original pictures of their ordinary counterparts, so the 139 rows refer to 137 distinct primary pictures. The [38 outside designs](item-gallery.html#archive) are new paintings. The historical sketches and the two earlier reserve masters are retained behind source links. The smith brings two new items. Silver Stag and Golden Stag have distinct inventory pictures from the approved wager study. In all eleven training and rest poses they share the fitted Plate and Blackiron cuts respectively. The [book](../../design/assets/own-body/book.json) records both matches.
 
 ## Before this change
 
@@ -30,7 +30,7 @@ The remaining row is retired coins. The bag uses the Kinetics pouch. Currency, c
 
 - The original 90 rows use **88 distinct primary pictures**. Thick Whey and Thick Creatine reuse their ordinary counterparts. Give each its own asset mapping before replacing anything. Overwriting either common file would change both strengths.
 - Ironbound Barbell, Roadwarden’s Boots and the four lamps have dedicated lookups. The Watch uses five compact Roadwarden images. The compact Road Amulet is intentional. Its longer predecessor remains in the catalogue of files.
-- The [fitting room](wardrobe-gallery.html) covers 66 wearable items across seven slots and 11 poses, including the four [rest poses](rest-valley.html). The [coverage report](wardrobe-coverage.csv) checks the fitted layers for each pose. Rings, food and held weapons sit outside the training wardrobe.
+- The [fitting room](wardrobe-gallery.html) covers 68 wearable items across seven slots and 11 poses, including the four [rest poses](rest-valley.html). The [coverage report](wardrobe-coverage.csv) checks the fitted layers for each pose. Rings, food and held weapons sit outside the training wardrobe.
 
 ## Work that was already on the shelf
 

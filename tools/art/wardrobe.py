@@ -275,7 +275,8 @@ def describe_book(draft):
     for name, layers in draft["pictures"].items():
         contents = ",\n".join("      " + json.dumps(layer) for layer in layers)
         rows.append(f'    "{name}": [\n{contents}\n    ]')
-    return '{\n  "scales": ' + json.dumps(draft["scales"]) + ',\n  "pictures": {\n' + ",\n".join(rows) + "\n  }\n}\n"
+    header = "".join(f'  "{key}": {json.dumps(draft[key])},\n' for key in ("scales", "sharedFits") if key in draft)
+    return "{\n" + header + '  "pictures": {\n' + ",\n".join(rows) + "\n  }\n}\n"
 
 
 def inputs(folder, batch):

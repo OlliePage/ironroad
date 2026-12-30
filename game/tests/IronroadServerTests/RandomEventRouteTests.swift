@@ -24,6 +24,11 @@ struct RandomEventRouteTests {
         }
     }
     private actor EventStub: RandomEventStore {
+        private(set) var decisions: [SmithWagerDecision] = []
+        func decideSmithWager(_ request: SmithWagerDecision, at date: Date, for user: UserID) throws -> SmithWager {
+            decisions.append(request)
+            throw RandomEventStoreError.conflict
+        }
         private(set) var completions = 0
         func events(at date: Date, for user: UserID) -> RandomEventsPayload {
             RandomEventsPayload(enabled: false, active: nil, completed: [], serverNow: date)
@@ -49,6 +54,31 @@ struct RandomEventRouteTests {
         return Application(router: WebhookRouter.build(
             ingest: ingest, webhookPath: "/webhook", xpStore: InMemorySkillXPStore(), readAPIKey: "read-key",
             appWriteAPIKey: "write-key", randomEvents: store))
+    }
+
+    @Test("Only a signed-in writer can decide, and the player cannot set the wager's terms")
+    func smithDecision() async throws {
+        let store = EventStub()
+        let decision = #"{"id":"offer","accept":true}"#
+        try await application(store: store).test(.router) { client in
+            try await client.execute(uri: "/events/capability", method: .post, headers: [.authorization: "write-key"],
+                                     body: ByteBuffer(string: #"{"smithWager":true}"#)) { response in
+                #expect(response.status == .ok)
+            }
+            let requests: [(String, String, HTTPResponse.Status)] = [
+                ("read-key", decision, .unauthorized),
+                ("write-key", #"{"id":"offer","accept":true,"required":0}"#, .badRequest),
+                ("write-key", decision, .conflict)
+            ]
+            for (key, body, status) in requests {
+                try await client.execute(uri: "/events/wager", method: .post, headers: [.authorization: key],
+                                         body: ByteBuffer(string: body)) { response in
+                    #expect(response.status == status)
+                }
+            }
+        }
+        #expect(await store.answers == [.init([:], smithWager: true)])
+        #expect(await store.decisions == [.init(id: "offer", accept: true)])
     }
 
     @Test("Read and write credentials retain their separate scopes")

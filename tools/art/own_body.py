@@ -47,8 +47,12 @@ def stage(level: int) -> int:
     return min(STAGES, max(1, 1 + (level - 1) * STAGES // 99))
 
 
-def files(layers: list[dict], levels: dict[str, int], worn: dict[str, str]) -> list[str]:
+def files(layers: list[dict], levels: dict[str, int], worn: dict[str, str],
+          shared_fits: dict[str, str] | None = None) -> list[str]:
     """`BodyArtBook.files`: the pictures that make up one body, the furthest back first."""
+    if shared_fits:
+        worn = {slot: shared_fits.get(item, item) for slot, item in worn.items()}
+
     def item(layer):
         return worn.get(layer.get("slot")) if worn.get(layer.get("slot")) in layer.get("items", []) else None
 
@@ -154,7 +158,7 @@ def undrawn(book: dict) -> list[str]:
     out = [f"{name}: today's figure" for name in DRAWINGS if name not in book["pictures"]]
     for name, layers in book["pictures"].items():
         drawn = {item for layer in layers if layer.get("slot") for item in layer.get("items", [])}
-        missing = [item for items in wearable().values() for item in items if item not in drawn]
+        missing = [item for items in wearable().values() for item in items if book.get("sharedFits", {}).get(item, item) not in drawn]
         if missing:
             out.append(f"{name}: worn but not seen: {', '.join(missing)}")
     return out

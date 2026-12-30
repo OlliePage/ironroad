@@ -58,12 +58,15 @@ def coverage_rows(root):
     gear = wearable(root / "game/content/ironroad-content.sqlite")
     fits = {p.parent.name: json.loads(p.read_text())["like"]
             for p in (root / "design/concepts/train/wardrobe/items").glob("*/fit.json")}
-    pictures = json.loads((art / "book.json").read_text())["pictures"]
+    book = json.loads((art / "book.json").read_text())
+    pictures = book["pictures"]
+    shared = book.get("sharedFits", {})
     for name in drawings:
         pictures.setdefault(name, [])
     available = {name: {p.name for p in (art / name).glob("*.png")} for name in pictures}
     yield ["item", "slot", *pictures]
     for slot, items in sorted(gear.items()):
         for item in sorted(items):
-            yield [item, slot, *(coverage_cell(name, layers, item, slot, available[name], fits.get(item, item))
+            drawing = shared.get(item, item)
+            yield [item, slot, *(coverage_cell(name, layers, drawing, slot, available[name], fits.get(drawing, drawing))
                                  for name, layers in pictures.items())]
