@@ -23,15 +23,25 @@ struct SetTableSizes {
     /// The boards' × is of a taller face, and its line stands lower than the others.
     let timesDrop: CGFloat
     let lastColumn: CGFloat, lastText: CGFloat
-    var loadColumn: CGFloat, countColumn: CGFloat
+    let loadColumn: CGFloat, countColumn: CGFloat
     let figure: CGFloat, xp: CGFloat
 
-    /// Borrow space from the two centred figures. Keep the headers aligned
-    /// and leave the weight picker and rep buttons at their usual sizes.
+    /// A narrow table has a column inside the log. A wide iPad gives Rook
+    /// a separate log beside it. Neither changes the player's picker.
+    private(set) var inlineRook = false
+    private(set) var rookColumn: CGFloat = 0
+    var rookSpace: CGFloat { rookColumn > 0 ? rookColumn + 10 : 0 }
+
     func withRook() -> Self {
         var result = self
-        result.loadColumn = max(55, loadColumn * 0.78)
-        result.countColumn = max(36, countColumn * 0.62)
+        result.inlineRook = true
+        return result
+    }
+
+    func withRookColumn(width: CGFloat) -> Self {
+        var result = self
+        result.inlineRook = false
+        result.rookColumn = width
         return result
     }
 

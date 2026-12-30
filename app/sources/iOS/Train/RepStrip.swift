@@ -10,6 +10,8 @@ struct RepStrip: View {
     let aim: Int
     /// The fewest repetitions that beat the best one-rep max.
     var record: Int?
+    /// Rook's actual count, independent of the selected weight and aim.
+    var rook: Int?
     let sizes: SetTableSizes
     let log: (Int) -> Void
 
@@ -19,7 +21,7 @@ struct RepStrip: View {
     var body: some View {
         GeometryReader { proxy in
             if proxy.size.width > 0 {
-                Cells(xp: xp, step: step, aim: aim, record: record, sizes: sizes, width: proxy.size.width,
+                Cells(xp: xp, step: step, aim: aim, record: record, rook: rook, sizes: sizes, width: proxy.size.width,
                       shift: 150 * (moment.map(SetHitMotion.roll) ?? (hasRolledIn ? 0 : 1)), log: log)
                     // Another width is another strip, open on the aim: one that
                     // is only resized stops between two cells.
@@ -38,6 +40,7 @@ struct RepStrip: View {
         let step: Int
         let aim: Int
         let record: Int?
+        let rook: Int?
         let sizes: SetTableSizes
         let width: CGFloat
         /// How far it still has to slide in.
@@ -51,12 +54,13 @@ struct RepStrip: View {
             let isBefore: Bool, isAfter: Bool
         }
 
-        init(xp: [SetXP], step: Int, aim: Int, record: Int?, sizes: SetTableSizes, width: CGFloat, shift: CGFloat,
+        init(xp: [SetXP], step: Int, aim: Int, record: Int?, rook: Int?, sizes: SetTableSizes, width: CGFloat, shift: CGFloat,
              log: @escaping (Int) -> Void) {
             self.xp = xp
             self.step = step
             self.aim = aim
             self.record = record
+            self.rook = rook
             self.sizes = sizes
             self.width = width
             self.shift = shift
@@ -77,12 +81,7 @@ struct RepStrip: View {
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("train.rep.\(count * step)")
                             .overlay(alignment: .top) {
-                                if count == record {
-                                    RecordRosette(size: sizes.rosette.strip)
-                                        .offset(y: -sizes.rosette.over)
-                                        .allowsHitTesting(false)
-                                        .accessibilityIdentifier("train.rep.\(count * step).rosette")
-                                }
+                                marks(count)
                             }
                     }
                 }
@@ -106,6 +105,24 @@ struct RepStrip: View {
                 Cut(isBefore: geometry.contentOffset.x > 1,
                     isAfter: geometry.contentOffset.x + geometry.containerSize.width < geometry.contentSize.width - 1)
             } action: { _, now in cut = now }
+        }
+
+        /// Two markers may share a count, but never overlap the next tile.
+        private func marks(_ count: Int) -> some View {
+            let both = count == rook && count == record
+            let size = both ? min(sizes.rosette.strip, (sizes.cell.width - 4) / 2) : sizes.rosette.strip
+            return HStack(spacing: 2) {
+                if count == rook {
+                    RookPortrait(size: size)
+                        .accessibilityIdentifier("train.rep.\(count).rook")
+                }
+                if count == record {
+                    RecordRosette(size: size)
+                        .accessibilityIdentifier("train.rep.\(count * step).rosette")
+                }
+            }
+            .offset(y: -sizes.rosette.over)
+            .allowsHitTesting(false)
         }
 
         private func cell(_ count: Int) -> some View {

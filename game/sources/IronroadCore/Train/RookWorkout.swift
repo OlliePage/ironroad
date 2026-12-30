@@ -64,6 +64,8 @@ public struct RookScore: Equatable, Sendable {
     public let count: Int
     public let total: Int
     public let leadAt: Int?
+    /// The change in the displayed total at each completed pair, keyed by the player's row.
+    public let rookByRow: [UUID: Int]
 }
 
 struct RookMatch: Codable, Equatable, Sendable {
@@ -116,14 +118,16 @@ extension LiveWorkout {
 
     /// A live lead counts only completed pairs. Even on rest, when Rook's
     /// next set is visible, that set is only used for the prediction.
-    public func rookScore() -> RookScore? {
+    public func rookScore(includingRows: Bool = true) -> RookScore? {
         guard let match = rookMatch, match.accepted, let lifts = rookLifts,
               let scorer = LiveWorkoutScorer(match.figures) else { return nil }
+        var ids: [UUID] = []
         var yours: [LiveWorkoutScorer.MatchSet] = [], theirs: [LiveWorkoutScorer.MatchSet] = []
         for block in blocks {
             for row in block.rows where row.loggedAt != nil && row.set.kind == "normal" {
                 guard let rival = lifts[row.id.uuidString] else { continue }
                 yours.append((block.templateID, row.set))
+                ids.append(row.id)
                 theirs.append((block.templateID, rival.set))
             }
         }
@@ -146,6 +150,19 @@ extension LiveWorkout {
             }
             return nil
         }
-        return RookScore(you: you, rook: rook, count: yours.count, total: match.previous.count, leadAt: leadAt())
+        // Use changes in the rounded whole score. Independently rounding each
+        // lift can make the visible breakdown disagree with the match result.
+        var gains: [UUID: Int] = [:]
+        if includingRows {
+            var previous = 0
+            for (i, id) in ids.enumerated() {
+                guard let total = i + 1 == ids.count ? rook : scorer.matchXP(Array(theirs.prefix(i + 1)), at: startedAt)
+                else { return nil }
+                gains[id] = total - previous
+                previous = total
+            }
+        }
+        return RookScore(you: you, rook: rook, count: yours.count, total: match.previous.count,
+                         leadAt: leadAt(), rookByRow: gains)
     }
 }

@@ -40,10 +40,13 @@ struct WatchTrainHost: View {
     /// Wait to mount the crown-driven drums until the player has chosen.
     private func invitation(_ offer: RookInvitation, exercise: String) -> some View {
         WatchTrainPage { scale in
-            Text(RowRivalInstant.name)
-                .font(IronroadStyle.gameFont(size: scale(23)))
-                .foregroundStyle(Color(hex: 0xF1CBFA))
-                .placed(scale, 24, 9, 100, 26, alignment: .leading)
+            HStack(spacing: scale(6)) {
+                RookPortrait(size: scale(31))
+                Text(RowRivalInstant.name)
+                    .font(IronroadStyle.gameFont(size: scale(23)))
+                    .foregroundStyle(Color(hex: 0xF1CBFA))
+            }
+            .placed(scale, 24, 6, 112, 31, alignment: .leading)
             Text(exercise)
                 .font(IronroadStyle.gameFont(size: scale(21)))
                 .foregroundStyle(WatchTrainColour.cream)

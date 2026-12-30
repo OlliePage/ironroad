@@ -91,8 +91,7 @@ struct LiveWorkoutScreen: View {
             if !isPad { header }
             SmithWorkoutProgress(workout: workout, mode: .sets)
             GeometryReader { proxy in
-                let layout = TrainPageLayout.make(size: proxy.size)
-                let sizes = SetTableSizes.make(isPad: isPad, columns: layout.columns, work: layout.work.width)
+                let (layout, sizes) = workoutLayout(proxy.size)
                 HStack(alignment: .top, spacing: layout.work.minX - (layout.exercises?.maxX ?? 0)) {
                     if let list = layout.exercises { exercises(isUpright: list.width < 300).frame(width: list.width) }
                     if isPad, let list = openList {
@@ -243,30 +242,63 @@ struct LiveWorkoutScreen: View {
         }
     }
 
+    /// Keep the player's log at least 396 points wide, even in a resized window.
+    /// Use the upright exercise list to make space before narrowing the set controls.
+    private func workoutLayout(_ size: CGSize) -> (TrainPageLayout, SetTableSizes) {
+        let comparing = inHand.map { block in
+            block.rows.contains { workout.rookLift(.init(block: block.id, row: $0.id)) != nil }
+        } == true
+        if isPad, comparing, store.rookScore != nil, size.width >= 940 {
+            let layout = TrainPageLayout.make(size: size, widestList: 250)
+            let available = layout.work.width - 10
+            let rival = min(336, (available * 0.42).rounded(.down), available - 396)
+            let sizes = SetTableSizes.make(isPad: true, columns: layout.columns, work: available - rival)
+            return (layout, sizes.withRookColumn(width: rival))
+        }
+        let layout = TrainPageLayout.make(size: size)
+        let sizes = SetTableSizes.make(isPad: isPad, columns: layout.columns, work: layout.work.width)
+        return (layout, comparing ? sizes.withRook() : sizes)
+    }
+
+    private func heads(_ block: LiveWorkout.Block, sizes: SetTableSizes) -> some View {
+        HStack(spacing: 10) {
+            SetTableHeads(heads: page.heads(block), sizes: sizes)
+            if sizes.rookColumn > 0 {
+                PadRookHeads(size: sizes.headText).frame(width: sizes.rookColumn)
+            }
+        }
+    }
+
     private func work(_ sizes: SetTableSizes, showsHead: Bool) -> some View {
         let page = page, inset = isPad ? sizes.inset : 10
-        let sizes = inHand.map { block in
-            block.rows.contains { workout.rookLift(.init(block: block.id, row: $0.id)) != nil }
-        } == true ? sizes.withRook() : sizes
         // Beside the list there is nothing over the sets to scroll away.
         let fitted = showsHead ? sizes : sizes.fitting(finished: finishedAbove, in: setsHeight)
         return VStack(spacing: 0) {
-            WorkoutTotals(workout: workout, road: store.road, hit: hit, hasLanded: hasLanded, sizes: sizes)
+            HStack(spacing: 10) {
+                VStack(spacing: 0) {
+                    if sizes.rookColumn > 0, let score = store.rookScore, let block = inHand {
+                        PadMatchTitle(exercise: page.name(block), score: score)
+                    }
+                    WorkoutTotals(workout: workout, road: store.road, hit: hit, hasLanded: hasLanded, sizes: sizes)
+                        .padding(.top, isPad ? 0 : 6)
+                        // Its rings stand taller than its line.
+                        .padding(.bottom, sizes.marker / 2)
+                }
                 .padding(.horizontal, inset)
-                .padding(.top, isPad ? 0 : 6)
-                // Its rings stand taller than its line.
-                .padding(.bottom, sizes.marker / 2)
-            // The set scrolls into view by itself. Keep the choice above that
-            // scroll area and give the weight keyboard all its usual space.
-            if place.panel == nil {
-                RookMatchStrip(store: store, workout: workout, text: sizes.headText)
-                    .padding(.horizontal, inset)
+                if sizes.rookColumn > 0, let score = store.rookScore {
+                    PadRookHeader(store: store, score: score)
+                        .frame(width: sizes.rookColumn)
+                }
             }
-            // The name and the columns' heads stay as the sets go up under them.
+            // Keep the choice and the column headings still as the sets scroll.
             VStack(spacing: 0) {
                 if let block = inHand {
                     if showsHead { name(block, page: page, sizes: sizes).padding(.horizontal, inset) }
-                    if note(block) == nil { SetTableHeads(heads: page.heads(block), sizes: sizes) }
+                    if place.panel == nil, sizes.rookColumn == 0 {
+                        RookMatchStrip(store: store, workout: workout, text: sizes.headText)
+                            .padding(.horizontal, inset)
+                    }
+                    if note(block) == nil { heads(block, sizes: sizes) }
                 }
             }
             .padding(.top, max(0, sizes.roadGaps.below - sizes.marker / 2 + sizes.road / 2))
@@ -283,8 +315,9 @@ struct LiveWorkoutScreen: View {
                                     .fixedSize(horizontal: false, vertical: true)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.horizontal, inset)
+                                    .padding(.trailing, sizes.rookSpace)
                                     .padding(.bottom, 8)
-                                SetTableHeads(heads: page.heads(block), sizes: sizes)
+                                heads(block, sizes: sizes)
                             }
                             LiveSetTable(store: store, place: place, page: page, block: block, hit: hit, sizes: fitted, finish: finish)
                         }
@@ -321,6 +354,14 @@ struct LiveWorkoutScreen: View {
                     finishButton(height: 64)
                 }
                 .padding(.vertical, 10)
+            }
+        }
+        .background(alignment: .trailing) {
+            if sizes.rookColumn > 0 {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(hex: 0x231A22))
+                    .strokeBorder(Color(hex: 0x78566B), lineWidth: 1.5)
+                    .frame(width: sizes.rookColumn)
             }
         }
         .padKeyboardRoom($keyboardRoom)
@@ -776,7 +817,7 @@ struct LiveWorkoutScreen: View {
     private var recordPopUp: some View {
         if let record = store.announcements.first {
             GeometryReader { proxy in
-                let layout = TrainPageLayout.make(size: CGSize(width: proxy.size.width - 2 * (isPad ? contentPadding : 6), height: proxy.size.height))
+                let (layout, _) = workoutLayout(CGSize(width: proxy.size.width - 2 * (isPad ? contentPadding : 6), height: proxy.size.height))
                 let width = min(RecordPopUp.size.width, proxy.size.width - 24)
                 let column = contentPadding + layout.work.minX - 10, middle = (proxy.size.width - width) / 2
                 RecordPopUp(announcement: record, width: width) { store.announcementEnded(record.id) }
@@ -789,8 +830,7 @@ struct LiveWorkoutScreen: View {
     }
 
     private func plateSizes(_ size: CGSize) -> SetTableSizes {
-        let layout = TrainPageLayout.make(size: CGSize(width: size.width - 2 * (isPad ? contentPadding : 6), height: size.height))
-        return .make(isPad: isPad, columns: layout.columns, work: layout.work.width)
+        workoutLayout(CGSize(width: size.width - 2 * (isPad ? contentPadding : 6), height: size.height)).1
     }
 }
 
@@ -799,61 +839,102 @@ private struct RookMatchStrip: View {
     let workout: LiveWorkout
     let text: CGFloat
     private let plum = Color(hex: 0xF1CBFA)
+    @State private var showsScore = false
 
     var body: some View {
-        Group {
-            if let offer = workout.rookInvitation(at: workout.current) {
-                invitation(offer)
-            } else if let score = store.rookScore {
-                standings(score)
-            }
+        if let offer = workout.rookInvitation(at: workout.current) {
+            invitation(offer)
+        } else if let score = store.rookScore {
+            margin(score)
         }
-        .font(IronroadStyle.gameFont(size: text))
-        .foregroundStyle(IronroadStyle.cream)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(Color(hex: 0x2D1F2B), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(hex: 0xAC7999)))
     }
 
     private func invitation(_ offer: RookInvitation) -> some View {
-        HStack(spacing: 7) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text("\(RowRivalInstant.name) · \(WorkoutLogCopy.sets(offer.count))")
-                    .foregroundStyle(plum)
-                Text(WorkoutLogCopy.rookChallenge(offer))
-                    .fixedSize(horizontal: false, vertical: true)
+        let border = RoundedRectangle(cornerRadius: 11)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                RookPortrait(size: text * 3.45)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(RowRivalInstant.name) wants to work in")
+                        .font(IronroadStyle.gameFont(size: text + 5))
+                        .foregroundStyle(plum)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    Text("“\(WorkoutLogCopy.rookChallenge(offer))”")
+                        .font(IronroadStyle.gameFont(size: text + 2))
+                        .foregroundStyle(IronroadStyle.cream)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button(WorkoutLogCopy.trainSolo) { store.change(isNews: false) { $0.trainSolo() } }
-                .buttonStyle(TrainQuietButtonStyle(height: 44, text: text))
-                .frame(width: text * 4)
-                .accessibilityIdentifier("train.rook.solo")
-            Button(WorkoutLogCopy.matchRook) { store.change(isNews: false) { $0.acceptRookMatch() } }
-                .buttonStyle(TrainStartButtonStyle(height: 44, text: text))
-                .frame(width: text * 4.8)
-                .accessibilityIdentifier("train.rook.accept")
+            Text("Most match XP over \(WorkoutLogCopy.sets(offer.count)) wins.")
+                .font(IronroadStyle.gameFont(size: text + 1))
+                .foregroundStyle(IronroadStyle.figure)
+            HStack(spacing: 10) {
+                Button(WorkoutLogCopy.trainSolo) { store.change(isNews: false) { $0.trainSolo() } }
+                    .buttonStyle(TrainQuietButtonStyle(height: 44, text: text + 3))
+                    .frame(maxWidth: text * 6)
+                    .accessibilityIdentifier("train.rook.solo")
+                Button("Take the challenge") { store.change(isNews: false) { $0.acceptRookMatch() } }
+                    .buttonStyle(TrainStartButtonStyle(height: 44, text: text + 4))
+                    .accessibilityIdentifier("train.rook.accept")
+            }
+            .lineLimit(1).minimumScaleFactor(0.75)
         }
+        .padding(12)
+        .background(Color(hex: 0x291D24), in: border)
+        .overlay(border.strokeBorder(Color(hex: 0xB38969), lineWidth: 1.5))
+        .padding(.vertical, 6)
     }
 
-    private func standings(_ score: RookScore) -> some View {
-        VStack(spacing: 1) {
-            HStack(spacing: 6) {
-                Text("\(WorkoutLogCopy.matchXP)  \(score.count)/\(score.total)")
-                Spacer(minLength: 0)
-                IronroadStyle.numberText("You \(XPFormat.whole(score.you))", size: text)
-                IronroadStyle.numberText("\(RowRivalInstant.name) \(XPFormat.whole(score.rook))", size: text).foregroundStyle(plum)
-            }
-            HStack(spacing: 6) {
-                IronroadStyle.numberText(WorkoutLogCopy.rookMargin(score), size: text)
+    /// The full score opens over the log without moving the current set.
+    private func margin(_ score: RookScore) -> some View {
+        let words = score.you == score.rook ? "Level with \(RowRivalInstant.name)" : "\(WorkoutLogCopy.rookMargin(score)) XP"
+        return Button { showsScore = true } label: {
+            HStack(spacing: 7) {
+                IronroadStyle.numberText(words, size: text + 1)
+                    .foregroundStyle(score.you > score.rook ? TrainPalette.good : plum)
+                TrainChevron().stroke(plum, lineWidth: 1.5).frame(width: 11, height: 6)
                 Spacer(minLength: 0)
                 if let reps = score.leadAt {
                     Text(WorkoutLogCopy.repsForLead(reps)).foregroundStyle(IronroadStyle.figure)
                 }
             }
+            .font(IronroadStyle.gameFont(size: text + 1))
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .frame(minHeight: 34)
+            .contentShape(Rectangle())
         }
-        .lineLimit(1).minimumScaleFactor(0.75)
+        .buttonStyle(.plain)
         .accessibilityIdentifier("train.rook.score")
+        .popover(isPresented: $showsScore) {
+            VStack(spacing: 12) {
+                Text("\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.sets(score.count, of: score.total))")
+                    .foregroundStyle(IronroadStyle.muted)
+                HStack {
+                    Text("You")
+                    Spacer()
+                    IronroadStyle.numberText(XPFormat.whole(score.you), size: text + 4)
+                        .foregroundStyle(IronroadStyle.figure)
+                }
+                HStack {
+                    RookPortrait(size: 28)
+                    Text(RowRivalInstant.name).foregroundStyle(plum)
+                    Spacer()
+                    IronroadStyle.numberText(XPFormat.whole(score.rook), size: text + 4)
+                }
+                Button(WorkoutLogCopy.trainSolo) {
+                    showsScore = false
+                    store.change(isNews: false) { $0.trainSolo() }
+                }
+                .buttonStyle(TrainQuietButtonStyle(height: 44, text: text + 2))
+                .accessibilityIdentifier("train.rook")
+            }
+            .font(IronroadStyle.gameFont(size: text + 4))
+            .foregroundStyle(IronroadStyle.cream)
+            .padding(16)
+            .frame(width: 258)
+            .presentationBackground(Color(hex: 0x291D24))
+            .presentationCompactAdaptation(.popover)
+        }
     }
 }
 

@@ -139,6 +139,8 @@ struct LiveWorkoutScorerTests {
         try Self.log(&workout, minute: 2)
         try Self.log(&solo, minute: 2)
         let tied = try #require(workout.rookScore())
+        let rows = workout.blocks[0].rows
+        #expect(tied.rookByRow == [rows[1].id: tied.rook])
         #expect(tied.count == 1 && tied.total == 2)
         #expect(tied.you == tied.rook && tied.you > 0)
         #expect(tied.leadAt == 6)
@@ -148,6 +150,8 @@ struct LiveWorkoutScorerTests {
         try Self.log(&solo, tied.leadAt, minute: 3)
         let ahead = try #require(workout.rookScore())
         #expect(ahead.you > ahead.rook && ahead.count == 2)
+        #expect(ahead.rookByRow == [rows[1].id: tied.rook, rows[2].id: ahead.rook - tied.rook])
+        #expect(workout.rookScore(includingRows: false)?.rookByRow.isEmpty == true)
         #expect(try Self.read(workout) == Self.read(solo))
         #expect(workout.submission(finishedAt: Self.six, keepBoth: false) == solo.submission(finishedAt: Self.six, keepBoth: false))
         workout.addSet(to: workout.blocks[0].id, id: UUID())

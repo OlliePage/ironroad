@@ -1,6 +1,9 @@
 import Foundation
 import IronroadCore
 import Observation
+#if os(iOS)
+import UIKit
+#endif
 
 enum TrainBuild {
     /// Whether this build has a TRAIN tab at all, whatever the server has
@@ -721,7 +724,11 @@ final class LiveWorkoutStore {
     private func showFigures(_ workout: LiveWorkout, _ scorer: LiveWorkoutScorer?, _ reading: LiveWorkoutScorer.Reading?) {
         self.reading = reading
         road = try? scorer?.road(workout, at: now)
-        rookScore = workout.rookScore()
+        #if os(iOS)
+        rookScore = workout.rookScore(includingRows: UIDevice.current.userInterfaceIdiom == .pad)
+        #else
+        rookScore = workout.rookScore(includingRows: false)
+        #endif
         guard let current = workout.correcting ?? workout.current,
               workout.figures.exercises.first(where: { $0.templateID == workout.block(current.block)?.templateID })?.entryKind != .distance
         else {
