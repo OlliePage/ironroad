@@ -2551,7 +2551,7 @@
       "id": "ch-art-delivery",
       "area": "character",
       "title": "Pack each wearable for download",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Keep base figures on the device and prepare immutable artwork files for the kit worn in each training pose.",
       "depends": [
@@ -2562,7 +2562,8 @@
       ],
       "updated": "2026-12-30",
       "releaseExemption": "An offline export tool. App releases continue to bundle the same artwork.",
-      "branch": "Codex/ch-art-delivery"
+      "branch": "Codex/ch-art-delivery",
+      "session": "Codex/ch-art-delivery — Stage the exact compiled Watch book with a matching download index"
     },
     {
       "id": "ch-style-anchor",
