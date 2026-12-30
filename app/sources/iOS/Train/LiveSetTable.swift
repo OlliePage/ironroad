@@ -247,7 +247,7 @@ struct SetColumns<Block: View, Last: View, Load: View, Count: View, Rival: View,
                 let fixed = sizes.inset + sizes.trailing + sizes.block + sizes.blockGap
                 // Leave a gutter between a different load and a four-digit XP award.
                 let phone = sizes.block == SetTableSizes.phone.block
-                let gutter: CGFloat = phone ? 6 : 0
+                let gutter: CGFloat = phone ? min(12, max(7, proxy.size.width - 360)) : 0
                 let rest = sizes.tickColumn + sizes.tickGap + 6 * sizes.columnGap + gutter
                 let width = max(0, proxy.size.width - fixed - rest)
                 HStack(spacing: sizes.columnGap) {
@@ -535,7 +535,7 @@ struct CurrentSetPanel: View {
                 .padding(.leading, sizes.panelPadding.leading)
                 Spacer(minLength: 0)
                 RepStrip(xp: store.strip, step: kind == .timed ? LiveWorkoutScorer.holdStep : 1, aim: page.aim(row.id),
-                         record: isPutRight ? nil : LiveRecords.rosette(page.workout, through: store.strip.count),
+                         record: isPutRight || (onRestRoad && page.workout.rookLift(row.id) != nil) ? nil : LiveRecords.rosette(page.workout, through: store.strip.count),
                          rook: rookReps, sizes: sizes, log: log)
                     .modifier(TapsOnceStill())
                     // Another set starts its own strip, at its own aim. A new weight does not.
