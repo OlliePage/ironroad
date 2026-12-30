@@ -69,8 +69,6 @@ struct TrainGapChart: View {
     var text: CGFloat = 17
     /// Under the skills. All of its height is for the side that you have been on.
     var isLow = false
-    /// During road encounters the personal gap stays with its chart, apart from Rook’s.
-    var personalGap: Double?
 
     private static let ghost = Color(hex: 0x9FB4C9)
     @Environment(\.displayScale) private var displayScale
@@ -79,18 +77,9 @@ struct TrainGapChart: View {
         VStack(alignment: .leading, spacing: 0) {
             Canvas { context, size in draw(context, size) }.frame(minHeight: isLow ? 46 : 60, maxHeight: isLow ? 46 : 131)
             if let caption {
-                HStack(spacing: 6) {
-                    IronroadStyle.wordsText(caption, size: text).font(IronroadStyle.gameFont(size: text)).foregroundStyle(Self.ghost)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("train.run.chart.caption")
-                    if let personalGap {
-                        Spacer(minLength: 0)
-                        IronroadStyle.numberText(RaceWords.gap(personalGap), size: 21)
-                            .font(IronroadStyle.gameFont(size: 21))
-                            .foregroundStyle(personalGap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress)
-                            .fixedSize()
-                    }
-                }
+                IronroadStyle.wordsText(caption, size: text).font(IronroadStyle.gameFont(size: text)).foregroundStyle(Self.ghost)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("train.run.chart.caption")
             }
         }
         .containerIdentifier("train.run.chart")

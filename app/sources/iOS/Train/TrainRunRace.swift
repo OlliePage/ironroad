@@ -149,7 +149,10 @@ struct TrainRunRace: View {
     @ViewBuilder
     private func measured(_ reading: RunReading, _ page: RunNumbers) -> some View {
         let body = reading.body, isLow = showsMap && !isRaised(reading)
+        // The ghost already shows the live gap. Keep the pace graph for a solo effort.
+        let ghostOnPhone = !isPad && !showsMap && !body.clock.isPaused && !body.chartIsPace
         if let strip = body.strip(at: reading.now) { TrainRunStrip(strip: strip).padding(.top, 8) }
+        if ghostOnPhone { Spacer(minLength: 0) }
         HStack(alignment: .bottom, spacing: 8) {
             RunLead(page: page)
             Spacer(minLength: 0)
@@ -157,6 +160,7 @@ struct TrainRunRace: View {
         }
         .frame(height: 78)
         .padding(.top, isLow ? 14 : 18)
+        if ghostOnPhone { Spacer(minLength: 0) }
         RaceFigures(page: page).padding(.top, isLow ? 16 : 18)
         if body.clock.isPaused {
             TrainGhostControls(ghost: body.race?.race.ghost, kit: .kit(for: body.activity), offers: offers, step: race.step,
@@ -172,7 +176,7 @@ struct TrainRunRace: View {
         } else {
             let skills = showsMap ? [] : page.skills
             if !skills.isEmpty { RunSkillRows(rows: skills, scale: isPad ? 1.6 : 1).padding(.top, isPad ? 24 : 8) }
-            if let points = body.raceChart(at: reading.now) { chart(points, reading, isLow: !skills.isEmpty && !isPad) }
+            if !ghostOnPhone, let points = body.raceChart(at: reading.now) { chart(points, reading, isLow: !skills.isEmpty && !isPad) }
         }
     }
 
@@ -180,10 +184,9 @@ struct TrainRunRace: View {
     @ViewBuilder
     private func chart(_ points: [GapPoint], _ reading: RunReading, isLow: Bool) -> some View {
         let body = reading.body
-        let instant = body.activity == .rowing ? nil : body.race?.instant(atRaceSeconds: body.clock.raceSeconds(at: reading.now))
         TrainGapChart(points: points, caption: showsMap || isLow ? nil : RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: JourneyKit.kit(for: body.activity).pace),
                       reaches: body.reached(at: reading.now) ?? 1, medals: body.medalLines(at: reading.now),
-                      isPace: body.chartIsPace, isLow: isLow, personalGap: instant?.rival == nil ? nil : instant?.gap)
+                      isPace: body.chartIsPace, isLow: isLow)
             .frame(maxHeight: showsMap ? 104 : nil)
             .padding(.top, isLow ? 6 : showsMap ? 14 : 26)
     }

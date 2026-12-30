@@ -145,9 +145,9 @@ struct JourneyScene: View {
                 context.draw(pixels(art.fireworks[burst.drawing]),
                              in: whole(CGRect(x: burst.middle - side / 2, y: size.height - 140 * frame.scale, width: side, height: side)))
             }
+            let bikes = PhoneBikeLanes(frame, instant: instant, figure: kit.figure)
             if frame.dusk > 0 { context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x182041).opacity(0.6 * frame.dusk))) }
             let lanes = riverLanes(frame)
-            let bikes = PhoneBikeLanes(frame, instant: instant, figure: kit.figure)
             for runner in frame.ghosts {
                 var ghost = context
                 // Whoever you run with is pale blue, medal or none.
@@ -432,16 +432,19 @@ struct JourneyScene: View {
             var badge = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(Self.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: sizes.text)))
             let medal = runner.ghost.medal, mark = medal == nil ? 0 : sizes.small + 6
             var room = badge.measure(in: CGSize(width: size.width - 32 - mark, height: 60))
-            let top = (lanes?.ghost(at: runner.middle, above: 0).minY ?? (size.height - kit.figure.top.ghost * frame.scale)) - (kit.figure.isOnFoot ? sizes.name : sizes.name - 6)
+            var top = (lanes?.ghost(at: runner.middle, above: 0).minY ?? (size.height - kit.figure.top.ghost * frame.scale)) - (kit.figure.isOnFoot ? sizes.name : sizes.name - 6)
             var width = room.width + 2 * sizes.inset.width + mark
             var left = min(max((bikes?.ghost ?? runner.middle) + head - width / 2, 8), labelEnd(at: top) - 8 - width)
             if let speech, top < speech.maxY + 4, left + width > speech.minX - 4 {
-                // The full personal gap remains below the road. Its name gets the space beside the speech.
+                // Keep the gap with its ghost even when the reply leaves only a narrow column.
                 let available = max(48, speech.minX - 12)
                 if width > available {
-                    badge = context.resolve(Text(verbatim: name).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(Self.ghostName))
-                    room = badge.measure(in: CGSize(width: available - mark - 2 * sizes.inset.width, height: 21))
+                    let label = Text(verbatim: name).foregroundStyle(Self.ghostName)
+                    let distance = IronroadStyle.numberText(RaceWords.gap(instant.gap), size: 17).foregroundStyle(colour)
+                    badge = context.resolve(Text("\(label)\n\(distance)").font(IronroadStyle.gameFont(size: 17)))
+                    room = badge.measure(in: CGSize(width: available - mark - 2 * sizes.inset.width, height: 42))
                     width = room.width + 2 * sizes.inset.width + mark
+                    top = min(top, speech.maxY - room.height - sizes.taller)
                 }
                 left = max(8, speech.minX - width - 4)
             }
