@@ -12219,7 +12219,7 @@
       "status": "active",
       "size": "L",
       "summary": "Offer a funded contest, keep its agreed sets across retries and reveal both balances after the forge.",
-      "session": "Codex/sh-rook-offer — Verify full-page workout offers, delayed decisions and the post-forge transfer",
+      "session": "Codex/sh-rook-offer — Recover ambiguous acceptance, preserve saved outcomes and rehearse the forge against local receipts",
       "depends": [
         "sh-rook-stakes",
         "sh-rook-finish"
