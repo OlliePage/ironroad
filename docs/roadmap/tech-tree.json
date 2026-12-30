@@ -18138,7 +18138,7 @@
       "id": "sh-train-routine-search",
       "area": "shell",
       "title": "Give routines and past sessions room to browse",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Give more space to the routine list in Train and open search full screen, with a way back to the same choices.",
       "releaseExemption": "An improvement to the existing routine chooser. The game can launch without it.",
@@ -18146,10 +18146,10 @@
         "sh-one-routine-screen"
       ],
       "evidence": [
-        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift"
+        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-train-routine-search"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-train-treadmill",
