@@ -10640,16 +10640,18 @@
       "id": "sh-lift-return",
       "area": "shell",
       "title": "Recognise a saved lift from Home and the Log",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Name one verified personal-best set on the workout that owns it. Follow the same saved lift on return and check the iPad first set.",
-      "session": "Codex/sh-lift-return — Follow a confirmed lift through Home and the Log, keeping the existing workout and plan.",
       "depends": [
         "tf-new-best-where",
         "sh-connected-journeys"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOS/PhonePersonalBestPresentationTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-lift-return"
     },
     {
       "id": "sh-inventory-wording",
