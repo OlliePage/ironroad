@@ -359,7 +359,7 @@ struct IronroadWatchApp: App {
                 if WatchOutingResultPlace.isFree(outcomePath) { notifications.openArrived(item) }
             }
             .environment(\.watchOutingsTaken, workouts.outingsTaken)
-            .environment(\.ownBody, viewModel.ownBody())
+            .wardrobe(for: settings, body: viewModel.ownBody(), bodyScope: viewModel.acceptedRead?.identity.scope)
             .onChange(of: settings.configurationVersion) { _, _ in
                 // Retire navigation from the old account before handling the
                 // latest automatically-synced iPhone configuration.

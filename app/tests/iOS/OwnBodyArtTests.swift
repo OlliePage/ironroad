@@ -1,3 +1,4 @@
+import CryptoKit
 import IronroadCore
 import UIKit
 import XCTest
@@ -43,6 +44,98 @@ final class OwnBodyArtTests: XCTestCase {
         XCTAssertEqual(Array(bare[0..<4]), [255, 0, 0, 255])
         XCTAssertEqual(Array(dressed[0..<4]), [0, 0, 255, 255])
         XCTAssertEqual(Array(dressed.suffix(4)), [255, 0, 0, 255])
+    }
+
+    func testDownloadedLayerReplacesTheCompleteBundledFigure() async throws {
+        let pose = "TrainRunPaused"
+        let body = OwnBody(levels: [.chest: 80], worn: [.head: "leather_hood"])
+        let fixture = try wardrobeFixture(pose)
+        let cache = try WardrobeCache(local: folder, player: "alice", root: fixture.cacheRoot)
+        let ready = WardrobeReady(scope: "alice", body: body, cache: cache)
+
+        let initial = await ready.figure(pose, using: fixture.art)
+        XCTAssertNil(initial)
+        let base = fixture.art.figure(pose, of: body)
+        let frame = try XCTUnwrap(base.drawings.first)
+        XCTAssertEqual(frame.size, CGSize(width: 96, height: 68))
+        XCTAssertEqual(base.margin, 12)
+        XCTAssertEqual(Array(try pixels(XCTUnwrap(frame.cgImage)).prefix(4)), [255, 0, 0, 255])
+
+        try await cache.prepare([pose], of: body) { _ in fixture.hat }
+        let downloaded = await ready.figure(pose, using: fixture.art)
+        let dressed = try XCTUnwrap(downloaded)
+        let dressedFrame = try XCTUnwrap(dressed.drawings.first)
+        XCTAssertEqual(dressedFrame.size, frame.size)
+        XCTAssertEqual(dressed.margin, base.margin)
+        let actual = try pixels(XCTUnwrap(dressedFrame.cgImage))
+        XCTAssertEqual(Array(actual.prefix(4)), [0, 0, 255, 255])
+        XCTAssertEqual(Array(actual.suffix(4)), [255, 0, 0, 255])
+    }
+
+    func testPreparedWardrobeIsOfflineAndAccountScoped() async throws {
+        let pose = "TrainRunPaused"
+        let body = OwnBody(levels: [:], worn: [.head: "leather_hood"])
+        let fixture = try wardrobeFixture(pose)
+        let alice = try WardrobeCache(local: folder, player: "alice", root: fixture.cacheRoot)
+        try await alice.prepare([pose], of: body) { _ in fixture.hat }
+
+        let reopened = try WardrobeCache(local: folder, player: "alice", root: fixture.cacheRoot)
+        try await reopened.prepare([pose], of: body)
+        let aliceReady = WardrobeReady(scope: "alice", body: body, cache: reopened)
+        let offline = await aliceReady.figure(pose, using: fixture.art)
+        XCTAssertNotNil(offline)
+        XCTAssertTrue(aliceReady.matches(scope: "alice", body: body))
+        XCTAssertFalse(aliceReady.matches(scope: "bob", body: body))
+        XCTAssertFalse(aliceReady.matches(scope: "alice", body: body.withoutClothing))
+
+        let bob = try WardrobeCache(local: folder, player: "bob", root: fixture.cacheRoot)
+        let bobReady = WardrobeReady(scope: "bob", body: body, cache: bob)
+        let unprepared = await bobReady.figure(pose, using: fixture.art)
+        XCTAssertNil(unprepared)
+
+        reopened.stopWrites()
+        XCTAssertTrue(PlayerTraces(folder: fixture.cacheRoot).clear("alice"))
+        do {
+            try await reopened.prepare([pose], of: body) { _ in fixture.hat }
+            XCTFail("A signed-out player's cache must stay closed")
+        } catch WardrobeCache.Fault.retired {}
+        let afterSignOut = await aliceReady.figure(pose, using: fixture.art)
+        XCTAssertNil(afterSignOut)
+    }
+
+    private struct WardrobeFixture: Sendable {
+        let art: OwnBodyArt
+        let hat: Data
+        let cacheRoot: URL
+    }
+
+    private func wardrobeFixture(_ pose: String) throws -> WardrobeFixture {
+        let local = folder.appendingPathComponent("own-body", isDirectory: true)
+        let poseFolder = local.appendingPathComponent(pose, isDirectory: true)
+        try FileManager.default.createDirectory(at: poseFolder, withIntermediateDirectories: true)
+        let book = BodyArtBook(pictures: [pose: [
+            .init(name: "body", skills: [.chest], stages: [1, 20]),
+            .init(name: "hat", slot: .head, items: ["leather_hood"]),
+        ]])
+        let raw = try JSONEncoder().encode(book)
+        try raw.write(to: local.appendingPathComponent("book.json"))
+        let lean = try XCTUnwrap(UIImage(cgImage: paused(.green, height: 68)).pngData())
+        let grown = try XCTUnwrap(UIImage(cgImage: paused(.red, height: 68)).pngData())
+        let hat = try XCTUnwrap(UIImage(cgImage: paused(.blue, height: 10)).pngData())
+        try lean.write(to: poseFolder.appendingPathComponent("body-01.png"))
+        try grown.write(to: poseFolder.appendingPathComponent("body-20.png"))
+
+        func digest(_ data: Data) -> String {
+            CryptoKit.SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        }
+        let files: [String: [String: Any]] = [
+            "\(pose)/body-01.png": ["bytes": lean.count, "sha256": digest(lean)],
+            "\(pose)/body-20.png": ["bytes": grown.count, "sha256": digest(grown)],
+            "\(pose)/hat-leather_hood.png": ["bytes": hat.count, "sha256": digest(hat), "item": "leather_hood"],
+        ]
+        try JSONSerialization.data(withJSONObject: ["schema": 1, "bookSHA256": digest(raw), "files": files])
+            .write(to: folder.appendingPathComponent("wardrobe.json"))
+        return WardrobeFixture(art: OwnBodyArt(folder: local, baseOnly: true), hat: hat, cacheRoot: folder.appendingPathComponent("cache"))
     }
 
     func testRestKeepsDetailBeforeAndAfterReadingSkills() throws {

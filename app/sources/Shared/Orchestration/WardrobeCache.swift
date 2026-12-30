@@ -56,7 +56,7 @@ actor WardrobeCache {
     private var pins: URL { objects.deletingLastPathComponent().appendingPathComponent("current.json") }
     private var recency = [String]()
     private var pending: (id: UUID, objects: [String: Entry], online: Bool, work: Task<Void, Error>)?
-    private var retired = false
+    private let lifetime = Lifetime()
 
     /// Both JSON files come from the app bundle. Only the PNGs are fetched.
     init(local: URL, player: String, root: URL = PlayerTraces.folder, byteLimit: Int = 20 * 1_024 * 1_024) throws {
@@ -80,6 +80,8 @@ actor WardrobeCache {
             .appendingPathComponent(PlayerTraces.token(player), isDirectory: true)
             .appendingPathComponent("objects", isDirectory: true)
     }
+
+    nonisolated var availablePoses: Set<String> { Set(book.pictures.keys) }
 
     /// Always offline. If this throws, keep the last complete image or use the
     /// bundled stand-in. Never mix layers from two sets of clothes.
@@ -117,7 +119,7 @@ actor WardrobeCache {
         let work = Task {
             try Task.checkCancellation()
             let previous = savedOutfit()
-            try reserve(wanted, protecting: previous)
+            try lifetime.whileOpen { try reserve(wanted, protecting: previous) }
             for name in order {
                 try Task.checkCancellation()
                 guard let entry = wanted[name] else { throw Fault.invalidCatalogue }
@@ -127,13 +129,17 @@ actor WardrobeCache {
                 let data = try await fetch(Request(path: "objects/" + name, bytes: entry.bytes))
                 try Task.checkCancellation()
                 try entry.verify(data)
-                try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                try lifetime.whileOpen {
+                    try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                }
             }
             try Task.checkCancellation()
             let worn = Set(order)
             if worn != previous {
                 let current = try JSONEncoder().encode(Outfit(worn))
-                try current.write(to: pins, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                try lifetime.whileOpen {
+                    try current.write(to: pins, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                }
             }
             recency.removeAll { worn.contains($0) }
             recency.append(contentsOf: order)
@@ -148,13 +154,31 @@ actor WardrobeCache {
     /// Call before PlayerTraces.clear on sign-out. An in-flight reply cannot
     /// create a folder again after the player's data has gone.
     func retire() {
-        retired = true
+        stopWrites()
         pending?.work.cancel()
         pending = nil
     }
 
+    /// Files can be cleared by a synchronous sign-out. Shut the write gate
+    /// before it does so, even when an offline preparation is already on the actor.
+    nonisolated func stopWrites() { lifetime.close() }
+
+    private final class Lifetime: @unchecked Sendable {
+        private let lock = NSLock()
+        private var open = true
+
+        func whileOpen<T>(_ operation: () throws -> T) throws -> T {
+            try lock.withLock {
+                guard open else { throw Fault.retired }
+                return try operation()
+            }
+        }
+
+        func close() { lock.withLock { open = false } }
+    }
+
     private func selection(_ pose: String, of body: OwnBody) throws -> [(String, Entry)] {
-        guard !retired else { throw Fault.retired }
+        try lifetime.whileOpen {}
         guard let paths = book.files(for: pose, of: body), !paths.isEmpty else { throw Fault.invalidCatalogue }
         return try paths.map { path in
             guard let entry = files[path], entry.item.map({ body.worn.values.contains(ItemID(rawValue: $0)) }) ?? true

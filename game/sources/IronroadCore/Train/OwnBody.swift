@@ -17,6 +17,13 @@ public struct OwnBody: Hashable, Sendable {
         self.worn = worn
     }
 
+    private init(grown: [Skill: Int], worn: [WornSlot: ItemID]) {
+        self.grown = grown
+        self.worn = worn
+    }
+
+    public var withoutClothing: OwnBody { .init(grown: grown, worn: [:]) }
+
     /// The same twentieths of 99 levels as `tools/character/pixel/levels.py`.
     public static func stage(level: Int) -> Int {
         min(stages, max(1, 1 + (level - 1) * stages / LevelCurve.maximumLevel))

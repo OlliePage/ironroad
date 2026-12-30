@@ -676,6 +676,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
     private let keychainItems: KeychainItems?
     /// Where every player's files are.
     private let playersFolder: URL
+    lazy var wardrobe = WardrobeSession(root: playersFolder)
     /// What would be a setting, were it not of the player's body: no backup has it.
     private let bodyFigures: BodyFigures
     #if os(iOS)
@@ -1144,6 +1145,15 @@ final class ConnectionSettings: NSObject, ObservableObject {
         RecoveryEnergyScopeIdentity.make(baseURL: cacheBaseURL, readKey: readKey, accountTag: accountTag)
     }
 
+    /// Artwork follows the committed, usable connection. A draft in Settings
+    /// cannot prepare artwork under the name of a different player.
+    var wardrobeScope: String? {
+        let scope = accountScope
+        guard configuration != nil, scope == savedAccountScope,
+              scope != RecoveryEnergyScopeIdentity.unconfigured else { return nil }
+        return scope
+    }
+
     /// The same for the saved connection, whatever is typed in Settings.
     private var savedAccountScope: String {
         RecoveryEnergyScopeIdentity.make(baseURL: URL(string: persistedServerURLString), readKey: persistedReadKey,
@@ -1386,6 +1396,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             if changeWatchConnection({ $0.keyWasRefused() }) { return }
         #endif
         signInHasEnded = true
+        wardrobe.leave()
         configurationVersion &+= 1
     }
 
@@ -1670,6 +1681,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         persistedNotificationWriteKey = notificationKey
         persistenceErrorMessage = nil
         signInHasEnded = false
+        wardrobe.leave(except: wardrobeScope)
         // Whoever comes back finds what they left, if it is still there.
         playersToClear.removeAll { $0 == scope }
         defaults.removeObject(forKey: Keys.deletionAsked)
@@ -1928,6 +1940,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 signInHasEnded = false
                 configurationVersion &+= 1
             }
+            if activeChanged || firstCommit { wardrobe.leave(except: wardrobeScope) }
             if isSomebodyElse { clearLeftPlayers() }
             letGoOfEndedSignIn()
             return true
@@ -2044,6 +2057,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         }
         let traces = PlayerTraces(folder: playersFolder, defaults: defaults), deleted = defaults.string(forKey: Keys.deletedPlayer)
         for scope in playersToClear where scope != savedAccountScope {
+            wardrobe.retire(scope)
             let isDeleted = scope == deleted
             let isClear = traces.clear(scope, keepingUnsent: Self.isWatch && !isDeleted,
                                        withUnnamed: isDeleted && (isDeletion || isLaunch))
@@ -2912,6 +2926,7 @@ extension ConnectionSettings {
             persistenceErrorMessage = Self.keychainErrorMessage(for: status)
             return false
         }
+        wardrobe.leave()
         if let world { forget(world: world) }
         defaults.removeObject(forKey: Keys.deletionAsked)
 
