@@ -5247,6 +5247,7 @@
         "go-friends",
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
+        "sh-rook-work-in",
         "ui-log-back",
         "sh-log-tab-blur",
         "sh-widget-avatar-persistence",
@@ -8175,20 +8176,21 @@
       "id": "sh-forge-weight",
       "area": "shell",
       "title": "A heavier forge hammer",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Each hammer blow makes a deeper thud and builds in the hand towards the last strike.",
       "depends": [
         "sh-forge-muscle-blows"
       ],
       "evidence": [
+        "PR 832 merged at 64000f4d6",
         "app/sources/Shared/releases.json",
         "app/sources/iOS/Forge/ForgeEngine.swift",
         "app/sources/iOS/Forge/ForgeSounds.swift",
-        "app/tests/iOS/PhoneFeedbackTests.swift"
+        "app/tests/iOS/PhoneFeedbackTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-forge-weight"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-complication-skill-picker",
@@ -11270,7 +11272,7 @@
       "id": "it-smith-wager",
       "area": "items",
       "title": "The Blacksmith's Wager",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "releaseExemption": "Optional visitor requested on 30 December 2026. The existing game can ship independently.",
       "summary": "A rare visitor stakes silver armour against a harder session. Show the agreed targets, gear and seven-day deadline in Challenges, Train and the weekly plan.",
@@ -11282,7 +11284,8 @@
         "docs/product/2026-12-30-blacksmiths-wager.md"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/it-smith-wager"
+      "branch": "Codex/it-smith-wager",
+      "session": "Codex/it-smith-wager — Keep the faded wager on its routine until the smith says farewell in Challenges."
     },
     {
       "id": "it-lamp-ritual",
@@ -12035,6 +12038,20 @@
         "teardown 2026-10-04: kept resources — TestFlight build 3573 carries it; teardown held because Xcode's shared DTService still has the old worktree open; retry later"
       ],
       "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-rook-work-in",
+      "area": "shell",
+      "title": "Rook works in between lifting sets",
+      "status": "active",
+      "size": "M",
+      "summary": "An occasional training partner for familiar lifts, with a saved set comparison and a turn during rest. No currency changes.",
+      "session": "Codex/sh-rook-work-in — Build and verify account-scoped lifting encounters using existing logs and rest surfaces alongside the cardio rollout",
+      "depends": [
+        "in-train-figures"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-rook-boat",
