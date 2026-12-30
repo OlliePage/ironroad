@@ -1,0 +1,217 @@
+import Foundation
+import IronroadCore
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
+
+/// One instance per signed-in player and bundled edition of the wardrobe. A screen
+/// only reads verified layers. Preparing an outfit happens separately, ahead of use.
+actor WardrobeCache {
+    enum Fault: Error { case invalidCatalogue, missingLayer, incorrectData, capacity, retired }
+
+    /// The transport receives no player, level, pose, item name or credentials.
+    struct Request: Sendable, Hashable {
+        let path: String
+        let bytes: Int
+
+        /// For a streaming transport such as URLSession.AsyncBytes. Stop at the
+        /// first excess byte, including when no Content-Length was supplied.
+        func read<S: AsyncSequence>(_ stream: S) async throws -> Data where S.Element == UInt8 {
+            var result = Data(capacity: bytes)
+            for try await byte in stream {
+                guard result.count < bytes else { throw Fault.incorrectData }
+                result.append(byte)
+            }
+            guard result.count == bytes else { throw Fault.incorrectData }
+            return result
+        }
+    }
+
+    typealias Fetch = @Sendable (Request) async throws -> Data
+
+    private struct Entry: Decodable, Sendable, Hashable {
+        let sha256: String
+        let bytes: Int
+        let item: String?
+        var name: String { sha256 + ".png" }
+
+        func verify(_ data: Data) throws {
+            guard data.count == bytes, digest(data) == sha256 else { throw Fault.incorrectData }
+        }
+    }
+
+    private struct Catalogue: Decodable {
+        let schema: Int
+        let bookSHA256: String
+        let files: [String: Entry]
+    }
+
+    private let book: BodyArtBook
+    private let files: [String: Entry]
+    private let bundled: URL
+    private let objects: URL
+    private let byteLimit: Int
+    private var pins: URL { objects.deletingLastPathComponent().appendingPathComponent("current.json") }
+    private var recency = [String]()
+    private var pending: (id: UUID, objects: [String: Entry], work: Task<Void, Error>)?
+    private var retired = false
+
+    /// Both JSON files come from the app bundle. Only the PNGs are fetched.
+    init(local: URL, player: String, root: URL = PlayerTraces.folder, byteLimit: Int = 20 * 1_024 * 1_024) throws {
+        guard !player.isEmpty, player != RecoveryEnergyScopeIdentity.unconfigured else { throw Fault.retired }
+        let base = local.appendingPathComponent("own-body", isDirectory: true)
+        let raw = try Data(contentsOf: base.appendingPathComponent("book.json"))
+        let index = try JSONDecoder().decode(Catalogue.self, from: Data(contentsOf: local.appendingPathComponent("wardrobe.json")))
+        guard index.schema == 1, index.bookSHA256 == Self.digest(raw) else { throw Fault.invalidCatalogue }
+        let book = try JSONDecoder().decode(BodyArtBook.self, from: raw)
+        guard Set(book.allFiles) == Set(index.files.keys), index.files.allSatisfy({ path, entry in
+            let parts = path.components(separatedBy: "/")
+            return parts.count == 2 && parts.allSatisfy { !$0.isEmpty && $0 != ".." && $0 != "." }
+                && path.hasSuffix(".png") && (1...2_097_152).contains(entry.bytes)
+                && entry.sha256.utf8.count == 64 && entry.sha256.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
+        }) else { throw Fault.invalidCatalogue }
+        self.book = book
+        files = index.files
+        bundled = base
+        self.byteLimit = byteLimit
+        objects = root.appendingPathComponent("Wardrobe", isDirectory: true)
+            .appendingPathComponent(PlayerTraces.token(player), isDirectory: true)
+            .appendingPathComponent("objects", isDirectory: true)
+    }
+
+    /// Always offline. If this throws, keep the last complete image or use the
+    /// bundled stand-in. Never mix layers from two sets of clothes.
+    func layers(_ pose: String, of body: OwnBody) throws -> [Data] {
+        try selection(pose, of: body).map { file, entry in
+            let url = entry.item == nil ? bundled.appendingPathComponent(file) : objects.appendingPathComponent(entry.name)
+            return try Self.read(url, entry)
+        }
+    }
+
+    /// Pass the complete set of poses to retain on this device, in priority order.
+    /// Until every layer is ready, keep the previous outfit available offline.
+    func prepare(_ poses: [String], of body: OwnBody, fetch: Fetch? = nil) async throws {
+        guard !poses.isEmpty else { throw Fault.invalidCatalogue }
+        var wanted = [String: Entry](), order = [String]()
+        for pose in poses {
+            for (file, entry) in try selection(pose, of: body) {
+                if entry.item == nil {
+                    _ = try Self.read(bundled.appendingPathComponent(file), entry)
+                } else if wanted.updateValue(entry, forKey: entry.name) == nil {
+                    order.append(entry.name)
+                }
+            }
+        }
+        if let pending, pending.objects == wanted { return try await pending.work.value }
+        pending?.work.cancel()
+        let id = UUID()
+        let work = Task {
+            try Task.checkCancellation()
+            let previous = savedOutfit()
+            try reserve(wanted, protecting: previous)
+            for name in order {
+                try Task.checkCancellation()
+                guard let entry = wanted[name] else { throw Fault.invalidCatalogue }
+                let file = objects.appendingPathComponent(name)
+                if (try? Self.read(file, entry)) != nil { continue }
+                guard let fetch else { throw Fault.missingLayer }
+                let data = try await fetch(Request(path: "objects/" + name, bytes: entry.bytes))
+                try Task.checkCancellation()
+                try entry.verify(data)
+                try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            }
+            let worn = Set(order)
+            if worn != previous {
+                let current = try JSONEncoder().encode(Outfit(worn))
+                try current.write(to: pins, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            }
+            recency.removeAll { worn.contains($0) }
+            recency.append(contentsOf: order)
+        }
+        pending = (id, wanted, work)
+        defer { if pending?.id == id { pending = nil } }
+        try await work.value
+    }
+
+    /// Call before PlayerTraces.clear on sign-out. An in-flight reply cannot
+    /// create a folder again after the player's data has gone.
+    func retire() {
+        retired = true
+        pending?.work.cancel()
+        pending = nil
+    }
+
+    private func selection(_ pose: String, of body: OwnBody) throws -> [(String, Entry)] {
+        guard !retired else { throw Fault.retired }
+        guard let paths = book.files(for: pose, of: body), !paths.isEmpty else { throw Fault.invalidCatalogue }
+        return try paths.map { path in
+            guard let entry = files[path], entry.item.map({ body.worn.values.contains(ItemID(rawValue: $0)) }) ?? true
+            else { throw Fault.invalidCatalogue }
+            return (path, entry)
+        }
+    }
+
+    private static func read(_ file: URL, _ entry: Entry) throws -> Data {
+        guard let info = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+              info.isRegularFile == true, info.isSymbolicLink != true else { throw Fault.missingLayer }
+        guard info.fileSize == entry.bytes else { throw Fault.incorrectData }
+        let data = try Data(contentsOf: file)
+        try entry.verify(data)
+        return data
+    }
+
+    /// The last complete outfit survives a cold start. Until a new set can be
+    /// verified, unreadable or missing pins protect every object on disk.
+    private struct Outfit: Codable, Equatable {
+        let names: [String]
+        let checksum: String
+
+        init(_ names: Set<String>) {
+            self.names = names.sorted()
+            checksum = digest(Data(self.names.joined(separator: "\n").utf8))
+        }
+    }
+
+    private func savedOutfit() -> Set<String>? {
+        guard let size = try? pins.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 1_048_576,
+              let bytes = try? Data(contentsOf: pins), let outfit = try? JSONDecoder().decode(Outfit.self, from: bytes),
+              outfit == Outfit(Set(outfit.names)) else { return nil }
+        return Set(outfit.names)
+    }
+
+    /// Limit the total PNG bytes on disk. A piece used by both outfits costs
+    /// space once. Files worn earlier in this session are evicted last.
+    private func reserve(_ wanted: [String: Entry], protecting worn: Set<String>?) throws {
+        try OutOfBackups.makeFolder(objects.deletingLastPathComponent())
+        try FileManager.default.createDirectory(at: objects, withIntermediateDirectories: true)
+        let disk = FileManager.default
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
+        var needed = wanted.values.reduce(0) { $0 + $1.bytes }, spare = [String: Int]()
+        for file in try disk.contentsOfDirectory(at: objects, includingPropertiesForKeys: Array(keys)) {
+            let name = file.lastPathComponent
+            guard name.wholeMatch(of: #/[0-9a-f]{64}\.png/#) != nil else { continue }
+            let info = try file.resourceValues(forKeys: keys)
+            guard info.isRegularFile == true, info.isSymbolicLink != true, let bytes = info.fileSize else { throw Fault.incorrectData }
+            if wanted[name] == nil {
+                if worn?.contains(name) ?? true { needed += bytes } else { spare[name] = bytes }
+            }
+        }
+        guard needed <= byteLimit else { throw Fault.capacity }
+        var total = needed + spare.values.reduce(0, +)
+        let oldest = Set(spare.keys).subtracting(recency).sorted() + recency
+        for name in oldest where total > byteLimit {
+            guard let bytes = spare[name] else { continue }
+            try disk.removeItem(at: objects.appendingPathComponent(name))
+            total -= bytes
+            recency.removeAll { $0 == name }
+        }
+    }
+
+    private static func digest(_ data: Data) -> String {
+        #if canImport(CryptoKit)
+        CryptoKit.SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        #else
+        IronroadCore.SHA256.hexDigest(Array(data))
+        #endif
+    }
+}

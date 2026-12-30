@@ -32,6 +32,7 @@ struct BackupListTests {
         // The workout in hand, and what waits to be sent. A copy of each finished one stays in a backup, or a
         // new iPhone could not send it: `LiveRunTests` and `SaveWorkoutTests` try that.
         "LiveWorkoutFiles": .leftOut,
+        "WardrobeCache": .leftOut, // Downloaded layers fitted to the player’s build.
         "RouteFile": .leftOut, // Where a run went.
         "RunsToRace": .leftOut, // Past runs with their tracks.
         "MachineRawLogFile": .leftOut, "TrialRecordFile": .leftOut, // What a gym machine sent, and the times of a trial.
