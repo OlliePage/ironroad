@@ -82,23 +82,24 @@ struct ForgeSynth: Sendable {
         for level in 0...4 {
             let weight = Double(level) / 4
             let gain = 0.56 + 0.44 * weight
-            made[.clang(level)] = make(0.95) { sound in
-                // A hard edge at contact. The hammer and block stop moving
-                // quickly, leaving the steel to ring on its own.
-                sound.hiss(3_650, to: 1_800, 0.045, 0.72 * gain, attack: 0.0003)
-                sound.hiss(470, to: 270, 0.20, 1.5 * gain)
-                sound.tone(148, 0.30, (0.34 + 0.45 * weight) * gain, at: 0.003)
-                sound.tone(257, 0.46, 0.64 * gain, at: 0.001)
+            made[.clang(level)] = make(0.8) { sound in
+                // A short steel edge over the weight of the hammer and block.
+                sound.hiss(2_700, to: 1_250, 0.038, 0.61 * gain, attack: 0.0003)
+                sound.hiss(780, to: 410, 0.24, 1.05 * gain)
+                sound.hiss(365, to: 215, 0.27, 1.4 * gain)
+                sound.tone(119, 0.34, (0.35 + 0.42 * weight) * gain, at: 0.003)
+                sound.tone(206, 0.48, 0.56 * gain, at: 0.001)
 
-                // The same anvil on every blow. Its resonances stay put as
-                // the hammer hits harder. The close pair gives the ring a beat.
+                // Keep the anvil's pitch fixed. The low modes carry the ring
+                // on a phone speaker after the bright edge has died away.
                 let ring = 0.8 + 0.2 * weight
-                sound.tone(427, 0.94 * ring, 0.31 * gain)
-                sound.tone(981, 0.78 * ring, 0.23 * gain)
-                sound.tone(1_643, 0.68 * ring, 0.19 * gain)
-                sound.tone(1_661, 0.54 * ring, 0.11 * gain, at: 0.001)
-                sound.tone(2_537, 0.36 * ring, 0.14 * gain)
-                sound.tone(3_719, 0.19 * ring, 0.08 * gain)
+                sound.tone(321, 0.79 * ring, 0.39 * gain)
+                sound.tone(506, 0.46 * ring, 0.22 * gain, at: 0.002)
+                sound.tone(737, 0.64 * ring, 0.23 * gain)
+                sound.tone(1_217, 0.47 * ring, 0.15 * gain)
+                sound.tone(1_236, 0.36 * ring, 0.09 * gain, at: 0.001)
+                sound.tone(1_897, 0.23 * ring, 0.11 * gain)
+                sound.tone(2_773, 0.12 * ring, 0.06 * gain)
             }
         }
         for step in 0..<14 {
