@@ -5758,6 +5758,21 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "sh-welcome-apple",
+      "area": "shell",
+      "title": "Join with Apple from the welcome",
+      "status": "active",
+      "size": "S",
+      "summary": "A new player signs in with Apple on iPhone and iPad. A refusal leads to the account page with the reason. Setup codes stay in Developer settings.",
+      "session": "Codex/sh-welcome-apple — Remove the retired setup-code path and verify the invitation checks from the appraisal",
+      "depends": [
+        "sh-first-run-on",
+        "pl-open-sign-up"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-watch-workout-dashboard",
       "area": "shell",
       "title": "Native Watch workout dashboard",
@@ -6422,12 +6437,13 @@
         "pl-privacy-policy",
         "pl-data-deletion",
         "sh-onboarding",
-        "pl-rehearsal-no-copy"
+        "pl-rehearsal-no-copy",
+        "sh-welcome-apple"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "releaseRequired": true,
       "session": "claude/pl-friend-build — A build friends can be given, and what a friend does from the invitation onwards"
     },
