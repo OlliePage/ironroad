@@ -442,14 +442,21 @@ public enum WebhookRouter {
                     // A row claims a best only when its page would show one:
                     // a page with exercises on it, evidence the phone accepts,
                     // and not a workout shown as it was before a later edit.
-                    let claims = workouts.filter { workout in
-                        guard workout.detailsAvailable, let found = bests[workout.id] else { return false }
-                        return found.contains(where: \.isPresentationEligible)
-                    }.map(\.id)
+                    let eligible = bests.mapValues { $0.filter(\.isPresentationEligible) }
+                    let claims = workouts.filter { $0.detailsAvailable && eligible[$0.id]?.isEmpty == false }.map(\.id)
                     if !claims.isEmpty {
                         let frozen = try await workoutHistory.frozenWorkoutIDs(among: claims, for: user)
                         let shown = Set(claims).subtracting(frozen)
-                        for index in workouts.indices { workouts[index].hasNewBest = shown.contains(workouts[index].id) }
+                        for index in workouts.indices {
+                            let row = workouts[index]
+                            workouts[index].hasNewBest = shown.contains(row.id)
+                            // Keep the old flag even when the first exercise has conflicting evidence.
+                            guard workouts[index].hasNewBest, row.recoveryEnergyXP?.status != .pending,
+                                  let records = eligible[row.id],
+                                  let first = records.min(by: { $0.exerciseIndex < $1.exerciseIndex }),
+                                  records.filter({ $0.exerciseIndex == first.exerciseIndex }).count == 1 else { continue }
+                            workouts[index].bestSet = first
+                        }
                     }
                 }
                 await medals.add(to: &workouts, for: caller)

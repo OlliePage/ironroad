@@ -372,7 +372,8 @@ private struct LiftAggregation {
                             name: mapped.name, skill: mapped.skill, templateID: templateID,
                             exerciseIndex: observation.exerciseIndex, setIndex: observation.setIndex,
                             weightKilograms: weight, repetitions: reps,
-                            previousEstimatedOneRepMaxKilograms: 0, estimatedOneRepMaxKilograms: rounded)
+                            previousEstimatedOneRepMaxKilograms: 0, estimatedOneRepMaxKilograms: rounded,
+                            exerciseTitle: observation.exerciseTitle)
                         let existing = perLiftWorkout[mapped.liftKey]?[observation.workoutID]?.best
                         if existing == nil || candidate.estimatedOneRepMaxKilograms > existing!.estimatedOneRepMaxKilograms
                             || (candidate.estimatedOneRepMaxKilograms == existing!.estimatedOneRepMaxKilograms
