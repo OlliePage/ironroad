@@ -23,7 +23,7 @@ struct HeartRateQueryScanTests {
         let enumerator = try #require(FileManager.default.enumerator(at: apps, includingPropertiesForKeys: nil))
         var readers: [String] = []
         for case let url as URL in enumerator where url.pathExtension == "swift" {
-            if try String(contentsOf: url, encoding: .utf8).contains(".heartRate") {
+            if try String(contentsOf: url, encoding: .utf8).range(of: #"\.heartRate\b"#, options: .regularExpression) != nil {
                 readers.append(url.lastPathComponent)
             }
         }

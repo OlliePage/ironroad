@@ -200,12 +200,14 @@ struct PhoneRandomEventBoard: View {
     /// It came down before this board was drawn, in the iPad's own layout.
     var stampHasLanded = false
     var record = RandomEventRecordPage()
+    @Environment(\.smithRoute) private var smithRoute
     @Environment(\.scenePhase) private var scenePhase
     @State private var stampLanded = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
+                SmithVisitorCard(home: false)
                 if let notice {
                     RandomEventRoadScene(artwork: artwork, portrait: true)
                         .frame(height: artwork.hasScene ? (stage == .stamp ? 120 : 230) : 24)
@@ -219,7 +221,7 @@ struct PhoneRandomEventBoard: View {
                     } else {
                         noticePaper(notice)
                     }
-                } else {
+                } else if smithRoute == nil {
                     EventParchment(artwork: artwork) {
                         Text(RandomEventPresentationCopy.quiet).font(IronroadStyle.font(.title))
                         Text(RandomEventPresentationCopy.quietDetail).font(IronroadStyle.font(.body))
@@ -247,7 +249,7 @@ struct PhoneRandomEventBoard: View {
                     .background(IronroadStyle.background)
             }
         }
-        .containerIdentifier(notice == nil ? "event.quiet" : "event.board")
+        .containerIdentifier(notice == nil && smithRoute == nil ? "event.quiet" : "event.board")
         .task(id: stage) {
             guard stage == .stamp else { stampLanded = false; return }
             guard scenePhase == .active, !stampHasLanded else { stampLanded = true; return }

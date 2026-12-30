@@ -68,7 +68,6 @@ enum TrainFixture {
         case padHoldBefore = "PadHoldBefore", padHoldGetReady = "PadHoldGetReady", padHolding = "PadHolding", padHoldLonger = "PadHoldLonger"
         case swap = "Swap", swapLong = "SwapLong", pick = "RoutinePick", noRoutine = "TrainNoRoutine"
         case choice = "Choice"
-        case heartSwitchOff = "SettingsHeartOff", heartSwitchOn = "SettingsHeartOn", heartSwitchRefused = "SettingsHeartRefused"
         case padHoldFirstTime = "PadHoldFirstTime", padHoldNoPicture = "PadHoldNoPicture"
         // The records away from the workout. Those of a lift's page are in `LiftPageBoards`.
         case liftPage = "LiftPage", liftPageOnce = "LiftPageOnce", padLiftPage = "PadLiftPage", padRecord = "PadTrainRecord"
@@ -159,6 +158,8 @@ enum TrainFixture {
 
         /// `RunDoneAsk` after a treadmill run that the iPhone's steps came to 4.83 km of.
         case stepsDone = "PhotoStepsDone"
+        /// A row of ten minutes behind last time and one in front of it, by the app's own scorer. FINISH and SAVE WORKOUT go on to its result.
+        case rowTimed = "PhotoRowTimed", rowTimedWon = "PhotoRowTimedWon"
 
         var hasPressedStart: Bool { [.startAsks, .startAsksWhich, .padStartAsks].contains(self) }
         var isOnPad: Bool { [.padMachineNear, .padStartAsks].contains(self) }
@@ -171,6 +172,7 @@ enum TrainFixture {
             case .machineNear, .machineFar, .startAsks, .startAsksWhich: .machineList
             case .padMachineNear, .padStartAsks: .padExercises
             case .stepsDone: .runDoneAsk
+            case .rowTimed, .rowTimedWon: .rowBehind
             }
         }
     }
@@ -248,7 +250,7 @@ enum TrainFixture {
         case .shrunkOnHome, .petBanner, .planRoutines, .planAdded, .planExercises, .planBike: .home
         case .shrunkOnLog, .logRow, .logDetail, .logRowWaiting, .liftPage, .liftPageOnce, .padLiftPage,
              .medalLog, .medalPage: .adventureLog
-        case .choice, .heartSwitchOff, .heartSwitchOn, .heartSwitchRefused: .settings
+        case .choice: .settings
         default: .train
         }
     }
@@ -341,8 +343,6 @@ enum TrainFixture {
             if board == .sprintRunning, let clock = scene?.workout.distanceClock { place.shrinkSetRoad(clock) }
         }
     }
-
-    @MainActor static let nearbyHeart = board?.nearbyHeart()
 
     @MainActor
     static func makeStore() -> LiveWorkoutStore? {
@@ -621,7 +621,7 @@ enum TrainFixture {
         let stretches = board?.isStretch == true || arguments.contains("--ironroad-train-stretch")
         return TrainHomePayload(
             schemaVersion: 1, parts: stretches ? .init([.lift, .run, .stretch])
-                : .init(board?.isLock == true || board?.hasHeartSwitch == true ? [.lift, .lockScreen]
+                : .init(board?.isLock == true ? [.lift, .lockScreen]
                                            : arguments.contains("--ironroad-train-records-runs") ? [.lift, .run, .lockScreen]
                                            : board?.isRun == true || runSpeed != nil ? running : [.lift]),
             suggested: pushACard(inReach: [.init(skill: Skill.chest.rawValue, from: 55, to: 56),

@@ -22,7 +22,7 @@ struct PetCollectionTests {
     func gridOrder() throws {
         let shuffled = SkillPetsPayload(pets: payload(owned: [.back]).pets.reversed(), owned: 1)
         let collection = try PetCollection(payload: shuffled, activeSkill: nil)
-        #expect(collection.cards.map(\.skill) == Skill.allCases)
+        #expect(collection.cards.map(\.skill) == Skill.gridOrder)
         #expect(collection.cards.first { $0.skill == .back }?.owned == true)
         #expect(collection.cards.first { $0.skill == .back }?.acquiredAt == found)
         #expect(collection.ownedSkills == [.back])

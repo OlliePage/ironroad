@@ -1,0 +1,32 @@
+import SwiftUI
+import UIKit
+
+/// The iPhone's one switch for everything the app does to the hand. It is on until the player turns it off.
+enum Vibration {
+    static let enabledKey = "ironroad.vibration.enabled"
+
+    static func isOn(_ defaults: UserDefaults = .standard) -> Bool { defaults.object(forKey: enabledKey) as? Bool ?? true }
+
+    @MainActor
+    static func tap(_ style: UIImpactFeedbackGenerator.FeedbackStyle, intensity: CGFloat = 1) {
+        if isOn() { UIImpactFeedbackGenerator(style: style).impactOccurred(intensity: intensity) }
+    }
+}
+
+/// The switch in Settings. Turned on, it lands one blow of the forge, so the player knows whether their iPhone lets it be felt.
+struct VibrationRow: View {
+    @AppStorage(Vibration.enabledKey) private var isOn = true
+    @State private var haptics = ForgeHaptics()
+
+    var body: some View {
+        SettingsSwitchRow(title: SettingsCopy.vibrationTitle, detail: SettingsCopy.vibrationDetail, symbol: "iphone.radiowaves.left.and.right",
+                          identifier: "phone.settings.vibration", isOn: $isOn)
+        .onChange(of: isOn) { _, isOn in
+            guard isOn else { return haptics.shutdown() }
+            haptics.start()
+            haptics.play(ForgeFeel(intensity: 1, sharpness: 0.6))
+            haptics.play(ForgeFeel(intensity: 0.9, sharpness: 0.05, duration: 0.3, delay: 0.02, shape: .fade))
+        }
+        .onDisappear { haptics.shutdown() }
+    }
+}

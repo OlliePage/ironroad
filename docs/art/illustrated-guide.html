@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ironroad · A field guide to the road</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#efe9d9;color:#28241d;font:16px/1.55 -apple-system,BlinkMacSystemFont,sans-serif}
+main,nav,footer{width:min(1140px,90vw);margin:auto}
+header,footer{background:#141109;color:#d6bc7a}
+nav,nav div,.row,.controls{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+nav{padding:16px 0}
+nav img{width:48px}
+nav div:first-child{font:24px Georgia}
+a{color:inherit;text-underline-offset:4px;font-size:14px}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font-family:Georgia,serif;font-weight:400;letter-spacing:-.03em;line-height:1.08}
+h1{font-size:clamp(44px,5vw,72px);max-width:16ch;margin:15px 0 22px}
+h2{font-size:clamp(32px,3vw,47px);margin:8px 0 16px}
+h3{font-size:25px;margin:10px 0}
+p{max-width:62ch;margin-bottom:12px}
+small,figcaption{display:block;text-transform:uppercase;font-size:11px;font-weight:600;letter-spacing:.15em;color:#785429}
+section{padding:46px 0;border-bottom:1px solid #bcb098}
+.intro{display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:5%}
+.intro p{font:21px/1.45 Georgia;max-width:49ch}
+.intro img{width:100%;max-height:365px;object-fit:contain}
+.intro figure{text-align:center}
+.columns{display:grid;grid-template-columns:repeat(3,1fr);gap:25px}
+.row{margin-bottom:18px}
+.try{background:#26231d;color:#f2e6c9;border-radius:8px;padding:18px 20px 21px}
+#look{display:grid;align-items:center;grid-template-columns:1.1fr 1fr 1fr;background:#f9f3e3;border-radius:4px;gap:8px}
+#kit{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:20px 4px 20px 22px}
+#kit img{width:100%;background:#41403b;border-radius:4px}
+.controls{justify-content:flex-start;gap:6px}
+button,select{background:#f8f2e4;font:inherit;font-size:14px;font-weight:500;padding:8px 12px;border:1px solid #bcb098;border-radius:5px;color:#28241d;cursor:pointer}
+button.on{background:#33291a;color:#fff2d0;border-color:#33291a}
+.try figcaption{color:#d6bc7a;text-align:center;margin-top:16px}
+.captions{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px}
+.study{width:100%;border-radius:5px;aspect-ratio:1.5;object-fit:contain;background:#393732}
+.sample{background:#383633;display:flex;justify-content:center;gap:3%;padding:12px 0;border-radius:5px}
+.sample img{width:45%;aspect-ratio:1;object-fit:contain}
+.pigments{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin:25px 0}
+.pigments span{height:95px;display:flex;align-items:end;justify-content:space-between;gap:4px;flex-wrap:wrap;align-content:end;color:#fff6dc;padding:10px;font-size:14px;border:1px solid #0002;border-radius:4px}
+code{font-size:12px}footer{margin:26px auto;padding:20px 24px;border-radius:5px}
+@media(max-width:760px){.intro,.columns{grid-template-columns:1fr;gap:18px}.intro img{max-height:260px}section{padding:28px 0}.pigments{grid-template-columns:repeat(2,1fr)}.pigments span{height:62px}#look{grid-template-columns:1fr 1fr}#kit{grid-template-columns:repeat(4,1fr);grid-column:1/-1;padding:9px;gap:5px}.try{padding:10px}.captions{grid-template-columns:repeat(2,1fr)}.captions figcaption:first-child{display:none}button{font-size:13px;padding:8px}.try figcaption{font-size:10px}.controls{gap:4px}.row{gap:6px}nav div{gap:10px}nav a{font-size:13px}}
+</style>
+<header><nav><div><img alt="" src="../../design/branding/exports/iron-road-maul-gold-128.png">Ironroad</div><div><a href="field-guide.md">Full brief</a><a href="item-gallery.html">Item gallery →</a></div></nav></header>
+<main>
+<section class="intro">
+<div><small>The field guide &nbsp; / &nbsp; Art direction</small>
+<h1>What does a life on the road look like?</h1>
+<p>The right boot has a replacement lace. The left glove has been patched twice. There’s chalk on the hatchet handle, just where a hand would close around it.</p>
+<p>Even with the numbers covered, you can tell this traveller has been training.</p></div>
+<figure><img alt="Wayfarer's Boots" id="boots"><figcaption>Wayfarer’s Boots &nbsp; · &nbsp; Approved equipment pilot</figcaption></figure>
+</section>
+<section>
+<small>01 &nbsp; / &nbsp; Identity</small>
+<h2>One traveller from level 1 to 99</h2>
+<figure><img src="../images/brochure/growth.jpg" style="display:block;width:100%;height:auto" alt="Six builds with the same face, stance and linen wrap">
+<figcaption>Front portraits in Skills · <a href="own-body-brief.md#front-view-in-skills">Drawing guide</a> · <a href="../images/brochure/mixed.jpg">Compare uneven builds</a></figcaption></figure>
+<p>These portraits show the growth stages. Use the <a href="rest-valley.html">painted traveller between sets</a> for workout anatomy, cloth and light. The seated figure and <a href="rest-valley.html?pose=stretch">standing stretch</a> each have a fixed build. The Watch stays seated.</p>
+<h2>From the bag to the saddle</h2>
+<div class="row"><p>Follow the buckles, collar and colour of the trim. The clothes should change shape with the rider. The person inside them should still look familiar.</p>
+<div class="controls"><button id="leather" class="on">Leather</button><button id="plate">Plate</button><button id="helm">Show headgear</button><button id="pause">Pause</button></div></div>
+<figure class="try"><div id="look"></div><div class="captions"><figcaption>Current bag pictures</figcaption><figcaption>Lean · study</figcaption><figcaption>Strong · study</figcaption></div></figure>
+<p style="margin-top:18px">Pause at the top of the pedal stroke. Look for a continuous shadow from jaw to collar. The arm carries the shoulder. A second shoulder underneath would leave a lump as the arm turns.</p>
+<a href="wardrobe-gallery.html">Try the full wardrobe →</a> · <a href="wardrobe.md">How to fit and correct a movement →</a>
+</section>
+<section>
+<small>02 &nbsp; / &nbsp; Light and construction</small><h2>Let the material do the work</h2>
+<div class="columns">
+<article><img class="study" id="steel" alt="Plate Cuirass"><h3>Iron catches light.</h3><p>A filed edge takes a sharp bright stroke. The next plate casts a short, dark shadow. Keep the broad face quiet.</p></article>
+<article><img class="study" id="hide" alt="Leather Hood"><h3>Leather takes a crease.</h3><p>Compress the strap under the buckle. Follow the fold with a warm edge. Let the light fall away inside the hood.</p></article>
+<article><img class="study" id="cloth" alt="Fellrunner’s Vest"><h3>Cloth carries colour.</h3><p>The plum stripe and olive body identify the Fellrunner. The weave can disappear at Watch size. The stripe must stay.</p></article>
+</div>
+</section>
+<section><small>03 &nbsp; / &nbsp; The inventory</small><h2>A second look should pay off</h2>
+<p>Current picture on the left, proposed painting on the right. Keep the cut of the object and its story. Change how it catches the light.</p>
+<div class="columns" id="studies"></div>
+<a href="item-gallery.html">Compare the full inventory, new paintings and proposed revisions →</a></section>
+<section>
+<small>04 &nbsp; / &nbsp; The mark</small><h2>A dark field, a warm edge</h2>
+<div class="pigments" id="pigments"></div>
+<div class="columns">
+<article><img class="study" style="object-fit:contain;background:#141109" alt="Rich icon" src="../../design/branding/exports/iron-road-icon-256.png"><h3>Installed icon</h3><p>Use the approved illustrated lettering and the same opaque square on phone and Watch. The system supplies the mask.</p></article>
+<article><img class="study" style="background:#141109" alt="Companion maul" src="../../design/branding/exports/iron-road-maul-painted-256.png"><h3>Companion art</h3><p>Give the painted maul room to show its grain and bevels. Keep numbers and changing labels in the interface.</p></article>
+<article><img class="study" style="background:#141109" alt="Gold maul" src="../../design/branding/exports/iron-road-maul-gold-256.png"><h3>Small emblem</h3><p>Use gold on charcoal in compact headers. Let the silhouette hold the weight of the mark.</p></article>
+</div>
+</section>
+</main>
+<footer class="row"><a href="field-guide.md">Read the manifesto and artist’s brief</a><a href="../../design/branding/index.html">Inspect approved marks</a><a href="inventory-review.md">Audit evidence</a></footer>
+<script src="item-gallery-data.js"></script>
+<script src="rider-study.js"></script>
+<script>
+const by=id=>document.getElementById(id), row=id=>catalogue.rows.find(r=>r.id===id);
+const source=id=>'../../'+row(id).phone;
+for(const [id,key] of Object.entries({boots:'wayfarer_boots',steel:'plate_cuirass',hide:'leather_hood',cloth:'fellrunners_vest'}))by(id).src=source(key);
+let metal=false,head=false,paused=false;
+function render(){
+ const items=metal?['plate_helm','plate_cuirass','plate_greaves','plate_sabatons']:['leather_hood','leather_jerkin','leather_leggings','wooden_heeled_boots'];
+ const kit=document.createElement('div');kit.id='kit';
+ for(const key of items){const image=new Image();image.src=source(key);image.alt=row(key).name;kit.append(image)}
+ const riders=[0,1].map(i=>riderStudy(items[head?0:1],i));
+ if(paused)for(const rider of riders)rider.dataset.paused='1';
+ by('look').replaceChildren(kit,...riders);
+ by('leather').classList.toggle('on',!metal);by('plate').classList.toggle('on',metal);
+ by('helm').textContent=head?'Hide headgear':'Show headgear'
+}
+by('leather').onclick=()=>{metal=false;render()};by('plate').onclick=()=>{metal=true;render()};
+by('helm').onclick=()=>{head=!head;render()};
+by('pause').onclick=()=>{
+ paused=!paused;by('pause').textContent=paused?'Play':'Pause';
+ for(const rider of document.querySelectorAll('.rider')){
+   rider.dataset.paused=paused?'1':'';
+   for(const a of rider.getAnimations({subtree:true}))paused?a.pause():a.play()
+ }
+};
+render();
+for(const [id,caption] of Object.entries({lotus_band:'Seat the pink enamel in the shoulders of the ring.',stew:'Give the wooden lip thickness. Drop the vegetables into the broth.',bread:'Keep three cuts in the crust and let the loaf press into the linen.'})){
+ const item=row(id),art=document.createElement('article'),pair=document.createElement('div');pair.className='sample';
+ for(const src of [item.phone,item.art[0].src]){const img=new Image();img.src='../../'+src;img.alt=item.name;pair.append(img)}
+ const h=document.createElement('h3'),p=document.createElement('p');h.textContent=item.name;p.textContent=caption;art.append(pair,h,p);by('studies').append(art)
+}
+for(const [name,hex] of Object.entries({Charcoal:'141109',Well:'23201A',Iron:'55524A',Leather:'8A5134',Bronze:'8B6A35',Gold:'D6BC7A',Parchment:'F2E6C9'})){
+ const card=document.createElement('span'),code=document.createElement('code');card.textContent=name;card.style.background='#'+hex;
+ if(['Gold','Parchment'].includes(name))card.style.color='#141109';
+ code.textContent='#'+hex;card.append(code);by('pigments').append(card)
+}
+</script>
+</html>

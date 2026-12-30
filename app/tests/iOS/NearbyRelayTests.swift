@@ -128,16 +128,15 @@ struct NearbyRelayTests {
     }
 }
 
-/// "Heart rate on your iPad" in the iPhone's Settings.
-@Suite("The switch for the iPad's heart rate")
+/// The iPhone passes the Watch's reading on to the player's iPad by itself.
+@Suite("The iPad's heart rate, from the iPhone")
 @MainActor
 struct NearbyHeartTests {
     @MainActor
     private final class Room {
-        var player = "one", isOffered = true
+        var player = "one", isOffered = true, hasWatch = true, hasPad = true
         var kept: [String: SymmetricKey] = [:]
-        var bluetooth = CBManagerAuthorization.notDetermined
-        let defaults = UserDefaults(suiteName: "nearby-heart-\(UUID().uuidString)")!
+        var bluetooth = CBManagerAuthorization.allowedAlways
 
         /// The app opened on this iPhone.
         func open() -> (NearbyHeart, ScriptedRadio) {
@@ -147,59 +146,43 @@ struct NearbyHeartTests {
                 return kept[$0]
             }, delete: { [unowned self] in kept[$0] = nil })
             let services = NearbyHeart.Services(player: { [unowned self] in player }, partIsOn: { [unowned self] in isOffered },
-                                                hasWatch: { true }, hasOwnWorkout: { false }, keys: keys,
-                                                bluetooth: { [unowned self] in bluetooth }, defaults: defaults)
+                                                hasWatch: { [unowned self] in hasWatch }, hasPad: { [unowned self] _ in hasPad },
+                                                hasOwnWorkout: { false }, keys: keys, bluetooth: { [unowned self] in bluetooth })
             return (NearbyHeart(services, watch: ScriptedBesideLink(), radio: radio), radio)
         }
     }
 
-    /// A rowing machine asks for Bluetooth too, and a yes to that is no yes to this.
-    @Test("Bluetooth is touched only once it is turned on, and after that from launch", arguments: [CBManagerAuthorization.notDetermined, .allowedAlways])
-    func onlyWhenTurnedOn(bluetooth: CBManagerAuthorization) {
+    @Test("It starts by itself for a player with a Watch and an iPad, and nobody else is asked for Bluetooth")
+    func byItself() {
         let room = Room()
-        room.bluetooth = bluetooth
+        room.hasPad = false
         let (heart, radio) = room.open()
-        heart.follow()
         #expect(NearbyHeart.isShown && !heart.isOn && radio.starts == 0 && room.kept.isEmpty)
-        heart.turn(true)
-        // iOS is still asking, and the app comes to the front as it does.
+        // iCloud has brought the iPad's key.
+        room.hasPad = true
         heart.follow()
         #expect(heart.isOn && radio.isOn && room.kept.count == 1)
-
-        room.bluetooth = .allowedAlways
-        let (again, second) = room.open()
-        #expect(again.isOn && second.isOn)
-        again.turn(false)
-        #expect(!again.isOn && !second.isOn && room.kept.isEmpty)
+        #expect(room.open().0.isOn, "and from launch after that")
+        room.hasWatch = false
+        #expect(!room.open().0.isOn)
+        room.hasWatch = true
+        room.player = RecoveryEnergyScopeIdentity.unconfigured
+        #expect(!room.open().0.isOn && room.kept.count == 1)
     }
 
-    @Test("It is off for another player, on an iPhone never asked, with the key gone, and while the server has it off")
-    func offAgain() {
+    @Test("Each player has a key of their own, and it stops while the server has it off")
+    func stops() {
         let room = Room()
-        room.bluetooth = .allowedAlways
         let (heart, radio) = room.open()
-        heart.turn(true)
         room.player = "two"
         heart.follow()
-        #expect(!heart.isOn && !radio.isOn)
-        room.player = "one"
-        heart.follow()
-        #expect(heart.isOn && radio.isOn)
-
-        // The switch came to a new iPhone with a backup.
-        room.bluetooth = .notDetermined
-        let (moved, silent) = room.open()
-        #expect(!moved.isOn && silent.starts == 0)
-
+        #expect(heart.isOn && room.kept.count == 2)
         room.isOffered = false
         heart.follow()
-        #expect(!heart.isOffered && !radio.isOn)
+        #expect(!heart.isOn && !radio.isOn)
         room.isOffered = true
         room.bluetooth = .denied
         heart.follow()
         #expect(heart.isOn && heart.isRefused)
-        room.kept = [:]
-        heart.follow()
-        #expect(!heart.isOn && !heart.isRefused && !heart.hasFailed, "off, and no fault")
     }
 }

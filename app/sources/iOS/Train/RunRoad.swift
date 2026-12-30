@@ -76,22 +76,24 @@ struct RunRoad: View {
     @Environment(\.ownBody) private var ownBody
 
     var body: some View {
-        GeometryReader { proxy in
-            let scale = Self.scale(height: proxy.size.height, displayScale: displayScale)
-            if figure == .arrives, !isSeated, moment == nil, !isOver {
-                TimelineView(.animation) { timeline in
-                    let arrival = RunArrival(at: began.map(timeline.date.timeIntervalSince) ?? 0, kit)
-                    picture(arrival, scale)
-                        .onChange(of: arrival.isStanding) { _, isStanding in if isStanding { finish() } }
+        WardrobeFigures(poses: artPoses) { dressed in
+            GeometryReader { proxy in
+                let scale = Self.scale(height: proxy.size.height, displayScale: displayScale)
+                if figure == .arrives, !isSeated, moment == nil, !isOver {
+                    TimelineView(.animation) { timeline in
+                        let arrival = RunArrival(at: began.map(timeline.date.timeIntervalSince) ?? 0, kit)
+                        picture(arrival, scale, dressed: dressed)
+                            .onChange(of: arrival.isStanding) { _, isStanding in if isStanding { finish() } }
+                    }
+                } else {
+                    picture(RunArrival(at: figure == .arrives && !isSeated ? moment ?? .infinity : .infinity, kit), scale, dressed: dressed)
                 }
-            } else {
-                picture(RunArrival(at: figure == .arrives && !isSeated ? moment ?? .infinity : .infinity, kit), scale)
             }
+            .clipped()
+            .contentShape(Rectangle())
+            .onAppear { if began == nil { began = .now } }
+            .accessibilityIdentifier("train.run.road")
         }
-        .clipped()
-        .contentShape(Rectangle())
-        .onAppear { if began == nil { began = .now } }
-        .accessibilityIdentifier("train.run.road")
     }
 
     private func finish() {
@@ -104,7 +106,14 @@ struct RunRoad: View {
         max(2, (height / 188 * displayScale - 0.02).rounded(.up) / displayScale)
     }
 
-    private func picture(_ arrival: RunArrival, _ scale: CGFloat) -> some View {
+    private var artPoses: [String] {
+        if figure == .none { return [] }
+        if isSeated { return [kit.figure.strip] }
+        if figure == .arrives { return ["TrainRunPaused", kit.figure.strip] }
+        return ["TrainRunPaused"]
+    }
+
+    private func picture(_ arrival: RunArrival, _ scale: CGFloat, dressed: [String: FigureArt]) -> some View {
         Canvas { context, size in
             let art = CGSize(width: size.width / scale, height: size.height / scale), foot = art.height
             let stands = (place * art.width).rounded(.down)
@@ -122,16 +131,16 @@ struct RunRoad: View {
                 let size = CGSize(width: kit.figure.size.width, height: kit.figure.size.height)
                 let box = CGRect(origin: CGPoint(x: ((art.width - size.width) / 2).rounded(), y: foot - up), size: size)
                 let drawing = isAfloat ? kit.drawings - 1 : kit.drawing(metres / kit.metresPerCycle)
-                let own = OwnBodyArt.shipped.figure(kit.figure.strip, of: ownBody)
+                let own = dressed[kit.figure.strip] ?? OwnBodyArt.shipped.figure(kit.figure.strip, of: ownBody)
                 context.draw(own.image(drawing), in: own.box(box))
                 return
             }
             let box = CGRect(origin: CGPoint(x: across.rounded(), y: foot - 74), size: Self.figure)
             if figure == .standing || arrival.isStanding {
-                let own = OwnBodyArt.shipped.figure("TrainRunPaused", of: ownBody)
+                let own = dressed["TrainRunPaused"] ?? OwnBodyArt.shipped.figure("TrainRunPaused", of: ownBody)
                 context.draw(own.image(0), in: own.box(box))
             } else {
-                let own = OwnBodyArt.shipped.figure(kit.figure.strip, of: ownBody)
+                let own = dressed[kit.figure.strip] ?? OwnBodyArt.shipped.figure(kit.figure.strip, of: ownBody)
                 context.draw(own.image(arrival.drawing), in: own.box(box))
             }
         }
@@ -139,7 +148,7 @@ struct RunRoad: View {
 
     /// One picture beside another for as wide as it has to be.
     private func row(_ name: String, _ size: CGSize, gone: Double, top: CGFloat, width: CGFloat, _ context: GraphicsContext) {
-        let picture = context.resolve(Image(name).interpolation(.none))
+        let picture = context.resolve(Image(name).interpolation(.high))
         var left = -CGFloat(gone.truncatingRemainder(dividingBy: size.width).rounded(.down))
         while left < width {
             context.draw(picture, in: CGRect(x: left, y: top.rounded(.down), width: size.width, height: size.height))

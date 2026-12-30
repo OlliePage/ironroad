@@ -712,6 +712,22 @@ struct SQLiteDiaryStoreTests {
         #expect(task(payload, "test.easy.two-weeks")?.completedAt == week2)
     }
 
+    @Test("What a player did before the day they joined ticks nothing for them", arguments: [true, false])
+    func beforeJoiningTicksNothing(isFriend: Bool) async throws {
+        let database = try IronroadDatabase.inMemory(), user = isFriend ? try UserID("friend") : .owner
+        // Early in 2027, after the rule began.
+        let first = londonWeek(53), second = londonWeek(54)
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES (?, ?, ?)",
+                           arguments: [user.rawValue, String(repeating: "f", count: 64), second.timeIntervalSince1970])
+        }
+        for (id, end) in [("first", first), ("second", second)] {
+            try await seedOuting(database, id: id, kind: .yoga, startedAt: end.addingTimeInterval(-700), endedAt: end, durationSeconds: 700, user: user)
+        }
+        let payload = try await makeStore(database, source: try makeSource()).diaries(at: second.addingTimeInterval(3_600), for: user)
+        #expect(task(payload, "test.easy.two-weeks")?.completedAt == (isFriend ? nil : second))
+    }
+
     @Test("A reversed pause row (end before start) is skipped rather than crashing")
     func reversedPauseRowIsSkipped() async throws {
         let database = try IronroadDatabase.inMemory()

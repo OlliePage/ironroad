@@ -427,7 +427,7 @@ struct WatchBagItemArt: View {
         if entry.isSystemImage {
             Image(systemName: entry.assetName).resizable().scaledToFit().scaleEffect(0.55)
         } else {
-            ItemSlotArtwork(assetName: entry.assetName, interpolation: .none)
+            ItemSlotArtwork(assetName: entry.assetName)
         }
     }
 }
@@ -452,7 +452,7 @@ struct WatchInventoryCell: View {
                 KineticsInventoryIcon(balance: balance, countFontSize: InventoryBadgeLayout.watchCountFontSize)
             } else if let item {
                 VStack(spacing: 2) {
-                    ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
+                    ItemSlotArtwork(assetName: item.item.assetName)
                         .gearLeft(left, size: 13)
                 }
             } else if let unownedArt {
@@ -802,8 +802,10 @@ struct WatchBagItemFacts: View {
     /// What wearing it does and asks for. Food, lamps and the rest have none.
     var facts: [String] {
         guard let item = ItemCatalog.item(itemID), item.slot != nil else { return [] }
-        return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount ? OutfitLadder.live.multiplier(for: itemID) : nil,
-                                           skillGear: outfitsCount ? .live : nil)
+        let smithGear = gear?.smithPiece(itemID)
+        return EquipmentBoostSummary.facts(item, liftingXPMultiplier: outfitsCount
+                                           ? OutfitLadder.live.multiplier(for: itemID, smithGear: smithGear) : nil,
+                                           skillGear: outfitsCount ? .live : nil, smithGear: smithGear)
     }
     /// What drinking it does.
     var drink: String? { mixingAvailable ? ItemDrinking.fact(for: itemID) : nil }

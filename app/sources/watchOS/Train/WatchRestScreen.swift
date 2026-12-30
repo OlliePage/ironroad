@@ -104,6 +104,18 @@ struct WatchRestScreen: View {
                 // Its line is taller than its place, which would make the figures smaller. They stand in the middle of it.
                 .fixedSize(horizontal: false, vertical: true)
                 .placed(scale, 6, 38, 196, 70)
+            if let workout = train.workout, let row = train.shown, row == workout.current,
+               let lift = workout.rookLift(row) {
+                Text("\(RowRivalInstant.name)  \(WorkoutLogCopy.rookSet(lift))")
+                    .font(IronroadStyle.gameFont(size: scale(20)))
+                    .foregroundStyle(Color(hex: 0xF1CBFA))
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .padding(.horizontal, scale(8)).frame(height: scale(30))
+                    .background(Color(hex: 0x2D1F2B), in: Capsule())
+                    .overlay(Capsule().stroke(Color(hex: 0xAC7999), lineWidth: scale(1)))
+                    // The seated traveller occupies the lower right of the road.
+                    .placed(scale, 16, 111, 120, 30, alignment: .leading)
+            }
             if let next { nextSet(next, scale) }
         }
     }
@@ -150,8 +162,7 @@ struct WatchRestScreen: View {
     }
 }
 
-/// The iPhone's own painting of the road and its nine lights, with the
-/// player's figure at the lower right. Each of its pixels is three of the screen's.
+/// The portrait valley cropped around the seated traveller at lower right.
 struct WatchRestRoad: View {
     let light: Double
     let scale: WatchBoardScale
@@ -159,20 +170,29 @@ struct WatchRestRoad: View {
 
     var body: some View {
         let blend = RestRoad.blend(light), left = scale.size.width - 301, top = scale.size.height - 352
-        let figure = OwnBodyArt.shipped.figure("RestRoadTallSitting", of: ownBody)
-        let place = figure.box(CGRect(x: left + 217.5, y: top + 237, width: 73.5, height: 97.5))
-        ZStack(alignment: .topLeading) {
-            lit(blend) { index in
-                Image("RestRoadTall\(index)").resizable().interpolation(.none).frame(width: 301.5, height: 450)
+        let pose = "RestRoadTallSitting"
+        let portrait = RestPortrait(ownBody, wide: false, standing: false, light: light)
+        WardrobeFigures(poses: portrait == nil ? [pose] : []) { dressed in
+            ZStack(alignment: .topLeading) {
+                RestValley(road: "RestRoadTall", light: light)
+                    .frame(width: 301.5, height: 450)
+                    .offset(x: left, y: top)
+                if let portrait {
+                    let box = portrait.frame
+                    portrait.frame(width: box.width * 1.5, height: box.height * 1.5)
+                        .offset(x: left + box.minX * 1.5, y: top + box.minY * 1.5)
+                } else {
+                    let figure = dressed[pose] ?? OwnBodyArt.shipped.figure(pose, of: ownBody)
+                    let place = figure.box(CGRect(x: left + 217.5, y: top + 237, width: 73.5, height: 97.5))
+                    lit(blend) { index in
+                        Image(uiImage: figure.drawings[index]).resizable().interpolation(.high).frame(width: place.width, height: place.height)
+                    }
+                    .offset(x: place.minX, y: place.minY)
+                }
             }
-            .offset(x: left, y: top)
-            lit(blend) { index in
-                Image(uiImage: figure.drawings[index]).resizable().interpolation(.none).frame(width: place.width, height: place.height)
-            }
-            .offset(x: place.minX, y: place.minY)
+            .frame(width: scale.size.width, height: scale.size.height, alignment: .topLeading)
+            .clipped()
         }
-        .frame(width: scale.size.width, height: scale.size.height, alignment: .topLeading)
-        .clipped()
     }
 
     /// As much of each of the two lights as there should be (`RestRoadScene.lit`).

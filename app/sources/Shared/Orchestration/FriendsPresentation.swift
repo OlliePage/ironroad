@@ -50,7 +50,7 @@ struct FriendsPresentation: Equatable {
         let level: Int
     }
 
-    /// The player's own row, which is not in the server's list.
+    /// The player's own row, which is not in the server's list. It has the name they chose, or "You" until then.
     static let you = -1
 
     let rows: [Row]
@@ -73,7 +73,7 @@ struct FriendsPresentation: Equatable {
         }
         let own = friends.you.totalLevel
         let place = everybody.firstIndex { $0.levels.totalLevel <= own } ?? everybody.count
-        everybody.insert((id: Self.you, name: FriendsCopy.you, levels: friends.you), at: place)
+        everybody.insert((id: Self.you, name: friends.name ?? FriendsCopy.you, levels: friends.you), at: place)
         rows = everybody.map { one in
             Row(id: one.id, name: one.name, levels: one.levels,
                 place: 1 + everybody.filter { $0.levels.totalLevel > one.levels.totalLevel }.count)
@@ -90,8 +90,8 @@ struct FriendsPresentation: Equatable {
 
     /// The grid, in the Skills page's order. A skill this app does not know is
     /// left out, though it still counts in the total the server gives.
-    static func tiles(_ levels: FriendLevels) -> [Tile] {
-        Skill.allCases.map { skill in
+    static func tiles(_ levels: FriendLevels, across columns: Int = 3) -> [Tile] {
+        Skill.grid(across: columns).map { skill in
             Tile(skill: skill, level: levels.skills.first { $0.skill == skill.rawValue }?.level ?? LevelCurve.minimumLevel)
         }
     }

@@ -1,0 +1,16 @@
+origin: generated
+status: proposed
+tool: OpenAI ImageGen
+date: 2026-12-30
+cells: star_iron_barbell lodestone_barbell bumper_plate_buckler iron_plate_targe basalt_tower_shield cracked_iron_plate
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_wood_axe.imageset/Item_wood_axe@2x.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_cuirass.imageset/Item_plate_cuirass@2x.png
+reference 3: app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_hood.imageset/Item_leather_hood@2x.png
+prompt: Create a 3:2 wide landscape transparent PNG inventory sprite atlas for Ironroad. EXACTLY SIX distinct separate illustrations arranged in a precise equal 3 columns by 2 rows invisible grid. Six equal square cells. Place their centres at x=16.67%,50%,83.33% and y=25%,75%. Keep a generous fully empty transparent gutter between each asset, including between the two rows. Each item entirely inside its own square, using about 77% of its cell. No cropping or crossing the boundaries. Background is transparent alpha. NO sheet graphics, NO lettering, NO text or numbers, NO borders, NO backdrop or floor, NO cast shadows, NO extra objects. Inventory cutouts, not a scene.
+Match the first TWO references closely for style: beautifully finished high resolution hand-painted 2.5D fantasy RPG small inventory art. Firm thin deep warm umber outlines with sharp edges, controlled generous painted planes of light, rich natural colour, softly brushed texture without noise. Forge-worn, restrained. Strong warm light from upper left, cool steel highlights, quiet dark seam occlusion, broad silhouettes readable on a watch. Three-quarter view. NOT pixelated, no flat vector symbols, no photorealism, no extreme grime. Use later references only where appropriate for item identity, harmonise with first two. Long handheld objects go diagonally from bottom left grip to top right tip WITHIN THEIR CELL. All clothing is empty, no human.
+Top left: symmetrical strongman barbell, BOTH ends stacked with matching thick faceted meteorite disk weights, starry silver flecks, copper collars.
+Top middle: symmetrical strongman barbell, BOTH ends loaded with chunky magnetic charcoal plates banded in blue iron, a single iron horseshoe spike stuck to one disk.
+Top right: small round shield made of one thick weight plate with dark rubbery rim, centre hole, leather handle visible through it.
+Bottom left: round dark oxhide shield with broad iron rim, pointed steel central boss and concentric brass studs.
+Bottom middle: massive tall squared-off slab shield of chipped dark hexagonal basalt with chunky iron braces.
+Bottom right: one thick iron weightlifting disk with a central hole split from the rim right through to the centre, rust in the crack.

@@ -1,0 +1,6 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/accessory-fits.cjs
+reference 1: design/concepts/train/wardrobe/upper.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_gloves.imageset/Item_tidewalker_gloves@3x.png
+prompt: Waxed brown leather, slate-blue oilskin at the cuff and a buckled hide strap. Match the plate_gauntlets attachment in the training atlas. Render the isolated grip on a transparent canvas.

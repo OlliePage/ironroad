@@ -254,7 +254,7 @@ struct SQLiteStoreSetTests {
         // Outfits put both under version 9, whatever the setting says.
         for setting in ["7", "8"] {
             let nine = try await session(["IRONROAD_SCORING_VERSION": setting], outfits: .live)
-            #expect(nine.stamp == 9 && nine.runStamp == 9 && nine.effects == ["neglect:chest"], "\(setting): \(nine)")
+            #expect(nine.stamp == ScoringVersion.withOutfits.id && nine.runStamp == ScoringVersion.withOutfits.id && nine.effects == ["neglect:chest"], "\(setting): \(nine)")
         }
     }
 

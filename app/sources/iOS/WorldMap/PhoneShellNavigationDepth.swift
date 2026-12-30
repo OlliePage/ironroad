@@ -105,6 +105,7 @@ struct PhonePanelBackRow: View {
             .buttonStyle(.plain)
             .foregroundStyle(IronroadStyle.figure)
             .accessibilityIdentifier("phone.panel.back")
+            .swipesBack(action)
             Spacer()
         }
         .padding(.horizontal, 12)

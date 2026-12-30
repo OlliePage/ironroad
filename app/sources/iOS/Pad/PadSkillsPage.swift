@@ -240,7 +240,7 @@ struct PadSkillsPage: View {
     }
 
     private func move(_ move: SkillsPageLayout.Move) {
-        let skills = grid.snapshots.map(\.skill)
+        let skills = grid.gridSnapshots(across: shown.tilesPerRow).map(\.skill)
         guard let index = skills.firstIndex(of: open.skill),
               let next = SkillsPageLayout.neighbour(of: index, move, tilesPerRow: shown.tilesPerRow, count: skills.count)
         else { return }
@@ -270,6 +270,7 @@ struct PadSkillsJoin: PreferenceKey {
 
 /// Fifteen skills, the Power level over them and their total under them.
 struct PadSkillsGrid: View {
+    @Environment(\.ownBody) private var traveller
     @ObservedObject var grid: SkillGridViewModel
     let layout: SkillsPageLayout
     let chosen: Skill?
@@ -292,7 +293,7 @@ struct PadSkillsGrid: View {
                 powerRow.padding(.bottom, 8)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SkillsPageLayout.tileGap),
                                          count: layout.tilesPerRow), spacing: SkillsPageLayout.tileGap) {
-                    ForEach(grid.snapshots) { snapshot in
+                    ForEach(grid.gridSnapshots(across: layout.tilesPerRow)) { snapshot in
                         Button { choose(snapshot.skill) } label: {
                             PadSkillTile(snapshot: snapshot, layout: layout, isChosen: snapshot.skill == chosen)
                         }
@@ -316,8 +317,11 @@ struct PadSkillsGrid: View {
         HStack(spacing: 6) {
             if let pet = grid.activePet { PhoneActivePetBadge(skill: pet) }
             Button(action: showPowerCard) {
-                FadingHeadline(now: "Power level \(grid.fitnessLevel)", lost: grid.bestFitnessLevel.map { "best \($0)" },
-                               size: layout.room == .roomy ? 24 : 22)
+                HStack(spacing: 6) {
+                    if let traveller { TravellerPortrait(traveller: traveller).frame(height: SkillsPageLayout.powerRowHeight) }
+                    FadingHeadline(now: "Power level \(grid.fitnessLevel)", lost: grid.bestFitnessLevel.map { "best \($0)" },
+                                   size: layout.room == .roomy ? 24 : 22)
+                }
                     .padding(.horizontal, isPowerCardOpen ? 12 : 0)
                     .frame(height: SkillsPageLayout.powerRowHeight)
                     // A finger's height, over the gaps above and below the words.

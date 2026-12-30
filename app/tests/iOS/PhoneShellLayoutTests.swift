@@ -86,8 +86,11 @@ struct PhoneShellLayoutTests {
     func railOutline(_ size: CGSize, showsTrain: Bool) throws {
         let layout = ShellLayout.make(size: size, inFight: false, showsTrain: showsTrain)
         let rail = try #require(layout.rail)
-        for index in 0..<ShellDestination.railGroups(inFight: false, showsTrain: showsTrain).joined().count {
-            let tab = CGRect(x: 0, y: CGFloat(index) * layout.railTabHeight, width: rail.width, height: layout.railTabHeight)
+        var top: CGFloat = 0
+        for item in ShellDestination.railGroups(inFight: false, showsTrain: showsTrain).joined() {
+            let height = item == .train ? ShellLayout.railTrainHeight : layout.railTabHeight
+            let tab = CGRect(x: 0, y: top, width: rail.width, height: height)
+            top += height
             let path = PhoneConnectedPanelShape(source: tab, panel: layout.panel, edge: .leading)
                 .path(in: CGRect(origin: .zero, size: size))
             #expect(path.contains(CGPoint(x: tab.midX, y: tab.midY)))

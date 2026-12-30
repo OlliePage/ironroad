@@ -74,13 +74,9 @@ public enum WorkoutLogCopy {
     /// The Lock Screen's panel, beside `allSetsDone`, `finish` and `xpWaiting`.
     public static let restHead = "Rest", logSet = "Log set", open = "Open", fifteenMore = "+15 s", oneRepFewer = "−1", oneRepMore = "+1"
     /// Its row in Settings.
-    public static let lockScreenPanel = "Lock Screen panel", whileLocked = "Your workout while the screen is locked."
+    public static let lockScreenPanel = "Lock Screen panel", whileLocked = "Your workout, without unlocking"
     public static let liveActivitiesOff = "Live Activities are off for Ironroad in the Settings app."
-    /// The iPhone's switch that passes the Watch's reading to the player's iPad.
-    public static let padHeart = "Heart rate on your iPad", padHeartOff = "From your Watch, through this iPhone nearby."
-    public static let padHeartOn = "Keep this iPhone near. Both need iCloud Keychain."
     public static let bluetoothOff = "Bluetooth is off for Ironroad in the Settings app."
-    public static let padHeartFailed = "It could not be turned on. Try again."
 
     /// At the head of the line on the rest road.
     public static func heading(_ kind: RestLine.Kind) -> String { kind == .note ? "Your note" : "Did you know?" }
@@ -334,13 +330,9 @@ public enum WorkoutLogCopy {
     public static let refusedAsConflict = "Ironroad already has this workout with other sets in it."
 
     // Settings, where the player chooses whose workouts count.
-    public static let everyWorkoutCounts = "Every workout counts"
-    public static let logHere = "Log here", bringInTheRest = "Bring in the rest"
-    public static let paysAsYouGo = "Pays as you go"
     public static let appleHealth = "Apple Health"
-    public static let healthBrings = "Swims, rides, anything your Watch records"
+    public static let healthBrings = "Swims, rides, all your Watch sees"
     public static let healthIsOff = "Off. What you have stays."
-    public static let hevyBrings = "Any workout you save there"
     public static let hevyCameBackOn = "Workouts you finished while it was off stay out."
     /// Ends "To choose which workouts count, reconnect with a full setup code".
     static let chooseWhatCounts = "choose which workouts count"
@@ -384,7 +376,7 @@ public enum WorkoutLogCopy {
     // On the Watch, whose pages have room for a word where the iPhone has a line.
     public static let newOnWatch = "New", saveOnWatch = "Save workout", startOnWatch = "Start"
     /// While it helps with a workout on the iPhone.
-    public static let nextOnWatch = "Next", newRecord = "New record", waitingForPhone = "Waiting for iPhone"
+    public static let nextOnWatch = "Next", newRecord = "New record", waitingForPhone = "Waiting for iPhone", waitingForPad = "Waiting for iPad"
     public static let noHeartRate = "No heart rate. Allow it in the Health app."
     public static let discardThis = "Discard this workout?", doneOnWatch = "Done", keepOneOnWatch = "Keep one"
     public static func exercises(_ count: Int) -> String { count == 1 ? "1 exercise" : "\(count) exercises" }
@@ -494,6 +486,25 @@ public enum WorkoutLogCopy {
         "\(value == value.rounded() ? XPFormat.whole(value) : number(value)) \(metresHead)"
     }
 
+    static func rookSet(_ lift: RookLift, compact: Bool = false) -> String {
+        "\(number(lift.kilograms))\(compact ? "" : " kg") × \(lift.reps)"
+    }
+
+    /// Only compare like for like. Don't call a different exercise "the next set".
+    static func rookReply(_ workout: LiveWorkout, after previous: LiveWorkout.RowReference) -> String? {
+        guard let next = workout.current, next.block == previous.block,
+              let lift = workout.rookLift(next), workout.rookLift(previous) != nil else { return nil }
+        let challenge = rookSet(lift)
+        guard let lead = workout.repsAheadOfRook(previous) else { return "My turn. \(challenge)." }
+        switch lead {
+        case 1: return "By one. I counted twice. My next set was \(challenge)."
+        case 2...: return "You got me by \(lead). Try this one. \(challenge)."
+        case 0: return "A draw. How about \(challenge)?"
+        case -1: return "One up on you. I've just done \(challenge)."
+        default: return "That one was mine. Your turn. \(challenge)."
+        }
+    }
+
     /// 80, 27.5: no figure after the point that says nothing.
     static func number(_ value: Double) -> String {
         let kept = (value * 100).rounded() / 100
@@ -508,7 +519,7 @@ public enum WorkoutLogCopy {
     // `all` in short lists: the Linux compiler gives up on one long one.
     private static var trainPage: [String] {
         [
-            nextOnWatch, newRecord, waitingForPhone, noHeartRate, title, compactTitle, start, trainNow, plannedForToday, longestSince, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
+            nextOnWatch, newRecord, waitingForPhone, waitingForPad, noHeartRate, title, compactTitle, start, trainNow, plannedForToday, longestSince, inReach, noRoutines, noSignal, serverBusy, tryAgain, warmUp,
             finish, finishAll, allSetsDone, change, finished, nextExercise, addSet, startNow, done, typeIt, getIntoPlace, stop, holdLonger, then, topLevel, toGo("893"), levelAtSave(42),
             firstTime, xpWaiting, setHead, lastHead, xpHead,
             kilogramsHead, repsHead, secondsHead, metresHead, timeHead, setType, normalSet, failureSet, dropSet, removeSet, setRemoved
@@ -518,7 +529,7 @@ public enum WorkoutLogCopy {
     private static var setPage: [String] {
         [
             eachHand, added, ofHelp, ready, lastSet, restIsOver,
-            restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, padHeart, padHeartOff, padHeartOn, bluetoothOff, padHeartFailed, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
+            restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, bluetoothOff, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
             size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),
             updateToFinish(on: "iPhone"), damagedAndKept(on: "iPhone"), couldNotOpen(on: "iPhone"), couldNotKeep(on: "iPhone")
         ]

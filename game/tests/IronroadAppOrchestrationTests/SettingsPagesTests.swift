@@ -7,57 +7,48 @@ import Testing
 
 @Suite("Settings pages")
 struct SettingsPagesTests {
-    @Test("The list holds every row, in order")
+    @Test("The list holds every row, in order, with Connectors above them all")
     func order() {
-        let list = SettingsList()
-        #expect(list.sections.map(\.title) == ["YOUR PREFERENCES", "CONNECTION & SUPPORT"])
-        #expect(list.sections[0].rows == [.page(.bodyWeight), .page(.name), .page(.sleep), .page(.everyWorkoutCounts),
-                                          .page(.mindfulness), .page(.fadingSpeed), .page(.decay), .page(.notifications),
-                                          .sound])
-        #expect(list.sections[1].rows == [.page(.connection), .page(.privacy), .page(.diagnostics), .page(.whatsNew), .welcome])
+        let list = SettingsList(showsVibration: true, showsLockScreenPanel: true)
+        #expect(list.sections.map(\.title) == ["", "YOU", "ATROPHY", "ALERTS, SOUND AND FEEL", "IRONROAD"])
+        #expect(list.sections.map(\.rows) == [
+            [.page(.connectors)], [.page(.name), .page(.bodyWeight)], [.page(.fadingSpeed), .pause],
+            [.page(.notifications), .sound, .vibration, .lockScreenPanel], [.page(.whatsNew), .page(.privacy)]
+        ])
+        #expect(SettingsList().sections[3].rows == [.page(.notifications), .sound], "an iPad cannot vibrate")
     }
 
-    @Test("The Lock Screen's panel and the iPad's heart rate have their rows after the sounds, and nothing else moves")
-    func workoutSwitches() {
-        let plain = SettingsList(), list = SettingsList(missing: [.sleep], showsLockScreenPanel: true, showsPadHeart: true)
-        #expect(list.sections[0].rows.suffix(3) == [.sound, .lockScreenPanel, .padHeart])
-        #expect(list.sections[1] == plain.sections[1])
-        #expect(list.pages == SettingsList(missing: [.sleep]).pages)
-    }
-
-    @Test("A row whose part of the app is not running is left out, and the others stay")
+    @Test("A row whose part of the app is not running is left out, and so is a heading with no rows")
     func missing() {
-        let list = SettingsList(missing: [.sleep, .decay])
-        #expect(list.pages == [.bodyWeight, .name, .everyWorkoutCounts, .mindfulness, .fadingSpeed, .notifications,
-                               .connection, .privacy, .diagnostics, .whatsNew])
-        #expect(list.sections[0].rows.last == .sound)
-        #expect(list.sections[1].rows.last == .welcome)
+        let list = SettingsList(missing: [.page(.fadingSpeed), .pause, .page(.name)])
+        #expect(list.pages == [.connectors, .bodyWeight, .notifications, .whatsNew, .privacy])
+        #expect(!list.sections.contains { $0.title == "ATROPHY" })
     }
 
-    @Test("An iPad opens on the first page, or on Connection until there is one")
+    @Test("An iPad opens on Connectors, or where the player signs in until they have")
     func firstPage() {
-        #expect(SettingsList().first(isConnected: true) == .bodyWeight)
-        #expect(SettingsList(missing: [.bodyWeight, .name]).first(isConnected: true) == .sleep)
+        #expect(SettingsList().first(isConnected: true) == .connectors)
         #expect(SettingsList().first(isConnected: false) == .connection)
     }
 
-    @Test("The arrow keys step through the pages, over the rows that open nothing, and stop at each end")
+    @Test("The arrow keys step through the pages, over the switches, and stop at each end")
     func arrows() {
         let list = SettingsList()
-        #expect(list.page(1, from: .notifications) == .connection)
-        #expect(list.page(-1, from: .connection) == .notifications)
-        #expect(list.page(-1, from: .bodyWeight) == nil)
-        #expect(list.page(1, from: .whatsNew) == nil)
-        #expect(SettingsList(missing: [.sleep]).page(1, from: .sleep) == nil)
+        #expect(list.page(1, from: .fadingSpeed) == .notifications)
+        #expect(list.page(-1, from: .connectors) == nil)
+        #expect(list.page(1, from: .privacy) == nil)
+        #expect(list.page(1, from: .heartRates) == .name, "from inside Connectors, as from its row")
+        #expect(SettingsList(missing: [.page(.name)]).page(1, from: .name) == nil)
     }
 
-    @Test("Narrowed to an iPhone, the chosen page is the one pushed, or its row is in the list")
+    @Test("Narrowed to an iPhone, the chosen page is on top of those it was opened from, so that Back leads through them")
     func crossing() {
         #expect(SettingsList.phonePath(to: nil).isEmpty)
-        #expect(SettingsList.phonePath(to: .connection) == [.connection])
-        for folded in [SettingsPage.sleep, .mindfulness, .decay] {
-            #expect(SettingsList.phonePath(to: folded).isEmpty)
-        }
+        #expect(SettingsList.phonePath(to: .privacy) == [.privacy])
+        #expect(SettingsList.phonePath(to: .connection) == [.connectors, .connection])
+        #expect(SettingsList.phonePath(to: .heartRates) == [.connectors, .health, .heartRates])
+        let inTheList = Set(SettingsList().pages)
+        for page in SettingsPage.allCases where page.rawValue != "avatar-proof" { #expect(inTheList.contains(page.path[0])) }
     }
 
     @Test("Two panes fit every iPad, held either way", arguments: [
@@ -66,7 +57,7 @@ struct SettingsPagesTests {
         CGSize(width: 966, height: 590), CGSize(width: 589, height: 1_000)
     ])
     func fits(size: CGSize) throws {
-        let layout = try #require(SettingsPadLayout(size: size, rows: 14))
+        let layout = try #require(SettingsPadLayout(size: size, rows: 11))
         #expect(layout.listWidth + layout.gap + layout.paneWidth == size.width)
         #expect(layout.listWidth >= 270)
         #expect(layout.paneWidth >= 300)
@@ -75,10 +66,10 @@ struct SettingsPagesTests {
 
     @Test("Rows share a tall page and keep a comfortable height on a short one")
     func rowHeights() throws {
-        let tall = try #require(SettingsPadLayout(size: CGSize(width: 865, height: 1_264), rows: 14))
-        let short = try #require(SettingsPadLayout(size: CGSize(width: 966, height: 590), rows: 14))
+        let tall = try #require(SettingsPadLayout(size: CGSize(width: 865, height: 1_264), rows: 11))
+        let short = try #require(SettingsPadLayout(size: CGSize(width: 966, height: 590), rows: 11))
         #expect(tall.rowHeight == 76)
-        #expect(short.rowHeight == 64)
+        #expect(short.rowHeight == 56)
         #expect(tall.showsMonth)
         #expect(!short.showsMonth)
     }
@@ -88,13 +79,13 @@ struct SettingsPagesTests {
         (CGSize(width: 802, height: 1_104), true), (CGSize(width: 589, height: 997), false)
     ])
     func month(size: CGSize, isOpen: Bool) throws {
-        #expect(try #require(SettingsPadLayout(size: size, rows: 14)).showsMonth == isOpen)
+        #expect(try #require(SettingsPadLayout(size: size, rows: 11)).showsMonth == isOpen)
     }
 
     @Test("A page too narrow for two panes keeps the iPhone's own Settings")
     func narrow() {
-        #expect(SettingsPadLayout(size: CGSize(width: SettingsPadLayout.narrowest - 1, height: 900), rows: 14) == nil)
-        #expect(SettingsPadLayout(size: CGSize(width: SettingsPadLayout.narrowest, height: 900), rows: 14) != nil)
+        #expect(SettingsPadLayout(size: CGSize(width: SettingsPadLayout.narrowest - 1, height: 900), rows: 11) == nil)
+        #expect(SettingsPadLayout(size: CGSize(width: SettingsPadLayout.narrowest, height: 900), rows: 11) != nil)
         #expect(SettingsPadLayout(size: .zero, rows: 0) == nil)
     }
 }
@@ -104,11 +95,12 @@ struct SettingsCopyTests {
     @Test("No sentence a player reads here carries an em dash")
     func dashes() {
         let words = SettingsPage.allCases.filter { $0.rawValue != "avatar-proof" }.map(\.title) + [
-            SettingsCopy.bodyWeightDetail, SettingsCopy.nameDetail, SettingsCopy.workoutsDetail, SettingsCopy.mindfulnessDetail,
-            SettingsCopy.notificationsDetail, SettingsCopy.diagnosticsDetail, SettingsCopy.welcomeTitle,
-            SettingsCopy.welcomeDetail, SettingsCopy.sleepDetail(isOn: true), SettingsCopy.sleepDetail(isOn: false),
-            SettingsCopy.sleepRestores, SettingsCopy.asleepNotCredited, SettingsCopy.prayerRule, SettingsCopy.decayRule,
-            SettingsCopy.lastKnownPause, SettingsCopy.chooseFadingSpeed, SettingsCopy.fadingSpeedStarts, SettingsCopy.lastKnownSpeed, SettingsCopy.howWorkoutsEarn, SettingsCopy.howEffortIsMeasured,
+            SettingsCopy.pauseOffer, SettingsCopy.vibrationDetail, SettingsCopy.welcomeTitle, SettingsCopy.accountDetail,
+            SettingsCopy.healthDetail, SettingsCopy.watchDetail, SettingsCopy.missingDetail, SettingsCopy.accountIntro,
+            SettingsCopy.healthIntro, SettingsCopy.watchIntro, SettingsCopy.watchNotPaired, SettingsCopy.watchOnIPhone,
+            SettingsCopy.sleepOn, SettingsCopy.sleepOff, SettingsCopy.mindfulOn, SettingsCopy.mindfulOff, SettingsCopy.heartRatesDetail,
+            SettingsCopy.sleepRestores, SettingsCopy.asleepNotCredited, SettingsCopy.prayerRule,
+            SettingsCopy.fadingSpeedStarts, SettingsCopy.lastKnownSpeed, SettingsCopy.howWorkoutsEarn, SettingsCopy.howEffortIsMeasured,
             SettingsCopy.developerShown, SettingsCopy.developerHidden,
             SettingsCopy.weighInRule, SettingsCopy.weightRule, SettingsCopy.retryKeeps,
             SettingsCopy.discardExplained(on: "phone"), SettingsCopy.discardExplained(on: "iPad"),
@@ -121,9 +113,12 @@ struct SettingsCopyTests {
 
     @Test("Counts and allowances agree with their nouns")
     func counts() {
-        #expect(SettingsCopy.allowance(remainingSeconds: 28 * 86_400) == "28 days left this year")
-        #expect(SettingsCopy.allowance(remainingSeconds: 1.9 * 86_400) == "1 day left this year")
-        #expect(SettingsCopy.allowance(remainingSeconds: -1) == "0 days left this year")
+        let whole = 28 * 86_400.0
+        #expect(SettingsCopy.allowance(remainingSeconds: whole, of: whole) == "Four weeks a year, if you need it")
+        #expect(SettingsCopy.allowance(remainingSeconds: nil, of: nil) == SettingsCopy.pauseOffer)
+        #expect(SettingsCopy.allowance(remainingSeconds: 1.9 * 86_400, of: whole) == "1 day left this year")
+        #expect(SettingsCopy.allowance(remainingSeconds: 9 * 86_400, of: whole) == "9 days left this year")
+        #expect(SettingsCopy.allowance(remainingSeconds: -1, of: whole) == "0 days left this year")
         #expect(SettingsCopy.weighInsWaiting(1) == "1 weigh-in waiting to reach the server.")
         #expect(SettingsCopy.weighInsWaiting(3) == "3 weigh-ins waiting to reach the server.")
     }

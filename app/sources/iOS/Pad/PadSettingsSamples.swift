@@ -33,9 +33,10 @@ final class PadSettingsSamples {
     private let sync: PhoneWorkoutSyncStatusViewModel
     private var hasStarted = false
 
-    init() {
+    /// `hasHevy` is false for a picture of the page that asks for a key.
+    init(hasHevy: Bool) {
         let moment = moment
-        let server = SampleServer(moment: moment)
+        let server = SampleServer(moment: moment, hasHevy: hasHevy)
         bodyMass = PhoneBodyMassStore(settings: settings, cache: .bodyMass(rootURL: folder),
                                       persistence: SampleIntents(), clientProvider: { server })
         weighIns = BodyMassHealthSyncStore(settings: settings, persistence: .init(rootOverride: folder), healthKit: health,
@@ -69,8 +70,8 @@ final class PadSettingsSamples {
                        },
                        onClose: {}, onConnected: screen.onConnected, form: form, cardioStore: cardio, prayerStore: prayer,
                        decayPauseStore: decay, fadingSpeedStore: fading, lockScreenPanel: screen.lockScreenPanel,
-                       nearbyHeart: TrainFixture.nearbyHeart, hevySwitch: hevy, hevyConnection: hevyConnection,
-                       workoutHistory: screen.workoutHistory, logsHere: screen.logsHere, friends: screen.friends)
+                       hevySwitch: hevy, hevyConnection: hevyConnection,
+                       workoutHistory: screen.workoutHistory, friends: screen.friends)
     }
 
     func start() async {
@@ -159,10 +160,11 @@ private actor SampleServer: BodyMassAPI, DecayPauseAPI, FadingSpeedAPI, WorkoutS
     private var pausedAt: Date?
     private var fadingSpeed = SkillDecay.Speed.initial
     private var hevy = WorkoutSourcesPayload.Hevy(isOn: true, changedAt: nil)
-    private var hevyKey = HevyConnectionPayload(state: .notConnected)
+    private var hevyKey: HevyConnectionPayload
 
-    init(moment: Date) {
+    init(moment: Date, hasHevy: Bool) {
         self.moment = moment
+        hevyKey = hasHevy ? .init(state: .connected, connectedAt: moment.addingTimeInterval(-90 * 86_400)) : .init(state: .notConnected)
         pausedAt = moment.addingTimeInterval(-2 * 86_400)
     }
 

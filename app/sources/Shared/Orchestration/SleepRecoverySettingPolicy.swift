@@ -129,7 +129,7 @@ extension SleepRecoverySettingPolicy {
 /// saved. The switch goes back to the saved setting, so the words name that one.
 public enum SleepRecoveryCopy {
     public static func notSaved(stillOn: Bool) -> String {
-        "Your change couldn't be saved, so Sleep recovery is still \(stillOn ? "on" : "off"). Try again."
+        "Your change couldn't be saved, so Sleep is still \(stillOn ? "on" : "off"). Try again."
     }
 
     /// Registers this table under `sleepRecovery`, the same way

@@ -334,7 +334,8 @@ RIGHTS_WORDS = {"ours": "Ours", "made for us": "Made for us with an image tool",
 
 def shipped() -> list[str]:
     """What a build carries. Developer builds alone carry the folders app/project.yml leaves out of Release."""
-    files = [p for p in tracked("app/sources") if p.lower().endswith(SHIPPED)]
+    # The training figures are folder resources in the iOS and Watch targets.
+    files = [p for p in tracked("app/sources", "design/assets/own-body") if p.lower().endswith(SHIPPED)]
     return enough([p for p in files if not any(left_out(part) for part in Path(p).parts)], 700, "shipped files")
 
 

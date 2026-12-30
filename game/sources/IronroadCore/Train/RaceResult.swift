@@ -2,7 +2,7 @@ import Foundation
 
 /// How a race against one ghost ended. It is hard on purpose: a tie is the
 /// ghost's, and so is a race that you left before its end, for the ghost runs on
-/// (Ollie, 29 December 2026: "your ghost can beat you and thrash you").
+/// (Ollie, 29 December 2026: "your ghost can beat you").
 public struct RaceResult: Codable, Sendable, Equatable {
     /// You stopped before the distance or the time that was set.
     public struct Stop: Codable, Sendable, Equatable {
@@ -39,8 +39,8 @@ public struct RaceResult: Codable, Sendable, Equatable {
         self.change = change
     }
 
-    /// Of the race's time, from where it is no longer close.
-    public static let thrashing = 0.05
+    /// Of the race's time, from where the party is as wild as it gets.
+    private static let wildest = 0.1
 
     /// As with the medals: to beat somebody, be faster.
     public var ghostWon: Bool { stop != nil || gapSeconds < 0.05 }
@@ -48,13 +48,12 @@ public struct RaceResult: Codable, Sendable, Equatable {
     public var counts: Bool { change == nil }
     /// As it stands in the score.
     public var wonBy: RaceWinner { !counts ? .nobody : ghostWon ? .ghost : .you }
-    /// Whoever won did so by a long way.
-    public var isThrashing: Bool { (gapSeconds < 0) == ghostWon && abs(gapSeconds) >= max(10, Self.thrashing * raceSeconds) }
+    /// How much of the race's time was between you.
+    public var share: Double { raceSeconds > 0 ? abs(gapSeconds) / raceSeconds : 0 }
 
     /// How wild its party is, from 0 to 1. The bigger the gap, or the more of it you left undone, the bigger.
     public var joy: Double {
-        let gap = raceSeconds > 0 ? abs(gapSeconds) / raceSeconds : 0
-        return min(1, 0.25 + 0.75 * max(min(gap / (2 * Self.thrashing), 1), 1 - (stop?.share ?? 1)))
+        min(1, 0.25 + 0.75 * max(min(share / Self.wildest, 1), 1 - (stop?.share ?? 1)))
     }
 }
 

@@ -16,6 +16,11 @@ final class WrittenRow: RunSource {
     private static let medalPoints: [(seconds: Double, metres: Double)] = [(0, 0), (276, 1_000), (552, 2_000), (731, 2_638), (761, 2_750.2), (828, 3_000),
                                                                            (923, 3_361), (947, 3_458.4), (1_323, 5_000)]
 
+    /// Ten minutes: slow after the first two, and stopped at 5:43. The other gets to the end.
+    private static let timed: [(seconds: Double, metres: Double)] = [(0, 0), (139, 360), (227, 524), (343.7, 865), (600, 1_500), (3_600, 9_000)]
+    private static let timedWon: [(seconds: Double, metres: Double)] = [(0, 0), (600, 2_050), (3_600, 12_300)]
+    private static let isTimed = TrainFixture.photograph == .rowTimed || TrainFixture.photograph == .rowTimedWon
+
     let runs: RunsToRace
     private let points: [(seconds: Double, metres: Double)]
     private var body: RunBody?
@@ -24,39 +29,55 @@ final class WrittenRow: RunSource {
     private var last = Date.distantPast
     private let isBehind: Bool
     private let strokes: Double
+    private let before: RunHistoryItem?
     /// The row was over, and five minutes later somebody rowed 640 m on it.
     private(set) var unclaimed: Double?
 
     init(_ board: TrainFixture.Board, at instant: Date, moment: Double) {
         isBehind = board == .rowBehind
-        let isOfMedals = board.isOfMedals, seconds = isBehind ? 761.0 : isOfMedals ? 947 : 953
-        points = isOfMedals ? Self.medalPoints : Self.points
+        let isOfMedals = board.isOfMedals, seconds = Self.isTimed ? 227 : isBehind ? 761.0 : isOfMedals ? 947 : 953
+        points = Self.isTimed ? TrainFixture.photograph == .rowTimed ? Self.timed : Self.timedWon : isOfMedals ? Self.medalPoints : Self.points
         strokes = isBehind ? 26 : isOfMedals ? 27 : 28
         // The newest first, for 5,000 m. The last was at 2:17, the usual is 2:19 and the best 2:14. With medals one was at 2:16, and the last holds bronze.
-        let written = [1_372.0, 1_400, isOfMedals ? 1_360 : 1_412, 1_340, 1_426].enumerated().map { index, time in
+        let written = (Self.isTimed ? [600.0] : [1_372, 1_400, isOfMedals ? 1_360 : 1_412, 1_340, 1_426]).enumerated().map { index, time in
             RunHistoryItem(id: "row-\(index)", recordID: nil, title: "Row", startedAt: instant.addingTimeInterval(-86_400 * Double(3 + 4 * index)), activeSeconds: time,
-                           raceSeconds: time, distanceMetres: 5_000, hasTrack: false, source: "ironroad", isIndoor: true)
+                           raceSeconds: time, distanceMetres: Self.isTimed ? 2_000 : 5_000, hasTrack: false, source: "ironroad", isIndoor: true)
         }
-        runs = RunsToRace(activity: .rowing, target: .metres(5_000), written: isOfMedals ? WrittenRace.ranked(written, .rowing) : written, now: instant)
+        before = written.first
+        runs = RunsToRace(activity: .rowing, target: Self.isTimed ? .seconds(600) : .metres(5_000), written: isOfMedals ? WrittenRace.ranked(written, .rowing) : written, now: instant)
         runs.isIndoor = true
         runs.set(medals: isOfMedals ? Set(Medal.allCases) : [])
         runs.choose(.lastTime)
-        let start = (WrittenRace.plays ? .now : instant).addingTimeInterval(-seconds - moment)
+        let start = (WrittenRace.plays || Self.isTimed ? .now : instant).addingTimeInterval(-seconds - moment)
         (began, last) = (start, start)
-        var made = RunBody(runID: UUID(), activity: .rowing, isIndoor: true, plannedMetres: 5_000, startedAt: start, distanceSource: .machine)
+        // Keep the usual boards quiet. --ironroad-rival exercises the real draw and crossing on both sizes of screen.
+        let withRival = ProcessInfo.processInfo.arguments.contains("--ironroad-rival")
+        let runID = UUID(uuidString: withRival ? "00000000-0000-4000-8000-000000000001" : "00000000-0000-4000-8000-0000000000FF")!
+        var made = RunBody(runID: runID, activity: .rowing, isIndoor: true, plannedMetres: Self.isTimed ? nil : 5_000, plannedSeconds: Self.isTimed ? 600 : nil, startedAt: start,
+                           distanceSource: .machine, figures: Self.isTimed ? Self.figures : RunBoards.figures(.rowing))
         var ghost = runs.ghost
         // The other boards were drawn before there were medals.
         if !board.isOfMedals { ghost?.medal = nil }
         // As in `WrittenRace`: held for 0:42, and still 10 m behind.
         if [.rowPause, .padRowPause].contains(board) { ghost = ghost?.settingOff(after: moment) }
-        made.race = RaceState(activity: .rowing, plannedMetres: 5_000, ghost: ghost, medals: runs.medalGhosts, levels: [.back: 56])
+        made.race = RaceState(activity: .rowing, plannedMetres: Self.isTimed ? nil : 5_000, ghost: ghost, medals: runs.medalGhosts,
+                              levels: Self.isTimed ? Dictionary(uniqueKeysWithValues: Self.skills.map { ($0.skill, LevelCurve.level(forXP: $0.xp)) }) : [.back: 56],
+                              allowsRowRival: withRival)
         body = made
-        for second in stride(from: 1.0, through: seconds, by: 1) { reach(start.addingTimeInterval(second)) }
+        for second in stride(from: 1.0, through: seconds + (Self.isTimed ? moment : 0), by: 1) { reach(start.addingTimeInterval(second)) }
         let here = start.addingTimeInterval(seconds)
         if [.machineWho, .padMachineWho].contains(board) { unclaimed = 640 }
         if [.rowPause, .rowGhost, .padRowPause].contains(board) || unclaimed != nil { hold(at: here) }
         if board == .rowGhost { body?.stepRace(isFaster: true, at: here.addingTimeInterval(1)) }
         if WrittenRace.plays { Task { await play() } }
+    }
+
+    private static let skills: [(skill: Skill, xp: Int)] = [(.conditioning, 2_060), (.quads, 152_500), (.back, 242_499), (.glutes, 118_000), (.hamstrings, 70_055), (.biceps, 60_500),
+                                                            (.core, 18_840), (.calves, 81_500), (.endurance, 321_000)]
+    private static var figures: TrainPlayerFigures {
+        TrainPlayerFigures(schemaVersion: 1, scoringVersion: ScoringVersion.v10.id, instant: .now, bodyMassKilograms: 80, energyMultiplier: 1, trainingMultiplier: nil,
+                           comebackMultiplier: nil, drinkMultiplier: nil,
+                           totalsBefore: skills.map { .init(skill: $0.skill.rawValue, earned: Double($0.xp), granted: 0, decayed: 0, muscleMemory: 0) })
     }
 
     private func metres(at seconds: Double) -> Double {
@@ -72,14 +93,44 @@ final class WrittenRow: RunSource {
         // 2:34, 4:20, 8:24 and 0:35 of the board, or 0:29 of the one with medals.
         body.zones.add(now.timeIntervalSince(last), zone: ([154.0, 414, 918].firstIndex { seconds <= $0 } ?? 3) + 1)
         let metres = body.metres ?? 0
+        if Self.isTimed {
+            if case .figures(let worth) = RunPreview.read(body, at: now) { body.reachRace(at: now, isLooking: false, worth: worth) }
+            (last, self.body) = (now, body)
+            return
+        }
         body.reachRace(at: now, ahead: [LevelAhead(skill: .back, level: 57, atMetres: 3_983)], reached: [(.back, metres >= 3_983 ? 57 : 56)])
         last = now
         self.body = body
     }
 
-    var stage: RunStage? { body.map { $0.clock.isPaused ? .paused : .going } }
-    var result: PhoneClaimedResult? { nil }
-    var actions: RunActions { RunActions(pause: pause, resume: resume) }
+    private var saved: RunSaved?
+    private(set) var result: PhoneClaimedResult?
+    var stage: RunStage? { saved.map(RunStage.finish) ?? body.map { $0.clock.isPaused ? .paused : .going } }
+    var actions: RunActions {
+        guard Self.isTimed else { return RunActions(pause: pause, resume: resume) }
+        return RunActions(pause: pause, resume: resume, finish: {
+            self.pause()
+            self.body?.finishPressedAt = self.last
+            self.saved = .no
+        }, keepGoing: {
+            self.saved = nil
+            self.body?.finishPressedAt = nil
+            self.resume()
+        }, save: save, leave: { (self.saved, self.body) = (nil, nil) })
+    }
+
+    private func save() {
+        saved = .waiting
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard let body, case .figures(let worth) = RunPreview.read(body, at: .now) else { return }
+            let paid = RunSkillRow.rows(worth.bySkill, .rowing, Self.figures).map { row in
+                (row.skill, worth.bySkill[row.skill] ?? 0, Double(Self.skills.first { $0.skill == row.skill }?.xp ?? 0) + (worth.bySkill[row.skill] ?? 0))
+            }
+            result = .init(outcome: TrainLogBoards.result(body.kind.name, hasChest: true, paid, carried: 774), pours: true)
+        }
+    }
+
     var race: RaceActions {
         RaceActions(step: { self.body?.stepRace(isFaster: $0, at: .now) }, choose: { self.body?.race($0, at: .now) }, medals: { self.body?.race(medals: $0) })
     }
@@ -92,8 +143,18 @@ final class WrittenRow: RunSource {
     func reading(at now: Date) -> RunReading? {
         guard let body else { return nil }
         let metres = body.metres ?? 0
+        if Self.isTimed {
+            var worth: RunWorth?
+            if case .figures(let figures) = RunPreview.read(body, at: now) {
+                worth = RunWorth(total: figures.total, bySkill: figures.bySkill, next: figures.nextLevel.map { .init(level: $0.level, metres: $0.metresAway) })
+            }
+            var reading = RunReading(body: body, now: now, signal: .good, worth: worth, before: before)
+            reading.cadence = 27
+            return reading
+        }
+        let awards = RunBoards.awards(.rowing).map { ($0.skill, $0.xp * metres / 5_000) }
         var reading = RunReading(body: body, now: now, signal: .good, heart: HeartRateReading(beats: isBehind ? 150 : 158, at: now), heartZone: isBehind ? 3 : 4,
-                                 worth: RunWorth(total: metres * 4.8415, bySkill: [:], next: metres < 3_983 ? .init(level: 57, metres: 3_983 - metres) : nil))
+                                 worth: RunWorth(total: metres * 4.8415, bySkill: Dictionary(uniqueKeysWithValues: awards), next: metres < 3_983 ? .init(level: 57, metres: 3_983 - metres) : nil))
         reading.cadence = strokes
         return reading
     }

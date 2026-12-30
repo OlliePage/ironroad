@@ -175,7 +175,7 @@ public enum WebhookRouter {
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .immediateNeutral,
         // The version new workouts are scored under without outfits, so a
         // skill's page lists the neglect bonus only while the next one would
-        // earn it. With `outfits` that is v9, whatever this says.
+        // earn it. With `outfits` that is `.withOutfits`, whatever this says.
         scoringVersion: ScoringVersion = .current,
         // The XP Forecast (`pr-xp-forecast-api`). Nil, or `xpForecastEnabled`
         // false, serves every `/forecast` route as 503.
@@ -391,7 +391,7 @@ public enum WebhookRouter {
                 } else {
                     activeEffects = []
                 }
-                let scoringVersion = outfits == nil ? scoringVersion : .v9
+                let scoringVersion = outfits == nil ? scoringVersion : .withOutfits
                 if scoringVersion.neglect != nil {
                     let totals = try await xpStore.totals(for: caller.user)
                     if let effect = NeglectBonus.activeEffect(
@@ -827,7 +827,7 @@ public enum WebhookRouter {
                 let capability = try decodeExactJSON(RandomEventCapabilityRequest.self, from: data, keys: [],
                     optionalKeys: RandomEventCapabilityRequest.keys)
                 // An empty request answers for nobody, and a null is not an answer.
-                guard !capability.answers.isEmpty else { throw StrictJSONError.invalid }
+                guard !capability.answers.isEmpty || capability.smithWager != nil else { throw StrictJSONError.invalid }
                 let user = caller.user
                 let date = now()
                 try await randomEvents.setCapability(capability, at: date, for: user)
@@ -836,6 +836,36 @@ public enum WebhookRouter {
                 return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
+            } catch { return eventFailure(error) }
+        }
+        players.post("/events/wager", .appWrite) { request, _, caller -> Response in
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let decision = try decodeExactJSON(SmithWagerDecision.self, from: data, keys: ["id", "accept"])
+                guard !decision.id.isEmpty else { throw StrictJSONError.invalid }
+                return try apiJSONResponse(.ok, try await randomEvents.decideSmithWager(decision, at: now(), for: caller.user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the wager.")
+            } catch RandomEventStoreError.conflict {
+                return apiError(.conflict, code: "wager_changed", message: "Check your latest wager in Visitors.")
+            } catch { return eventFailure(error) }
+        }
+        players.post("/events/wager/seen", .appWrite) { request, _, caller -> Response in
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let farewell = try decodeExactJSON(SmithFarewellRequest.self, from: data, keys: ["id"])
+                guard !farewell.id.isEmpty, !farewell.id.utf8.contains(0) else { throw StrictJSONError.invalid }
+                return try apiJSONResponse(.ok, try await randomEvents.markSmithFarewell(farewell, at: now(), for: caller.user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the wager.")
+            } catch RandomEventStoreError.conflict {
+                return apiError(.conflict, code: "wager_changed", message: "Check your latest wager in Visitors.")
             } catch { return eventFailure(error) }
         }
         players.post("/events/:eventID/complete", .appWrite, watch: .ordinary) { request, context, caller -> Response in
@@ -2109,8 +2139,9 @@ public enum WebhookRouter {
             let bag = bag.withShopOpen(shop?.isOpen ?? false)
             guard let outfits else { return bag }
             let worn = bag.wornBySlot, levels = try await wearLevels(for: user)
-            return bag.withLiftingXPMultiplier(outfits.wornPieces(worn, levelsBySkill: levels).liftingXPMultiplier)
-                .withSkillGear(ScoringVersion.v9.skillGear?.boosts(worn: worn, levelsBySkill: levels))
+            return bag.withLiftingXPMultiplier(outfits.wornPieces(
+                worn, levelsBySkill: levels, smithGear: bag.gear?.smithPiece(worn[.body])).liftingXPMultiplier)
+                .withSkillGear(ScoringVersion.withOutfits.skillGear?.boosts(worn: worn, levelsBySkill: levels))
         }
         @Sendable func withPieceBoost(_ find: EquipmentDiscoveryPayload) -> EquipmentDiscoveryPayload {
             find.withLiftingXPMultiplier(outfits?.multiplier(for: find.item.id))
@@ -3008,9 +3039,9 @@ public enum WebhookRouter {
                 }
                 switch try await derivedAwards.record(
                     award, source: source, receivedAt: receivedAt,
-                    // Where gear counts, a sitting counts under v9, as a new
+                    // Where gear counts, a sitting counts under `.withOutfits`, as a new
                     // workout does. The two pay a bare sitting the same.
-                    scoringVersion: (outfits == nil ? ScoringVersion.current : .v9).id, for: user
+                    scoringVersion: (outfits == nil ? ScoringVersion.current : .withOutfits).id, for: user
                 ) {
                 case .recorded(let totals, let xp):
                     // A mindful sitting is the Prayer diary's evidence. The
@@ -3077,6 +3108,8 @@ public enum WebhookRouter {
                 do {
                     record = try HealthActivities.validate(submission, now: receivedAt)
                     record.planID = HealthActivities.planID(request.headers[.init(HealthActivities.planHeader)!])
+                    // The track says it as well, but comes after the outing has been paid.
+                    record.plannedSeconds = ActivityTrackSubmission.target(request.headers[.init(ActivityTrackSubmission.targetHeader)!]).seconds
                 } catch let reason as HealthActivityValidationError {
                     return apiError(.badRequest, code: "health_activity_invalid",
                         message: healthActivityInvalidMessage(reason),

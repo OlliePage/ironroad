@@ -186,7 +186,7 @@ struct HomeFadingPanel: View {
             }
             .lineLimit(1)
             tiles {
-                ForEach(grid.snapshots) { snapshot in
+                ForEach(grid.gridSnapshots(across: columns)) { snapshot in
                     SkillIcon(skill: snapshot.skill).frame(width: 30, height: 30)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(IronroadStyle.skillStone, in: RoundedRectangle(cornerRadius: 3))

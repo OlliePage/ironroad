@@ -55,6 +55,22 @@ final class WatchJourneyTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier == 'watch.gear.button' AND label == %@", title)).firstMatch
     }
 
+    func testTrainChestReturnsToRoutines() {
+        open("train", "--ironroad-train-state", "WatchSaved")
+        tap(thing("watch.train.done"))
+        tap(thing("watch.box.chest"))
+        let name = thing("watch.box.result")
+        see(name, "The saved workout did not show its rewards")
+        XCTAssertEqual(name.label, "Lesser Lamp ×2")
+        tap(thing("watch.box.select.lamp_greater"))
+        XCTAssertEqual(name.label, "Greater Lamp")
+        tap(thing("watch.box.select.lamp_standard"))
+        XCTAssertEqual(name.label, "Standard Lamp")
+        tap(thing("watch.box.done"))
+        see(thing("watch.train.routines"), "Done should go straight to Routines")
+        XCTAssertFalse(thing("watch.box.inventory").exists)
+    }
+
     func testBoxesAreOpenedAndGearIsChanged() {
         let chest = thing("watch.box.chest"), hood = thing("watch.box.gear.leather_hood"), next = thing("watch.box.next")
         let result = thing("watch.outcome.detail"), action = thing("watch.outcome.action")

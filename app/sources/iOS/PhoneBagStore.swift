@@ -20,6 +20,10 @@ final class PhoneBagStore: ObservableObject {
     @Published private var storedItems: [ItemStack] = []
     @Published private var loadedReady = false
     var snapshot: BagPayload? { isPreview || scope == currentScope ? storedSnapshot : nil }
+    var wardrobeOutfit: (worn: [WornSlot: ItemID], readAt: Date)? {
+        guard !isPreview, let snapshot, let readAt = outfitReadAt else { return nil }
+        return (snapshot.wornBySlot, readAt)
+    }
     var items: [ItemStack] { isPreview || scope == currentScope ? storedItems : [] }
     var ready: Bool { isPreview || (scope == currentScope && loadedReady) }
     /// What the server says is worn in each slot, for this account only.
@@ -43,6 +47,7 @@ final class PhoneBagStore: ObservableObject {
     @Published private(set) var isLastKnown = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var lastSuccessfulReadStartedAt: Date?
+    private var outfitReadAt: Date?
     @Published private(set) var lastSmallCelebration: SmallCelebrationNotice?
     /// Called when a bag from the server changes what the next workout pays:
     /// something was put on or taken off, or a drink began or stopped waiting.
@@ -215,7 +220,7 @@ final class PhoneBagStore: ObservableObject {
                   settings.configuration?.url == read.url, settings.configuration?.key == read.key,
                   settings.writeConfiguration?.url == write.url, settings.writeConfiguration?.key == write.key
             else { return false }
-            try accept(payload, scope: scope, startedAt: requestStartedAt)
+            try accept(payload, scope: scope, startedAt: requestStartedAt, wearAcceptedAt: Date())
             if accepts(owner, scope: scope, configurationVersion: configurationVersion),
                settings.configuration?.url == read.url, settings.configuration?.key == read.key,
                settings.writeConfiguration?.url == write.url, settings.writeConfiguration?.key == write.key,
@@ -423,12 +428,15 @@ final class PhoneBagStore: ObservableObject {
 
     /// A read or write's bag, once its owner, scope and configuration have
     /// been accepted: shown, then saved for offline use.
-    private func accept(_ payload: BagPayload, scope: String, startedAt: Date) throws {
+    private func accept(_ payload: BagPayload, scope: String, startedAt: Date, wearAcceptedAt: Date? = nil) throws {
         let rows = try BagInventoryProjection.rows(payload)
         let changesPay = BagInventoryProjection.changesPay(from: storedSnapshot, to: payload)
         pendingDrinks.settle(waiting: payload.waitingDrinks)
         // A piece that reads 100 has had its repair.
         pendingRepairs = pendingRepairs.filter { payload.gear?.condition(of: $0.key) != nil }
+        // Skills can still read the old outfit while a wear change is in flight.
+        let observedAt = wearAcceptedAt ?? startedAt
+        outfitReadAt = observedAt
         storedSnapshot = payload
         storedItems = rows.map(\.stack)
         loadedReady = true
@@ -436,7 +444,7 @@ final class PhoneBagStore: ObservableObject {
         isLastKnown = false
         errorMessage = nil
         wearErrorMessage = nil
-        do { try cache.save(payload, at: Date(), scope: scope) }
+        do { try cache.save(payload, at: Date(), scope: scope, observedAt: observedAt) }
         catch { errorMessage = "Inventory updated, but couldn't be saved for offline use." }
         if changesPay { onPayChanged?() }
     }
@@ -462,6 +470,7 @@ final class PhoneBagStore: ObservableObject {
         storedItems = []
         loadedReady = false
         lastSuccessfulReadStartedAt = nil
+        outfitReadAt = nil
         isLoading = false
         endUpdating()
         wearErrorMessage = nil
@@ -477,6 +486,7 @@ final class PhoneBagStore: ObservableObject {
             if let saved = try cache.load(scope: next) {
                 storedItems = try BagInventoryProjection.rows(saved.value).map(\.stack)
                 storedSnapshot = saved.value
+                outfitReadAt = saved.observedAt ?? saved.savedAt
                 loadedReady = true
                 isLastKnown = true
             }

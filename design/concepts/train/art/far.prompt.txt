@@ -1,7 +1,7 @@
 origin: generated
-tool: composed in code from existing app art; no image model
-date: 2026-12-27
-subject: sh-train-in-ironroad concept
+tool: OpenAI ImageGen, isolated and fitted to the original game tile
+date: 2026-12-30
+subject: Train far at high resolution
 status: proposed
-reference: app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenRoad.imageset/RoadwardenRoad.png
-prompt: Far hills cut from the painted road in code.
+source-revision: 954b9a453, shared TrainRunAssets catalogue before the high resolution scenery pass
+prompt: Replace only the first image. Create a spectacular beautifully painted ultra wide 3:1 landscape panoramic background tile for a premium 2D medieval side-scrolling fantasy journey, edge to edge. Keep the first picture's Scottish alpine landscape, lighting, colour palette and composition but make a breathtaking high definition richly art-directed hand painted world, as intricately shaded and detailed as the portraits in second reference. DO NOT include characters or the portrait. A ridgeline of craggy slate blue alpine summits, highest peak slightly left of centre at 15% height, crisp amber sunset rim light tracing the peaks, streaks of peach and lavender clouds catching golden light across the sky, layers and layers of misty indigo wooded pine hills framing a winding golden reflective lake in the distant valley. Small stone castle tower ruins in silhouette on a rocky outcrop on the right third. Deepening ink blue pine trees scattered along lower edge. The far left edge and far right edges should seamlessly repeat horizontally with matching hills, trees and sky. No sun disk. Cinematic sense of adventure and space, delicate crisp brush shapes like a premium high res 2D RPG, NOT blocky or pixelated, no noise. No UI, words, roads or people. Wide horizontal full bleed landscape.

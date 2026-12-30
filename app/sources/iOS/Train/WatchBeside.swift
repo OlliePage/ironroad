@@ -16,9 +16,8 @@ final class WatchBeside {
     enum Chip: Equatable {
         /// `isBack`: at rest, and no faster than as the last set began.
         case beats(Int, isBack: Bool)
-        /// The Watch was helping and is not heard. A tap asks it again.
-        case lost
-        case asking
+        /// The Watch has gone, which is said for some seconds.
+        case gone
     }
 
     @ObservationIgnored private let store: LiveWorkoutStore
@@ -34,9 +33,18 @@ final class WatchBeside {
     /// Whether the Watch has helped with this one. Until it has, nothing says that there is a Watch.
     private var hasHelped = false
     @ObservationIgnored private var isHelping = false
+    @ObservationIgnored private var wasAsking = false
+    /// The Watch has gone, or never came, and the page says so. Once for each time it goes.
+    private(set) var isGone = false
+    @ObservationIgnored private var hasSaidGone = false
+    @ObservationIgnored private var saying: Task<Void, Never>?
+    /// One that is back at once has not gone. After that it is said for so long, and then the page is as without a Watch.
+    static let goneAfter = Duration.seconds(3), saysGoneFor = Duration.seconds(6)
+    @ObservationIgnored var sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     @ObservationIgnored private var wasPaused = false
     /// The set in hand, and the heart as it began.
     @ObservationIgnored private var began: (set: LiveWorkout.RowReference, beats: Int)?
+    @ObservationIgnored private var current: LiveWorkout.RowReference?
     /// The heart as the last set that was logged began.
     private var beatsAtSet: Int?
 
@@ -64,14 +72,14 @@ final class WatchBeside {
         follow()
     }
 
-    /// The app's own: an iPhone's own Watch, or an iPad's through the player's iPhone nearby.
+    /// The app's own: an iPhone's own Watch, or the one that joins an iPad.
     static func make(settings: ConnectionSettings, store: LiveWorkoutStore, run: LiveRun?, heart: WatchFirstHeart,
                      restEnd: RestEndAnnouncer, panel: TrainPanelHost, permitsWork: Bool) -> WatchBeside? {
         #if DEBUG
         if let board = TrainFixture.board { return board.watchBeside(store) }
         #endif
         guard permitsWork else { return nil }
-        let pad = RunRecording.measures ? nil : BesideHost(WorkoutInHand(store: store, run: run), link: PadBesideLink.make(settings: settings))
+        let pad = RunRecording.measures ? nil : BesideHost(WorkoutInHand(store: store, run: run, tellsRace: true), link: PadBesideLinks.make(settings: settings))
         guard let host = BesideHost.make(settings: settings, store: store, run: run) ?? pad else { return nil }
         heart.join(host.link)
         return WatchBeside(store: store, run: run, host: host, restEnd: restEnd, panel: panel)
@@ -86,6 +94,7 @@ final class WatchBeside {
         let inHand = store.workout?.id ?? run?.body.flatMap { $0.stretches == nil ? $0.runID : nil }
         if inHand != workoutID {
             (workoutID, isTold, hasHelped, wasPaused, began, beatsAtSet) = (inHand, false, false, false, nil, nil)
+            stopSaying()
             // It has been saved or thrown away, and the Watch may go.
             if inHand == nil { host.follow() }
         }
@@ -104,7 +113,40 @@ final class WatchBeside {
         wasPaused = isPaused
     }
 
-    /// A tap on the grey heart.
+    var isReady: Bool { link.isReady }
+    /// How many pages of a workout being set up are open: one opens before the last has gone.
+    @ObservationIgnored private var pagesOpen = 0
+
+    func setUp(_ isOpen: Bool) {
+        pagesOpen += isOpen ? 1 : -1
+        if isOpen { return link.prepare() }
+        // START takes the page away a moment before there is a workout.
+        Task { [weak self, sleep] in
+            try? await sleep(.seconds(3))
+            guard let self, pagesOpen <= 0 else { return }
+            link.standDown()
+        }
+    }
+
+    private func stopSaying() {
+        saying?.cancel()
+        (saying, isGone, hasSaidGone) = (nil, false, false)
+    }
+
+    private func sayGone() {
+        guard workoutID != nil, !hasSaidGone else { return }
+        hasSaidGone = true
+        saying = Task { [weak self, sleep] in
+            do {
+                try await sleep(Self.goneAfter)
+                self?.isGone = true
+                try await sleep(Self.saysGoneFor)
+                self?.isGone = false
+            } catch {}
+        }
+    }
+
+    /// As a set begins, or a pause ends. Nothing on the page asks for it.
     func askAgain() {
         guard hasHelped, link.state != .helping, link.state != .asking,
               case .going(let state) = host.standing else { return }
@@ -124,9 +166,13 @@ final class WatchBeside {
         }
         noteSet()
         restEnd?.watchChanged()
+        let isOver = state == .lost && isHelping || state == .none && wasAsking
+        wasAsking = state == .asking
+        if isOver { sayGone() }
         guard isHelping != (state == .helping) else { return }
         isHelping = state == .helping
         guard isHelping else { return }
+        stopSaying()
         hasHelped = workoutID != nil
         // The workout may have gone on while the Watch was opening its app.
         follow()
@@ -135,6 +181,11 @@ final class WatchBeside {
     /// A set begins once the rest before it is over, and not as the one before it ends: the rest between them is what brings the heart down.
     private func noteSet() {
         guard let lift = store.workout else { return }
+        if lift.current != current {
+            // A Watch that went is asked again at each set, for it may be charged or near by now.
+            if current != nil { Task { [weak self] in self?.askAgain() } }
+            current = lift.current
+        }
         if let last = began, lift.current != last.set {
             if lift.row(last.set)?.loggedAt != nil { beatsAtSet = last.beats }
             began = nil
@@ -144,21 +195,17 @@ final class WatchBeside {
     }
 
     func chip(at now: Date) -> Chip? {
+        if isGone { return .gone }
         if let heart = link.heart(at: now) {
             let beats = Int(heart.beats.rounded())
             return .beats(beats, isBack: store.workout?.rest != nil && beatsAtSet.map { beats <= $0 } == true)
         }
-        guard hasHelped else { return nil }
-        return switch link.state {
-        case .helping: nil
-        case .asking: .asking
-        case .lost, .none: .lost
-        }
+        return nil
     }
 
     #if DEBUG
     /// For a board's photograph, and a test of one page: it has helped with the workout in hand.
-    func pose(beatsAtSet: Int?) { (self.beatsAtSet, hasHelped) = (beatsAtSet, true) }
+    func pose(beatsAtSet: Int?, isGone: Bool = false) { (self.beatsAtSet, hasHelped, self.isGone) = (beatsAtSet, true, isGone) }
     #endif
 }
 

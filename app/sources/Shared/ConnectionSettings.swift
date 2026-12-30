@@ -646,6 +646,8 @@ final class ConnectionSettings: NSObject, ObservableObject {
 
     private let defaults: UserDefaults
     private(set) var connectivitySession: WCSession?
+    /// Hears what comes of a workout in hand on the other device (`BesideWire`).
+    var besideHeard: (@MainActor (Data) -> Void)?
     /// The values known to have reached durable storage. Keeping this separate
     /// from the editable published values means an unchanged credential never
     /// has to be written to Keychain again just to close Settings.
@@ -674,12 +676,17 @@ final class ConnectionSettings: NSObject, ObservableObject {
     private let keychainItems: KeychainItems?
     /// Where every player's files are.
     private let playersFolder: URL
+    lazy var wardrobe = WardrobeSession(root: playersFolder)
     /// What would be a setting, were it not of the player's body: no backup has it.
     private let bodyFigures: BodyFigures
     #if os(iOS)
         /// The key each player's iPhone and iPad share for the heart rate (`NearbyHeart`).
         var nearbyKeys = NearbyKeys.keychain
+        /// What the Watch was last handed, so that only a new key sends everything again.
+        private var handedNearbyKey: Data?
     #endif
+    /// The key a player's iPad and Watch share.
+    var nearbyWatchKey = NearbyWatchKey()
     /// The keys that shipped inside this build, if any. Injected rather than
     /// read statically so a test can supply its own, and so the preview
     /// profile can be handed none: a UI test must see an unconfigured phone
@@ -1138,6 +1145,15 @@ final class ConnectionSettings: NSObject, ObservableObject {
         RecoveryEnergyScopeIdentity.make(baseURL: cacheBaseURL, readKey: readKey, accountTag: accountTag)
     }
 
+    /// Artwork follows the committed, usable connection. A draft in Settings
+    /// cannot prepare artwork under the name of a different player.
+    var wardrobeScope: String? {
+        let scope = accountScope
+        guard configuration != nil, scope == savedAccountScope,
+              scope != RecoveryEnergyScopeIdentity.unconfigured else { return nil }
+        return scope
+    }
+
     /// The same for the saved connection, whatever is typed in Settings.
     private var savedAccountScope: String {
         RecoveryEnergyScopeIdentity.make(baseURL: URL(string: persistedServerURLString), readKey: persistedReadKey,
@@ -1380,6 +1396,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
             if changeWatchConnection({ $0.keyWasRefused() }) { return }
         #endif
         signInHasEnded = true
+        wardrobe.leave()
         configurationVersion &+= 1
     }
 
@@ -1664,6 +1681,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
         persistedNotificationWriteKey = notificationKey
         persistenceErrorMessage = nil
         signInHasEnded = false
+        wardrobe.leave(except: wardrobeScope)
         // Whoever comes back finds what they left, if it is still there.
         playersToClear.removeAll { $0 == scope }
         defaults.removeObject(forKey: Keys.deletionAsked)
@@ -1922,6 +1940,7 @@ final class ConnectionSettings: NSObject, ObservableObject {
                 signInHasEnded = false
                 configurationVersion &+= 1
             }
+            if activeChanged || firstCommit { wardrobe.leave(except: wardrobeScope) }
             if isSomebodyElse { clearLeftPlayers() }
             letGoOfEndedSignIn()
             return true
@@ -2038,12 +2057,17 @@ final class ConnectionSettings: NSObject, ObservableObject {
         }
         let traces = PlayerTraces(folder: playersFolder, defaults: defaults), deleted = defaults.string(forKey: Keys.deletedPlayer)
         for scope in playersToClear where scope != savedAccountScope {
+            wardrobe.retire(scope)
             let isDeleted = scope == deleted
             let isClear = traces.clear(scope, keepingUnsent: Self.isWatch && !isDeleted,
                                        withUnnamed: isDeleted && (isDeletion || isLaunch))
             #if os(iOS)
                 // iCloud takes it off their other devices as well, so it stays for a player who only makes way.
                 if isDeleted { nearbyKeys.delete(scope) }
+                if isDeleted { nearbyWatchKey.delete(scope) }
+            #elseif os(watchOS)
+                // The Watch's own copy, which iCloud does not know of. The iPhone hands it over again.
+                nearbyWatchKey.keys.delete(scope)
             #endif
             if isClear, isLaunch { playersToClear.removeAll { $0 == scope } }
         }
@@ -2085,9 +2109,15 @@ final class ConnectionSettings: NSObject, ObservableObject {
 
     func sendConfigurationToWatch() {
         #if os(iOS)
-            guard let session = connectivitySession, let context = savedWatchApplicationContext else { return }
+            guard let session = connectivitySession, var context = savedWatchApplicationContext else { return }
+            let nearby = nearbyWatchKey.toHand(savedAccountScope)
+            context.merge(nearby) { _, new in new }
             do {
                 try session.updateApplicationContext(context)
+                if session.isPaired, session.isWatchAppInstalled, let key = nearby[NearbyWatchKey.contextKey] as? Data {
+                    handedNearbyKey = key
+                    nearbyWatchKey.wasHanded(savedAccountScope)
+                }
             } catch {
                 // The latest context is sent again when the session activates.
                 // Phone reads remain usable even when no watch is paired.
@@ -2099,6 +2129,15 @@ final class ConnectionSettings: NSObject, ObservableObject {
             }
         #endif
     }
+
+    #if os(iOS)
+        /// When the app comes to the front.
+        func sendNearbyKeyToWatch() {
+            guard connectivitySession != nil, let key = nearbyWatchKey.toHand(savedAccountScope)[NearbyWatchKey.contextKey] as? Data,
+                  key != handedNearbyKey else { return }
+            sendConfigurationToWatch()
+        }
+    #endif
 
     /// Transport reads committed fields, never an in-progress Settings draft.
     /// An unreadable phone profile must not revoke a still-usable Watch profile,
@@ -2395,7 +2434,29 @@ final class ConnectionSettings: NSObject, ObservableObject {
     }
 }
 
+extension ConnectionSettings: BesideWire {
+    func listen(_ heard: @escaping @MainActor (Data) -> Void) { besideHeard = heard }
+
+    func tell(_ data: Data) async throws {
+        guard let session = connectivitySession, session.activationState == .activated, session.isReachable else { throw WCError(.notReachable) }
+        try await withCheckedThrowingContinuation { (went: CheckedContinuation<Void, any Error>) in
+            Self.send(data, by: session, went)
+        }
+    }
+
+    /// Apple answers on a queue of its own.
+    nonisolated private static func send(_ data: Data, by session: WCSession, _ went: CheckedContinuation<Void, any Error>) {
+        session.sendMessageData(data, replyHandler: { _ in went.resume() }, errorHandler: { went.resume(throwing: $0) })
+    }
+}
+
 extension ConnectionSettings: WCSessionDelegate {
+    /// Only a workout in hand is told as bare data.
+    nonisolated func session(_ session: WCSession, didReceiveMessageData messageData: Data, replyHandler: @escaping (Data) -> Void) {
+        replyHandler(Data())
+        Task { @MainActor [weak self] in self?.besideHeard?(messageData) }
+    }
+
     nonisolated func session(
         _ session: WCSession,
         activationDidCompleteWith activationState: WCSessionActivationState,
@@ -2528,11 +2589,14 @@ extension ConnectionSettings: WCSessionDelegate {
             let transfer = WatchConnectionTransfer.parse(applicationContext)
             // Read by itself: a message without a usable connection may carry it.
             let grant = WatchGrant.parse(applicationContext)
-            guard transfer != nil || grant != nil else { return }
+            let nearby = NearbyWatchKey.Handed(applicationContext)
+            guard transfer != nil || grant != nil || nearby != nil else { return }
 
             Task { @MainActor [weak self] in
                 if let transfer { self?.applyTransferredContext(transfer, freshDelivery: true) }
                 self?.takeWatchGrant(grant)
+                // Somebody else's iPhone has nothing to give this Watch's player.
+                if let self, let nearby, nearby.player == BesideState.mark(of: savedAccountScope) { NearbyKeys.keep(nearby.key, savedAccountScope) }
             }
         #endif
     }
@@ -2862,6 +2926,7 @@ extension ConnectionSettings {
             persistenceErrorMessage = Self.keychainErrorMessage(for: status)
             return false
         }
+        wardrobe.leave()
         if let world { forget(world: world) }
         defaults.removeObject(forKey: Keys.deletionAsked)
 

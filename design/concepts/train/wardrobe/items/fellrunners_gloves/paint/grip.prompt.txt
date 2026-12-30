@@ -1,0 +1,6 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/accessory-fits.cjs
+reference 1: design/concepts/train/wardrobe/upper.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_gloves.imageset/Item_fellrunners_gloves@3x.png
+prompt: Heather-green fingerless wool with a plum binding and stitched brown finger guards. Match the leather_palm_guards attachment in the training atlas. Render the isolated grip on a transparent canvas.

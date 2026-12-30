@@ -8,6 +8,13 @@ struct GhostPartyArt: Sendable {
     fileprivate let far: UIImage, ground: UIImage, lost: FigureArt
     fileprivate let stride: FigureArt, cheers: FigureArt, fireworks: [UIImage]
 
+    static let poses = ["TrainGhostBeaten", "TrainRunStride", "TrainGhostCheer"]
+
+    func wearing(_ dressed: [String: FigureArt]) -> GhostPartyArt {
+        GhostPartyArt(far: far, ground: ground, lost: dressed["TrainGhostBeaten"] ?? lost,
+                      stride: dressed["TrainRunStride"] ?? stride, cheers: dressed["TrainGhostCheer"] ?? cheers, fireworks: fireworks)
+    }
+
     static func load(_ body: OwnBody?) async -> GhostPartyArt {
         await Task.detached(priority: .userInitiated) {
             GhostPartyArt(far: JourneyArt.picture("TrainRunFar"), ground: JourneyArt.picture("TrainRunGround"), lost: OwnBodyArt.shipped.figure("TrainGhostBeaten", of: body),
@@ -84,10 +91,11 @@ struct GhostPartyScene: View {
 
     /// One picture beside another, from edge to edge.
     private func row(_ image: UIImage, _ length: CGFloat, _ height: CGFloat, top: CGFloat, _ size: CGSize, _ context: GraphicsContext) {
+        let picture = context.resolve(Image(uiImage: image).interpolation(.high))
         var left = (size.width - length * scale) / 2
         while left > 0 { left -= length * scale }
         while left < size.width {
-            context.draw(pixels(image), in: whole(CGRect(x: left, y: top, width: length * scale, height: height * scale)))
+            context.draw(picture, in: whole(CGRect(x: left, y: top, width: length * scale, height: height * scale)))
             left += length * scale
         }
     }
@@ -145,28 +153,44 @@ struct GhostPartyStage: View {
     let felt: (GhostParty.Cue, GhostParty) -> Void
     /// The winner is in its place, and the words are up.
     @Binding var hasArrived: Bool
-    @State private var art: GhostPartyArt?
+    @State private var art: (subject: Subject, pictures: GhostPartyArt)?
     @Environment(\.ownBody) private var ownBody
+    @Environment(\.wardrobeScope) private var scope
     @State private var started: Date?
+
+    private struct Subject: Equatable {
+        let scope: String?
+        let body: OwnBody?
+    }
 
     var body: some View {
         GeometryReader { proxy in
             let corner = clock.map { GhostParty.Corner(width: $0.width / scale, height: $0.height / scale) }
             let party = GhostParty(page.end, width: proxy.size.width / scale, height: proxy.size.height / scale, corner: corner)
-            TimelineView(.animation(minimumInterval: pace, paused: heldAt != nil)) { timeline in
-                if let art {
-                    let since = heldAt ?? started.map(timeline.date.timeIntervalSince) ?? 0
-                    GhostPartyScene(frame: party.frame(at: since), art: art, medal: page.end.result.ghost.medal, winner: party.winner, scale: scale)
+            let subject = Subject(scope: scope, body: ownBody)
+            WardrobeFigures(poses: GhostPartyArt.poses) { dressed in
+                TimelineView(.animation(minimumInterval: pace, paused: heldAt != nil)) { timeline in
+                    if let art, art.subject.scope == subject.scope {
+                        let since = heldAt ?? started.map(timeline.date.timeIntervalSince) ?? 0
+                        let pictures = art.subject.body == subject.body ? art.pictures.wearing(dressed) : art.pictures
+                        GhostPartyScene(frame: party.frame(at: since), art: pictures,
+                                        medal: page.end.result.ghost.medal, winner: party.winner, scale: scale)
+                    }
                 }
             }
             .contentShape(Rectangle())
             .onTapGesture { skip(party) }
-            .task { await play(party) }
+            .task(id: subject) {
+                let pictures = await GhostPartyArt.load(subject.body)
+                if !Task.isCancelled { art = (subject, pictures) }
+            }
+            .task(id: art != nil) {
+                if art != nil { await play(party) }
+            }
         }
     }
 
     private func play(_ party: GhostParty) async {
-        if art == nil { art = await GhostPartyArt.load(ownBody) }
         guard heldAt == nil else { return }
         // Left part way through and come back to.
         guard started == nil else { return arrive(party) }

@@ -100,7 +100,7 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [saved], timeout: 10), .completed,
                        "The pause toggle should settle at \(target)")
         if paused {
-            XCTAssertTrue(element("phone.settings.decay.since").waitForExistence(timeout: 5))
+            XCTAssertTrue(toggle.label.contains("Paused until"))
         }
         // Switching destination swaps the overlay straight to Stats.
         openSkills()
@@ -122,9 +122,10 @@ final class IronroadDecayWarningAcceptanceTests: XCTestCase {
         guard overview.waitForExistence(timeout: 5) else {
             throw AcceptanceFailure.requiredConnectionControlUnavailable
         }
-        let connection = button("phone.settings.connection")
-        try reveal(connection, in: overview)
-        connection.tap()
+        let connectors = button("phone.settings.connectors")
+        try reveal(connectors, in: overview)
+        connectors.tap()
+        button("phone.settings.connection").tap()
         let screen = element("phone.settings.connection.screen")
         guard screen.waitForExistence(timeout: 5) else {
             throw AcceptanceFailure.requiredConnectionControlUnavailable

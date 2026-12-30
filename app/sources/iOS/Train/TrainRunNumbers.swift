@@ -105,7 +105,7 @@ struct TrainRunNumbers: View {
 
 // MARK: - Its parts
 
-/// "25,377 XP", and "62 in 820 m" at the other end.
+/// "25,377 XP", and at the other end "4 levels up", or "62 in 820 m" while there is none.
 struct RunXPLine: View {
     let page: RunNumbers
     var size: CGFloat = 26, next: CGFloat = 20
@@ -117,9 +117,9 @@ struct RunXPLine: View {
                     .accessibilityIdentifier("train.run.xp")
             }
             Spacer(minLength: 0)
-            if let further = page.next {
+            if let further = page.levelsUp ?? page.next {
                 IronroadStyle.numberText(further, size: next).font(IronroadStyle.gameFont(size: next)).foregroundStyle(TrainPalette.good)
-                    .accessibilityIdentifier("train.run.next-level")
+                    .accessibilityIdentifier(page.levelsUp == nil ? "train.run.next-level" : "train.run.levels-up")
             }
         }
         .lineLimit(1)
@@ -172,7 +172,7 @@ struct RunBackdrop: View {
                 }
                 .darkEdge(2)
                 .frame(height: isAlone ? clock * 1.05 : 116 * scale)
-                if let heart = page.beats {
+                HeartOrGone { if let heart = page.beats {
                     HStack(spacing: 12 * scale) {
                         // As large as it is drawn, without the shrinking that makes the skills' icons all one size.
                         SkillIcon(skill: .conditioning).scaleEffect(1 / Skill.conditioning.iconScale).frame(width: 66 * scale, height: 66 * scale)
@@ -182,7 +182,7 @@ struct RunBackdrop: View {
                     .frame(height: 76 * scale)
                     // Under a distance there is a little more room than under a clock.
                     .padding(.top, page.distance == nil ? 5 * scale : 10)
-                }
+                } }
             }
             .padding(.top, 14 * scale)
         }

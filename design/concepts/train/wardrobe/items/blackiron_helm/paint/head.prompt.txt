@@ -1,0 +1,7 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/upper-fits.cjs
+subject: blackiron_helm head
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_helm.imageset/Item_blackiron_helm@3x.png
+reference 2: design/concepts/train/wardrobe/upper.png
+prompt: Blackened iron visor with old gold edges and bronze rivets. Registered to plate_helm at 880, 920, 284, 309.

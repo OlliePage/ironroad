@@ -104,6 +104,22 @@ struct MachineSessionTests {
         return run
     }
 
+    @Test("Starting a measured row lets Rook join a personal race at halfway")
+    func rookArrives() async throws {
+        let gym = Gym(), run = gym.open()
+        gym.join()
+        let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 1_250, distanceMetres: 5_000, headStartMetres: 0, runID: "prior")
+        #expect(await run.start(Self.rowing, target: .metres(5_000), against: ghost))
+        let started = try #require(run.body)
+        // Use the race created by Start with a known winning draw for the encounter.
+        var row = RunBody(runID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!, activity: started.activity,
+                          isIndoor: true, plannedMetres: started.plannedMetres, startedAt: gym.now, distanceSource: started.distanceSource)
+        row.race = started.race
+        row.reach(2_500, at: gym.now + 625)
+        row.reachRace(at: gym.now + 625)
+        #expect(row.race?.instant(atRaceSeconds: 625).rival != nil)
+    }
+
     @Test("The figure, the track and the race go by the machine")
     func followsTheMachine() async throws {
         let gym = Gym(), run = await aMinute(gym), body = try #require(run.body)

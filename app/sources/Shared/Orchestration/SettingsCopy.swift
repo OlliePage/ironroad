@@ -2,31 +2,38 @@ import IronroadCore
 
 /// What Settings says, kept once so the iPhone's rows and the iPad's panes say the same.
 public enum SettingsCopy {
-    public static let bodyWeightDetail = "Measurements used for your training"
-    /// Until there is a name to show there instead.
-    public static let nameDetail = "What everybody who plays sees"
-    public static let workoutsDetail = "Ironroad, Apple Health and Hevy"
-    public static let mindfulnessDetail = "Apple Health & Prayer XP"
-    public static let notificationsDetail = "Choose your workout alerts"
-    public static let diagnosticsDetail = "Sync status & last update"
+    public static let pauseTitle = "Pause", pauseOffer = "Four weeks a year, if you need it"
     public static let sendTrialRecord = "Send trial record"
+    public static let vibrationTitle = "Vibration"
+    public static let vibrationDetail = "The hammer, rewards and ghosts"
     public static let welcomeTitle = "See the welcome"
-    public static let welcomeDetail = "What the game is about"
     public static let nothingReleased = "Nothing recorded yet"
     public static let reviewHealthAccess = "Review Apple Health access"
     /// The font's own terms ask for its maker's name beside its own (`app/sources/Shared/Fonts/README.md`).
     public static let fontCredit = "Font: RuneScape UF by nayfan, CC BY-ND 3.0"
 
-    public static func connectionDetail(canRead: Bool, canWrite: Bool) -> String {
-        canRead ? (canWrite ? "Connected" : "Read access ready") : "Not connected"
-    }
+    // MARK: Connectors
 
-    // MARK: Sleep recovery
+    public static let on = "On", off = "Off", signedIn = "Signed in", signIn = "Sign in", connect = "Connect", connected = "Connected"
+    public static let notPaired = "Not paired"
+    public static let accountDetail = "How you sign in"
+    public static let healthDetail = "Workouts, sleep, mindful minutes"
+    public static let watchDetail = "Your heart rate, on iPhone and iPad"
+    public static let latestIn = "LATEST IN"
+    public static let missingDetail = "See when each one last checked in"
 
-    public static func sleepDetail(isOn: Bool) -> String {
-        isOn ? "Apple Health & Energy" : "When off, Iron Road counts a standard 8-hour night each morning."
-    }
-    public static let aboutSleep = "About sleep recovery"
+    public static let accountIntro = "You are signed in with Apple."
+    public static let healthIntro = "Choose what Ironroad reads from Apple Health."
+    public static let watchIntro = "Your heart rate shows on your iPhone and iPad as you train."
+    public static let watchOnIPhone = "Your iPhone passes it on. The Watch's own switch is in Settings there."
+    public static let watchNotPaired = "Pair an Apple Watch with this iPhone and it connects by itself."
+
+    public static let workouts = "Workouts"
+    public static let sleep = "Sleep", sleepOn = "Fills your Energy overnight", sleepOff = "Off. An ordinary night is counted."
+    public static let mindfulMinutes = "Mindful minutes", mindfulOn = "Pay Prayer XP", mindfulOff = "Off. What you have stays."
+    public static let heartRatesDetail = "Your highest and your resting rate"
+
+    public static let sleepElsewhere = "Your latest Energy reading counts real sleep."
     public static let sleepRestores = "Sleep restores Energy. It does not award skill XP."
 
     // MARK: Mindfulness
@@ -34,13 +41,10 @@ public enum SettingsCopy {
     public static let today = "Today"
     public static let lastRecorded = "Last recorded"
     public static let asleepNotCredited = "Minutes asleep are not credited"
-    public static let howPrayerCounts = "How Prayer XP is counted"
     public static let prayerRule = "The first 60 minutes a day count in full, the next 30 at half, nothing beyond 90. The server applies your Prayer level's multiplier."
 
     // MARK: Fading speed
 
-    public static let chooseFadingSpeed = "Choose how fast skills atrophy"
-    public static let fadingHeading = "ATROPHY SPEED"
     public static let fadingSpeedStarts = "Starts today. You keep the levels you have."
     public static let lastKnownSpeed = "Showing the last known speed. Connect to change it."
     public static let fadingColumns = ["trained", "2 weeks", "4 weeks", "12 weeks"]
@@ -61,25 +65,19 @@ public enum SettingsCopy {
         }
     }
 
-    public static func fadingDetail(_ speed: SkillDecay.Speed?) -> String {
-        speed.map { "\(fadingName($0)): \(fadingRule($0).lowercased())" } ?? chooseFadingSpeed
-    }
-
     public static func noTraining(_ skill: Skill) -> String { "\(skill.displayName) with no training" }
 
     // MARK: Pause decay
 
-    public static let allowanceUnknown = "Allowance not yet confirmed"
-    public static let aboutDecay = "About atrophy pauses"
-    public static let decayRule = "Pausing stops every skill's atrophy clock, for injury, illness or a planned deload. Four weeks a year. Workouts and rewards continue."
-    public static let lastKnownPause = "Showing the last known pause. Connect to confirm its status."
 
-    public static func allowance(remainingSeconds: Double) -> String {
+    /// Under the switch while nothing is paused: the offer, until some of it has been used.
+    public static func allowance(remainingSeconds: Double?, of whole: Double?) -> String {
+        guard let remainingSeconds, let whole, remainingSeconds < whole else { return pauseOffer }
         let days = max(0, Int(remainingSeconds / 86_400))
         return days == 1 ? "1 day left this year" : "\(days) days left this year"
     }
 
-    // MARK: Every workout counts
+    // MARK: Apple Health
 
     public static let maximumHeartRate = "Maximum heart rate"
     public static let maximumField = "Set a maximum in bpm"
@@ -149,7 +147,7 @@ public enum SettingsCopy {
     public static let productionWorld = "Ironroad"
     public static let testWorld = "Test world"
     public static let developerSettings = "Developer settings"
-    public static let developerShown = "Developer settings are now in Connection."
+    public static let developerShown = "Developer settings are now in Connectors, under Apple account."
     public static let developerHidden = "Developer settings are hidden."
     public static let accessIncluded = "Access is included in this build."
     public static let saveConnection = "Save connection"

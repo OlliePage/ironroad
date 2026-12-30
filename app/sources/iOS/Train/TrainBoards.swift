@@ -561,13 +561,16 @@ extension TrainFixture.Board {
         case .restEnd, .padRestReady: (109, true)
         default: nil
         }
-        guard heart != nil || self == .setsHeartLost || self == .setsHeartAsking else { return nil }
+        // `--ironroad-watch ready` or `gone` on any board.
+        let words = ProcessInfo.processInfo.arguments, notice = words.firstIndex(of: "--ironroad-watch").flatMap { words.dropFirst($0 + 1).first }
+        guard notice != nil || heart != nil || self == .setsHeartLost || self == .setsHeartAsking else { return nil }
         let link = ScriptedBesideLink(self == .setsHeartLost ? .lost : self == .setsHeartAsking ? .asking : .helping)
+        link.isReady = notice == "ready"
         // Asked again, as it is when the page opens, it stays as it is drawn.
         link.answer = link.state
         if let heart { link.say(heart.beats, at: TrainFixture.instant) }
         let beside = WatchBeside(store: store, host: BesideHost(WorkoutInHand(store: store, run: nil), link: link))
-        beside.pose(beatsAtSet: heart.map { Int($0.beats) - ($0.isBack ? 0 : 1) })
+        beside.pose(beatsAtSet: heart.map { Int($0.beats) - ($0.isBack ? 0 : 1) }, isGone: self == .setsHeartLost || notice == "gone")
         return beside
     }
 }

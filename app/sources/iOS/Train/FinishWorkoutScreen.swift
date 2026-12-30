@@ -18,6 +18,7 @@ struct FinishWorkoutScreen: View {
     /// Back to TRAIN. What was saved is safe without this page.
     let leave: () -> Void
 
+    @Environment(\.smithRoute) private var smithRoute
     @State private var hasWaited = false
     /// The question put away with a tap beside it. SAVE WORKOUT brings it back.
     @State private var isPutAway = false
@@ -40,7 +41,8 @@ struct FinishWorkoutScreen: View {
     private var isSmall: Bool { page.skills.count > FinishSizes.mostTallRows }
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            SmithWorkoutProgress(workout: finish.workout, mode: .finish)
             if let result, store.isSaved {
                 // In the place of what was here, line for line.
                 FinishPour(result: result, summary: WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? store.now,
@@ -55,6 +57,11 @@ struct FinishWorkoutScreen: View {
         }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.finish.page" : "train.finish.shrunk")
+        .task(id: result?.outcome.id) {
+            guard result != nil, let route = smithRoute, route.wager.state == .accepted,
+                  route.wager.routineID == finish.workout.routineID else { return }
+            await route.refresh()
+        }
         .task(id: store.isSaved) {
             #if DEBUG
             if TrainFixture.showsWaited { return hasWaited = true }

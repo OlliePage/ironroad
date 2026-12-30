@@ -4,6 +4,15 @@
 > [the handover of 28 December 2026](handover/2026-12-28-train/README.md): what is designed and not built, the
 > plans, the designs and the worktrees. Players have **build 3640 and Server v54** ([the record](operations/2026-12-28-train-v54-release.md)).
 
+**A SHORT TARGET MAY BE FINISHED LATE, 2026-12-29 (`pr-late-finish-conditioning`).** A row set for ten minutes showed five
+Conditioning levels at 9:55 and lost them all at 10:16, because anything over 600 seconds is Endurance. From scoring version
+11, a time that was set stands for a workout up to 60 seconds longer (`ActivityScoring.Rules.lateFinishSeconds`). Rules a later change must keep:
+- **Only which skill is trained changes.** The XP goes by what was really done, and no target, or one over ten minutes, is as it was.
+- **The app sends the time beside the outing** (`X-Ironroad-Target` on `POST /activities/health`), because the track that also says
+  it comes after the outing is paid. The server keeps it in `activity_record.planned_seconds`, so every later re-pricing uses it.
+- **Preview and server share the rule** through `ActivityEvidence.plannedSeconds`. Never work it out in a second place.
+- **What is stamped 6 to 10 keeps its XP.** Ollie chose the 60 seconds on 29 December 2026; another figure is a new version.
+
 **ONE VERSION NUMBER, 2026-12-29 (`pl-one-version`).** Ollie saw three numbers for one release: 0.2.0 in TestFlight, a
 build number, and "Server v60" in What's new. Now it is version 60 in all of them. Rules in "One version number" in
 `AGENTS.md`; the sum is in `tools/scripts/release_version.py`.
@@ -18,6 +27,10 @@ in `game/deploy/fly.toml`. Rules a later change must keep:
 - **A Watch follows its iPhone's connection while there is one, and its own sign-in when there is none**
   (`WatchConnectionOwnershipModel`, `WatchSignIn`). It never gets the iPhone's full key: its sign-in gives a Watch key
   of its own, which stands beside the one the iPhone asks for. "Watch can make changes" off ends both.
+- **The Watch is a second screen in a row or a ride** (`sh-train-watch-second-screen`, 29 December): the river fills it,
+  with the heart rate and the ghost over it, and night with the wrist down. The iPhone also tells it by WatchConnectivity
+  (`BesideWire`) when Apple's shared session carries nothing, which happened on 29 December. The boards `WatchRow` and
+  `WatchRide` are superseded by [the design](superpowers/specs/2026-12-29-watch-second-screen-design.md).
 - **A Watch that is signed in by itself takes nothing from an iPhone that somebody else plays on**, its connection
   included (`sh-watch-own-settings`, 29 December). A message is whoever's connection is in it. A workout in hand on the
   iPhone has no connection in it, so it carries a mark (`BesideState.player`). Add nothing to the pair's link that goes
@@ -1802,7 +1815,7 @@ to `AccountTableManifest.tables`, and one that adds a column to a shared or
 special table must name it on that table's line**: `AccountTableManifestTests`
 fails until it does, and both commands refuse to run. An erase happens at once
 and copies made by hand go within 30 days (D7), someone who comes back starts
-again (D8), and Ollie runs both commands; AI assistants never see friends' records (D9): see the [decisions made for
+again (D8), and Ollie runs both commands (D9). Assistants may run release rehearsals on a copy of the live database (Ollie, 29 December 2026): see the [decisions made for
 Ollie](product/2026-12-22-decisions-made-for-ollie.md). What disconnecting
 Hevy does without an erase is still Ollie's to decide. After restoring a
 backup, every erase made since has to be repeated. See [the

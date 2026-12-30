@@ -233,6 +233,48 @@ public struct RunWorth: Equatable, Sendable {
     }
 }
 
+/// One skill of a run, from where it stood before to where this brings it. It is the same on the way and at the finish.
+public struct RunSkillRow: Equatable, Sendable, Identifiable {
+    public let skill: Skill
+    /// As they stand before the run is paid.
+    public let level: Int, progress: Double
+    /// As they stand once it is.
+    public let newLevel: Int, newProgress: Double
+    /// "+1,971"
+    public let toPay: String
+    public var id: Skill { skill }
+
+    init(_ skill: Skill, xp: Double, _ player: TrainPlayerFigures) {
+        let kept = player.totalsBefore.first { $0.skill == skill.rawValue }
+        func totals(_ more: Double) -> SkillTotals {
+            SkillTotals(skill: skill, earned: (kept?.earned ?? 0) + more, granted: kept?.granted ?? 0, decayed: kept?.decayed ?? 0, muscleMemory: kept?.muscleMemory ?? 0)
+        }
+        func progress(_ totals: SkillTotals) -> Double { LevelCurve.progressThroughLevel(fromXP: Int(min(totals.total, 1e15))) }
+        let before = totals(0), after = totals(max(0, xp))
+        self.skill = skill
+        (level, self.progress) = (before.level, progress(before))
+        (newLevel, newProgress) = (after.level, progress(after))
+        toPay = XPFormat.signed(xp)
+    }
+
+    /// Always in the order the game lists them for a run, which is also the most first. A row has an order of
+    /// its own, for the same reason. What only a swim trains comes after.
+    public static func rows(_ xp: [Skill: Double], _ activity: ActivityType, _ player: TrainPlayerFigures) -> [RunSkillRow] {
+        let order: [Skill] = activity == .rowing
+            ? [.endurance, .conditioning, .quads, .back, .glutes, .hamstrings, .biceps, .core, .calves]
+            : [.endurance, .conditioning, .back, .calves, .quads, .hamstrings, .glutes]
+        return xp.sorted {
+            (order.firstIndex(of: $0.key) ?? 99, -$0.value.rounded(), $0.key.rawValue) < (order.firstIndex(of: $1.key) ?? 99, -$1.value.rounded(), $1.key.rawValue)
+        }
+        .map { RunSkillRow($0.key, xp: $0.value, player) }
+    }
+}
+
+extension [RunSkillRow] {
+    /// "4 levels up". Nil until there is one.
+    public var levelsUp: String? { RunCopy.levelsUp(reduce(0) { $0 + $1.newLevel - $1.level }) }
+}
+
 /// All that a run's pages are drawn from at one instant.
 public struct RunReading: Equatable, Sendable {
     public var body: RunBody
@@ -334,6 +376,10 @@ public struct RunNumbers: Equatable, Sendable {
     public let gap: Gap?
     public let xp: String?
     public let next: String?
+    /// What it has done for each skill so far. They are all there from the first step, so that nothing moves when the first XP comes.
+    public let skills: [RunSkillRow]
+    /// "4 levels up", in the place of `next` once there is one. They are given when the run is saved.
+    public let levelsUp: String?
     public let beats: String?
     /// Empty with no fresh heart rate, and until the player's highest is known.
     public let zones: [Zone]
@@ -380,6 +426,8 @@ public struct RunNumbers: Equatable, Sendable {
         isFast = if let now = body.pace.pace, let own = usual { unit.isAsQuick(now, as: own) } else { false }
         xp = metres == nil ? nil : reading.worth.map { RunCopy.xp(XPFormat.whole($0.total)) } ?? RunCopy.xpWaiting
         next = metres.flatMap { Self.level(reading, at: $0) }
+        skills = metres == nil ? [] : Self.skills(reading)
+        levelsUp = skills.levelsUp
 
         if let heart = reading.heart, heart.isFresh(at: reading.now) {
             beats = String(Int(heart.beats.rounded()))
@@ -404,6 +452,13 @@ extension RunNumbers {
         return seconds.enumerated().map { index, time in
             Zone(number: index + 1, time: WorkoutLogCopy.clock(time), share: time / most, isNow: now == index + 1, isEmpty: time < 0.5)
         }
+    }
+
+    private static func skills(_ reading: RunReading) -> [RunSkillRow] {
+        guard let worth = reading.worth, let player = reading.body.figures else { return [] }
+        var xp = worth.bySkill.filter { $0.value > 0 }
+        if xp.isEmpty { xp = Dictionary(uniqueKeysWithValues: RunPreview.trained(by: reading.body).map { ($0, 0) }) }
+        return RunSkillRow.rows(xp, reading.body.activity, player)
     }
 
     /// The next level, or the last one reached while no other is on the way in this run.
@@ -443,14 +498,6 @@ public struct RunFinish: Equatable, Sendable {
         }
     }
 
-    public struct SkillRow: Equatable, Sendable, Identifiable {
-        public let skill: Skill
-        /// As they stand before the run is paid.
-        public let level: Int, progress: Double
-        public let toPay: String
-        public var id: Skill { skill }
-    }
-
     public let name: String
     public let figures: [Figure]
     /// "33:48 running, 35:48 in all", after a pause.
@@ -475,7 +522,7 @@ public struct RunFinish: Equatable, Sendable {
     public let unit: String
     /// Nil where it cannot be known: "XP waiting" then stands alone.
     public let total: String?
-    public let skills: [SkillRow]
+    public let skills: [RunSkillRow]
     /// With no distance it waits until the player has said how far, but for a gym bike's. Less than a second is no workout.
     public let canSave: Bool
     /// Under the total, and alone where there is none.
@@ -554,20 +601,7 @@ public struct RunFinish: Equatable, Sendable {
             skills = []
             return
         }
-        // Always in the order the game lists them for a run, which is also the most first. What only a swim or a row trains comes after,
-        // but for a row's back, which it pays before the legs.
-        let order: [Skill] = [.endurance, .conditioning, .back, .calves, .quads, .hamstrings, .glutes]
-        skills = worth.bySkill.filter { $0.value.rounded(.toNearestOrEven) != 0 }
-            .sorted {
-                (order.firstIndex(of: $0.key) ?? 99, -$0.value.rounded(), $0.key.rawValue) < (order.firstIndex(of: $1.key) ?? 99, -$1.value.rounded(), $1.key.rawValue)
-            }
-            .map { skill, xp in
-                let kept = player.totalsBefore.first { $0.skill == skill.rawValue }
-                let totals = SkillTotals(skill: skill, earned: kept?.earned ?? 0, granted: kept?.granted ?? 0,
-                                         decayed: kept?.decayed ?? 0, muscleMemory: kept?.muscleMemory ?? 0)
-                return SkillRow(skill: skill, level: totals.level, progress: LevelCurve.progressThroughLevel(fromXP: Int(min(totals.total, 1e15))),
-                                toPay: XPFormat.signed(xp))
-            }
+        skills = RunSkillRow.rows(worth.bySkill.filter { $0.value.rounded(.toNearestOrEven) != 0 }, body.activity, player)
     }
 }
 
@@ -592,7 +626,7 @@ public struct KineticCard: Equatable, Sendable {
     /// The order the forge is given a run's skills in. It strikes the smallest
     /// first and leaves equal ones as they come.
     public static func striking(_ awards: [WorkoutOutcomeSkillAward]) -> [WorkoutOutcomeSkillAward] {
-        let order: [Skill] = [.conditioning, .calves, .quads, .core, .hamstrings, .back, .glutes, .endurance]
+        let order: [Skill] = [.conditioning, .calves, .biceps, .quads, .core, .hamstrings, .back, .glutes, .endurance]
         return awards.sorted { (order.firstIndex(of: $0.skill) ?? 99) < (order.firstIndex(of: $1.skill) ?? 99) }
     }
 }

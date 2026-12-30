@@ -54,8 +54,12 @@ struct TrainRunPaused: View {
     }
 
     /// The beats over five small bars: larger beside a race (board `Run`) than on this page (board `RunHeld`).
-    @ViewBuilder
     static func heart(_ page: RunNumbers, isHeld: Bool = false) -> some View {
+        HeartOrGone { beats(page, isHeld: isHeld) }
+    }
+
+    @ViewBuilder
+    private static func beats(_ page: RunNumbers, isHeld: Bool) -> some View {
         if let now = page.beats {
             let across: CGFloat = isHeld ? 38 : 46, size: CGFloat = isHeld ? 52 : 62
             // Over the first of the zones, as on the boards, and with room for three figures whatever it says:

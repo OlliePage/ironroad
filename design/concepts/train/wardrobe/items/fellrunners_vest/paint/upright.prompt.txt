@@ -1,0 +1,10 @@
+origin: generated
+status: proposed
+date: 2026-12-30
+subject: Fellrunner vest upright
+tool: OpenAI ImageGen
+reference 1: design/concepts/train/wardrobe/upright.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_vest.imageset/Item_fellrunners_vest@3x.png
+prompt: Precise game sprite wardrobe edit of reference 1. Retain its exact pose, silhouette and placement, its facial identity, skin, hair, side view looking RIGHT, shoulder socket, anatomical neck and muscle shadows. Replace ONLY the existing brown leather jerkin with the Fellrunner vest from reference 2: mossy olive-green cloth, slim light brown hand-stitched leather piping around neck and armhole, horizontal dusty plum band with gold stitch running round upper chest and BACK, leather cross toggles up front, original two belted buckles at waist. Rich sculpted crisp 2D fantasy RPG pixel illustration matching reference 1. Do not add arms, legs, props, words or background. Output the ONE isolated head neck and torso ending exactly at belt level with a rounded smooth deltoid for later arm attachment. TRUE TRANSPARENT BACKGROUND. Preserve the same size in frame and all margins as reference 1. Tall portrait 1:2 canvas. Exactly upright standing posture, head over belt as reference 1.
+
+Revision prompt: Surgical edit of this transparent animation torso. Keep unchanged the exact pose, face, neck, belt, fabric, leather piping, shape and exact framing including transparent margins. Change one thing only. REMOVE the painted ball of skin/deltoid at the armhole, replace it completely with dark olive-green shadowed fabric lining under the existing round leather-edged shoulder opening. The round hole should look softly shadowed with no skin visible there, ready for us to attach a separately drawn arm. NO arm. Only skin on the head and neck. Keep original transparent background. Tall 1:2 canvas standing upright.

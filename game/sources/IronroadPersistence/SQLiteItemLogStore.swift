@@ -111,6 +111,15 @@ func readItemLog(from db: Database, for user: UserID, mixingEnabled: Bool = fals
         WHERE user_id = ? GROUP BY item_id
         """, arguments: [user.rawValue], into: &counts)
 
+    // Each new cuirass is a find even if it was later staked or lost.
+    // An offer against a silver already owned gives no second credit.
+    try addCounts(from: db, sql: """
+        SELECT item_id, COUNT(*) AS total FROM (
+            SELECT silver_granted AS item_id FROM smith_wager WHERE user_id = ?
+            UNION ALL SELECT gold_granted FROM smith_wager WHERE user_id = ?
+        ) WHERE item_id IS NOT NULL GROUP BY item_id
+        """, arguments: [user.rawValue, user.rawValue], into: &counts)
+
     // Diary rewards, every tier: each claim's own `items_json` is
     // decoded rather than a hand-maintained diary-to-cosmetic table,
     // so this never drifts from `DiaryCatalogue`'s real content —

@@ -1,0 +1,8 @@
+origin: generated
+status: proposed
+date: 2026-12-30
+subject: blackiron_sabatons shoe
+tool: tools/art/wardrobe/lower-fits.cjs
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_sabatons.imageset/Item_blackiron_sabatons@3x.png
+reference 2: design/concepts/train/wardrobe/parts.png
+prompt: Gold-edged segments of burnished blue-black steel. Cut the shoe for the plate_sabatons pivots. Use warm upper-left light and warm contour. Preserve the transparent joint margins.

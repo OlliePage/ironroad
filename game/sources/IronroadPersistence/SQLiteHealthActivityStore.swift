@@ -44,7 +44,7 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         mixingEnabled: Bool = false,
         dropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
         pilotDropRoll: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) },
-        // With outfits, a new activity counts under v9, as a new workout does.
+        // With outfits, a new activity counts under `ScoringVersion.withOutfits`, as a new workout does.
         outfits: OutfitLadder? = nil,
         logger: Logger = Logger(label: "ironroad.health-activities")
     ) {
@@ -81,11 +81,15 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
             // Another device's copy, which has an id of its own.
             let session = EndedSession(kind: record.activity.rawValue, endedAt: record.windowEnd.timeIntervalSince1970)
             if try isLeft(by: session) { return .duplicate(Self.leftOut(submission, record: record)) }
+            // After the repeats, so what was paid before this rule stays paid.
+            if submission.isRecordedHere != true, try isFromBeforeJoiningDay(record.windowEnd, in: db, for: user) {
+                return .duplicate(Self.leftOut(submission, record: record, because: .beforeJoining))
+            }
             guard try !anotherPlayerSent(healthSample: record.sourceWorkoutID, than: user, in: db) else { return .conflict }
             let previouslyVisible = try visibleEnergyHistoryActivityIDs(in: db, for: user)
             let resolution = try resolveActivity(
                 ActivityAwardRequest(record: record,
-                                     rulesVersion: outfits == nil ? submission.formulaVersion : ScoringVersion.v9.id),
+                                     rulesVersion: outfits == nil ? submission.formulaVersion : ScoringVersion.withOutfits.id),
                 causeKey: "health-import:\(record.recordID)", recordedAt: receivedAt,
                 settlementRules: HealthSessionRewardRules(clueScrollRules: clueScrollRules,
                     randomEventsEnabled: randomEventsEnabled, randomEventRules: randomEventRules,
@@ -129,12 +133,14 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
         }
     }
 
-    /// What the phone is told of an outing the player deleted from this server.
-    /// It is a repeat worth nothing, so the phone does not send it again.
-    private static func leftOut(_ submission: HealthActivitySubmission, record: ActivityRecord) -> HealthActivityReceiptPayload {
+    /// What the phone is told of an outing the player deleted from this server,
+    /// or did before they joined. It is a repeat worth nothing, so the phone does
+    /// not send it again.
+    private static func leftOut(_ submission: HealthActivitySubmission, record: ActivityRecord,
+                                because reason: ActivityReceiptCopy = .deletedByPlayer) -> HealthActivityReceiptPayload {
         HealthActivityReceiptPayload(
             submissionID: submission.submissionID, activityID: ActivityAwards.activityID(foundingRecordID: record.recordID),
-            linkState: .founding, method: submission.method, explanation: ActivityReceiptCopy.deletedByPlayer.message,
+            linkState: .founding, method: submission.method, explanation: reason.message,
             baseXP: [], duplicate: true)
     }
 
@@ -176,7 +182,8 @@ public struct SQLiteHealthActivityStore: HealthActivityStore {
             try db.execute(sql: "UPDATE activity_record SET plan_id = ? WHERE user_id = ? AND record_id = ? AND plan_id IS NULL",
                            arguments: [planID, user.rawValue, firstID])
         }
-        if let anchor = try raiseToFullerReading(firstID, with: record, at: receivedAt, in: db, for: user) {
+        let told = try noteSetTime(record.plannedSeconds, on: firstID, at: receivedAt, in: db, for: user)
+        if let anchor = try raiseToFullerReading(firstID, with: record, at: receivedAt, in: db, for: user) ?? told {
             try performReplay(anchor: anchor, reason: .activityRevision, now: receivedAt,
                               in: db, for: user, bodyMassResolver: bodyMassResolver)
         }

@@ -626,7 +626,8 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
     /// Production initializer. Its store commits XP and rolling bests together.
     /// `isRepeat` says whether a workout from Hevy is its copy of one logged in
     /// Ironroad, which has been paid already and is never paid again. `leavesOut`
-    /// says whether it finished while the player had Hevy switched off.
+    /// says whether it finished before the player joined, or while they had Hevy
+    /// switched off.
     public init(
         fetchWorkout: @escaping @Sendable (String) async throws -> HevyWorkout,
         templates: any ExerciseTemplateProviding,
@@ -642,7 +643,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         gearRoll: @escaping @Sendable (ItemID) -> Double = { _ in Double.random(in: 0..<1) },
         clueScrollRules: ClueScrollRules = .default,
         mixingEnabled: Bool = false,
-        // With outfits, new workouts score under v9, whatever `scoringVersion` says.
+        // With outfits, new workouts score under `.withOutfits`, whatever `scoringVersion` says.
         outfits: OutfitLadder? = nil,
         drawOutfit: @escaping @Sendable (OutfitLadder) -> OutfitDraw = {
             $0.draw(findRoll: .random(in: 0..<1), gradeRoll: .random(in: 0..<1), pickRoll: .random(in: 0..<1))
@@ -654,7 +655,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         self.templates = templates
         self.scoreStore = scoreStore
         self.configuration = configuration
-        self.scoringVersion = outfits == nil ? scoringVersion : .v9
+        self.scoringVersion = outfits == nil ? scoringVersion : .withOutfits
         self.bodyMassKilogramsAt = bodyMassKilogramsAt
         self.isRepeat = isRepeat
         self.leavesOut = leavesOut
@@ -763,7 +764,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         // where the end is known. The claim still completes, so nothing asks again.
         if revision == nil, let leavesOut, !LoggedWorkouts.isLoggedHere(workoutID: workoutID),
            try await leavesOut(workoutID, occurredAt) {
-            logger.info("Finished while Hevy was switched off, not scored", metadata: ["workoutID": .string(workoutID)])
+            logger.info("Finished before the player joined or while Hevy was switched off, not scored", metadata: ["workoutID": .string(workoutID)])
             return nil
         }
 

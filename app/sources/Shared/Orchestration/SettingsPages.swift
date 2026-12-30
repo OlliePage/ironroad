@@ -4,67 +4,89 @@ import CoreGraphics
 #endif
 
 /// Everything in Settings that can stand open. The raw value is the end of its
-/// row's identifier.
+/// row's identifier, and stays when a page's name changes.
 public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
-    case bodyWeight = "body-mass"
+    case connectors
     case name = "player-name"
-    case sleep
-    case everyWorkoutCounts = "cardio"
-    case mindfulness
+    case bodyWeight = "body-mass"
     case fadingSpeed = "fading-speed"
-    case decay
     case notifications
-    case connection
-    case privacy
-    case diagnostics = "workout-diagnostics"
     case whatsNew = "whats-new"
+    case privacy
+
+    // In Connectors, which has everything that Ironroad is joined to.
+    case connection
+    case health = "cardio"
+    case hevy
+    case watch
+    case diagnostics = "workout-diagnostics"
+
+    // In Apple Health.
+    case heartRates = "heart-rates"
+    case howItCounts = "how-it-counts"
+    case deleteHealth = "delete-health"
     #if DEBUG
     case avatarLab = "avatar-proof"
     #endif
 
-    /// The iPhone keeps these three in the list itself, folded under their
-    /// switches. An iPad has the room to open them beside it.
-    public var isPhonePage: Bool {
+    /// The page whose row opens this one. Nil for a row of the list itself.
+    public var parent: SettingsPage? {
         switch self {
-        case .sleep, .mindfulness, .decay: false
-        default: true
+        case .connection, .health, .hevy, .watch, .diagnostics: .connectors
+        case .heartRates, .howItCounts, .deleteHealth: .health
+        default: nil
         }
     }
 
+    /// From the list down to this page, itself included.
+    public var path: [SettingsPage] { (parent?.path ?? []) + [self] }
+
     public var title: String {
         switch self {
+        case .connectors: "Connectors"
+        case .name: "Display name"
         case .bodyWeight: "Body weight"
-        case .name: FriendsCopy.yourName
-        case .sleep: "Sleep recovery"
-        case .everyWorkoutCounts: WorkoutLogCopy.everyWorkoutCounts
-        case .mindfulness: "Mindfulness from Health"
         case .fadingSpeed: "Atrophy speed"
-        case .decay: "Pause atrophy"
         case .notifications: "Notifications"
-        case .connection: "Connection"
-        case .privacy: "Privacy"
-        case .diagnostics: "Workout diagnostics"
         case .whatsNew: "What's new"
+        case .privacy: "Privacy"
+        case .connection: "Apple account"
+        case .health: WorkoutLogCopy.appleHealth
+        case .hevy: "Hevy"
+        case .watch: "Apple Watch"
+        case .diagnostics: "Something missing?"
+        case .heartRates: "Heart rates"
+        case .howItCounts: "How it all counts"
+        case .deleteHealth: "Delete Health data"
         #if DEBUG
         case .avatarLab: "Avatar lab — live 3D proof"
         #endif
         }
     }
 
+    /// What its row says. A heading over the row may have said some of it.
+    public var rowTitle: String {
+        switch self {
+        case .fadingSpeed: "Speed"
+        case .deleteHealth: "Delete what Health brought"
+        default: title
+        }
+    }
+
     public var symbol: String {
         switch self {
-        case .bodyWeight: "scalemass"
+        case .connectors, .connection: "link"
         case .name: "person.text.rectangle"
-        case .sleep: "moon"
-        case .everyWorkoutCounts: "figure.run"
-        case .mindfulness: "sparkles"
+        case .bodyWeight: "scalemass"
         case .fadingSpeed: "hourglass"
-        case .decay: "pause.circle"
         case .notifications: "bell"
-        case .connection: "link"
+        case .whatsNew, .howItCounts: "newspaper"
         case .privacy: "hand.raised"
-        case .diagnostics: "waveform.path"
-        case .whatsNew: "newspaper"
+        case .health, .hevy: "figure.run"
+        case .watch: "applewatch"
+        case .diagnostics: "arrow.triangle.2.circlepath"
+        case .heartRates: "heart"
+        case .deleteHealth: "trash"
         #if DEBUG
         case .avatarLab: "person"
         #endif
@@ -72,19 +94,21 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
     }
 }
 
-/// One line of the list: a page, or something done on the spot.
+/// One line of the list: a page, or a switch that works on the spot.
 public enum SettingsRow: Hashable, Sendable {
     case page(SettingsPage)
+    case pause
     case sound
+    case vibration
     case lockScreenPanel
-    case padHeart
-    case welcome
 }
 
 /// What the Settings list holds, in order, on iPhone and iPad alike. A new row
-/// is a new line here, and a case in each list's `row(_:)`.
+/// is a new line here, and a case in each list's `row(_:)`. Anything that brings
+/// training in or takes the player's name goes in Connectors instead.
 public struct SettingsList: Equatable, Sendable {
     public struct Section: Equatable, Sendable, Identifiable {
+        /// Empty over Connectors, which needs no heading.
         public let title: String
         public let rows: [SettingsRow]
         public var id: String { title }
@@ -92,26 +116,24 @@ public struct SettingsList: Equatable, Sendable {
 
     public let sections: [Section]
 
-    /// `missing` names the pages whose part of the app is not running, such as
-    /// in a proof or a test. Their rows are left out. The Lock Screen's panel
-    /// has a row only while the server has it switched on, and the iPad's heart
-    /// rate only on an iPhone with a Watch.
-    public init(missing: Set<SettingsPage> = [], showsLockScreenPanel: Bool = false, showsPadHeart: Bool = false) {
-        func present(_ rows: [SettingsRow]) -> [SettingsRow] {
-            rows.filter { if case .page(let page) = $0 { !missing.contains(page) } else { true } }
-        }
-        var switches: [SettingsRow] = []
-        if showsLockScreenPanel { switches.append(.lockScreenPanel) }
-        if showsPadHeart { switches.append(.padHeart) }
+    /// `missing` names the rows whose part of the app is not running, such as
+    /// in a proof or a test. They are left out. Vibration has a row on an
+    /// iPhone, for an iPad cannot do it. The Lock Screen's panel has a row only
+    /// while the server has it switched on.
+    public init(missing: Set<SettingsRow> = [], showsVibration: Bool = false, showsLockScreenPanel: Bool = false) {
+        var feel: [SettingsRow] = [.page(.notifications), .sound]
+        if showsVibration { feel.append(.vibration) }
+        if showsLockScreenPanel { feel.append(.lockScreenPanel) }
         sections = [
-            Section(title: "YOUR PREFERENCES", rows: present([
-                .page(.bodyWeight), .page(.name), .page(.sleep), .page(.everyWorkoutCounts), .page(.mindfulness),
-                .page(.fadingSpeed), .page(.decay), .page(.notifications), .sound
-            ]) + switches),
-            Section(title: "CONNECTION & SUPPORT", rows: present([
-                .page(.connection), .page(.privacy), .page(.diagnostics), .page(.whatsNew), .welcome
-            ]))
-        ]
+            ("", [.page(.connectors)]),
+            ("YOU", [.page(.name), .page(.bodyWeight)]),
+            ("ATROPHY", [.page(.fadingSpeed), .pause]),
+            ("ALERTS, SOUND AND FEEL", feel),
+            ("IRONROAD", [.page(.whatsNew), .page(.privacy)])
+        ].compactMap { (title: String, rows: [SettingsRow]) in
+            let rows = rows.filter { !missing.contains($0) }
+            return rows.isEmpty ? nil : Section(title: title, rows: rows)
+        }
     }
 
     public var pages: [SettingsPage] {
@@ -119,20 +141,17 @@ public struct SettingsList: Equatable, Sendable {
     }
 
     /// What an iPad shows before the player has chosen anything.
-    public func first(isConnected: Bool) -> SettingsPage {
-        isConnected ? pages.first ?? .connection : .connection
-    }
+    public func first(isConnected: Bool) -> SettingsPage { isConnected ? .connectors : .connection }
 
-    /// The page an arrow key moves to, or nil at either end.
+    /// The page an arrow key moves to, or nil at either end. From a page inside
+    /// another it moves as from the row that is lit.
     public func page(_ steps: Int, from page: SettingsPage) -> SettingsPage? {
-        guard let index = pages.firstIndex(of: page), pages.indices.contains(index + steps) else { return nil }
+        guard let index = pages.firstIndex(of: page.path[0]), pages.indices.contains(index + steps) else { return nil }
         return pages[index + steps]
     }
 
     /// What the iPhone's stack holds when `chosen` was picked on a wider page.
-    public static func phonePath(to chosen: SettingsPage?) -> [SettingsPage] {
-        chosen.map { $0.isPhonePage ? [$0] : [] } ?? []
-    }
+    public static func phonePath(to chosen: SettingsPage?) -> [SettingsPage] { chosen?.path ?? [] }
 }
 
 /// How an iPad's page shares its width between the list and what is open.
@@ -168,11 +187,18 @@ public struct SettingsPadLayout: Equatable, Sendable {
         }
         gap = size.width >= 800 ? 14 : 12
         panePadding = size.width >= 800 ? 16 : 12
-        // Two headings, the space round them, and the version at the foot.
-        rowHeight = min(96, max(64, ((size.height - 196) / CGFloat(max(1, rows))).rounded(.down)))
+        // Four headings, the space round them, and the version at the foot.
+        rowHeight = min(76, max(56, ((size.height - 330) / CGFloat(max(1, rows))).rounded(.down)))
         paneWidth = size.width - listWidth - gap
         // Beside the other fields the month needs little height; under them, a tall page.
         showsMonth = size.height >= (paneWidth >= Self.monthBeside ? 800 : 1_040)
         isLow = size.height < 700
+    }
+
+    /// An iPhone's page, which draws what an iPad's narrowest pane does.
+    public static let phone = SettingsPadLayout()
+    private init() {
+        (listWidth, gap, panePadding, rowHeight, paneWidth) = (0, 0, 14, 54, 356)
+        (showsMonth, isLow) = (false, false)
     }
 }
