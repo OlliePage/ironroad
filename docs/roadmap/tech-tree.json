@@ -12225,7 +12225,7 @@
       "id": "sh-rook-offer",
       "area": "shell",
       "title": "Rook’s workout wager on the phone",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Offer a funded contest, keep its agreed sets across retries and reveal both balances after the forge.",
       "depends": [
@@ -12236,7 +12236,8 @@
         "docs/operations/2026-12-30-rook-offer.md"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-offer"
+      "branch": "Codex/sh-rook-offer",
+      "session": "Codex/sh-rook-offer — Separate wager receipts from the personalised forge and inn exchanges"
     },
     {
       "id": "sh-rook-profile",
