@@ -89,6 +89,9 @@ final class WatchResultBoxStore {
         (openings[box.dropID]?.reveal ?? box).asListed(in: drops)
     }
 
+    /// Only the player who watched this opening gets the rise animation.
+    func isFresh(_ dropID: String) -> Bool { openings[dropID]?.freshOpenID == dropID }
+
     /// The first finds among the items of a box opened here.
     func newItemIDs(in dropID: String) -> Set<String> { openings[dropID]?.newItemIDs ?? [] }
 

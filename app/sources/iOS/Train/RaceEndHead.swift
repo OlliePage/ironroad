@@ -7,7 +7,6 @@ struct RaceEndScene: View {
     let activity: ActivityType
     let metres: Double
     @State private var art: JourneyArt?
-    @Environment(\.workoutInstant) private var still
 
     var body: some View {
         let kit = JourneyKit.kit(for: activity)
@@ -17,14 +16,11 @@ struct RaceEndScene: View {
                 // The road has you in its middle, so more of it is drawn than there is page, and the two are brought to the middle of that.
                 let whole = page + 2 * apart, gap = GhostScale.gap(points: apart, width: whole) * kit.metresToOne
                 let left = JourneyFrame.middle(whole) + (isAhead ? apart : -apart) / 2 - page / 2
-                TimelineView(.animation(minimumInterval: 0.2, paused: still != nil)) { timeline in
-                    JourneyScene(instant: instant(isAhead ? metres + gap : metres - gap), kit: kit, art: art,
-                                 second: (still ?? timeline.date).timeIntervalSinceReferenceDate, isBare: true)
-                        .frame(width: whole, height: proxy.size.height)
-                        .offset(x: -left)
-                }
-                .frame(width: page, height: proxy.size.height, alignment: .leading)
-                .clipped()
+                JourneyScene(instant: instant(isAhead ? metres + gap : metres - gap), kit: kit, art: art, isBare: true)
+                    .frame(width: whole, height: proxy.size.height)
+                    .offset(x: -left)
+                    .frame(width: page, height: proxy.size.height, alignment: .leading)
+                    .clipped()
             }
         }
         .loads($art, for: kit)
@@ -93,7 +89,7 @@ struct RowRivalFinishScene: View {
     var body: some View {
         ZStack {
             IronroadStyle.background
-            if let art { JourneyScene(instant: finish, kit: .rowing, art: art, second: 0, isBare: true) }
+            if let art { JourneyScene(instant: finish, kit: .rowing, art: art, isBare: true) }
         }
         .loads($art, for: .rowing)
     }

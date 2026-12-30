@@ -177,6 +177,8 @@ enum WatchOutcomeDestination: Hashable {
     case discovery(workoutID: String?, findID: String?)
     /// A loot box or clue casket, from the entry of History it waits on.
     case box(dropID: String, entryID: String)
+    /// Opened from a just-finished workout. Done returns to Train.
+    case trainBox(dropID: String)
     case whatsNew
     /// `pr-xp-forecast-nudges`: the Today card a planner nudge opens.
     case forecastToday

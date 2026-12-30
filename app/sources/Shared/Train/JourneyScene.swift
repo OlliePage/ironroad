@@ -33,13 +33,8 @@ struct JourneyArt: Sendable {
     fileprivate let fallbackStride: FigureArt?
     let fireworks: [UIImage]
     fileprivate let coins: [Medal: UIImage]
-    /// Somebody standing, above and below the waist. A boat at rest is the last of its strokes, and a bicycle whichever turn it stopped at.
-    fileprivate typealias Standing = (body: UIImage, legs: UIImage, margin: CGFloat)
-    fileprivate let standing: Standing?
-    fileprivate let fallbackStanding: Standing?
-
-    /// Art pixels from the top of the figure to the waist.
-    fileprivate static let waist = 27.0
+    fileprivate let standing: FigureArt?
+    fileprivate let fallbackStanding: FigureArt?
 
     fileprivate static func load(_ kit: JourneyKit, of body: OwnBody?, scope: String?, ready: WardrobeReady?) async -> JourneyArt {
         let paused = kit.figure.isOnFoot ? await ready?.figure("TrainRunPaused", using: .shipped) : nil
@@ -57,9 +52,9 @@ struct JourneyArt: Sendable {
                               fallbackStride: scope == nil ? nil : stock ?? OwnBodyArt.shipped.figure(kit.figure.strip, of: nil),
                               fireworks: strip("TrainRunFireworks", of: JourneyFrame.bursts.drawings),
                               coins: Dictionary(uniqueKeysWithValues: Medal.allCases.map { ($0, picture($0.coin)) }),
-                              standing: standing.map(splitAtWaist),
+                              standing: standing,
                               fallbackStanding: scope != nil && kit.figure.isOnFoot
-                                  ? splitAtWaist(OwnBodyArt.shipped.figure("TrainRunPaused", of: nil)) : nil)
+                                  ? OwnBodyArt.shipped.figure("TrainRunPaused", of: nil) : nil)
         }.value
     }
 
@@ -69,12 +64,6 @@ struct JourneyArt: Sendable {
             frame.cgImage.map { UIImage(cgImage: $0, scale: 3, orientation: .up) } ?? frame
         }
         return FigureArt(drawings: frames, margin: CGFloat(BodyArtBook.margin))
-    }
-
-    static func splitAtWaist(_ paused: FigureArt) -> (body: UIImage, legs: UIImage, margin: CGFloat) {
-        let whole = paused.drawings[0], line = waist + paused.margin
-        return (cut(whole, CGRect(x: 0, y: 0, width: whole.size.width, height: line)),
-                cut(whole, CGRect(x: 0, y: line, width: whole.size.width, height: whole.size.height - line)), paused.margin)
     }
 
     static func picture(_ name: String) -> UIImage {
@@ -137,8 +126,6 @@ struct JourneyScene: View {
     let instant: RaceInstant
     var kit = JourneyKit.running
     let art: JourneyArt
-    /// Any clock that runs, for those who stand and breathe.
-    let second: Double
     /// Your own turns of the pedals, from a machine that counts them.
     var turns: Double?
     /// Too small for a word: the road in the corner of an iPad's map.
@@ -182,7 +169,7 @@ struct JourneyScene: View {
                     skiff(stride, pose: runner.pose, rect: rect, pennant: false, ghost)
                     continue
                 }
-                draw(runner.pose, middle: runner.middle, top: runner.top, breath: second + 1.1, frame, size, ghost)
+                draw(runner.pose, middle: runner.middle, top: runner.top, pennant: false, frame, size, ghost)
             }
             for grain in frame.dust {
                 let box = CGRect(x: frame.middle + grain.x * frame.scale, y: size.height - (20.5 + grain.y) * frame.scale,
@@ -195,7 +182,7 @@ struct JourneyScene: View {
                 skiff(art.rook, pose: pose, rect: lanes.rook, pennant: !hasRookPennant, context)
                 skiff(stride, pose: frame.you, rect: lanes.player, pennant: hasRookPennant, context)
             } else {
-                draw(frame.you, middle: frame.yourMiddle, top: frame.yourTop, breath: second, frame, size, context)
+                draw(frame.you, middle: frame.yourMiddle, top: frame.yourTop, pennant: hasRookPennant, frame, size, context)
             }
             // The wrist has a badge of its own size (`WatchRunBadge`).
             if !frame.isOnWrist, !isBare { words(frame, size, context) }
@@ -226,7 +213,11 @@ struct JourneyScene: View {
         pole.move(to: .zero)
         pole.addLine(to: CGPoint(x: 0, y: -17))
         flag.stroke(pole, with: .color(Color(hex: 0xDDAF68)), lineWidth: 1.2)
-        let lift = pose == .standing ? 0 : sin(second * 7) * 1.25
+        let lift: CGFloat
+        switch pose {
+        case .standing: lift = 0
+        case .stride(let phase): lift = sin(CGFloat(phase) * .pi / 6) * 1.25
+        }
         var silk = Path()
         silk.addLines([CGPoint(x: 0, y: -16), CGPoint(x: -16, y: -17 + lift), CGPoint(x: -12, y: -13 + lift),
                        CGPoint(x: -16, y: -9 + lift), CGPoint(x: 0, y: -8)])
@@ -283,23 +274,21 @@ struct JourneyScene: View {
     }
 
     /// `top` is art pixels up from the bottom of the road.
-    private func draw(_ pose: JourneyFrame.Pose, middle: Double, top: Double, breath: Double, _ frame: JourneyFrame, _ size: CGSize,
+    private func draw(_ pose: JourneyFrame.Pose, middle: Double, top: Double, pennant: Bool, _ frame: JourneyFrame, _ size: CGSize,
                       _ context: GraphicsContext) {
         let scale = frame.scale, figure = kit.figure.size
         let box = whole(CGRect(x: middle - figure.width * scale / 2, y: size.height - top * scale, width: figure.width * scale, height: figure.height * scale))
         if kit.figure == .boat {
-            skiff(stride, pose: pose, rect: box, pennant: hasRookPennant && breath == second, context)
+            skiff(stride, pose: pose, rect: box, pennant: pennant, context)
             return
         }
-        if kit.figure != .boat {
-            // Keep the shadow on the road through the airborne part of the stride.
-            // Tyres meet the road 3⅓ units above the frame edge, soles one (two at rest).
-            let riding = kit.figure == .bicycle
-            let inset: CGFloat = riding ? 10.0 / 3 : (pose == .standing ? 2 : 1)
-            let radius = (riding ? 24 : 14) * scale
-            let shadow = CGRect(x: box.midX - radius, y: box.maxY - (inset + 1.45) * scale, width: 2 * radius, height: 2.9 * scale)
-            context.fill(Path(ellipseIn: shadow), with: .color(Color(hex: 0x241C17).opacity(0.36)))
-        }
+        // Keep the shadow on the road through the airborne part of the stride.
+        // Tyres meet the road 3⅓ units above the frame edge, soles one (two at rest).
+        let riding = kit.figure == .bicycle
+        let inset: CGFloat = riding ? 10.0 / 3 : (pose == .standing ? 2 : 1)
+        let radius = (riding ? 24 : 14) * scale
+        let shadow = CGRect(x: box.midX - radius, y: box.maxY - (inset + 1.45) * scale, width: 2 * radius, height: 2.9 * scale)
+        context.fill(Path(ellipseIn: shadow), with: .color(Color(hex: 0x241C17).opacity(0.36)))
         switch pose {
         case .stride(let drawing):
             if let stride { context.draw(stride.image(drawing), in: stride.box(box)) }
@@ -308,10 +297,7 @@ struct JourneyScene: View {
                 if let stride { context.draw(stride.image(stride.drawings.count - 1), in: stride.box(box)) }
                 return
             }
-            // Breathing: the shoulders settle by one pixel and rise again.
-            let settles = breath.truncatingRemainder(dividingBy: 2.6) > 1.4 ? scale : 0, waist = JourneyArt.waist * scale, edge = standing.margin * scale
-            context.draw(pixels(standing.legs), in: CGRect(x: box.minX - edge, y: box.minY + waist, width: box.width + 2 * edge, height: box.height - waist))
-            context.draw(pixels(standing.body), in: CGRect(x: box.minX - edge, y: box.minY + settles - edge, width: box.width + 2 * edge, height: waist + edge))
+            context.draw(standing.image(0), in: standing.box(box))
         }
     }
 
@@ -519,7 +505,7 @@ struct TrainRunRoad: View {
                     let now = still ?? timeline.date
                     ZStack(alignment: .topLeading) {
                         JourneyScene(instant: race.instant(atRaceSeconds: clock.raceSeconds(at: now)), kit: race.kit, art: art,
-                                     second: now.timeIntervalSinceReferenceDate, turns: turns?.count(at: now), corner: corner)
+                                     turns: turns?.count(at: now), corner: corner)
                         if let held = clock.pausedFor(at: now) {
                             Text(verbatim: RunCopy.paused(WorkoutLogCopy.clock(held)))
                                 .font(IronroadStyle.gameFont(size: isWide ? 56 : 34)).foregroundStyle(IronroadStyle.figure)

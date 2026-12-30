@@ -212,7 +212,7 @@ private struct WatchBesideScene: View {
 
     private func picture(_ now: Date, _ art: JourneyArt) -> some View {
         let kit = JourneyKit.kit(for: activity)
-        return JourneyScene(instant: instant(now, kit), kit: kit, art: art, second: now.timeIntervalSinceReferenceDate, turns: helper.road.turns(at: now), fillsWrist: true)
+        return JourneyScene(instant: instant(now, kit), kit: kit, art: art, turns: helper.road.turns(at: now), fillsWrist: true)
             .environment(\.hasRookPennant, helper.state?.hasPennant == true)
     }
 

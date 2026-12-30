@@ -204,6 +204,42 @@ class PhoneTests(unittest.TestCase):
             with self.subTest(asked=asked), self.assertRaises(SystemExit):
                 lifts.check(**asked)
 
+    def test_the_chest_belongs_to_the_new_outing_or_lift(self):
+        for workout, outings in (('activity-health-run', 1), ('ironroad-lift', 0)):
+            rows = [dict(id='old')]
+            past = dict(workoutID='old', state='opened')
+            bundles = [past]
+            world = Mock(**{'total_xp.return_value': 0.0})
+            world.expect.side_effect = {'/workouts': dict(workouts=rows), '/drops': dict(bundles=bundles)}.__getitem__
+            lifts = check_train.Lifts(world, {})
+            rows.append(dict(id=workout))
+            asked = dict(ironroad=1 - outings, hevy=0, outings=outings)
+            lifts.check(**asked, chestOpened=0)
+            bundles.append(dict(workoutID=workout, state='opened'))
+            lifts.check(**asked, chestOpened=1)
+            for flag, states in ((1, []), (1, ['pending']), (1, ['unopened']), (1, ['opened', 'opened']),
+                                 (0, ['pending']), (0, ['unopened']), (0, ['opened'])):
+                bundles[:] = [past] + [dict(workoutID=workout, state=state) for state in states]
+                with self.subTest(workout=workout, flag=flag, states=states), self.assertRaises(SystemExit):
+                    lifts.check(**asked, chestOpened=flag)
+
+    def test_the_chest_check_refuses_to_guess(self):
+        rows, bundles = [], []
+        world = Mock(**{'total_xp.return_value': 0.0})
+        world.expect.side_effect = {'/workouts': dict(workouts=rows), '/drops': dict(bundles=bundles)}.__getitem__
+        lifts = check_train.Lifts(world, {})
+        rows.append(dict(id='ironroad-lift'))
+        for flag in (-1, 2, False, 0.0, '0'):
+            with self.subTest(flag=flag), self.assertRaises(SystemExit):
+                lifts.check(ironroad=1, hevy=0, chestOpened=flag)
+        bundles.extend(dict(workoutID=f'old-{i}', state='unopened') for i in range(100))
+        with self.assertRaises(SystemExit):
+            lifts.check(ironroad=1, hevy=0, chestOpened=0)
+        bundles.clear()
+        rows.append(dict(id='activity-health-run'))
+        with self.assertRaises(SystemExit):
+            lifts.check(ironroad=1, hevy=0, outings=1, chestOpened=0)
+
     def test_a_level_that_is_not_the_servers_is_refused(self):
         world = Mock(**{'total_xp.return_value': 0.0})
         world.expect.side_effect = lambda path: dict(workouts=[]) if path == '/workouts' else dict(skills=[dict(level=40), dict(level=2)])

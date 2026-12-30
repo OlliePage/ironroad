@@ -77,7 +77,7 @@ private struct SmallRoad: View {
                 TimelineView(.animation(minimumInterval: 1 / 15, paused: still != nil)) { timeline in
                     let now = still ?? timeline.date
                     JourneyScene(instant: race.instant(atRaceSeconds: run.clock.raceSeconds(at: now)), kit: race.kit, art: art,
-                                 second: now.timeIntervalSinceReferenceDate, turns: run.turns?.count(at: now), isBare: true)
+                                 turns: run.turns?.count(at: now), isBare: true)
                 }
                 .frame(width: 426, height: 430)
                 .scaleEffect(0.47)
