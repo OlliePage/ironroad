@@ -5,7 +5,7 @@ item in the [catalogue and wardrobe](item-gallery.html) before painting.
 
 Use the catalogue item ID to make one set of drawings per fit. A vest needs a forward lean and an upright torso. The artist paints the head, neck, collar and body together on each. The moving arms supply the shoulders. The renderer positions the drawings on the existing skeleton, orders the layers and makes the size variants. It cannot invent the back of a coat or decide whether a collar looks natural.
 
-The [Fellrunner's Vest](../../design/concepts/train/wardrobe/examples/fellrunners_vest) is a review example. Its two paintings produce 18 strips covering 130 layer frames across cycling, running, walking, rowing, standing and two finish reactions. The app continues to use the existing outfit book until a separately approved import.
+The [Fellrunner's Vest](../../design/concepts/train/wardrobe/examples/fellrunners_vest) is a review example. Its two paintings produce 26 strips covering 138 layer frames across cycling, running, walking, rowing, standing, two finish reactions and the four rest poses. The app continues to use the existing outfit book until a separately approved import.
 
 ## Choose the fit
 
@@ -20,10 +20,10 @@ The CSV reports each wearable in the seven drawing slots. “Drawn” means the 
 
 | Fit to copy | Draw these parts | Coverage today |
 | --- | --- | --- |
-| leather_jerkin or plate_cuirass | ride and upright | All seven |
-| leather_hood or plate_helm | head covering | All seven |
-| leather_leggings or plate_greaves | belt, thigh and shin | All seven |
-| wooden_heeled_boots or plate_sabatons | shoe | All seven |
+| leather_jerkin or plate_cuirass | ride and upright | All eleven |
+| leather_hood or plate_helm | head covering | All eleven |
+| leather_leggings or plate_greaves | belt, thigh and shin | All eleven |
+| wooden_heeled_boots or plate_sabatons | shoe | All eleven |
 | leather_palm_guards or plate_gauntlets | grip | Cycling |
 | tattered_cape | cape | Cycling |
 | road_amulet | amulet | Cycling |
@@ -76,7 +76,7 @@ The import only adds new items. It saves fitted sources and corrections under `d
 
 ## Maintaining the renderer
 
-The eight source atlases live in `design/concepts/train/wardrobe/`. The fit rectangles in `tools/art/wardrobe.py` select the part to replace. The cycling pivots live in `tools/art/wardrobe/rig.cjs`. The stride, seated stroke and reactions live in `poses.cjs`. The existing Swift drawing counts and the book define strip dimensions, stage selection, layer order and visibility. Keep the renderer and these definitions together when introducing poses.
+The eight source atlases and the painted seat live in `design/concepts/train/wardrobe/`. The fit rectangles in `tools/art/wardrobe.py` select the part to replace. The cycling pivots live in `tools/art/wardrobe/rig.cjs`. The stride, seated stroke, rest poses and reactions live in `poses.cjs`. The existing Swift drawing counts and the book define strip dimensions, stage selection, layer order and visibility. Keep the renderer and these definitions together when introducing poses.
 
 Run `verify` to rebuild all strips and compare decoded pixels with the checked-in files. Run the optional end-to-end test with the locked dependencies above. It uses a temporary copy to exercise rejection, rollback, retry and a full rebuild.
 

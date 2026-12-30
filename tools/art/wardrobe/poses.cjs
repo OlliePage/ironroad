@@ -10,6 +10,10 @@ const kinds = {
   Stand: ['TrainRunPaused', 1],
   Win: ['TrainGhostCheer', 2],
   Lose: ['TrainGhostBeaten', 2],
+  Sit: ['RestRoadTallSitting', 1],
+  SitWide: ['RestRoadWideSitting', 1],
+  Stretch: ['RestRoadTallStanding', 1],
+  StretchWide: ['RestRoadWideStanding', 1],
 };
 const footRow = [0, 313, 625, 920];
 function add(p, r, a) {
@@ -29,7 +33,10 @@ function sample(keys, t) {
   return a.slice(1).map((x, j) => x + ((b[j + 1] - x) * (t - a[0])) / (b[0] - a[0]));
 }
 function frame(mode, f, l, i, item, g) {
-  const row = mode === 'Row',
+  const sit = mode.startsWith('Sit'),
+    stretch = mode.startsWith('Stretch'),
+    wide = mode.endsWith('Wide'),
+    row = mode === 'Row',
     walk = mode === 'Walk',
     run = mode === 'Run',
     stride = walk || run,
@@ -55,12 +62,45 @@ function frame(mode, f, l, i, item, g) {
         ? 0.047 + 0.02 * cos(2 * tau * f)
         : lost
           ? 0.34
-          : 0;
+          : sit ? 0.19 : 0;
   const shoulder = add(hip, 80, turn - PI / 2),
     head = add(hip, 130, turn - PI / 2);
   const lock = [406, 302],
     grip = [525 - 167 * p, 247 + 26 * recovery - 5 * p];
 
+  // Positions in the original rest layout. The seat and feet share the
+  // same anchors at every strength, including in the cropped Watch view.
+  if (sit || stretch) {
+    const scale = sit ? (wide ? 1.78 : 1.32) : (wide ? 1.97 : 1.45);
+    const origin = sit ? (wide ? [48, 59] : [41, 49]) : (wide ? [36, 65] : [30, 51.5]);
+    g.translate(6 * origin[0], 6 * origin[1]);
+    if (l === 'ground') {
+      g.scale(scale, scale);
+      const shadow = (x, y, width, height) => {
+        const shade = g.createRadialGradient(x, y, 0, x, y, width);
+        shade.addColorStop(0, 'rgba(31,18,15,0.78)');
+        shade.addColorStop(1, 'rgba(31,18,15,0)');
+        g.save();
+        g.translate(x, y);
+        g.scale(1, height / width);
+        g.translate(-x, -y);
+        g.fillStyle = shade;
+        g.fillRect(x - width, y - width, 2 * width, 2 * width);
+        g.restore();
+      };
+      if (sit) {
+        shadow(-25, 109, 102, 12);
+        tile(g, 'seat', [0, 0, 1457, 1080], [723, 246], [-4, 16], 0.108, 0.158);
+        shadow(-8, 19, 49, 10);
+        shadow(-90, 108, 53, 8);
+      } else {
+        shadow(15, 174, 79, 6);
+      }
+      return;
+    }
+    g.scale(sit ? -scale : scale, scale);
+    g.translate(-hip[0], -hip[1]);
+  }
   if (row) {
     g.translate(864, 0);
     g.scale(-1, 1);
@@ -118,7 +158,15 @@ function frame(mode, f, l, i, item, g) {
   if (l.endsWith('arm')) {
     const s = [shoulder[0] + (far ? 7 : -5), shoulder[1] + (far ? -4 : 0)];
     let elbow, hand;
-    if (row) {
+    if (sit) {
+      // Both forearms bear against the thighs. The far wrist projects past
+      // the knee, and the near hand rests just above the kneecap.
+      elbow = [hip[0] + (far ? 51 : 32), hip[1] - (far ? 33 : 27)];
+      hand = [hip[0] + (far ? 110 : 88), hip[1] + (far ? -3 : -10)];
+    } else if (stretch) {
+      elbow = [s[0] + 55, s[1] + (far ? -16 : 1)];
+      hand = [hip[0] + (far ? 122 : 110), hip[1] - 105];
+    } else if (row) {
       hand = [grip[0] + (far ? 9 : -2), grip[1] - (far ? 5 : 0)];
       elbow = joint(s, hand, 62, 70, 1);
     } else {
@@ -193,7 +241,10 @@ function frame(mode, f, l, i, item, g) {
   }
   const t = phase;
   let ankle, angle;
-  if (row) {
+  if (sit) {
+    ankle = [hip[0] + 80 + side * 17, hip[1] + (far ? 86 : 92)];
+    angle = 0;
+  } else if (row) {
     ankle = [475 + 15 * (1 - p) + side * 4, 353];
     angle = -0.72;
   } else if (stride) {
@@ -227,7 +278,7 @@ function frame(mode, f, l, i, item, g) {
     angle = r;
     ankle = [288 + x, 403 - lift - 17 * cos(r) - (r > 0 ? 39 : -11) * sin(r)];
   } else {
-    ankle = [288 + side * 26, (win ? 72 : 0) + 382];
+    ankle = [288 + side * 26, (win ? 72 : 0) + (stretch ? 390 : 382)];
     angle = 0;
   }
   const h = [hip[0] + side * 3, hip[1]],

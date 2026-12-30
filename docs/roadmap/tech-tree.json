@@ -6689,7 +6689,7 @@
       "id": "ch-own-body-ride",
       "area": "character",
       "title": "Your own rider on the bicycle",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "The cyclist grows with the player's lifting skills and wears the gear they put on. Eight pedal positions keep feet on the original pedals.",
       "depends": [
@@ -6699,11 +6699,11 @@
         "app/sources/Shared/Train/JourneyScene.swift",
         "design/assets/own-body/TrainRideTurn",
         "design/assets/own-body/book.json",
-        "docs/art/own-body-brief.md"
+        "docs/art/own-body-brief.md",
+        "docs/art/rest-valley.html"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/ch-own-body-ride",
-      "session": "Codex/ch-own-body-ride — Extend the painted workout roads and traveller to the rest timer on all devices"
+      "branch": "Codex/ch-own-body-ride"
     },
     {
       "id": "ch-pet-deer",
@@ -10926,7 +10926,7 @@
       "id": "ch-item-style",
       "area": "character",
       "title": "One visual language for inventory and worn kit",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Audit every catalogue picture and its sources, draw missing and revised items, and define how equipment, icons and avatars fit the world.",
       "depends": [
@@ -10940,8 +10940,7 @@
         "tools/art/item_audit.py"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/ch-own-body-ride",
-      "session": "Codex/ch-own-body-ride — Adopt the field guide across visual work and enforce it in routine checks"
+      "branch": "Codex/ch-own-body-ride"
     },
     {
       "id": "it-loot-casket-art",

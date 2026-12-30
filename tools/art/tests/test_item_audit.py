@@ -20,6 +20,15 @@ class ItemArt(unittest.TestCase):
         self.assertIn("Item_road_amulet_compact.imageset", by_id["road_amulet"]["phone"])
         self.assertEqual(by_id["fortified_whey_shake"]["phone"], by_id["whey_shake"]["phone"])
         self.assertEqual(by_id["coins"]["origin"], "retired")
+        self.assertEqual({r["id"] for r in rows if not r["phone"] or not r["watch"]}, {"coins"})
+        additions = {r["id"] for r in rows if r["origin"] == audit.GUIDE.name}
+        self.assertEqual(additions, audit.guide_assets(audit.ROOT))
+        self.assertIn("abbot_blade", additions)
+        self.assertIn("whetstone", additions)
+        for key in additions:
+            expected = f"Item_{key}.imageset/Item_{key}@3x.png"
+            self.assertTrue(by_id[key]["phone"].endswith(expected))
+            self.assertEqual(by_id[key]["watch"], by_id[key]["phone"])
         self.assertGreater(by_id["leather_jerkin"]["poses"], 0)
         approved = audit.exports(audit.ROOT, rows)
         # Some approved manifests lack a game_item_id even after registration.

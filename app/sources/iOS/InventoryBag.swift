@@ -469,11 +469,11 @@ struct InventoryBagArt: View {
             PhoneClueScrollArt(entry: entry, fit: .slot)
                 .opacity(clueScrolls.openingIDs.contains(id) ? 0.45 : 1)
         } else if let item = bag.equipment(id) {
-            ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
+            ItemSlotArtwork(assetName: item.item.assetName)
                 .gearLeft(bag.gearLeft(id), size: leftSize)
         } else if let id, let art = InventoryArrangement.unreadArt(for: id, clues: clueScrolls.bag,
                                                                    equipmentWasRead: bag.viewModel.inventoryReady) {
-            ItemSlotArtwork(assetName: art, interpolation: .none).opacity(0.45)
+            ItemSlotArtwork(assetName: art).opacity(0.45)
         }
     }
 

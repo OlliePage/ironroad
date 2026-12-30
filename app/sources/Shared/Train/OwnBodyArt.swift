@@ -51,12 +51,13 @@ final class OwnBodyArt: Sendable {
             .flatMap { try? JSONDecoder().decode(BodyArtBook.self, from: $0) }
     }
 
-    /// `name` is one of `BodyArtBook.drawings`. Nobody's body, before the first read, is the stand-in.
+    /// Before the first skills read, rest on the same stone with the lean, unequipped figure.
     func figure(_ name: String, of body: OwnBody?) -> FigureArt {
-        let isDrawn = body != nil && book?.pictures[name] != nil, key = Key(name: name, body: isDrawn ? body : nil)
+        let actor = body ?? (name.hasPrefix("RestRoad") ? OwnBody(levels: [:]) : nil)
+        let key = Key(name: name, body: book?.pictures[name] == nil ? nil : actor)
         if let known = made.withLock({ $0[key] }) { return known }
         let across = BodyArtBook.drawings[name] ?? 1, down = Self.lights(name)
-        let own = body.flatMap { sheet(name, of: $0) }, sheet = own ?? JourneyArt.picture(name).cgImage
+        let own = key.body.flatMap { sheet(name, of: $0) }, sheet = own ?? JourneyArt.picture(name).cgImage
         let scale = CGFloat(own == nil ? 1 : (book?.pixelScale(for: name) ?? 1))
         let drawings = (0..<across * down).map { index in
             guard let sheet else { return UIImage() }
@@ -104,9 +105,18 @@ final class OwnBodyArt: Sendable {
         let day = pixels + (lights - 1) * height * row
         for light in 0..<(lights - 1) {
             let share = Double(light) / Double(lights - 1), copy = pixels + light * height * row
-            let tint = Self.night.map { $0 + (1 - $0) * share }
-            for index in 0..<(height * row) {
-                copy[index] = index % 4 == 3 ? day[index] : UInt8((Double(day[index]) * tint[index % 4]).rounded())
+            // Compute each tint once per possible channel value. The largest rest
+            // drawing would otherwise need over nine million floating-point rounds.
+            let tint = Self.night.map { base in
+                let factor = base + (1 - base) * share
+                return (0...255).map { UInt8((Double($0) * factor).rounded()) }
+            }
+            let red = tint[0], green = tint[1], blue = tint[2]
+            for index in stride(from: 0, to: height * row, by: 4) {
+                copy[index] = red[Int(day[index])]
+                copy[index + 1] = green[Int(day[index + 1])]
+                copy[index + 2] = blue[Int(day[index + 2])]
+                copy[index + 3] = day[index + 3]
             }
         }
         return context.makeImage()
@@ -117,6 +127,6 @@ final class OwnBodyArt: Sendable {
 }
 
 extension EnvironmentValues {
-    /// The player as they are today. Nil before the first read, and the stand-in is shown.
+    /// The player as they are today. Nil before the first read.
     @Entry var ownBody: OwnBody?
 }

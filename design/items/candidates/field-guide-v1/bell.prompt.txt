@@ -1,0 +1,16 @@
+origin: generated
+status: proposed
+tool: OpenAI ImageGen
+date: 2026-12-30
+cells: cast_iron_kettlebell coal_kettle kettlebell_morningstar globe_dumbbell hex_iron inchworths_dumbbell
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_wood_axe.imageset/Item_wood_axe@2x.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_cuirass.imageset/Item_plate_cuirass@2x.png
+reference 3: app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_hood.imageset/Item_leather_hood@2x.png
+prompt: Create a 3:2 wide landscape transparent PNG inventory sprite atlas for Ironroad. EXACTLY SIX distinct separate illustrations arranged in a precise equal 3 columns by 2 rows invisible grid. Six equal square cells. Place their centres at x=16.67%,50%,83.33% and y=25%,75%. Keep a generous fully empty transparent gutter between each asset, including between the two rows. Each item entirely inside its own square, using about 77% of its cell. No cropping or crossing the boundaries. Background is transparent alpha. NO sheet graphics, NO lettering, NO text or numbers, NO borders, NO backdrop or floor, NO cast shadows, NO extra objects. Inventory cutouts, not a scene.
+Match the first TWO references closely for style: beautifully finished high resolution hand-painted 2.5D fantasy RPG small inventory art. Firm thin deep warm umber outlines with sharp edges, controlled generous painted planes of light, rich natural colour, softly brushed texture without noise. Forge-worn, restrained. Strong warm light from upper left, cool steel highlights, quiet dark seam occlusion, broad silhouettes readable on a watch. Three-quarter view. NOT pixelated, no flat vector symbols, no photorealism, no extreme grime. Use later references only where appropriate for item identity, harmonise with first two. Long handheld objects go diagonally from bottom left grip to top right tip WITHIN THEIR CELL. All clothing is empty, no human.
+Top left: Plain blackened cast iron kettlebell, tapering arched handle, blue worn bright edges, small diamond maker punch low at front.
+Top middle: Soot black kettlebell-shaped brazier, thick arched handle, open mouth packed with live orange coals and pierced glowing holes, restrained ember light.
+Top right: Short brown leather-wrapped wooden flail handle with a few heavy chain links attached to a spiked kettlebell head. Entire weapon fits neatly inside its cell.
+Bottom left: Victorian market dumbbell, two spherical dark grey iron weights joined by one slim short steel handle, brass fill plugs.
+Bottom middle: Single iron hex dumbbell with two chunky bevelled six-sided ends connected by a short oxblood leather grip.
+Bottom right: Massive antique strongman dumbbell with two huge patinated bronze spheres fitted with iron equator bands and one VERY FAT short knurled iron handle.

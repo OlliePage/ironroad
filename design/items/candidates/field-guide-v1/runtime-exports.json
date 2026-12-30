@@ -1,0 +1,2120 @@
+{
+  "exports" : [
+    {
+      "asset_id" : "chain_coif",
+      "bytes" : 26431,
+      "file" : "Item_chain_coif.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "ea76dbd24e638a59613f7ca1a4cded7e8e3ce99b04b12e9bd1807e953b82d419",
+      "visible_bounds" : [
+        28,
+        19,
+        103,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "chain_coif",
+      "bytes" : 98746,
+      "file" : "Item_chain_coif@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "ade8f18d00413abe6195f92b5abb14f048da1567ad007adaa4b87cd570b1f8e8",
+      "visible_bounds" : [
+        57,
+        38,
+        206,
+        243
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "chain_coif",
+      "bytes" : 210386,
+      "file" : "Item_chain_coif@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "ccf9ddfd1d8f65f4078f34e94bdea7b04f5ee9db07fdd8cbfb7e3ca4425e8bfb",
+      "visible_bounds" : [
+        86,
+        57,
+        308,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "chain_hauberk",
+      "bytes" : 29919,
+      "file" : "Item_chain_hauberk.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "d146c4eec39daa1aab4859a1bdac25c8bc65d1f3785345bfdd7ccafc6a79f889",
+      "visible_bounds" : [
+        23,
+        19,
+        114,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "chain_hauberk",
+      "bytes" : 114178,
+      "file" : "Item_chain_hauberk@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "be94e694ff5a4d401ac9d88299bd27caf504efd52d7a1d6d8042d79e37a401d0",
+      "visible_bounds" : [
+        47,
+        38,
+        226,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "chain_hauberk",
+      "bytes" : 242108,
+      "file" : "Item_chain_hauberk@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "956172309213793086dad88f1dc82895135b33d3063816ada329070d3ec51102",
+      "visible_bounds" : [
+        70,
+        58,
+        340,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "chain_leggings",
+      "bytes" : 20939,
+      "file" : "Item_chain_leggings.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "1c860edf2e0b9f1fe88eb32fe871093fcc237976335af9bb8b95dd2f60b081be",
+      "visible_bounds" : [
+        45,
+        19,
+        69,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "chain_leggings",
+      "bytes" : 77887,
+      "file" : "Item_chain_leggings@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "18bc7f47bcd93749a278e985cafb79de60edc85b10094f8d067c8eb95249e04b",
+      "visible_bounds" : [
+        92,
+        38,
+        136,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "chain_leggings",
+      "bytes" : 168109,
+      "file" : "Item_chain_leggings@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "751e116cec4f7e0b0b88bdc35ab996a62c1cd746b2cdac27495107caa1141715",
+      "visible_bounds" : [
+        138,
+        57,
+        204,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "linen_vest",
+      "bytes" : 25707,
+      "file" : "Item_linen_vest.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "ecfbdecc10e97650a402555a79c5a37affe8fcf9c96cddc404a6865cf68ebfbc",
+      "visible_bounds" : [
+        35,
+        19,
+        90,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "linen_vest",
+      "bytes" : 97411,
+      "file" : "Item_linen_vest@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "20d38007c65fef6101d7f8de2bc0c7423a8a7562b2d1972fc79ad3577424a1cb",
+      "visible_bounds" : [
+        72,
+        38,
+        177,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "linen_vest",
+      "bytes" : 225935,
+      "file" : "Item_linen_vest@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "38486003c852bc864504037e3c9509a72016d10adb9f7e171fba1980173b2f31",
+      "visible_bounds" : [
+        108,
+        57,
+        265,
+        366
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "linen_wrist_wraps",
+      "bytes" : 27021,
+      "file" : "Item_linen_wrist_wraps.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "0b445c63cf1db916f871d01ee1dc3e47fb02485bf51bbffa7e2955c741cee19e",
+      "visible_bounds" : [
+        19,
+        25,
+        122,
+        109
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "linen_wrist_wraps",
+      "bytes" : 102667,
+      "file" : "Item_linen_wrist_wraps@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "01c49016cf928f06db592562e96e3ca5931d448b21a5957a44431ba0d32bc2b0",
+      "visible_bounds" : [
+        38,
+        51,
+        244,
+        218
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "linen_wrist_wraps",
+      "bytes" : 229681,
+      "file" : "Item_linen_wrist_wraps@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "dc50701e446f69ab960f93cec1a39fa8749fc6040d9124961e79c84a479e09ab",
+      "visible_bounds" : [
+        57,
+        77,
+        366,
+        326
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "hobnailed_boots",
+      "bytes" : 28094,
+      "file" : "Item_hobnailed_boots.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "74b63375cac3c76aab0a733428ccabf4b2f580768b4a49000566f2b5976ff4a0",
+      "visible_bounds" : [
+        24,
+        19,
+        113,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "hobnailed_boots",
+      "bytes" : 102942,
+      "file" : "Item_hobnailed_boots@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "46c843f3753de626d872222d9b9b88a8291a679c64f9a98588a55d0c292a50d0",
+      "visible_bounds" : [
+        48,
+        38,
+        224,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "hobnailed_boots",
+      "bytes" : 226516,
+      "file" : "Item_hobnailed_boots@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "1badd3ba16487a36aabdd4b56f7f1bf259ada4119ee2d278f5b0c9d0d5cb45d5",
+      "visible_bounds" : [
+        72,
+        57,
+        336,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "moor_cudgel",
+      "bytes" : 13557,
+      "file" : "Item_moor_cudgel.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "4151a579b9f0cfc4f5e785bc2912373753e328f03bdb27a3576aaa93294fd582",
+      "visible_bounds" : [
+        25,
+        19,
+        110,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "moor_cudgel",
+      "bytes" : 48259,
+      "file" : "Item_moor_cudgel@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "412165d577b4a1b8e0fead579ffd721d516950245a88cfe892d5cca9bdede5c7",
+      "visible_bounds" : [
+        50,
+        38,
+        219,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "moor_cudgel",
+      "bytes" : 100620,
+      "file" : "Item_moor_cudgel@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "010f29bfe9c27de980129051da9b93825a9e08490ecab4bf211db099a2606b71",
+      "visible_bounds" : [
+        76,
+        58,
+        328,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "rusted_dirk",
+      "bytes" : 13908,
+      "file" : "Item_rusted_dirk.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "88beeb8b6500b5e08a61679980beb8e46e44ad06e7f6edfac344f04a0acf8690",
+      "visible_bounds" : [
+        24,
+        19,
+        112,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "rusted_dirk",
+      "bytes" : 49704,
+      "file" : "Item_rusted_dirk@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "21aa79a8adf8c0d6cc84faae95e5599dcff7fb2ca2bd8b057e2d83ab52e9f25c",
+      "visible_bounds" : [
+        49,
+        38,
+        222,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "rusted_dirk",
+      "bytes" : 103916,
+      "file" : "Item_rusted_dirk@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "6850de2a17b63f14276e97be87f31a615f76f160c21375003c0507d9c8d45d48",
+      "visible_bounds" : [
+        75,
+        57,
+        331,
+        366
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "pitch_torch",
+      "bytes" : 12572,
+      "file" : "Item_pitch_torch.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "118eb7b6f7a4c023801f03c7b940ee1966d53cbfa4adb0100df39123f3911d76",
+      "visible_bounds" : [
+        28,
+        19,
+        104,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "pitch_torch",
+      "bytes" : 43998,
+      "file" : "Item_pitch_torch@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "677ba765aa8f84ac07ddb4f27810c80ab9bbd7454ba58f335b7e5f4108688c7b",
+      "visible_bounds" : [
+        56,
+        38,
+        208,
+        243
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "pitch_torch",
+      "bytes" : 93841,
+      "file" : "Item_pitch_torch@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "bdf690e11e10deef66a6fa17f12caff5bf25baac5cf05e324949f086a07c299d",
+      "visible_bounds" : [
+        85,
+        58,
+        310,
+        364
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "iron_maul",
+      "bytes" : 14668,
+      "file" : "Item_iron_maul.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "47ecab76170c5cd97080cf923d4b1982c7c23134b4a5ebb6bd7ab38dce519bcc",
+      "visible_bounds" : [
+        26,
+        19,
+        108,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "iron_maul",
+      "bytes" : 52257,
+      "file" : "Item_iron_maul@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "00335296cec0fbc4c28709c047878031f9b017f1966a849b06071db6622ae7b0",
+      "visible_bounds" : [
+        52,
+        38,
+        216,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "iron_maul",
+      "bytes" : 112332,
+      "file" : "Item_iron_maul@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "80db98e9a76f804ff003690aabfd2d40b0f8569700fee07629158b22d5e62d83",
+      "visible_bounds" : [
+        78,
+        57,
+        324,
+        366
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "ash_spear",
+      "bytes" : 9075,
+      "file" : "Item_ash_spear.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "3db803199dd3f67f748d4719e0b0d525fcd64d594610c1733a5c68b2b4498ee4",
+      "visible_bounds" : [
+        24,
+        19,
+        113,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "ash_spear",
+      "bytes" : 32117,
+      "file" : "Item_ash_spear@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "bc5448bcc5e8a651b69daef9f028c559007bb9116404f25d28e064d6bdf123cb",
+      "visible_bounds" : [
+        47,
+        38,
+        226,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "ash_spear",
+      "bytes" : 68315,
+      "file" : "Item_ash_spear@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "8a48737eb8acacff9ae888a71b5be240acd21e8ef30aa9411831ec262f8f46cd",
+      "visible_bounds" : [
+        71,
+        57,
+        339,
+        366
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "quarry_blade",
+      "bytes" : 14404,
+      "file" : "Item_quarry_blade.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "4ec4b95b4e3b31f61a71021fcd9e66a8b08b9e397160c37a869ec328388150dc",
+      "visible_bounds" : [
+        21,
+        19,
+        118,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "quarry_blade",
+      "bytes" : 51269,
+      "file" : "Item_quarry_blade@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "192664d3360f3278f95f6b5495a344c211a1d2947a2b31cac2f5cd4e89b8740b",
+      "visible_bounds" : [
+        43,
+        38,
+        234,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "quarry_blade",
+      "bytes" : 110556,
+      "file" : "Item_quarry_blade@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "deae59dd0b581ef526ee85435fd3c4134801940e333db6df965623416e87e164",
+      "visible_bounds" : [
+        64,
+        57,
+        352,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "ember_brand",
+      "bytes" : 14968,
+      "file" : "Item_ember_brand.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "19ddc5150f8b0bac2e66584256e8ec45d814ae37bfd61c3892044cd2f6075a65",
+      "visible_bounds" : [
+        28,
+        19,
+        103,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "ember_brand",
+      "bytes" : 58313,
+      "file" : "Item_ember_brand@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "e48bffcd0aecb50e3d0784cd48f23267f00850cd79edf9bb135334f8593586a7",
+      "visible_bounds" : [
+        57,
+        38,
+        206,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "ember_brand",
+      "bytes" : 120306,
+      "file" : "Item_ember_brand@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "d4586ce60d7341b1a9e69268d65a9f30265610c9279ed27c01c58baa413e8c30",
+      "visible_bounds" : [
+        85,
+        57,
+        310,
+        366
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "reeve_hammer",
+      "bytes" : 12573,
+      "file" : "Item_reeve_hammer.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "bb97f34e6313e7100759bf4b918e6e1777dc4719a9343abdae347d7d1da3a964",
+      "visible_bounds" : [
+        31,
+        19,
+        98,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "reeve_hammer",
+      "bytes" : 47513,
+      "file" : "Item_reeve_hammer@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "d9451a92acb9b4ff67dc6a8e7b6f34b6a1bb9dd92a3a213eaba99e522f7695f5",
+      "visible_bounds" : [
+        62,
+        38,
+        196,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "reeve_hammer",
+      "bytes" : 101113,
+      "file" : "Item_reeve_hammer@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "7768fadc5f7a832d9c05abeb4be162d6d7ba2ba0f209a2f3ac521d8ef7c2438a",
+      "visible_bounds" : [
+        92,
+        57,
+        295,
+        366
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "hart_spear",
+      "bytes" : 11337,
+      "file" : "Item_hart_spear.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "057a3234a4e58f9b435dfd5768cb5034b3b76f12350679cfba399d14c541c1de",
+      "visible_bounds" : [
+        26,
+        19,
+        108,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "hart_spear",
+      "bytes" : 42996,
+      "file" : "Item_hart_spear@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "314f2403a275d2b736179ba288f8691291170c60aebf8c24e53b0e569b7da02e",
+      "visible_bounds" : [
+        52,
+        38,
+        216,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "hart_spear",
+      "bytes" : 90006,
+      "file" : "Item_hart_spear@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "1f7001c3e84c5d90165f11645db06df2b5ec2cea159e82c26a8092e62220fd54",
+      "visible_bounds" : [
+        78,
+        58,
+        324,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "abbot_blade",
+      "bytes" : 12652,
+      "file" : "Item_abbot_blade.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "08e60bdef33ffe1abd2bfd2a5ed228497075b0bac86f93b65f7130bf6bd5419f",
+      "visible_bounds" : [
+        27,
+        19,
+        106,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "abbot_blade",
+      "bytes" : 48030,
+      "file" : "Item_abbot_blade@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "b604e8922685caafacdfc823b8047078db31a041f7e5e0e5f6846d5c587f1734",
+      "visible_bounds" : [
+        54,
+        38,
+        212,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "abbot_blade",
+      "bytes" : 99879,
+      "file" : "Item_abbot_blade@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "fe29a77aff3494941d13755523fe8849c52cd3f417a131113bef0b1ffb98ba88",
+      "visible_bounds" : [
+        81,
+        57,
+        318,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "ash_king_brand",
+      "bytes" : 16225,
+      "file" : "Item_ash_king_brand.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "5cff96de5edea75395dc3ee33eb5ac372cd790139094c9277d4cac7eee7ee7d7",
+      "visible_bounds" : [
+        24,
+        19,
+        112,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "ash_king_brand",
+      "bytes" : 60645,
+      "file" : "Item_ash_king_brand@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "f79c47292f06e2e134afae4e62e81735b5730c1c657a1eae4bdc304efa629643",
+      "visible_bounds" : [
+        49,
+        38,
+        222,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "ash_king_brand",
+      "bytes" : 128564,
+      "file" : "Item_ash_king_brand@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "0e5c8634357e9a415a1a5295fc0b2c80dc1b62cbce539e8ebdfed56530e62ae6",
+      "visible_bounds" : [
+        74,
+        58,
+        333,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "whetstone",
+      "bytes" : 16624,
+      "file" : "Item_whetstone.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "a481e916aebc313dcec02c61dd3286e5f756b3151e25316d1d4c6982e041abb8",
+      "visible_bounds" : [
+        20,
+        19,
+        120,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "whetstone",
+      "bytes" : 64255,
+      "file" : "Item_whetstone@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "715d7c1b3d7e967ed693f0b4c7e8719f8c1ff6772040322e0fa704f46d381dfd",
+      "visible_bounds" : [
+        41,
+        39,
+        238,
+        243
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "whetstone",
+      "bytes" : 132768,
+      "file" : "Item_whetstone@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "1b8b726a1bdb5503ac39b77f7291dcb411db527ec7f544045af0645ac964f0aa",
+      "visible_bounds" : [
+        62,
+        58,
+        356,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "sandbag_cosh",
+      "bytes" : 25337,
+      "file" : "Item_sandbag_cosh.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "e929192d0f6259575fc76860973e671623064284b47c4c5a0032a9090c3b45f2",
+      "visible_bounds" : [
+        30,
+        19,
+        99,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "sandbag_cosh",
+      "bytes" : 97676,
+      "file" : "Item_sandbag_cosh@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "3edc06cdca86f218b195a5471bab01c0788ee5d0841011bbd224b6d77778b215",
+      "visible_bounds" : [
+        62,
+        38,
+        196,
+        243
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "sandbag_cosh",
+      "bytes" : 201085,
+      "file" : "Item_sandbag_cosh@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "2518e7ba53ca14a7e48d02429377e40c46709710931c1dc94dd433b7b777b8ac",
+      "visible_bounds" : [
+        93,
+        58,
+        294,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "chalked_hatchet",
+      "bytes" : 20932,
+      "file" : "Item_chalked_hatchet.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "270d952095344f10f1369a8466329359720e1049d0e640f7a22dbd92f66ce330",
+      "visible_bounds" : [
+        25,
+        19,
+        109,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "chalked_hatchet",
+      "bytes" : 82800,
+      "file" : "Item_chalked_hatchet@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "674dd427b03676493b594677f0d5f777dfe057072c38e33d5e97be95371bf8fa",
+      "visible_bounds" : [
+        51,
+        38,
+        218,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "chalked_hatchet",
+      "bytes" : 169852,
+      "file" : "Item_chalked_hatchet@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "7fb9c5f7392c18ccb1fc1da45dea632062d1e15d85ba96b65414542b6ae51dc1",
+      "visible_bounds" : [
+        76,
+        58,
+        327,
+        364
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "skipping_rope_lash",
+      "bytes" : 29777,
+      "file" : "Item_skipping_rope_lash.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "073d4217dbf80b406930408434815354fb2be2a728152fd362585ce64fe721c7",
+      "visible_bounds" : [
+        20,
+        19,
+        120,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "skipping_rope_lash",
+      "bytes" : 109424,
+      "file" : "Item_skipping_rope_lash@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "e44f5ca237040c7e6a5ebf7ec6a6a10d9de2a234751273eec7e5622e05781272",
+      "visible_bounds" : [
+        41,
+        38,
+        238,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "skipping_rope_lash",
+      "bytes" : 229645,
+      "file" : "Item_skipping_rope_lash@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "979b97c12499b92a34cd1c17c86caf9d75eda31428758260afee1fa09286078e",
+      "visible_bounds" : [
+        61,
+        57,
+        358,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "hex_bar_halberd",
+      "bytes" : 14766,
+      "file" : "Item_hex_bar_halberd.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "9f04fe357b80ce80bb767d958140ba13427c641bcb62668345086bb17a6f7831",
+      "visible_bounds" : [
+        29,
+        19,
+        102,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "hex_bar_halberd",
+      "bytes" : 51714,
+      "file" : "Item_hex_bar_halberd@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "ee048f8cf3504e4e69d07c7d5ee0cdb7d8293d858379f3441c3bd7ebac214609",
+      "visible_bounds" : [
+        58,
+        38,
+        204,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "hex_bar_halberd",
+      "bytes" : 113791,
+      "file" : "Item_hex_bar_halberd@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "3d9dadf3a2f4b5595991fa6baa508480dad7ee3e8615ecc0448df70fe6acd6c0",
+      "visible_bounds" : [
+        87,
+        57,
+        306,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "larch_caber",
+      "bytes" : 22068,
+      "file" : "Item_larch_caber.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "6ef844d055f05bafe4ba8a39bb6a9423d5b320aaee22e3d6d38e3328b3ed5c8b",
+      "visible_bounds" : [
+        19,
+        19,
+        122,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "larch_caber",
+      "bytes" : 86193,
+      "file" : "Item_larch_caber@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "94d41cbb3b3ee5e9de6ffe06e46adc898e0ad84333db58226cd6a26199ecc5da",
+      "visible_bounds" : [
+        38,
+        38,
+        244,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "larch_caber",
+      "bytes" : 178378,
+      "file" : "Item_larch_caber@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "93e6d1873768587dc197bdce0cd8a310371a4a653ea59f396b6c589147f1c58f",
+      "visible_bounds" : [
+        57,
+        58,
+        366,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "wheelwrights_axle",
+      "bytes" : 27046,
+      "file" : "Item_wheelwrights_axle.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "ed523c0da90f07cb247a851302f31d5b443a64c9b16ac446a02f413173ec5a03",
+      "visible_bounds" : [
+        19,
+        24,
+        122,
+        112
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "wheelwrights_axle",
+      "bytes" : 98752,
+      "file" : "Item_wheelwrights_axle@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "d497dc719a25aa3cee3bdad5e6552858920059c3a8caca211e7972f36f2a1ffe",
+      "visible_bounds" : [
+        38,
+        48,
+        244,
+        224
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "wheelwrights_axle",
+      "bytes" : 207181,
+      "file" : "Item_wheelwrights_axle@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "bbd13ad222ad276776791e2c612f2770aaff1cccbdec31ff5007fddf979ab651",
+      "visible_bounds" : [
+        57,
+        72,
+        366,
+        336
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "star_iron_barbell",
+      "bytes" : 19580,
+      "file" : "Item_star_iron_barbell.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "e4e278d44b3e285a290be730620cc337329b1d6615d572b681e491efa97ee8eb",
+      "visible_bounds" : [
+        21,
+        19,
+        118,
+        121
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "star_iron_barbell",
+      "bytes" : 73191,
+      "file" : "Item_star_iron_barbell@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "7020b1ccf24f06d398efb5f567dfa777f2df23d6a50ce7b203a37712e224c28f",
+      "visible_bounds" : [
+        44,
+        38,
+        232,
+        243
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "star_iron_barbell",
+      "bytes" : 150970,
+      "file" : "Item_star_iron_barbell@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "823b146fd8078e54370e525733d3a2c8c170747ce7d45a4396eb9118861e1b72",
+      "visible_bounds" : [
+        66,
+        57,
+        348,
+        366
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "lodestone_barbell",
+      "bytes" : 20624,
+      "file" : "Item_lodestone_barbell.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "882a0070c1451c203b6942a184115a89546b98fe24893ffb1629d8942c473bbd",
+      "visible_bounds" : [
+        21,
+        19,
+        118,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "lodestone_barbell",
+      "bytes" : 72081,
+      "file" : "Item_lodestone_barbell@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "166fd3c2dad26d911e2a261d472c117035c38ed152d6a5c0832c925bdcb0210b",
+      "visible_bounds" : [
+        42,
+        38,
+        236,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "lodestone_barbell",
+      "bytes" : 157296,
+      "file" : "Item_lodestone_barbell@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "dc88e90013505decefedaeaebb91e09b698ae50061fd296685b795fb7143021c",
+      "visible_bounds" : [
+        63,
+        58,
+        354,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "bumper_plate_buckler",
+      "bytes" : 25310,
+      "file" : "Item_bumper_plate_buckler.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "441dbeae6ea3513ce663485146adba36d2f980fe62dc59def8555db50dad93ae",
+      "visible_bounds" : [
+        30,
+        19,
+        100,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "bumper_plate_buckler",
+      "bytes" : 91707,
+      "file" : "Item_bumper_plate_buckler@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "d095f35be0d3aa80cc8dd76e1c3cb4e04826d9e782977b4df057a65dc2019451",
+      "visible_bounds" : [
+        61,
+        38,
+        198,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "bumper_plate_buckler",
+      "bytes" : 204948,
+      "file" : "Item_bumper_plate_buckler@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "901360fedfb6da6a470db7aca56dcedf629feea671ed5de68eacabbf8cfe92df",
+      "visible_bounds" : [
+        92,
+        57,
+        296,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "iron_plate_targe",
+      "bytes" : 29550,
+      "file" : "Item_iron_plate_targe.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "a12db27042817a018c8292a899e00eefac3d76125296bd83c300bff7a4b37f96",
+      "visible_bounds" : [
+        26,
+        19,
+        107,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "iron_plate_targe",
+      "bytes" : 105296,
+      "file" : "Item_iron_plate_targe@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "654a859f3b9db9e7e7f18aa848116ffb2c01bb88572efc66994e4e76bf74f736",
+      "visible_bounds" : [
+        53,
+        39,
+        214,
+        243
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "iron_plate_targe",
+      "bytes" : 230123,
+      "file" : "Item_iron_plate_targe@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "ef57c0c0692cac6ae272b4b8a2933249991dcfe23a94bd2a2f26351e0d1e1257",
+      "visible_bounds" : [
+        80,
+        59,
+        320,
+        363
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "basalt_tower_shield",
+      "bytes" : 24780,
+      "file" : "Item_basalt_tower_shield.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "2dfa97de0cb85d995bfb11e3fb01d3b8e722f29dc4c022fcbea1da1862074e4c",
+      "visible_bounds" : [
+        36,
+        19,
+        88,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "basalt_tower_shield",
+      "bytes" : 89816,
+      "file" : "Item_basalt_tower_shield@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "ff74fd00a1a43200d23c42f815c8ed27fffad5c20880b3fbedf3cae099280de2",
+      "visible_bounds" : [
+        72,
+        38,
+        176,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "basalt_tower_shield",
+      "bytes" : 190159,
+      "file" : "Item_basalt_tower_shield@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "1b8377c226c95d3c1d1f8b3819b0c43af54945718cb2236ac77364f916187c35",
+      "visible_bounds" : [
+        109,
+        57,
+        262,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "cracked_iron_plate",
+      "bytes" : 29744,
+      "file" : "Item_cracked_iron_plate.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "012ce884452403f51a69749f671d27909bac131ce8479a8c2f60b90702911215",
+      "visible_bounds" : [
+        24,
+        18,
+        112,
+        123
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "cracked_iron_plate",
+      "bytes" : 108922,
+      "file" : "Item_cracked_iron_plate@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "8d8407d2272f63ca436564e4424690c1b3ce78658e89f50d305c7723bcdba54f",
+      "visible_bounds" : [
+        49,
+        38,
+        223,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "cracked_iron_plate",
+      "bytes" : 236990,
+      "file" : "Item_cracked_iron_plate@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "14242e796ebba6e6312689a8b84c51e51974390c52b6a82d9e8c4b7756c56b90",
+      "visible_bounds" : [
+        73,
+        57,
+        334,
+        366
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "heather_kilt",
+      "bytes" : 30769,
+      "file" : "Item_heather_kilt.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "c3efcb257d4b077cb32772b113ad18fb8cae4f38052a2ce4dafebf47f20cefba",
+      "visible_bounds" : [
+        19,
+        22,
+        122,
+        116
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "heather_kilt",
+      "bytes" : 114108,
+      "file" : "Item_heather_kilt@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "2c5d59b84939bfc28977566da2d4dadf1c891ae8c5b6125a47a3c09ffa74d150",
+      "visible_bounds" : [
+        38,
+        45,
+        244,
+        230
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "heather_kilt",
+      "bytes" : 250455,
+      "file" : "Item_heather_kilt@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "4221a9e935b1d8d1effe4b337ec0aabd9c7a1b21c50fd87a3df7f1b3f9055632",
+      "visible_bounds" : [
+        57,
+        67,
+        366,
+        346
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "belted_plaid",
+      "bytes" : 27457,
+      "file" : "Item_belted_plaid.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "0072fe3d36c0ca605bf79c64618a4aeb4b7e871848743c5e5bb6737b23192301",
+      "visible_bounds" : [
+        24,
+        19,
+        112,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "belted_plaid",
+      "bytes" : 100747,
+      "file" : "Item_belted_plaid@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "a8c0543d198833939549337841be1a2379eac23aee46b8f03efb86839d1e7caa",
+      "visible_bounds" : [
+        48,
+        39,
+        224,
+        243
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "belted_plaid",
+      "bytes" : 220172,
+      "file" : "Item_belted_plaid@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "aecc0680d0d2f778c71f23ae1f934b057a4e0b11914c300f5e8038f0ef0b8f31",
+      "visible_bounds" : [
+        73,
+        58,
+        334,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "gilded_laurel",
+      "bytes" : 22923,
+      "file" : "Item_gilded_laurel.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "cd988106f9f8afc84eaf1e0f29188e33d62e9e45a718fb05c54f7bf98182c071",
+      "visible_bounds" : [
+        19,
+        26,
+        122,
+        108
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "gilded_laurel",
+      "bytes" : 81076,
+      "file" : "Item_gilded_laurel@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "75a44bd9e8d10645bafe52104b9f9e0e9cde5bbdc74cf005515e7396dfabbc71",
+      "visible_bounds" : [
+        38,
+        52,
+        244,
+        216
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "gilded_laurel",
+      "bytes" : 175372,
+      "file" : "Item_gilded_laurel@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "e2f390e2ef7627246e41ba66d9b0f8094893f0fc9d53a4ec76e586b0400c480e",
+      "visible_bounds" : [
+        57,
+        79,
+        366,
+        322
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "bent_collar_clip",
+      "bytes" : 22609,
+      "file" : "Item_bent_collar_clip.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "bff7e2aff7016039ad4d2d1a219b7b0d7289b99fcf00e935cb32851277074ec4",
+      "visible_bounds" : [
+        19,
+        19,
+        121,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "bent_collar_clip",
+      "bytes" : 83838,
+      "file" : "Item_bent_collar_clip@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "8ffa6864c42cb8926bb802c40719da37133986dbe78a3e14b144f7573ca27828",
+      "visible_bounds" : [
+        39,
+        38,
+        242,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "bent_collar_clip",
+      "bytes" : 175259,
+      "file" : "Item_bent_collar_clip@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "e106660bc95c1c12064f754abd8dcd894b213b556a12a33bb19e8ae41af9a2f2",
+      "visible_bounds" : [
+        59,
+        58,
+        362,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "frayed_skipping_rope",
+      "bytes" : 25153,
+      "file" : "Item_frayed_skipping_rope.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "b9b523006d7ca7dc464c91cfeab46294e71cec24b123213dfcb8672fe16d0bb6",
+      "visible_bounds" : [
+        19,
+        19,
+        122,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "frayed_skipping_rope",
+      "bytes" : 91114,
+      "file" : "Item_frayed_skipping_rope@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "f086891769426d1ef076096345ce6d2039d7ac83c38bf938cf9d7399d2d8ba1e",
+      "visible_bounds" : [
+        38,
+        39,
+        244,
+        242
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "frayed_skipping_rope",
+      "bytes" : 189554,
+      "file" : "Item_frayed_skipping_rope@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "97c4fb5bba06002fab1f86edeb644676adeacc673d136f4e7648d67d41a9dcc5",
+      "visible_bounds" : [
+        57,
+        59,
+        366,
+        362
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "sweat_stained_towel",
+      "bytes" : 33267,
+      "file" : "Item_sweat_stained_towel.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "f6967c99f24af3f7469cf4db533b088412eadd3ecc83210a2eed5f3089d2dbb6",
+      "visible_bounds" : [
+        19,
+        22,
+        122,
+        116
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "sweat_stained_towel",
+      "bytes" : 126817,
+      "file" : "Item_sweat_stained_towel@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "acb8a916514ce0b7207565b0774ef50925720411f945c663cd8133b1bac268f1",
+      "visible_bounds" : [
+        38,
+        44,
+        244,
+        231
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "sweat_stained_towel",
+      "bytes" : 272251,
+      "file" : "Item_sweat_stained_towel@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "332a91fa0844a1981c9455e2bffa942c46d04bb48d52464b25104e6b067d787e",
+      "visible_bounds" : [
+        58,
+        66,
+        365,
+        347
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "odd_glove",
+      "bytes" : 27669,
+      "file" : "Item_odd_glove.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "d98bf2aeaf4f2de59879958ddbe4c0792311757e94fb0efd1f4a1cdecab4d38f",
+      "visible_bounds" : [
+        25,
+        19,
+        109,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "odd_glove",
+      "bytes" : 100985,
+      "file" : "Item_odd_glove@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "be4eaa76d7a7da6abb65dc3105c7998bf287f862a3d5a70ea5ad2ffefd9928b2",
+      "visible_bounds" : [
+        51,
+        39,
+        217,
+        243
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "odd_glove",
+      "bytes" : 221308,
+      "file" : "Item_odd_glove@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "d0a23853c3896d213c17207dd371ac828c84b58b34c893a489ec710c24d3042e",
+      "visible_bounds" : [
+        77,
+        58,
+        325,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "empty_shaker_flask",
+      "bytes" : 26710,
+      "file" : "Item_empty_shaker_flask.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "9e3fab094ec768a357d5a7b8eb4e99e1e3c7c72f1e3e0973ce1a7c27fb2b66b3",
+      "visible_bounds" : [
+        19,
+        25,
+        122,
+        110
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "empty_shaker_flask",
+      "bytes" : 98146,
+      "file" : "Item_empty_shaker_flask@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "d2794529f260f4d9e4c8a7dd7d1eb9b9ea92eb9f8e38ae686b481644dd97d5a8",
+      "visible_bounds" : [
+        38,
+        52,
+        244,
+        217
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "empty_shaker_flask",
+      "bytes" : 210750,
+      "file" : "Item_empty_shaker_flask@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "ed56ed3264e0e9cd8c1d4497e137207a95d6e889fa903983a21dc5de73cc7e0b",
+      "visible_bounds" : [
+        57,
+        77,
+        366,
+        327
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "bog_iron_lump",
+      "bytes" : 30769,
+      "file" : "Item_bog_iron_lump.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "9b841506e7740dd25f362ea1cbb9561947456a65705bf9d161d1a16f88a1a840",
+      "visible_bounds" : [
+        19,
+        22,
+        122,
+        116
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "bog_iron_lump",
+      "bytes" : 121560,
+      "file" : "Item_bog_iron_lump@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "e9626148e28536b7d5cea3dcf36752e32be1988bc0ec11a684d7ee547f307111",
+      "visible_bounds" : [
+        38,
+        44,
+        244,
+        232
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "bog_iron_lump",
+      "bytes" : 259020,
+      "file" : "Item_bog_iron_lump@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "6e6fa308d0204d51d91eeef55575e3097fe1c4100fffcb5b7598715e9232084b",
+      "visible_bounds" : [
+        57,
+        67,
+        365,
+        347
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "mug_of_raw_eggs",
+      "bytes" : 32124,
+      "file" : "Item_mug_of_raw_eggs.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "61b70bab26028f22bb22026503b541a3261085827a28bb29d491372c3ac1f41a",
+      "visible_bounds" : [
+        22,
+        19,
+        116,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "mug_of_raw_eggs",
+      "bytes" : 117325,
+      "file" : "Item_mug_of_raw_eggs@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "e4cdf57c81afa4c3fba8768cab4b8b4af62fa4a573a1c3b66832776e53ea9de1",
+      "visible_bounds" : [
+        45,
+        38,
+        230,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "mug_of_raw_eggs",
+      "bytes" : 257072,
+      "file" : "Item_mug_of_raw_eggs@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "33a04f4c1da0d2877d6efad922079403c14e6424bf6fc8394e76bf6cc4815f66",
+      "visible_bounds" : [
+        67,
+        57,
+        345,
+        366
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "bowl_of_porridge",
+      "bytes" : 30240,
+      "file" : "Item_bowl_of_porridge.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "127f4a8b83e42473a3fa4f38d417fe2d1c9039dad163d6632d6dc77a1d9f0d92",
+      "visible_bounds" : [
+        19,
+        22,
+        122,
+        116
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "bowl_of_porridge",
+      "bytes" : 110322,
+      "file" : "Item_bowl_of_porridge@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "ac4a953063510f489dcfaba5db0961eb2f109df9e9120bf7c29bdd3bd5cbc56e",
+      "visible_bounds" : [
+        38,
+        46,
+        244,
+        229
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "bowl_of_porridge",
+      "bytes" : 238250,
+      "file" : "Item_bowl_of_porridge@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "b7b1d7eea5c967bb893e78aacc658d044b17fbe6bb683ca07c435349d8510d94",
+      "visible_bounds" : [
+        57,
+        69,
+        366,
+        343
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "kipper",
+      "bytes" : 20051,
+      "file" : "Item_kipper.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "5d80974e0d3bd0db7a45a8f6b76e4648638aaf45d3a977dc77dc686bac575932",
+      "visible_bounds" : [
+        19,
+        26,
+        122,
+        108
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "kipper",
+      "bytes" : 75792,
+      "file" : "Item_kipper@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "312bc52c8a14d259f7b3026f03a77019d666528e32e912be18a7ca5dd7af3d40",
+      "visible_bounds" : [
+        38,
+        52,
+        244,
+        216
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "kipper",
+      "bytes" : 166742,
+      "file" : "Item_kipper@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "12a3504b7b85b69e9caca3c4ec3bc7240adf0328979b0ddf79dfacac84dc922a",
+      "visible_bounds" : [
+        58,
+        78,
+        365,
+        324
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "roast_hen_and_barley",
+      "bytes" : 30910,
+      "file" : "Item_roast_hen_and_barley.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "f6a86baca36255118b263f19ea8b46d561824e4ea7cbf55dbd35922fe087a17a",
+      "visible_bounds" : [
+        19,
+        25,
+        122,
+        110
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "roast_hen_and_barley",
+      "bytes" : 117481,
+      "file" : "Item_roast_hen_and_barley@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "ed6ce5d17ba35285241e5417d6556ec7dc1fc2a73a974346d4b0fe9260b803a4",
+      "visible_bounds" : [
+        38,
+        51,
+        244,
+        218
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "roast_hen_and_barley",
+      "bytes" : 247054,
+      "file" : "Item_roast_hen_and_barley@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "25cc35d7ea350010c52953967f5583642ea711888eccd3a46a124a27724abbbf",
+      "visible_bounds" : [
+        58,
+        76,
+        364,
+        327
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "fell_haggis",
+      "bytes" : 28208,
+      "file" : "Item_fell_haggis.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "87f682f0ac840723f9e182966cad6f5fd14e028ec145af85c9137e7b58bb1a53",
+      "visible_bounds" : [
+        19,
+        25,
+        122,
+        110
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "fell_haggis",
+      "bytes" : 103950,
+      "file" : "Item_fell_haggis@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "95680fde4622415f91d3f891969767df84abc5647ca29662986dd00967f6cc28",
+      "visible_bounds" : [
+        38,
+        51,
+        244,
+        218
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "fell_haggis",
+      "bytes" : 225268,
+      "file" : "Item_fell_haggis@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "8dda4332e680cefea2d60d3ff81d52e0229e05f8b60cf7378e1dbe3424ff1e1a",
+      "visible_bounds" : [
+        57,
+        77,
+        366,
+        327
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "oxblood_draught",
+      "bytes" : 23418,
+      "file" : "Item_oxblood_draught.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "b4653cbfbc713bb8af0b64ad10408b8d44b735e997e7c04b0f4904e681518264",
+      "visible_bounds" : [
+        31,
+        19,
+        98,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "oxblood_draught",
+      "bytes" : 84393,
+      "file" : "Item_oxblood_draught@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "e6394119207d4a075fcb53ac71ba540c56c2c73b213d6aaa6b9e2875abea1dee",
+      "visible_bounds" : [
+        63,
+        38,
+        194,
+        244
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "oxblood_draught",
+      "bytes" : 182228,
+      "file" : "Item_oxblood_draught@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "4d1e0fc619ed147507b7a107f93d4d8fc1f681f349b2202fbee001e44e838081",
+      "visible_bounds" : [
+        95,
+        57,
+        290,
+        365
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "wolf_chewed_boot",
+      "bytes" : 26855,
+      "file" : "Item_wolf_chewed_boot.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "acdfab2bf17e7f3e29d1c8d6f48597d6b4c3145aef01aacf80e7f6e66d3d84d6",
+      "visible_bounds" : [
+        22,
+        19,
+        116,
+        122
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "wolf_chewed_boot",
+      "bytes" : 100540,
+      "file" : "Item_wolf_chewed_boot@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "68e198695a85df2693e5cc6f16a20bafc882c8a460acb9f6bc8842cb2a2cd1ff",
+      "visible_bounds" : [
+        45,
+        38,
+        230,
+        243
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "wolf_chewed_boot",
+      "bytes" : 213914,
+      "file" : "Item_wolf_chewed_boot@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "b5e2521eafc139ebc93f9f06f71563e7a00d242ed80c8c459df9a72b4bff06b5",
+      "visible_bounds" : [
+        67,
+        57,
+        346,
+        366
+      ],
+      "width" : 480
+    },
+    {
+      "asset_id" : "drowned_hymnal",
+      "bytes" : 29952,
+      "file" : "Item_drowned_hymnal.png",
+      "height" : 160,
+      "scale" : 1,
+      "sha256" : "e3086174b10ced3d16412b975f9a34682818a978fac9ee82d1d3ad029bb62bba",
+      "visible_bounds" : [
+        19,
+        21,
+        122,
+        118
+      ],
+      "width" : 160
+    },
+    {
+      "asset_id" : "drowned_hymnal",
+      "bytes" : 109519,
+      "file" : "Item_drowned_hymnal@2x.png",
+      "height" : 320,
+      "scale" : 2,
+      "sha256" : "ff59fbdc341d5af6e2ad5b6bf8e1c4c5a13aa7d9e3450cf397fbe369ae790220",
+      "visible_bounds" : [
+        38,
+        43,
+        244,
+        234
+      ],
+      "width" : 320
+    },
+    {
+      "asset_id" : "drowned_hymnal",
+      "bytes" : 241013,
+      "file" : "Item_drowned_hymnal@3x.png",
+      "height" : 480,
+      "scale" : 3,
+      "sha256" : "9e4d137bdbd353578160a7d367340081f68783537afef140ce53947cea37467d",
+      "visible_bounds" : [
+        58,
+        64,
+        365,
+        351
+      ],
+      "width" : 480
+    }
+  ],
+  "schema_version" : 1
+}

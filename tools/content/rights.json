@@ -70,9 +70,10 @@
         "app/sources/Shared/SkillAssets.xcassets/Items/Item_llama_wool_scarf.imageset/*"
       ],
       "right": "made for us",
-      "from": "an image tool, from prompts we wrote and kept; approved piece by piece from September to October 2026",
+      "from": "an image tool, using our retained prompts for the September and October 2026 pictures and the December field guide",
       "evidence": [
         "design/items/approved/armoury-v1/manifest.json",
+        "design/items/candidates/field-guide-v1/manifest.json",
         "docs/art/decision-log.md"
       ],
       "hashes": [
@@ -80,7 +81,8 @@
         "design/items/approved/equipment-pilot-v2/runtime-exports.json",
         "design/items/approved/reward-fragments-v1/runtime-exports.json",
         "design/items/approved/reward-potions-v1/runtime-exports.json",
-        "design/items/candidates/equipment-pilot-v2/road-amulet-compact/runtime-exports.json"
+        "design/items/candidates/equipment-pilot-v2/road-amulet-compact/runtime-exports.json",
+        "design/items/candidates/field-guide-v1/runtime-exports.json"
       ]
     },
     {
@@ -376,7 +378,7 @@
       "paths": ["design/assets/own-body/*"],
       "right": "made for us",
       "from": "OpenAI ImageGen illustrations from Ironroad references, assembled in jointed poses in December 2026.",
-      "evidence": ["docs/art/own-body-brief.md", "design/assets/own-body/book.json"]
+      "evidence": ["docs/art/own-body-brief.md", "design/assets/own-body/book.json", "design/concepts/train/wardrobe/seat.prompt.txt"]
     },
     {
       "what": "The road at rest, the loaded bar, and the Train tab's stone",
@@ -385,8 +387,10 @@
         "app/sources/iOS/TrainAssets.xcassets/*"
       ],
       "right": "ours",
-      "from": "put together in code from the app's own pictures, December 2026",
+      "from": "Ironroad illustrations and equipment rendered in code, with two ImageGen valley paintings based on our original layouts, December 2026",
       "evidence": [
+        "design/concepts/train/rest-valley",
+        "tools/art/wardrobe/rest-bar.cjs",
         "tools/art/rest_bar.py",
         "tools/art/train_tab_stone.py",
         "design/concepts/train/art"

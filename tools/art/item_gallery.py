@@ -20,7 +20,9 @@ PACK = Path("design/items/candidates/field-guide-v1")
 SKETCHES = Path("design/concepts/items/2026-09-23-armoury")
 SINGLES = {"lotus_band", "stew", "bread", "pie"}
 # Drawings are authored at this scale. The gallery frames each cell on its own.
-SHEETS = ("mail", "road", "abbey", "games", "foundry", "moor", "lost", "supper", "tavern", "dairy")
+SHEETS = ("mail", "road", "abbey", "games", "foundry", "moor", "lost", "supper", "tavern", "dairy",
+          "bell", "relic", "bast", "roots", "market", "chalk")
+SQUARE = "heirloom"
 
 
 def inspect(file, columns, rows):
@@ -46,7 +48,7 @@ def inspect(file, columns, rows):
 
 def drawings(ids):
     art, hashes = {}, {}
-    for stem in (*SHEETS, *sorted(SINGLES)):
+    for stem in (*SHEETS, SQUARE, *sorted(SINGLES)):
         source = PACK / (stem + ".png")
         prompt = source.with_suffix(".prompt.txt")
         notes = (ROOT / prompt).read_text()
@@ -59,11 +61,12 @@ def drawings(ids):
             keys, bounds = [stem], inspect(ROOT / source, 1, 1)
         else:
             keys = next(s for s in notes.splitlines() if s.startswith("cells: ")).split()[1:]
-            bounds = inspect(ROOT / source, 3, 2)
+            bounds = inspect(ROOT / source, 2 if stem == SQUARE else 3, 2)
         for key, box in zip(keys, bounds, strict=True):
-            audit.require(key in ids and (key not in art or (stem == key and key in SINGLES)),
+            alternative = (stem, key) == (SQUARE, "chalk_block")
+            audit.require(key in ids and (key not in art or (stem == key and key in SINGLES) or alternative),
                           f"Check allocation of {key}")
-            art.setdefault(key, []).insert(0, dict(src=str(source), box=box))
+            art.setdefault(key, []).insert(int(alternative), dict(src=str(source), box=box))
     return art, hashes
 
 
@@ -92,6 +95,29 @@ def cycling(rows):
     return choices
 
 
+def resting():
+    """Keep the review's seated and stretching layers in the same order as the app."""
+    pictures = json.loads((own_body.ART / "book.json").read_text())["pictures"]
+    outfits = {
+        "Plain": {},
+        "Leather": dict(head="leather_hood", body="leather_jerkin", legs="leather_leggings", feet="wooden_heeled_boots"),
+        "Plate": dict(head="plate_helm", body="plate_cuirass", legs="plate_greaves", feet="plate_sabatons"),
+    }
+    poses = {}
+    for shape in ("Tall", "Wide"):
+        for stance in ("Sitting", "Standing"):
+            name = "RestRoad" + shape + stance
+            poses[name] = {}
+            for outfit, worn in outfits.items():
+                frames = [own_body.files(pictures[name], dict.fromkeys(own_body.SKILLS, level), worn)
+                          for level in (1, 99)]
+                for frame in frames:
+                    audit.require(frame and all((own_body.ART / name / file).is_file() for file in frame),
+                                  f"Incomplete rest layers for {name}, {outfit}")
+                poses[name][outfit] = frames
+    return poses
+
+
 def generate():
     with (ROOT / audit.ITEMS).open() as f:
         rows = list(csv.DictReader(f))
@@ -103,13 +129,10 @@ def generate():
                 audit.require(key not in observations and entry["observation"].strip(), f"Check note for {key}")
                 observations[key] = entry["observation"]
     audit.reconcile("Update the visual notes", set(observations), ids)
-    art, hashes = drawings(ids)
     sketches = {p.stem: str(p.relative_to(ROOT)) for p in (ROOT / SKETCHES / "icons").glob("*.svg")}
     concepts = {r["id"]: r for r in json.loads((ROOT / SKETCHES / "items.json").read_text())}
     for row in rows:
         row["observation"] = observations[row["id"]]
-        row["group"] = {"missing": "gap", "retired": "retired"}.get(
-            row["origin"], "redraw" if row["id"] in art else "keep")
     with (ROOT / audit.EXPORTS).open() as f:
         for record in csv.DictReader(f):
             if record["status"] == "deferred":
@@ -117,17 +140,23 @@ def generate():
                                  origin=record["approval"], master=record["source"], phone="", watch=""))
     remaining = set(sketches) - {row["id"] for row in rows}
     for key in sorted(remaining):
-        rows.append(dict(id=key, name=concepts[key]["name"], group="sketch", origin="2026-09-23"))
+        rows.append(dict(id=key, name=concepts[key]["name"], group="concept", origin="Armoury"))
+    all_ids = {r["id"] for r in rows}
+    audit.require(len(rows) == len(all_ids), "Duplicate item in gallery")
+    art, hashes = drawings(all_ids)
     for row in rows:
         key = row["id"]
         row["art"] = art.get(key, [])
+        if key in ids:
+            row["group"] = {"field-guide-v1": "new", "retired": "retired"}.get(
+                row["origin"], "redraw" if row["art"] else "keep")
+            if row["group"] != "retired":
+                audit.require(row["phone"] and row["watch"], f"Missing app picture for {key}")
+        if row["group"] != "keep":
+            audit.require(row["art"], f"Missing field guide illustration for {key}")
         row["sketch"] = sketches.get(key, "")
         row.setdefault("kind", concepts.get(key, {}).get("kind", "concept"))
-    # The old SVGs rely on their gallery's shared gradients. Keep them in inert
-    # image documents and resolve locally so the review works over file:// too.
-    defs = (ROOT / SKETCHES / "kit.svg").read_text().split("<defs>", 1)[1].split("</defs>", 1)[0]
-    icons = {key: (ROOT / path).read_text() for key, path in sorted(sketches.items())}
-    data = dict(rows=rows, hashes=hashes, defs=defs, icons=icons, cycling=cycling(rows))
+    data = dict(rows=rows, hashes=hashes, cycling=cycling(rows), rest=resting())
     return "// Generated by tools/art/item_gallery.py from the item audit and prompt files.\n" + \
         "const catalogue = " + json.dumps(data, ensure_ascii=False, indent=2) + ";\n"
 
@@ -143,7 +172,7 @@ def main():
         GALLERY.write_text(text)
     else:
         audit.require(GALLERY.read_text() == text, "Gallery has changed. Review before running --write.")
-    print(f"{len(SHEETS)} six-item plates and {len(SINGLES)} individual studies checked")
+    print(f"{len(SHEETS) + 1} plates and {len(SINGLES)} individual studies checked")
 
 
 if __name__ == "__main__":

@@ -24,8 +24,8 @@ class Wardrobe(unittest.TestCase):
         self.assertEqual(set(pictures), set(original["pictures"]))
         self.assertEqual(shop.book(), original)
         batch = shop.jobs(draft, "fellrunners_vest", "leather_jerkin")
-        self.assertEqual(len(batch), 18)
-        self.assertEqual(sum(j["count"] for j in batch), 130)
+        self.assertEqual(len(batch), 26)
+        self.assertEqual(sum(j["count"] for j in batch), 138)
         self.assertEqual(json.loads(shop.describe_book(draft)), draft)
         for name in pictures:
             layers = draft["pictures"][name]

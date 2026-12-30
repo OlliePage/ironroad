@@ -4,7 +4,7 @@
 
 [See the illustrated guide and compare moving riders](illustrated-guide.html) · [Read the inventory findings](inventory-review.md)
 
-Working guidance, 30 December 2026. Use the [visual standard](visual-standard.md), [approved references](../../design/style/approved-visuals.json) and [decision log](decision-log.md) for the scope of each approval. The new paintings in the [quartermaster’s book](item-gallery.html) are studies. They need a decision before they can become references.
+Required from 30 December 2026 under AD-075. Use the [visual standard](visual-standard.md), [approved references](../../design/style/approved-visuals.json) and [decision log](decision-log.md) for the scope of each approval. The [quartermaster’s book](item-gallery.html) distinguishes app artwork from studies. A study needs a decision before it can become a reference.
 
 ## The manifesto
 
@@ -76,13 +76,15 @@ Give each item a name a traveller could say across a counter. Write in UK Englis
 5. Test on charcoal, stone and parchment. Read the shape as a black silhouette and distinguish it from its nearest neighbour. At 26 pt check the full Watch picture, at 29 pt the trimmed Watch slot, at 48 pt a bag, at 52 pt the undiscovered log silhouette and at 240 pt the phone detail. Check the iPad kit well with actual badges. Test in the native views before publishing.
 6. A stronger variant needs a second shape cue. The proposed thick whey has an upright spoon. The thick creatine has a wider mouth and a heap of crystals. Gold alone cannot separate the two.
 
+**Limited exception for the first 47 additions.** The [field guide pack](../../design/items/candidates/field-guide-v1/README.md) has original 512 px cells. Their dedicated export uses 160, 320 and 480 px canvases to keep each object within its painted resolution. Use the full master specification for future commissions.
+
 ## The same person on every screen
 
 An inventory painting answers what the player owns. The [wardrobe](wardrobe.md) answers how that object fits the person. The link is the item ID. Across the two, keep the same collar cut, trim, buckle count, wear location and palette. Match what a player can point to.
 
 For the training study, paint a continuous head, neck, collar and torso for each required posture. The moving arm owns the shoulder. Keep the fabric behind it. Start with a forward lean for cycling and an upright torso for the other current poses. Repaint wherever a bend reveals different folds. Keep the face, hairline and direction of light stable. A hood covers hair. It must never interrupt the jaw.
 
-Inspect lean, strong and uneven builds. Freeze the pedal at top dead centre, the run at foot strike, the walk at toe-off and the row at both catch and finish. Trace jaw to sternum, shoulder to sleeve, waist to saddle, fingers to grip, sole to pedal. Check far limbs, the oar passing the knees, the return stroke, the pause and both finish reactions. Fix a recurring gap in the source drawing. Use a frame correction for a single exception.
+Inspect lean, strong and uneven builds. Check the [rest poses](rest-valley.html) under the clock. Keep the hips on the seat and feet on the ground in both orientations. Freeze the pedal at top dead centre, the run at foot strike, the walk at toe-off and the row at both catch and finish. Trace jaw to sternum, shoulder to sleeve, waist to saddle, fingers to grip, sole to pedal. Check far limbs, the oar passing the knees, the return stroke, the pause and both finish reactions. Fix a recurring gap in the source drawing. Use a frame correction for a single exception.
 
 The camp traveller, the detailed training study and the dimensional world traveller each have a defined treatment. Keep the approved camp proportions and existing face decision. For map and fight, share the character, equipment and sockets. Follow the [current visual standard](visual-standard.md) for the Closer map and diagonal fight, the [intent-only rule](../product/2026-09-08-intent-only-combat.md) for combat information and the [approved manifest](../../design/style/approved-visuals.json) for generation inputs. Never adopt an old proof capture as a design target.
 

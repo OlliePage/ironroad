@@ -1,0 +1,16 @@
+origin: generated
+status: proposed
+tool: OpenAI ImageGen
+date: 2026-12-30
+cells: barefoot_bindings willow_weave_trousers willow_weave_wrap forge_born_cape pearl_divers_goggles torc_of_the_fell
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_wood_axe.imageset/Item_wood_axe@2x.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_cuirass.imageset/Item_plate_cuirass@2x.png
+reference 3: app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_hood.imageset/Item_leather_hood@2x.png
+prompt: Create a 3:2 wide landscape transparent PNG inventory sprite atlas for Ironroad. EXACTLY SIX distinct separate illustrations arranged in a precise equal 3 columns by 2 rows invisible grid. Six equal square cells. Place their centres at x=16.67%,50%,83.33% and y=25%,75%. Keep a generous fully empty transparent gutter between each asset, including between the two rows. Each item entirely inside its own square, using about 77% of its cell. No cropping or crossing the boundaries. Background is transparent alpha. NO sheet graphics, NO lettering, NO text or numbers, NO borders, NO backdrop or floor, NO cast shadows, NO extra objects. Inventory cutouts, not a scene.
+Match the first TWO references closely for style: beautifully finished high resolution hand-painted 2.5D fantasy RPG small inventory art. Firm thin deep warm umber outlines with sharp edges, controlled generous painted planes of light, rich natural colour, softly brushed texture without noise. Forge-worn, restrained. Strong warm light from upper left, cool steel highlights, quiet dark seam occlusion, broad silhouettes readable on a watch. Three-quarter view. NOT pixelated, no flat vector symbols, no photorealism, no extreme grime. Use later references only where appropriate for item identity, harmonise with first two. Long handheld objects go diagonally from bottom left grip to top right tip WITHIN THEIR CELL. All clothing is empty, no human.
+Top left: Pair of thin soft leather strappy soleless minimalist foot bindings, straps and loops of honey brown hide, empty and unworn.
+Top middle: Baggy pale ivory woven linen trousers cinched at waist and both ankles by sage green cords, delicate willow leaf stitch on cuffs.
+Top right: Matching pale ivory woven short crossover martial arts jacket with wide sleeves tied by sage green woven waist sash, willow leaf embroidery on hem and cuffs.
+Bottom left: Full ash-grey traveller cloak opening in front, heavy folds, subtle glowing copper ember pattern rising from scalloped hem, bronze anvil clasp.
+Bottom middle: Antique diver goggles, pair of round polished sea green glass lenses with brass rims and weathered dark leather strap.
+Bottom right: Ancient Celtic gold open neck torc, heavy twisted gold wires with two ornate spherical terminals at bottom.

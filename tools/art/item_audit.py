@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SHARED = Path("app/sources/Shared/SkillAssets.xcassets")
 PHONE = Path("app/sources/iOS/RoadwardenAssets.xcassets")
 PACKS = Path("design/items/approved")
+GUIDE = Path("design/items/candidates/field-guide-v1")
 RUNTIME = PACKS / "armoury-runtime-v1"
 ALLOW = Path("game/tests/Allowlists")
 ITEMS = Path("docs/art/item-audit.csv")
@@ -62,7 +63,9 @@ def inspect_set(folder, base=256):
             size = scales[scale] or png.width
             require(png.size == (size, size), f"Incorrect dimensions {png.size} in {path}")
             alpha = png.getchannel("A")
-            require(alpha.getextrema() == (0, 255), f"Missing solid art or transparency in {path}")
+            # High-quality CoreGraphics resampling can round full opacity to 254.
+            low, high = alpha.getextrema()
+            require(low == 0 and high >= 254, f"Missing solid art or transparency in {path}")
         images[scale] = path
     require(images.keys() == scales.keys(), f"Incomplete scale set in {folder}")
     reconcile(str(folder), set(folder.glob("*.png")), set(images.values()))
@@ -98,8 +101,39 @@ def catalogue(root):
         )]
 
 
+def guide_assets(root):
+    """Pin each compact export to a single cell and the item named in the original prompt."""
+    pack = root / GUIDE
+    manifest = json.loads((pack / "manifest.json").read_text())
+    checksums = {}
+    names = set()
+    for entry in manifest["assets"]:
+        key, source, index = entry["asset_id"], pack / entry["source"], entry["cell"]
+        if source not in checksums:
+            checksums[source] = hashlib.sha256(source.read_bytes()).hexdigest()
+        require(checksums[source] == entry["source_sha256"], f"Source changed for {key}")
+        order = re.search(r"^cells: (.+)$", source.with_suffix(".prompt.txt").read_text(), re.M)
+        require(order and len(order[1].split()) == 6 and 0 <= index < 6 and order[1].split()[index] == key,
+                f"Check field guide cell for {key}")
+        require(entry["asset_name"] == "Item_" + key and key not in names, f"Check export name for {key}")
+        names.add(key)
+    receipts = json.loads((pack / "runtime-exports.json").read_text())["exports"]
+    expected = {(key, scale) for key in names for scale in (1, 2, 3)}
+    for export in receipts:
+        key, scale = export["asset_id"], export["scale"]
+        require((key, scale) in expected, f"Unexpected field guide export for {key} @{scale}x")
+        expected.remove((key, scale))
+        name = "Item_" + key
+        file = name + ("" if scale == 1 else f"@{scale}x") + ".png"
+        data = (root / SHARED / "Items" / (name + ".imageset") / file).read_bytes()
+        require(file == export["file"] and hashlib.sha256(data).hexdigest() == export["sha256"],
+                f"Re-export {file} with swift tools/design/export_equipment_pilot.swift --field-guide")
+    require(not expected, f"Incomplete field guide exports: {sorted(expected)}")
+    return names
+
+
 def origins(root):
-    result = {}
+    result = dict.fromkeys(guide_assets(root), GUIDE.name)
     for pack in ("equipment-pilot-v2", "reward-potions-v1", "reward-fragments-v1", "armoury-runtime-v1"):
         manifest = json.loads((root / PACKS / pack / "manifest.json").read_text())
         for record in manifest["assets"]:
@@ -120,13 +154,15 @@ def origins(root):
     return result
 
 
-def drawables(root, aliases):
+def drawables(root, aliases, packs=None):
+    packs = origins(root) if packs is None else packs
     shared, phone = {}, {}
     for folder in sorted((root / SHARED / "Items").rglob("*.imageset")):
         key = folder.stem
         require(key not in shared, f"Duplicate item set {key}")
         small = key.startswith("Roadwarden") and key.endswith("Icon")
-        shared[key] = inspect_set(folder, 48 if small else 256).relative_to(root)
+        compact = packs.get(key.removeprefix("Item_")) == GUIDE.name
+        shared[key] = inspect_set(folder, 48 if small else 160 if compact else 256).relative_to(root)
     barbell = root / SHARED / "EquipmentIronboundBarbell.imageset"
     shared[barbell.stem] = inspect_set(barbell).relative_to(root)
     for key in aliases.values():
@@ -138,8 +174,8 @@ def drawables(root, aliases):
 def audit(root):
     rows = catalogue(root)
     aliases = artwork_names(root)
-    shared, full = drawables(root, aliases)
     packs = origins(root)
+    shared, full = drawables(root, aliases, packs)
     pictures = json.loads((root / "design/assets/own-body/book.json").read_text())["pictures"]
     poses = Counter(item for layers in pictures.values()
                     for item in {s for layer in layers for s in layer.get("items", [])})

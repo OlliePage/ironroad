@@ -6,9 +6,12 @@ breach strings; an empty list is a pass.
 """
 from __future__ import annotations
 
+import csv
+from contextlib import closing
 import hashlib
 import json
 import re
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -394,6 +397,50 @@ def check_approved_visuals(root: Path) -> list[str]:
     return breaches
 
 
+def check_field_guide(root: Path) -> list[str]:
+    """Keep the normal pre-build pass independent of Pillow and Swift."""
+    if not (root / "app").is_dir():
+        return []
+    errors = []
+    guide = "docs/art/field-guide.md"
+    for name, pointer in (("AGENTS.md", guide), ("docs/art/visual-standard.md", "field-guide.md"),
+                          (guide, "item-gallery.html")):
+        if not (root / name).is_file() or pointer not in (root / name).read_text():
+            errors.append(f"T-ART-09 {name}: restore the link to {pointer}")
+    icon = "design/branding/exports/iron-road-icon-1024.png"
+    assets = "app/sources/Shared/SkillAssets.xcassets"
+    pins = {
+        "design/app-icon-source.png": "105c9dd5942bb8b0e463d79741f3ba082867b8e3d3d7c2ea87cb6986a05caa58",
+        icon: "1e5f787355a49f10c3659dec37a0de2ca4bca96b2c92e70e9bb911513d95fad3",
+    }
+    for mark in ("AppIcon", "WatchAppIcon"):
+        pins[f"{assets}/{mark}.appiconset/{mark}.png"] = pins[icon]
+    for name, digest in pins.items():
+        path = root / name
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            errors.append(f"T-ART-09 {name}: approved brand artwork changed")
+    try:
+        gaps = (root / "game/tests/Allowlists/catalogue-art-gaps.txt").read_text().splitlines()
+        if [v for line in gaps if (v := line.partition("#")[0].strip())] != ["coins"]:
+            errors.append("T-ART-09 Only retired coins may lack a native item picture")
+        with (root / "docs/art/item-audit.csv").open() as source:
+            rows = list(csv.DictReader(source))
+        db = (root / "game/content/ironroad-content.sqlite").resolve()
+        with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as conn:
+            expected = dict(conn.execute("SELECT id, asset_name FROM item"))
+        if not rows or len(rows) != len(expected) or {r["id"]: r["asset"] for r in rows} != expected:
+            errors.append("T-ART-09 Reconcile the item audit with the game catalogue")
+        for row in rows:
+            if row["id"] == "coins":
+                continue
+            for device in ("phone", "watch"):
+                if not (root / row[device]).is_file():
+                    errors.append(f"T-ART-09 {row['id']}: missing {device} artwork")
+    except (OSError, TypeError, KeyError, csv.Error, sqlite3.Error) as exc:
+        errors.append(f"T-ART-09 Inventory cannot be checked: {exc}")
+    return errors
+
+
 CHECKS = (
     check_concept_sidecars,
     check_blender_scripts,
@@ -402,6 +449,7 @@ CHECKS = (
     check_reviews,
     check_no_blend_files,
     check_approved_visuals,
+    check_field_guide,
 )
 
 

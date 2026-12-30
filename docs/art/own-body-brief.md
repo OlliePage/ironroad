@@ -3,10 +3,14 @@
 For new equipment, follow [Fitting a new item to the training animations](wardrobe.md).
 It covers drawing guides, motion review, individual redraws and importing an approved item.
 
+[Compare the rest clock on Watch, iPhone and iPad](rest-valley.html). Switch the next set, build and outfit as the light changes. The browser shows the source artwork and approximate clock positions. Check the on-device controls separately.
+
+The two [valley paintings](../../design/concepts/train/rest-valley/) retain the landscape anchors. The Watch crops the phone painting. The app tints a single full-resolution picture continuously and blends the nine light levels on the traveller and weights. The seated pose owns the stone. Keep the foreground clear for the standing stretch. Verify equipment with `python3 tools/art/rest_bar.py --check` after installing the wardrobe dependencies.
+
 ## Detail in motion, 30 December 2026
 
 Ollie wants the face, anatomy, cloth folds and metalwork of the detailed rider study to survive the animation.
-For cycling, rowing, running and walking, the study takes precedence over the old stand-in head and the
+For cycling, rowing, running, walking and resting, the study takes precedence over the old stand-in head and the
 small pixel treatment below. Paint the head, neck, collar and torso together for each chest piece. A hood
 or helmet covers the hair. Check the uncovered neck with a jerkin and amulet through every pedal position.
 The assembled motion still needs visual approval.
@@ -74,7 +78,12 @@ right and at the top of each drawing, for shoulders at 99, a cape or a helmet. S
 | `RestRoadWideSitting` | 74 × 98 | 1 | Resting on the boulder, on iPad |
 | `RestRoadWideStanding` | 86 × 125 | 1 | Stretching, on iPad |
 
-The four at rest are drawn by daylight. The app makes the other eight lights, from night to day.
+The four at rest are drawn by daylight at 6×. The app makes the other eight lights, from night to day.
+The seated traveller leans forward over the thighs. The seat and contact shadows are the first layer
+of that pose. Keep the boulder out of the background so the stretching traveller can stand on clear
+ground. Fit kit against both tall and wide postures. Before the first skills read, rest uses the
+lean drawing with no equipment. The original nine-light strip sets the logical size and serves as
+a fallback if the detailed layers are unavailable.
 
 These go in together, or a figure would change into today's half way through a screen: the first five; the two tall ones;
 the two wide ones. The ride and the row can each go in alone. **The ride is the best one to start with**: it is one picture,

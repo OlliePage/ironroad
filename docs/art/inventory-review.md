@@ -2,13 +2,17 @@
 
 30 December 2026 · [Open the comparison gallery](item-gallery.html) · [Read the field guide](field-guide.md) · [Notes by item family](item-notes.csv)
 
-**Recommendation.** Keep the approved leather and plate as the reference for inventory art. Resolve the four most conspicuous changes of style first. Give the two fortified shakes distinct pictures. Fill the gaps in coherent groups, starting with mail, the Whetstone and food. Preserve the decision trail for every existing drawing.
+## Current coverage
 
-## What is actually in the app
+Every one of the 137 active items in the [register](item-audit.csv) resolves on phone, iPad and Watch. The 47 new pictures replace the earlier missing art. Retired Coins has a gallery drawing only. The bag still uses the Kinetics pouch. See AD-075 in the [decision log](decision-log.md).
 
-The [138-row register](item-audit.csv) follows the game database and the phone and Watch image lookups. The database, shared item folder, barbell, phone Roadwarden catalogue and bag lookups agree across [version 68.1, build 3670](../operations/2026-12-30-version-68-1-release.md) at `9d0073d02`, master at `9ae68f804` and the reviewed branch. This is a source comparison. Availability in a shop, a particular player’s inventory or a later installation is a separate question.
+[Catalogue](item-gallery.html#catalogue) shows the latest illustrations for all 138 rows, including 13 labelled revisions. [In app](item-gallery.html#app) shows exactly the sources used by the two bag renderers. Two thick shakes still share the original pictures of their ordinary counterparts, so the 137 rows refer to 135 distinct primary pictures. The [38 outside designs](item-gallery.html#archive) are new paintings. The historical sketches and the two earlier reserve masters are retained behind source links. No item, statistic or drop has been added.
 
-| Kind | Has a picture | Uses the box |
+## Before this change
+
+The baseline was [version 68.1, build 3670](../operations/2026-12-30-version-68-1-release.md) at `9d0073d02` and master at `9ae68f804`. These counts describe the item lookups at that point. The last column shows the pictures added on this branch.
+
+| Kind | Already pictured | Newly pictured |
 | --- | ---: | ---: |
 | Armour | 47 | 10 |
 | Weapons | 8 | 19 |
@@ -24,9 +28,9 @@ The [138-row register](item-audit.csv) follows the game database and the phone a
 
 The remaining row is retired coins. The bag uses the Kinetics pouch. Currency, clue states, the casket, exercises, skills, scenery and navigation symbols are outside the item count. Some items are hidden until found. A box means a fallback when the item is shown.
 
-- The 90 rows use **88 distinct primary pictures**. Thick Whey and Thick Creatine reuse their ordinary counterparts. Give each its own asset mapping before replacing anything. Overwriting either common file would change both strengths.
+- The original 90 rows use **88 distinct primary pictures**. Thick Whey and Thick Creatine reuse their ordinary counterparts. Give each its own asset mapping before replacing anything. Overwriting either common file would change both strengths.
 - Ironbound Barbell, Roadwarden’s Boots and the four lamps have dedicated lookups. The Watch uses five compact Roadwarden images. The compact Road Amulet is intentional. Its longer predecessor remains in the catalogue of files.
-- The **draft training wardrobe** has 12 applicable items with artwork. Eight cover seven actions. The two gloves, Tattered Cape and Road Amulet cover cycling only. A total of 66 items belong to the seven slots supported by that wardrobe. Zero poses for food, rings or held weapons does not put them on a list of missing shirts. The vest demonstration remains outside the book.
+- The **training wardrobe** has 12 applicable items with artwork. Eight cover all 11 sets, including the four [rest poses](rest-valley.html). The two gloves, Tattered Cape and Road Amulet cover cycling only. A total of 66 items belong to the seven slots supported by that wardrobe. Zero poses for food, rings or held weapons does not put them on a list of missing shirts. The vest demonstration remains outside the book.
 
 ## Work that was already on the shelf
 
@@ -34,14 +38,14 @@ The remaining row is retired coins. The bag uses the Kinetics pouch. Currency, c
 | --- | --- | --- |
 | [48 approved Armoury exports](item-exports.csv) | 46 match the app byte for byte. Chalk Block and Red Mist Draught have masters and exports but no item rows. | Keep those two in reserve. No new stats or drops. |
 | [30 simplified outfit pieces](../../design/items/approved/armoury-pilot-style-v1/README.md) | Six five-piece outfits. The candidate and accepted copies represent the same designs under AD-035. | Use the approved version. Earlier gallery status predates the decision. |
-| [September Armoury](../../design/concepts/items/2026-09-23-armoury/README.md) | 100 SVG sketches. 62 IDs are in the catalogue, including all 32 ladder gaps. Of the other 38, two have approved reserves and 36 remain sketch-only by ID. | Compare old shapes in the gallery. Matching is by exact ID. A rename needs manual confirmation. |
+| [September Armoury](../../design/concepts/items/2026-09-23-armoury/README.md) | 100 SVG sketches. 62 IDs are in the catalogue, including all 32 ladder gaps. Of the other 38, two have approved reserves and 36 were sketches only. | Review all 38 repainted subjects in Outside catalogue. Matching is by exact ID. A rename needs manual confirmation. |
 | [Earlier ladder branch](https://github.com/OlliePage/ironroad/pull/702) | At `715ff23b9` the gallery notes describe 39 drawings. The saved gallery originals are absent from that Git tree. | Keep that work independent. No external gallery access or reuse. Compare originals if they arrive. |
 | [Assembled inventory pictures](../../design/items/composed-v1/README.md) | 15 already in the app under AD-058, including four drawn from scratch. | Treat as current art. Retain the generators for reproducibility. |
 | [Lifting outfits](../../design/items/approved/lifting-outfits-v1/README.md) | Six recolours are intentional under AD-048. | Preserve their family colours. Never replace them with a similarly named source. |
 
 ## The proposed polish
 
-All 60 IDs are indexed in the [gallery](item-gallery.html). The 47 gaps comprise 14 earlier combat drops, 32 ladder items and the Whetstone. The new art uses existing catalogue descriptions. No item was granted, registered or changed. The other **13** are studies against the current drawing.
+The 47 additions to [the app](item-gallery.html#new) comprise 14 earlier combat drops, 32 ladder items and the Whetstone. The new art uses existing catalogue descriptions. No item was granted, registered or changed. These **13 revisions** remain studies against the current drawings.
 
 | Item | What reads differently beside the avatar | Proposed treatment |
 | --- | --- | --- |
@@ -60,9 +64,9 @@ All 60 IDs are indexed in the [gallery](item-gallery.html). The 47 gaps comprise
 
 ## Review limits and next decisions
 
-The [candidate pack](../../design/items/candidates/field-guide-v1/) has ten 1536 × 1024 study sheets with six cells apiece. Four entries also have separate 1254 px square drawings. There are 60 distinct items and 64 drawings. The gallery centres the visible region for comparison. These sheets are composition studies. Commission individual masters for selected cells before production. Do not enlarge a 512 px cell into a detail master.
+The [source pack](../../design/items/candidates/field-guide-v1/) covers 99 IDs across 17 sheets and four individual drawings. Five subjects have a second version. The 47 new entries use original 512 px cells and 160, 320 and 480 px renditions. Their exporter rejects enlargement. New individual commissions follow the full-size brief.
 
-The coif needs a wrist check for shimmering rings. Compare the Star-Iron and Lodestone barbell ends in silhouette, the Hart and Ash spear tips, the slate Whetstone against the Quarry Blade, and the gold clasp on both thick shakes. A dark silhouette can lose distinctions carried by colour. Check all four at true device scale. The stone gallery ground is a preview. Native colour, actual fit, frame rate, the independent critique and art approval are still outstanding.
+The coif needs a wrist check for shimmering rings. Compare the Star-Iron and Lodestone barbell ends in silhouette, the Hart and Ash spear tips, the slate Whetstone against the Quarry Blade, and the gold clasp on both thick shakes. A dark silhouette can lose distinctions carried by colour. Check these at true device scale. The stone gallery ground is a preview. Check native colour, fit and frame rate on hardware. The alternative designs still need review and selection.
 
 ## Repeat the audit
 
@@ -71,7 +75,8 @@ Run from a worktree with Python and Pillow. These checks do not write to an app 
 ```sh
 python3 tools/art/item_audit.py --check
 python3 tools/art/item_gallery.py --check
-python3 -m unittest discover -s tools/art/tests -p 'test_item_audit.py'
+python3 -m unittest discover -s tools/art/tests -p 'test_item*.py'
+swift tools/design/export_equipment_pilot.swift --field-guide --check
 python3 tools/art/approved_item_assets.py
 python3 tools/art/validate_art.py
 python3 tools/scripts/check_brand.py

@@ -424,3 +424,38 @@ struct TrainRunRoad: View {
     }
 }
 #endif
+
+/// One continuous sunrise for the rest clock on both platforms. Keeping a
+/// single landscape avoids decoding nine full-resolution copies on Watch.
+struct RestValley: View {
+    let road: String
+    let light: Double
+
+    var body: some View {
+        let daylight = min(1, max(0, light))
+        let tint = OwnBodyArt.night.map { $0 + (1 - $0) * daylight }
+        Image(road + "Valley").resizable().interpolation(.high)
+            .colorMultiply(Color(red: tint[0], green: tint[1], blue: tint[2]))
+            .overlay {
+                if daylight < 0.5 {
+                    ZStack {
+                        LinearGradient(colors: [Color(red: 0.045, green: 0.075, blue: 0.16), .clear],
+                                       startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.5))
+                        Canvas { context, size in
+                            // Fixed positions keep stars still when the clock ticks.
+                            for index in 1...86 {
+                                let x = CGFloat(index * 83 % 173) / 173
+                                let y = CGFloat(index * index * 47 % 199) / 199
+                                guard x < 0.7 || y < 0.5 else { continue }
+                                let diameter = size.height * (index.isMultiple(of: 9) ? 0.003 : 0.0016)
+                                let rect = CGRect(x: size.width * x, y: size.height * y * 0.17,
+                                                  width: diameter, height: diameter)
+                                context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.65)))
+                            }
+                        }
+                    }
+                    .opacity(1 - 2 * daylight)
+                }
+            }
+    }
+}

@@ -1,7 +1,7 @@
 # Approved visual standard
 
-For practical examples across the inventory, brand and training wardrobe, read
-the [field guide](field-guide.md) and [illustrated comparisons](illustrated-guide.html).
+Follow the [field guide](field-guide.md) for inventory, icon, brand and
+traveller artwork (AD-075). Use the [illustrated comparisons](illustrated-guide.html).
 Proposed drawings there have no approval of their own.
 
 Version 1.0.0 · 2026-09-08 · USER decisions AD-025, AD-027 and AD-028.

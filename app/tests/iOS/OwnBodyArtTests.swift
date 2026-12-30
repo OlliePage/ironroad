@@ -45,6 +45,23 @@ final class OwnBodyArtTests: XCTestCase {
         XCTAssertEqual(Array(dressed.suffix(4)), [255, 0, 0, 255])
     }
 
+    func testRestKeepsDetailBeforeAndAfterReadingSkills() throws {
+        let loaded = OwnBody(levels: [.chest: 99, .back: 99], worn: [.head: "plate_helm", .body: "plate_cuirass"])
+        for name in BodyArtBook.drawings.keys where name.hasPrefix("RestRoad") {
+            let day = try XCTUnwrap(UIImage(named: name)?.cgImage)
+            for actor: OwnBody? in [nil, loaded] {
+                let art = OwnBodyArt.shipped.figure(name, of: actor)
+                XCTAssertEqual(art.drawings.count, 9, name)
+                for frame in art.drawings {
+                    XCTAssertEqual(frame.scale, 6, name)
+                    let image = try XCTUnwrap(frame.cgImage)
+                    XCTAssertEqual(image.width, (day.width + 24) * 6, name)
+                    XCTAssertEqual(image.height, (day.height / 9 + 12) * 6, name)
+                }
+            }
+        }
+    }
+
     func testStandInIsShownForWhatIsNotThere() throws {
         let body = OwnBody(levels: [:]), name = "TrainRunStride"
         func margin(_ pictures: [String: [BodyArtBook.Layer]]) -> CGFloat { art(pictures).figure(name, of: body).margin }

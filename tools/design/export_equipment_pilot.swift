@@ -4,7 +4,7 @@ import CryptoKit
 import ImageIO
 import UniformTypeIdentifiers
 
-// Reproducible raster packaging of approved artwork, not creative image editing.
+// Reproducible raster packaging of the pilot masters and selected field guide cells.
 // Preserve the masters; fit their visible bounds inside a shared safe area.
 struct Manifest: Decodable {
     struct Export: Decodable {
@@ -18,6 +18,7 @@ struct Manifest: Decodable {
         let source: String
         let source_sha256: String
         let asset_name: String
+        let cell: Int?
     }
     let runtime_export: Export
     let assets: [Asset]
@@ -75,20 +76,52 @@ func png(_ image: CGImage) throws -> Data {
     return data as Data
 }
 
+func illustration(_ asset: Manifest.Asset, in folder: URL, fieldGuide: Bool) throws -> CGImage {
+    let file = folder.appendingPathComponent(asset.source)
+    let data = try Data(contentsOf: file)
+    try require(digest(data) == asset.source_sha256, "Source changed: \(asset.source)")
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+        throw ExportError.invalid("Cannot decode \(asset.source)")
+    }
+    if !fieldGuide {
+        try require(asset.cell == nil && asset.source == "images/" + asset.asset_id + ".png",
+                    "Unexpected pilot source path")
+        try require(image.width == 1254 && image.height == 1254, "Unexpected master dimensions")
+        return image
+    }
+    // Each position is zero-based and reads from left to right, top row first.
+    // Cross-check against the original prompt before extracting a single item.
+    let prompt = file.deletingPathExtension().appendingPathExtension("prompt.txt")
+    let order = try String(contentsOf: prompt, encoding: .utf8).split(separator: "\n")
+        .first { $0.hasPrefix("cells: ") }?.split(separator: " ").dropFirst()
+    guard asset.source == file.lastPathComponent, image.width == 1536, image.height == 1024,
+          let cell = asset.cell, (0..<6).contains(cell), let order, order.count == 6,
+          Array(order)[cell] == asset.asset_id,
+          let item = image.cropping(to: CGRect(x: cell % 3 * 512, y: cell / 3 * 512, width: 512, height: 512)) else {
+        throw ExportError.invalid("Check sheet or cell for \(asset.asset_id)")
+    }
+    return item
+}
+
 func run() throws {
     let args = Array(CommandLine.arguments.dropFirst())
-    try require(args.isEmpty || args == ["--check"], "Usage: swift tools/design/export_equipment_pilot.swift [--check]")
-    let checkOnly = args == ["--check"]
+    try require(args.allSatisfy { ["--field-guide", "--check"].contains($0) },
+                "Usage: swift tools/design/export_equipment_pilot.swift [--field-guide] [--check]")
+    let checkOnly = args.contains("--check")
+    let fieldGuide = args.contains("--field-guide")
     let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-    let sourceRoot = root.appendingPathComponent("design/items/approved/equipment-pilot-v2")
+    let pack = fieldGuide ? "candidates/field-guide-v1" : "approved/equipment-pilot-v2"
+    let sourceRoot = root.appendingPathComponent("design/items/" + pack)
     let manifest = try JSONDecoder().decode(Manifest.self,
         from: Data(contentsOf: sourceRoot.appendingPathComponent("manifest.json")))
     let settings = manifest.runtime_export
-    try require(settings.base_points == 256 && settings.scales == [1, 2, 3]
+    try require(settings.base_points == (fieldGuide ? 160 : 256) && settings.scales == [1, 2, 3]
                 && settings.visible_content_fraction == 0.76 && settings.bounds_alpha_threshold == 8,
                 "Unexpected export settings; review the asset contract before changing them")
-    try require(manifest.assets.count == 6 && Set(manifest.assets.map(\.asset_name)).count == 6,
-                "The approved pilot must contain six distinct assets")
+    try require(manifest.assets.count == (fieldGuide ? 47 : 6)
+                && Set(manifest.assets.map(\.asset_name)).count == manifest.assets.count,
+                "Unexpected asset count or duplicate name in \(pack)")
     let catalog = root.appendingPathComponent("app/sources/Shared/SkillAssets.xcassets/Items")
     let fm = FileManager.default
     let info: [String: Any] = ["author": "xcode", "version": 1]
@@ -110,23 +143,27 @@ func run() throws {
         return data
     }
 
-    try write(json(["info": info]), to: catalog.appendingPathComponent("Contents.json"))
+    if !fieldGuide {
+        try write(json(["info": info]), to: catalog.appendingPathComponent("Contents.json"))
+    }
     for asset in manifest.assets {
-        try require(asset.asset_name == "Item_" + asset.asset_id,
+        // AD-034 points the manifest at a different live pendant. This master
+        // still owns only the AD-033 original, never the compact imageset.
+        let name = "Item_" + asset.asset_id
+        let pendantAlias = !fieldGuide && name == "Item_road_amulet" && asset.asset_name == name + "_compact"
+        try require((asset.asset_name == name || pendantAlias) && !name.contains("/"),
                     "Asset name must match its stable id")
-        try require(asset.source == "images/" + asset.asset_id + ".png", "Unexpected source path")
-        let data = try Data(contentsOf: sourceRoot.appendingPathComponent(asset.source))
-        try require(digest(data) == asset.source_sha256, "Approved master changed: \(asset.asset_id)")
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
-            throw ExportError.invalid("Cannot decode \(asset.source)")
-        }
-        try require(image.width == 1254 && image.height == 1254, "Unexpected master dimensions")
+        let image = try illustration(asset, in: sourceRoot, fieldGuide: fieldGuide)
         let visible = try bounds(image, threshold: settings.bounds_alpha_threshold)
+        if fieldGuide {
+            try require(visible.minX > 0 && visible.minY > 0 && visible.maxX < 512 && visible.maxY < 512,
+                        "Check sheet gutters for \(asset.asset_id)")
+        }
         var entries: [[String: Any]] = []
         for scale in settings.scales {
             let edge = settings.base_points * scale
             let ratio = CGFloat(edge) * settings.visible_content_fraction / max(visible.width, visible.height)
+            try require(ratio <= 1, "Need a larger source for \(asset.asset_id)")
             let draw = CGRect(x: (CGFloat(edge) - visible.width * ratio) / 2 - visible.minX * ratio,
                               y: (CGFloat(edge) - visible.height * ratio) / 2 - visible.minY * ratio,
                               width: CGFloat(image.width) * ratio, height: CGFloat(image.height) * ratio)
@@ -140,20 +177,20 @@ func run() throws {
                         && renderedBounds.maxX <= CGFloat(edge) - inset + 2
                         && renderedBounds.maxY <= CGFloat(edge) - inset + 2,
                         "Export safe area failed: \(asset.asset_id) @\(scale)x")
-            let file = asset.asset_name + (scale == 1 ? "" : "@\(scale)x") + ".png"
+            let file = name + (scale == 1 ? "" : "@\(scale)x") + ".png"
             let encoded = try png(result)
-            try write(encoded, to: catalog.appendingPathComponent(asset.asset_name + ".imageset/" + file))
+            try write(encoded, to: catalog.appendingPathComponent(name + ".imageset/" + file))
             entries.append(["idiom": "universal", "scale": "\(scale)x", "filename": file])
             receipt.append(["asset_id": asset.asset_id, "file": file, "scale": scale, "width": edge, "height": edge,
                             "bytes": encoded.count, "sha256": digest(encoded),
                             "visible_bounds": [Int(renderedBounds.minX), Int(renderedBounds.minY), Int(renderedBounds.width), Int(renderedBounds.height)]])
         }
         try write(json(["info": info, "images": entries]),
-                  to: catalog.appendingPathComponent(asset.asset_name + ".imageset/Contents.json"))
+                  to: catalog.appendingPathComponent(name + ".imageset/Contents.json"))
     }
     try write(json(["schema_version": 1, "exports": receipt]),
               to: sourceRoot.appendingPathComponent("runtime-exports.json"))
-    print("Equipment pilot: six approved masters verified; 18 transparent sRGB exports \(checkOnly ? "match" : "written"), with 12% visible safe area.")
+    print("\(pack) · \(receipt.count) transparent sRGB exports \(checkOnly ? "match" : "written")")
 }
 
 do { try run() } catch { fputs("\(error)\n", stderr); exit(1) }

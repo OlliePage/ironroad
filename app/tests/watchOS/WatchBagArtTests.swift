@@ -69,11 +69,8 @@ struct WatchBagArtTests {
         let id = BagInventoryProjection.Row.id(for: item.id)
         let entry = try #require(WatchBagArt.entry(forUnownedBagID: id), "no Watch art mapped for \(item.id.rawValue)")
         #expect(entry.label == item.name)
-        if entry.isSystemImage {
-            #expect(UIImage(systemName: entry.assetName) != nil, "\(entry.assetName)")
-        } else {
-            #expect(UIImage(named: entry.assetName) != nil, "\(entry.assetName)")
-        }
+        #expect(!entry.isSystemImage, "\(item.id.rawValue) fell back to \(entry.assetName)")
+        #expect(UIImage(named: entry.assetName) != nil, "\(entry.assetName)")
     }
 
     /// Gear out of a loot box goes into the bag as a stack, with no owned

@@ -422,7 +422,7 @@ struct PadKitArt: View {
         } else if id.hasPrefix("bag:") {
             ItemArtwork(itemID: ItemID(rawValue: String(id.dropFirst(4))), fit: .slot)
         } else if let item = bag.viewModel.item(copyID: id) {
-            ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
+            ItemSlotArtwork(assetName: item.item.assetName)
         }
     }
 }
