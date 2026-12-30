@@ -46,6 +46,9 @@ struct PhoneRandomEventDocument: Codable, Sendable, Equatable {
     var schemaVersion = 1
     var cachedPayload: RandomEventsPayload?
     var cachedAt: Date?
+    var dismissedSmithID: String?
+    /// Closing the farewell is separate from hiding the shortcut while he is visiting.
+    var seenSmithFarewellID: String?
     var presentations: [String: Presentation] = [:]
     var proofs: [String: Proof] = [:]
 

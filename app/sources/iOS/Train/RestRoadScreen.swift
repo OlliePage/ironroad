@@ -61,6 +61,7 @@ struct RestRoadScreen<Foot: View>: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("train.road.back")
+                SmithWorkoutProgress(workout: workout, mode: .rest)
                 Spacer(minLength: 0)
                 if let beside { HeartChip(beside: beside, now: now, look: .road) }
             }

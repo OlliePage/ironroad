@@ -110,12 +110,14 @@ def plan(local: Path, *, device="phone", poses=(), items=(), levels=None, cache=
     raw = (local / "own-body/book.json").read_bytes()
     index = json.loads((local / "wardrobe.json").read_bytes())
     require(index["schema"] == 1 and index["bookSHA256"] == digest(raw), "Wrong schema or book")
-    pictures = json.loads(raw)["pictures"]
+    book = json.loads(raw)
+    pictures = book["pictures"]
     allowed = [p for p in pictures if device != "watch" or watch_pose(p)]
     slots = {item: layer["slot"] for layers in pictures.values() for layer in layers
              if "slot" in layer for item in layer["items"]}
     worn = {}
     for item in items:
+        item = body.SHARED_FITS.get(item, item)
         require(item in slots, f"No drawing of {item}")
         slot = slots[item]
         require(slot not in worn, f"Already wearing an item on {slot}")

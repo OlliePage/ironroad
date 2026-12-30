@@ -43,15 +43,15 @@ public enum GearWear {
     /// weapons and armour in fights. Nil for anything else: what is worn for its
     /// looks never wears out.
     public static func use(of itemID: ItemID) -> Use? {
-        if OutfitLadder.live.itemIDs.contains(itemID) || SkillGearRules.live.itemIDs.contains(itemID)
+        if SmithArmour.piece(itemID) != nil || OutfitLadder.live.itemIDs.contains(itemID) || SkillGearRules.live.itemIDs.contains(itemID)
             || Barbells.itemIDs.contains(itemID) || EquipmentItemID(rawValue: itemID.rawValue) != nil { return .workout }
         guard let item = ItemCatalog.item(itemID), KineticsPrices.isGear(item.kind) else { return nil }
         return .fight
     }
 
     /// The number a piece shows after so many uses since it was new or repaired.
-    public static func left(after uses: Int, of use: Use) -> Int {
-        full - full / steps * min(steps, max(0, uses) * steps / lifetime(use))
+    public static func left(after uses: Int, of use: Use, smithGear: SmithGear? = nil) -> Int {
+        full - full / steps * min(steps, max(0, uses) * steps / max(1, smithGear?.workouts ?? lifetime(use)))
     }
 
     /// The number a held piece shows, from the bag's own account of its gear.
@@ -62,12 +62,14 @@ public enum GearWear {
 
     /// What repairing a piece costs now, in whole Kinetics, by how far it has
     /// worn. Nil while it still reads 100.
-    public static func repairThousandths(_ itemID: ItemID, after uses: Int) -> Int64? {
-        guard let use = use(of: itemID), left(after: uses, of: use) < full else { return nil }
+    public static func repairThousandths(_ itemID: ItemID, after uses: Int, smithGear: SmithGear? = nil) -> Int64? {
+        let smith = SmithArmour.piece(itemID, snapshot: smithGear)
+        guard let use = use(of: itemID), left(after: uses, of: use, smithGear: smith) < full else { return nil }
         let level = ItemCatalog.item(itemID)?.requirement?.level ?? 1
-        let price = (repairPrices.last { $0.fromLevel <= level } ?? repairPrices[0]).thousandths
-        let lifetime = Int64(lifetime(use)), worn = min(lifetime, Int64(uses))
         let coin = Kinetics.thousandthsPerCoin
+        let price = smith.map { Int64($0.repairCost) * coin }
+            ?? (repairPrices.last { $0.fromLevel <= level } ?? repairPrices[0]).thousandths
+        let lifetime = Int64(max(1, smith?.workouts ?? lifetime(use))), worn = min(lifetime, Int64(uses))
         return (price * worn + lifetime * coin - 1) / (lifetime * coin) * coin
     }
 }
@@ -88,9 +90,11 @@ public struct GearConditionPayload: Codable, Sendable, Equatable {
 
     /// A piece after so many uses. Nil while it still reads 100, and for
     /// something that never wears out.
-    public init?(_ itemID: ItemID, after uses: Int) {
-        guard let use = GearWear.use(of: itemID), let price = GearWear.repairThousandths(itemID, after: uses) else { return nil }
-        self.init(itemID: itemID, left: GearWear.left(after: uses, of: use), repairThousandths: price)
+    public init?(_ itemID: ItemID, after uses: Int, smithGear: SmithGear? = nil) {
+        let smith = SmithArmour.piece(itemID, snapshot: smithGear)
+        guard let use = GearWear.use(of: itemID),
+              let price = GearWear.repairThousandths(itemID, after: uses, smithGear: smith) else { return nil }
+        self.init(itemID: itemID, left: GearWear.left(after: uses, of: use, smithGear: smith), repairThousandths: price)
     }
 }
 
@@ -103,7 +107,16 @@ public struct GearPayload: Codable, Sendable, Equatable {
     /// (`IRONROAD_GEAR_WEAR`): nothing can be paid for, so no button offers it.
     public let repairsStopped: Bool?
 
-    public init(kineticsThousandths: Int64, pieces: [GearConditionPayload], repairsStopped: Bool? = nil) {
+    /// Offer terms travel with the piece, even at full condition.
+    public let smithGear: [SmithGear]?
+
+    public func smithPiece(_ itemID: ItemID?) -> SmithGear? {
+        smithGear?.first { $0.productID == itemID?.rawValue }
+    }
+
+    public init(kineticsThousandths: Int64, pieces: [GearConditionPayload], repairsStopped: Bool? = nil,
+                smithGear: [SmithGear]? = nil) {
+        self.smithGear = smithGear
         self.kineticsThousandths = kineticsThousandths
         self.pieces = pieces
         self.repairsStopped = repairsStopped
@@ -157,9 +170,9 @@ public enum GearWearCopy {
 
     /// One of a piece's own facts. It counts the times and names no workout:
     /// a sitting wears Prayer gear, and gear's words never name training.
-    public static func lifetime(_ use: GearWear.Use) -> String {
+    public static func lifetime(_ use: GearWear.Use, smithGear: SmithGear? = nil) -> String {
         switch use {
-        case .workout: "Breaks after adding XP \(GearWear.lifetime(use)) times"
+        case .workout: "Breaks after adding XP \(smithGear?.workouts ?? GearWear.lifetime(use)) times"
         case .fight: "Breaks after \(GearWear.lifetime(use)) fights"
         }
     }
@@ -187,7 +200,7 @@ public enum GearWearCopy {
     }
 
     /// The guide's paragraph.
-    public static let guide = "Every piece starts at 100 and breaks at 0, once it has added XP \(GearWear.lifetime(.workout)) times. It works in full until then. A broken piece comes off, and stays off until you repair it with Kinetics."
+    public static let guide = "Every piece starts at 100 and works in full until it breaks at 0. Most pieces break after adding XP \(GearWear.lifetime(.workout)) times. A broken piece comes off, and stays off until you repair it with Kinetics."
 
     public static func refusal(_ refusal: GearRepairRefusal) -> String {
         switch refusal {
@@ -216,6 +229,6 @@ public enum GearWearCopy {
         [named("Ironbound Harness", left: 0), broke("Ironbound Harness"), broken, repairWord, repairing, repairOnPhone, unconfirmed, guide,
          repairsStopped, brokenAndStopped,
          repair(for: 1_000), repair(for: 96_000), paying(16_000, from: 16_000), paying(16_000, from: 2_250)]
-            + GearWear.Use.allCases.map(lifetime) + GearRepairRefusal.allCases.map(refusal)
+            + GearWear.Use.allCases.map { lifetime($0) } + GearRepairRefusal.allCases.map(refusal)
     }
 }

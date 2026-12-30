@@ -19,6 +19,7 @@ enum TravellerStuff: String, Sendable, CaseIterable {
     /// is usual where it is worn.
     init(_ item: ItemDefinition) {
         self = switch (item.setID, item.slot) {
+        case (_, .body?) where SmithArmour.piece(item.id) != nil: .iron
         case ("chain"?, _), ("plate"?, _), ("blackiron"?, _): .iron
         case ("leather"?, _), ("ironbound"?, _), (_, .hands?), (_, .feet?): .leather
         default: .linen

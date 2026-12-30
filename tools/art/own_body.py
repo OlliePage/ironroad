@@ -14,7 +14,7 @@ from pathlib import Path
 from PIL import Image
 
 import wardrobe_coverage as coverage
-from wardrobe_coverage import SLOTS, promised
+from wardrobe_coverage import SHARED_FITS, SLOTS, promised
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "design/assets/own-body"
@@ -49,6 +49,8 @@ def stage(level: int) -> int:
 
 def files(layers: list[dict], levels: dict[str, int], worn: dict[str, str]) -> list[str]:
     """`BodyArtBook.files`: the pictures that make up one body, the furthest back first."""
+    worn = {slot: SHARED_FITS.get(item, item) for slot, item in worn.items()}
+
     def item(layer):
         return worn.get(layer.get("slot")) if worn.get(layer.get("slot")) in layer.get("items", []) else None
 
@@ -154,7 +156,7 @@ def undrawn(book: dict) -> list[str]:
     out = [f"{name}: today's figure" for name in DRAWINGS if name not in book["pictures"]]
     for name, layers in book["pictures"].items():
         drawn = {item for layer in layers if layer.get("slot") for item in layer.get("items", [])}
-        missing = [item for items in wearable().values() for item in items if item not in drawn]
+        missing = [item for items in wearable().values() for item in items if SHARED_FITS.get(item, item) not in drawn]
         if missing:
             out.append(f"{name}: worn but not seen: {', '.join(missing)}")
     return out

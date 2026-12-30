@@ -10,6 +10,7 @@ function readKit(query) {
 }
 function wardrobeFiles(pose, kit, stage) {
   const layers = catalogue.pictures[pose];
+  kit = Object.fromEntries(Object.entries(kit).map(([slot, id]) => [slot, catalogue.sharedFits[id] ?? id]));
   const selected = layers.filter(layer => !layer.slot || layer.items.includes(kit[layer.slot]));
   const slots = new Set(selected.map(layer => layer.slot).filter(Boolean));
   const whole = !slots.size && selected.some(layer => layer.name === 'whole');

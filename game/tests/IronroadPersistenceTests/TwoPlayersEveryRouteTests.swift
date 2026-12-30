@@ -682,6 +682,8 @@ private struct Step: Sendable {
 
     private static let game: [Step] = [
         Step("POST /outcomes/{eventID}/seen", parts: outcome, body: { _, _ in try json(["schemaVersion": 1]) }),
+        Step("POST /events/wager", or: [404], body: { _, _ in try wire(SmithWagerDecision(id: "absent", accept: true)) }),
+        Step("POST /events/wager/seen", or: [404], body: { _, _ in try wire(SmithFarewellRequest(id: "absent")) }),
         Step("POST /events/capability", body: { _, _ in try json(["roadwardenHealth": true]) }),
         Step("POST /events/{eventID}/complete", parts: visit, body: { mine, _ in
             try wire(RandomEventCompletionRequest(
