@@ -6671,7 +6671,7 @@
       "id": "ch-outfit-workshop",
       "area": "character",
       "title": "Fit new kit to every exercise pose",
-      "status": "branch",
+      "status": "done",
       "size": "M",
       "summary": "An artist supplies fitted pieces and reviews the assembled outfit across movement and growth before any artwork ships.",
       "depends": [
@@ -6682,14 +6682,13 @@
         "tools/art/tests/test_wardrobe_render.py",
         "tools/art/wardrobe.py"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-own-body-ride"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-own-body-ride",
       "area": "character",
       "title": "Your own rider on the bicycle",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "The cyclist grows with the player's lifting skills and wears the gear they put on. Eight pedal positions keep feet on the original pedals.",
       "depends": [
@@ -6700,10 +6699,10 @@
         "design/assets/own-body/TrainRideTurn",
         "design/assets/own-body/book.json",
         "docs/art/own-body-brief.md",
-        "docs/art/rest-valley.html"
+        "docs/art/rest-valley.html",
+        "teardown 2026-12-30: kept resources — Ollie's open gallery tab still uses /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-own-body-ride/docs/art/item-gallery.html. Codex to recheck on close or 2027-01-06 before teardown."
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-own-body-ride"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-pet-deer",
@@ -10926,7 +10925,7 @@
       "id": "ch-item-style",
       "area": "character",
       "title": "One visual language for inventory and worn kit",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Audit every catalogue picture and its sources, draw missing and revised items, and define how equipment, icons and avatars fit the world.",
       "depends": [
@@ -10939,8 +10938,7 @@
         "docs/art/item-gallery.html",
         "tools/art/item_audit.py"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-own-body-ride"
+      "updated": "2026-12-30"
     },
     {
       "id": "it-loot-casket-art",
