@@ -35,11 +35,14 @@ struct ChooserScreen<Exercises: View>: View {
             if showsExercises {
                 exercises
             } else {
-                if !isTyping { ChooserTally(model: model) }
-                ChooserSearch(search: $search, look: look, focus: $isSearching, refresh: actions.refresh)
+                if !isTyping, actions.find == nil { ChooserTally(model: model) }
+                ChooserSearch(search: $search, look: look, focus: $isSearching, find: actions.find, refresh: actions.refresh)
                 if let words = look.updateWords { ChooserUpdateLine(words: words) }
                 rows
-                if !isTyping { ChooserButton(model: model, isBusy: look.isBusy, height: look.isBeside ? 60 : 56, press: actions.press) }
+                if !isTyping {
+                    ChooserButton(model: model, isBusy: look.isBusy, height: look.isBeside ? 60 : 56,
+                                  withTally: actions.find != nil, press: actions.press)
+                }
             }
         }
         .overlay(alignment: .topLeading) { held }
@@ -165,9 +168,17 @@ struct ChooserScreen<Exercises: View>: View {
             .overlay { overTheRows }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.immediately)
+            .task(id: look.found) {
+                guard let pick = look.found.map(ChooserSpot.row) else { return }
+                await places.wait(for: pick)
+                guard !Task.isCancelled else { return }
+                reader.scrollTo(pick, anchor: .center)
+            }
             // The planned one is in sight from the first, and nothing moves under a finger after.
             .task(id: model.opensAt) {
                 guard let pick = model.opensAt.map(ChooserSpot.row) else { return }
+                // Coming back from full-screen search must not jump back to today's suggestion.
+                if actions.find != nil, places.openedAt == pick || look.found != nil { return }
                 await places.wait(for: pick)
                 guard !Task.isCancelled else { return }
                 let head = ChooserOpening.head(for: pick, among: places.spots, window: places.window)
@@ -177,6 +188,8 @@ struct ChooserScreen<Exercises: View>: View {
                     // The room has to be there before the list can stand on it.
                     try? await Task.sleep(for: .milliseconds(30))
                 }
+                guard !Task.isCancelled else { return }
+                places.openedAt = pick
                 reader.scrollTo(head ?? .top, anchor: .top)
             }
         }
@@ -190,6 +203,7 @@ private enum ChooserSpot: Hashable { case top, heading(String), row(ChooserPick)
 @MainActor
 private final class ChooserPlaces {
     nonisolated static let space = "chooser.rows"
+    var openedAt: ChooserSpot?
     var spots: [ChooserSpot: ClosedRange<CGFloat>] = [:]
     /// What is in sight of the list at a time, and the whole of it.
     var window: CGFloat = 0, length: CGFloat = 0
@@ -269,19 +283,42 @@ struct ChooserSearch: View {
     let look: ChooserLook
     let focus: FocusState<Bool>.Binding
     var height: CGFloat = 40
+    var find: (() -> Void)? = nil
     let refresh: () -> Void
+
+    private var glass: some View {
+        TrainGlass().stroke(IronroadStyle.header, lineWidth: 2.5).frame(width: 17, height: 17)
+    }
 
     var body: some View {
         HStack(spacing: 8) {
-            HStack(spacing: 8) {
-                TrainGlass().stroke(IronroadStyle.header, lineWidth: 2.5).frame(width: 17, height: 17)
-                TextField(ChooserCopy.search(withPast: look.hasPast), text: $search)
-                    .font(IronroadStyle.font(.body, size: 20))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .focused(focus)
-                    .accessibilityIdentifier("chooser.search")
+            Group {
+                if let find {
+                    Button(action: find) {
+                        HStack(spacing: 8) {
+                            glass
+                            Text(ChooserCopy.search(withPast: look.hasPast))
+                                .font(IronroadStyle.font(.body, size: 20))
+                                .foregroundStyle(IronroadStyle.muted)
+                                .lineLimit(1).minimumScaleFactor(0.75)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("chooser.find")
+                } else {
+                    HStack(spacing: 8) {
+                        glass
+                        TextField(ChooserCopy.search(withPast: look.hasPast), text: $search)
+                            .font(IronroadStyle.font(.body, size: 20))
+                            .foregroundStyle(IronroadStyle.cream)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused(focus)
+                            .accessibilityIdentifier("chooser.search")
+                    }
+                }
             }
             .padding(.horizontal, 10)
             .frame(minHeight: height)
@@ -328,6 +365,7 @@ struct ChooserButton: View {
     let model: ChooserModel
     let isBusy: Bool
     let height: CGFloat
+    let withTally: Bool
     let press: () -> Void
 
     var body: some View {
@@ -337,11 +375,15 @@ struct ChooserButton: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("chooser.cannot")
             }
-            Button(model.button, action: press)
-                .buttonStyle(TrainStartButtonStyle(height: height, text: 26))
-                .opacity(model.canPress && !isBusy ? 1 : 0.45)
-                .disabled(!model.canPress || isBusy)
-                .accessibilityIdentifier("chooser.press")
+            HStack(spacing: 8) {
+                if withTally { ChooserTally(model: model, compact: true) }
+                Button(model.button, action: press)
+                    .buttonStyle(TrainStartButtonStyle(height: height, text: withTally ? 22 : 26))
+                    .frame(width: withTally ? 94 : nil)
+                    .opacity(model.canPress && !isBusy ? 1 : 0.45)
+                    .disabled(!model.canPress || isBusy)
+                    .accessibilityIdentifier("chooser.press")
+            }
         }
     }
 }
@@ -368,6 +410,7 @@ struct ChooserLook {
     var isBeside = false
     /// A column so narrow that its rows are closer.
     var isTight = false
+    var found: ChooserPick?
 }
 
 @MainActor
@@ -383,18 +426,21 @@ struct ChooserActions {
     var back: (() -> Void)?
     /// What a held routine can be dragged into. Nil where none can be moved.
     var folders: ChooserFolders?
+    /// The phone opens search on its own page, leaving the list where it stood.
+    var find: (() -> Void)?
 }
 
 /// What the ticked add, the levels they bring near, and the week with them in it.
 struct ChooserTally: View {
     let model: ChooserModel
+    var compact = false
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(ChooserCopy.selected).font(IronroadStyle.font(.label, size: 14)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    IronroadStyle.numberText(model.xp ?? "–", size: 32).foregroundStyle(IronroadStyle.levelUp)
+        HStack(spacing: compact ? 4 : 12) {
+            VStack(alignment: .leading, spacing: compact ? 0 : 3) {
+                Text(ChooserCopy.selected).font(IronroadStyle.font(.label, size: compact ? 12 : 14)).tracking(compact ? 1 : 1.6).foregroundStyle(IronroadStyle.muted)
+                HStack(alignment: .firstTextBaseline, spacing: compact ? 3 : 6) {
+                    IronroadStyle.numberText(model.xp ?? "–", size: compact ? 22 : 32).foregroundStyle(IronroadStyle.levelUp)
                         .contentTransition(.numericText())
                         .animation(.easeOut(duration: 0.4), value: model.xp)
                     if model.xp != nil { Text("XP").font(IronroadStyle.font(.label, size: 15)).tracking(1.2).foregroundStyle(IronroadStyle.muted) }
@@ -409,21 +455,21 @@ struct ChooserTally: View {
                             .lineLimit(1).minimumScaleFactor(0.8)
                     }
                 }
-                .frame(height: 24, alignment: .leading)
+                .frame(height: compact ? 20 : 24, alignment: .leading)
             }
             Spacer(minLength: 4)
             if let week = model.week {
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text(model.weekHead).font(IronroadStyle.font(.label, size: 14)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
+                VStack(alignment: .trailing, spacing: compact ? 1 : 4) {
+                    Text(model.weekHead).font(IronroadStyle.font(.label, size: compact ? 12 : 14)).tracking(compact ? 1 : 1.6).foregroundStyle(IronroadStyle.muted)
                     IronroadStyle.numberText(week, size: 17).foregroundStyle(IronroadStyle.cream)
                     if let kinetics = model.weekKinetics { XPForecastKinetics(text: kinetics, size: 16) }
                 }
-                .padding(.leading, 12)
+                .padding(.leading, compact ? 6 : 12)
                 .overlay(alignment: .leading) { Rectangle().fill(Color(hex: 0x4A3D2A)).frame(width: 1) }
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, compact ? 8 : 12)
+        .padding(.vertical, compact ? 5 : 10)
         .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 10))
         .overlay {
             RoundedRectangle(cornerRadius: 10).strokeBorder(model.canPress ? IronroadStyle.figure : IronroadStyle.phoneBronze, lineWidth: 2)
@@ -432,13 +478,13 @@ struct ChooserTally: View {
     }
 
     private var reach: some View {
-        HStack(spacing: 10) {
-            Text(ChooserCopy.inReach).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+        HStack(spacing: compact ? 4 : 10) {
+            if !compact { Text(ChooserCopy.inReach).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted) }
             ForEach(model.inReach, id: \.skill) { level in
                 if let skill = Skill(rawValue: level.skill) {
                     HStack(spacing: 4) {
-                        SkillIcon(skill: skill).frame(width: 22, height: 22)
-                        IronroadStyle.numberText("\(level.to)", size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.figure)
+                        SkillIcon(skill: skill).frame(width: compact ? 17 : 22, height: compact ? 17 : 22)
+                        IronroadStyle.numberText("\(level.to)", size: compact ? 16 : 20).font(IronroadStyle.gameFont(size: compact ? 16 : 20)).foregroundStyle(IronroadStyle.figure)
                     }
                     .fixedSize()
                 }
